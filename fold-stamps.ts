@@ -29,3 +29,22 @@ export const fillStamps = (src: string, version: string): { out: string; count: 
   });
   return { out, count };
 };
+
+/**
+ * The CONTRACT stamps (#5976, choice 2 B). A token deprecation's or reassignment's `since` is the `CONTRACT_VERSION` that
+ * retired the name, and only the fold knows it. A PR writes `PENDING_CONTRACT` there, in `version.ts`, and
+ * `token-contract.ts --accept` carries it into the baseline. The fold fills both. `lint-contract-version.ts` checks the
+ * result with its own reading.
+ */
+export const CONTRACT_STAMP_FILES = ['packages/engine/version.ts', 'packages/engine/schema/token-contract.json'] as const;
+
+/** Replace every pending `since` in `src` with `version`. Only a `since` counts, so the constant that names the
+ *  placeholder and any prose about it stay as written. */
+export const fillContractStamps = (src: string, version: string): { out: string; count: number } => {
+  let count = 0;
+  const out = src.replace(/("?since"?: ?)(['"])\{\{CONTRACT_VERSION\}\}\2/g, (_, key: string, q: string) => {
+    count++;
+    return `${key}${q}${version}${q}`;
+  });
+  return { out, count };
+};

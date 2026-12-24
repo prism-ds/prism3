@@ -61,7 +61,7 @@ import { buildAiMetadata } from './ai-metadata';
 import { validate as validateJsonSchema } from './json-schema-lite';
 import { handleRpc, callTool, toolDefs, manifestRootKeys, summarizeDescription, LATEST_PROTOCOL_VERSION, SERVER_INFO } from './mcp';
 import { ENGINE_VERSION, CONTRACT_VERSION, COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, classify, contractVersionDrift, satisfiesBump, DEPRECATIONS, REASSIGNED_PATHS } from './version';
-import { renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
+import { deriveVariableRenames, renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
 import {
   MATERIALIZATION_RENAMES, MATERIALIZATION_DELETIONS, accountFor, accountForDiffDriven, isTotal, keysFromEmittedFile, parseVarKey, varKey,
   recollect, recollectAll, ACCOUNTING_COLLECTION_MOVES,
@@ -104,7 +104,7 @@ import { FileShim } from '../../apps/plugin/file-shim';
 import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
 import { readerSummary } from './release-notes';
-import { fillStamps, STAMP_FILES } from '../../fold-stamps';
+import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
 import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
 // The component registry (#742, `docs/38` Arc 3). `componentDefs` is the set — the per-def loop below
@@ -38801,16 +38801,17 @@ arm: {
       ok(!!healed && healed.status === 0 && written === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
         `#1807 contract CLI: --accept writes the baseline WITHOUT engineVersion (${healed ? `exit ${healed.status}, keys ${written}` : 'not run: the injection did not hold'})`);
       // The repair must not become a bypass (review of #1817): a baseline carrying the retired field AND
-      // a guaranteed path the engine no longer emits is a MAJOR change at an unraised CONTRACT_VERSION.
-      // `--accept` must refuse it exactly as it would without the field, and leave the file untouched;
+      // a guaranteed path the engine no longer emits is a MAJOR change. Since #5976 `--accept` records it at the same
+      // number and says which class the change note owes, exactly as it would without the field;
       // `--check` must report both the field and the MAJOR change in one run. `aaa.retired-1807` is a
       // literal path no brand emits, so from the live side it reads as a removal.
       const both = { engineVersion: '0.213.0', guaranteed: { 'aaa.retired-1807': 'color', ...live.guaranteed } };
       const bypass = injectionHeld ? runCli('--accept', CONTRACT_VERSION, both) : undefined;
-      ok(!!bypass && bypass.status === 1 && bypass.untouched
-        && bypass.out.includes(`✗ this change is MAJOR but CONTRACT_VERSION is still ${CONTRACT_VERSION} (baseline ${CONTRACT_VERSION}).`)
-        && bypass.out.includes('REMOVED  aaa.retired-1807'),
-        `#1807 contract CLI: --accept on a baseline with engineVersion AND a removed guaranteed path refuses with the MAJOR message and leaves the file byte-identical (${bypass ? `exit ${bypass.status}, untouched ${bypass.untouched}` : 'not run: the injection did not hold'})`);
+      ok(!!bypass && bypass.status === 0 && !bypass.untouched
+        && bypass.out.includes('Declare it in your change note, under `engine:`: `token-contract: breaking`.')
+        && bypass.out.includes('REMOVED  aaa.retired-1807')
+        && JSON.parse(readFileSync(fixture, 'utf8')).contractVersion === CONTRACT_VERSION,
+        `#5976 contract CLI: --accept over a removed guaranteed path records it at the same number, names the path and prints the class to declare, breaking (${bypass ? `exit ${bypass.status}, untouched ${bypass.untouched}` : 'not run: the injection did not hold'})`);
       const bothCheck = runCli('--check', CONTRACT_VERSION, both);
       ok(bothCheck.status === 1
         && bothCheck.out.includes('✗ the baseline carries a retired `engineVersion` field (#1807).')
@@ -46886,6 +46887,19 @@ arm: {
       && folded.renames.includes("since: '0.27.0'") && foldAudit.length === 0,
     `#1816 fold: fillStamps fills each quoted placeholder with the fold's version, leaves every concrete stamp, and the audit accepts the result (counts ${filled.renames.count}/${filled.collections.count}/${filled.tests.count}; audit: ${foldAudit.join(' | ') || 'clean'})`);
 
+  // #5976: a token deprecation's `since` is the contract number, filled in both spellings, and nothing else is. Typed.
+  {
+    const P = '{{CONTRACT' + '_VERSION}}';
+    const src = `// the ${P} placeholder\nexport const PENDING = '${P}';\n{ path: 'a', since: '${P}' }, { path: 'b', since: '4.0.0' }\n  "since": "${P}"\n`;
+    const got = fillContractStamps(src, '20.0.0');
+    ok(got.count === 2 && got.out === `// the ${P} placeholder\nexport const PENDING = '${P}';\n{ path: 'a', since: '20.0.0' }, { path: 'b', since: '4.0.0' }\n  "since": "20.0.0"\n`,
+      `#5976 fold: a pending contract since is filled in version.ts and in the baseline, and the constant and prose that name the placeholder stay (${got.count} filled)`);
+    // A build made between two releases carries an entry no fold has numbered. It is read as the newest, in either order.
+    const row = (since: string) => ({ path: 'color.text.retired-5976', replacedBy: 'color.text.primary', since });
+    const reads = (...rows: string[]) => { try { return deriveVariableRenames(rows.map(row)).map((r) => r.since).join(); } catch (e) { return (e as Error).message; } };
+    ok(reads('8.0.0', P) === P && reads(P, '8.0.0') === P && reads(P) === P && reads('8.0.0', '19.0.0') === '19.0.0',
+      `#5976 rename-map: a rename made since the last release is read, and as newer than every numbered one (${reads('8.0.0', P)} / ${reads(P, '8.0.0')} / ${reads('8.0.0', '19.0.0')})`);
+  }
   // fillStamps replaces the QUOTED placeholder only, every occurrence, and never the bare one in prose.
   const prose = `// write ${P} as the since\nconst a = { since: ${QP} };\nconst b = { since: ${QP} };`;
   const fp = fillStamps(prose, '1.2.3');
@@ -47293,6 +47307,24 @@ arm: {
       put(p, `${JSON.stringify(surface, null, 2)}\n`);
       put('packages/engine/changes/replay-main-reader.md', `---\nengine: minor\n---\nThe #2875 replay's note.\n\nReader summary:\n- \`badge\`, \`divider\`: ${READER}\n`);
     }
+    // #5976: two notes declare contract changes, one of each class for the component contract, and a deprecation waits for
+    // its number. The numbers before are set here, so the ones after are typed, not derived.
+    const PENDING_SINCE = '{{CONTRACT' + '_VERSION}}';
+    {
+      const swap = (p: string, pairs: [RegExp, string][]) => {
+        let t = readFileSync(join(clone, p), 'utf8');
+        for (const [re, to] of pairs) { if (!re.test(t)) throw new Error(`#5976 replay: ${p} has nothing matching ${re}`); t = t.replace(re, to); }
+        writeFileSync(join(clone, p), t);
+      };
+      swap('packages/engine/version.ts', [[/^export const CONTRACT_VERSION = '[^']+';/m, "export const CONTRACT_VERSION = '40.2.0';"],
+        [/^export const COMPONENT_CONTRACT_VERSION = '[^']+';/m, "export const COMPONENT_CONTRACT_VERSION = '30.4.1';"],
+        [/(path: 'icon\.size\.xs', replacedBy: 'icon\.size\.2xs', since: ')[^']+/, `$1${PENDING_SINCE}`]]);
+      swap('packages/engine/schema/token-contract.json', [[/^  "contractVersion": "[^"]+"/m, '  "contractVersion": "40.2.0"'],
+        [/("path": "icon\.size\.xs",\s+"replacedBy": "icon\.size\.2xs",\s+"since": ")[^"]+/, `$1${PENDING_SINCE}`]]);
+      swap('packages/engine/schema/component-contract.json', [[/^  "componentContractVersion": "[^"]+"/m, '  "componentContractVersion": "30.4.1"']]);
+      put('packages/engine/changes/replay-main-breaking.md', '---\nengine: minor\ntoken-contract: breaking\ncomponent-contract: additive\n---\nThe #5976 replay\'s breaking note.\n');
+      put('packages/engine/changes/replay-main-fix.md', '---\nengine: patch\ncomponent-contract: fix\n---\nThe #5976 replay\'s fix.\n');
+    }
     note('replay-main-minor', 'minor'); fragment('replay-main-minor'); const m0 = commit('m0: a pending minor note');
     git(['checkout', '-q', '-b', 'poc', m0]); fragment('replay-poc-own'); const p0 = commit('p0: the branch\'s own entry');
     git(['update-ref', 'refs/remotes/origin/poc', p0]);
@@ -47303,6 +47335,20 @@ arm: {
     ok(regenRan.length === KEPT_STEPS.length && regenRan.every((r, i) => r.startsWith(`${KEPT_STEPS[i]} ok (`)),
       `#4236 the replay's fold runs regen over the stamped token and Figma trees only, and each step writes (ran: ${JSON.stringify(regenRan)})`);
     commit('m1: the fold');
+    {
+      const at = (p: string) => readFileSync(join(clone, p), 'utf8');
+      const v = at('packages/engine/version.ts'), tokens = JSON.parse(at('packages/engine/schema/token-contract.json')) as { contractVersion: string; reassigned: { since: string }[] };
+      const parts = JSON.parse(at('packages/engine/schema/component-contract.json')) as { componentContractVersion: string };
+      ok(v.includes("\nexport const CONTRACT_VERSION = '41.0.0';\n") && v.includes("\nexport const COMPONENT_CONTRACT_VERSION = '30.5.0';\n")
+          && tokens.contractVersion === '41.0.0' && parts.componentContractVersion === '30.5.0',
+        `#5976 fold: one number per release for each contract, by the highest class the notes declare: 40.2.0 at breaking is 41.0.0, 30.4.1 at additive over fix is 30.5.0 (${tokens.contractVersion}, ${parts.componentContractVersion})`);
+      ok(v.includes("replacedBy: 'icon.size.2xs', since: '41.0.0'") && tokens.reassigned.some((r) => r.since === '41.0.0') && v.includes(`export const PENDING_CONTRACT = '${PENDING_SINCE}';`),
+        '#5976 fold: the pending deprecation takes the number the fold assigns, in version.ts and in the baseline');
+      ok(at('packages/engine/CHANGELOG.md').includes('\nToken contract 40.2.0 → 41.0.0 (breaking).\nComponent contract 30.4.1 → 30.5.0 (additive).\n'),
+        '#5976 fold: the changelog names both numbers and what moved them');
+      const gate = tsx('packages/engine/lint-contract-version.ts', {});
+      ok(gate.status === 0 && gate.out.includes('the fold\'s number, exactly'), `#5976 contract gate: the fold's own output passes on main's push run (exit ${gate.status}: ${said(gate, /FOLD NUMBER|RELEASE|STAMP|✓ the fold|❌/)})`);
+    }
     note('replay-main-patch', 'patch'); fragment('replay-main-patch'); const m2 = commit('m2: a patch note');
     git(['update-ref', 'refs/remotes/origin/main', m2]);
     git(['checkout', '-q', '-b', 'refresh', p0]); git(['merge', '-q', '--no-ff', '-m', 'refresh from main', m2]);
