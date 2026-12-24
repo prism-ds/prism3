@@ -629,10 +629,11 @@ export const withSharedTree = <T>(f: () => T): T => {
   shared ??= new WeakMap();
   try { return f(); } finally { shared = was; }
 };
-export const buildTree = (theme: Theme): BuiltTree => {
-  if (!shared) return buildTreeOnce(theme);
+/** `modes` defaults to resolving `theme`. A caller that already holds them passes them, so they are resolved once (#6132). */
+export const buildTree = (theme: Theme, modes?: ModeResult[]): BuiltTree => {
+  if (!shared) return buildTreeOnce(theme, modes);
   let t = shared.get(theme);
-  if (!t) shared.set(theme, t = buildTreeOnce(theme));
+  if (!t) shared.set(theme, t = buildTreeOnce(theme, modes));
   return t;
 };
 
@@ -646,7 +647,7 @@ const closeNoComment = (n: unknown): void => {
   }
 };
 
-const buildTreeOnce = (theme: Theme): BuiltTree => {
+const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme)): BuiltTree => {
   builds++;
   const root = theme.root;
 
@@ -705,7 +706,6 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // job was to give a designer a short name to bind, and it did that by restating 130 of these roles at
   // a second path; the rename gives every role the short name directly, including the 113 inverse ones
   // that never got a pointer at all (`docs/20` §9.9).
-  const modes = resolveAllModes(theme);
   // BRAND GLASS ROLES (#3073) — the alpha step each mode's `glass.<name>` aliases, minted the way the white/black
   // alpha steps are (`alphaLeaf`), and only the steps some mode reads: a full alpha ramp per palette color would be
   // dozens of primitives nobody binds. A role on white or black reads the existing `white-alpha` / `black-alpha`.
@@ -913,7 +913,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // density runs the control below 44. Bound by `select` (#1426), whose control IS the tap target: the plain
   // `size.md.height` it used before rendered 36px on a compact brand — clearing SC 2.5.8 (24) but not the
   // 2.5.5 enhanced target. Small buttons stay a knowing exception below the floor (owner, 2026-09-15); a
-  // field control is not, so it binds this. Placed INSIDE the `md` rung group (not a new top-level `size.*`
+  // field control bound it too until #5976 (owner Q-BL3.2 A), when it took the button's height and kept 44 as a tap area in code. Placed INSIDE the `md` rung group (not a new top-level `size.*`
   // key) so the rung-iterating gates see the existing shape unchanged. Scoped to `md` — the field-control
   // rung — rather than minted for every rung, per the minimum-code rule (#1437 tracks the family rollout).
   const mdStep = theme.dims.sizes.find((z) => z.name === 'md')!;

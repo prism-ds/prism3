@@ -705,6 +705,34 @@ export const pinGaps = (tree: YamlValue, pkgJson: string, nodeVersion: string): 
   return problems;
 };
 
+/** #5999 — THE ACTION PINS. Every `uses:` in a workflow names an action by a full commit SHA, which can't be moved as a tag
+ *  can, with the release it is in a comment on the same line (`# v7.0.1`), which is what a person and Dependabot read.
+ *  One action has one SHA across every workflow, so an update can't reach some jobs and miss others. `files` is each
+ *  workflow's name and text; the `uses:` values come from the parsed file and the comments from its lines. An action in
+ *  this repository (`./…`) has no version to pin. Empty when sound. */
+export const actionPinGaps = (files: readonly { name: string; text: string }[]): string[] => {
+  const problems: string[] = [];
+  const shas = new Map<string, { ref: string; at: string }>();
+  const usesIn = (n: YamlValue): string[] => Array.isArray(n) ? n.flatMap(usesIn) : n && typeof n === 'object'
+    ? Object.entries(n as Record<string, YamlValue>).flatMap(([k, v]) => (k === 'uses' && typeof v === 'string' ? [v] : usesIn(v))) : [];
+  for (const { name, text } of files) {
+    for (const value of usesIn(parseYamlSubset(text)).filter((u) => !u.startsWith('./'))) {
+      const at = value.indexOf('@'), action = at < 0 ? value : value.slice(0, at), ref = at < 0 ? '' : value.slice(at + 1);
+      if (!/^[0-9a-f]{40}$/.test(ref)) { problems.push(`${name}: \`${value}\` is not pinned to a 40-character commit SHA`); continue; }
+      const lines = text.split('\n').filter((l) => /^\s*(?:- )?uses:/.test(l) && l.includes(value));
+      if (!lines.length || lines.some((l) => !/ # v\d+\.\d+\.\d+$/.test(l))) problems.push(`${name}: \`${value}\` has no \`# vX.Y.Z\` comment naming its release`);
+      const repoOf = action.split('/').slice(0, 2).join('/'), seen = shas.get(repoOf);
+      if (seen && seen.ref !== ref) problems.push(`${name}: ${repoOf} is pinned to ${ref.slice(0, 12)}, and to ${seen.ref.slice(0, 12)} in ${seen.at}`);
+      if (!seen) shas.set(repoOf, { ref, at: name });
+    }
+  }
+  return [...new Set(problems)];
+};
+/** Workflows whose `uses:` are not pinned, each with why. The owner's own list: an entry leaves when its file is pinned. */
+export const UNPINNED_WORKFLOWS: Readonly<Record<string, string>> = {
+  'fold.yml': 'held for the owner with the rest of the fold workflow',
+};
+
 /** #3698 R3 — THE TRIGGERS. `gates` is the check the merge rule reads, so the workflow must run on a pull request, when
  *  `main-push.yml` calls it for a push to `main` (#6147, `mainPushGaps`), and on a merge-queue group (`merge_group`, with `checks_requested`): a queue whose required check
  *  never reports holds every PR forever, and one whose workflow lost the trigger would wait on a check nothing starts.
@@ -904,13 +932,13 @@ export const pluginShardGaps = (tree: YamlValue, declared: unknown): string[] =>
  *  The key is copied into each job, so one job could drop an input (the lockfile, say), save its own entry, and after
  *  the next lockfile change restore a stale tree with every check green. The definition is typed here, not read from
  *  ci.yml (docs/34): each installing job is compared with it field by field, and `INSTALL_KEY_INPUTS` holds the key
- *  itself to everything `npm ci` reads, so the definition cannot lose the lockfile either without this list saying so.
+ *  itself to everything `npm ci` reads (an action is compared by name: its version is `actionPinGaps`' to hold), so the definition cannot lose the lockfile either without this list saying so.
  *  WHAT IT CANNOT SEE: an input `npm ci` starts to read that nobody adds to `INSTALL_KEY_INPUTS` (an `.npmrc`, say). */
 export const INSTALL_KEY_INPUTS: readonly string[] = ['.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json'];
 const INSTALL_PATHS = 'node_modules\napps/*/node_modules\npackages/*/node_modules';
 export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
   {
-    name: 'Restore the installed workspace (#4115)', id: 'node-modules', uses: 'actions/cache/restore@v6', 'with.path': INSTALL_PATHS,
+    name: 'Restore the installed workspace (#4115)', id: 'node-modules', uses: 'actions/cache/restore', 'with.path': INSTALL_PATHS,
     'with.key': "node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}",
   },
   {
@@ -918,7 +946,7 @@ export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
     run: 'if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi',
   },
   {
-    name: 'Save the installed workspace (#4115)', if: "${{ steps.node-modules.outputs.cache-hit != 'true' }}", uses: 'actions/cache/save@v6',
+    name: 'Save the installed workspace (#4115)', if: "${{ steps.node-modules.outputs.cache-hit != 'true' }}", uses: 'actions/cache/save',
     'with.path': INSTALL_PATHS, 'with.key': '${{ steps.node-modules.outputs.cache-primary-key }}',
   },
 ];
@@ -951,8 +979,9 @@ export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<strin
       if (!st || st.name !== d.name) { problems.push(`job \`${k}\`: step ${i + 1} of the install is ${st ? `"${String(st.name)}"` : 'missing'}, not "${d.name}"`); return; }
       for (const [f, want] of Object.entries(d)) {
         if (f === 'name') continue;
+        const named = (v: string): string => (f === 'uses' ? v.replace(/@.*$/, '') : v);
         const got = field(st, f);
-        if (got !== want.trim()) problems.push(`job \`${k}\`, "${d.name}": \`${f}\` is ${got === undefined ? 'missing' : JSON.stringify(got)}, not the one install definition's ${JSON.stringify(want)}`);
+        if (got === undefined || named(got) !== named(want.trim())) problems.push(`job \`${k}\`, "${d.name}": \`${f}\` is ${got === undefined ? 'missing' : JSON.stringify(got)}, not the one install definition's ${JSON.stringify(want)}`);
       }
       const extra = Object.keys(st).filter((f) => !(f in d) && !Object.keys(d).some((g) => g.startsWith(`${f}.`)));
       if (extra.length) problems.push(`job \`${k}\`, "${d.name}": carries ${extra.map((f) => `\`${f}\``).join(', ')}, which the one install definition does not`);
@@ -1743,6 +1772,19 @@ ${IF}        run: npm run sample-shards
   if (!gaps(W.replace(`node-version-file: ${NODE_VERSION_FILE}`, `node-version-file: ${NODE_VERSION_FILE}\n          node-version: 22`)).some((p) => p.includes('names its own'))) selfFails.push('the pin check misses a setup-node step that also names node-version');
 }
 
+// 6d2. THE ACTION PINS (#5999), through the shipped `actionPinGaps` over hand-made workflows.
+{
+  const SHA = 'a'.repeat(40);
+  const W = `jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      - name: c\n        uses: actions/cache/save@${SHA} # v6.1.0\n      - uses: ./.github/actions/own\n`;
+  const gaps = (text: string, more: { name: string; text: string }[] = []): string[] => actionPinGaps([{ name: 'w.yml', text }, ...more]);
+  if (gaps(W).length) selfFails.push(`the action-pin check flags sound pins: ${gaps(W).join('; ')}`);
+  for (const bad of ['v7', 'main', SHA.slice(0, 12), 'A'.repeat(40)]) if (!gaps(W.replace(`checkout@${SHA} # v7.0.1`, `checkout@${bad}`)).some((p) => p.includes(`actions/checkout@${bad}\` is not pinned`))) selfFails.push(`the action-pin check takes \`@${bad}\` as a pin`);
+  if (!gaps(W.replace(`checkout@${SHA} # v7.0.1`, 'checkout')).some((p) => p.includes('is not pinned'))) selfFails.push('the action-pin check misses an action with no version');
+  if (!gaps(W.replace(' # v6.1.0', '')).some((p) => p.includes('cache/save') && p.includes('comment naming its release'))) selfFails.push('the action-pin check misses a pin with no release comment');
+  if (!gaps(W + `      - uses: actions/checkout@${SHA}\n`).some((p) => p.includes('checkout') && p.includes('comment naming its release'))) selfFails.push('the action-pin check misses a pin with no release comment beside one that has it');
+  if (!gaps(W, [{ name: 'x.yml', text: W.replace(`checkout@${SHA}`, `checkout@${'b'.repeat(40)}`) }]).some((p) => p.startsWith('x.yml: actions/checkout is pinned to bbbbbbbbbbbb'))) selfFails.push('the action-pin check misses one action pinned to two commits');
+}
+
 // 6e. THE TRIGGERS (#3698 R3), through the shipped `triggerGaps` over hand-made `on:` maps.
 {
   const ON = `on:
@@ -2145,6 +2187,28 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
   if (problems.length) {
     console.error('\n❌ the Node and tsx pins (#3698 R4) are not exact:\n');
     for (const p of problems) console.error(`    ${p}`);
+    process.exit(1);
+  }
+}
+// THE ACTION PINS (#5999), on every real workflow.
+{
+  const dir = resolve(repo, '.github/workflows');
+  const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort().map((name) => ({ name, text: readFileSync(resolve(dir, name), 'utf8') }));
+  const held = files.filter((f) => !(f.name in UNPINNED_WORKFLOWS));
+  const uses = held.reduce((n, f) => n + (f.text.match(/^\s*(?:- )?uses:/gm)?.length ?? 0), 0);
+  const problems = actionPinGaps(held);
+  for (const [f, why] of Object.entries(UNPINNED_WORKFLOWS)) {
+    const own = files.find((x) => x.name === f);
+    if (!own) problems.push(`UNPINNED_WORKFLOWS names ${f}, which does not exist`);
+    else if (!actionPinGaps([own]).length) problems.push(`${f} is pinned now, so drop it from UNPINNED_WORKFLOWS (${why})`);
+  }
+  // SCOPE FLOOR: ci.yml alone has dozens, so fewer means the files or their `uses:` lines stopped being read.
+  if (!held.some((f) => f.name === 'ci.yml') || uses < 30) problems.push(`only ${uses} \`uses:\` line(s) read, below the floor of 30`);
+  console.log(`    action pins: ${uses} \`uses:\` in ${held.length} workflow(s) checked for a commit SHA and its release (#5999); not checked: ${Object.keys(UNPINNED_WORKFLOWS).join(', ') || 'none'}`);
+  if (problems.length) {
+    console.error('\n❌ a workflow names an action that can change under it (#5999):\n');
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  Pin it as `actions/<name>@<40-character sha> # vX.Y.Z`, the commit the release tag points at.');
     process.exit(1);
   }
 }
