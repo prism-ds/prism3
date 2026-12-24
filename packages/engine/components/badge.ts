@@ -38,7 +38,7 @@
  * every type, and its padding and its CORNER are keyed on the type (`size.{size}.{type}.pad-x`, `size.{size}.{type}.pad-y`,
  * `{type}.radius`). The status label's corner is `radius.sm` (owner decision, 2026-09-28: a smaller radius
  * that scales per brand, so a status label never reads as Tag's pill); the count and dot keep `radius.round`:
- *   · status — the `label` part, the status label, at `space.150` × `space.100`, as before.
+ *   · status — the `label` part, the status label, at `space.150` × `space.050` (22px tall, owner decision 3 A on #5483).
  *   · count  — the `count` part, a number, at `space.075` × `space.025`. A single digit reads as a circle
  *     and more digits grow it into a pill, because the surface hugs its text under `radius.round`. Figma
  *     has no width-equals-height floor, so one digit is a near-circle whose exact width depends on the
@@ -172,7 +172,7 @@ export const badge: ComponentDef = {
   props: [
     { name: 'type', type: "enum: 'status' | 'count' | 'dot'", values: ['status', 'count', 'dot'], default: 'status', required: false, description: 'Which kind of badge. status = a short label in flow that announces its own text. count = a number over a host, hidden from assistive technology. dot = a contentless mark over a host, also hidden. For a count or dot, the host carries the meaning in its accessible name.' },
     { name: 'style', type: "enum: 'contained' | 'inline'", values: ['contained', 'inline'], default: 'contained', required: false, description: 'How a status label is drawn. contained = a filled label with padding, in the chosen emphasis. inline = a dot and plain text with no fill or edge, a quieter status label at the same text size. A count and a dot are always contained.' },
-    { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'The status label\'s size, the same text size in both styles. medium = 12px text, about 30px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only.' },
+    { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'The status label\'s size, the same text size in both styles. medium = 12px text, about 22px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only.' },
     { name: 'emphasis', type: "enum: 'subtle' | 'bold' | 'surface'", values: ['subtle', 'bold', 'surface'], default: 'subtle', required: false, description: 'How a status label reads. subtle = the tone\'s tint with a 1px edge in the tone\'s border color, for a state that sits beside other content. bold = the solid tone fill, for a state that needs to stand out. surface = the page color with the tone\'s text and no edge, for a label on a photo or any busy ground, where it brings its own background. A count and a dot are always bold.' },
     { name: 'tone', type: "enum: 'neutral' | 'info' | 'success' | 'warning' | 'danger'", values: ['neutral', 'info', 'success', 'warning', 'danger'], default: 'neutral', required: false, description: 'Which semantic role the badge paints from. The text carries the meaning, so a tone never stands in for it.' },
     { name: 'label', type: 'string', required: false, description: 'The status text, for type status. One or two words when contained; inline, it can name the whole state. Consistent casing across the product.' },
@@ -245,7 +245,8 @@ export const badge: ComponentDef = {
     // give: one step down would leave the small label nothing above or below its text.
     // Keyed on the size too (#2983). The count and dot exist at medium only.
     'size.medium.contained.status.pad-x': 'space.150',
-    'size.medium.contained.status.pad-y': 'space.100',
+    // 4px above and below, so 22px around 12px text (owner decision 3 A on #5483; it was 8px and 30px).
+    'size.medium.contained.status.pad-y': 'space.050',
     'size.small.contained.status.pad-x': 'space.100',
     'size.small.contained.status.pad-y': 'space.025',
     'size.medium.contained.count.pad-x': 'space.075',
@@ -592,6 +593,7 @@ export const badge: ComponentDef = {
       'The count member\'s circle at one digit is an approximation: `space.075` inline padding around one digit against `space.025` block padding around the label line. It is about 1px off square in the example brands\' fonts by arithmetic, and has not been measured on a live Figma host.',
     ],
     evolution: [
+      'Medium is 22px tall (owner decision 3 A on #5483, 2026-12-23): 4px above and below the 12px label, in place of 8px and 30px, so it fits a line of text.',
       'Owner decision A (2026-12-22, #4015): the padding stays fixed at every density, while Tag\'s follows it. A badge pins to another component\'s corner or sits in a line of text, so its size should not move with density, and at compact a small label would have no space above or below its text.',
       'The `genre` variant axis (owner-approved, 2026-09-27): the count and dot project to Figma beside the status label, fifteen members at the time. Before it, the count and dot existed in code only.',
       'The axis is renamed `genre` → `type` (owner, 2026-09-28), so Badge and Tag use one name for which kind of the component a member is. The values (`status | count | dot`) are unchanged; the prop, the paint keys, the padding and corner keys and the Figma variant property move with it.',
