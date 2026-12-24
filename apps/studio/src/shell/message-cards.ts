@@ -158,7 +158,8 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     if (focus) line.focus({ preventScroll: true });
   };
   line.onclick = () => { over = true; fit(); dock.scrollTop = dock.scrollHeight; (dock.lastElementChild?.querySelector<HTMLElement>('button, summary') ?? more).focus({ preventScroll: true }); };
-  dock.addEventListener('toggle', fit, true);
+  // Opened, Details shows whole, in a stack that scrolls too.
+  dock.addEventListener('toggle', (e) => { fit(); const d = e.target as HTMLDetailsElement; if (d.open) d.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }, true);
   node.addEventListener('keydown', (e) => { if (e.key === 'Escape' && over) { e.stopPropagation(); foldTo(true); } });
   const onPress = (e: PointerEvent): void => { if (over && !node.contains(e.target as Node)) foldTo(false); };
   document.addEventListener('pointerdown', onPress);

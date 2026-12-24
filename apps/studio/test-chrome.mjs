@@ -36088,6 +36088,22 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       await hooks.click(det.locator('[data-p3="message-copy"]'));
       await page.waitForFunction(() => document.querySelector('[data-p3="message-copy"]').textContent !== 'Copy', null, WAIT);
       ok((await det.locator('[data-p3="message-copy"]').textContent()) === 'Copied' && (await page.evaluate(() => document.activeElement.dataset.p3)) === 'message-copy', `${where}: #5484 Copy says Copied, and keeps focus`);
+      step = 'a stack';
+      // From the review of #6430: with the rest open, Details on the last card opened under the window's edge, unscrolled.
+      await cardPut(page, CARDS.danger);
+      await cardPut(page, { ...CARDS.warning, detail: `${CARDS.warning.detail}. `.repeat(6), actions: [{ label: 'Open the newer brand that the other tab has saved since this one was opened here', hook: 'card-act' }] });
+      await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+      const low = page.locator('[data-p3="message-card"]').last().locator('[data-p3="message-detail"]');
+      if (await low.evaluate((n) => n.open)) { await hooks.click(low.locator('summary')); await settle(page); }
+      await hooks.click(low.locator('summary')); await settle(page);
+      const seen = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect(), n = [...document.querySelectorAll('[data-p3="message-detail"]')].at(-1).getBoundingClientRect(); return [n.bottom <= d.bottom + 0.5, n.top >= d.top - 0.5 || n.height > d.height]; });
+      ok(seen.every(Boolean), `${where}: #5484 a stack: Details opened on its last card scrolls into sight (${JSON.stringify(seen)})`);
+      const wide5 = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-message="other-tab-saved"] button')].find((x) => x.textContent.startsWith('Open the newer')), r = b.getBoundingClientRect(), c = b.closest('article').getBoundingClientRect(); return [b.scrollWidth <= b.clientWidth, r.right <= c.right - 16, r.height > 28]; });
+      ok(wide5.every(Boolean), `${where}: #5484 a stack: a button's name longer than the card wraps inside it (${JSON.stringify(wide5)})`);
+      await cardDrop(page, 'file-brand-refused');
+      if ((await stack())[0] !== '1 more' && await page.locator('[data-p3="message-more"]').count()) await hooks.click(page.locator('[data-p3="message-more"]'));
+      await cardPut(page, CARDS.warning);
+      await settle(page);
       step = 'shadow';
       // T5's third sanctioned use, typed here: 8 down, 24 of blur, drawn in 4, in the scrim. Nothing else in the chrome may cast one.
       const cast = await page.evaluate(() => [...document.querySelectorAll('.p3-frame, .p3-frame *')].filter((n) => !n.closest('[data-content]') && getComputedStyle(n).boxShadow !== 'none').map((n) => [n.dataset.p3 ?? n.className, getComputedStyle(n).boxShadow.replace(/^rgba?\([^)]+\) /, '')]));

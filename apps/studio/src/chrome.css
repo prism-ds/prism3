@@ -2501,7 +2501,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 }
 /* The action, then Dismiss as a text button right after it (Q-MS16 A): small, and on a second row when they don't fit. */
 .p3-msgcard-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
-.p3-btn.p3-msgcard-btn { min-height: var(--p3-ctl-h-xs); max-width: 100%; padding: 0 calc(var(--p3-space-100) + var(--p3-space-025)); border-color: var(--p3-edge); font-size: var(--p3-fs-12); }
+/* A name longer than the card wraps in it. */
+.p3-btn.p3-msgcard-btn { min-height: var(--p3-ctl-h-xs); max-width: 100%; white-space: normal; overflow-wrap: anywhere; padding: 0 calc(var(--p3-space-100) + var(--p3-space-025)); border-color: var(--p3-edge); font-size: var(--p3-fs-12); }
 .p3-btn.p3-msgcard-btn.p3-btn-ghost { padding-inline: var(--p3-space-100); border-color: transparent; }
 /* Alone, its word starts where the sentence does. */
 .p3-btn.p3-msgcard-btn.p3-btn-ghost:only-child { margin-inline-start: calc(-1 * var(--p3-space-100)); }
