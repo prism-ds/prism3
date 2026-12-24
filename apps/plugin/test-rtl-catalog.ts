@@ -7,13 +7,13 @@
  * read-off is checked against a file's own state, given as the names it holds.
  *
  * Mutations, each by its arm: the registry copied when the setting is off → `A`; `project` always projecting the
- * definition → `B plans`; `sourceOf` returning the id → `B source`; dependencies looked up in the registry only → `C`; a
+ * definition → `B plans`; `sourceIdOf` returning the id → `B source`; dependencies looked up in the registry only → `C`; a
  * blocker's set cut at the first `/` → `D`.
  */
 import { componentDefs, figmaAnatomySet, type ComponentDef } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { catalogFor } from './src/catalog';
-import { SWAP_TARGET, missingDependencies, setNameOf } from './src/build-deps';
+import { SWAP_TARGET, missingDependencies, setNameOf, sourceIdOf } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 
 let failed = 0, executed = 0;
@@ -34,13 +34,14 @@ const two = catalogFor(withRtl(['textarea', 'checkbox-group']));
 const added = two.defs.slice(componentDefs.length);
 ok(two.defs.slice(0, componentDefs.length).every((d, i) => d === componentDefs[i]), 'B every left-to-right component is there, unchanged and first');
 ok(added.map((d) => `${d.id} ${two.project(d).length}`).join(', ') === '_rtl/field-label 24, _rtl/icon 1, _rtl/field-message 4, rtl/textarea 72, rtl/checkbox-row 6, rtl/checkbox-group 6', `B entries: the two, with what they nest first (${added.map((d) => `${d.id} ${two.project(d).length}`).join(', ')})`);
-ok(added.find((d) => d.id === 'rtl/textarea')?.name === 'Textarea (right to left)', `B name: a list calls it what the owner chose (${added.find((d) => d.id === 'rtl/textarea')?.name})`);
-ok(added.map((d) => two.sourceOf(d.id)).join() === 'field-label,icon,field-message,textarea,checkbox-row,checkbox-group' && two.sourceOf('button') === 'button', `B source: each sits with the component it comes from (${added.map((d) => two.sourceOf(d.id)).join()})`);
+const names = ['rtl/textarea', 'rtl/checkbox-group', '_rtl/field-label'].map((id) => added.find((d) => d.id === id)?.name).join();
+ok(names === 'Textarea (right to left),Checkbox Group (right to left),Field label (right to left)', `B name: a list calls it what the owner chose (${names})`);
+ok(added.map((d) => sourceIdOf(d.id)).join() === 'field-label,icon,field-message,textarea,checkbox-row,checkbox-group' && sourceIdOf('button') === 'button', `B source: each sits with the component it comes from (${added.map((d) => sourceIdOf(d.id)).join()})`);
 const area = two.defs.find((d) => d.id === 'rtl/textarea')!;
 ok(two.project(area).every((p) => p.component === 'rtl/textarea'), 'B plans: an entry gives the right-to-left plans, not its source\'s');
 const button = componentDefs.find((d) => d.id === 'button')!;
 ok(JSON.stringify(two.project(button)) === JSON.stringify(figmaAnatomySet(materializeForBrand(button, base), { swapTarget: SWAP_TARGET })), 'B plans: a left-to-right component\'s are the ones it had');
-ok(added.every((d) => two.isRtl(d.id)) && !two.isRtl('textarea') && !two.isRtl('rtl/select'), 'B isRtl: this brand\'s right-to-left sets, and no other name');
+ok(added.every((d) => JSON.stringify(two.scriptMode(d.id)) === '{"collection":"script","mode":"arabic"}') && !two.scriptMode('textarea') && !two.scriptMode('rtl/select'), 'B script: this brand\'s right-to-left sets are measured in Arabic, and no other name');
 
 console.log('\nC. what a set nests is built first');
 const order = (id: string, have: readonly string[] = []): string => missingDependencies(two.defs.find((d) => d.id === id) as ComponentDef, { defs: two.defs, project: two.project, present: (n) => have.includes(n) }).map((x) => x.def.id).join();

@@ -1,0 +1,185 @@
+/**
+ * THE RIGHT-TO-LEFT SETS, THROUGH THE REAL `main.ts` (#5510 PR 7): built, placed, headed, recorded, read and kept.
+ *
+ *   npx tsx apps/plugin/test-rtl-main.ts
+ *
+ * THE HOST is `test-update-fresh.ts`'s: the strict component shim over one empty page, and the panel's own messages. The
+ * file's brand is Prism3 with Arabic and three components on. What is read is what `main.ts` posted and the shim's own
+ * nodes, never a build's report. The pages, the header's words (owner decision Q-RC9 A) and the waiting line (Q-RC11 A)
+ * are typed here.
+ *
+ * Mutations, each failing by name: the script mode's check dropped → `A`; `prebuildDependencies` given the registry → `B built`; the page
+ * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
+ * `settleRtl` never moving → `B below` and `C`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
+ * registry only → `D`; an unlisted set not named → `E`.
+ */
+import { makeShim, type Node } from './component-shim';
+import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
+import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
+import { catalogFor } from './src/catalog';
+import { persistInput } from './src/persist-figma';
+import { readLedger } from './src/as-built-ledger';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+
+const base = structuredClone((exampleBrands as Record<string, BrandInput>).prism3!);
+const withRtl = (rtlComponents: string[]): BrandInput => ({ ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, ...(rtlComponents.length ? { rtlComponents } : {}) }) as BrandInput;
+const brand = withRtl(['text-field', 'textarea', 'checkbox-group']);
+
+/* ── the host ── */
+type ShimPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
+const pages: ShimPage[] = [];
+let pageSeq = 0;
+const leave = (c: Node): void => { const kids = (c.parent as { children?: Node[] } | null | undefined)?.children; const i = kids ? kids.indexOf(c) : -1; if (kids && i >= 0) kids.splice(i, 1); };
+const mkPage = (divider: boolean): ShimPage => {
+  const p: ShimPage = {
+    id: `PAGE:${++pageSeq}`, name: divider ? '---' : '', type: 'PAGE', isPageDivider: divider, children: [],
+    appendChild(c) { leave(c); this.children.push(c); c.parent = this as unknown as Node; },
+    insertChild(at, c) { leave(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
+    findOne(pred) { return this.children.find(pred) ?? null; },
+  };
+  pages.push(p);
+  return p;
+};
+const first = mkPage(false);
+first.name = 'Page 1';
+const cat = catalogFor(brand);
+const plans = cat.defs.filter((d) => d.figmaProperties).flatMap((d) => cat.project(d));
+const script = { collection: 'script', modes: { latin: {}, arabic: {} } };
+const shim = makeShim({
+  vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+  styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
+  effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true, scriptModes: script }) as Record<string, any>;
+const root = shim.root as Record<string, any>;
+const pluginData = new Map<string, string>(), sharedData = new Map<string, string>(), posted: any[] = [];
+Object.defineProperty(root, 'children', { get: () => pages });
+Object.assign(root, {
+  name: 'right-to-left file', type: 'DOCUMENT',
+  insertChild: (index: number, child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.splice(Math.max(0, Math.min(index, pages.length)), 0, child); },
+  appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); },
+  getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
+  setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  getPluginData: (k: string) => pluginData.get(k) ?? '',
+  setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
+});
+const empty = async () => [];
+Object.assign(shim, {
+  showUI: () => undefined,
+  ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
+  on: () => undefined,
+  createPage: () => mkPage(false), createPageDivider: () => mkPage(true),
+  createComponent: () => shim.createComponentFromNode(shim.createFrame()),
+  setCurrentPageAsync: async () => undefined,
+  listAvailableFontsAsync: empty, getLocalPaintStylesAsync: empty, getLocalGridStylesAsync: empty,
+});
+const g = globalThis as Record<string, unknown>;
+g.figma = shim; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-24T00:00:00Z tree-test0000';
+const log = console.log;
+console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
+persistInput(root as never, brand);
+await import('./src/main');
+
+const realTimeout = globalThis.setTimeout;
+const send = async (msg: unknown, kinds: readonly string[], ms = 60_000): Promise<any> => {
+  posted.length = 0;
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage(msg);
+  for (const t0 = Date.now(); Date.now() - t0 < ms;) {
+    const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));
+    if (r) return r;
+    await new Promise((res) => realTimeout(res, 2));
+  }
+  return null;
+};
+const build = (def: string): Promise<any> => send({ type: 'build-components', def }, ['component-result']);
+const clean = (r: any): boolean => r?.type === 'component-result' && r.ok === true && r.completed === true;
+const said = (r: any): string => JSON.stringify([r?.headline, r?.lines?.slice(0, 6)]);
+const pageNamed = (name: string): ShimPage => pages.find((p) => p.name === `↳ ${name}`) ?? ({ children: [] } as unknown as ShimPage);
+const RTL = /^_?rtl\//;
+const rtlOn = (): Record<string, string[]> => Object.fromEntries(pages.map((p) => [p.name, p.children.filter((n) => RTL.test(String(n.name))).map((n) => String(n.name))] as const).filter(([, ns]) => ns.length));
+const setOf = (name: string): Node | undefined => pages.flatMap((p) => p.children).find((n) => n.name === name);
+const data = (n: Node, k: string): string => (n as any).getSharedPluginData?.('prism3', k) ?? '';
+/** What belongs to the right-to-left block: its sets, the labels tagged for one, and the header tagged `rtl`. */
+const inBlock = (n: Node): boolean => RTL.test(String(n.name)) || /"def":"_?rtl\//.test(data(n, 'furniture')) || data(n, 'headerFor') === 'rtl';
+const edge = (ns: Node[], side: 'top' | 'bottom'): number => (side === 'top' ? Math.min(...ns.map((n) => Number(n.y))) : Math.max(...ns.map((n) => Number(n.y) + Number(n.height))));
+
+console.log('The right-to-left sets, through main.ts (#5510)');
+await send({ type: 'file-setup' }, ['file-setup-result']);
+
+console.log('\nA. a file Theme has written no Arabic type to');
+{
+  const at = (await shim.variables.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'script'), modes = at.modes;
+  at.modes = modes.filter((m: any) => m.name !== 'arabic');
+  const nodes = pages.reduce((n, p) => n + p.children.length, 0);
+  const r = await build('rtl/text-field');
+  ok(r?.ok === false && r.completed === false && r.summary.startsWith('Waits for Theme: this file has no Arabic type yet.'), `A the set waits and says why (${said(r)})`);
+  ok(pages.reduce((n, p) => n + p.children.length, 0) === nodes, 'A nothing was written');
+  at.modes = modes;
+}
+
+console.log('\nB. a right-to-left set first, on pages with nothing else');
+{
+  const r = await build('rtl/textarea');
+  ok(clean(r), `B built: clean, with what it nests (${said(r)})`);
+  ok(JSON.stringify(rtlOn()) === JSON.stringify({ '↳ Icons & assets': ['_rtl/icon/resize-grip'], '↳ Textarea': ['rtl/textarea'], '↳ Field Label': ['_rtl/field-label'], '↳ Field Message': ['_rtl/field-message'] })
+    || Object.values(rtlOn()).flat().sort().join() === '_rtl/field-label,_rtl/field-message,_rtl/icon/resize-grip,rtl/textarea' && pageNamed('Textarea').children.some((n) => n.name === 'rtl/textarea'), `B pages: each on its component's page (${JSON.stringify(rtlOn())})`);
+  const set = setOf('rtl/textarea') as any;
+  ok(set?.explicitVariableModes?.['VC:script'] === 'MODE:arabic', `B Arabic: the set is left in it (${JSON.stringify(set?.explicitVariableModes)})`);
+  const heads = pageNamed('Textarea').children.filter((n) => data(n, 'headerFor') === 'rtl');
+  ok(heads.length === 1, `B header: one, tagged as theirs (${heads.length}); test-page-header.ts reads its words`);
+  const page = pageNamed('Icons & assets').children, block = page.filter(inBlock), rest = page.filter((n) => !inBlock(n));
+  ok(block.length === 2 && edge(block, 'top') >= edge(rest, 'bottom') + 160, `B below: the mirrored grip and its header sit under the icons (${edge(block, 'top')} under ${edge(rest, 'bottom')})`);
+  ok(!!setOf('rtl/textarea') && pageNamed('Textarea').children.some((n) => /"def":"rtl\/textarea"/.test(data(n, 'furniture'))), 'B labels: the set has its canvas labels');
+}
+
+console.log('\nC. the left-to-right set after it, and a second right-to-left set');
+const layout = (name: string, ltr: string): void => {
+  const page = pageNamed(name).children, block = page.filter(inBlock), rest = page.filter((n) => !inBlock(n)), set = setOf(ltr)!;
+  ok(rest.includes(set) && block.length > 1 && edge(block, 'top') >= edge(rest, 'bottom') + 160, `C ${name}: the right-to-left sets are under everything else (${edge(block, 'top')} under ${edge(rest, 'bottom')})`);
+  ok(page.filter((n) => data(n, 'headerFor') === 'rtl').length === 1, `C ${name}: still one header over them`);
+};
+{
+  const r = await build('textarea');
+  ok(clean(r), `C textarea built clean (${said(r)})`);
+  layout('Textarea', 'textarea');
+  ok(clean(await build('checkbox-group')) && clean(await build('rtl/checkbox-group')) && clean(await build('rtl/text-field')), 'C the rest build clean');
+  layout('Checkbox', 'checkbox-group');
+  const row = setOf('rtl/checkbox-row')!, group = setOf('rtl/checkbox-group')!;
+  ok(row.y === group.y && Number(group.x) >= Number(row.x) + Number(row.width) + 160, `C Checkbox: the two right-to-left sets share a row, clear of each other (${row.x}+${row.width}, ${group.x})`);
+}
+
+console.log('\nD. what the file reads as after');
+const LISTED = ['rtl/text-field', 'rtl/textarea', 'rtl/checkbox-row', 'rtl/checkbox-group', '_rtl/field-label', '_rtl/field-message', '_rtl/icon'];
+{
+  const f = await send({ type: 'file-sets-request' }, ['file-sets']);
+  const states = LISTED.map((id) => `${id} ${f?.due?.[id]?.state}`);
+  ok(LISTED.every((id) => f?.present?.includes(id)) && states.every((s) => s.endsWith(' current')), `D every right-to-left set is present and current (${states.join(', ')})`);
+  const c = await send({ type: 'update-check-request', defs: LISTED }, ['update-check']);
+  // Not `upToDate`: this host's labels hold no text, so every set's labels read as due, left-to-right ones too.
+  const left = (c?.sets ?? []).filter((x: any) => x.update || x.add || x.drop || x.handEdited || x.noBaseline || x.blocked).map((x: any) => [x.def, x.update, x.add, x.drop, x.blocked]);
+  ok(c?.sets?.length === LISTED.length && !left.length, `D the check finds nothing to update (${c?.sets?.length} sets, ${JSON.stringify(left)}, ${c?.error ?? ''})`);
+}
+
+console.log('\nE. taken off the list');
+{
+  const before = JSON.stringify(readLedger(root as never)), ltr = componentDefs.filter((d) => (readLedger(root as never) as any)[d.id]).map((d) => d.id);
+  const kept = Object.values(rtlOn()).flat().length;
+  persistInput(root as never, withRtl(['text-field', 'checkbox-group']));
+  const f = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(JSON.stringify(f?.due?.['rtl/textarea']) === '{"state":"off","by":"list"}' && f.due['rtl/text-field'].state === 'current', `E one off the list is named, and the others are as they were (${JSON.stringify([f?.due?.['rtl/textarea'], f?.due?.['rtl/text-field']])})`);
+  persistInput(root as never, withRtl([]));
+  const n = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(LISTED.every((id) => n?.due?.[id]?.by === 'list') && ltr.length > 5 && ltr.every((id) => n.due[id]?.state === 'current'), `E with none listed, all are named and every left-to-right set is still current (${ltr.length})`);
+  ok(Object.values(rtlOn()).flat().length === kept && JSON.stringify(readLedger(root as never)) === before, 'E nothing was deleted, and no record moved');
+  const r = await build('rtl/textarea');
+  ok(r?.ok === false && r.completed === false, `E one it doesn't list isn't built (${r?.headline})`);
+}
+
+console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);

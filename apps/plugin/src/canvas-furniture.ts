@@ -43,12 +43,14 @@
  */
 import { markAnchor } from './set-moved';
 import { failureDetail } from './apply-summary';
-import { planSetLayout, CANVAS_FURNITURE, type AnatomyPlan } from '@prism3/engine/components';
+import { componentDefs, planSetLayout, CANVAS_FURNITURE, type AnatomyPlan } from '@prism3/engine/components';
 import { isTemplateSet } from './file-components';
+import { setNameOf, sourceIdOf } from './build-deps';
+import { HEADER_FOR_KEY } from './page-header';
 import { LABEL_SET, BACKDROP_COMPONENT, BRACKET_PROPERTY, labelVariant, bindBackdrop } from './furniture-templates';
 import type { BackdropVariables } from './furniture-templates';
 import { NS } from './persist-figma';
-import { STAMP_KEY, placeNewSet, pageBox, reachOf } from './write-components';
+import { SET_GAP, STAMP_KEY, placeNewSet, pageBox, reachOf } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { LABEL_COLUMN_KEY, labelColumns, readLabelColumn } from './label-columns';
 import { DOC_BLOCK_SET } from './doc-block';
@@ -88,8 +90,9 @@ export const SCRIM_BACKDROPS: Readonly<Record<string, { axis: string; reach: Rea
   dialog: { axis: 'placement', reach: { center: [BACKDROP_PAD, BACKDROP_PAD, BACKDROP_PAD, BACKDROP_PAD], bottom: [BACKDROP_PAD, 0, 0, 0], end: [0, 0, 0, BACKDROP_PAD] } },
 };
 
-/** A def's furniture switch: the engine's list, the one switch `planSetLayout` reads too. */
-export const hasFurniture = (defId: string): boolean => CANVAS_FURNITURE.has(defId);
+/** A def's furniture switch: the engine's list, the one switch `planSetLayout` reads too. A right-to-left set has what its
+ *  component has (#5510), whether or not the brand still lists it. */
+export const hasFurniture = (defId: string): boolean => CANVAS_FURNITURE.has(sourceIdOf(defId));
 
 /** A variant value as label text: hyphens to spaces, first letter capitalized (`read-only` → "Read only"). */
 export const sentenceCase = (value: string): string => {
@@ -754,7 +757,7 @@ const drawFurnitureOnce = async (
  * from each set's furniture, and a label's width is its text's, which only the host knows once the label is drawn.
  * So the build places a new set with no furniture (`placeNewSet`, in the executor), draws the furniture, then calls
  * this: the set's own furniture is measured as its reach, and the set is placed again by the same rule against every
- * other node on its parent. The set and its furniture move together, by `x` only, so nothing is redrawn and the
+ * other node on its parent. The set and its furniture move together, by `x` only (but on a page with right-to-left sets, #5510), so nothing is redrawn and the
  * labels keep their place against the members. Returns how far they moved; 0 when the set has no furniture or is
  * already where the rule puts it.
  *
@@ -772,17 +775,36 @@ export const seatNewSet = (set: XNode, defId: string, panelReach = 0): number =>
   const kids = parent.children as readonly XNode[];
   // By the set's id and its def, the pair `drawFurniture` tagged it with.
   const own = kids.filter((c) => { const t = c === set ? null : readTag(c); return !!t && t.set === setId && t.def === defId; });
-  if (!own.length && !panelReach) return 0;
-  const frame = pageBox(set as Parameters<typeof pageBox>[0]);
-  const others = kids.filter((c) => c !== set && !own.includes(c)).map((c) => pageBox(c as Parameters<typeof pageBox>[0]));
-  const reach = reachOf(frame, own.map((c) => pageBox(c as Parameters<typeof pageBox>[0])));
-  const at = placeNewSet(others, frame.height, frame.width, { left: reach.left, right: Math.max(reach.right, panelReach) });
-  const dx = at ? at.x - frame.x : 0;
-  if (!dx) return 0;
-  set.x = frame.x + dx;
-  for (const c of own) c.x = (c.x ?? 0) + dx;
+  const rest = kids.filter((c) => c !== set && !own.includes(c));
+  const below = rest.filter(isRtlNode), rtl = isRtlName(defId), apart = rtl || below.length > 0;
+  if (!own.length && !panelReach && !apart) return 0;
+  const box = (c: XNode) => pageBox(c as Parameters<typeof pageBox>[0]);
+  const frame = box(set), size = [frame.height, frame.width] as const;
+  const drawn = own.map(box), reach = reachOf(frame, drawn);
+  const wide = { left: reach.left, right: Math.max(reach.right, panelReach) };
+  // THE RIGHT-TO-LEFT SETS HAVE A ROW OF THEIR OWN (#5510), under everything else on the page: a set is seated only among
+  // its own kind. The first of a kind starts that row, right-to-left at the page's left edge below the rest, left-to-right
+  // where the other row is, which `settleRtl` (`rtl-block.ts`) then moves down. With none on the page nothing here differs.
+  const mine = rest.filter((c) => below.includes(c) === rtl).map(box), others = rest.filter((c) => below.includes(c) !== rtl).map(box);
+  const left = Math.min(...others.map((o) => o.x)) + reach.left;
+  const at = mine.length || !others.length ? placeNewSet(mine, ...size, wide)
+    : rtl ? { x: left, y: Math.max(...others.map((o) => o.y + o.height)) + SET_GAP + frame.y - Math.min(frame.y, ...drawn.map((d) => d.y)) }
+      : { x: left, y: Math.min(...others.map((o) => o.y)) };
+  const dx = at ? at.x - frame.x : 0, dy = at && apart ? at.y - frame.y : 0;
+  if (!dx && !dy) return 0;
+  for (const c of [set, ...own]) { c.x = (c.x ?? 0) + dx; if (dy) c.y = (c.y ?? 0) + dy; }
   return dx;
 };
+
+/** Whether a name is a right-to-left set's of a component Prism3 has: `rtl/text-field`, `_rtl/icon/resize-grip`. Read off
+ *  the name, so a set the brand no longer lists still counts, and a designer's own `rtl/…` doesn't. */
+export const isRtlName = (name: string): boolean => { const id = setNameOf(name), from = sourceIdOf(id); return from !== id && componentDefs.some((d) => d.id === from); };
+/** The value of the header tag (`HEADER_FOR_KEY`) on the header over a page's right-to-left sets. */
+export const RTL_HEADER = 'rtl';
+/** A right-to-left set on a page, or what Prism3 drew for one: its canvas labels, or the header over them. */
+export const isRtlNode = (n: XNode): boolean =>
+  ((n.type === 'COMPONENT_SET' || n.type === 'COMPONENT') && isRtlName(n.name ?? '')) || isRtlName(readTag(n)?.def ?? '')
+  || n.getSharedPluginData?.(FURNITURE_NS, HEADER_FOR_KEY) === RTL_HEADER;
 
 /** The outcome of a set with no canvas furniture (Popover, Menu): nothing drawn, so its usage panel has one to fold into
  *  (`withPanel`), on an update (#4928) and on a build (#4953). */

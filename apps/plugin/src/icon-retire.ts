@@ -46,7 +46,7 @@ import { COMPONENT_RENAMES } from '@prism3/engine';
 import { brandIconNames, componentDefs, componentDescription, figmaAnatomyMembers, planSetProperties, standaloneComponentDescription, withIconFallbacks, type BrandIcons } from '@prism3/engine/components';
 import { byWhy } from '../../studio/src/state/update-scope';
 import { failureDetail } from './apply-summary';
-import { SWAP_TARGET } from './build-deps';
+import { SWAP_TARGET, sourceIdOf } from './build-deps';
 import { STAMP_SHAPE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, faceOf, markUnproven, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
 import { NS } from './persist-figma';
 import { ownDescription } from './update-plan';
@@ -197,7 +197,7 @@ const iconSwaps = new Map<string, boolean>();
 const isIconSwap = (set: string, prop: string): boolean => {
   const k = `${set}/${prop}`;
   if (!iconSwaps.has(k)) {
-    const def = componentDefs.find((d) => d.id === set);
+    const def = componentDefs.find((d) => d.id === sourceIdOf(set));   // a right-to-left set has its component's swaps
     let hit = false;
     if (def) for (const p of figmaAnatomyMembers(def, { swapTarget: SWAP_TARGET })) if (planSetProperties([p]).some((x) => x.type === 'INSTANCE_SWAP' && x.name === prop && x.preferIcons)) { hit = true; break; }
     iconSwaps.set(k, hit);

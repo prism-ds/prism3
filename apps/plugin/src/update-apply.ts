@@ -1106,6 +1106,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       ...(pageFor(t, live) ? { targetPage: pageFor(t, live) } : {}),
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
+      ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
       update: { members: work.members, retained: new Set(retained) },
     });
     recordMade(live, t.plans, defsBefore);

@@ -43,6 +43,7 @@
  */
 import { ensurePageHeader, pageHeaderCopy, pageHeaderNote, displayName, HEADER_GAP, SECTION_HEADER_SET } from './src/page-header';
 import type { HNode, HeaderPage, PageHeaderApi, HeaderCopy } from './src/page-header';
+import { headerOver, settleRtl } from './src/rtl-block';
 import { componentDefs } from '@prism3/engine/components';
 import { placeNewSet, SET_GAP, PAGE_HEADER_NAME, PAGE_HEADER_GAP } from './src/write-components';
 
@@ -100,6 +101,7 @@ const makeHeaderSet = (id = 'set:hdr', name = '_Section-header'): ShimNode => {
 
 const makeInstance = (main: ShimNode): ShimNode => {
   let mainNow = main;
+  const data = new Map<string, string>();
   let width = 2517;
   let fixedHeight = 1;
   const props: Record<string, { type: string; value: unknown }> = { 'Description#12:0': { type: 'BOOLEAN', value: false } }; // starts OFF, so the arm below needs the placement to turn it on
@@ -107,6 +109,7 @@ const makeInstance = (main: ShimNode): ShimNode => {
     type: 'INSTANCE', name: '_Section-header', x: 0, y: 0, parent: null,
     children: [{ type: 'FRAME', name: 'Text', children: [textNode('Title', 'Section header', 'Bold'), textNode('Description', 'Descriptive Text', 'Regular')], parent: null }],
     componentProperties: props,
+    getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); },
     get width() { return width; },
     get height() { return inst.layoutSizingVertical === 'HUG' ? HUG[mainNow.name.slice('Size='.length)] : fixedHeight; },
     resize(w: number, h: number) { width = w; fixedHeight = h; },
@@ -353,6 +356,29 @@ console.log('6. a file whose header set is named _section-header');
   const instances = page2.children.filter((n) => n.type === 'INSTANCE').length;
   ok(again.status === 'present' && instances === 1,
     `6: a header from a \`_section-header\` duplicate counts as present; none added (got ${again.status}, ${instances} instances)`);
+}
+
+// ── 7. The right-to-left sets under a header of their own (#5510) ──
+// The words are the owner's (Q-RC9 A). Mutations: the block's header tagged like the page's, or its sets measured into the
+// page's header → `7: the page's own`; `settleRtl` returning at once → `7: the block`; a placed block moved anyway → `7: beside`.
+console.log('7. the header over a page\'s right-to-left sets');
+{
+  const { api } = makeApi([makeHeaderSet()]);
+  const page = makePage('↳ Checkbox', [
+    { name: 'checkbox-row', x: 40, y: 0, width: 900, height: 600 },
+    { name: 'rtl/checkbox-row', x: 40, y: 700, width: 500, height: 200 }, { name: 'rtl/checkbox-group', x: 700, y: 700, width: 1800, height: 200 },
+  ]);
+  const own = headerOver('checkbox-row', page.name, componentDefs)!, rtl = headerOver('rtl/checkbox-row', page.name, componentDefs)!;
+  ok(own.key !== rtl.key && rtl.key === headerOver('rtl/checkbox-group', page.name, componentDefs)!.key, '7: one header for all of them, apart from the page\'s');
+  const a = await own.label(api, page), b = await rtl.label(api, page);
+  const [h1, h2] = await headersOn(page), set = (n: string) => page.children.find((c) => c.name === n)!;
+  ok(a.status === 'placed' && a.width === 1000 && textOf(h1!, 'Title') === 'Checkbox' && h1!.y === -200, `7: the page's own header is measured over the left-to-right set alone (${JSON.stringify(a)})`);
+  ok(b.status === 'placed' && textOf(h2!, 'Title') === 'Right to left' && textOf(h2!, 'Description') === 'For Arabic and other right-to-left pages.', `7: theirs says so in the owner's words (${textOf(h2!, 'Title')}: ${textOf(h2!, 'Description')})`);
+  ok(h2!.y === 760 && set('rtl/checkbox-row').y === 960 && set('rtl/checkbox-group').y === 960 && set('checkbox-row').y === 0, `7: the block moved down whole, its header 160 under the set above (${h2!.y}, ${set('rtl/checkbox-row').y}, ${set('rtl/checkbox-group').y})`);
+  const again = [await own.label(api, page), await rtl.label(api, page)];
+  ok(again.every((o) => o.status === 'present') && (await headersOn(page)).length === 2 && h2!.y === 760, `7: again, nothing is added and nothing moves (${again.map((o) => o.status).join()})`);
+  for (const n of page.children) if (n === h2 || String(n.name).startsWith('rtl/')) { n.x = (n.x ?? 0) + 3000; n.y = (n.y ?? 0) - 760; }
+  ok(settleRtl(page) === 0 && h2!.y === 0, '7: beside the other sets, where a designer put it, the block stays');
 }
 
 console.log(`${failures === 0 ? '\npage-header: all assertions pass' : `\npage-header: ${failures} FAILED`} — ${executed} assertions executed`);

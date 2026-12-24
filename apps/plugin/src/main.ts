@@ -69,9 +69,11 @@ import type { CellsApi } from './style-guide-cells';
 import { runStyleGuide, removeRetiredTables, carriesNotes, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
-import { blockHeadersLines, headerFor, pageHeaderItems, placeBlockHeaders } from './page-header';
+import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
+import { headerOver } from './rtl-block';
+import { catalogFor as setsFor, type Catalog } from './catalog';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
-import { withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
+import { isRtlName, withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
 import type { DocBlockFix, FurnitureApi, FurnitureOutcome, FurnitureParent, FurnitureTag, XNode } from './canvas-furniture';
 import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
@@ -83,7 +85,7 @@ import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPane
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
-import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { type AnatomyPlan, componentDescription, standaloneComponentDescription, RTL_CHOICES, type ScriptModeRef, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
@@ -97,12 +99,12 @@ import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMo
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
-import { materializeForBrand, materializerFor, sizePlanFor } from './brand-def';
+import { materializerFor, sizePlanFor } from './brand-def';
 import { propertyKeys, readMade, recordMade } from './made-properties';
 import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
-import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
+import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, labelAfterBuilds, setNameOf, sourceIdOf } from './build-deps';
 import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
@@ -1063,6 +1065,24 @@ const docBlockFixOf = async (outcomes: readonly FurnitureOutcome[]): Promise<Doc
     return { theme: await docBlockThemed(figma as unknown as DocBlockApi), lacks: DOC_BLOCK_DEFS.filter((id) => !sets.some((n) => n.name === id)) };
   } catch { return null; }
 };
+/** #5510: EVERY SET A BRAND CAN HAVE IN A FILE (`catalog.ts`), its right-to-left ones worked out once a brand and kept, since
+ *  a read, its recounts and a run each ask. A brand with none is not kept: its catalog is the registry, at no cost. */
+let rtlSetsMemo: { key: string; cat: Catalog } | null = null;
+const setsOf = (input: BrandInput | null): Catalog => {
+  if (!input?.rtlComponents?.length) return setsFor(input);
+  const key = JSON.stringify(input);
+  if (rtlSetsMemo?.key !== key) rtlSetsMemo = { key, cat: setsFor(input) };
+  return rtlSetsMemo.cat;
+};
+const unknownSet = (id: string, cat: Catalog): string => `no component def with id '${id}' — this build knows ${cat.defs.map((d) => d.id).join(', ')}`;
+/** The owner's words (Q-RC11 A, 2026-12-24) for a right-to-left set in a file Theme has written no Arabic type to. */
+const WAITS_FOR_THEME = 'Waits for Theme: this file has no Arabic type yet.';
+const hasMode = async (at: ScriptModeRef): Promise<boolean> =>
+  (await figma.variables.getLocalVariableCollectionsAsync()).some((c) => c.name === at.collection && c.modes.some((m) => m.name === at.mode));
+/** The right-to-left sets the file holds that this brand doesn't list (owner decision L8 A): kept as they are, and never
+ *  updated. Named with the sets whose updates are off. */
+const unlistedIn = (present: readonly string[], cat: Catalog): Record<string, 'list'> =>
+  Object.fromEntries(present.filter((id) => isRtlName(id) && !cat.find(id)).map((id) => [id, 'list' as const]));
 const buildComponents = async (defId: string | undefined, sink: ActionSink, options: BuildOptions = {}): Promise<void> => {
   // #4476, #724: the build's one hand-back, for its page loads and every set it builds: taken once `PACE_MS` of work has
   // run, and spaced out while a hidden window throttles it, which its readings then say (`throttled`).
@@ -1076,7 +1096,11 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
   try {
     // ABSENT MEANS BUTTON, which is #483's contract preserved rather than a default chosen here: a UI
     // older than #804 posts no `def`, and it must keep building the thing its own control names.
-    const def = defId === undefined ? button : componentDefs.find((d) => d.id === defId);
+    // The file's brand, read ONCE for the run: the sets it can have (`catalog.ts`), and what each is drawn from.
+    let brandInput: BrandInput | null = null;
+    try { brandInput = restoreInput(figma.root); } catch { /* untrusted/absent → defaults */ }
+    const cat = setsOf(brandInput);
+    const def = defId === undefined ? button : cat.find(defId);
     if (!def) {
       // A FAILED RESULT, NOT A THROW. The UI offers only ids it derived from `componentDefs`, so an id
       // that misses means the two sides disagree about the catalogue — which the designer has to be told,
@@ -1084,8 +1108,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // the disagreement is diagnosable from the pill alone.
       // "this build knows …" was already the sentence here, and until #836 nothing said WHICH build that
       // was — the disagreement is between two bundles, so naming only one side of it is half a diagnosis.
-      sink.data({ build: { def: defId, known: componentDefs.map((d) => d.id) } });
-      const unknown = `no component def with id '${defId}' — this build knows ${componentDefs.map((d) => d.id).join(', ')}`;
+      sink.data({ build: { def: defId, known: cat.defs.map((d) => d.id) } });
+      const unknown = unknownSet(defId!, cat);
       postVerdict({ type: 'component-result', ok: false, completed: false, headline: '✗ unknown def', summary: unknown, lines: [unknown], causes: [runCause('✗ unknown def', unknown)] }, sink);
       return;
     }
@@ -1107,14 +1131,19 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       postVerdict({ type: 'component-result', ok: false, completed: false, headline: '✗ not buildable on its own', summary: why, lines: [why], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [why])] }, sink);
       return;
     }
-    // `controlShape` (#1163) and weight availability (#1605) are BRAND levers, so they enter here — where the
+    // A RIGHT-TO-LEFT SET WAITS FOR THEME (#5510, owner decision Q-RC11 A): it is measured in the file's own Arabic type, so
+    // a file with none yet gets no set rather than one measured wrong. Nothing is written, and a queued set stays queued.
+    const script = cat.scriptMode(def.id);
+    if (script && !await hasMode(script)) {
+      postVerdict({ type: 'component-result', ok: false, completed: false, headline: `✗ ${def.name} not built`, summary: WAITS_FOR_THEME, lines: [WAITS_FOR_THEME], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [WAITS_FOR_THEME])] }, sink);
+      return;
+    }
+    // `controlShape` (#1163) and weight availability (#1605) are BRAND levers, so they enter in the catalog — where the
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
     // `figmaAnatomySet` itself brand-agnostic (`materializeForBrand`, `brand-def.ts`). Both come from the SAME
-    // persisted `BrandInput` the knobs rehydrate from (`restoreInput`), read ONCE, so a pill-built button and
+    // persisted `BrandInput` the knobs rehydrate from (`restoreInput`, above), so a pill-built button and
     // a Ref Legacy-built field-label match the brand the file carries. No persisted brand, or a read that throws, is
     // `null` — the identity on both levers, so a themeless file builds byte-identically to before.
-    let brandInput: BrandInput | null = null;
-    try { brandInput = restoreInput(figma.root); } catch { /* untrusted/absent → defaults */ }
     // PAGE-AWARE PLACEMENT (#1554) — resolve (creating if absent) the `↳ <family>` section page this def
     // belongs on, and build the set THERE instead of `figma.currentPage`. `resolveComponentPage` returns
     // null for a def the taxonomy does not map, in which case `targetPage` stays undefined and the executor
@@ -1126,13 +1155,13 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // through exactly this, so a dependency lands with the same brand and on the same page it would had the
     // designer built it by hand. `reports` is the caller's — the dependencies get their own, so the
     // telemetry printed at the end is the parent's run alone.
-    const planCache = new Map<string, ReturnType<typeof figmaAnatomySet>>();
+    const planCache = new Map<string, AnatomyPlan[]>();
     // `SWAP_TARGET` PASSED UNCONDITIONALLY, because it is inert where a def has no swap parts — measured,
     // see the header. A per-def branch here would be a branch on a distinction the projector already makes.
     // Memoized: the dependency walk projects the parent too, and Button's 648 plans are worth projecting once.
     const project = (target: ComponentDef) => {
       let plans = planCache.get(target.id);
-      if (!plans) planCache.set(target.id, plans = figmaAnatomySet(materializeForBrand(target, brandInput), { swapTarget: SWAP_TARGET }));
+      if (!plans) planCache.set(target.id, plans = cat.project(target));
       return plans;
     };
     // THE PAGE HEADER (2026-09-27) — one `_Section-header` instance per component page, placed after the
@@ -1143,7 +1172,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     const furniture: FurnitureOutcome[] = [];
     const placeHeader = async (page: HeaderPage, defId: string): Promise<void> => {
       // The page's header, or a block's own on a shared page (#3172).
-      const header = headerFor(defId, page.name, componentDefs);
+      const header = headerOver(defId, page.name, componentDefs);
       if (!header) return;
       // CAUGHT HERE, never rethrown: the set is already built, and a header is labeling, not the build.
       try { headers.push(await header.label(figma, page)); }
@@ -1184,7 +1213,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
     const once = facade(figma, { loadFontAsync: fontLoader(figma) });
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
-      const page = await resolveComponentPage(figma, target.id);
+      // A right-to-left set goes on its component's page (#5510).
+      const page = await resolveComponentPage(figma, sourceIdOf(target.id));
       let targetPage: CompPageTarget | undefined;
       if (page) {
         // #1561 — pass the REAL page node, not a reconstructed `{ appendChild, findOne }` adapter. The set is
@@ -1216,6 +1246,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         // and passed as a write-time option — inert for every def that does not set it, the same shape as
         // `SWAP_TARGET`, so no per-def branch here beyond forwarding the flag the projector already carries.
         emitAsComponents: target.figmaProperties?.emitAsComponents,
+        // #5510: the mode a right-to-left set is measured in, and left in on the canvas.
+        ...(cat.scriptMode(target.id) ? { scriptMode: cat.scriptMode(target.id) } : {}),
         // #1623 sign-off, #4886 — the def's one-line `summary`, then its `Use when:` / `Avoid when:` lines, become the Figma
         // description of what it builds.
         description: componentDescription(target),
@@ -1254,7 +1286,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #4899: a def built as separate components (Icon, #1012) has no set node, so `id` is empty; it lands whole when
       // its components do (`emittedComponents`). The file's read counts it present (`readPresent`), so unrecorded here it
       // read "not checked yet: built before Prism3 kept a record" on a fresh file.
-      if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
+      if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(cat.materialize(target), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
       // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
       // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
       if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
@@ -1271,6 +1303,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       if (drawn?.refused) markUndrawn([target.id]);
       // #2723: a set this run created is placed again now its labels are measurable, so the visible gap is the rule's.
       if (drawn && built.placed) await seatSet(built.id, target.id);
+      // #5510: a mirrored icon is one component with no labels, so it is seated here.
+      if (page && built.added && built.emittedComponents !== undefined && isRtlName(target.id)) {
+        for (const n of (page as unknown as HeaderPage).children as readonly XNode[]) if (built.emittedComponents.includes(n.name ?? '')) seatNewSet(n, target.id);
+      }
       // #846: its usage panel LAST, once the set sits where it stays, so the seating never moves the set past its panel.
       // #2909, #4809: only while usage panels are added in this file. #4953: a set with no labels (Popover, Menu) still gets
       // its panel, drawn alone as the update draws it (#4928), once the set is seated with room for it.
@@ -1282,7 +1318,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       }
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.
-      if (page) landed(headerFor(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
+      if (page) landed(headerOver(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
       return built;
     };
     // NESTED COMPONENTS FIRST (#1633) — every def this one nests or swaps to that the file does not hold yet
@@ -1295,7 +1331,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     await loadPagesYielding(undefined, hand);
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
-    await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: componentDefs, project });
+    await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: cat.defs, project });
     // Every reading kept, for the end-of-run summary. 54 objects for a 648 build — the memory is nothing
     // and the alternative is a running aggregate that cannot report a distribution.
     const reports: ComponentProgress[] = [];
@@ -1305,7 +1341,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       if (blockFirst) for (const id of DOC_BLOCK_DEFS) {
         const part = componentDefs.find((d) => d.id === id);
         if (!part || part.id === def.id || presentNames(figma as unknown as DepHost).has(part.id)) continue;
-        first.push(...await prebuildDependencies(part, { defs: componentDefs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed, true) }));
+        first.push(...await prebuildDependencies(part, { defs: cat.defs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed, true) }));
         const p = await buildOne(part, [], landed, true);
         first.push({ id: part.id, misses: p.misses.length - p.skipped });
       }
@@ -1313,7 +1349,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       const isPart = blockFirst && DOC_BLOCK_DEFS.includes(def.id);
       if (blockFirst && !isPart) await docBlockNow();
       const alsoBuilt = await prebuildDependencies(def, {
-        defs: componentDefs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed, isPart),
+        defs: cat.defs, project, host: figma as unknown as DepHost, build: (d) => buildOne(d, [], landed, isPart),
       });
       const r = await buildOne(def, reports, landed, isPart);
       if (isPart) await docBlockNow();
@@ -1580,6 +1616,11 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     // offered to add beside the one the file holds, and a set nesting it was blocked for want of it.
     const holds = (d: (typeof componentDefs)[number], id: string): boolean => names.has(id) || (!!d.figmaProperties?.emitAsComponents && [...names].some((n) => n.startsWith(`${id}/`)));
     const ids = componentDefs.filter((d) => d.figmaProperties && [d.id, ...formerDefIds(d.id)].some((id) => holds(d, id))).map((d) => d.id);
+    // #5510: and the right-to-left sets, by name, whichever brand built them: the brand asked about says later which are its.
+    for (const n of names) {
+      const id = setNameOf(n);
+      if (isRtlName(n) && !ids.includes(id) && (n === id) !== !!componentDefs.find((d) => d.id === sourceIdOf(id))?.figmaProperties?.emitAsComponents) ids.push(id);
+    }
     // #3137 Q3137.3 A: with every page loaded, the panels census, one search, kept beside the sets so a recount reads
     // both with no page load, whichever way Documentation's switch is turned meanwhile.
     const { paneled, any } = panelCensus(found, frames);
@@ -1899,14 +1940,14 @@ const brandOf = (panel: BrandInput | undefined): BrandInput | null => {
  *  brand's theme is built once for every def (`materializerFor`); a def the engine cannot plan has none, and reads
  *  unrecorded. */
 const ledgerNow = (input?: BrandInput, panels?: OutputChoice): ((def: string) => LedgerEntry | null) => {
-  const mat = materializerFor(brandOf(input)), panel = panelFormatOf(panels); // #3205: on a lead set, today's panel format
+  const cat = setsOf(brandOf(input)), panel = panelFormatOf(panels); // #3205: on a lead set, today's panel format
   // #3301: each def's entry worked out once per read (`needsPrint` and `dueOf` both ask for every set's).
   const memo = new Map<string, LedgerEntry | null>();
   return (id) => {
     if (memo.has(id)) return memo.get(id)!;
-    const d = componentDefs.find((x) => x.id === id);
+    const d = cat.find(id);
     let e: LedgerEntry | null = null;
-    try { e = d ? { ...entryFor(mat(d)), ...panel(id) } : null; } catch { e = null; }
+    try { e = d ? { ...entryFor(cat.materialize(d)), ...panel(id) } : null; } catch { e = null; }
     memo.set(id, e);
     return e;
   };
@@ -1921,7 +1962,10 @@ const nowYielding = async (now: (def: string) => LedgerEntry | null, ids: readon
  *  builds, the test `presentDefs` reads the file by; every read reports it without the sets the file holds (Q3129.2 A)
  *  and without a def the engine no longer builds (Q3129.3 A). Reads never write. */
 const queueRoot = (): QueueRoot => figma.root as unknown as QueueRoot;
-const queueable = (id: string): boolean => componentDefs.some((d) => d.id === id && !!d.figmaProperties);
+const queueable = (id: string): boolean => componentDefs.some((d) => d.id === id && !!d.figmaProperties) || RTL_QUEUEABLE.includes(id);
+/** #5510 (owner decision L6 A): every right-to-left set a brand may list. Not read off the file's brand: a tick queues the set
+ *  at once, before Theme has stored the brand that lists it. */
+const RTL_QUEUEABLE = Object.keys(RTL_CHOICES).map((id) => `rtl/${id}`);
 const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(queueRoot()), queueable, present);
 /** #4541 (owner decision 2026-12-17: refuse): Documentation's save and the add queue write the file root, so while a run
  *  holds the file (`guard`, any write, the panel's or an agent's) they are refused and write nothing. The words are the
@@ -1965,13 +2009,13 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: 
  *  hands the executor (`project` in `buildComponents`). A def the engine cannot plan has none. Memoized across calls
  *  (`printMemo`), so the reads after open and the badge's recounts project a stale set once, not once each. */
 const printNow = (input?: BrandInput): Printer => {
-  const mat = materializerFor(brandOf(input));
+  const cat = setsOf(brandOf(input));
   const defs = new Map<string, { m: ComponentDef; key: string } | null>();
   const defOf = (id: string): { m: ComponentDef; key: string } | null => {
     if (defs.has(id)) return defs.get(id)!;
-    const d = componentDefs.find((x) => x.id === id);
+    const d = cat.find(id);
     let v: { m: ComponentDef; key: string } | null = null;
-    try { if (d) { const m = mat(d); v = { m, key: JSON.stringify(m) }; } } catch { v = null; }
+    try { if (d) { const m = cat.materialize(d); v = { m, key: JSON.stringify(m) }; } } catch { v = null; }
     defs.set(id, v);
     return v;
   };
@@ -1980,8 +2024,8 @@ const printNow = (input?: BrandInput): Printer => {
   const steps = function* (m: ComponentDef): Generator<void, PlanPrint | null> {
     try {
       const plans: AnatomyPlan[] = [];
-      for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); yield; }
-      checkAnatomySet(m, plans);
+      for (const p of cat.members(m)) { plans.push(p); yield; }
+      cat.whole(m, plans);
       return yield* printSteps(plans);
     } catch { return null; }
   };
@@ -2067,7 +2111,7 @@ const thenRestamp = <A extends unknown[]>(fn: (...a: A) => Promise<void>) => asy
  *  by `readPresent`'s rule (`setNodeOf`); `null` for no such set, or a def that draws none. Not the cached read: it runs
  *  straight after a build, which the cache may predate. */
 const findSetNode = async (defId: string): Promise<unknown | null> => {
-  const d = componentDefs.find((x) => x.id === defId);
+  const d = setsOf(brandOf(undefined)).find(defId);
   if (!d?.figmaProperties) return null;
   return setNodeOf(await searchPagesYielding(['COMPONENT', 'COMPONENT_SET']), d.id, !!d.figmaProperties.emitAsComponents, formerDefIds(d.id));
 };
@@ -2147,7 +2191,7 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #4809: a set the census found with no panel is the Usage panels group's, not Due for its panel format.
     // #5012 (Q5012.1 B): the sets moved away from their furniture, from the read's own nodes.
     const moved = await movedNow(read);
-    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved));
+    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, { ...read.off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved));
     // #3308 (Q3308.3 A): what Update file's run would build first for the usage panels, read from the same search.
     const docBlockLacks = findDocBlock({ root: rootOver(read) } as unknown as PanelApi) ? null : DOC_BLOCK_DEFS.filter((id) => !present.includes(id));
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
@@ -2183,7 +2227,7 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
 const ledgerDue = async (time: <T>(stage: string, fn: () => T | Promise<T>) => Promise<T> = async (_s, fn) => fn()) => {
   const ledger = await time('ledger read', () => readLedger(figma.root));
   // #3770: an entry under an id the def was renamed from names the set too (`formerEntry`); `dueOf` reads it due.
-  const present = componentDefs.filter((d) => d.figmaProperties && (ledger[d.id] || formerEntry(ledger, d.id))).map((d) => d.id);
+  const present = setsOf(brandOf(undefined)).defs.filter((d) => d.figmaProperties && (ledger[d.id] || formerEntry(ledger, d.id))).map((d) => d.id);
   // #3096 into #3090: the ledger's read prints too, as `fileSets` does, against the same stored brand: without a print
   // a printed set under a moved engine reads `unrecorded`, and the panel's first answer would disagree with the full
   // read on what is due. Printing projects the plans in memory and loads no page, a set at a time with the thread
@@ -2270,7 +2314,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     await printYielding(print, needsPrint(ledger, present, now));
     const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
     const theme = differs || !!waiting?.due;
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -2289,17 +2333,16 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
  * set's plans only to read that name cost one full projection per set at open (Button's alone about 0.1 s in Node). A
  * single-component def (#2296) is read by its plans' coordinates, so its plans are projected, a member at a time, with
  * the thread handed back once about `PACE_MS` of it has run. `null` for a def this build does not know.
- * #4280: `materialize` is the pass's own, so the brand's theme is built once a pass, at the first set that needs it.
+ * #4280: `cat` is the pass's own, so the brand's theme is built once a pass, at the first set that needs it.
  */
-const passTarget = async (id: string, materialize: () => ReturnType<typeof materializerFor>, tick: () => Promise<void>): Promise<UpdateTarget | null> => {
-  const d = componentDefs.find((x) => x.id === id);
+const passTarget = async (id: string, cat: Catalog, tick: () => Promise<void>): Promise<UpdateTarget | null> => {
+  const d = cat.find(id);
   if (!d?.figmaProperties) return null;
   if (!d.figmaProperties.emitAsComponents) return { def: d.id, plans: [] };
   try {
-    const m = materialize()(d);
     const plans: AnatomyPlan[] = [];
-    for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); await tick(); }
-    return { def: d.id, plans: checkAnatomySet(m, plans), single: true };
+    for (const p of cat.members(d)) { plans.push(p); await tick(); }
+    return { def: d.id, plans: cat.whole(d, plans), single: true };
   } catch { return null; }
 };
 let handPass = 0, handPassOwed = false; // #3804: a pass a write ended is owed, and the write's end (`guarded`) asks for it again.
@@ -2313,13 +2356,12 @@ const handEditsPass = async (): Promise<void> => {
     // #3170: each set is found in the read just made, never by a search of the whole file per set, each in its own turn.
     const host = { ...hostApi(), root: rootOver(read) } as unknown as UpdateHost;
     const tick = pacer(breathe);
-    let mat: ReturnType<typeof materializerFor> | undefined;
-    const materialize = () => mat ??= materializerFor(brandOf(undefined));
+    const cat = setsOf(brandOf(undefined));
     // #3364: the file's variables as the pass reads under them, so a check after a value edit reads every set again.
     noteVariables(await variablesPrint(figma));
     for (const id of present) {
       if (stale()) return;
-      const t = await timed('plan', () => passTarget(id, materialize, tick));
+      const t = await timed('plan', () => passTarget(id, cat, tick));
       if (!t) { await breathe(); continue; }
       await breathe();
       if (stale()) return;
@@ -2399,8 +2441,10 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     // Set up file unticked, whatever the panel would open with: this runs neither, so a set only Theme's write unblocks
     // stays blocked (`updatableOf`), as it would in the panel with Theme unticked.
     // A Kept edits set's own choice (`choices.sets`) is its choice in the checklist (#3421).
-    const ticks = { ...defaultTicks(componentDefs, f, queue), setup: false, theme: false, kept: new Map(Object.entries(choices?.sets ?? {}).flatMap(([id, c]) => c.handEdits ? [[id, c.handEdits] as const] : [])) };
-    const listed = queueListOf(componentDefs, f, queue), { due, kept, off, panels } = listed; // #5402: the drawer's own rows
+    // #5510: then the brand's right-to-left sets, and the ones the file holds that it doesn't list, which are named as off.
+    const cat = setsOf(brandOf(undefined)), order = [...cat.defs, ...Object.keys(unlistedIn(f.present, cat)).map((id) => ({ id }))];
+    const ticks = { ...defaultTicks(order, f, queue), setup: false, theme: false, kept: new Map(Object.entries(choices?.sets ?? {}).flatMap(([id, c]) => c.handEdits ? [[id, c.handEdits] as const] : [])) };
+    const listed = queueListOf(order, f, queue), { due, kept, off, panels } = listed; // #5402: the drawer's own rows
     const scope = checkScopeOf(due, ticks, panels, kept);
     const agent = agentReadings(sink, 'update');
     const { r, check } = await checkScoped(scope, undefined, (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }));
@@ -2496,8 +2540,9 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const brandInput = brandOf(input);
   // #2909: the panel's Update file names a list, the sets its checklist ticked, in catalog order.
   const ids = typeof defId === 'string' ? [defId] : defId;
-  const defs = ids === undefined ? componentDefs.filter((d) => d.figmaProperties) : componentDefs.filter((d) => ids.includes(d.id));
-  const unknownId = ids?.find((id) => !componentDefs.some((d) => d.id === id));
+  const cat = setsOf(brandInput);
+  const defs = ids === undefined ? cat.defs.filter((d) => d.figmaProperties) : cat.defs.filter((d) => ids.includes(d.id));
+  const unknownId = ids?.find((id) => !cat.find(id));
   if (unknownId !== undefined) return { targets: [], unknown: unknownId, refused: [], panels: NONE_KEPT };
   const targets: UpdateTarget[] = [];
   const refused: { def: string; reason: string }[] = [];
@@ -2506,7 +2551,6 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   // gone, and a panel whose set is gone counts for none.
   let panels = await panelsAddedNow();
   if (panels.choice === 'chosen') try { const frames: SearchNode[] = []; panels = withDrawn(panels, panelCensus(await searchPagesYielding(['COMPONENT_SET'], undefined, frames), frames).paneled); } catch { /* the chosen alone */ }
-  const materialize = materializerFor(brandInput);
   const sizing = sizePlanFor(brandInput); // #5556
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
@@ -2517,11 +2561,11 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
     // #3354: projected a member at a time, the thread handed back once about `PACE_MS` has run, as the read at open does
     // (#3301): drained in one go it is `figmaAnatomySet`, and Button's 576 members held Figma's main thread in one turn.
     try {
-      const m = materialize(d);
-      const plans: AnatomyPlan[] = [];
-      for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); await tick(); }
-      const sizes = await sizesLeftOut(d, sizing, plans, tick); // #5556
-      targets.push({ def: d.id, plans: checkAnatomySet(m, plans), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName } } : {}) });
+      const plans: AnatomyPlan[] = [], script = cat.scriptMode(d.id);
+      for (const p of cat.members(d)) { plans.push(p); await tick(); }
+      // #5556: read against its component's own sizes for a right-to-left set (#5510).
+      const sizes = await sizesLeftOut(componentDefs.find((x) => x.id === sourceIdOf(d.id))!, sizing, plans, tick);
+      targets.push({ def: d.id, plans: cat.whole(d, plans), ...(script ? { scriptMode: script } : {}), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName } } : {}) });
     } catch (e) { refused.push({ def: d.id, reason: `the engine could not plan it (${failureDetail(e)})` }); }
     if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
@@ -2536,7 +2580,7 @@ const keptChoices = (x: unknown): UpdateChoices['sets'] => {
   return e.length ? Object.fromEntries(e.map(([k, v]) => [k, { handEdits: v as 'keep' | 'overwrite' | 'accept' }])) : undefined;
 };
 const unknownDef = (defId: string, sink: ActionSink): void => {
-  const why = `no component def with id '${defId}' — this build knows ${componentDefs.map((d) => d.id).join(', ')}`;
+  const why = unknownSet(defId, setsOf(brandOf(undefined)));
   postVerdict({ type: 'component-update-result', ok: false, headline: '✗ unknown def', summary: why, lines: [why], causes: [runCause('✗ unknown def', why)] }, sink);
 };
 
@@ -2567,10 +2611,11 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     settleCover();
     // THE APPLY (#2265 PR 2): the same plans the check laid against the file, applied over it only while it still
     // hashes as the check did. `figma` is both the file the check reads and the executor's port.
-    const descriptionOf = (def: string): string | undefined => { const d = componentDefs.find((x) => x.id === def); return d && componentDescription(d); };
+    const cat = setsOf(brandOf(input));
+    const descriptionOf = (def: string): string | undefined => { const d = cat.find(def); return d && componentDescription(d); };
     // #5123 step 4: a single-component def's own description per component (Icon's glyphs), for the components the update adds.
-    const descriptionForOf = (def: string): ((name: string) => string | undefined) | undefined => { const d = componentDefs.find((x) => x.id === def); return d && ((name: string) => standaloneComponentDescription(d, name)); };
-    const nameOf = (def: string): string | undefined => componentDefs.find((d) => d.id === def)?.name;
+    const descriptionForOf = (def: string): ((name: string) => string | undefined) | undefined => { const d = cat.find(def); return d && ((name: string) => standaloneComponentDescription(d, name)); };
+    const nameOf = (def: string): string | undefined => cat.find(def)?.name;
     // THE CANVAS FURNITURE (#2406, #2188), redrawn for every piloted set the apply acted on — from the members as they
     // now sit, so the labels follow the update — and the page re-spaced from it in the same apply (Q358 A). A set whose
     // only work was its furniture (#2803) is one of them. Reported in the data, and in the verdict only where a part
@@ -3396,7 +3441,7 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
  */
 const setUpdatesOff = async (def: string, off: boolean, sink: ActionSink): Promise<void> => {
   try {
-    const d = componentDefs.find((x) => x.id === def);
+    const d = setsOf(brandOf(undefined)).find(def);
     if (!d?.figmaProperties || d.figmaProperties.emitAsComponents) throw new Error(`${def} has no component set to carry it`);
     await loadPagesYielding();
     // The set the update check reads (`locateSets`): the current id's, or a former id's only when it is absent.

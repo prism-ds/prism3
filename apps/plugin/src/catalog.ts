@@ -5,46 +5,66 @@
  * hold it (`rtl-plan.ts`). In a file it is a set like any other: it's built, nested, updated and listed under its Figma
  * name. So each is an entry here shaped as a definition, whose id IS that name, and a search by id finds either kind.
  *
- * AN ENTRY'S PLANS COME FROM `project`, NEVER FROM ITS DEFINITION. The definition is its source's, for what the two share
- * (the summary, the sizes); projected again it would give the left-to-right drawing.
+ * AN ENTRY'S PLANS COME FROM `project` OR `members`, NEVER FROM ITS DEFINITION. The definition is its source's, the brand's
+ * settings applied, for what the two share (the description, the sizes); projected again it would give the left-to-right
+ * drawing.
  *
- * A brand with no `rtlComponents` gets the registry itself, the same array, so nothing that reads it can differ. One whose
- * list can't be built gets the registry too, as `brand-def.ts` falls back on a brand it can't read: Apply Theme is where a
- * wrong setting is refused by name.
+ * A brand with no `rtlComponents` gets the registry itself, the same array, so nothing that reads it can differ, and its
+ * theme is built only when a plan is asked for. One whose list can't be built gets the registry too, as `brand-def.ts` falls
+ * back on a brand it can't read: Apply Theme is where a wrong setting is refused by name.
  */
 import type { BrandInput } from '@prism3/engine';
-import { componentDefs, figmaAnatomySet, rtlSets, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
+import { SCRIPT_COLLECTION } from '@prism3/engine/figma';
+import { checkAnatomySet, componentDefs, figmaAnatomyMembers, figmaAnatomySet, rtlSets, type AnatomyPlan, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { materializerFor } from './brand-def';
 import { SWAP_TARGET } from './build-deps';
+import { displayName } from './page-header';
 
 export type Catalog = {
   /** The registry in its own order, then the right-to-left sets in build order. */
   defs: readonly ComponentDef[];
+  /** The entry an id names, or `undefined` for one this brand doesn't have. */
+  find: (id: string) => ComponentDef | undefined;
+  /** An entry with the brand's settings applied: what its record is taken from. */
+  materialize: (def: ComponentDef) => ComponentDef;
   /** What an entry is built from, with the brand's settings applied. */
   project: (def: ComponentDef) => AnatomyPlan[];
-  /** The component an entry comes from, whose page it sits on: its own id for a left-to-right one. */
-  sourceOf: (id: string) => string;
-  /** Whether an id is one of this brand's right-to-left sets. Read off the catalog, never off the name's prefix. */
-  isRtl: (id: string) => boolean;
+  /** `project` a member at a time, so a caller can hand its thread back between them. */
+  members: (def: ComponentDef) => Iterable<AnatomyPlan>;
+  /** The members drained from `members`, refused by name where they don't make a set. */
+  whole: (def: ComponentDef, plans: AnatomyPlan[]) => AnatomyPlan[];
+  /** The script mode a right-to-left set is measured and shown in, and `undefined` for every other entry. */
+  scriptMode: (id: string) => ScriptModeRef | undefined;
 };
 
+/** What a list calls a right-to-left set (owner decision L7 A): "Text field (right to left)", "Checkbox Group (right to left)". */
+const listed = (codeName: string): string => { const part = codeName.split('.')[1]; return `${displayName(codeName)}${part ? ` ${part}` : ''} (right to left)`; };
+
 export const catalogFor = (input: BrandInput | null, registry: readonly ComponentDef[] = componentDefs): Catalog => {
-  const materialize = materializerFor(input);
-  const own = new Map<string, { source: string; def: ComponentDef; plans: AnatomyPlan[] }>();
+  let applied: ReturnType<typeof materializerFor> | undefined;
+  const base = (def: ComponentDef): ComponentDef => (applied ??= materializerFor(input))(def);
+  const own = new Map<string, { def: ComponentDef; plans: AnatomyPlan[] }>();
   if (input?.rtlComponents?.length) {
     try {
-      for (const s of rtlSets(input.rtlComponents, registry.map(materialize), { swapTarget: SWAP_TARGET })) {
-        const from = registry.find((d) => d.id === s.source)!, plans = s.plans as AnatomyPlan[];
+      const brand = registry.map(base);
+      for (const s of rtlSets(input.rtlComponents, brand, { swapTarget: SWAP_TARGET })) {
+        const from = brand.find((d) => d.id === s.source)!, plans = s.plans as AnatomyPlan[];
         // The set's name is its plans' `component`, but for the mirrored icon, whose one component is `<component>/<glyph>`.
         const id = plans[0]!.component;
-        own.set(id, { source: s.source, def: { ...from, id, name: `${from.name} (right to left)` }, plans: [...(own.get(id)?.plans ?? []), ...plans] });
+        own.set(id, { def: { ...from, id, name: listed(from.name) }, plans: [...(own.get(id)?.plans ?? []), ...plans] });
       }
     } catch { own.clear(); }
   }
+  // Every script the engine takes reads right to left (`rtl-components.ts`), so the brand's first will do.
+  const script = Object.keys(input?.typography?.scripts ?? {})[0];
+  const defs = own.size ? [...registry, ...[...own.values()].map((x) => x.def)] : registry;
+  const materialize = (def: ComponentDef): ComponentDef => own.get(def.id)?.def ?? base(def);
   return {
-    defs: own.size ? [...registry, ...[...own.values()].map((x) => x.def)] : registry,
-    project: (def) => own.get(def.id)?.plans ?? figmaAnatomySet(materialize(def), { swapTarget: SWAP_TARGET }),
-    sourceOf: (id) => own.get(id)?.source ?? id,
-    isRtl: (id) => own.has(id),
+    defs, materialize,
+    find: (id) => defs.find((d) => d.id === id),
+    project: (def) => own.get(def.id)?.plans ?? figmaAnatomySet(base(def), { swapTarget: SWAP_TARGET }),
+    members: (def) => own.get(def.id)?.plans ?? figmaAnatomyMembers(base(def), { swapTarget: SWAP_TARGET }),
+    whole: (def, plans) => (own.has(def.id) ? plans : checkAnatomySet(base(def), plans)),
+    scriptMode: (id) => (own.has(id) && script ? { collection: SCRIPT_COLLECTION, mode: script } : undefined),
   };
 };

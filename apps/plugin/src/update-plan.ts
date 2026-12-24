@@ -43,9 +43,9 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
-import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { tailOf } from '@prism3/engine/figma';
-import { planTargets, setNameOf } from './build-deps';
+import { planTargets, setNameOf, sourceIdOf } from './build-deps';
 import { ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
@@ -1574,6 +1574,8 @@ export type UpdateTarget = {
   /** #846 — the def itself, for its usage panel (`docPanelDue`), and each component's display name for its chips.
    *  Absent, the dry run reads no panel: given only for a family's lead (#2927), whose set carries the family's. */
   doc?: { def: ComponentDef; names?: (id: string) => string };
+  /** #5510 — the script mode a right-to-left set is measured in and left in. Absent for every other set. */
+  scriptMode?: ScriptModeRef;
   /** #5556 — what the brand's Sizes setting leaves out of the def (`sizesLeftOut`). Absent when nothing. */
   sizes?: SizesLeftOut;
 };
@@ -2420,7 +2422,9 @@ const noChanges = (p: SetPreview): boolean => p.counts.current + p.counts.revisi
  *  single-component def's components. A node counts as Prism3's only on a set Prism3 built (some member stamped), or,
  *  for a single-component def, where that component is stamped: an unbuilt node is never written. */
 const descriptionDue = (t: UpdateTarget, set: LiveSet, p: SetPreview): { due: SetPreview['description'] | null; kept: number } => {
-  const def = componentDefs.find((d) => d.id === t.def);
+  const from = componentDefs.find((d) => d.id === sourceIdOf(t.def));
+  // A right-to-left set's description is its component's (#5510), under its own name for a component built alone.
+  const def = from && from.id !== t.def ? { ...from, id: t.def } : from;
   // #4886: the composed description (summary, then the Use when / Avoid when lines), the text the build writes.
   const to = def && componentDescription(def);
   if (!def || !to) return { due: null, kept: 0 };
