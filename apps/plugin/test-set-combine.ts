@@ -201,6 +201,15 @@ section('page — the old sets are spaced clear of the combined one, which doubl
   const { res } = await run(w, [FLUSH]);
   const at = ['flush-icon-button', 'flush-icon-button-primary', 'flush-icon-button-destructive'].map((s) => Number((w.set(s) as unknown as { x: number }).x));
   ok(applyVerdict(res).ok && JSON.stringify(at) === '[0,404,808]', `page/spaced: the two old sets move clear with the rest of the page (${at.join(', ')})`);
+  // #6485 reports a set that moves only to make room for a panel. An old set is this update's own, so it is never one of those.
+  // Mutation: the old sets not skipped in `respaceLive` → by name.
+  const said = applyVerdict(res).lines.filter((l) => l.includes('moved to its place') && !l.startsWith('flush-icon-button: '));
+  ok(!res.rode && !said.length, `page/quiet: an old set that moves is not reported as a set making room (${JSON.stringify({ rode: res.rode, said })})`);
+  // And the check lays the page out with an old set on it. Mutation: the old sets left out of `previewUpdate`'s page → by name.
+  const w2 = await file(['flush-icon-button-destructive', 'flush-icon-button-neutral', 'flush-icon-button']);
+  ['flush-icon-button-destructive', 'flush-icon-button-neutral', 'flush-icon-button'].forEach((s, i) => { (w2.set(s) as unknown as { x: number }).x = i * 344; });
+  const { pre } = await run(w2, [FLUSH]);
+  ok(pre.sets[0]?.setMove?.to.x === 404 && !pre.rides, `page/checked: the check lists the combined set's own move past an old set, and no set as making room (${JSON.stringify({ move: pre.sets[0]?.setMove, rides: pre.rides })})`);
 }
 
 section('primary only — the one old set holds the combined id, and is never turned neutral (#5629)');
