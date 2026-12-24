@@ -38,7 +38,8 @@ on:
 # #4126: THE TOKEN SCOPE. Without this key every job's `GITHUB_TOKEN` gets the repository's default workflow
 # permissions, a setting nobody sees in review that can be read-write. No step here writes through the token
 # (`queue-exit.sh` lists the remote's branches with it, which is a read): no
-# step names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API, and none of `.github/scripts/` does either. The
+# step here names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API. In `.github/scripts/`, `push-relies.sh` does: `main-push.yml`
+# runs it, with that workflow's own token. The
 # summary and outputs are runner files, and `actions/cache` and `upload-artifact`/`download-artifact` use the runner's
 # own runtime token, not this one's scopes. So every job reads the repository and nothing more. A job that ever needs
 # more widens on that job only, and `lint-doc-gates.ts` (`permissionGaps`) fails until the grant is registered there.
