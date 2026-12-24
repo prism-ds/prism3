@@ -779,17 +779,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
   }
 
   // ---- controls: a header ABOVE the content (doc 26), every field labeled via `pfield`. ----
-  // #466 — tok-seg is the L3 (nested) modifier of the shared view segment
-  const seg = el('div', mix('pvseg', 'tok-seg'));
-  for (const [k, label] of [['primitive', 'Primitives'], ['semantic', 'Semantics']] as Array<[TokTier, string]>) {
-    const b = hook(el('button', 'pvseg-b' + (tokTier === k ? ' on' : ''), label), `token-tier-${k}`) as HTMLButtonElement;
-    // #2492: the selected tier is said, not only drawn (`.on`).
-    b.setAttribute('aria-pressed', String(tokTier === k));
-    b.onclick = () => { if (tokTier !== k) { tokTier = k; tokCat = ''; repaint(); } };
-    seg.append(b);
-  }
-  host.append(seg);
-
+  // Primitives and Semantics are the page's tabs, in its title row (Q5484.4 A, `shell/frame.ts` `mountTokens`).
   const bar = el('div', 'tok-ctrls');
   if (tokTier === 'semantic') {
     // #3938 (Q-BK1 A): the chrome's shared select (lever-kit `selectField`, `.p3-select`), not the legacy `.select`,
@@ -1115,6 +1105,7 @@ const mountView = (view: RootView): void => {
       frame = mountFrame(app, {
         host: commit.isFigma ? 'figma' : 'web',
         tokens: renderPreviewTokens,
+        tokenTier: { read: () => tokTier, pick: (t) => { tokTier = t; tokCat = ''; } },
         // #3011 (Q121 A): the drawer is the plugin's alone; the studio runs no write, so it lends none.
         activity: PRISM3_HOST === 'figma' ? { read: activityReading, closeDetail: closeOpenDetail, again: activityAgain, showSet: activityShowSet,
           // #3326: a cause names its set by def id; the drawer shows the set's name.
