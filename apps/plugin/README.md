@@ -503,8 +503,8 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   tsconfigs): the command envelope `{v, id, cmd, args, issuedAt}`, the result envelope
   `{v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result|error, progress?}`, the
   commands (`AGENT_COMMANDS`: `status`, `apply-theme`, `build-components`, `file-setup`, `style-guide`, `prune`,
-  `readback`, `update-components`, `capture-baseline`, `adopt-members`, `draw-specs`, the four read-only node
-  commands below, `activity`, `panels-clean`, `docs-select`, `context` and `set-override`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
+  `readback`, `update-components`, `update-file`, `capture-baseline`, `adopt-members`, `draw-specs`, the panel's own
+  actions, the read-only commands and the layer writes below; the whole list is `docs/public/reference/commands.json`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
   never silence.
 - ✅ **Color overrides** (#3394, Q3394.1–.7 A) — `set-override` (`src/set-override.ts` plans, `main.ts`'s `setOverride`
   writes) changes Theme color overrides: 1 to 32 changes, all or nothing, judged on the final state. A preview writes
@@ -528,7 +528,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
 - ✅ **`panels-clean` of the style-guide tables** (#4994) — `of: 'tables'` counts, then with a confirm removes, the tables
-  nobody has changed (`untouchedTables`) and nobody has annotated, linked or locked (`carriesNotes`), only while Docs ›
+  nobody has changed, annotated, linked or locked (`untouchedTables`), only while Docs ›
   Style guides is None, after a named version. Every `panels-clean` confirm echoes the `previewHash` its count gave in this
   same window. Tables go only where the person can be asked: not through the mailbox. While style guides
   are kept, the tables Clean up offers are ones a person changed, moved or copied, so an agent is refused and a person

@@ -52,6 +52,10 @@
  *      plan at its mode limit still fits, and the Updates drawer lists nothing as added. Mutations: the `renameMode` loop
  *      dropped from Apply Theme → `#4472 N: the update renames …`; `beforeMoves` returning the plan → `#4472 N: … mode limit`;
  *      `recordAsRenamed` returning the record → `#4472 N: … drawer`.
+ *   O  A BRAND'S CUT IN ITS FONT'S OWN SPELLING (#5974) — Brand B limits its heaviest weight, and its font spells the cut
+ *      `SemiBold` where the engine writes `Semi Bold`: every write of a cut twin names a style the font has, with and
+ *      without Arabic, and the file ends as the agent paste leaves it. Mutation: either `writeBrandTwins` or
+ *      `bindBrandTwins` given `brandPlan` → `#5974 O: … writes`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -785,6 +789,39 @@ const main = async () => {
     const r2 = await apply(two, g);
     ok(r2.guarded.ok && twin('brand-b')[1] === 'pds3/core/palette/neutral/800' && JSON.stringify(twin('prism3')) === JSON.stringify(house),
       `#4274 L: an added brand's dark page moved to neutral 800 is written to its own mode of the dark twin, and the house brand's stays (${J(twin('brand-b'))}, house ${J(twin('prism3'))})`);
+  }
+
+  // ── O  A BRAND'S CUT IN ITS FONT'S OWN SPELLING (#5974) ─────────────────────────────────────────────────────────────
+  console.log('O — a brand\'s cut is written in its font\'s own spelling (#5974)');
+  {
+    const { themeScripts, number } = await import('./mcp-paste');
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    const INSTALLED: Record<string, string[]> = {
+      'DM Sans': ['Regular', 'Medium', 'SemiBold', 'Bold'], Inter: ['Regular', 'Italic', 'Medium', 'Semi Bold', 'Semi Bold Italic', 'Bold'],
+      'JetBrains Mono': ['Regular'], 'Noto Sans Arabic': ['Regular', 'Medium', 'SemiBold', 'Bold'],
+    };
+    const own = { weights: { max: 600 }, families: {}, italicDefault: [] };
+    const latin = { ...structuredClone(prism3), modeLevers: { ...prism3.modeLevers, 'brand-b-light': own, 'brand-b-dark': own } } as BrandInput;
+    const arabic = { ...latin, typography: { ...latin.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput;
+    const CUT = 'pds3/brand/core/font/style/display/max';
+    const twinsOf = (f: FileShim): Record<string, unknown[]> => Object.fromEntries(brandVars(f).filter((x: any) => /\/font\/style\//.test(x.name)).map((x: any) => [x.name, Object.values(x.valuesByMode)]));
+    for (const [what, input] of [['', latin], [', with Arabic', arabic]] as const) {
+      const fileOf = (): FileShim => { const f = new FileShim(); f.faces = Object.entries(INSTALLED).flatMap(([family, styles]) => styles.map((style) => ({ family, style }))); return f; };
+      const f = fileOf();
+      // Every value the apply gives the cut, not only the last one: a run can stop between the two writers.
+      const given: unknown[] = [], create = f.createVariable.bind(f);
+      f.createVariable = (name: string, collection: any, type: any) => {
+        const made = create(name, collection, type), set = made.setValueForMode.bind(made);
+        if (name === CUT) made.setValueForMode = (m: string, value: any) => { given.push(value); set(m, value); };
+        return made;
+      };
+      const r = await tryApply(input, f);
+      ok(r.ok && given.length >= 4 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
+        `#5974 O: Brand B's heaviest cut is SemiBold, as DM Sans spells it, in all ${given.length} of Apply Theme's writes${what} (${J([twinsOf(f)[CUT], given])})`);
+      const p = fileOf();
+      for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(p);
+      ok(Object.keys(twinsOf(f)).length > 0 && JSON.stringify(twinsOf(f)) === JSON.stringify(twinsOf(p)), `#5974 O: and every cut a brand moves is what the agent paste writes${what} (${J(twinsOf(f))} / ${J(twinsOf(p))})`);
+    }
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

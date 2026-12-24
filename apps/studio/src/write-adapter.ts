@@ -384,8 +384,8 @@ export interface HostCommit {
    *  `ok` for that reason — a fraction is not an outcome. */
   onHostMessage(cb: (msg: HostMessage) => void): void;
   /** Ask the host to resize its window to these outer dimensions (#144; Figma only, no-op on web,
-   *  where the browser owns the window). Called continuously while the grip is dragged; `commit`
-   *  is true on pointer-up, the host's cue to persist. The host clamps — this layer does not know
+   *  where the browser owns the window). Called continuously while the grip is dragged or an
+   *  arrow key is held on it; `commit` is true as it ends, and on a press (#6333): the host's cue to persist. The host clamps — this layer does not know
    *  the minimum usable size. */
   requestResize(width: number, height: number, commit: boolean): void;
 }

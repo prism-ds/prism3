@@ -615,6 +615,8 @@
    narrow card the pill shrank below its longest segment and broke inside it, per character. The wrap wraps, so the
    badge goes above the pill where the two do not fit side by side. */
 .p3-legacy-card .sg-pills .tpill-wrap { flex-wrap: wrap; }
+/* #6416: the chip under "View style guide on" sits on the pane, not on the brand's card (#6209), so it takes the panel's colors. */
+.sg-surfstack > .tpill { background: transparent; border-color: var(--p3-line-1); color: var(--p3-text-2); }
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
@@ -811,7 +813,9 @@
    bottom-right corner over everything. #4859: its mark is a chrome glyph in the chrome's glyph ink, where the legacy
    stylesheet drew two borders of a square that read as a cropped icon. The box is the glyph's own size, the target #144
    drew. `touch-action: none` so pointer capture owns the gesture instead of the page scrolling. */
-.p3-resize-grip { position: fixed; right: 0; bottom: 0; z-index: 60; width: var(--p3-icon-xs); height: var(--p3-icon-xs); cursor: nwse-resize; touch-action: none; color: var(--p3-icon-2); }
+.p3-resize-grip { position: fixed; right: 0; bottom: 0; z-index: 60; width: var(--p3-icon-xs); height: var(--p3-icon-xs); cursor: nwse-resize; touch-action: none; color: var(--p3-icon-2);
+  padding: 0; border: 0; background: transparent; }
+.p3-resize-grip:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
 
 /* The Figma menu (S1.4, plugin only). At 380 it spans the top row, under it, like the Agent popover. */
 

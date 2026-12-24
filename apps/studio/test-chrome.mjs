@@ -9922,7 +9922,7 @@ for (const host of ['web', 'figma']) {
   ok(found.length === 0, `#4342 lint-chrome-bounds: test-chrome.mjs makes no evaluate the bound cannot reach${found.length ? ` — ${found.slice(0, 4).join('; ')}` : ''}`);
   // #4647: the other browser suites, by repo path. EXEMPT names each file that launches a browser and is not held, and why.
   const SUITES = [
-    'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
+    'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-picture-paint.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
     'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts', 'apps/plugin/test-start-here.ts',
   ];
   const EXEMPT = {
@@ -10039,7 +10039,7 @@ for (const host of ['web', 'figma']) {
     const { expectedLanes, outcomeOf, tallyOf, FINGERPRINT } = await import(`file://${join(REPO, '.github/scripts/stall-stress.mjs')}`);
     const yml = readFileSync(join(WORKFLOWS, 'stall-stress.yml'), 'utf8');
     const lanes = expectedLanes(yml);
-    ok(lanes.map((l) => l.lane).join() === '1,2,3,4,5,6', `#4465 tally: stall-stress.yml's matrix declares six lanes (${lanes.map((l) => l.lane).join(' ')})`);
+    ok(lanes.map((l) => l.lane).join() === '1,2,3', `#4465 tally: stall-stress.yml's matrix declares three lanes (${lanes.map((l) => l.lane).join(' ')})`);
     const fx = mkdtempSync(join(realpathSync(tmpdir()), 'p3-tally-'));
     const lay = (names, runsOf) => {
       rmSync(fx, { recursive: true, force: true }); mkdirSync(fx, { recursive: true });
@@ -10052,13 +10052,13 @@ for (const host of ['web', 'figma']) {
     const all = lanes.map((l) => l.name);
     lay(all, () => [pass]);
     const full = tallyOf(fx, lanes);
-    ok(full.problems.length === 0 && full.total.reps === 6, `#4465 tally: six complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
-    lay(all.filter((n) => n !== 'runs-4'), () => [pass]);
+    ok(full.problems.length === 0 && full.total.reps === 3, `#4465 tally: three complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
+    lay(all.filter((n) => n !== 'runs-3'), () => [pass]);
     const gone = tallyOf(fx, lanes);
-    ok(gone.problems.length === 1 && /lane 4 uploaded no runs-4\//.test(gone.problems[0]) && gone.total.none === 1,
+    ok(gone.problems.length === 1 && /lane 3 uploaded no runs-3\//.test(gone.problems[0]) && gone.total.none === 1,
       `#4465 tally: a lane that uploaded nothing is named and fails the tally, not dropped (${gone.problems.join('; ') || 'no problem raised'})`);
     lay([], () => []);
-    ok(tallyOf(fx, lanes).problems.length === 6, '#4465 tally: with no artifact at all, every lane is named missing');
+    ok(tallyOf(fx, lanes).problems.length === 3, '#4465 tally: with no artifact at all, every lane is named missing');
     lay(all, (l) => (l.lane === 2 ? [] : [pass]));
     ok(tallyOf(fx, lanes).problems.some((p) => /lane 2 ran no repetition/.test(p)), '#4465 tally: a lane whose record holds no repetition is named');
     const fingerprinted = outcomeOf({ code: 1, text: `✗ section 20: ${FINGERPRINT}` });
@@ -10075,7 +10075,7 @@ for (const host of ['web', 'figma']) {
       `#5463 tally: a script-scroll commit wait is a hit whether a task or a frame callback scrolled, and a compositor commit wait is not (${callers.join(' ')})`);
     lay(all, (l) => (l.lane === 2 ? [pass, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
     const mixed = tallyOf(fx, lanes);
-    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 7,
+    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 4,
       `#4465 tally: a non-fingerprinted exit is not a hit and has its own column (${JSON.stringify(mixed.total)})`);
     // #5308: the tally job runs however the lanes ended. Its `if:` is read from the workflow's own text, the job's block
     // alone, so a `success()` there (a failed or cancelled lane would then skip the tally) fails by name. Planted: that swap.
@@ -18804,6 +18804,88 @@ if (SHOTS) for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 4859
+if (runs('6333')) {
+console.log(`\n#6333 — the plugin window resizes by key and by press\n${'='.repeat(78)}`);
+// Q-AX2 A (owner decision 2026-12-24). EXPECTED is typed here: the grip is in the tab order with a name; an arrow key moves
+// its corner 40px and is kept once; a press steps small, medium, large and round again, on a screen too small for large too;
+// a drag still ends where the pointer is, and is not also a press; the size is said. The page stands in for Figma: it
+// resizes the window to each size asked for, no larger than the screen it is given.
+// MUTATIONS, each → its arm, by name: `mountResizeGrip` back to a `div` → the tab-order arm; the keydown listener dropped →
+// the arrow arm; `keep` not called → the kept-once arm; the click listener dropped → the press arm; the step read from
+// `innerWidth` every time → the small-screen arm; `dragged` never set → the drag arm; `say` emptied → the said arm.
+const SIZES = [[380, 640], [820, 720], [1280, 900]];
+for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700]]) {
+  const where = `#6333 grip, screen ${screen.join(' × ')}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h });
+  let step = 'the start';
+  try {
+    await settle(page);
+    const asked = [];
+    await page.exposeFunction('p3Asked', async (m) => { asked.push(m); await page.setViewportSize({ width: Math.min(screen[0], Math.max(380, Math.round(m.width))), height: Math.min(screen[1], Math.max(420, Math.round(m.height))) }); });
+    await page.evaluate(() => addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'resize-ui') window.p3Asked(m); }));
+    const grip = page.locator('[data-p3="resize-grip"]');
+    const size = () => page.evaluate(() => [innerWidth, innerHeight]);
+    const said = () => page.evaluate(() => document.querySelector('[data-p3="resize-said"]').textContent);
+    const sized = async (want) => { await page.waitForFunction((x) => innerWidth === x[0] && innerHeight === x[1], want, { timeout: 3000 }).catch(() => {}); return JSON.stringify(await size()) === JSON.stringify(want); };
+
+    step = 'the tab order';
+    // From the end of the page backwards: the grip is the last thing in it.
+    let reached = false;
+    await page.evaluate(() => { const n = document.createElement('button'); n.id = 'p3-after'; document.body.append(n); n.focus(); });
+    for (let i = 0; i < 3 && !reached; i++) { await page.keyboard.press('Shift+Tab'); reached = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') === 'resize-grip'); }
+    await page.evaluate(() => document.querySelector('#p3-after').remove());
+    const ring = await grip.evaluate((n) => { const s = getComputedStyle(n); return { name: n.getAttribute('aria-label'), tag: n.tagName, line: s.outlineStyle, wide: parseFloat(s.outlineWidth), off: parseFloat(s.outlineOffset) }; });
+    ok(reached && ring.tag === 'BUTTON' && !!ring.name, `${where}: the grip is reached by Tab, a button with a name (${JSON.stringify([reached, ring.tag, ring.name])})`);
+    ok(ring.line === 'solid' && ring.wide >= 2 && ring.off <= 0, `${where}: its focus shows, inside the window's corner (${JSON.stringify(ring)})`);
+
+    step = 'the arrow keys';
+    await grip.focus();
+    await page.keyboard.press('ArrowLeft');
+    const left = await sized([w - 40, h]);
+    await page.keyboard.press('ArrowUp');
+    const up = await sized([w - 40, h - 40]);
+    await page.keyboard.press('ArrowRight');
+    const right = await sized([w, h - 40]);
+    await page.keyboard.press('ArrowDown');
+    const down = await sized([w, h]);
+    ok(left && up && right && down, `${where}: each arrow key moves the corner 40px its way (${JSON.stringify([left, up, right, down, await size()])})`);
+    ok(asked.length === 8 && asked.filter((m) => m.commit).length === 4 && asked.every((m, i) => m.commit === (i % 2 === 1)), `${where}: a size picked by key is kept once, as the key lifts (${JSON.stringify(asked.map((m) => m.commit))})`);
+    await page.waitForFunction((x) => document.querySelector('[data-p3="resize-said"]').textContent === x, `${w} by ${h}`, { timeout: 3000 }).catch(() => {});
+    ok(await said() === `${w} by ${h}`, `${where}: the new size is said (${JSON.stringify(await said())})`);
+
+    step = 'the presses';
+    // From the size it is at: the next one up, or small from the top.
+    const first = SIZES.findIndex(([x]) => x > w);
+    const got = [];
+    for (let i = 0; i < 4; i++) {
+      const n = (Math.max(0, first) + i) % 3, want = [Math.min(screen[0], SIZES[n][0]), Math.min(screen[1], SIZES[n][1])];
+      if (i === 1) { await grip.focus(); await page.keyboard.press('Enter'); } else await hooks.click(grip, WAIT);
+      got.push([await sized(want), ...await size()]);
+    }
+    ok(got.every(([x]) => x), `${where}: a press steps to the next of small, medium and large, and round again (${JSON.stringify(got)})`);
+    ok(asked.slice(8).length === 4 && asked.slice(8).every((m) => m.commit), `${where}: each press asks for one size and keeps it (${JSON.stringify(asked.slice(8))})`);
+    const names = ['Small', 'Medium', 'Large'], last = names[(Math.max(0, first) + 3) % 3];
+    await page.waitForFunction((x) => document.querySelector('[data-p3="resize-said"]').textContent.startsWith(x), last, { timeout: 3000 }).catch(() => {});
+    ok(await said() === `${last}, ${(await size()).join(' by ')}`, `${where}: the size pressed for is said by name (${JSON.stringify(await said())})`);
+
+    step = 'the drag';
+    await page.setViewportSize({ width: 900, height: 690 });
+    await settle(page);
+    asked.length = 0;
+    await page.mouse.move(892, 682);
+    await page.mouse.down();
+    await page.mouse.move(860, 660);
+    await page.mouse.move(800, 640);
+    await page.mouse.up();
+    const end = await sized([805, 645]);
+    await settle(page);
+    ok(end && asked.length === 3 && asked.filter((m) => m.commit).length === 1, `${where}: a drag ends where the pointer is, kept once, and is not also a press (${JSON.stringify([await size(), asked])})`);
+    ok(errors.length === 0, `${where}: no page errors (${errors.join('; ')})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at ${step} — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6333
 /** Under the levers pane, from the accessibility tree: the controls it reports enabled (with their hook, read off the
  *  DOM node the tree names) and how many it reports disabled, and every name it holds. */
 if (runs('35')) {
@@ -29024,7 +29106,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
-    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
@@ -29541,6 +29623,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const u0 = await s2Read(page);
     ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
       `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
+    // #678 (Q-HE4 A): the row says what Prism3 can't see, and, once ticked, that every variable is written; its checkbox is
+    // described by it. The words are typed here (DRAFT). MUTATION: the line drawn only for a theme that is due, or its
+    // ticked half dropped → this arm, by name.
+    const unseen = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-unseen"]'), b = r?.querySelector('[role="checkbox"]');
+      return [n?.checkVisibility() ? n.textContent : null, !!n && b?.getAttribute('aria-describedby') === n.id, b?.getAttribute('aria-checked') ?? null]; });
+    const v0 = await unseen();
+    await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]'));
+    await settle(page);
+    const v1 = await unseen();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-theme-row-${theme}-${w}.png`) });
+    ok(JSON.stringify([v0, v1]) === JSON.stringify([['Prism3 can’t see edits to variables or styles yet.', true, 'false'],
+      ['Prism3 can’t see edits to variables or styles yet. This update writes all of them, replacing any edit.', true, 'true']]),
+      `${where}: #678 the Theme row says Prism3 can't see edits to variables, "Up to date" or not, and that an update with it writes all of them (${JSON.stringify([v0, v1])})`);
     await closeDrawer();
     // #6017: the last Theme run lacked a font. While it is missing the row says so in place of "Up to date"; once it is here
     // Theme is ticked, and the row says why. The lines are typed here (DRAFT copy).
@@ -35138,6 +35233,12 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
       // Q5484.3 A: one card for each group, nothing round it; Motion's own frames are its design round's to change.
       // MUTATION: `groupCards` doing nothing (`sections/kit.ts`) → this arm, by name.
+      // #6416: Brand's chip under "View style guide on" is on the pane, so the pane shows through it, in light and dark.
+      // MUTATION: the `.sg-surfstack > .tpill` rule (chrome.css) dropped → this arm, by name.
+      if (place === 'brand') {
+        const chip = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack > [data-p3="token-pill"]'); return e && getComputedStyle(e).backgroundColor; });
+        ok(chip === 'rgba(0, 0, 0, 0)', `${at}: #6416 the token chip under "View style guide on" shows the pane behind it, not the brand's page color (${chip})`);
+      }
       if (place === 'motion') ok(g.framed.length > 0, `${at}: #5484 Motion's preview keeps its frames (${g.cards} grounds)`);
       else if (g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
@@ -35963,7 +36064,8 @@ if (runs('6065')) {
 console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" while an edit waits to be counted\n${'='.repeat(78)}`);
 // The plugin's panel, with the host's answers planted as `main.ts` posts them, by the `seq` the panel asked with. Words
 // typed here. Mutations, each failing by name: `counting` always false → `#6065 before the count: …`; `takeCount` not
-// called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`.
+// called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`; `dueCovers = dueSeq`
+// in `main.ts` → `#6172 every recount answered: …`; Check again not noting the failed count (`failedCount`) → `#6172 Check again: …`.
 {
   const where = 'figma light 1280';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -36030,6 +36132,29 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
     await page.waitForTimeout(300);
     const kept = await read();
     ok(held === 'false' && await box() === 'false' && kept.on === theme && kept.word !== 'Up to date' && kept.why !== 'Nothing to write: the queue is empty.', `#6065 a changed checkbox: ${where}: the answer leaves the person's checkboxes, and Theme is never called up to date (${JSON.stringify([held, await box(), theme, kept])})`);
+    await close();
+    await page.waitForTimeout(400);
+
+    // With no recount out, only the edit's own can make the panel wait.
+    step = 'every recount answered';
+    await answer(await asked(1), false, CLEAN);
+    n = await edit('[data-p3="density-choice-spacious"]');
+    await openIt(CLEAN);
+    const alone = await read();
+    ok(alone.word === 'Checking…' && alone.why === 'Checking your last change…' && alone.empty === null, `#6172 every recount answered: ${where}: an edit still waits for its own count (${JSON.stringify(alone)})`);
+
+    step = 'Check again';
+    await postMsg(page, { type: 'file-due', seq: await asked(n + 1), present: [], theme: false, due: {}, queued: [], error: 'the file could not be read' });
+    await hooks.need(page, '[data-p3="update-check-again"]', WAIT);
+    const k = await count();
+    await hooks.click(page.locator('[data-p3="update-check-again"]'));
+    await postMsg(page, F);
+    await answer(await asked(k + 1), true, F);
+    await page.waitForTimeout(100);
+    await postMsg(page, F);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-theme-state"]'), null, { timeout: 5000 }).catch(() => {});
+    const again = { ...await read(), button: await page.locator('[data-p3="update-file"]').textContent() };
+    ok(again.differs === 'Differs from the brand' && again.on === 'true' && again.empty === null, `#6172 Check again: ${where}: after a failed count, the open drawer takes the next one, as the button does (${JSON.stringify(again)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6065 the case stopped at "${step}" — ${stopped(e)}`);

@@ -44,7 +44,7 @@ export type DocumentationLend = {
   /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), `new` when it changes
    *  the queue and `again` when the queue already holds it, which the plugin confirms with its add notice; a setting
    *  changed is not one. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice }, add?: AddKind) => void;
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly guidesOver?: unknown }, add?: AddKind) => void;
   /** #5410: every component a usage panel or a spec can be drawn for, by the name Components shows. */
   readonly leads: () => readonly { readonly id: string; readonly name: string }[];
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
@@ -180,10 +180,10 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   /** The whole record, with one field changed. The choices, the cover's answer and the style guides' settings (#5817) are sent
    *  only when they are what changed (a null cover, or style guide, leaves the file's): this panel's may be out of date, and a save of anything else must leave the file's as they
    *  are, never turning an added cover off (#5799 review). */
-  const saveWith = (patch: Partial<DocRecord>, add?: AddKind, sent: unknown = patch.styleGuide): void => {
+  const saveWith = (patch: Partial<DocRecord>, add?: AddKind, sent: unknown = patch.styleGuide, over?: unknown): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
+    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}), ...(over ? { guidesOver: over } : {}) }, add);
   };
 
   /** A switch card: its title and switch on one row, its description, the line for off, and the add that turns it on:
@@ -291,7 +291,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     release();
     if (id === 'guides') {
       // #4762: `saved` reads this page's own unanswered save first, so a settings change right after the add keeps its queue.
-      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add, sent) => saveWith({ styleGuide: rec }, add, sent) } }, narrow, tabCleanups);
+      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add, sent, over) => saveWith({ styleGuide: rec }, add, sent, over) } }, narrow, tabCleanups);
       return;
     }
     if (id === 'panels') {
