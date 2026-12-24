@@ -102,7 +102,7 @@ import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, keepSpins, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -2027,8 +2027,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     seen.clear();
     lend.check(now);
   };
-  /** #6313: a repaint rebuilds the drawer and moves History's rows into the new one; the spinners in both go on turning. */
-  const paint = (): void => keepSpins(layer, repaint);
+  /** #6313: a repaint rebuilds the drawer and moves History's rows into the new one; the spinners in both go on turning.
+   *  #6502: and it waits for a press on one of the drawer's controls, or its rail's, to end. */
+  const paint = holdPressed(layer, () => keepSpins(layer, repaint), cleanups);
   const repaint = (): void => {
     if (removing.length) advance();
     const r = lend.read();

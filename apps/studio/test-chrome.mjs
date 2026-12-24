@@ -36130,6 +36130,68 @@ const steady = async (page, sel, post) => {
 }
 } // 6313
 
+if (runs('6502')) {
+console.log(`\n#6502 — a press counts when a progress message lands while it is down\n${'='.repeat(78)}`);
+// A real press, held while three progress messages land, then let go. EXPECTED, typed: the pressed button is the one there on
+// release, so its click counts, and what the messages said is drawn right after. Mutation, failing by name: `paint` without
+// `holdPressed` → Space, Stop and Hide updates.
+{
+  const where = '6502 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const DUE = { state: 'due', reason: 'definition' };
+    const file = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: DUE, tag: DUE } };
+    const set = (def, members, update) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
+    const check = { type: 'update-check', previewHash: 'H-6502', missing: [], refused: [], sets: [set('button', 576, 24), set('tag', 45, 12)] };
+    const onRow = (i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2, fill: { done: i, total: 24 } });
+    const row = () => page.evaluate(() => document.querySelector('[data-p3="update-run-row"][data-state="running"]')?.dataset.id ?? null);
+    /** Hold `sel` down, with the pointer or with Space, through three messages, the last one `last`: whether it is the same button. */
+    const through = async (sel, last, key = false) => {
+      await hooks.need(page, sel, WAIT);
+      const b = await page.locator(sel).boundingBox();
+      await page.evaluate((q) => { window.__pressed = document.querySelector(q); if (window.__pressed) window.__pressed.focus(); }, sel);
+      if (key) await page.keyboard.down(' ');
+      else { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); }
+      for (const say of [() => onRow(5), () => onRow(6), last]) { await say(); await page.waitForTimeout(30); }
+      const same = await page.evaluate((q) => document.querySelector(q) === window.__pressed, sel);
+      if (key) await page.keyboard.up(' '); else await page.mouse.up();
+      await page.waitForTimeout(100);
+      return same;
+    };
+    step = 'the run';
+    await postMsg(page, file);
+    await updatesOpen(page);
+    await postMsg(page, file);
+    await postMsg(page, check);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await hooks.need(page, '[data-p3="update-run-head"]', WAIT);
+    await postMsg(page, check);
+    await onRow(1);
+    step = 'History, by Space';
+    const spaced = await through('[data-p3="update-tab-history"]', () => onRow(7), true);
+    const tab = await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-selected'));
+    ok(spaced && tab === 'true', `${where}: #6502: Space on the History tab counts through three progress messages ([same button, selected]: ${JSON.stringify([spaced, tab])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
+    step = 'Stop';
+    const before = await row();
+    const stop = await through('[data-p3="update-stop"]', () => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 }));
+    const said = await page.evaluate(() => document.querySelector('[data-p3="update-stop"]')?.innerText ?? null);
+    ok(stop && /^Stopping/.test(said ?? ''), `${where}: #6502: a press on Stop counts through three progress messages ([same button, what it says]: ${JSON.stringify([stop, said])})`);
+    const after = await row();
+    ok(before === 'button' && after === 'tag', `${where}: #6502: what came while Stop was down is drawn once the press ends (the running row: ${before}, then ${after})`);
+    step = 'Hide updates';
+    const hide = await through('[data-p3="update-collapse"]', () => onRow(8));
+    const gone = await page.evaluate(() => !document.querySelector('[data-p3="update-drawer"]'));
+    ok(hide && gone, `${where}: #6502: a press on Hide updates counts through three progress messages ([same button, hidden]: ${JSON.stringify([hide, gone])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6502 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6502
+
 if (runs('5866-ends')) {
 console.log(`\n#5866 — a run that ends is said by a toast, and the Updates button only counts\n${'='.repeat(78)}`);
 // Owner decision Q5866.10 A (2026-12-24), on the built panel, the host's answers played in. EXPECTED, typed: the toast's
