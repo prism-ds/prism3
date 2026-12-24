@@ -3,6 +3,8 @@
  * used by `test-docs-parts.ts` and by the picture tool (`tools/docs-sheets/`). A host only: it imports nothing of the plugin.
  *
  * It holds the rules those depend on, and refuses what Figma refuses:
+ *   · `resize` on a text fixes its size (`textAutoResize` reads NONE after it, as measured live, #4488), and turning HEIGHT
+ *     back on gives it its height again;
  *   · an instance takes no new layer, and a layer inside one takes no size (`resize` is dropped, as measured live, #259);
  *   · `setProperties` takes the property's full key (`Title#4:0`) and throws on any other, and writes every layer that
  *     refers to it; a text it writes needs its font loaded, as writing `characters` does;
@@ -31,6 +33,8 @@ export class DocsHost {
   refuse = new Set<string>();
   versions = 0;
   writes = 0;
+  /** Properties read off nodes by the code under test. */
+  reads = 0;
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
   failInstance = Infinity;
   private seq = 0;
@@ -46,6 +50,9 @@ export class DocsHost {
       id: `${++this.seq}:1`, type, parent: null, removed: false,
       get children() { return type === 'TEXT' ? undefined : kids; },
       get explicitVariableModes() { return { ...modes }; },
+      /** On an instance: each layer in it with a field of its own, as Figma lists them. */
+      get overrides() { return raw.type !== 'INSTANCE' ? undefined : [raw, ...raw.findAll(() => true)].filter((n: Any) => n._over.size).map((n: Any) => ({ id: n.id, overriddenFields: [...n._over] })); },
+      _over: new Set<string>(),
       componentPropertyDefinitions: undefined, componentProperties: undefined, mainComponent: null,
       _data: data, _kids: kids, _own: own,
       setSharedPluginData: (ns: string, k: string, v: string) => { host.writes++; if (v === '') delete data[`${ns}/${k}`]; else data[`${ns}/${k}`] = v; },
@@ -77,6 +84,7 @@ export class DocsHost {
         host.writes++;
         if (host.instanceAbove(raw.parent, true)) return; // dropped, as Figma drops it
         own.width = w; own.height = h;
+        if (type === 'TEXT') own.textAutoResize = 'NONE';
       },
       findAll: (p: (n: Any) => boolean) => { const o: Any[] = []; const walk = (n: Any): void => { for (const k of n._kids) { if (p(k)) o.push(k); walk(k); } }; walk(self); return o; },
       findOne: (p: (n: Any) => boolean) => raw.findAll(p)[0] ?? null,
@@ -130,7 +138,7 @@ export class DocsHost {
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
         for (const n of [self, ...raw.findAll(() => true)]) {
           const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
-          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; }
+          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; n._over.add('characters'); }
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
         }
         raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
@@ -138,6 +146,7 @@ export class DocsHost {
     };
     const self: Any = new Proxy(raw, {
       get(t, k) {
+        if (typeof k === 'string' && k[0] !== '_') host.reads++;
         if (typeof k === 'string' && raw.removed && !['id', 'removed', '_kids', '_kill'].includes(k)) throw new Error(`in get_${k}: The node with id "${raw.id}" does not exist`);
         return k in t ? t[k] : (own as Any)[k];
       },
@@ -151,6 +160,8 @@ export class DocsHost {
         if (/^layoutSizing/.test(String(k)) && v === 'HUG' && type !== 'TEXT' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(String(own.layoutMode))) throw new Error('in set_layoutSizing: HUG can only be set on auto-layout frames');
         if (k in t && !['parent'].includes(String(k))) throw new Error(`in set_${String(k)}: no setter for property`);
         (own as Any)[k] = v;
+        if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
+        if (host.instanceAbove(self, true)) raw._over.add(String(k));
         return true;
       },
     });

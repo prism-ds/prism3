@@ -158,14 +158,20 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
 {
   const f = file();
   await run(f, { tables: ['Background'] });
-  const cost = async (t: string): Promise<number> => { const before = f.host.writes; await run(f, { tables: [t] }); return f.host.writes - before; };
+  let read = 0;
+  const cost = async (t: string): Promise<number> => { const before = f.host.writes, had = f.host.reads; await run(f, { tables: [t] }); read = f.host.reads - had; return f.host.writes - before; };
   await cost('Border'); await cost('Text'); await cost('Track');
   // The same table again, so what is counted is its rows: 18 text roles against Track's one.
-  const [text, track] = [await cost('Text'), await cost('Track')], perRow = (text - track) / 17;
+  const text = await cost('Text'), textRead = read, track = await cost('Track'), perRow = (text - track) / 17, readRow = (textRead - read) / 17;
+  // Recording a row layer by layer read about 1,430 properties of it, against 26 to draw it (#6119).
+  ok(readRow <= 200, `2: a row costs at most 200 reads, drawing it and recording it (${readRow.toFixed(0)})`);
   ok(perRow <= 9, `2: a row costs at most nine host writes, two of them the old row's removal (${perRow.toFixed(1)})`);
   ok(f.sem.findAll((n: Any) => n.layoutMode === 'GRID').length === 0, '2: no sheet holds a grid');
   const block = named(f.sem, 'Style guide — Text').children[0];
   ok(block.children.every((n: Any) => n.type === 'INSTANCE'), '2: a row is one instance');
+  const spent: Any[] = [];
+  await run(f, { tables: ['Text'] }, { onProgress: (p) => { if (p.done) spent.push(Object.keys(p.spent ?? {}).sort()); } });
+  eq(spent, [['old table', 'paint', 'record', 'rows', 'wait', 'words']], '2: and the console\'s line can say where the time went');
   let yields = 0;
   await run(f, { tables: ['Interactive'] }, { yieldTo: async () => { yields++; } });
   ok(yields >= 8, `2: a 66-row table hands back to Figma as it goes (${yields} times)`);
@@ -334,6 +340,33 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
     const all = await untouchedTables(h.host.pages);
     const res = await removeRetiredTables(h.host.api, contractOf('harbor'), all.map((t) => t.id), true);
     eq([res.removed, !!sheet.removed, sheet.removed ? null : named(sheet, 'Sections').children.length], [['Style guide — Text'], false, 0], `7: ${what} keeps the sheet when its last section goes`);
+  }
+}
+
+// -- 7b. what a designer changed in a section is told from Prism3's own ------------------------------------------------------
+{
+  const f = file();
+  await run(f, { tables: ['Text', 'Border', 'Interactive'] });
+  const offered = async (): Promise<string[]> => (await untouchedTables(f.host.pages)).map((t) => t.name.replace('Style guide — ', ''));
+  eq(await offered(), ['Text', 'Border', 'Interactive'], '7b: untouched, each section reads as Prism3\'s own');
+  f.host.vars.find((v) => v.name === 'hds/color/text/primary')!.valuesByMode['color:0'] = { r: 1, g: 0, b: 0, a: 1 };
+  eq(await offered(), ['Text', 'Border', 'Interactive'], '7b: and still does when the brand\'s colors move');
+  const literal = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  for (const [what, edit] of [
+    ['a swatch recolored', (row: Any) => { named(row, 'Mark').fills = literal; }],
+    ['a word recolored', (row: Any) => { named(row, 'Name').fills = literal; }],
+    ['a word retyped', (row: Any) => setWord(row, 'Value 1', '#123456')],
+    ['a layer hidden', (row: Any) => { named(row, 'Note 2').visible = false; }],
+    ['a row renamed as a layer', (row: Any) => { row.name = 'mine'; }],
+    ['a row hidden', (row: Any) => { row.visible = false; }],
+    ['a row deleted', (row: Any) => row.remove()],
+    ['a row moved', (row: Any) => row.parent.appendChild(row)],
+    ['a note added between rows', (row: Any) => row.parent.appendChild(f.host.api.createFrame())],
+  ] as [string, (row: Any) => void][]) {
+    await run(f, { tables: ['Text'] });
+    edit(named(f.sem, 'Style guide — Text').children[0].children[3]);
+    eq(await offered(), ['Border', 'Interactive'], `7b: ${what}: the section reads as edited, and only it`);
+    for (const x of named(f.sem, 'Style guide — Text').children[0].children.filter((k: Any) => k.type === 'FRAME')) x.remove();
   }
 }
 

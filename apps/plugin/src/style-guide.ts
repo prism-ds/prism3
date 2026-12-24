@@ -1701,7 +1701,9 @@ export interface StyleGuideResult {
 }
 
 /** A progress reading (#1778): `done` of `total` tables drawn, the last one's title and what it cost. */
-export interface StyleGuideProgress { done: number; total: number; title: string; tableMs: number }
+export interface StyleGuideProgress { done: number; total: number; title: string; tableMs: number;
+  /** Where a sheet's section spent its time, in ms by step (#4488): for the console's line. */
+  spent?: Readonly<Record<string, number>> }
 
 /** How the executor shares the host's thread (#1778) — never part of `StyleGuideOptions`, which crosses the
  *  bridge: these are the caller's, the way `ComponentApplyOptions` carries the component writer's. */
@@ -1887,9 +1889,14 @@ const NAME_PRINT_KEY = 'prism3-style-guide-name-print';
  * as it did, since nothing recorded the old font. A table carries the second form from its next draw.
  */
 const TABLE_PRINT_V2 = '2:';
-const tablePrint = async (wrap: SgNode): Promise<string> => `${TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true })}`;
+/** A sheet's section (#4488): the second form, with each instance read as itself (`fingerprintOf`'s `instances`). */
+const SECTION_PRINT = '3:';
+const tablePrint = async (wrap: SgNode): Promise<string> => {
+  const instances = isSheetLook(wrap);
+  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances })}`;
+};
 const tablePrintMatches = async (wrap: SgNode, print: string): Promise<boolean> =>
-  !!print && (print.startsWith(TABLE_PRINT_V2) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
+  !!print && (print.startsWith(TABLE_PRINT_V2) || print.startsWith(SECTION_PRINT) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
 /** `<page id>|<frame id>`: where the generator wrote the table, and the frame it wrote. Plugin data travels with a
  *  duplicate and the id does not, so the frame id tells the generator's own frame from a designer's copy of it; the
  *  page id tells a table left on its page from one moved to another page at the same x and y. */
@@ -2186,6 +2193,22 @@ const tracksOf = (v: unknown): string => (Array.isArray(v)
 const measuredFrom = (n: SgNode): string =>
   [...MEASURED_FROM.map((k) => stable(read(n, k))), tracksOf(read(n, 'gridColumnSizes')), tracksOf(read(n, 'gridRowSizes'))].join('|');
 
+/** AN INSTANCE READ AS ITSELF (#4488, #6119): its name, whether it shows, its width, its component properties (its variant and
+ *  its words), and each layer in it that differs from its component, with the fields Figma lists and the paints they hold. A
+ *  sheet's row is one instance of about twenty layers, so reading every field of each cost 1,430 reads a row against 26 to draw
+ *  it. Null where the host lists no overrides, and the layers are read one by one as before. */
+const instanceKey = (n: SgNode): string | null => {
+  const list = (n as { overrides?: unknown }).overrides as readonly { id: string; overriddenFields: readonly string[] }[] | undefined;
+  if (!Array.isArray(list)) return null;
+  const of = new Map(list.map((o) => [String(o.id), [...o.overriddenFields].sort()])), own = of.get(String(n.id)) ?? [];
+  const inner = [...of].filter(([id]) => id !== String(n.id));
+  const painted = new Set(inner.filter(([, f]) => f.some((k) => /^(fills|strokes)$/.test(k))).map(([id]) => id));
+  const paints = new Map(((painted.size ? n.findAll?.((k) => painted.has(String((k as SgNode).id))) : []) as SgNode[]).map((k) => [String(k.id), `${paintsKey(k.fills)}/${paintsKey(k.strokes)}`]));
+  return [n.type, n.name, n.visible === false ? 'hidden' : '', Math.round(n.width ?? 0), stable(read(n, 'componentProperties')), own.join(','),
+    ...(own.some((k) => /^(fills|strokes)$/.test(k)) ? [paintsKey(n.fills), paintsKey(n.strokes)] : []),
+    ...inner.map(([id, f]) => `${id}:${f.join(',')}:${paints.get(id) ?? ''}`).sort()].join('\u241f');
+};
+
 /**
  * THE FINGERPRINT of a table: what a designer would change, read off the frame. Every node in it, in order (its
  * children and their order), each with its type, name, visibility, size, text, fills and strokes (a bound paint by
@@ -2204,17 +2227,21 @@ const measuredFrom = (n: SgNode): string =>
  * with `bindings`, the overrides a styled text lists over its style (`overrideKey`); a table's print asks for it.
  * `measured` (#4482, review B1 of #4568) leaves out each size the host measures from a font (`fontMeasure`) and reads
  * what it is measured from instead (`measuredFrom`); a table's print asks for it, a usage panel's does not.
+ * `instances` (#4488) reads each instance as itself (`instanceKey`), not layer by layer; a sheet's section asks for it.
  */
-export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean } = {}): Promise<string> => {
+export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean } = {}): Promise<string> => {
   const parts: string[] = [];
   // A TITLE CELL IS NOT AN EDIT (owner decision 15): a designer renames rows there, so a table with a title column
   // leaves the title column out (its cells and its "Name" header, which fills the column), and with it the widths that follow the title column's width: the table's own, its
   // grid's and its header's (all hug or fill to the grid). A table without a title column reads exactly as before,
   // so a fingerprint recorded before the title cell still matches.
-  const titled = !!wrap.findOne?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY));
+  // A sheet's section has no title column, so it isn't searched for one.
+  const titled = !opts.instances && !!wrap.findOne?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY));
   const fromFont = opts.measured ? fontMeasure() : null;
   const walk = async (n: SgNode, depth: number, inHeader = false): Promise<void> => {
     if (titled && readRecord(n, NAME_CELL_KEY)) return;
+    const whole = opts.instances && n.type === 'INSTANCE' ? instanceKey(n) : null;
+    if (whole !== null) { parts.push(`${depth}\u241f${whole}`); return; }
     const part = readRecord(n, PART_KEY);
     const header = inHeader || part === 'header';
     const axes = { w: !!fromFont?.(n, 'w'), h: !!fromFont?.(n, 'h') };
@@ -3007,12 +3034,15 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     return colorPaints.get(id);
   };
   const pageColor = byTail(catalog.variables, 'color/background/primary');
+  const spent: Record<string, number> = {};
+  const during = async <T>(step: string, f: () => Promise<T>): Promise<T> => { const at = Date.now(); try { return await f(); } finally { spent[step] = (spent[step] ?? 0) + Date.now() - at; } };
   const sheet = sheetWriter({
     createFrame: () => api.createFrame(), parts: parts?.parts ?? {}, ensureFont, paint: colorPaint,
     groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
     page: pageColor ? [colorPaint(pageColor.id)] : WHITE,
     record: (n, part) => writeRecord(n, PART_KEY, part), part: (n) => readRecord(n, PART_KEY),
     yieldTo: async () => { await yieldTo(); }, miss: (m) => { if (!misses.includes(m)) misses.push(m); },
+    spent,
     unbound: (member) => { unboundIn.set(member, (unboundIn.get(member) ?? 0) + 1); },
   });
   /** The sheets on a page, in the order they sit side by side. */
@@ -3072,8 +3102,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
     writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
-    writeRecord(wrap, PRINT_KEY, await tablePrint(wrap));
-    for (const f of earlierOf(page, t.key)) await retireEarlier(f, page);
+    writeRecord(wrap, PRINT_KEY, await during('record', () => tablePrint(wrap!)));
+    await during('old table', async () => { for (const f of earlierOf(page, t.key)) await retireEarlier(f, page); });
     out.push({ key: t.key, title: t.title, page: t.page, rows: t.rows.length, ...(created ? { status: 'created' } : { status: 'updated', diff: diffRows(was, after) }) });
     drawnOn.add(page);
     drawn.push({ frame: wrap, page, created, delta: 0, height0: before });
@@ -3566,7 +3596,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       out.push({ key: t.key, title: t.title, page: t.page, status: 'failed', reason });
       run.onTable?.({ index: i, status: 'failed', reason });
     }
-    run.onProgress?.({ done: i + 1, total: plan.tables.length, title: t.title, tableMs: Date.now() - started });
+    run.onProgress?.({ done: i + 1, total: plan.tables.length, title: t.title, tableMs: Date.now() - started, ...(isSheet(t) ? { spent: { ...spent } } : {}) });
+    for (const k of Object.keys(spent)) delete spent[k];
     await yieldTo();
     if (i + 1 < plan.tables.length && run.stop?.()) { stopped = { done: i + 1, total: plan.tables.length }; break; }
   }

@@ -20,6 +20,7 @@
  *   - the two stages', captions' or badges' colors swapped → "2: harbor: each variant has its own colors";
  *   - the title in the quiet color → "2: harbor: the header's words, by color";
  *   - the header's padding cut to 20 → "3: the header's words start 80 in";
+ *   - a text resized after its height is set to follow its words → "3: every text with a width of its own is as tall as its words";
  *   - no read before a pin → "3: pinning again writes nothing".
  */
 import { readFileSync } from 'node:fs';
@@ -106,6 +107,10 @@ for (const brand of ['harbor', 'aurora']) {
   ok((parts.header as Any).width === 2200 && (parts.text as Any).width === 400, '3: the header is the sheet\'s 2200, the text column 400');
   const head = layers(parts.header).find((n) => n.name === 'Head');
   eq([head.paddingLeft, head.paddingRight, head.paddingTop], [80, 80, 80], '3: the header\'s words start 80 in');
+  // A text given a width keeps the height its words need, so nothing under it is drawn over it.
+  const wrapped = ALL.flatMap((k) => layers(parts[k]).filter((n) => n.type === 'TEXT' && n.textAutoResize !== 'WIDTH_AND_HEIGHT').map((n) => [k, n.name, n.width, n.textAutoResize, n.height > 1]));
+  eq(wrapped.filter(([k]) => k !== 'row').concat(wrapped.filter(([k]) => k === 'row').slice(0, 2)), [['header', 'Title', 2040, 'HEIGHT', true], ['header', 'Description', 880, 'HEIGHT', true], ['section', 'Title', 1560, 'HEIGHT', true], ['section', 'Description', 1560, 'HEIGHT', true],
+    ['text', 'Title', 400, 'HEIGHT', true], ['text', 'Description', 400, 'HEIGHT', true], ['row', 'Name', 280, 'HEIGHT', true], ['row', 'Value 1', 1260, 'HEIGHT', true]], '3: every text with a width of its own is as tall as its words');
   ok(ALL.every((k) => layers(parts[k]).every((n) => n.layoutMode !== 'GRID')), '3: no layer of any part is a grid');
   const fill = rows.children[2];
   ok(['First', 'Second'].every((n) => fill.findOne((x: Any) => x.name === n).width === 630), '3: its two columns are 630 each');

@@ -6,9 +6,10 @@
  *
  *   sheet (Style guide — Color) ── header, body ── column (the narrow text), sections ── section (Style guide — Text) ── block
  *
- * WHAT A ROW COSTS (#5189, the drawing's own risk): one instance, one append, one `setProperties` for its seven words, and
- * one paint per swatch, two more where a role is measured on another ground. No grid, and no layer sized by its contents
- * while it fills: a block is hidden and has no layout until its last row is in, so the sheet lays out once per section.
+ * WHAT A ROW COSTS (#5189, the drawing's own risk): one instance, one append, one name, one `setProperties` for its seven
+ * words, and one paint per swatch, two more where a role is measured on another ground. Where its marks are and what its
+ * properties are called is read off the part once, not off each row, and the words go in last, so nothing is read back after
+ * them. `spent` says where the time went. No grid, and no layer sized by its contents while it fills: a block is hidden and has no layout until its last row is in, so the sheet lays out once per section.
  *
  * WORDS PRISM3 WROTE, AND ONLY THOSE, ARE REFRESHED (`write`): each instance keeps what was last written into it, and a
  * word that no longer reads so is a designer's and stays.
@@ -96,6 +97,8 @@ export interface SheetHost {
   part(n: SgNode): string;
   yieldTo(): Promise<void>;
   miss(m: string): void;
+  /** Milliseconds by step, for the console's line: `rows` to make them, `paint`, `words`, `wait` for Figma. */
+  spent: Record<string, number>;
   /** A color with nothing to paint it on. */
   unbound(member: string): void;
 }
@@ -116,9 +119,10 @@ export const sheetWriter = (h: SheetHost) => {
     if (!ready.has(main)) ready.set(main, Promise.all(((main.findAll?.((n) => n.type === 'TEXT') ?? []) as SgNode[]).map((n) => h.ensureFont(n.fontName))).then((r) => r.every(Boolean)));
     return ready.get(main)!;
   };
-  /** A fresh instance's words, in one call. */
-  const fill = (inst: SgNode, words: Record<string, string | boolean>): void => {
-    const keys = Object.keys(inst.componentProperties ?? {}), props: Record<string, string | boolean> = {};
+  const timed = <T>(step: string, f: () => T): T => { const at = Date.now(), r = f(); h.spent[step] = (h.spent[step] ?? 0) + Date.now() - at; return r; };
+  /** A fresh instance's words, in one call. `keys`: its properties' names, where they are known. */
+  const fill = (inst: SgNode, words: Record<string, string | boolean>, keys = Object.keys(inst.componentProperties ?? {})): void => {
+    const props: Record<string, string | boolean> = {};
     for (const [name, v] of Object.entries(words)) {
       const k = keys.find((x) => x === name || x.startsWith(`${name}#`));
       if (k) props[k] = v; else h.miss(`${String(inst.name)} has no ${name} property`);
@@ -194,7 +198,18 @@ export const sheetWriter = (h: SheetHost) => {
     for (const k of kids(wrap)) if (h.part(k) === 'filling') k.remove?.();
     const old = kids(wrap).filter((k) => h.part(k) === 'table');
     const main = h.parts.row as SgNode | undefined;
-    const variant = (type: RowType): SgNode | undefined => kids(main ?? {}).find((m) => m.name === `Type=${type}`);
+    let names: string[] | undefined;
+    const variants = new Map(kids(main ?? {}).map((m) => [String(m.name), m]));
+    /** Where each mark is in a row of this type, as the places to go down through: found in the part once. */
+    const marksAt = new Map<RowType, number[][]>();
+    const placesOf = (type: RowType, v: SgNode): number[][] => {
+      if (!marksAt.has(type)) {
+        const out: number[][] = [], walk = (n: SgNode, at: number[]): void => { for (const [i, k] of kids(n).entries()) { if (k.name === 'Mark') out.push([...at, i]); walk(k, [...at, i]); } };
+        walk(v, []);
+        marksAt.set(type, out);
+      }
+      return marksAt.get(type)!;
+    };
     if (!main || !await fontsOf(main)) throw new Error('the row part has no font this Figma can load');
     const planned = blocksOf(t), blocks: SgNode[] = [];
     let n = 0;
@@ -206,21 +221,18 @@ export const sheetWriter = (h: SheetHost) => {
         f.clipsContent = false;
         wrap.appendChild?.(f);
         blocks.push(f);
-        const place = (type: RowType, words: Record<string, string>): SgNode | null => {
-          const v = variant(type);
-          if (!v?.createInstance) { h.miss(`${String(main.name)} has no Type=${type} variant`); return null; }
-          const inst = v.createInstance() as SgNode;
-          f.appendChild?.(inst);
-          fill(inst, t.modes.length < 2 ? { ...words, Second: false } : words);
-          return inst;
+        const place = (type: RowType, words: Record<string, string>, name?: string, paint?: (marks: (SgNode | undefined)[]) => void): void => {
+          const v = variants.get(`Type=${type}`);
+          if (!v?.createInstance) { h.miss(`${String(main.name)} has no Type=${type} variant`); return; }
+          const inst = timed('rows', () => { const i = v.createInstance!() as SgNode; f.appendChild?.(i); if (name) i.name = name; return i; });
+          if (paint) timed('paint', () => paint(placesOf(type, v).map((at) => at.reduce<SgNode | undefined>((n, i) => (n ? kids(n)[i] : n), inst))));
+          timed('words', () => fill(inst, t.modes.length < 2 ? { ...words, Second: false } : words, names ??= Object.keys(inst.componentProperties ?? {})));
         };
         place('head', { Name: '', 'Value 1': titled(t.modes[0]), 'Value 2': t.modes[1] ? titled(t.modes[1]) : '' });
         for (const { name, row } of block.rows) {
           const type: RowType = row.display === 'text' || row.display === 'icon' || row.display === 'border' ? row.display : 'fill';
-          const inst = place(type, { Name: name, ...Object.fromEntries(row.cells.flatMap((c, i) => [[`Value ${i + 1}`, c.value], [`From ${i + 1}`, c.from ?? ''], [`Note ${i + 1}`, c.note ?? '']])) });
-          if (inst) {
-            inst.name = row.name;
-            const marks = (inst.findAll?.((x) => x.name === 'Mark') ?? []) as SgNode[], paint = h.paint(row.variableId);
+          place(type, { Name: name, ...Object.fromEntries(row.cells.flatMap((c, i) => [[`Value ${i + 1}`, c.value], [`From ${i + 1}`, c.from ?? ''], [`Note ${i + 1}`, c.note ?? '']])) }, row.name, (marks) => {
+            const paint = h.paint(row.variableId);
             for (const i of row.cells.keys()) {
               const mark = marks[i];
               if (!mark || !paint) { h.unbound(`Type=${type}`); continue; }
@@ -228,8 +240,8 @@ export const sheetWriter = (h: SheetHost) => {
               const on = row.display === 'default' ? null : h.groundOf(row, i), ground = on ? h.paint(on) : undefined;
               if (ground && mark.parent) mark.parent.fills = [ground];
             }
-          }
-          if (++n % ROWS_PER_YIELD === 0) await h.yieldTo();
+          });
+          if (++n % ROWS_PER_YIELD === 0) { const at = Date.now(); await h.yieldTo(); h.spent.wait = (h.spent.wait ?? 0) + Date.now() - at; }
         }
       }
       // The heading stays from run to run, so its words can tell a designer's: it moves over once every row is in, to the
