@@ -128,6 +128,7 @@ import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
+import { matchTargets, type TargetsHost } from './match-targets';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -2116,7 +2117,7 @@ const asNewer = (m: Extract<MainToUi, { type: 'file-sets' }>): Extract<MainToUi,
 };
 /** `atOpen`: the read after open (#3110), as against an answer to the panel's own `file-sets-request`. It now yields, so
  *  a request asked meanwhile can be answered first; the panel tells the two apart by this. */
-const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => { postToUi(await readFileSets(input, atOpen)); };
+const fileSets = async (input?: BrandInput, atOpen = false, seq?: number): Promise<void> => { postToUi({ ...(await readFileSets(input, atOpen)), ...(typeof seq === 'number' ? { seq } : {}) }); };
 /** #4994 PR A: the `file-sets` answer itself, what Update file's checklist reads as it opens: posted by `fileSets`, and
  *  read by the agent's `update-file`, so both plan from one read. */
 const readFileSets = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
@@ -2995,6 +2996,19 @@ const selectFrame = (id: string): void => {
   figma.currentPage.selection = [node];
   figma.viewport.scrollAndZoomIntoView([node]);
 };
+/** #5563: the layers that hold a value, selected and brought into view, so a designer sees what a match would change. They can be
+ *  on several pages and Figma selects on one: the page in view when it has any, else the first that does. Refused quietly while
+ *  a write holds the file, as `selectFrame` is. */
+const selectLayers = async (ids: readonly string[]): Promise<void> => {
+  const pageOf = (n: BaseNode | null): PageNode | null => { let p = n; while (p && p.type !== 'PAGE') p = p.parent; return p as PageNode | null; };
+  const nodes = (await Promise.all(ids.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter((n): n is SceneNode => !!n && !n.removed && n.type !== 'PAGE' && n.type !== 'DOCUMENT');
+  const page = nodes.some((n) => pageOf(n) === figma.currentPage) ? figma.currentPage : pageOf(nodes[0] ?? null);
+  if (!page || guard.held()) return;
+  if (page !== figma.currentPage) await figma.setCurrentPageAsync(page);
+  const here = nodes.filter((n) => pageOf(n) === page);
+  page.selection = here;
+  figma.viewport.scrollAndZoomIntoView(here);
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
   // Said, not dropped: the page that asked would wait for an answer that never comes.
@@ -3003,7 +3017,8 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   scanStop = false;
   try {
     const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
-    postToUi({ type: 'layer-scan-result', scan, own: input ? ownBindings(scan, brandTheme(input)) : [] });
+    const theme = input ? brandTheme(input) : null;
+    postToUi({ type: 'layer-scan-result', scan, own: theme ? ownBindings(scan, theme) : [], targets: theme ? await matchTargets(figma as unknown as TargetsHost, theme) : null });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
@@ -3711,7 +3726,7 @@ onUiMessage((msg: UiToMain) => {
       // #2909: Update file's checklist — which sets the file holds, whether it is set up, and what is due. A read: never
       // guarded.
       if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
-      void fileSets(msg.input);
+      void fileSets(msg.input, false, msg.seq);
       return;
     case 'due-request':
       // #3081 Q810 A: the badge's live recount, against the brand the panel holds. A read: never guarded.
@@ -3856,6 +3871,9 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'select-frame':
       if (typeof msg.id === 'string') selectFrame(msg.id);
+      return;
+    case 'select-layers':
+      if (Array.isArray(msg.ids)) void selectLayers(msg.ids.filter((x): x is string => typeof x === 'string'));
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
