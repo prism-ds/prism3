@@ -53,7 +53,7 @@ The drawer keeps the Queue's rows as you checked them out and follows the run on
 
 If a step fails, the drawer opens next time with "The last update stopped at" and the step and its reason. <!-- src: apps/studio/src/state/update-file.ts@"stopped: (step: string" -->
 
-If the update writes every set and some still differ from the plan, the run goes on to its next step and ends as a warning: it counts the sets written and those still "to check". History names what differs in each set to check. A set that stopped or was not updated still ends the run. <!-- src: apps/plugin/src/update-apply.ts@": failed.length ? `⚠" -->
+If the update writes every set and some still differ from the plan, the run goes on to its next step and ends as a warning: it counts the sets written and those still "to check". History names what differs in each set to check. A cover, a set's canvas labels or a setup step Figma refused are a warning too, with the reason in History, and are offered again next time. A set that stopped or was not updated still ends the run, and so do style guides the plugin couldn't read. <!-- src: apps/plugin/src/update-apply.ts@": failed.length ? `⚠" -->
 
 ## The rules every write follows
 
@@ -196,12 +196,14 @@ A variable or style Prism3 wrote under **Rename**, whose name ends in "(Prism3)"
 A style layers still use stays, and the tab names it, with how many layers use it and the first few. If Figma can't say whether a style is used, it stays too. <!-- src: apps/plugin/src/prune-figma.ts@"export const keptStyleLines"#e156682a -->
 
 The delete works out the list again from a fresh read of the file before it deletes anything. <!-- src: apps/plugin/src/main.ts@"* `confirm: false` PREVIEWS".."* `confirm: true` DELETES"#88108fd2 -->
+If a removal of usage panels or specs fails, the tab says why and keeps the rows that stayed. When some went, it counts them. <!-- src: apps/studio/src/state/update-file.ts@"cleanFailed: (what: string"#8fea5821 --> While anything else writes to the file, **Remove *N* items** is off.
+
 If the file changed after the tab's check, it deletes nothing and says so: "Nothing removed — the file changed after the check. Check again." <!-- src: apps/plugin/src/prune-figma.ts@"moved: 'Nothing removed — the file changed" --> Otherwise it saves a named version, then deletes. <!-- src: apps/plugin/src/main.ts@"const refusal = pruneConfirmRefusal".."catch (e) { sink.post"#a419e758 -->
 
 After a style-guide run that found tables Prism3 no longer draws, **Clean up** lists them too, under **Style-guide tables**, as it does the tables nobody has changed once Docs › Style guides is set to None, and **Remove *N* items** deletes them with the rest. <!-- src: apps/studio/src/state/update-file.ts@"panels: 'Usage panels', specs: 'Specs', tables: 'Style-guide tables'" -->
 
 While Docs keeps no usage panels, the tab lists the usage panels it can remove, one row for each set, named as the file names the set. <!-- src: apps/plugin/src/panel-census.ts@"/** What Clean up's panels item reads".."return { drawn: live.length, removable, sets: [...by.values()] };\n};"#567f5aae -->
-Only a panel that still holds what Prism3 drew is removed, and the rows count those alone. A panel edited by hand stays, and so does a kept set's. <!-- src: apps/plugin/src/panel-census.ts@"export const removeUneditedPanels".."return { removed, kept, held, misses };\n};"#4d4c440c -->
+Only a panel that still holds what Prism3 drew is removed, and the rows count those alone. A panel edited by hand stays, and so does a kept set's. <!-- src: apps/plugin/src/panel-census.ts@"export const removeUneditedPanels".."return { removed, kept, held, misses };\n};"#bb83ba8f -->
 The group says so: "Panels edited by hand stay. Adding usage panels in Docs draws them back." <!-- src: apps/studio/src/state/update-file.ts@"cleanPanelsKeep: 'Panels" -->
 
 Specs work the same way: while Docs › Specs is set to **None**, the tab lists each spec nobody has changed, and one edited by hand stays. Going back to **Chosen components** finds the components you had chosen (picking a component while Docs is on **None** starts a new list instead), and the next update draws the ones that were removed. <!-- src: apps/studio/src/state/update-file.ts@"cleanSpecLine: 'Spec".."cleanSpecsKeep: 'Specs" -->
