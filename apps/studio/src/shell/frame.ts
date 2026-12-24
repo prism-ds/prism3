@@ -459,8 +459,6 @@ export const mountFrame = (app: HTMLElement, opts: {
   // the top bar from Q731 until then). The plugin's entry mounts the toggle into it; nothing ever clears it.
   const agent = host === 'figma' ? hook(h('div', 'p3-agent-slot'), 'rail-agent') : null;
 
-  // The Activity status line rides in the top bar, which is always drawn, on the bar's own ground.
-  if (activity) bar.append(activity.live);
   // The Build style guides page (S11.2): a full-width page of the shell's own, shown in the `page` layout.
   const menuPage = hook(h('main', 'p3-sgpage'), 'menu-page');
   menuPage.id = 'p3-menu-page';
@@ -532,7 +530,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
-  if (update) { root.append(update.layer); bar.append(update.status); }
+  if (update) root.append(update.layer);
+  // #6323, #6329: the writes' polite lines sit on the body, as the levers' do (`choice-live-holder`): the open Updates drawer
+  // holds the frame before it inert, and the minimized strip hides the frame whole, and either would silence a line inside.
+  for (const line of [activity?.live, update?.status]) if (line) { document.body.append(line); cleanups.push(() => line.remove()); }
   if (report) root.append(report.layer);
   // #1909: over Update file's, since a refused theme step can open it while that run ends.
   if (collisions) root.append(collisions.layer);

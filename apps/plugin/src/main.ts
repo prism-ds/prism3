@@ -128,6 +128,7 @@ import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
+import { matchTargets, type TargetsHost } from './match-targets';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -3032,6 +3033,19 @@ const selectFrame = (id: string): void => {
   figma.currentPage.selection = [node];
   figma.viewport.scrollAndZoomIntoView([node]);
 };
+/** #5563: the layers that hold a value, selected and brought into view, so a designer sees what a match would change. They can be
+ *  on several pages and Figma selects on one: the page in view when it has any, else the first that does. Refused quietly while
+ *  a write holds the file, as `selectFrame` is. */
+const selectLayers = async (ids: readonly string[]): Promise<void> => {
+  const pageOf = (n: BaseNode | null): PageNode | null => { let p = n; while (p && p.type !== 'PAGE') p = p.parent; return p as PageNode | null; };
+  const nodes = (await Promise.all(ids.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter((n): n is SceneNode => !!n && !n.removed && n.type !== 'PAGE' && n.type !== 'DOCUMENT');
+  const page = nodes.some((n) => pageOf(n) === figma.currentPage) ? figma.currentPage : pageOf(nodes[0] ?? null);
+  if (!page || guard.held()) return;
+  if (page !== figma.currentPage) await figma.setCurrentPageAsync(page);
+  const here = nodes.filter((n) => pageOf(n) === page);
+  page.selection = here;
+  figma.viewport.scrollAndZoomIntoView(here);
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
   // Said, not dropped: the page that asked would wait for an answer that never comes.
@@ -3040,7 +3054,8 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   scanStop = false;
   try {
     const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
-    postToUi({ type: 'layer-scan-result', scan, own: input ? ownBindings(scan, brandTheme(input)) : [] });
+    const theme = input ? brandTheme(input) : null;
+    postToUi({ type: 'layer-scan-result', scan, own: theme ? ownBindings(scan, theme) : [], targets: theme ? await matchTargets(figma as unknown as TargetsHost, theme) : null });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
@@ -3539,7 +3554,17 @@ const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) 
  *  (Q-SA11 A). Read at call time, like every `PRISM3_DEV` branch. The link publishes
  *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
 const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
+/** #4992 S5 (B9), #4994: a Stop on the agent's run out now, by its id, from a person in the drawer or an agent's `stop-run`.
+ *  Null when the run was told; else why not. A style guide reads its own flag after each table; an applied update reads
+ *  `agentStop` at each set boundary. DRAFT (#4994): the words. */
+const askAgentStop = (id: string, by: 'person' | 'agent'): string | null => {
+  if (agentCmd !== null && !STOPPABLE.has(agentCmd) && agentStop.running() === id) return `${agentCmd} has no safe place to stop, so it runs to its end`;
+  if (agentCmd === null || !agentStop.ask(id, new Date().toISOString(), by)) return 'no agent run with that id is going now. A run a person started is stopped from the panel';
+  if (agentCmd === 'style-guide') styleGuideStop = true;
+  return null;
+};
 const dispatch = createDispatcher({
+  stopRun: (id) => askAgentStop(id, 'agent'),
   actions: ACTIONS,
   fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
@@ -3893,6 +3918,9 @@ onUiMessage((msg: UiToMain) => {
     case 'select-frame':
       if (typeof msg.id === 'string') selectFrame(msg.id);
       return;
+    case 'select-layers':
+      if (Array.isArray(msg.ids)) void selectLayers(msg.ids.filter((x): x is string => typeof x === 'string'));
+      return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
@@ -3906,7 +3934,7 @@ onUiMessage((msg: UiToMain) => {
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style
       // guide reads its own flag after each table; an applied update reads `agentStop` at each set boundary.
-      if (agentCmd !== null && STOPPABLE.has(agentCmd) && agentStop.ask(msg.id, new Date().toISOString()) && agentCmd === 'style-guide') styleGuideStop = true;
+      askAgentStop(msg.id, 'person');
       return;
     case 'style-guide-cancel':
       // S11.2 (P7) — read by the running style guide after its current table; nothing running, nothing to stop.

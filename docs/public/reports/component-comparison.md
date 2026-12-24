@@ -540,9 +540,11 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | text-field | — | — |
 | delay | progress | 400 | — |
 |  | tooltip | — | — |
-| description | checkbox-row | — | — |
+| description | checkbox-group | — | — |
+|  | checkbox-row | — | — |
 |  | dialog | — | — |
 |  | menu-item | — | — |
+|  | radio-group | — | — |
 |  | radio-row | — | — |
 |  | switch-row | — | — |
 | disabled | _slider-thumb | false | — |

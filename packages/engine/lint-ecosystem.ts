@@ -123,7 +123,7 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'brand-taken', 'agent-comma
   'open-issue',
   // #5563: Remap's scan. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
   // Remap adds the feature and moves this to its figma lane.
-  'layer-scan'];
+  'layer-scan', 'select-layers'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];
