@@ -3704,7 +3704,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label and the count to its left."
+          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label and the count to its left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn."
         },
         {
           "class": "localization",
@@ -4448,7 +4448,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label."
+          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn."
         },
         {
           "class": "localization",
@@ -6074,11 +6074,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -7675,7 +7670,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left."
+          "description": "right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn."
         },
         {
           "class": "localization",
@@ -7728,11 +7723,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {

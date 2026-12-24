@@ -13506,13 +13506,13 @@
           "kind": "text",
           "required": false,
           "part": "previousText",
-          "overflow": "grow"
+          "overflow": "wrap"
         },
         "nextLabel": {
           "kind": "text",
           "required": false,
           "part": "nextText",
-          "overflow": "grow"
+          "overflow": "wrap"
         }
       },
       "docs": {
@@ -13526,6 +13526,7 @@
         ],
         "implementation": [
           "Let Pagination set the current page and each ellipsis",
+          "Let long previous and next words wrap inside their cells, as in some translations. Keep a page number on one line",
           "A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
@@ -14093,6 +14094,24 @@
         "labelPattern": "Name the work with an active verb, in sentence case: \"Uploading photo.jpg\", \"Saving your changes\". Keep one label for the whole task rather than cycling through technical steps (\"Resolving…\", \"Connecting…\"), which flickers on screen and floods a screen reader.",
         "errorPattern": "Name what failed and the next step: \"Upload failed. The connection dropped. Try again.\" Not a bare \"Error\"."
       },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        },
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "valueText": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use Progress for system work that takes more than a few seconds: a determinate bar when the work can be measured (bytes, items, a known length), an indeterminate bar when it cannot. Use a ring when the space is small, such as a row in a list: determinate when the amount is known, indeterminate when it is not. Choose a ring over a Spinner when the work is a task with an outcome: the ring is named by its label, ends in complete or error with a message, and turns determinate once the amount is known. Use a Spinner for a short wait inside a control, such as a button's pending state, where there is no outcome to report. For a first load of content, use a placeholder in the layout's shape. Use the bar for work the user waits on; for long background work, show a status line, or let the user hide the bar.",
         "do": [
@@ -14112,6 +14131,7 @@
         ],
         "implementation": [
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "Let a long value wrap, as the label does, such as \"45 MB of 100 MB, about 3 minutes left\". Kept on one line, it runs past the edge of a narrow bar",
           "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
         ],
         "contentGuidelines": "Label: what is happening, with an active verb (\"Uploading photo.jpg\"), one label for the whole task. Value: a concrete amount where there is one (\"45 MB of 100 MB\", \"Step 3 of 5\"), otherwise a percentage. End: past tense when done (\"Upload complete\"); when it fails, what failed and the next step (\"Upload failed. The connection dropped. Try again.\")."
@@ -17870,6 +17890,30 @@
       "content": {
         "labelPattern": "Start with a verb for an action (\"Rename\", \"Move to folder\"); name the option for a checkbox or radio item (\"Show grid\"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more (\"Rename…\")."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
+        "shortcut": {
+          "kind": "text",
+          "required": false,
+          "part": "shortcut",
+          "overflow": "grow"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a destructive action with the destructive intent, and put it last or in its own group.",
         "do": [
@@ -17884,6 +17928,7 @@
           "Hide a disabled item's reason. Say why in the description, or enable it and explain on use."
         ],
         "implementation": [
+          "Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Labels are short, start with a verb for an action, and use sentence case. A description is one short line."

@@ -1244,6 +1244,7 @@
     "menu-item.leadingVisual": {
       "component": "menu-item",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1344,6 +1345,7 @@
     "segmented-control-segment.leadingVisual": {
       "component": "segmented-control-segment",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1388,6 +1390,7 @@
     "tab-item.leadingVisual": {
       "component": "tab-item",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
