@@ -2,7 +2,7 @@
 
 **What it does.** In Docs › Specs, "Draw sheet for selection" draws one frame for the component selected in Figma, whoever made it: its status, its properties, and its spec. It takes the component itself, a layer in it, or a copy of it from a library.
 
-**How it runs.** The main thread reads the component and posts what it read. The panel plans the sheet (`component-sheet-plan.ts`) and posts the plan back. The main thread draws it (`component-sheet.ts`) and adds only the hex under each swatch. Every word is in the plan.
+**How it runs.** The main thread reads the component, puts what it read in order, and posts it with the definition's spec for the file's brand. The panel compares, plans the sheet (`component-sheet-plan.ts`) and posts the plan back. The main thread draws it (`component-sheet.ts`) and adds only the hex under each swatch. Every word is in the plan.
 
 **The look is #4488's approved Specs sheet:** 2200 px wide, a narrow column of notes, sizes and states as columns, drawn from the shared Docs parts. The measurements are today's redlines (`drawRedlines`, `spec-panel.ts`).
 
@@ -19,6 +19,7 @@
 **DRAFTS for the owner:** every word on the sheet and in the panel, but "Needs an author" and the five statuses.
 
 **Traps.**
+- The panel's bundle had room for the comparison and the plan and not for the reading (`size-budget.json`), so `specOfFacts` runs in the main thread: about a quarter of a second for Button in Node. The panel has 2,021 B left.
 - The release build refuses `node:` anywhere in `main.js`, and minifying turns a property called `node` into it. `targetOf` returns `target` for that reason.
 - Figma puts each new layer on the open page until it is moved, so every layer the drawing makes is listed and taken back if a draw fails (#5821).
 - `RedlineMark` moved to `component-sheet-model.ts`: a type import from `spec-panel.ts` in `messages.ts` pulled that whole file into the studio's stricter typecheck.

@@ -2,7 +2,7 @@
  * THE COMPONENT READER (#4365 PR 1; Q4365.1 A, Q4365.2 A, which reverses Q2996.1's "no second extractor"): the spec data of
  * any component in Figma, from `component-facts.ts`'s plain read of it. It has the engine's spec model's own blocks
  * (`ComponentSpec`): axes, anatomy, spacing keyed by size, type, color keyed by state, nesting, properties. Pure, and run
- * in the PANEL, so it costs `main.js` nothing.
+ * in the main thread, right after the read: the panel's bundle has no room for it (`size-budget.json`).
  *
  * SAME BLOCKS, THE FILE'S OWN NAMES. The model holds a token ref (`space.200`), which maps to a Figma name one to one only
  * for our tokens. Someone else's variable can be called `Space 2.5/x`, so a value here holds the variable's name exactly as
