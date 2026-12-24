@@ -13,6 +13,7 @@
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
+import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, recordKeepsNow, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyResult, type UpdateChoices } from './src/update-apply';
@@ -54,12 +55,12 @@ type Layer = Node & { name: string; type: string; id: string; children: Layer[];
 const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, visible: true }];
 
 /** Every async call the run makes, with the edit fired inside the `nth` one named `call`, once. */
-const world = async (built = plansWas, all: readonly AnatomyPlan[] = [...plans, ...plansWas], instances = false) => {
+const world = async (built = plansWas, all: readonly AnatomyPlan[] = [...plans, ...plansWas], instances = false, more: Partial<Parameters<typeof makeShim>[0]> = {}) => {
   const page: Page = { children: [] };
   const shim = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])],
-    page, liveRoot: true, identities: true, scaleConstrained: true, pinsFollow: true, ...(instances ? { wrapNode: figmaInstances(page) } : {}),
+    page, liveRoot: true, identities: true, scaleConstrained: true, pinsFollow: true, ...(instances ? { wrapNode: figmaInstances(page) } : {}), ...more,
   });
   // The shim's own methods can't be replaced, so a wait on the host is taken through this copy of it.
   const waits: { font?: () => void; pages?: () => void } = {};
@@ -478,6 +479,40 @@ for (const at of ['before it is built', 'after it is built'] as const) {
 }
 
 console.log('Nobody editing, every set (#5890)');
+{
+  // JOB 172 OF #6142, on a real file: Button built at Comfortable, updated to Compact, nobody touching it. Six variants were left
+  // as changed by somebody: every pending one of one size with no icon. Its spinner is pinned to the middle, its button
+  // changed width by an odd amount, and Figma stands a pinned layer on a whole pixel, so it was half a pixel from the
+  // arithmetic. The real pixels: the space ladder, the icon sizes, and each label's width in its style. The minimum widths
+  // are three brands' settings, since which size changes by an odd amount depends on it.
+  // `each write`: Figma settles after every write and starts the next from the whole pixel, so the halves add up. `inside a wait`:
+  // the label takes its size as its style lands. Mutations: `theirs` comparing the place across Prism3's own writes → `each write`;
+  // no pixel allowed (`d || own ? 1.02 : 0.02`) → `inside a wait`.
+  const px = (v: string): number | undefined => { const m = /space\/(\d+)$/.exec(v); return m ? Number(m[1]) * 0.08 : ({ 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'border-width/hairline': 1 } as Record<string, number>)[v]; };
+  const LABEL: Record<string, number> = { small: 39, medium: 45, large: 58 };
+  for (const [least, how] of [[1, ''], [1.75, ''], [2.25, ''], [2.25, ', each write'], [1.75, ', inside a wait']] as const) {
+    const at = (density: string): AnatomyPlan[] => figmaAnatomySet(materializerFor({ id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, density, buttonMinWidthMultiplier: least } as never)(componentDefs.find((d) => d.id === 'button')!), { swapTarget: SWAP_TARGET })
+      .filter((p) => p.coord.state === 'pending' && p.coord.surface === 'default');
+    const was = at('comfortable'), now = at('compact'), all = [...was, ...now], t: UpdateTarget = { def: 'button', plans: now };
+    const w = await world(was, all, true, { layoutModel: true, varPx: Object.fromEntries(all.flatMap((p) => planBoundVars(p.root)).flatMap((v) => (px(v) === undefined ? [] : [[v, how === ', each write' && v.endsWith('space/200') ? 17 : px(v)!]]))) });
+    let pinned = 0;
+    for (const m of w.members as any[]) {
+      const label = named(m, 'label') as any, spinner = named(m, 'spinner') as any;
+      let grown = how === ', inside a wait' ? 7 : 0;
+      Object.defineProperty(label, 'width', { configurable: true, get: () => LABEL[/size=(\w+)/.exec(m.name)![1]] + grown });
+      const style = label.setTextStyleIdAsync;
+      Object.defineProperty(label, 'setTextStyleIdAsync', { configurable: true, writable: true, enumerable: false, value: async (id: string) => { await style.call(label, id); grown = 0; } });
+      if (spinner?.constraints?.horizontal === 'CENTER') { pinned++; spinner.x = label.x + (label.width - spinner.width) / 2; spinner.y = label.y + (label.height - spinner.height) / 2; }
+      if (how === ', each write' && spinner?.constraints?.horizontal === 'CENTER') {
+        spinner.x = Math.round(spinner.x);
+        const bind = m.setBoundVariable;
+        Object.defineProperty(m, 'setBoundVariable', { configurable: true, writable: true, enumerable: false, value: (...a: unknown[]) => { if (spinner.layoutPositioning === 'ABSOLUTE') spinner.x = spinner.x; const out = bind.apply(m, a); if (spinner.layoutPositioning === 'ABSOLUTE') spinner.x = spinner.x; return out; } });
+      }
+    }
+    const { r } = await run(w, { t });
+    ok(pinned >= 9 && !r.outcomes[0].meanwhile && r.outcomes[0].updated.length === now.length && (await check(w, t)).edited.length === 0, `job 172/nobody's edit (minimum width ${least}${how}): Comfortable to Compact updates all ${now.length} pending Buttons, ${pinned} with the spinner in the middle, and none reads as changed by somebody (${JSON.stringify(r.outcomes[0].meanwhile?.left ?? [])})`);
+  }
+}
 {
   // Figma gives a layer, or a variant, a new id as it settles a set (#1473, #1516). Mutation: `settled` answering the old id → `new id/nobody's edit`.
   const w = await world(), a = w.members[0], b = w.members[1], c = w.members[8], d = w.members[9];

@@ -28,6 +28,10 @@ and stamp (`run-edits.ts`). `EXECUTOR_REVISION` is 96, with an empty reach entry
   so an update that only changed Button's padding read the pending spinner as moved by somebody, and left the variant
   unfinished. A layer is now where it was, or where Figma would put it. The test stand-in moved only scaled layers, which is
   why nothing failed: `pinsFollow` teaches it the rule.
+- **And onto a whole pixel, which only a real file showed (JOB 172).** Nobody touched the file, and six Buttons were left as
+  changed: their width changed by an odd amount, so the spinner stood half a pixel from the arithmetic. The place of a
+  pinned layer is now read right before each wait and compared right after, never across Prism3's own writes, whose
+  roundings add up and during which nobody can edit. Where its parent changed size inside the wait, up to a pixel is Figma's.
 - **A renamed layer reads as gone and added**, with all it holds, as it does when renamed before a run. Layers put in another
   order while their variant is being written are still put back (#6204).
 - **A layer Prism3 has finished is still looked at after every later wait in its variant.** Its parent goes on placing it, so

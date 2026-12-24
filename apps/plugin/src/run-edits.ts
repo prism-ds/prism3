@@ -108,10 +108,13 @@ const sameArt = (a?: Art, b?: Art): boolean => {
 const same = (a: Layer, b: Layer): boolean => a.own === b.own && sameArt(a.art, b.art);
 /** THE SAME PLACE. A layer pinned to the middle or the far edge moves by itself when its parent changes size, which Prism3's own
  *  writes do (a padding, a text style). So it is where it was, or where Figma puts it: `d` is how far its parent grew, and `own`
- *  how far it did, which moves it too where Figma holds its far edge. */
+ *  how far it did, which moves it too where Figma holds its far edge. FIGMA PUTS IT ON A WHOLE PIXEL (JOB 172 of #6142: a spinner
+ *  due at 26.5 stood at 27), so where either grew, up to a pixel is Figma's: half for where it was, half for where it is.
+ *  Compared only across a wait. Prism3's writes between two waits can move a layer by several roundings, and nobody can have
+ *  touched it then: `still` reads it after them. */
 const samePlace = (a: Layer, b: Layer): boolean => a.place === b.place && a.spot?.length === b.spot?.length && (a.spot ?? []).every((x, i) => {
   const y = b.spot![i], d = y.box - x.box, own = y.size - x.size, by = x.pin === 'MAX' ? 1 : x.pin === 'CENTER' ? 0.5 : 0;
-  return [x.at, x.at + d * by, x.at + (d - own) * by, ...(x.pin === 'SCALE' && x.box ? [x.at * y.box / x.box] : [])].some((to) => Object.is(y.at, to) || Math.abs(y.at - to) < 0.02);
+  return [x.at, x.at + d * by, x.at + (d - own) * by, ...(x.pin === 'SCALE' && x.box ? [x.at * y.box / x.box] : [])].some((to) => Object.is(y.at, to) || Math.abs(y.at - to) < (d || own ? 1.02 : 0.02));
 });
 const renamed = (a: Layer, b: Layer): boolean => a.path !== '.' && a.name !== b.name;
 /** A layer somebody renamed reads as the as-built record reads one: gone under its old name, and added, with all it holds,
@@ -216,7 +219,7 @@ export const createRunEdits = () => {
       if (c.mine.has(id) || c.dirty.has(id)) continue;
       if (!b) e.removed.add(a.path);
       else if (title(now, a, b)) continue;
-      else if (!same(a, b) || a.driven !== b.driven || (!c.written.has(id) && (a.type !== b.type || !samePlace(a, b) || a.links !== b.links))) e.changed.add(b.path);
+      else if (!same(a, b) || a.driven !== b.driven || (!c.written.has(id) && (a.type !== b.type || a.place !== b.place || a.links !== b.links))) e.changed.add(b.path);
     }
     for (const [id, b] of look) if (!met.has(id) && !c.mine.has(id)) e.added.add(b.path);
     return e;
@@ -264,18 +267,23 @@ export const createRunEdits = () => {
       if (!c) return;
       for (const [id, n] of c.dirty) { const at = c.expect.get(id); if (at && !isGone(n)) c.expect.set(id, { ...now(n), path: at.path, under: at.under }); }
       for (const id of c.written) { const at = c.expect.get(id); if (at && !c.dirty.has(id) && !isGone(at.live)) { const { place, spot, type, links, kids } = now(at.live); c.expect.set(id, { ...at, place, spot, type, links, kids }); } }
+      // One not written yet can have moved with what holds it.
+      for (const [id, at] of c.expect) if (at.spot && !c.written.has(id) && !isGone(at.live)) c.expect.set(id, { ...at, spot: now(at.live).spot });
       c.dirty.clear();
       c.waits++;
     },
-    /** Right after a wait, before anything else runs: what Prism3 had already written, compared whole. */
+    /** Right after a wait, before anything else runs: what Prism3 had already written, compared whole, and where every other
+     *  layer out of the flow stands. */
     woke(styled?: unknown): void {
       const c = cur;
       if (!c) return;
-      for (const id of c.written) {
-        const a = c.expect.get(id);
-        if (!a || isGone(a.live) || c.mine.has(id)) continue;
+      for (const [id, a] of c.expect) {
+        const done = c.written.has(id);
+        if (!(done || a.spot) || isGone(a.live) || c.mine.has(id)) continue;
         const b = now(a.live);
-        if (!samePlace(a, b) || a.links !== b.links || (a.type !== b.type && idOf(styled) !== id) || ((a.live as Live).type === 'INSTANCE' && a.kids !== b.kids)) { c.edits.changed.add(a.path); c.keep.add(a.path); c.short = true; }
+        const rest = !done || (a.links === b.links && (a.type === b.type || idOf(styled) === id) && ((a.live as Live).type !== 'INSTANCE' || a.kids === b.kids));
+        if (samePlace(a, b) && rest) continue;
+        c.edits.changed.add(a.path); c.keep.add(a.path); c.short = true;
       }
     },
     knows: (node: unknown): boolean => !!cur?.expect.has(idOf(node)),
@@ -288,7 +296,7 @@ export const createRunEdits = () => {
       if (!c || !was || c.dirty.has(id) || (c.seen.get(id) ?? 0) === c.waits) return false;
       const b = now(node);
       const inner = (): boolean => { const l = lookAt(node, false); return [...l].some(([k, x]) => { const y = c.expect.get(k); return k !== id && (!y || !same(y, x) || y.name !== x.name); }); };
-      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (samePlace(was, b) && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
+      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
       c.edits.changed.add(was.path); c.keep.add(was.path); c.short = true;
       return true;
     },

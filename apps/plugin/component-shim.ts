@@ -532,7 +532,8 @@ export type ShimOpts = {
   /** #5890 — A LAYER PINNED `CENTER` OR `MAX` FOLLOWS ITS PARENT, as Figma's constraints do: when the parent changes size, a
    *  layer out of the flow keeps its distance from the parent's middle, or from its far edge, so its `x` or `y` moves with nobody
    *  touching it. Kept from the last write of the position or the constraint. `layoutModel` has the `MAX` half on its own
-   *  (#2266). Figma's documented behavior, not measured on a live file here. */
+   *  (#2266). THE PLACE IS A WHOLE PIXEL: read on a real file (JOB 172, #6142), a spinner whose middle fell on 26.5 stood at
+   *  27, so a parent that changes by an odd amount leaves its layer half a pixel from the arithmetic. */
   pinsFollow?: boolean;
   /** #2379 review — A DUPLICATED FILE: the same components and styles under the same names, with keys and style ids
    *  of its own (Figma gives a copy new ones). `keyPrefix` replaces the `K` of every component key; `styleIdPrefix`
@@ -860,6 +861,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const a = veil ? VEIL[`${veil[1]}/${veil[2]}`] ?? 0 : /\/overlay\//.test(name) ? 0.1 : name === 'color/border/transparent' ? 0 : 1;
     return { r: ((h & 0xff) + 16) / 300, g: (((h >> 8) & 0xff) + 16) / 300, b: (((h >> 16) & 0xff) + 16) / 300, a };
   };
+  /** #5890, `pinsFollow` — where Figma stands a pinned layer: where it was put, or on a whole pixel once its parent has moved it. */
+  const placed = (n: Node, axis: 'X' | 'Y', at: number): number => (Math.abs(at - (n[`_${axis.toLowerCase()}`] as number)) < 1e-6 ? at : Math.round(at));
   /** #2379 — `scaleConstrained`: after `n` changed size from `w0`×`h0`, scale its SCALE children by the same ratio. */
   const scaleKids = (n: Node, w0: number, h0: number): void => {
     const w1 = n.width as number, h1 = n.height as number;
@@ -1170,7 +1173,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       get x() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromRight === 'number') return ((p.width as number) || 0) - ((node.width as number) || 0) - node._fromRight;
-        if (node._absolute && p && typeof node._fromMidX === 'number') return (((p.width as number) || 0) - ((node.width as number) || 0)) / 2 + node._fromMidX;
+        if (node._absolute && p && typeof node._fromMidX === 'number') return placed(node, 'X', (((p.width as number) || 0) - ((node.width as number) || 0)) / 2 + node._fromMidX);
         if (node._absolute || !p || !p.layoutMode) return node._x as number;
         const bv = p.boundVariables as Record<string, { value?: number }>;
         const gap = bv.itemSpacing?.value ?? 0;
@@ -1208,7 +1211,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       get y() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromBottom === 'number') return ((p.height as number) || 0) - ((node.height as number) || 0) - node._fromBottom;
-        if (node._absolute && p && typeof node._fromMidY === 'number') return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + node._fromMidY;
+        if (node._absolute && p && typeof node._fromMidY === 'number') return placed(node, 'Y', (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + node._fromMidY);
         if (node._absolute || !p || !p.layoutMode) return node._y as number;
         // A LITERAL top padding counts where no variable is bound (#3360: the first-line pair writes a number).
         // The top border counts where it is in layout (#4599), and a centered child moves by half the difference of the
