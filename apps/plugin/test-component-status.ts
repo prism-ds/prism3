@@ -22,6 +22,7 @@ import type { ComponentFacts } from './src/component-facts-model';
 import { specOfFacts } from './src/component-read';
 import { readRecords } from './src/component-records';
 import type { RecordFacts } from './src/component-records-model';
+import { sheetRead } from './src/component-sheet-read';
 import { compareToDefinition, fingerprintOf, outOfDate, printText, statusLines, statusOf, STATUS_WORDS, type Status } from './src/component-status';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY, UNPROVEN_KEY, UPDATING_KEY, baselineOf, snapshotMember, writeBaseline } from './src/member-baseline';
@@ -207,8 +208,11 @@ const values = (r: Read): string[][] => r.status.flatMap((s) => ('values' in s ?
   const read = async (): Promise<RecordFacts> => readRecords(b.set, () => left);
   is([(await read()).plan?.dropped, (await read()).retained], [[gone.name], []], 'retained/the premise: a variant the definition dropped is left to do');
   gone.description = DEPRECATED_MARK; put(b.set, RETAINED_KEY, JSON.stringify([gone.name]));
+  // It holds a value the definition doesn't, which the definition no longer speaks for.
+  delete (gone.boundVariables as Record<string, unknown>).paddingLeft; gone.paddingLeft = 77;
   const rec = await read(), spec = componentSpec(defOf('badge'), { def: plain(defOf('badge')) }), s = statusOf(rec, compareToDefinition(spec, specOfFacts(await readFacts(b.set, await hostOf(b.shim))), rec.retained));
   is([s, rec.plan?.dropped, statusLines(s[0], 50).at(-1)], [[{ is: 'matches', retained: 1 }], [], '1 variant the definition no longer has is kept and marked deprecated.'], 'retained/one an update kept and marked is not older for good');
+  is(sheetRead(await readFacts(b.set, await hostOf(b.shim)), rec, plain).status, [{ is: 'matches', retained: 1 }], 'retained/and the sheet leaves it out of the comparison too');
 }
 {
   const swap = (x: object): unknown => ({ ...specOfFacts(clean.facts), properties: [{ name: 'Icon', type: 'INSTANCE_SWAP', ...x }] });
