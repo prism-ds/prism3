@@ -249,11 +249,11 @@ Fallbacks are shape-matched to `durationFormat` so the composite doesn't mix obj
 
 ## 10. Runtime constraints
 
-**Figma's plugin sandbox is ES2018.** Do not use `?.`, `??`, spread syntax on objects, or top-level await. Use `obj && obj.prop`, `Object.assign()`, and explicit `if` checks. Vite is configured with `target: 'es2018'`; minification is off (Figma's JS parser is picky).
+**Figma's plugin sandbox is ES2018.** Do not use spread syntax on objects or top-level await; use `Object.assign()`. The build (`build.mjs`, esbuild with `target: 'es2018'`) lowers `?.` and `??` in the TypeScript; minification is off (Figma's JS parser is picky).
 
 **Async APIs only.** `getLocalVariableCollectionsAsync` etc. — Figma's sync variable APIs are deprecated/removed on plugin API v1.
 
-**Bundle target.** `manifest.json` → `main: dist/code.js` (single bundle produced by `vite build`). UI at `src/ui.html`. Latest build ~255 kB / 60 kB gzip.
+**Bundle target.** `manifest.json` → `main: dist/code.js` (single bundle, from `npm run build`). UI at `dist/ui.html`, built from `src/ui.html`. Latest build ~255 kB / 60 kB gzip.
 
 **Storage.** Options and excluded-collection state persist via `figma.clientStorage.setAsync` under the key `token-press-options`. Preferences survive across sessions and file reopens.
 
