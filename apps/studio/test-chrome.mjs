@@ -3706,6 +3706,14 @@ const historyOpen = async (page, op = null) => {
   if (await back.count()) await hooks.click(back.first(), WAIT);
   await hooks.click(page.locator(`[data-p3="activity-op"]${op === '*' ? '' : `[data-op="${op}"]`} [data-p3="op-head"]`).first(), WAIT);
 };
+/** #5621: how many elements the open Updates drawer adds in `ms` with nothing pressed: 0 unless it rebuilds itself. A press
+ *  held across a rebuild is lost. */
+const drawerRebuilt = (page, ms) => page.evaluate((t) => new Promise((done) => {
+  let n = 0;
+  const mo = new MutationObserver((rs) => { for (const r of rs) for (const a of r.addedNodes) if (a.nodeType === 1) n++; });
+  mo.observe(document.querySelector('[data-p3="update-drawer"]').parentElement, { childList: true, subtree: true });
+  setTimeout(() => { mo.disconnect(); done(n); }, t);
+}), ms);
 const queueItems = (page) => page.evaluate((rows) => Object.entries(rows).flatMap(([k, row]) => (document.querySelector(row) ? [[`update-check-${k}`, 'true']]
   : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? [[`update-check-${k}`, 'false']] : [])), ITEM_ROW);
 const postMsg = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
@@ -24278,6 +24286,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForTimeout(3200);
     const s3 = await runView(page);
     ok(JSON.stringify(s3.lines) === '["Still working on Button"]', `${where}: Q3170.5 A: "Still working on Button" at the drawer's head after 3 s with no reading (${JSON.stringify(s3.lines)})`);
+    // #5621: on History the run's card isn't drawn, so its line rebuilds nothing.
+    await historyOpen(page);
+    await page.waitForTimeout(300);
+    const own = await drawerRebuilt(page, 2500);
+    ok(own === 0, `${where}: #5621 own run: a run that is still working never rebuilds History (${own} elements added in 2.5 s)`);
+    await updatesOpen(page);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     ok((await runView(page)).lines.length === 0, `${where}: Q3170.5 A: a reading from the run clears it`);
@@ -32954,7 +32968,7 @@ const r23Progress = (page, id, phase, done, total, item) => postMsg(page, { type
 // #5621 (owner decision A, 2026-12-23): a run that has said nothing for a minute says how long ago it last moved. The page's
 // clock is moved on five minutes, as it reads when a locked screen is unlocked. (mutations: `lastMoved` always null, or the
 // tick never writing the line → `last moved`; a reading not starting it over → `moves again`; a run with no count given
-// the line → `no count`)
+// the line → `no count`; the line wanted on a tab that doesn't draw the card → `history holds still`, `clean holds still`)
 for (const w of [1280, 380]) {
   const where = `#5621 figma ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900 });
@@ -32972,6 +32986,16 @@ for (const w of [1280, 380]) {
     const stalled = await moved();
     ok(before === null && stalled === 'Last moved 5 min ago', `${where}: last moved: an agent's update that has said nothing for five minutes says so in its card, and not before a minute (${JSON.stringify([before, stalled])})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5621-agent-${w}.png`) });
+    step = 'the other tabs';
+    for (const [tab, sel] of [['history', '[data-p3="update-tab-history"]'], ['clean', '[data-p3="update-tab-clean"]']]) {
+      await hooks.click(page.locator(sel), WAIT);
+      await r23Beat(page, 300);
+      const n = await drawerRebuilt(page, 2500);
+      ok(n === 0 && (await page.locator(`${sel}[aria-selected="true"]`).count()) === 1, `${where}: ${tab} holds still: a stalled run never rebuilds the tab that doesn't draw it (${n} elements added in 2.5 s)`);
+    }
+    await updatesOpen(page);
+    ok((await moved()) === 'Last moved 5 min ago', `${where}: back on the Queue: the line is there again at once (${JSON.stringify(await moved())})`);
+    step = 'its next set';
     await r23Progress(page, 'm1', 'update', 2, 4, 'tag');
     await r23Beat(page, 1200);
     ok((await moved()) === null, `${where}: moves again: its next set takes the line away (${JSON.stringify(await moved())})`);

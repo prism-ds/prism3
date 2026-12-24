@@ -2278,8 +2278,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const ae = layer.querySelector('[data-p3="update-agent-clock"]');
     const solo = lend.read().agent ?? lend.read().own;
     if (ae && solo) ae.textContent = solo.clock;
-    // #5621: the line's minutes change in place, so a paused run never repaints the drawer.
-    const lines = [['update-run-still', n?.still], ['update-agent-moved', solo?.moved]] as const;
+    // #5621: the line's minutes change in place, so a paused run never repaints the drawer. Each line is its run card's, so on
+    // a tab that doesn't draw the card (History, Clean up) neither is wanted, and nothing there is repainted for it.
+    const lines = [['update-run-still', el ? n?.still : null], ['update-agent-moved', ae ? solo?.moved : null]] as const;
     const at2 = lines.map(([k]) => layer.querySelector(`[data-p3="${k}"]`));
     if (lines.some(([, t], i) => !!t !== !!at2[i])) { paint(); return; }
     lines.forEach(([, t], i) => { if (t && at2[i]!.textContent !== t) at2[i]!.textContent = t; });
