@@ -104,8 +104,8 @@ ok(pristine(), 'and the hue landing on 259.73 prunes the mode and modeLevers: by
 // prism3's design.md (amount 0.35). MUTATION: `inheritedShadow` returning `brandShadowValue` in dark → all three fail.
 reset('prism3');
 const darkUnset = D.inheritedShadow('dark', 'tint.amount');
-ok(darkUnset === 0 && D.inheritedShadow('hc-light', 'tint.amount') === 0.35 && D.inheritedShadow('brand-b-dark', 'tint.amount') === 0.35,
-  `#5792: an unset tint amount is 0 (black) in Dark, and the brand's 0.35 in a light mode and in an added brand's modes, which hold one tint (Dark ${darkUnset})`);
+ok(darkUnset === 0 && D.inheritedShadow('hc-light', 'tint.amount') === 0.35,
+  `#5792: an unset tint amount is 0 (black) in Dark, and the brand's 0.35 in a light mode (Dark ${darkUnset})`);
 D.setShadowTint('dark', 'amount', 0.35);
 ok(ml() === '{"dark":{"shadow":{"tint":{"amount":0.35}}}}' && takes() && engine().shadow.shadowByMode?.dark?.tint.amount === 0.35,
   `#5792: Dark set to Light's own amount keeps it, and the engine tints Dark at 0.35 (${ml()})`);
@@ -118,6 +118,24 @@ ok(D.setShadowSoftness('dark', undefined, 1) === false && ml() === '{"dark":{"sh
   `the Auto reset (undefined) clears softness only (${ml()})`);
 D.setShadowTint('dark', 'hue', undefined, 259.73);
 ok(pristine(), 'and the hue\'s Auto reset leaves the brand as loaded');
+
+// #6218 (owner decision A; the test #6158 A17 asks for): an added brand's dark mode shows the 0 it ships. Brand B stays in this
+// fixture, unlike the one above, and each amount is also read from the engine. MUTATIONS: `custom.brand === undefined` back on
+// `dark` → the first two fail (0.35); `custom?.brand === undefined` dropped from `tints` → the second; `custom?.base === 'dark'`
+// dropped → the first three.
+const withBrandB = (): void => { store.initSession(structuredClone((exampleBrands as Record<string, BrandInput>).prism3), { kind: 'example', id: 'prism3' }); };
+const shipped = (mode: string): number | undefined => engine().shadow.shadowByMode?.[mode]?.tint.amount;
+withBrandB();
+ok(D.inheritedShadow('brand-b-dark', 'tint.amount') === 0 && shipped('brand-b-dark') === 0 && D.inheritedShadow('brand-b-light', 'tint.amount') === 0.35,
+  `#6218: Brand B's dark mode shows the tint amount it ships, 0, and its light mode the brand's 0.35 (dark ${D.inheritedShadow('brand-b-dark', 'tint.amount')}, ships ${shipped('brand-b-dark')})`);
+D.setShadowTint('brand-b-dark', 'hue', 120);
+ok(D.inheritedShadow('brand-b-dark', 'tint.amount') === 0 && shipped('brand-b-dark') === 0 && shipped('brand-b-light') === 0.35 && takes(),
+  `#6218: with a hue set on Brand B, its dark mode still shows 0 and ships black, and its light mode takes the tint (dark ${D.inheritedShadow('brand-b-dark', 'tint.amount')}, light ships ${shipped('brand-b-light')})`);
+withBrandB();
+store.brandState.customModes!.push({ name: 'night', base: 'dark' });
+ok(D.inheritedShadow('night', 'tint.amount') === 0 && shipped('night') === 0, `#6218: a dark mode added to the file itself shows 0 too (${D.inheritedShadow('night', 'tint.amount')})`);
+D.setShadowTint('night', 'hue', 120);
+ok(D.inheritedShadow('night', 'tint.amount') === 0.35 && shipped('night') === 0.35, `#6218: and once it sets a hue, the brand's 0.35, which ships (${D.inheritedShadow('night', 'tint.amount')}, ships ${shipped('night')})`);
 
 console.log('\n3. Tempo: Light writes motionPersonality.tempo, a mode modeLevers[mode].tempo; Auto clears');
 reset('prism3');
