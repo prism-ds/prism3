@@ -768,7 +768,7 @@ console.log('\nthe Usage panels add and the Cover switch (#4809, #2977)');
   await closeUpdates();
   await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
   const specs = await page.evaluate(() => document.querySelector('[data-p3="docs-specs"]')?.textContent ?? null);
-  ok(specs === 'SpecsMeasured drawings of a component, beside its usage panel. Update file draws them for the components you choose, or draw this page’s now.NoneAll componentsChosen componentsDraw specs… Drawing specs',
+  ok(specs === 'SpecsMeasured drawings of a component, beside its usage sheet. Update file draws them for the components you choose, or draw this page’s now.NoneAll componentsChosen componentsDraw specs… Drawing specs',
     `#2830 Q2830.3 A, #5417: the card reads Specs and offers Draw specs, its words DRAFT placeholders (Q685 A) (${JSON.stringify(specs)})`);
   // #5415: a held Cover row is sent with the run, so a step that draws a cover leaves it. (mutation: the run started without
   // it → `#5415 panel: held`)
