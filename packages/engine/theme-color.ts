@@ -4,8 +4,8 @@
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
 import { autoPlaceStep, generateRamp, peakChromaL, type Step } from './ramp';
-import { ACHROMATIC_C, hex, maxChroma, oklchToRgb } from './color';
-import type { BrandInput, OffWhitePage, OKLCH } from './theme-types';
+import { ACHROMATIC_C } from './color';
+import type { BrandInput, OKLCH } from './theme-types';
 
 // ---- canonical status hues (engine-supplied; a brand need not specify them) ----
 export const STATUS_DEFAULTS: Record<'success' | 'warning' | 'danger' | 'info', OKLCH & { chroma: number }> = {
@@ -58,22 +58,6 @@ export const neutralRamp = (n: BrandInput['neutral'], primary: OKLCH, palette = 
   const chroma = n.anchor ? n.anchor.c : n.auto && primary.c < ACHROMATIC_C ? 0 : n.chroma;
   const steps = generateRamp({ hue, chroma, ...(n.anchor ? { anchor: { oklch: n.anchor, stepNum: autoPlaceStep(n.anchor.l) } } : {}), ...(n.pins?.length ? { palette, pins: n.pins } : {}) });
   return { hue, chroma, tintHue: chroma < ACHROMATIC_C ? null : hue, steps };
-};
-/** The off-white page (#5976, owner Q-P4.7 A): lighter than any gray step, which loses its tint toward white. Each tier is
- *  the grays' hue at one held strength; cards above the page are white. */
-const OFF_WHITE_L = { '025': 0.978, '050': 0.956, '100': 0.934 } as const;
-/** The strongest tint the page takes (owner Q-P4.9 A), whether it follows the grays or `surfaces.<mode>.tint` sets it. */
-export const OFF_WHITE_TINT_MAX = 0.02;
-/** The palette family an off-white page ships under: the file's own brand's, or an added brand's, named as its other palettes
- *  are (`<brand>-neutral`). A brand has one light mode, so one page. */
-export const offWhiteFamily = (brand?: string): string => (brand ? `${brand}-off-white` : 'off-white');
-export const offWhitePage = (brand: string | undefined, grays: { hue: number; chroma: number }, tint?: number): OffWhitePage => {
-  const chroma = Math.min(tint ?? grays.chroma, OFF_WHITE_TINT_MAX);
-  const steps = (['025', '050', '100'] as const).map((key) => {
-    const l = OFF_WHITE_L[key], rgb = oklchToRgb({ l, c: Math.min(chroma, maxChroma(l, grays.hue)), h: grays.hue });
-    return { key, rgb, hex: hex(rgb) };
-  });
-  return { palette: offWhiteFamily(brand), hue: grays.hue, chroma, steps };
 };
 /** The most chroma a hero can carry and still count as having no hue (#5976, owner Q-R10.4 B): black, white, gray, and a gray with a
  *  tint too faint to see on a button. Higher than `ACHROMATIC_C`, which asks whether a color has a hue to MEASURE. */

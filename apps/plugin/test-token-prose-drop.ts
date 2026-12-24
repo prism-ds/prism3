@@ -142,13 +142,11 @@ const harbor = structuredClone(examples.find(([n]) => n === 'harbor')![1]) as Br
 const numbers = {
   ...harbor,
   neutral: { hue: 65, chroma: 0.006, anchor: { l: 0.6, c: 0.004, h: 65 } },
-  brandColors: [{ name: 'accent', oklch: { l: 0.55, c: 0.15, h: 235 } }],
+  brandColors: [{ name: 'accent', oklch: { l: 0.55, c: 0.15, h: 235 } }, ...(harbor.brandColors ?? [])],
   status: { ...harbor.status, info: { l: 0.55, c: 0.14, h: 240, chroma: 0.14 } },
   radiusScale: 1, baseMd: 4,
   shadow: { softness: 1.2, tint: { hue: 65, amount: 0.4 } },
   layout: { breakpoints: [0, 640, 1024], columns: 12, containerMax: 1280, containerNarrow: 720 },
-  // Harbor's own page is a word, off-white (#5976), so its tint and a page set by number are given here.
-  surfaces: { light: { base: 'off-white', tint: 0.01 }, dark: { base: 900 } },
   typography: { ...harbor.typography, titleFloor: 18, captionFloor: 10, sizeFloor: 8, weightRoles: { strong: 700 }, responsive: { fluid: true, minViewport: 360, maxViewport: 1440 } },
 } as BrandInput;
 /** The fields a note alone refused, typed here: the review's two first. */

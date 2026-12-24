@@ -360,7 +360,7 @@ export const tag: ComponentDef = {
         note: 'The label and, on a selected select tag, the check mark after it, with a gap tighter than the one between the leading icon and the label. On a dismissible tag it is inset 4px at its leading edge, at every density, so the label sits 4px further in from the icon or the tag\'s edge.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
@@ -477,7 +477,7 @@ export const tag: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. No physical directions, and no script.',
+          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. No physical directions, and no script.',
       },
       {
         class: 'localization',
@@ -582,6 +582,7 @@ export const tag: ComponentDef = {
       'Let a long label wrap, so the full text stays visible',
     ],
     implementation: [
+      'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
       'Move focus to the next tag after a removal, else the previous one, else the group',
       'Set `type="button"` on every button in it, so pressing a tag never submits the form around it',
       'Set the height as a minimum, so the tag grows when its label wraps',

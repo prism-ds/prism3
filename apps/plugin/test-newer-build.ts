@@ -130,6 +130,12 @@ for (const [name, msg, kinds] of WRITES) {
   ok(x?.type === 'refused' && x.code === 'newer-file' && x.agent === false && WORDS.test(x.message) && dataWrites.length === 0 && values() === before,
     `#6013 older/${name}: refused with the reason, and the host saw no write (${j(x)}; ${dataWrites.join() || 'none'})`);
 }
+// #6015 (mutation: `newerFileMessage` dropped from the `updates-off` case → this arm): the Queue waits for the answer as well.
+{
+  const x = await ask({ type: 'updates-off', def: 'divider', off: true }, ['updates-off']);
+  const own = posted.find((m: any) => m?.type === 'updates-off') as any;
+  ok(x?.type === 'refused' && own?.ok === false && own.def === 'divider' && /won't change it/.test(own.error), `#6015 updates off, newer file: refused, and answered with why (${j(own)})`);
+}
 for (const [name, msg, kind] of [
   ['doc-settings-save', { type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, 'doc-settings'],
   ['add-queue', { type: 'add-queue', ids: ['divider'], on: true, add: true }, 'add-queue'],
@@ -143,6 +149,9 @@ console.log('\nolder — the file still reads, and nothing in it is due');
 notices.length = 0;
 const sets = await ask({ type: 'file-sets-request', input: A }, ['file-sets']);
 const due = await ask({ type: 'due-request', input: A, seq: 7 }, ['file-due']);
+// #5083: the answer carries its request's number, on the path that replaces it for a newer file too; none asked, none said.
+const tagged = await ask({ type: 'file-sets-request', input: A, seq: 41 }, ['file-sets']);
+ok(tagged?.seq === 41 && tagged.newer === true && sets !== null && !('seq' in sets), `#5083 the file's read answers with the number it was asked with (${j([tagged?.seq, sets?.seq ?? null])})`);
 ok(sets?.newer === true && WORDS.test(sets.error) && j(sets.due) === '{}' && due?.theme === false && j(due.due) === '{}' && WORDS.test(due.error),
   `#6013 older/not due: a brand that differs offers no Theme and no set, and both reads carry the reason (${j({ theme: due?.theme, due: due?.due, newer: sets?.newer })})`);
 await ask({ type: 'file-sets-request', input: A }, ['file-sets']);

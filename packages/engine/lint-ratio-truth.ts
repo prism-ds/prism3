@@ -149,7 +149,7 @@
  */
 import { brandTheme, BrandInput } from './theme';
 import { resolveAllModes, GROUND_INPUT } from './modes';
-import { contrast, hexToRgb, composite } from './color';
+import { contrast, hexToRgb, composite, luminance } from './color';
 import { corpus, MINIMAL_BRAND } from './token-contract';
 import { buildTree } from './tree';
 import { existsSync, readFileSync } from 'node:fs';
@@ -190,7 +190,7 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
     { label: `surfaces.light.inverseBase=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: n } } } as BrandInput },
     { label: `surfaces.light.base=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { base: n } } } as BrandInput },
   ]),
-  { label: 'surfaces.light.base=off-white', input: { ...MINIMAL_BRAND, surfaces: { light: { base: 'off-white' } } } as BrandInput },
+  { label: 'surfaces.light.base on a palette', input: { ...MINIMAL_BRAND, brandColors: [{ name: 'sand', oklch: { l: 0.6, c: 0.03, h: 65 } }], surfaces: { light: { base: { palette: 'sand', step: 25 } } } } as BrandInput },
   { label: 'surfaces.dark.inverseBase=25', input: { ...MINIMAL_BRAND, surfaces: { dark: { inverseBase: 25 } } } as BrandInput },
   { label: 'surfaces.light.inverseBase=black', input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: 'black' } } } as BrandInput },
   // AN INK WRITTEN BEFORE ITS FILL (#6098), a pair short of its minimum in each: the engine rated the ink on the fill the
@@ -322,7 +322,10 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
     else if (none.length) {
       if (r.min) out.push(`FLOOR: '${key}' carries a ${r.min}:1 minimum, and NO_FLOOR says it has none (${none[0].why}): move it to FLOORS, so losing the minimum fails here`);
     } else {
-      const want = least(floors[0]);
+      // In light, a colored button with a dark label gets lighter on hover and press, and may stand at 2:1 (Q5792.13 A, #5976).
+      const st = /^(interactive\.(?!neutral\.)\w+)\.fill\.(?:hover|pressed)$/.exec(key), hexAt = (k: string): number => luminance(hexToRgb(roles[k]?.hex ?? '#000000'));
+      const lifted = !!st && mode === 'light' && hexAt(`${st[1]}.on-fill`) < hexAt(`${st[1]}.fill.rest`) && hexAt(key) > hexAt(`${st[1]}.fill.rest`);
+      const want = lifted ? 2 : least(floors[0]);
       if (!((r.min ?? 0) >= want)) out.push(`FLOOR: '${key}' carries a minimum of ${r.min ?? 'nothing'}, and ${floors[0].what} needs ${want}:1: without it no arm checks this role's contrast (#1063)`);
       else if (!r.against || r.against === 'self' || r.ratio == null) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
     }
@@ -330,9 +333,6 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
       const partner = h.partner && key.replace(h.roles, h.partner);
       if (partner && !(partner in roles)) continue;
       used.add(h);
-      // A colored button with a dark label in light still gets darker toward it, and keeps its exemption (Q5792.13).
-      const fill = /^interactive\.(?!neutral\.)\w+\.fill\.(?:hover|pressed)$/.test(key) && mode === 'light' && roles[key.replace(/\w+$/, 'rest')]?.hex, label = partner && roles[partner]?.hex;
-      if (fill && label && contrast(hexToRgb(label), hexToRgb('#ffffff')) > contrast(hexToRgb(fill), hexToRgb('#ffffff'))) continue;
       const got = r.alsoAgainst, want = least(h);
       if (!got || (partner && got.against !== partner) || !(got.min >= want))
         out.push(`FLOOR: '${key}' must also clear ${want}:1 against ${partner ? `'${partner}'` : 'its second ground'}, and carries ${got ? `${got.min}:1 against '${got.against}'` : 'no second pair'}: arm F reads only what the role carries, so this pair would go unchecked (#1063)`);
@@ -410,8 +410,7 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
   const tree = committed ? JSON.parse(readFileSync(file!, 'utf8')) : buildTree(theme).tree;
   const emittedPalette = tree?.[theme.root]?.core?.palette;
   const stepHex = new Map<string, string>();
-  // An off-white page's three colors (#5976) are a ground by name too, read off the emission like a ramp step.
-  for (const p of [...theme.palettes, ...Object.values(theme.offWhite ?? {})]) for (const s of p.steps) {
+  for (const p of theme.palettes) for (const s of p.steps) {
     const v = emittedHex(emittedPalette?.[p.palette]?.[s.key]?.$value);
     if (v) stepHex.set(`${p.palette}.${s.key}`, v);
     else failures.push(`${label}: the ${committed ? `committed out/${committed}.tokens.json` : 'emitted tree'} has no readable color at ${theme.root}.core.palette.${p.palette}.${s.key} (got ${JSON.stringify(emittedPalette?.[p.palette]?.[s.key]?.$value)}), so ratios on that step cannot be checked against what ships.`);

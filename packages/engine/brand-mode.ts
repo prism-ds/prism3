@@ -5,7 +5,8 @@
  * design.md (`incoming`), and returns the file with the second brand added as custom modes, one per appearance the
  * host has on that a custom mode can hold today (light, dark). It writes only today's per-mode fields:
  *
- *   · `brandColors`  — the second brand's primary, and each of its colors that shares a name with one of the host's,
+ *   · `brandColors`  — the second brand's primary, and each of its colors that shares a name with one of the host's or is the
+ *                      color of its page or inverse section,
  *                      as new palettes (`brandPaletteName`); its grays where their ramp differs from the host's, and
  *                      each status color its design.md sets that differs, marked with the `ramp` they are built as;
  *   · `modePalettes` — each new mode swaps the host's primary, each same-named host color, and the grays and status
@@ -33,7 +34,7 @@
  * (`brandHighContrastModes`).
  */
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
-import { ALL_MODES } from './theme-types';
+import { ALL_MODES, holdsStrength } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
 import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS, deriveFamilies } from './theme-type';
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
@@ -160,7 +161,7 @@ const FIELD_FATE = {
   surfaces: 'mode', overrides: 'mode', modeAnchors: 'mode', modeLevers: 'dropped', modePalettes: 'dropped',
   status: 'mode', disabledStrategy: 'dropped', disabledMin: 'dropped', iconContrast: 'dropped',
   outlineInteraction: 'dropped', outlineHoverFill: 'dropped', outlineWash: 'dropped', neutralEmphasis: 'dropped',
-  raisedSurface: 'dropped', scrimStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
+  raisedSurface: 'dropped', scrimStrength: 'dropped', rampStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
   glassRoles: 'dropped', radioDot: 'dropped', strictInteractiveContrast: 'dropped', accentPalette: 'dropped',
   interactivePalettes: 'dropped', actionAnchorStep: 'dropped', destructiveAnchorStep: 'dropped', linkStateRungs: 'dropped',
   motionPersonality: 'mode', typography: 'mode', shadow: 'mode', layout: 'dropped', gradients: 'dropped',
@@ -186,7 +187,7 @@ const MOTION_FATE = {
 // #4472 holds this table to it). A field with no default reads as unset, so any value the other brand sets differs.
 export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   root: 'prism', disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text', outlineInteraction: 'overlay-neutral',
-  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', secondaryTextGround: 'floor',
+  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', rampStrength: 'held', secondaryTextGround: 'floor',
   interactiveGround: 'floor', interactiveBorder: 'bold', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
   currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
@@ -243,7 +244,7 @@ const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const satisfies
 const statusSteps = (b: BrandInput, k: (typeof STATUS_ROLES)[number]): Step[] => {
   const s = b.status?.[k];
   if (!s && k === 'danger' && inRedTerritory(b.primary.h, b.primary.c))
-    return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
+    return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, hold: holdsStrength(b), ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
   const { h, chroma } = s ?? STATUS_DEFAULTS[k];
   return statusRamp(h, chroma);
 };
@@ -284,7 +285,9 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // brand's palettes doesn't make it the file's: it stays the brand's, recolored in place, and the borrower follows (the
   // fix-delta review). When the person can rename a palette at import (docs/47 §2.14, phase 6), the record has to carry
   // that name too.
-  const ownPalettes = new Set(own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k))
+  // A page or inverse section's palette (#5976) is under no swap, so it is read off the mode's `surfaces`, by the same name rule.
+  const named = (sf: SurfaceMode | undefined): string[] => Object.values(sf ?? {}).flatMap((x) => (x && typeof x === 'object' && x.palette.startsWith(brandPaletteName(brand, '')) ? [x.palette] : []));
+  const ownPalettes = new Set([...own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k)), ...own.flatMap((c) => named(file.surfaces?.[c.name]))]
     .filter((p) => fileColorNames.has(p)));
   const host: BrandInput = copy(file);
   if (own.length) {
@@ -327,10 +330,15 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const added: NonNullable<BrandInput['brandColors']> =
     [{ name: brandPaletteName(brand, 'primary'), oklch: incoming.primary, ...(incoming.primaryPins?.length ? { pins: incoming.primaryPins } : {}) }];
   const swap: Record<string, string> = { primary: brandPaletteName(brand, 'primary') };
+  // A color one of its pages or inverse sections is on (#5976) comes in too, though the file has none by that name to swap: the mode's
+  // `surfaces` name it. No role draws from it, so it is no part of the swap.
+  const underneath = new Set((appearances as readonly string[]).flatMap((a) => Object.values((incoming.surfaces as Record<string, SurfaceMode | undefined> | undefined)?.[a] ?? {}))
+    .flatMap((x) => (x && typeof x === 'object' ? [x.palette] : [])));
+  const onSurface: Record<string, string> = {};
   for (const c of incoming.brandColors ?? []) {
-    if (hostColorNames.has(c.name)) {
+    if (hostColorNames.has(c.name) || underneath.has(c.name)) {
       added.push({ name: brandPaletteName(brand, c.name), oklch: c.oklch, ...(c.pins?.length ? { pins: c.pins } : {}), ...(c.ramp ? { ramp: c.ramp } : {}) });
-      swap[c.name] = brandPaletteName(brand, c.name);
+      (hostColorNames.has(c.name) ? swap : onSurface)[c.name] = brandPaletteName(brand, c.name);
     } else drop(`brandColors.${c.name}`, "the file's palettes: it has no color by that name to swap");
   }
   // Its grays come in when any shade differs from the file's, and each status color only when its design.md sets it and a
@@ -503,7 +511,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults). A band that names a
   // palette (#898) names the brand's own copy of it.
   const ownSurfaces = (sf: SurfaceMode): SurfaceMode => Object.fromEntries(Object.entries(copy(sf)).map(([k, x]) =>
-    [k, x && typeof x === 'object' && 'palette' in x ? { ...x, palette: swapped(x.palette) } : x]));
+    [k, x && typeof x === 'object' && 'palette' in x ? { ...x, palette: onSurface[x.palette] ?? swapped(x.palette) } : x]));
   const surfacesI = (incoming.surfaces ?? {}) as Record<string, SurfaceMode | undefined>;
   for (const key of Object.keys(surfacesI))
     if (!(appearances as readonly string[]).includes(key)) drop(`surfaces.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`);

@@ -592,7 +592,7 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   };
   // [brand, deleted variable, axis that reports it, a row and mode that held it]
   const CASES: [string, string, Axis, string][] = [
-    ['harbor', 'hds/core/palette/off-white/025', 'color', 'hds/color/background/primary @light'],
+    ['harbor', 'hds/core/palette/sand/025', 'color', 'hds/color/background/primary @light'],
     ['harbor', 'hds/core/dimension/28', 'float', 'hds/size/xs/height @Default'],
     ['harbor', 'hds/core/font/weight/700', 'type', 'hds/core/font/weight-role/strong @Default'],
     ['harbor', 'hds/motion/duration-ms/260', 'motion', 'hds/motion/duration/normal @Default'],   // #5736

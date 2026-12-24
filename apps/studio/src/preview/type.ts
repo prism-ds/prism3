@@ -17,7 +17,7 @@
  * section reads), never through a legacy tier. Nothing else moves it but an edit's reveal (QA-B9), which the frame
  * runs: no scroll, no focus, no lever (V1).
  */
-import { currentMode, paletteStepHex, rp, subscribe, theme } from '../state/store';
+import { currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { FACES_DESC, SCALE_DESC, SPACING_DESC, WEIGHTS_DESC } from '../shell/pages';
@@ -47,7 +47,7 @@ export const mountTypePreview = (host: HTMLElement, cleanups: (() => void)[], le
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
     const c = sgContext({
       rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: false,
-      paletteHex: paletteStepHex,
+      paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const page = SG_SURFACES[0];
     const ty = theme.typography;

@@ -21,7 +21,7 @@
  * HOW IT REPAINTS: by store subscription only: `brand` and `mode` redraw the block; `host` and `host:components` the
  * last-build lines, in place; the page state (`state/components-page.ts`) the focused family.
  */
-import { currentMode, paletteStepHex, rp, subscribe, theme } from '../state/store';
+import { currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { brandControlShape } from '../state/shape-input';
 import { buttonLayout } from '../state/button-input';
@@ -82,7 +82,7 @@ const familyDetail = (row: GroupRow, o: { catalog: Catalog; plugin: boolean; len
   const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
   const c = sgContext({
     rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: false,
-    paletteHex: paletteStepHex,
+    paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
   });
   const entries = row.ids.map((id) => entryOf(o.catalog, id)).filter((e) => !!e);
   const cost = costOf(o.catalog, row.ids);

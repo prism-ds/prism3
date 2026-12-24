@@ -249,7 +249,7 @@ card. Passing the floor implies passing the base surface, so colors hold across
 the elevation range.
 
 The base surface is configurable: a brand can declare a non-white/black page via
-`surfaces` (e.g. `{ light: { base: off-white } }`), and the floor moves with it — a
+`surfaces` (e.g. `{ light: { base: 50 } }`, or a palette of the brand's own: `{ light: { base: { palette: sand, step: 25 } } }`), and the floor moves with it — a
 tinted base floors one step further toward mid, and the engine flags the choice
 in notes for confirmation. Aurora exercises this: its light page is `neutral.50`,
 so the floor is `neutral.100` and `interactive.primary.fill.rest` resolves to
@@ -448,6 +448,8 @@ gradient round-trip research.
 ## What it currently does / doesn't
 
 **Does:** exact anchor preservation; anchor-pinned L interpolation; chroma arc;
+**held color strength on brand ramps** (#5976: the primary and each added brand color keep the brand
+color's strength through the middle of the ramp, at the arc's luminance step for step; `rampStrength: classic` keeps the arc alone);
 gamut-aware chroma; **contrast-role-targeted placement** (Mid-Tone 500 pinned to
 the dual-side AA luminance pivot so all band contracts pass); band classification;
 WCAG contract checks; **the dimension axis** (grid + numbered space + radius +

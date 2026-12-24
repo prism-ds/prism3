@@ -1799,8 +1799,7 @@ const EXPECT_STRIPS = {
   // prism3 adds Brand B's two ramps (#1729), the palettes its custom mode swaps in.
   prism3: strips2(['primary', 'accent', 'brand-b-primary', 'brand-b-accent', 'neutral', 'success', 'warning', 'danger', 'info']),
   aurora: strips2(['primary', 'accent', 'neutral', 'success', 'warning', 'danger', 'info']),
-  // Harbor's off-white page (#5976): three steps, one strip, after its grays.
-  harbor: strips2(['primary', 'neutral', 'success', 'warning', 'danger', 'info']).flatMap((s) => (s === 'neutral-2' ? [s, 'off-white-1'] : [s])),
+  harbor: strips2(['primary', 'neutral', 'sand', 'success', 'warning', 'danger', 'info']),
 };
 /** A brand's emitted ramps, step → hex, from its committed emission (the oracle). */
 const emittedRamps = async (brand) => {
@@ -3016,8 +3015,8 @@ s4eArm: for (const brand of BRANDS) {
   const emission = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   const root = Object.keys(emission)[0];
   const wasAlias = emission[root]?.color?.background?.secondary?.$value ?? '';
-  // Harbor's page is off-white (#5976), so its second tier is that family's; the others' is a neutral step.
-  const wasPal = brand.toLowerCase() === 'harbor' ? 'off-white' : 'neutral';
+  // Harbor's page is on its sand palette (#5976), so its second tier is a sand step; the others' is a neutral step.
+  const wasPal = brand.toLowerCase() === 'harbor' ? 'sand' : 'neutral';
   const wasStep = (new RegExp(`\\.${wasPal}\\.([0-9]+)\\}$`).exec(wasAlias) ?? [])[1] ?? null;
   // The floor's Auto label, in full: since FL1 A (#2197) the floor's picker button shows "Auto · ‹step›" and carries the
   // full sentence, the tier it follows included, as its tooltip (each read below is with the floor on Auto, as the brand loads).
@@ -3053,7 +3052,7 @@ s4eArm: for (const brand of BRANDS) {
   if (deadPages.has(page)) continue s4eArm;
   ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (${wasPal} ${wasStep})` && groundBefore === `${wasPal}.${wasStep}`,
     `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's ${wasPal} ${wasStep}, and text.secondary is measured on ${wasPal}.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
-  // #5976: on Color › Contrast, every row of All pairs draws the color behind its sample. Harbor's off-white steps had none.
+  // #5976: on Color › Contrast, every row of All pairs draws the color behind its sample.
   await surfPage(page, 'floor');
   await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
   await hooks.need(page, '[data-p3="contrast-role-row"]');
@@ -3739,7 +3738,7 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
-    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="surface"]'), { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
     await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]'));
@@ -4780,8 +4779,9 @@ await hooks.arm('smoke arm 16 of 42', async () => {
   const lever = leverOf(c.key);
   const where = `${brand} / Motion / ${c.key}`;
   const g = await page.evaluate(readNewChips, c.group);
-  ok(g.found === 1 && g.tag === 'FIELDSET' && g.legend === lever.label && (g.group ?? '').startsWith(lever.label),
-    `${where}: one fieldset whose legend and radio group name the lever ("${g.legend}", "${g.group}", want "${lever.label}")`);
+  // #5484: the page calls it Speed. The manifest keeps "Motion tempo", which search still finds (test:chrome 6b).
+  ok(g.found === 1 && g.tag === 'FIELDSET' && g.legend === 'Speed' && (g.group ?? '').startsWith('Speed'),
+    `${where}: one fieldset whose legend and radio group name the lever ("${g.legend}", "${g.group}", want "Speed")`);
   ok(JSON.stringify(g.values) === JSON.stringify(lever.options.map((o) => String(o.value))) && JSON.stringify(g.labels) === JSON.stringify(lever.options.map((o) => o.label)),
     `${where}: offers the manifest's ${lever.options.length} options with its labels (${(g.labels ?? []).join(', ')})`);
   const stored = (await persistedAt(page, c.key)) ?? lever.default;

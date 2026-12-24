@@ -399,7 +399,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 @keyframes mo-loop-turn{to{transform:rotate(1turn)}}
 @keyframes mo-loop-sweep{from{transform:translateX(-100%)}to{transform:translateX(333.33%)}}
 /* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
-.mo-tl-edit{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
+/* #6334: a 24px target in the row's own 18px, so the rows stay as close as they were and no two targets overlap. */
+.mo-tl-edit{background:none;border:0;padding:0;min-height:24px;margin-block:-3px;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
 .mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 .mo-tl-edit[aria-expanded=true]{color:var(--ink);text-decoration-style:solid}
 .mo-tl-bar{cursor:pointer}
@@ -794,7 +795,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    the card. Drawn on the section's ground, so they read the ground's own ink and lines. */
 .sg-ratio{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--ink);font-size:10.5px;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* #5585: at the identity line's size, on the pages that draw the line. */
-.sg-ratio-sm{padding-inline:5px;color:var(--muted);font-size:var(--p3-fs-9)}
+.sg-ratio-sm{color:var(--muted);font-size:var(--p3-fs-9)}
 .sg-ratio-no{border-style:dashed}
 .sg-ratio-mk{font-weight:700}
 .sg-tc .sg-ident{margin-left:auto;min-width:0}
@@ -804,23 +805,21 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    the ratio and the semantic path at the derived `fs-9` (chrome.css). Hierarchy is weight and ink as much as size: the hex is
    mono, emphasis weight and the page ink; the primitive and ratio take the supporting ink; the path keeps the faint ink. The
    line wraps AFTER the hex group, so the ratio drops under; where even the group is wider than its column it breaks between the primitive and the hex, and a name wider than the whole column breaks inside itself rather than run past the card. */
-.sg-ident{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;word-spacing:-1px;max-width:100%;font-size:var(--p3-fs-9);line-height:1.5;color:var(--muted)}
+.sg-ident{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;max-width:100%;font-size:var(--p3-fs-9);line-height:1.5;color:var(--muted)}
 .sg-pills .sg-ident{flex-basis:100%}
 .sg-idv{min-width:0}
 .sg-hex,.sg-op{white-space:nowrap}
 .sg-prim{overflow-wrap:anywhere}
-.sg-prim,.sg-op{letter-spacing:-.2px;font-size:var(--p3-fs-9);color:var(--muted)}
+.sg-prim,.sg-op{font-size:var(--p3-fs-9);color:var(--muted)}
 .sg-hex{appearance:none;background:none;border:0;margin:0;padding:0;font-size:var(--p3-fs-10);font-weight:var(--p3-fw-emphasis);line-height:inherit;color:var(--ink);cursor:pointer;user-select:text}
 /* #5585 (owner, 2026-12-22): a three-column card keeps the ratio beside the hex from a 1280 window up. Where its column is too narrow
    for that at `fs-9` (a ground under 567px), the primitive and ratio take `fs-8` and the badge a tighter inset; under 486px (a phone,
    a narrow panel) they could not fit at either size, so they keep `fs-9` and wrap, as five-column cards do. The hex stays `fs-10`.
-   An off-white page's steps (#5976) are the longest names a card holds, so the gap before the ratio is small and the name is a little tight, with
-   a few pixels to spare for a wider fallback face.
    The ground is 508px at 1280 where scrollbars overlay the page and 493px where they take 15px of it (Windows, a Mac set to show them). */
 @media(min-width:761px){@container sg-ground (min-width:486px) and (max-width:567px){
-  .sg-g3 .sg-ident{column-gap:2px;font-size:var(--p3-fs-8);word-spacing:-1.5px}
-  .sg-g3 .sg-ident :is(.sg-prim,.sg-op,.sg-ratio){font-size:var(--p3-fs-8);letter-spacing:-.4px}
-  .sg-g3 .sg-ident .sg-ratio{gap:1px;padding-inline:1px}
+  .sg-g3 .sg-ident{column-gap:4px}
+  .sg-g3 .sg-ident :is(.sg-prim,.sg-op,.sg-ratio){font-size:var(--p3-fs-8)}
+  .sg-g3 .sg-ident .sg-ratio{gap:2px;padding-inline:3px}
 }}
 .sg-hex:hover{text-decoration:underline;text-underline-offset:2px}
 .sg-tp{font-size:var(--p3-fs-9);line-height:1.6;cursor:pointer;margin:0;text-align:left}

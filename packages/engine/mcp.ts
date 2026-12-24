@@ -59,6 +59,7 @@ import { buildLeverManifest, type Lever } from './levers';
 import { figmaArtifacts } from './emit-figma';
 import { scoreConsumption, scoreContractCompliance, UsedPair } from './eval';
 import { floorRatio } from './color';
+import { contrastChecks, type ModeResult } from './modes';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, isStandardDesignMd, standardToBrandInput } from './standard-design-md';
 import { ENGINE_VERSION } from './version';
@@ -305,7 +306,7 @@ export const summarizeDescription = (d: string): string => {
 
 /** The brand schema as `tools/list` inlines it, compacted in three steps. Every keyword but `description`
  *  (types, enums, ranges, defaults, `required`, `$defs`, `$ref`, `$id`) is left exactly as the file has it,
- *  so validation is unchanged (a one-member `allOf` left with nothing beside it becomes its member): only prose moves, and all of it stays one `list_levers` `describe` call away.
+ *  so validation is unchanged: only prose moves, and all of it stays one `list_levers` `describe` call away.
  *
  *  STEP 1 (#1760): each description cut to its summary. Measured on the schema as #1759 left it, the inlined
  *  schema was 52,589 of `tools/list`'s 59,969 characters, 32,333 of them description prose. Cutting it took
@@ -358,12 +359,8 @@ const DATA_KEYWORDS = new Set(['default', 'enum', 'const', 'examples']);
 const prose = (schema: unknown, keep: boolean): unknown => {
   if (Array.isArray(schema)) return schema.map((x) => prose(x, keep));
   if (!schema || typeof schema !== 'object') return schema;
-  const kept = Object.entries(schema as Record<string, unknown>).filter(([k, v]) => keep || !(k === 'description' && typeof v === 'string'));
-  // A lone `allOf` of one member is a `$ref` that needed the wrapper to sit beside its description (draft-07 ignores a
-  // `$ref`'s siblings). With the description gone it says nothing its member doesn't, so the member stands alone.
-  const only = kept.length === 1 && kept[0]![0] === 'allOf' ? kept[0]![1] : undefined;
-  if (Array.isArray(only) && only.length === 1) return prose(only[0], keep);
-  return Object.fromEntries(kept
+  return Object.fromEntries(Object.entries(schema as Record<string, unknown>)
+    .filter(([k, v]) => keep || !(k === 'description' && typeof v === 'string'))
     .map(([k, v]) => [k,
       k === 'description' && typeof v === 'string' ? summarizeDescription(v)
       : DATA_KEYWORDS.has(k) ? v
@@ -397,8 +394,8 @@ const THEME_OUTPUT_PROPERTIES = {
   id: { type: 'string' },
   modes: { type: 'array', items: { type: 'string' } },
   contracts: {
-    type: 'object', description: 'Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.',
-    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'string' } } },
+    type: 'object', description: 'Every contrast check in every mode: how many ran, how many pass, and each failure.',
+    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'object' } } },
     required: ['checks', 'pass', 'failures'],
   },
   aliases: {
@@ -565,6 +562,7 @@ export const toolDefs = (brandSchema: unknown) => [
         totalBytes: { type: 'number' },
         written: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'number' } }, required: ['path', 'bytes'] } },
         sections: { type: 'array', items: { type: 'string' } },
+        contracts: { type: 'object' },
         note: { type: 'string', description: 'What the shadcn or tailwind theme leaves out, when the brand has no Dark mode.' },
       },
       required: ['total', 'written'],
@@ -796,7 +794,7 @@ const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBr
 };
 
 /** #5993: a component's answer, kept under `COMPONENT_RESULT_CEILING` for any brand. A brand with many modes has long
- *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the values. */
+ *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the motion (#6284), then the values. */
 const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> => {
   let out = view;
   const omitted: string[] = [];
@@ -806,6 +804,7 @@ const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> =
     omitted.push('accessibility.wcag');
     out = { ...out, accessibility, omitted };
   }
+  if (over() && out.motion) { const { motion: _, ...rest } = out; omitted.push('motion'); out = { ...rest, omitted }; }
   if (over() && out.values) { const { values: _, ...rest } = out; omitted.push('values'); out = { ...rest, omitted }; }
   return out;
 };
@@ -840,6 +839,19 @@ const scoreInputErrors = (refs: unknown[], pairs: unknown): string[] => {
   return errors;
 };
 
+/** What `theme_brand`, `theme_from_brief` and `export_theme` say about contrast (#6100): every check the engine holds the
+ *  brand to, from the list `tree.ts` counts and the CLI exits on (`contrastChecks`). They used to count a role's own pair
+ *  alone, so a brand the CLI failed on a second surface or a second pair came back with every check passing.
+ *  #4200 owner decision 4 (a), 2026-11-19: each failure is data, { role, mode, ratio, against, min }, the fields the CLI's
+ *  failure line (#4271) prints. score_consumption's failures share mode, ratio and min, but key by `pair` and carry no
+ *  `against`. The ratio is floored for display, never rounded up onto the floor (#3759). */
+const contractsOf = (theme: Theme, modes: ModeResult[]): { checks: number; pass: number; failures: { role: string; mode: string; ratio: number; against: string; min: number }[] } => {
+  const checks = modes.flatMap((m) => contrastChecks(m, theme.colorFormat).map((c) => ({ mode: m.mode, ...c })));
+  const failed = checks.filter((c) => c.ratio < c.min);
+  return { checks: checks.length, pass: checks.length - failed.length,
+    failures: failed.map((c) => ({ role: c.role, mode: c.mode, ratio: floorRatio(c.ratio), against: c.against, min: c.min })) };
+};
+
 /** Validate → generate → verification payload. Shared by `theme_brand` and `theme_from_brief` so the
  *  two can never report a brand differently depending on how it was supplied. */
 const themePayload = (brand: unknown, include: string[]): ToolResult => {
@@ -848,22 +860,13 @@ const themePayload = (brand: unknown, include: string[]): ToolResult => {
   const b = buildBrand(brand);
   if (refused(b)) return b;
   const { theme, built: { tree, modes, stats } } = b;
-  // #4200 owner decision 4 (a), 2026-11-19: each failure is data, { role, mode, ratio, against, min }, the fields
-  // the CLI's failure line (#4271) prints, instead of the string `dark.text.secondary 4.39<4.5`. score_consumption's
-  // failures share mode, ratio and min, but key by `pair` and carry no `against`. The ratio is
-  // floored for display, never rounded up onto the floor (#3759).
-  let checks = 0, pass = 0; const failures: { role: string; mode: string; ratio: number; against: string; min: number }[] = [];
-  for (const m of modes) for (const [k, r] of Object.entries(m.roles)) {
-    const rr = r as { min: number; ratio: number; against: string };
-    if (rr.min > 0) { checks++; if (rr.ratio >= rr.min) pass++; else failures.push({ role: k, mode: m.mode, ratio: floorRatio(rr.ratio), against: rr.against, min: rr.min }); }
-  }
   // The VERIFICATION payload is the default, because that is what "generate and verify" is worth over
   // one call — and because the two omitted sections measure ~1,000,000 characters for a four-mode
   // brand, which no client can spend on a single tool result.
   const out: Record<string, unknown> = {
     id: theme.id,
     modes: modes.map((m) => m.mode),
-    contracts: { checks, pass, failures },
+    contracts: contractsOf(theme, modes),
     aliases: { total: stats.aliases, resolved: stats.resolved, broken: stats.broken },
     omitted: THEME_SECTIONS.filter((k) => !include.includes(k)),
   };
@@ -1004,7 +1007,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
 
     const b = buildBrand(brand);
     if (refused(b)) return b;
-    const { theme, built: { tree } } = b;
+    const { theme, built: { tree, modes } } = b;
     const files: { path: string; content: string }[] = [];
     /** Phone-size files this export would not write, by name: each is removed if an earlier run wrote it. */
     const stale: string[] = [];
@@ -1118,6 +1121,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       ...(removed.length ? { removed } : {}),
       ...(kept.length ? { kept } : {}),
       sections: want,
+      contracts: contractsOf(theme, modes),
       ...(note ? { note } : {}),
     });
   }

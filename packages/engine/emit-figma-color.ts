@@ -22,7 +22,7 @@ import { Theme, CORE_TIER } from './theme';
 import { buildTree, at } from './tree';
 import { contrast } from './color';
 import { interactiveStateRungs } from './modes';
-import { figmaColorDescription, figmaPaletteDescription, figmaAlphaDescription, figmaGlassAlphaDescription, FIGMA_EXTREME, FIGMA_OFF_WHITE } from './figma-description';
+import { figmaColorDescription, figmaPaletteDescription, figmaAlphaDescription, figmaGlassAlphaDescription, FIGMA_EXTREME } from './figma-description';
 
 /** A value the caller has established is present; a named throw, not a silent `undefined` (#1182). */
 const must = <T>(x: T | undefined, what: string): T => {
@@ -330,7 +330,6 @@ const paletteDescription = (theme: Theme, [palette, key]: string[], leaf: any): 
   if (palette === 'palette') return FIGMA_EXTREME[key] ?? (() => { throw new Error(`emit-figma-color: no Figma line for the palette literal '${key}'`); })();
   const alpha = /^(black|white)-alpha$/.exec(palette);
   if (alpha?.[1] !== undefined) return figmaAlphaDescription(alpha[1], Number(key));
-  if (Object.values(theme.offWhite ?? {}).some((x) => x.palette === palette)) return must(FIGMA_OFF_WHITE[key], `the Figma line for ${palette}.${key}`);
   const p = theme.palettes.find((x) => x.palette === palette);
   // #3073: a palette color's alpha step, minted for a brand glass role (`neutral-050-alpha`), a family no ramp builds.
   const glassAlpha = /^(.+)-alpha$/.exec(palette);

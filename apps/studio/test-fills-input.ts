@@ -813,7 +813,7 @@ ok(fbSet?.against === 'neutral.100', `with floorStep 100 set, the engine's live 
 // Every Page choice, both modes, every corpus brand: the label names the engine's floor, in the form the engine's
 // own two reads imply (the floor IS the tier → "follows"; otherwise the floor alone). The plain form's Page choices
 // are written out, so a choice that moves between forms fails by name.
-const PLAIN_FORM: Record<'light' | 'dark', string[]> = { light: ['950', 'black'], dark: ['white', '025', '050'] };
+const PLAIN_FORM: Record<'light' | 'dark', string[]> = { light: ['950', 'black'], dark: ['white', '025', '050', 'black'] };   // black since #5976: its floor is the lifted menu's step, 900
 for (const brand of ['prism3', 'aurora', 'harbor']) {
   for (const mode of ['light', 'dark'] as const) {
     const wrong: string[] = [], plain: string[] = [];
@@ -1086,7 +1086,7 @@ ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, 
 console.log('\nAn added brand\'s grays (#4472)');
 {
   const own = exampleBrands as Record<string, BrandInput>;
-  // Harbor on a gray page: its own is off-white since #5976, which sits on no step, and these rows are about its steps.
+  // Harbor on a gray page: its own is on its sand palette since #5976, and these rows are about the gray steps.
   const ex = { ...own, harbor: { ...own.harbor, surfaces: { light: { base: 50 } } } as BrandInput };
   reset(addBrandAsModes(ex.prism3, ex.harbor).input);
   const ramp = (p: string): string => JSON.stringify(brandTheme(structuredClone(store.brandState)).palettes.find((x) => x.palette === p)?.steps.map((s) => s.hex));
@@ -1110,11 +1110,9 @@ console.log('\nAn added brand\'s grays (#4472)');
   reset();
 }
 
-// ── #5976: every ground Color › Contrast and the pickers name has a color, on an off-white page too ─────────
-// The off-white steps are on no ramp, so a lookup that reads the ramps alone finds nothing for them: a row on Contrast had an
-// empty swatch, and a picker measured against white. The three hexes are the emission's, read from the committed file.
-// MUTATION: `stepHex` reading `theme.palettes` alone → both, by name.
-console.log('\n#5976 a ground on an off-white page has its color');
+// ── #5976: every ground Color › Contrast and the pickers name has a color, on a page of its own palette too ─────
+// The three hexes are the emission's, read from the committed file. MUTATION: `stepHex` reading the neutral ramp alone → both.
+console.log('\n#5976 a ground on a palette page has its color');
 for (const id of Object.keys(exampleBrands)) {
   store.loadInput((exampleBrands as Record<string, BrandInput>)[id]!, { kind: 'example', id });
   const all = resolveAllModes(store.theme), empty = rolePairs(all, all.map((m) => m.mode), groundHexer(F.stepHex), store.theme.colorFormat)
@@ -1124,8 +1122,8 @@ for (const id of Object.keys(exampleBrands)) {
 {
   store.loadInput((exampleBrands as Record<string, BrandInput>).harbor, { kind: 'example', id: 'harbor' });
   const tree = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/harbor.tokens.json'), 'utf8'));
-  const steps = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!].core.palette['off-white'] as Record<string, { $value: string }>;
-  const got = ['025', '050', '100'].map((k) => F.stepHex('off-white', k)), want = ['025', '050', '100'].map((k) => steps[k]!.$value);
+  const steps = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!].core.palette['sand'] as Record<string, { $value: string }>;
+  const got = ['025', '050', '100'].map((k) => F.stepHex('sand', k)), want = ['025', '050', '100'].map((k) => steps[k]!.$value);
   ok(got.every((h, i) => !!h && h === want[i]), `#5976 harbor: the pickers find the page's three colors (${got.join(', ')}; emitted ${want.join(', ')})`);
 }
 

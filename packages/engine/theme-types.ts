@@ -6,7 +6,6 @@
  */
 import type { BrandIcons } from './icon-map';
 import type { Step } from './ramp';
-import type { RGB } from './color';
 import type { SpaceStep, RadiusStep, SizeStep, Density, ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, IconSizeStep, ControlSizeStep, RadioDotShare } from './scale';
 import type { ModeName, BuiltinModeName, ModeOverrides } from './modes';
 import type { MotionAxis, MotionPersonality } from './theme-motion';
@@ -266,6 +265,13 @@ export const RAISED_SURFACE_DEFAULT: RaisedSurface = 'white';
 /** The `scrimStrength` lever's values (#3050, owner Q825 B): today's scrim (default), or a heavier one. */
 export const SCRIM_STRENGTH_VALUES = ['standard', 'strong'] as const;
 export type ScrimStrength = typeof SCRIM_STRENGTH_VALUES[number];
+/** The `rampStrength` setting's values (#5976, owner Q-BL1 C and Q-BL3 B, 2026-12-23): 'held' (default), a brand
+ *  ramp keeps its brand color's strength away from the brand color; 'classic', the ramp as it was before, value for
+ *  value. The owner chose the name (Q-BL3's name, A, 2026-12-23). The values are spelled here only. */
+export const RAMP_STRENGTH_VALUES = ['held', 'classic'] as const;
+export type RampStrength = typeof RAMP_STRENGTH_VALUES[number];
+/** Does this brand's ramp hold its color strength? Unset reads as 'held', the default (`brand-mode.ts`'s `UNSET_AS` and the schema say the same). */
+export const holdsStrength = (b: { rampStrength?: RampStrength }): boolean => b.rampStrength !== 'classic';
 /** The `secondaryTextGround` setting's values (owner Q-TXT1 A): the ground `text.secondary` and `icon.secondary` are
  *  fitted against on the page. 'floor' (default) is the contrast floor, `background.secondary` unless `floorStep` moves
  *  it; 'page' is the page itself, `background.primary`, the lightest secondary ink that still clears its bar there. */
@@ -461,8 +467,6 @@ export type Theme = {
   // action palette; when they follow it, the action's own per-mode anchor path is used (byte-identical).
   linkAnchorStep: number;
   surfaces?: SurfacesConfig;         // optional non-default surfaces (drives the contrast floor)
-  /** The off-white page's colors (#5976), keyed by the `surfaces` entry that asks for one. Absent where none does. */
-  offWhite?: Record<string, OffWhitePage>;
   // Per-mode colour override layer (Phase A1) — role → primitive-step repoints applied AFTER
   // generation, for the customizable modes only (light/dark). Distinct from `roleColors`
   // (a global palette rebase): overrides repoint one resolved role to one existing primitive
@@ -533,7 +537,7 @@ export type Theme = {
   // fill; 'strong': a bold near-black (light) / near-white (dark) neutral fill.
   neutralEmphasis: 'subtle' | 'strong';
   // The raised surface (#3049, owner Q721 A, Q3049.1 C–Q3049.4): what `color.foreground.raised`, Dialog's panel,
-  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family always holds the card, whatever this says.
+  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family holds the card whatever this says, or the step past it on a black dark page (#5976).
   raisedSurface?: RaisedSurface;
   // The scrim's strength (#3050, owner Q825 B): which `black-alpha` step `color.scrim.default` aliases in each mode.
   // Unset reads as `standard`, today's steps; `scrimStep` in `modes.ts` holds the table.
@@ -603,23 +607,14 @@ export type Theme = {
 // the floor (defaults: white→50, black→950, a tinted base→one step more tinted).
 // A surface anchor. `'white'`/`'black'` are the pure extremes; a bare `number` is a NEUTRAL ramp step
 // (the historical form — every corpus brand uses it, and it stays byte-identical). This is the type of
-// `base` — the page ground — and it is deliberately NEUTRAL-ONLY: a brand-colored page ground is a
-// separate, undesigned capability that no contract validates, so `base` never accepts a `{ palette, step }`.
+// a dark page. A light page may also name a palette (`{ palette, step }`, #5976, owner 2026-12-24), as the inverse band may.
 export type SurfaceSpec = 'white' | 'black' | number;
-// `'off-white'` (#5976, owner Q-P4.7 A and .8 A) is the PAGE's own word, in a light mode only: lighter than any neutral
-// step, holding the grays' tint, with white cards above it (`offWhitePage`, theme-color.ts).
-export type PageSpec = SurfaceSpec | 'off-white';
-/** The off-white family's steps, numbered as a ramp's are: the page, its second tier and its third. */
-export type OffWhiteStep = '025' | '050' | '100';
-/** The colors an off-white page is made of: the page and the two sunken tiers under it. `palette` is the family they ship
- *  under, `off-white` for the file's own light and `<brand>-off-white` for an added brand's, which has its own page (#1946). */
-export type OffWhitePage = { palette: string; hue: number; chroma: number; steps: { key: OffWhiteStep; rgb: RGB; hex: string }[] };
 // `{ palette, step }` (#898) names a NON-neutral, NON-status palette + step, so a brand's dark hero band
 // can be brand navy or a custom deep accent rather than a near-black neutral. `palette` must be a declared
 // palette that is not a status hue (success/warning/danger/info) — `surfacePaletteError` gates that; status
 // is excluded because a page band in "success green" would use a semantic color decoratively (#898 decision).
 export type SurfaceStep = { palette: string; step: number };
-// The INVERSE band alone may widen to the palette form: neutral (`SurfaceSpec`) OR a brand/custom band.
+// The inverse band and a light page take either form: neutral (`SurfaceSpec`) or a palette of the brand's.
 export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 // `inverseBase` anchors the INVERSE band — the dark hero / inverse section. It lives HERE, next to
 // `base`, rather than being reached through the `overrides` map, and that placement is the whole fix
@@ -636,11 +631,11 @@ export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 //
 // The second and third TIERS of both ladders are declarable too (#1972), for the same reason: each is a
 // ground that other roles are measured against. Unset, a tier is the ladder's own step off its anchor.
-// The page tiers take the page's type (neutral-only) and the inverse tiers the inverse band's. A declared
+// The page tiers take the page's type and the inverse tiers the inverse band's. A declared
 // `secondary` also carries the contrast floor with it unless `floorStep` names one (see `modeConfigs`).
 export type SurfaceMode = {
-  base?: PageSpec; tint?: number; floorStep?: number; inverseBase?: InverseSurfaceSpec;
-  secondary?: SurfaceSpec; tertiary?: SurfaceSpec;
+  base?: InverseSurfaceSpec; floorStep?: number; inverseBase?: InverseSurfaceSpec;
+  secondary?: InverseSurfaceSpec; tertiary?: InverseSurfaceSpec;
   inverseSecondary?: InverseSurfaceSpec; inverseTertiary?: InverseSurfaceSpec;
 };
 /** Keyed by `light`, `dark`, or a custom mode's name: a custom mode carries its own surfaces, copied from the mode it
@@ -790,6 +785,10 @@ export type BrandInput = {
   /** Neutral interactive emphasis (docs/20 §10). 'subtle' (default) is a light-grey
    *  neutral fill; 'strong' is a bold near-black/near-white neutral fill. */
   neutralEmphasis?: 'subtle' | 'strong';
+  /** How far a brand ramp carries its brand color's strength (#5976). 'held' (default): the primary's ramp and each
+   *  added brand color's keep the color's strength through the middle of the ramp. 'classic': those ramps as they were
+   *  before, value for value. Gray and status ramps read neither (`RAMP_STRENGTH_VALUES`). */
+  rampStrength?: RampStrength;
   /** The raised surface (#3049): what a dialog's panel, `color.foreground.raised`, sits on in light and hc-light.
    *  'white' (default, #3103) is the palette's white; 'card' is the card surface, `foreground.primary`; 'page' is the
    *  page, `background.primary`. Popover and Menu share the role. Dark always takes the card surface and hc-dark its own step, neutral 850

@@ -1,0 +1,46 @@
+/**
+ * Motion's words for a person who only wants to adjust the presets (#5484). DRAFT, every one, until the owner has read them on
+ * the page; the table to approve is in the last PR of the arc.
+ */
+
+/** What each preset moves. Its own name stays its title. */
+export const PRESET_SAYS: Readonly<Record<string, string>> = {
+  press: 'A control pressed down', state: 'Hover and other small changes', move: 'A thumb, underline or pill changing place',
+  crossfade: 'One thing replaced by another', expand: 'A panel opening in place',
+  pop: 'Menus, popovers and tooltips', fade: 'Toasts, and content fading in', surface: 'Dialogs, sheets and panels',
+  reveal: 'Content arriving on view', settle: 'A moved thing coming to rest', draw: 'A line drawn on', step: 'A carousel advancing one item',
+};
+
+/** The wall's groups, by what a person does, and the presets in each (Q-MO1 A). The last two of the second and third are the
+ *  four no component uses (Q-MO6 A), which the wall holds back until one does. */
+export const PRESET_GROUPS: readonly { readonly title: string; readonly presets: readonly string[] }[] = [
+  { title: 'Touch', presets: ['press', 'state', 'move'] },
+  { title: 'Change in place', presets: ['crossfade', 'expand', 'draw', 'step'] },
+  { title: 'Arrive and leave', presets: ['pop', 'fade', 'surface', 'reveal', 'settle'] },
+];
+
+export const WALL_COPY = {
+  label: 'Presets',
+  unused: 'No component uses these yet',
+  more: (n: number): string => `${n} more that no component uses yet`,
+  fewer: 'Show fewer',
+  custom: 'Custom',
+  /** The chosen tile's stepper. */
+  duration: 'Duration', arriving: 'Arriving', leaving: 'Leaving',
+  shorter: (what: string): string => `${what}, shorter`,
+  longer: (what: string): string => `${what}, longer`,
+  now: (what: string, value: string): string => `${what}: ${value}`,
+  settles: (spring: string): string => `${spring} spring, its own time`,
+  follows: 'Leaving follows arriving: one step shorter.',
+} as const;
+
+/** Speed and Feel, the two controls a person meets first. Speed is the engine's tempo, by the name a person looks for. */
+export const DIALS_COPY = {
+  speed: 'Speed',
+  feel: 'Feel',
+  feelTip: 'The curve each kind of motion follows, as one choice. Lively also lets a thumb, underline or pill spring into place.',
+  feels: { calm: 'Calm', balanced: 'Balanced', lively: 'Lively', custom: 'Custom' } as Record<string, string>,
+  mix: 'This brand has its own mix of curves. Picking a feel keeps it under Custom.',
+  brandWide: 'Feel is brand-wide. Preview Light to change it.',
+  own: (n: number): string => `This brand sets ${n} motion ${n === 1 ? 'value' : 'values'} of its own. Speed and Feel leave ${n === 1 ? 'it' : 'them'} as ${n === 1 ? 'it is' : 'they are'}.`,
+} as const;

@@ -43,7 +43,7 @@ Offer the wallets the checkout accepts as a row or stack of buttons, each the sa
 
 ### Do
 
-- Give every wallet button in a group the same size
+- Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up
 - Pick dark styles on light grounds and light styles on dark grounds
 - Keep clear space around each button
 
@@ -56,7 +56,7 @@ Offer the wallets the checkout accepts as a row or stack of buttons, each the sa
 ## Accessibility
 
 - **Keyboard:** Tab reaches the button; Enter or Space starts the provider's payment sheet. The provider's element handles the keys.
-- **Focus:** The focus ring around the provider's button at keyboard focus.
+- **Focus:** The focus ring around the provider's button at keyboard focus. On an inverse band, use the inverse focus ring. The page can't tell when a button inside a provider's iframe has keyboard focus, so there the provider's own indicator is the one people see: check it with the keyboard for each provider.
 - **Screen readers:** button, drawn and named by the provider's element
 
   The provider's element supplies the role and the accessible name, translated by the provider. Add no label of your own, which would announce the provider twice.
@@ -100,6 +100,7 @@ The provider's wording, in the provider's language handling. Nothing to write.
 | `style` | enum: 'any' \| 'black' \| 'white' \| 'white-outline' \| 'gold' \| 'blue' \| 'silver' \| 'purple' | `any` | no | The provider's color style, from its own list, passed to the provider: Apple Pay black, white, white-outline; Google Pay black, white; PayPal gold, blue, silver, white, black; Shop Pay purple. Pick it for the ground the button sits on: dark buttons on light grounds, light ones on dark grounds. any passes no style, so the provider draws its default. A style the provider does not offer is refused. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The height: 36, 44 or 56px at the default density. Google Pay and Shop Pay have no small size and PayPal no large one, because each provider sets a smallest and a largest height. |
 | `wording` | string | `plain` | no | The provider's wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider's words, translated by the provider. A value the provider does not offer falls back to plain. |
+| `fullWidth` | boolean | `false` | no | Fill the column instead of hugging the provider's button. The button never drops under the provider's smallest width. |
 
 ## Specs
 

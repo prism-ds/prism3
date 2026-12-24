@@ -223,7 +223,7 @@
     "surfaces": {
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/surfaceMode" },
-      "description": "Non-default surfaces per mode, keyed by `light`, `dark` or a `customModes` name. They set the page (e.g. a warm off-white one), the inverse band, and the second and third tiers of each. A custom mode reads only its own entry, never its base's. The contrast FLOOR follows the second tier, which follows the declared base unless it is set itself; the engine flags it in notes. Omit for white/black defaults.",
+      "description": "Non-default surfaces per mode (e.g. a warm off-white page), and the second and third tiers of the page and inverse ladders, keyed by `light`, `dark` or a `customModes` name. A custom mode reads only its own entry, never its base's. The contrast FLOOR follows the second tier, which follows the declared base unless it is set itself; the engine flags it in notes. Omit for white/black defaults.",
       "properties": {
         "light": { "$ref": "#/$defs/surfaceMode" },
         "dark": { "$ref": "#/$defs/surfaceMode" }
@@ -263,7 +263,7 @@
       "type": "string",
       "enum": ["overlay-neutral", "solid-tint", "opaque-fill", "none"],
       "default": "overlay-neutral",
-      "description": "How an outline/text interactive control expresses hover/pressed/selected. 'overlay-neutral' (default): generate translucent `interactive.<color>.overlay.*` washes that composite over any surface (each is contrast-verified on the composited result). 'solid-tint': use opaque `foreground.<color>-subtle` surfaces instead — no overlays. 'opaque-fill': an opaque palette step per state, `interactive.<color>.hover-fill.{hover,pressed}` and `inverse.` twins, picked by `outlineHoverFill` (or the default rule), on Button, Icon button and Flush icon button; the label and icon are measured and clamped on it; the washes are still emitted for Tag, Segmented control and Pagination. Brand-dependent roles. 'none': no hover expression, no overlays. See docs/20 §10."
+      "description": "How an outline/text interactive control expresses hover/pressed/selected (docs/20 §10). 'overlay-neutral' (default): generate translucent `interactive.<color>.overlay.*` washes that composite over any surface (each is contrast-verified on the composited result). 'solid-tint': use opaque `foreground.<color>-subtle` surfaces instead — no overlays. 'opaque-fill': an opaque palette step per state, `interactive.<color>.hover-fill.{hover,pressed}` and `inverse.` twins, picked by `outlineHoverFill` (or the default rule), on Button, Icon button and Flush icon button; the label and icon are measured and clamped on it; the washes are still emitted for Tag, Segmented control and Pagination. Brand-dependent roles. 'none': no hover expression, no overlays."
     },
     "outlineHoverFill": {
       "type": "object",
@@ -303,7 +303,7 @@
       "type": "string",
       "enum": ["subtle", "strong"],
       "default": "subtle",
-      "description": "The neutral interactive fill's boldness. 'subtle' (default): a light-gray neutral fill (a surface). 'strong': a bold near-black (light) / near-white (dark) neutral fill that clears the non-text floor. See docs/20 §10."
+      "description": "The neutral interactive fill's boldness (docs/20 §10). 'subtle' (default): a light-gray neutral fill (a surface). 'strong': a bold near-black (light) / near-white (dark) neutral fill that clears the non-text floor."
     },
     "raisedSurface": {
       "type": "string",
@@ -316,6 +316,12 @@
       "enum": ["standard", "strong"],
       "default": "standard",
       "description": "The scrim's strength: which `black-alpha` step `color.scrim.default`, the backdrop behind a dialog or sheet, aliases in each mode. 'standard' (default): 40% light, 60% dark, 60% hc-light, 70% hc-dark. 'strong': 80% light and dark, 90% hc-light and hc-dark. No token name changes."
+    },
+    "rampStrength": {
+      "type": "string",
+      "enum": ["held", "classic"],
+      "default": "held",
+      "description": "How far a brand ramp carries its brand color's strength. 'held' (default): the primary ramp and each added brand color's keep it through the middle of the ramp. 'classic': those ramps as they were before, strongest at the brand color. No token name changes."
     },
     "secondaryTextGround": {
       "type": "string",
@@ -367,7 +373,7 @@
     },
     "accentPalette": {
       "type": "string",
-      "description": "Opt-in accent interactive color — the BACK-COMPAT single-column lever. Names a declared palette to get a full `interactive.accent.*` column; must differ from the action palette. Omit → no accent column. Superseded by `interactivePalettes` (which wins when set). See docs/20 §3."
+      "description": "Opt-in accent interactive color (docs/20 §3) — the BACK-COMPAT single-column lever. Names a declared palette to get a full `interactive.accent.*` column; must differ from the action palette. Omit → no accent column. Superseded by `interactivePalettes` (which wins when set)."
     },
     "interactivePalettes": {
       "type": "array",
@@ -665,7 +671,7 @@
                 "font": { "allOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/fontName" }], "description": "The font Arabic text uses, such as 'Noto Sans Arabic'. It becomes a core.font.typeface.* token." },
                 "sizes": { "type": "object", "propertyNames": { "enum": ["display", "title", "body", "label", "caption", "eyebrow", "code"] }, "additionalProperties": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 8 } }, "description": "Arabic sizes in px, by text type and size name (e.g. { \"body\": { \"md\": 18 } }). Each is a step on the size ladder. An unset size is one step above the Latin size, except display, code, the largest title and the largest eyebrow, which keep it." },
                 "lineHeights": { "type": "object", "propertyNames": { "enum": ["display", "title", "body", "label", "caption", "eyebrow", "code"] }, "additionalProperties": { "type": "number", "enum": [1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2] }, "description": "Arabic line height by text type, as a multiple of the size. Unset: 1.55 for caption and code, 1.45 for the rest. A body line height above 1.45 can make medium fields taller than 44px." },
-                "weights": { "type": "object", "propertyNames": { "enum": ["subtle", "default", "emphasis", "strong", "max"] }, "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1000 }, "description": "Arabic weight number by weight role. An unset role keeps the brand's own number." }
+                "weights": { "type": "object", "propertyNames": { "enum": ["subtle", "default", "emphasis", "strong", "max"] }, "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1000 }, "description": "Arabic weight number by weight role. An unset role keeps the brand's own number. The brand's heaviest weight (the max role, where it isn't 900) limits these, per brand and mode." }
               },
               "description": "Arabic type: its font, and any size, line height or weight that replaces the engine's Arabic scale."
             }
@@ -857,14 +863,6 @@
         "chroma": { "type": "number", "minimum": 0, "description": "Peak ramp chroma for this status hue." }
       }
     },
-    "neutralSurfaceSpec": {
-      "title": "white, black or a neutral step number, such as 50",
-      "oneOf": [
-        { "type": "string", "enum": ["white", "black"] },
-        { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." }
-      ],
-      "description": "A NEUTRAL-ONLY surface anchor: white / black / a neutral ramp step. The page tiers use this; `base` adds `off-white`. None of them accepts a palette band."
-    },
     "surfaceSpec": {
       "title": "white, black, a neutral step number, such as 900, or an object with palette and step",
       "oneOf": [
@@ -878,7 +876,7 @@
             "palette": { "type": "string", "description": "A declared, NON-status palette — neutral, the brand (primary), or a custom brandColor. Status palettes (success/warning/danger/info) are rejected." },
             "step": { "type": "number", "description": "A ramp step on that palette (e.g. 900)." }
           },
-          "description": "A non-neutral surface band: a palette + step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero."
+          "description": "A surface on a palette: its name and a step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero, or { palette: 'sand', step: 25 } for a warm page."
         }
       ]
     },
@@ -887,18 +885,17 @@
       "additionalProperties": false,
       "properties": {
         "base": {
-          "oneOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }, { "type": "string", "enum": ["off-white"] }],
-          "description": "The page surface for this mode. NEUTRAL-ONLY: a bare number / white / off-white / black. `off-white` (light modes only) keeps the grays' tint and puts white cards above it. It does NOT accept a palette band — only the inverse band may."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page. A bare number is a neutral step, or `white` or `black`. A light page also takes `{ palette, step }`: a step at 90% lightness or more, on any palette that isn't a status one. Cards, dialogs and menus on it are white, and high contrast light stays white. A dark page is neutral only."
         },
-        "tint": { "type": "number", "minimum": 0, "maximum": 0.02, "description": "An `off-white` page's tint, as OKLCH chroma. Defaults to the grays' own, up to 0.02." },
         "floorStep": { "type": "number", "description": "The neutral step used as the contrast floor. Defaults to `secondary` when that is set, otherwise to one step past `base`." },
         "secondary": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page's second tier (`background.secondary`). NEUTRAL-ONLY, like `base`. Defaults to one step past `base`. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page's second tier (`background.secondary`). Takes the same forms as `base`. Defaults to one step past `base`, on its palette. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
         },
         "tertiary": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page's third tier (`background.tertiary`). NEUTRAL-ONLY, like `base`. Defaults to two steps past `base`. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page's third tier (`background.tertiary`). Takes the same forms as `base`. Defaults to two steps past `base`, on its palette. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
         },
         "inverseBase": {
           "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],

@@ -22,7 +22,7 @@
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
-import { currentMode, lastGoodInput, paletteSteps, subscribe, theme } from '../state/store';
+import { currentMode, lastGoodInput, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { STATUS_ROLES, anchorStepFor, neutralBoardText, rolesByPalette } from '../state/palette-input';
 import { h, hook } from '../shell/dom';
@@ -112,15 +112,12 @@ const strips = (name: string, steps: readonly StepLike[], anchor: number | null,
   return out;
 };
 
-/** The step a palette is shown by: its anchor, or its middle. The off-white page's three (#5976) are shown by the page itself. */
-const heroStep = (steps: readonly StepLike[], anc: number | null): StepLike | undefined =>
-  steps.find((s) => s.num === anc) ?? steps.find((s) => s.num === 500) ?? steps[steps.length > 3 ? Math.floor(steps.length / 2) : 0];
-
 /** One palette: the head (hero, name, hex, token, roles, anchor), then its strips. */
 const paletteBlock = (palette: string, label: string, per: number, ground: string, roles: Record<string, string[]>, note?: string): HTMLElement => {
-  const steps = paletteSteps(palette);
+  const p = theme.palettes.find((x) => x.palette === palette);
+  const steps = p?.steps ?? [];
   const anc = anchorStepFor(palette);
-  const a = heroStep(steps, anc);
+  const a = steps.find((s) => s.num === anc) ?? steps.find((s) => s.num === 500) ?? steps[Math.floor(steps.length / 2)];
   const el = hook(h('div', 'p3-pal'), 'palette');
   el.dataset.palette = palette;
   const head = h('div', 'p3-palh');
@@ -212,9 +209,9 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
   /** Repaint a palette block's colors from the resolved theme: its squares, their hex labels, the hero and
    *  the roles chip's dot. Its structure (the steps, the anchor, the strips) is unchanged by construction. */
   const recolor = (el: HTMLElement, palette: string): void => {
-    const steps = paletteSteps(palette);
+    const steps = theme.palettes.find((x) => x.palette === palette)?.steps ?? [];
     const anc = anchorStepFor(palette);
-    const a = heroStep(steps, anc);
+    const a = steps.find((x) => x.num === anc) ?? steps.find((x) => x.num === 500) ?? steps[Math.floor(steps.length / 2)];
     el.querySelectorAll<HTMLElement>('.p3-sq').forEach((q, i) => {
       if (!steps[i]) return;
       q.style.background = steps[i].hex;
@@ -238,7 +235,7 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
       const hx = el.querySelector('.p3-pal-hex'); if (hx && hx.textContent !== a.hex) hx.textContent = a.hex;
     }
   };
-  const stepsKey = (palette: string): string => paletteSteps(palette).map((x) => x.hex).join('');
+  const stepsKey = (palette: string): string => (theme.palettes.find((p) => p.palette === palette)?.steps ?? []).map((x) => x.hex).join('');
 
   const render = (): void => {
     next = new Map();
@@ -252,7 +249,7 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
     // dragged through its picker), which repaints the squares without laying out the block again.
     const block = (p: string, label: string): HTMLElement => {
       const anc = anchorStepFor(p);
-      const el = keyed(['pal', p, label, per, ground, anc === null, (roles[p] ?? []).join(','), paletteSteps(p).length].join('|'), () => paletteBlock(p, label, per, ground, roles));
+      const el = keyed(['pal', p, label, per, ground, anc === null, (roles[p] ?? []).join(','), theme.palettes.find((x) => x.palette === p)?.steps.length].join('|'), () => paletteBlock(p, label, per, ground, roles));
       const hexes = `${anc}|${stepsKey(p)}`;
       if (el.dataset.hexes !== hexes) { recolor(el, p); el.dataset.hexes = hexes; }
       return el;
@@ -264,8 +261,7 @@ export const mountPalettesPreview = (host: HTMLElement, cleanups: (() => void)[]
     const nDesc = boards.neutral.el.querySelector('.p3-board-desc') ?? boards.neutral.el.querySelector('.p3-card-head')!.appendChild(h('p', 'p3-board-desc'));
     const nText = neutralBoardText(nPal?.steps[10]?.oklch, !!lastGoodInput.neutral.auto);
     if (nDesc.textContent !== nText) nDesc.textContent = nText;
-    // An off-white page's colors (#5976) follow the grays they are tinted like.
-    place(boards.neutral.body, [...(nPal ? ['neutral'] : []), ...Object.values(theme.offWhite ?? {}).map((x) => x.palette)].map((p) => block(p, p)));
+    place(boards.neutral.body, nPal ? [block('neutral', 'neutral')] : []);
 
     place(boards.status.body, STATUS_ROLES.map((r) => {
       const src = (theme.roleToPalette as Record<string, string>)[r] ?? r;

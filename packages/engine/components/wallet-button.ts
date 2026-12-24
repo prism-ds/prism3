@@ -43,8 +43,11 @@
  *     SDK draws nothing under 40, so it has none either (Q3195.3 A); PayPal's ceiling is 55, so it has no large member
  *     (Q-W2 A, kept by Q3174.4 A). Apple Pay's 30 and PayPal's 25 floors sit under every rung.
  *   - width: a 120px floor, Shop Pay's logo-button minimum and the largest any of the four states (Apple Pay plain:
- *     100). The button fills its column in use. PayPal's script holds its frame at 150 or wider; that is a code-only
- *     note in `codeOnly` (Q3175 A), and the Figma floor stays 120.
+ *     100). The button hugs by default and fills its column with `fullWidth`, the prop and default SignInButton has
+ *     (#4556, owner decision B, 2026-12-22; it filled its column with no prop before). Two providers need more than 120
+ *     when the button hugs: PayPal's script holds its frame at 150 or wider (Q3175 A), and Google Pay publishes 240 for
+ *     its plain, buy and pay buttons and 160 for the rest. Both are code-only notes in `codeOnly`, and the Figma floor
+ *     stays 120.
  *   - radius: the brand's `radius.md`, which Control shape repoints like Button's (Q-CS3 A, #3765, through the
  *     `pill-radius` derivation): Boxed `radius.none`, Hairline `radius.hairline`, Pill `radius.capsule`. Apple Pay, PayPal
  *     and Shop Pay allow any radius (PayPal names `sharp` and `pill` shapes); Google Pay at most half the
@@ -125,6 +128,7 @@ export const walletButton: ComponentDef = {
     { name: 'style', type: `enum: ${STYLE_VALUES.map((v) => `'${v}'`).join(' | ')}`, values: [...STYLE_VALUES], default: ANY, required: false, description: `The provider\'s color style, from its own list, passed to the provider: Apple Pay ${stylesOf('apple-pay').join(', ')}; Google Pay ${stylesOf('google-pay').join(', ')}; PayPal ${stylesOf('paypal').join(', ')}; Shop Pay ${stylesOf('shop-pay').join(', ')}. Pick it for the ground the button sits on: dark buttons on light grounds, light ones on dark grounds. any passes no style, so the provider draws its default. A style the provider does not offer is refused.` },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The height: 36, 44 or 56px at the default density. Google Pay and Shop Pay have no small size and PayPal no large one, because each provider sets a smallest and a largest height.' },
     { name: 'wording', type: 'string', default: 'plain', required: false, description: 'The provider\'s wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider\'s words, translated by the provider. A value the provider does not offer falls back to plain.' },
+    { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Fill the column instead of hugging the provider\'s button. The button never drops under the provider\'s smallest width.' },
   ],
 
   states: ['rest', 'focus-visible'],
@@ -217,7 +221,7 @@ export const walletButton: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'the width — the container fills its column, with a 120px floor. Apple Pay\'s titled buttons need 140, so a titled Apple Pay button takes the larger floor; Shop Pay\'s "Buy with" button needs 193. PayPal\'s script holds its own frame at 150 or wider (the SDK\'s CSS, not a documented rule), so give a PayPal button a slot of 150 or more: under 150 its frame overflows the slot. The design file\'s floor stays 120 for every provider.',
+          'the width — the button hugs by default, and fullWidth makes it fill its column. The component sizes the container and the provider\'s element fills it (Google Pay\'s buttonSizeMode is fill), so when it hugs, the container takes the provider\'s smallest width for the wording and grows if the provider\'s button is wider. The smallest widths: 120px for Apple Pay plain (Apple allows 100) and 140 for its titled buttons; 240 for Google Pay plain, buy and pay, and 160 for its other wordings; 120 for Shop Pay and 193 for its "Buy with" button. PayPal\'s script holds its own frame at 150 or wider (the SDK\'s CSS, not a documented rule), so a PayPal button takes 150: under it the frame overflows the slot. fullWidth keeps the same floors. The design file\'s floor stays 120 for every provider.',
       },
       {
         class: 'platform-owned',
@@ -271,7 +275,7 @@ export const walletButton: ComponentDef = {
       '4.1.2 Name, Role, Value (from the provider\'s element)',
     ],
     keyboard: 'Tab reaches the button; Enter or Space starts the provider\'s payment sheet. The provider\'s element handles the keys.',
-    focus: 'The focus ring around the provider\'s button at keyboard focus.',
+    focus: 'The focus ring around the provider\'s button at keyboard focus. On an inverse band, use the inverse focus ring. The page can\'t tell when a button inside a provider\'s iframe has keyboard focus, so there the provider\'s own indicator is the one people see: check it with the keyboard for each provider.',
     aria: 'The provider\'s element supplies the role and the accessible name, translated by the provider. Add no label of your own, which would announce the provider twice.',
   },
 
@@ -282,7 +286,7 @@ export const walletButton: ComponentDef = {
   docs: {
     usage: 'Offer the wallets the checkout accepts as a row or stack of buttons, each the same height, above or beside the card form. Pick each provider\'s style for the ground, and let the provider draw the button.',
     do: [
-      'Give every wallet button in a group the same size',
+      'Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up',
       'Pick dark styles on light grounds and light styles on dark grounds',
       'Keep clear space around each button',
     ],
@@ -326,11 +330,12 @@ export const walletButton: ComponentDef = {
       'Q3175 A (PayPal\'s width, #3175): PayPal\'s script holds its frame at 150px or wider, above the component\'s 120 floor. Built as A: the design file\'s floor stays 120 for every provider (minWidth is keyed by size only) and the 150 is a code-only provider note in codeOnly, with no per-provider minWidth machinery for one provider. B was a typed minW 150 for PayPal in the gate and a raised PayPal floor in the def.',
     ],
     unverified: [
-      'The provider limits typed in the gate are the proposal\'s reading of each provider\'s guidelines on 2026-10-25.',
+      'The provider limits typed in the gate are the proposal\'s reading of each provider\'s guidelines on 2026-10-25. The minimum widths were read again on 2026-12-22 (#4556): Apple\'s HIG, 100pt plain and 140pt titled; Google Pay\'s ButtonOptions, 240px for buy, pay and plain and 160px otherwise; Shopify\'s Shop Pay SDK, 120px and 193px for Buy with. PayPal\'s reference states no minimum, and its style guide page is gone.',
       'Q3174.6 A: Apple\'s HIG says not to replicate its button ("Don\'t create custom Apple Pay button designs or try to replicate the Apple-provided ones"). The Apple Pay members draw Apple\'s own artwork, unaltered, as a design-file stand-in, on the reading that this matches the design template Apple itself publishes for designers; the code still mounts Apple\'s element. The license on that template (Figma Community, behind a sign-in) has not been read.',
       'The style artwork, grounds and edges were captured from each provider\'s public SDK on 2026-10-30 (the records in marks/provenance.json). An SDK that changes its paint later is not seen until the artwork is captured again.',
     ],
     evolution: [
+      '2026-12-22 (#4556, owner decision B): the button hugs by default and fills its column with `fullWidth`, false by default, the prop and default SignInButton already had. Before, it always filled its column and had no prop. The design file always drew it hugging, so no member changes size.',
       '2026-11-11 (#3554 Q-CC21 A): the wording prop is `wording`, as SignInButton names the same job, not `type`, which is the HTML button type on Button, IconButton and FlushIconButton. It still reaches the provider as its button type.',
       'Proposed on #2343 (2026-10-25, §2) as one of two branded buttons from one factory; the owner chose two components (Q-B4 A), valid provider × style pairs only (Q-B5 A) and the provider\'s own element in code (Q-B8 A). Built in PR 4 on the owner\'s logo marks (PR 3).',
       'Q-W1 (the Figma member) was built as A, a layout stand-in with no fill, while the providers\' artwork was not in. #3174 took B (Q3174.1–6, all A): a style axis in each SDK\'s own names, each style drawn from the provider\'s SDK artwork with its record\'s ground and edge, and the stand-in kept as the any style, so every member built before is still there at style any.',

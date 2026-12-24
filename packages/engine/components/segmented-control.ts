@@ -306,11 +306,11 @@ export const segmentedControlSegment: ComponentDef = {
     ],
     keyboard: 'Set by the control: in the view behavior each option is a Tab stop and Enter or Space selects it; in the form behavior arrow keys move between options and select.',
     focus: 'A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.',
-    aria: 'A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip.',
+    aria: 'A leading icon is aria-hidden when a label is shown.',
   },
 
   content: {
-    labelPattern: 'A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.',
+    labelPattern: 'A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase. A label too long for its option means the design needs a select instead.',
   },
 
   // #5072 (batch 3; names approved 2026-12-07 on #5078). The 2-word budget is the option's own "one or two words". `grow`, as
@@ -573,6 +573,7 @@ export const segmentedControl: ComponentDef = {
     ],
     implementation: [
       'Use the form behavior when the value is submitted with a form',
+      'When the options don\'t fit their column, show a Select instead; check at 320 CSS px and with text at 200%',
     ],
     dont: [
       'Leave the control unnamed',

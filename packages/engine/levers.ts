@@ -128,7 +128,7 @@ export const leverManifest: Lever[] = [
     description: 'Optional measured override; omit to synthesize from the canonical blue hue.' },
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
     tip: 'Page and inverse backgrounds per mode. Contrast is checked on the second one.',
-    description: 'Non-default page and inverse surfaces per mode. The contrast floor follows the second tier. A light page can be off-white, with white cards above it.' },
+    description: 'Non-default page and inverse surfaces per mode. A light page and the inverse section can use any palette the brand has but a status one. The contrast floor follows the second tier.' },
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
   // this sets what that token holds in light and hc-light. Its home in the Studio is Components › Dialog (Q578).
@@ -150,6 +150,7 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['floor', 'Every surface'], ['page', 'The page only']),
     tip: 'Where controls keep 3:1: on every surface, or on the page only, so a few run lighter.',
     description: 'Which surfaces buttons, fields and other controls may sit on. Every surface keeps their colors at 3:1 on cards and on the second and third backgrounds. The page only measures them on the page background, so field borders, disabled text and the destructive outline can run a step lighter, and cards on another step carry no contrast promise for controls. High-contrast modes keep every surface.' },
+  // `rampStrength` (#5976, owner Q-BL3 B) is not a lever either: a brand keeps the classic ramp to protect values it has signed off, a choice made once in the brand input.
   // `secondaryTextGround` (owner Q-TXT1 A) is deliberately not a lever (owner Q3212.7 A): a brand-fit setting with an accessibility cost, authored in the brand input, not flipped on a slider.
   // #3073 (owner Q806, Q807 A) — label and description are a DRAFT for the owner (on the build PR). It adds roles, it
   // never moves `color.glass.surface`. Its home in the Studio is Surfaces & fills › Glass.

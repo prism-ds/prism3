@@ -17,7 +17,7 @@
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves it but an
  * edit's reveal (QA-B9), which the frame runs: no scroll, no focus, no lever (V1).
  */
-import { currentMode, paletteStepHex, rp, subscribe, theme } from '../state/store';
+import { currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { DOMAINS, LAYOUT_LABELS, type PageData } from '../shell/pages';
@@ -52,7 +52,7 @@ export const mountLayoutPreview = (host: HTMLElement, cleanups: (() => void)[]):
     const cur: string = rolesByMode.has(currentMode) ? currentMode : must(rp.modes[0], 'the first mode');
     const c = sgContext({
       rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: false,
-      paletteHex: paletteStepHex,
+      paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const x = layoutCtx(c, theme);
     const secs = [

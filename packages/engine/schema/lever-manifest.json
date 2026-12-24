@@ -185,7 +185,7 @@
       "control": "object",
       "advanced": true,
       "tip": "Page and inverse backgrounds per mode. Contrast is checked on the second one.",
-      "description": "Non-default page and inverse surfaces per mode. The contrast floor follows the second tier. A light page can be off-white, with white cards above it."
+      "description": "Non-default page and inverse surfaces per mode. A light page and the inverse section can use any palette the brand has but a status one. The contrast floor follows the second tier."
     },
     {
       "key": "raisedSurface",

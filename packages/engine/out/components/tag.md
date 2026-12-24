@@ -45,7 +45,7 @@ Shown on the default member: type `select`, selection `unselected`, size `medium
 
 Use a tag for something a user acts on in place. Use a select tag for a lightweight filter or choice the user toggles; use a dismissible tag for an applied filter they can remove, or a recipient or keyword entered into a field. Put tags in a group with at least 8px between them, and let the group own selection, arrow-key movement and focus after removal. If nobody acts on it, it is a badge; if it runs an action, it is a button.
 
-**In RTL.** The layout mirrors: the start edge is on the right.
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
@@ -116,6 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 - Move focus to the next tag after a removal, else the previous one, else the group
 - Set `type="button"` on every button in it, so pressing a tag never submits the form around it
 - Set the height as a minimum, so the tag grows when its label wraps

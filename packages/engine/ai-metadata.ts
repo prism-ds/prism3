@@ -19,7 +19,7 @@
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
-import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS } from './modes';
+import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
 import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
 import { ICON_SIZE_USE, iconSizeUse, sizeHeightUse } from './scale';
 
@@ -150,6 +150,8 @@ const RAISED = 'foreground.raised';
  * Names go in and come out in PAGE spelling; `real` maps them onto the role's own ground.
  */
 type Ctx = {
+  /** #5976: whether the brand's dark page is black, where a dialog or menu sits a step past the card. */
+  liftsInDark: boolean;
   /** The stated floor of a role (its light-mode contract), 0 when it has none. */
   min: (role: string) => number;
   /** The modes in which `ink` falls below `min` on `ground`. Empty means it holds in every mode. */
@@ -295,7 +297,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   // foreground — SURFACES & FILLS placed on the page
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
-    if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is always the card surface, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
+    if (variant === 'raised') return { when_to_use: `The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is ${ctx.liftsInDark ? 'one step lighter than the card surface' : 'always the card surface'}, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.`, avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
     if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, page_note: backdropNote(ctx, `foreground.${variant}`, `text.${i}`), carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
@@ -610,15 +612,13 @@ const BAND_INTENT: Record<string, string> = {
 };
 const BLACK = { r: 0, g: 0, b: 0 };
 const WHITE = { r: 255, g: 255, b: 255 };
-const colorIntent = (seg: string[], node: any, offWhite: ReadonlySet<string>): string | undefined => {
+const colorIntent = (seg: string[], node: any): string | undefined => {
   if (seg[0] !== 'palette') return undefined;                     // scale-role intent is color-primitive-specific
   if (seg[1] === 'white') return 'Pure highlight base — default light surface / on-color text';
   if (seg[1] === 'black') return 'Shadow base — scrim & shadow source / on-color text';
   if (seg[1] === 'black-alpha' || seg[1] === 'white-alpha') return 'Overlay / scrim / shadow compositing (alpha — composites over any surface)';
   // #3073: a palette color's alpha step, minted only for a brand glass role (`neutral-050-alpha`).
   if (/-alpha$/.test(seg[1])) return 'Brand glass fill — a palette color at a glass alpha; reach it through its `glass.*` role';
-  // #5976: an off-white page's three colors, minted only for a brand that uses the page.
-  if (offWhite.has(seg[1] ?? '')) return 'Off-white page — reach it through `color.background.*`';
   const ext = node.$extensions?.prism3 ?? {};
   if (!ext.band) return undefined;
   // Usage-framed tails (what the step UNLOCKS) — distinct from the identity the
@@ -674,13 +674,12 @@ const layoutConsume = (seg: string[], node: any): string | undefined => {
     ? `Consumable — the base layout, from 0px up, so it needs no media query. ${grid}`
     : `Consumable — a layout change happens at this width. Apply it directly as the minimum width of a media query. ${grid}`;
 };
-const primMeaning = (seg: string[], node: any, offWhite: ReadonlySet<string>): string => {
+const primMeaning = (seg: string[], node?: any): string => {
   if (seg[0] === 'palette') {
     if (seg[1] === 'white' || seg[1] === undefined) return 'Pure white primitive';
     if (seg.length === 2) return `Pure ${seg[1]} primitive`;
     if (seg[1] === 'black-alpha' || seg[1] === 'white-alpha') return `${seg[1].startsWith('black') ? 'Black' : 'White'} at ${seg[2]}% alpha (composites over any surface)`;
     if (/-alpha$/.test(seg[1])) return `${seg[1].replace(/-alpha$/, '').replace(/-/g, ' ')} at ${seg[2]}% alpha — a brand glass fill`;
-    if (offWhite.has(seg[1])) return `Off-white page — its ${seg[2] === '025' ? 'own color' : `${seg[2] === '050' ? 'second' : 'third'} tier`}`;
     return `${seg[1]} ramp — raw step ${seg[2]}`;
   }
   if (seg[0] === 'opacity') return 'Opacity scale primitive';
@@ -959,6 +958,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       },
       has: (r) => r in byRole,
       surfaces: inverse || !known(RAISED) ? LADDER : [...LADDER, RAISED],
+      liftsInDark: liftsInDark(theme),
       seeThrough: (r) => seeThroughModes(real(r)),
       failingOver: (ink, tint, under) => {
         const minIn = (m: string): number => { const i = byRole[real(ink)][m]; return i.alsoAgainst?.against === real(tint) ? i.alsoAgainst.min : i.min; };
@@ -1120,7 +1120,6 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
   }
 
   const primitives: Record<string, AiPrimitive> = {};
-  const offWhite = new Set(Object.values(theme.offWhite ?? {}).map((page) => page.palette));   // no ramp, though its steps are numbered like one's
   for (const { path, node } of leaves) {
     if (refsIn(node.$value).length > 0) continue;       // skip aliases/composites — primitives only
     // A SEMANTIC COLOR ROLE whose `$value` is a literal is still a role, described above in `color`: the tinted wash
@@ -1133,10 +1132,10 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     // three, so 946 entries read "core primitive", none carried `intent`, and `consume` fell back.
     const full = path.split('.');
     const seg = full[0] === CORE_TIER ? full.slice(1) : full;
-    const intent = colorIntent(seg, node, offWhite);
+    const intent = colorIntent(seg, node);
     const p: AiPrimitive = {
       $description: node.$description,
-      meaning: primMeaning(seg, node, offWhite),
+      meaning: primMeaning(seg, node),
       ...(intent ? { intent } : {}),
       tier: 'primitive',
       // #2942 — no composite carries the underline (DTCG's typography type has no field for it), so code reads it here.

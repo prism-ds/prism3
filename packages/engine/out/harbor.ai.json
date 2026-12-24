@@ -51,7 +51,7 @@
       "when_to_use": "The page itself, behind everything placed on it.",
       "avoid_when": "Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.off-white.025}",
+        "light": "{hds.core.palette.sand.025}",
         "dark": "{hds.core.palette.neutral.900}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
@@ -70,7 +70,7 @@
       "when_to_use": "A second page tier — one step off the base in light and dark; identical to `background.primary` in high-contrast modes.",
       "avoid_when": "Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.off-white.050}",
+        "light": "{hds.core.palette.sand.050}",
         "dark": "{hds.core.palette.neutral.850}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
@@ -89,7 +89,7 @@
       "when_to_use": "A deeper page band, such as a footer or sidebar; text on it needs `text.primary`.",
       "avoid_when": "Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.off-white.100}",
+        "light": "{hds.core.palette.sand.100}",
         "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
@@ -314,7 +314,7 @@
       "when_to_use": "Panels / nested containers.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.off-white.025}",
+        "light": "{hds.core.palette.sand.025}",
         "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
@@ -332,7 +332,7 @@
       "when_to_use": "A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.off-white.100}",
+        "light": "{hds.core.palette.sand.100}",
         "dark": "{hds.core.palette.neutral.750}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
@@ -782,7 +782,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "3:1",
-          "ratio": 3.19,
+          "ratio": 3.17,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2468,7 +2468,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2493,7 +2493,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2521,7 +2521,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2549,7 +2549,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2757,7 +2757,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2783,7 +2783,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2835,7 +2835,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2861,7 +2861,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6155,7 +6155,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 6.36,
+          "ratio": 6.4,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6183,7 +6183,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 11.36,
+          "ratio": 11.37,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6541,7 +6541,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 6.36,
+          "ratio": 6.4,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6569,7 +6569,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 11.36,
+          "ratio": 11.37,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -7040,7 +7040,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -11107,6 +11107,157 @@
         "color.text.primary"
       ]
     },
+    "core.palette.sand.100": {
+      "$description": "Brand sand 100 — Quarter-Tone band (light tints, steps 100–350)",
+      "meaning": "sand ramp — raw step 100",
+      "intent": "Subtle borders, dividers, and disabled / secondary fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.background.tertiary",
+        "color.foreground.tertiary"
+      ]
+    },
+    "core.palette.sand.150": {
+      "$description": "Brand sand 150 — Quarter-Tone band (light tints, steps 100–350)",
+      "meaning": "sand ramp — raw step 150",
+      "intent": "Subtle borders, dividers, and disabled / secondary fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.200": {
+      "$description": "Brand sand 200 — Quarter-Tone band (light tints, steps 100–350)",
+      "meaning": "sand ramp — raw step 200",
+      "intent": "Subtle borders, dividers, and disabled / secondary fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.250": {
+      "$description": "Brand sand 250 — Quarter-Tone band (light tints, steps 100–350)",
+      "meaning": "sand ramp — raw step 250",
+      "intent": "Subtle borders, dividers, and disabled / secondary fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.300": {
+      "$description": "Brand sand 300 — Quarter-Tone band (light tints, steps 100–350)",
+      "meaning": "sand ramp — raw step 300",
+      "intent": "Subtle borders, dividers, and disabled / secondary fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.350": {
+      "$description": "Brand sand 350 — Quarter-Tone band (light tints, steps 100–350)",
+      "meaning": "sand ramp — raw step 350",
+      "intent": "Subtle borders, dividers, and disabled / secondary fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.400": {
+      "$description": "Brand sand 400 — Mid-Tone band (mid tones, steps 400–600)",
+      "meaning": "sand ramp — raw step 400",
+      "intent": "Solid fills & UI-element backgrounds",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.450": {
+      "$description": "Brand sand 450 — Mid-Tone band (mid tones, steps 400–600)",
+      "meaning": "sand ramp — raw step 450",
+      "intent": "Solid fills & UI-element backgrounds",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.500": {
+      "$description": "Brand sand 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)",
+      "meaning": "sand ramp — raw step 500",
+      "intent": "Solid fills & UI-element backgrounds — the one mid step that reads as text or icons over both light and dark fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.550": {
+      "$description": "Brand sand 550 — Mid-Tone band (mid tones, steps 400–600)",
+      "meaning": "sand ramp — raw step 550",
+      "intent": "Solid fills & UI-element backgrounds",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.600": {
+      "$description": "Brand sand 600 — Mid-Tone band (mid tones, steps 400–600)",
+      "meaning": "sand ramp — raw step 600",
+      "intent": "Solid fills & UI-element backgrounds",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.650": {
+      "$description": "Brand sand 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "meaning": "sand ramp — raw step 650",
+      "intent": "Strong borders, secondary text, and hover/active states of solid fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.700": {
+      "$description": "Brand sand 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "meaning": "sand ramp — raw step 700",
+      "intent": "Strong borders, secondary text, and hover/active states of solid fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.750": {
+      "$description": "Brand sand 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "meaning": "sand ramp — raw step 750",
+      "intent": "Strong borders, secondary text, and hover/active states of solid fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.800": {
+      "$description": "Brand sand 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "meaning": "sand ramp — raw step 800",
+      "intent": "Strong borders, secondary text, and hover/active states of solid fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.850": {
+      "$description": "Brand sand 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "meaning": "sand ramp — raw step 850",
+      "intent": "Strong borders, secondary text, and hover/active states of solid fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.900": {
+      "$description": "Brand sand 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "meaning": "sand ramp — raw step 900",
+      "intent": "Strong borders, secondary text, and hover/active states of solid fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.950": {
+      "$description": "Brand sand 950 — Shadow band (near-black shade, step 950)",
+      "meaning": "sand ramp — raw step 950",
+      "intent": "Highest-contrast text and strong foreground",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+    },
+    "core.palette.sand.025": {
+      "$description": "Brand sand 025 — Highlight band (near-white tints, steps 025–050)",
+      "meaning": "sand ramp — raw step 025",
+      "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.background.primary",
+        "color.foreground.secondary"
+      ]
+    },
+    "core.palette.sand.050": {
+      "$description": "Brand sand 050 — Highlight band (near-white tints, steps 025–050)",
+      "meaning": "sand ramp — raw step 050",
+      "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
+      "tier": "primitive",
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.background.secondary"
+      ]
+    },
     "core.palette.success.100": {
       "$description": "success status 100 — Quarter-Tone band (light tints, steps 100–350)",
       "meaning": "success ramp — raw step 100",
@@ -12026,38 +12177,6 @@
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.indicator.pressed",
         "color.interactive.destructive.text.pressed"
-      ]
-    },
-    "core.palette.off-white.100": {
-      "$description": "Off-white — the page's third tier",
-      "meaning": "Off-white page — its third tier",
-      "intent": "Off-white page — reach it through `color.background.*`",
-      "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.background.tertiary",
-        "color.foreground.tertiary"
-      ]
-    },
-    "core.palette.off-white.025": {
-      "$description": "Off-white — the page, lighter than any gray and tinted like them",
-      "meaning": "Off-white page — its own color",
-      "intent": "Off-white page — reach it through `color.background.*`",
-      "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.background.primary",
-        "color.foreground.secondary"
-      ]
-    },
-    "core.palette.off-white.050": {
-      "$description": "Off-white — the page's second tier, for sunken areas",
-      "meaning": "Off-white page — its second tier",
-      "intent": "Off-white page — reach it through `color.background.*`",
-      "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.background.secondary"
       ]
     },
     "core.palette.black-alpha.5": {

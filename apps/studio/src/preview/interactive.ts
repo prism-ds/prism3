@@ -22,7 +22,7 @@
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves
  * it: no scroll, no focus, no lever (V1).
  */
-import { brandState, currentMode, paletteStepHex, rp, subscribe, theme } from '../state/store';
+import { brandState, currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { LINKS_DESC } from '../shell/pages';
@@ -54,7 +54,7 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
     const c = sgContext({
       rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: true, identity: true,
-      paletteHex: paletteStepHex,
+      paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const page = SG_SURFACES[0];
     // Only columns the engine resolved are drawn (an accent whose palette is gone resolves nothing).

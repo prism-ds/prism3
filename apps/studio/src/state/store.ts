@@ -74,11 +74,6 @@ export let provenance: Provenance;
  *  just chosen. Two states that are equal by value and different in every way that matters. */
 export let bootProvenance: Provenance;
 export let theme: Theme;
-/** A palette's steps as the theme resolves them: a ramp's, or an off-white page's three (#5976), which are no ramp. */
-export const paletteSteps = (palette: string): { num: number; key: string; hex: string }[] =>
-  theme.palettes.find((p) => p.palette === palette)?.steps
-  ?? Object.values(theme.offWhite ?? {}).find((p) => p.palette === palette)?.steps.map((s) => ({ num: Number(s.key), key: s.key, hex: s.hex })) ?? [];
-export const paletteStepHex = (palette: string, step: string): string | null => paletteSteps(palette).find((s) => s.key === step)?.hex ?? null;
 // The last input that resolved cleanly — the ramps + anchor badges render from THIS, so when a
 // live edit fails (lastError set) the flagged anchor swatch still matches the shown ramp (M-16).
 export let lastGoodInput: BrandInput;

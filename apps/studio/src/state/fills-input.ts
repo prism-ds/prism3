@@ -35,7 +35,7 @@
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
 import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex } from '@prism3/engine';
-import { brandState, getPath, inMode, keptGradients, paletteStepHex, provenance, setPath, theme } from './store';
+import { brandState, getPath, inMode, keptGradients, provenance, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf } from './floor-refusal';
@@ -58,8 +58,9 @@ export const rolesIn = (mode: string): Record<string, FillRole | undefined> =>
 
 /** A palette's step keys (`'050'`, `'100'`, …), in ramp order. */
 export const stepsOf = (palette: string): string[] => (theme.palettes.find((p) => p.palette === palette)?.steps ?? []).map((s) => s.key);
-/** A palette step's hex, by its key: the store's own lookup, which knows an off-white page's steps too (#5976). */
-export const stepHex = paletteStepHex;
+/** A palette step's hex, by its key. */
+export const stepHex = (palette: string, step: string): string | null =>
+  theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.key === step)?.hex ?? null;
 /** The palette and step a resolved role's path names (`pds3.core.palette.primary.600` → primary, 600), or
  *  null for a fixed primitive with no step (`white`, `transparent`). */
 export const stepOfPath = (path: string | undefined): { palette: string; step: string } | null => {
@@ -148,9 +149,10 @@ export const pageSteps = (): Array<{ key: string; hex: string }> => {
   const pal = theme.palettes.find((p) => p.palette === inMode('neutral'));
   return [{ key: 'white', hex: '#ffffff' }, ...(pal?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })), { key: 'black', hex: '#000000' }];
 };
-/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). */
-export const pageKeyOf = (base: string | number): string =>
-  typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
+/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). A page on another palette
+ *  (#5976) reads as its name and step, which is no key of this picker, so none shows as picked. */
+export const pageKeyOf = (base: string | number | { palette: string; step: number }): string =>
+  typeof base === 'object' ? `${base.palette} ${stepsOf(base.palette).find((k) => Number(k) === base.step) ?? base.step}` : typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
 /** The page surface: `white`, `black` or a neutral step (the select's value, or the picker's key). */
 export const setSurfaceBase = (mode: string, v: string): void => {
   setPath(brandState, `surfaces.${mode}.base`, v === 'white' || v === 'black' ? v : Number(v));

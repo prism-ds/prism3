@@ -34,7 +34,7 @@
  * it: no scroll, no focus, no lever (V1).
  */
 import type { ResolvedGradient } from '@prism3/engine';
-import { currentMode, paletteStepHex, rp, subscribe, theme } from '../state/store';
+import { currentMode, rp, subscribe, theme } from '../state/store';
 import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { BACKGROUND_FILLS_DESC, FIELDS_DESC, FOREGROUND_FILLS_DESC, SCRIM_DESC } from '../shell/pages';
@@ -71,7 +71,7 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
     const ctx = (badges: boolean): ReturnType<typeof sgContext> => sgContext({
       rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges, identity: true,
-      paletteHex: paletteStepHex,
+      paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const c = ctx(true);
     // #1971 (Q81): Background, a ground itself, without badges: its identity line has no ratio (#5585).

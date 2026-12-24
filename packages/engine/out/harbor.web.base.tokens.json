@@ -48,11 +48,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8275,
-                0.8706,
+                0.8157,
+                0.8745,
                 0.8667
               ],
-              "hex": "#d3dedd"
+              "hex": "#d0dfdd"
             },
             "$description": "Brand primary 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -61,11 +61,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7608,
-                0.8196,
-                0.8196
+                0.7137,
+                0.8314,
+                0.8235
               ],
-              "hex": "#c2d1d1"
+              "hex": "#b6d4d2"
             },
             "$description": "Brand primary 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -74,11 +74,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6941,
-                0.7725,
-                0.7686
+                0.6,
+                0.7922,
+                0.7922
               ],
-              "hex": "#b1c5c4"
+              "hex": "#99caca"
             },
             "$description": "Brand primary 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -87,11 +87,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6235,
-                0.7255,
-                0.7216
+                0.498,
+                0.749,
+                0.749
               ],
-              "hex": "#9fb9b8"
+              "hex": "#7fbfbf"
             },
             "$description": "Brand primary 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -100,11 +100,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5569,
-                0.6784,
-                0.6745
+                0.3882,
+                0.7059,
+                0.7098
               ],
-              "hex": "#8eadac"
+              "hex": "#63b4b5"
             },
             "$description": "Brand primary 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -113,11 +113,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4863,
-                0.6314,
-                0.6314
+                0.2824,
+                0.6627,
+                0.6549
               ],
-              "hex": "#7ca1a1"
+              "hex": "#48a9a7"
             },
             "$description": "Brand primary 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -126,11 +126,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4157,
-                0.5882,
-                0.5843
+                0.2039,
+                0.6157,
+                0.6078
               ],
-              "hex": "#6a9695"
+              "hex": "#349d9b"
             },
             "$description": "Brand primary 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -139,11 +139,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3412,
-                0.5412,
-                0.5412
+                0.149,
+                0.5608,
+                0.5608
               ],
-              "hex": "#578a8a"
+              "hex": "#268f8f"
             },
             "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -152,11 +152,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2627,
-                0.498,
-                0.498
+                0.1137,
+                0.5098,
+                0.5176
               ],
-              "hex": "#437f7f"
+              "hex": "#1d8284"
             },
             "$description": "Brand primary 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -165,11 +165,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1608,
-                0.4471,
-                0.4471
+                0.0471,
+                0.451,
+                0.4588
               ],
-              "hex": "#297272"
+              "hex": "#0c7375"
             },
             "$description": "Brand primary 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -564,6 +564,268 @@
               "hex": "#e9e9e8"
             },
             "$description": "Neutral 050 — Highlight band (near-white tints, steps 025–050)"
+          }
+        },
+        "sand": {
+          "100": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9255,
+                0.9098,
+                0.898
+              ],
+              "hex": "#ece8e5"
+            },
+            "$description": "Brand sand 100 — Quarter-Tone band (light tints, steps 100–350)"
+          },
+          "150": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.8549,
+                0.851,
+                0.8431
+              ],
+              "hex": "#dad9d7"
+            },
+            "$description": "Brand sand 150 — Quarter-Tone band (light tints, steps 100–350)"
+          },
+          "200": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.7961,
+                0.7882,
+                0.7804
+              ],
+              "hex": "#cbc9c7"
+            },
+            "$description": "Brand sand 200 — Quarter-Tone band (light tints, steps 100–350)"
+          },
+          "250": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.7451,
+                0.7294,
+                0.7059
+              ],
+              "hex": "#bebab4"
+            },
+            "$description": "Brand sand 250 — Quarter-Tone band (light tints, steps 100–350)"
+          },
+          "300": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.6902,
+                0.6706,
+                0.6431
+              ],
+              "hex": "#b0aba4"
+            },
+            "$description": "Brand sand 300 — Quarter-Tone band (light tints, steps 100–350)"
+          },
+          "350": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.6353,
+                0.6118,
+                0.5843
+              ],
+              "hex": "#a29c95"
+            },
+            "$description": "Brand sand 350 — Quarter-Tone band (light tints, steps 100–350)"
+          },
+          "400": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.5804,
+                0.5529,
+                0.5216
+              ],
+              "hex": "#948d85"
+            },
+            "$description": "Brand sand 400 — Mid-Tone band (mid tones, steps 400–600)"
+          },
+          "450": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.5216,
+                0.498,
+                0.4745
+              ],
+              "hex": "#857f79"
+            },
+            "$description": "Brand sand 450 — Mid-Tone band (mid tones, steps 400–600)"
+          },
+          "500": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.4824,
+                0.4549,
+                0.4353
+              ],
+              "hex": "#7b746f"
+            },
+            "$description": "Brand sand 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
+          },
+          "550": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.4275,
+                0.4078,
+                0.3843
+              ],
+              "hex": "#6d6862"
+            },
+            "$description": "Brand sand 550 — Mid-Tone band (mid tones, steps 400–600)"
+          },
+          "600": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.3765,
+                0.3569,
+                0.3373
+              ],
+              "hex": "#605b56"
+            },
+            "$description": "Brand sand 600 — Mid-Tone band (mid tones, steps 400–600)"
+          },
+          "650": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.3373,
+                0.3059,
+                0.2902
+              ],
+              "hex": "#564e4a"
+            },
+            "$description": "Brand sand 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+          },
+          "700": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.2784,
+                0.2627,
+                0.2431
+              ],
+              "hex": "#47433e"
+            },
+            "$description": "Brand sand 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+          },
+          "750": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.2353,
+                0.2157,
+                0.1882
+              ],
+              "hex": "#3c3730"
+            },
+            "$description": "Brand sand 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+          },
+          "800": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.1961,
+                0.1686,
+                0.1569
+              ],
+              "hex": "#322b28"
+            },
+            "$description": "Brand sand 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+          },
+          "850": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.1412,
+                0.1294,
+                0.1176
+              ],
+              "hex": "#24211e"
+            },
+            "$description": "Brand sand 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+          },
+          "900": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.098,
+                0.0902,
+                0.0784
+              ],
+              "hex": "#191714"
+            },
+            "$description": "Brand sand 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
+          },
+          "950": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0588,
+                0.051,
+                0.0431
+              ],
+              "hex": "#0f0d0b"
+            },
+            "$description": "Brand sand 950 — Shadow band (near-black shade, step 950)"
+          },
+          "025": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9843,
+                0.9686,
+                0.9569
+              ],
+              "hex": "#fbf7f4"
+            },
+            "$description": "Brand sand 025 — Highlight band (near-white tints, steps 025–050)"
+          },
+          "050": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9529,
+                0.9412,
+                0.9255
+              ],
+              "hex": "#f3f0ec"
+            },
+            "$description": "Brand sand 050 — Highlight band (near-white tints, steps 025–050)"
           }
         },
         "success": {
@@ -1612,47 +1874,6 @@
               "hex": "#f6e5e3"
             },
             "$description": "danger status (brand-supplied) 050 — Highlight band (near-white tints, steps 025–050)"
-          }
-        },
-        "off-white": {
-          "100": {
-            "$type": "color",
-            "$value": {
-              "colorSpace": "srgb",
-              "components": [
-                0.9255,
-                0.9098,
-                0.898
-              ],
-              "hex": "#ece8e5"
-            },
-            "$description": "Off-white — the page's third tier"
-          },
-          "025": {
-            "$type": "color",
-            "$value": {
-              "colorSpace": "srgb",
-              "components": [
-                0.9843,
-                0.9686,
-                0.9569
-              ],
-              "hex": "#fbf7f4"
-            },
-            "$description": "Off-white — the page, lighter than any gray and tinted like them"
-          },
-          "050": {
-            "$type": "color",
-            "$value": {
-              "colorSpace": "srgb",
-              "components": [
-                0.9529,
-                0.9412,
-                0.9255
-              ],
-              "hex": "#f3f0ec"
-            },
-            "$description": "Off-white — the page's second tier, for sunken areas"
           }
         },
         "black-alpha": {
@@ -2747,17 +2968,17 @@
       "background": {
         "primary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.025}",
+          "$value": "{hds.core.palette.sand.025}",
           "$description": "Page surface — the base page, behind everything placed on it"
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.050}",
+          "$value": "{hds.core.palette.sand.050}",
           "$description": "Page surface, second tier — a band one step off the base (equal to the base in high-contrast modes)"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.100}",
+          "$value": "{hds.core.palette.sand.100}",
           "$description": "Page surface, third tier"
         }
       },
@@ -2769,12 +2990,12 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.025}",
+          "$value": "{hds.core.palette.sand.025}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.100}",
+          "$value": "{hds.core.palette.sand.100}",
           "$description": "A third surface step"
         },
         "raised": {

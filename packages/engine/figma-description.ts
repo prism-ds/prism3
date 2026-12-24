@@ -247,12 +247,6 @@ export const figmaAlphaDescription = (tone: string, pct: number): string => `${c
 /** A palette color's alpha step (#3073), minted only for a brand glass role: `neutral-050-alpha/70` → `Neutral 050 at 70% — a brand glass fill`. */
 export const figmaGlassAlphaDescription = (source: string, pct: number): string =>
   `${cap(source.replace(/-/g, ' '))} at ${pct}% — a brand glass fill`;
-/** An off-white page's color (#5976): `off-white/050` → `Off-white, second tier: …`. */
-export const FIGMA_OFF_WHITE: Record<string, string> = {
-  '025': 'Off-white — the page',
-  '050': 'Off-white — the page\'s second tier, for sunken areas',
-  '100': 'Off-white — the page\'s third tier',
-};
 /** The palette's three literals — the extremes and the no-paint transparent. */
 export const FIGMA_EXTREME: Record<string, string> = {
   white: 'Pure white — the light extreme',
@@ -445,6 +439,9 @@ export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, 
 
 /** A `script/*` variable (#5510): the text it sets, whose value each script holds. DRAFT, as is the fluid line below. */
 export const figmaScriptDescription = (words: string): string => `${cap(words)} in each script`;
+/** A `core/font/script-style/*` variable (#5510): a script's cut that another brand or mode changes. DRAFT. */
+export const figmaScriptCutDescription = (category: string, role: string, script: string): string =>
+  `${cap(category)} ${role} font style in ${cap(script)}`;
 /** A `script-fluid/<script>/*` variable (#5510): one script's value where it changes with the screen size. */
 export const figmaScriptFluidDescription = (words: string, script: string, byMode: Array<[string, number]>): string =>
   `${cap(words)} in ${cap(script)} — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
