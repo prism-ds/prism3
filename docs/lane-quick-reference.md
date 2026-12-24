@@ -86,7 +86,7 @@ Formats: `docs/progress/pending/README.md`, `packages/engine/changes/README.md`.
 | A component definition | the engine row, and `component-contract` `lint-component-surface` `lint-component-renames` `lint-component-docs` `typecheck-components` `plugin-roundtrip` |
 | Studio | `typecheck-web` `studio-test` `build-web` `build-plugin` `lint-contrast` `lint-live-css` `smoke` `chrome` `chrome-shards` |
 | The plugin | `typecheck-plugin` `plugin-test` `build-plugin` `plugin-no-node-builtins` `lint-sandbox-reject` `lint-executor-revision` `plugin-verdict` `plugin-start` |
-| TokenPress | `tokenpress-test` `tokenpress-build` `exporter-comparison` `readback-parity` |
+| TokenPress | `tokenpress-test` `tokenpress-lint` `tokenpress-build` `exporter-comparison` `readback-parity` |
 | `packages/tokens/` | `consumability` `dtcg-shape` `token-package` `tailwind-theme` `bound-loads` |
 | A skill | `lint-skills` `lint-motion-literals` `agent-reference` |
 | Docs | `lint-layout-claims` `lint-doc-gates` `lint-decisions-index` `lint-shape-index` `lint-advisory-expiry` |

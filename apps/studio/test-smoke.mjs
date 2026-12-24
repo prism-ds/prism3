@@ -644,8 +644,8 @@ const describeField = (u) => `${u.cls} ${u.text} at ${u.ratio}:1, caret ${u.care
  *    studio's `paint()` — so the check is independent of the painting it checks;
  *  - CONTRACTED — the fill is the ink's own `against` — holds the node to that role's emitted `min`;
  *  - EXEMPT — the fill is a pressed / selected state of the ink's own fill family — holds it to what the
- *    exemption leaves owed: the pressed contract `preview-spec.json` declares (0 today, so the smoke floor
- *    governs), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
+ *    exemption leaves owed: the pressed contract `preview-spec.json` declares (4.5 since #5792, Q5792.9 B; it was 0,
+ *    so the smoke floor governed), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
  *    pressed, that number is read here and the node is held to it; nothing in this file has to move;
  *  - hover is held to its declared hover min (#1281 keeps hover a UI contract; #1694 net); anything else stays
  *    on `CONTRAST_FLOOR`, #779's open decision (#1774).
@@ -845,9 +845,9 @@ const classifyPair = (p, emission, mode) => {
   }
   const restOf = ink.against?.replace(/\.rest$/, '');
   if (restOf && fillKey.startsWith(`${restOf}.`) && fillState === 'hover' && HOVER_MIN !== null)
-    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover keeps UI (#1281), declared min ${HOVER_MIN}` };
+    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover's declared min ${HOVER_MIN} (#5792)` };
   if (restOf && fillKey.startsWith(`${restOf}.`) && EXEMPT_STATES.has(fillState) && PRESSED_MIN !== null)
-    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState} exempt (#1281/#1456), declared min ${PRESSED_MIN}` };
+    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState}'s declared min ${PRESSED_MIN} (#5792; it was exempt, #1281 and #1456)` };
   return { cls: 'unmapped', bar: CONTRAST_FLOOR, contract: 'unmapped (#779)' };
 };
 
@@ -1745,7 +1745,7 @@ ok(specimensMeasured > 0 && nodesMeasured - specimensMeasured > 0,
 ok(PRESSED_MIN !== null, `preview-spec.json declares the button's pressed ink-on-fill contract — the exemption's source (#1281); read ${PRESSED_MIN}`);
 ok(pairedByClass.contracted > 0 && pairedByClass.exempt > 0,
   `the sweep held paired specimens in both mapped classes — ${pairedByClass.contracted} contracted, ${pairedByClass.exempt} exempt, ${pairedByClass.unmapped} unmapped (#1652)`);
-ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#1281, hover keeps UI); read ${HOVER_MIN}`);
+ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#5792); read ${HOVER_MIN}`);
 // PER BRAND, not only in total (#1694 net): a brand whose Preview stopped emitting markers would otherwise drop
 // out of \`modeCells\` silently while the other brand kept the sweep-wide counts green.
 ok(BRANDS.every((b) => [...modeCells].some((k) => k.startsWith(`${b}/`))),
@@ -3731,10 +3731,9 @@ for (const brand of BRANDS) {
     await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
-    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
-      await hooks.click(page.locator(`[data-p3="${role}"]`));
-      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
-    }
+    await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-reduced-view"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'default');
     await hooks.need(page, '[data-p3="motion-compare"]');
     await settle(page, where);
     const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]

@@ -28,7 +28,7 @@
  *     `preferredWhenBuilt`) is not "used only inside its parent" in the Q349 sense: a designer inserts it
  *     from the assets panel, and Figma publishes no `_` set, so a `_` slot item would offer nothing in a
  *     file that uses the library (#2831). So a slot item never takes the `_` prefix, and the prefix arm's
- *     wording direction does not ask it to, even where its whenToUse says "Only as a child of …".
+ *     wording direction does not ask it to, even where its whenToUse says "Only inside …".
  *     `SLOT_ITEMS` is the owner's list, and is the floor: each must be registered, unprefixed, and read as
  *     a slot's preferred item, so a slot that stops offering its item fails here rather than exempting
  *     nothing.
@@ -78,7 +78,7 @@ import type { ComponentDef } from './component-schema';
 
 /** The two wordings a private part's `ai.whenToUse` opens with. Radio.Row took the first with #3555 Q-MD11 A, and is a
  *  slot item (`SLOT_ITEMS`), so it stays unprefixed. */
-const PRIVATE_WORDING: readonly RegExp[] = [/^Only as a child of /, /^Never directly\b/];
+const PRIVATE_WORDING: readonly RegExp[] = [/^Only inside /, /^Never directly\b/];
 
 /** The owner's prefixed set, by the id each takes: the accordion indicator (Q349), the breadcrumb separator (Q382 A)
  *  and the slider thumb (Q349). Q353 and Q355 prefixed the tab, list item and segment too; Q394 A took them out as slot
@@ -196,7 +196,7 @@ const fail: string[] = [];
 // Self-check: each rule reads a known breach as a breach and a known pass as a pass (`docs/34` shape 9).
 const selfCheck: [string, boolean, boolean][] = [
   ['casing', isLower('State icon'), isLower('↳ swap leading icon')],
-  ['prefix wording', isPrivateWording('Always as a child of a Radio.Group.'), isPrivateWording('Only as a child of Tabs.') && isPrivateWording('Never directly: it is part of an Accordion.')],
+  ['prefix wording', isPrivateWording('Always inside a Radio.Group.'), isPrivateWording('Only inside Tabs.') && isPrivateWording('Never directly: it is part of an Accordion.')],
   ['root', rootOk('divider', 'divider') || rootOk('root', 'x'), rootOk('container', 'divider') && rootOk('control', 'checkbox-control')],
   ['glyph', glyphOk('mark') || glyphOk('Glyph'), glyphOk('checkGlyph')],
 ];

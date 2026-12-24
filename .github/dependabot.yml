@@ -1,0 +1,12 @@
+# Workflow actions are pinned to commit SHAs (#5999), so an update arrives only as a pull request. Dependabot moves the SHA
+# and the release named in the comment beside it. One pull request a week holds them all: `lint-doc-gates.ts` keeps one
+# action on one SHA across every workflow.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -324,6 +324,7 @@ const TOOL_MODULE: Record<string, Runs> = {
   validate_brand: { module: 'packages/engine/emit-dtcg.ts', symbol: 'validateBrandInput' },
   list_components: { module: 'packages/engine/mcp-components.ts', symbol: 'listComponents' },
   get_component: { module: 'packages/engine/mcp-components.ts', symbol: 'getComponent' },
+  get_tokens: { module: 'packages/engine/mcp-tokens.ts', symbol: 'tokenLookup' },
 };
 /** The bundles each UI lane ships, by their build entry points (apps/studio/build.mjs, apps/plugin/build.mjs). */
 const LANE_ROOTS: Record<'web' | 'figma', string[]> = {

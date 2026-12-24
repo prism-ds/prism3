@@ -56,7 +56,7 @@ export const breadcrumbs: ComponentDef = {
   category: 'navigation',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['breadcrumbs'],
-  summary: 'The path to the current page as links, with the current page last and not a link. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'The path to the current page as links, with the current page last and not a link.',
   description:
     'Shows where the current page sits in the site\'s hierarchy: a row of links to the pages above it, root first, ending in the current page as plain text. Each link is underlined and followed by a chevron or a slash, one mark for the whole trail. A long trail keeps its first step and its last two and collapses the middle behind one button that shows them in place. To show a collapsed trail, set a middle item to overflow. On a small screen the trail becomes one link up to the parent page. Breadcrumbs follow the site\'s structure, not the pages a person visited, and supplement the main navigation rather than replace it.',
 
@@ -277,10 +277,10 @@ export const breadcrumbs: ComponentDef = {
       'Show a collapsed trail in a design by setting a middle item to overflow and removing the steps it stands for',
     ],
     dont: [
-      'Show the visitor\'s click history',
-      'Make the current page a link',
-      'Truncate an ancestor\'s label',
-      'Use breadcrumbs as the only navigation',
+      'Show the visitor\'s click history — the trail shows where the page sits, and the browser\'s Back covers history',
+      'Make the current page a link — it would lead to the page already open',
+      'Truncate an ancestor\'s label — the label is how the user knows where the link leads',
+      'Use breadcrumbs as the only navigation — they reach only the pages above this one',
     ],
     contentGuidelines: 'Page titles in sentence case, matching each page heading. "Home" for the root.',
   },

@@ -88,7 +88,9 @@ import { listFamilyStyleNames } from './list-fonts';
 import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
 import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { setNodeOf, showSetNode } from './show-set';
+import { pageOf, setNodeOf, showSetNode } from './show-set';
+import { facade } from './host-facade';
+import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
@@ -1162,6 +1164,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     };
     // #6186: each declared font fallback that landed, one line per set, part and face, as Update file says it (#4068).
     const fontLines: string[] = [];
+    // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
+    // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
+    const once = facade(figma, { loadFontAsync: fontLoader(figma) });
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
       const page = await resolveComponentPage(figma, target.id);
       let targetPage: CompPageTarget | undefined;
@@ -1188,7 +1193,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // it added can't be told from one that was there.
       const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
       const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
-      const built = await applyComponentPlan(project(target), figma, {
+      const built = await applyComponentPlan(project(target), once, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
         // #1012: `icon` materializes as separate `icon/<glyph>` components, not one set. Read off the def
@@ -1222,6 +1227,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
       }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
+      if (built.id) builtNodes.set(target.id, built.id);
       // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
       const fb = splitFontFallbacks(built.misses, project(target));
       built.misses = fb.misses;
@@ -1266,7 +1272,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // is built before it, deepest first (`build-deps.ts`). One that is already in the file is left alone:
     // rebuilding it would orphan its placed instances, so it keeps its STALE reading exactly as before. A
     // dependency that fails stops here, so the parent is never built against a missing nest.
-    await loadPagesYielding(undefined, hand.every);
+    // #6128: a page loaded before this build costs nothing now, so the thread goes back by the run's pace, not once a page:
+    // over Add all each build waited once for every page of the file. A first load takes longer than the pace, so it still
+    // hands back.
+    await loadPagesYielding(undefined, hand);
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
     await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: componentDefs, project });
@@ -2038,11 +2047,22 @@ const findSetNode = async (defId: string): Promise<unknown | null> => {
   if (!d?.figmaProperties) return null;
   return setNodeOf(await searchPagesYielding(['COMPONENT', 'COMPONENT_SET']), d.id, !!d.figmaProperties.emitAsComponents, formerDefIds(d.id));
 };
+/** #6128: the node each set was last built on, by def, until the panel is told of it. */
+const builtNodes = new Map<string, string>();
+/** Whether the set just built for `defId` is in the file, asked of that one node as it is now, so a build that landed needs
+ *  no search of every page. False when it is gone or renamed, or none was built: the search then answers. */
+const justBuilt = async (defId: string): Promise<boolean> => {
+  const id = builtNodes.get(defId);
+  builtNodes.clear();
+  if (!id) return false;
+  const n = await figma.getNodeByIdAsync(id).catch(() => null);
+  return !!n && !n.removed && n.type === 'COMPONENT_SET' && n.name === defId && pageOf(n) !== null;
+};
 /** #3119: tell the panel whether the file holds `defId`'s set (`set-in-file`). A search that throws says it does not, so
  *  the drawer offers nothing it cannot show. */
 const tellSetInFile = async (defId: string): Promise<void> => {
   let inFile = false;
-  try { inFile = (await findSetNode(defId)) !== null; } catch { /* unreadable → not offered */ }
+  try { inFile = (await justBuilt(defId)) || (await findSetNode(defId)) !== null; } catch { /* unreadable → not offered */ }
   postToUi({ type: 'set-in-file', def: defId, inFile });
 };
 /** #3119: a Build set (the panel's or an agent's, the same entry), then `set-in-file` for the set it built, so a bad
