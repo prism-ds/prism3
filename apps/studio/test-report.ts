@@ -51,8 +51,9 @@
  * `#3702 second review, U+2028 in a DOMException's message: …` (and CR, U+2029); `DETAIL` ending in `.*$` again → `#3702
  * second review, U+2028 in a Error's message: …` (and TypeError; CR, U+2029), through its headless `Run stopped (` line.
  */
+import { remapVerdict } from '../plugin/src/remap-apply';
 import * as reportModule from './src/state/report';
-import { ENGINE_VOCABULARY, brandWords, buildReport, isIssueUrl, issueUrl, scrub, ISSUE_BASE, URL_LIMIT, type ReportInput } from './src/state/report';
+import { ENGINE_VOCABULARY, brandWords, buildReport, isIssueUrl, issueUrl, reduceFailure, scrub, ISSUE_BASE, URL_LIMIT, type ReportInput } from './src/state/report';
 import { brandTheme, type BrandInput, buildTree, EXAMPLE_BRANDS_JSON } from '@prism3/engine';
 import * as store from './src/state/store';
 import { readFileSync } from 'node:fs';
@@ -571,6 +572,16 @@ ok(!isIssueUrl('https://example.com/collect?d=1') && !isIssueUrl('https://github
   for (const [name, text, words, want] of cases) {
     const got = scrub(text, words);
     ok(got === want && !/Zork|Quux/i.test(got), `#3957/holds: ${name} is taken out whole, never kept around the placeholder (${JSON.stringify(got)}, wanted ${JSON.stringify(want)})`);
+  }
+}
+
+// #5563: a Remap result opens with the frame's name, which History keeps and the report must not carry. The lines are the ones the
+// plugin's own `remapVerdict` words. (Mutation: `REMAP` dropped from `reduceFailure` → `#5563 remap/…`.)
+{
+  const run = { version: 'v', changed: 1200, unchanged: 4, partly: 0, notReached: 0, stopped: false, misses: [] };
+  for (const name of ['Acme launch', 'Acme · 3 layers changed, 2 left, 1 not changed', 'Acme\nlaunch · v2']) for (const stopped of [false, true]) {
+    const v = remapVerdict({ ...run, stopped }, name, 1300), want = '1,200 layers changed, 96 left, 4 not changed';
+    ok(v.headline.includes(name) && reduceFailure(v.headline) === `${stopped ? 'Stopped · ' : ''}${want}` && reduceFailure(v.summary) === want, `#5563 remap/the report keeps a run's counts and not the frame's name (${JSON.stringify([reduceFailure(v.headline), reduceFailure(v.summary)])})`);
   }
 }
 

@@ -645,7 +645,7 @@
     },
     "tab-item": {
       "members": 30,
-      "sha256": "27e3fccf126cb0962e242056da94021107ebd39be125d7941a1749d5ac929251",
+      "sha256": "e4cc172a0e7f1d14f6bde30fbb93cf13efc1dc74ec02b59e08601037f3e14f0f",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
@@ -698,7 +698,7 @@
     },
     "segmented-control-segment": {
       "members": 30,
-      "sha256": "7de2a32e8d1e2751c036df48d2aae386329b7ba9d88371a168cbac3a85f01cb8",
+      "sha256": "796c6473858cd8ba2a32fb1e72481780c09aa82a1f98601af0ad974cca1055cd",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -706,7 +706,7 @@
     },
     "segmented-control-segment@outline-solid-tint": {
       "members": 30,
-      "sha256": "7de2a32e8d1e2751c036df48d2aae386329b7ba9d88371a168cbac3a85f01cb8",
+      "sha256": "796c6473858cd8ba2a32fb1e72481780c09aa82a1f98601af0ad974cca1055cd",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -714,7 +714,7 @@
     },
     "segmented-control-segment@outline-none": {
       "members": 30,
-      "sha256": "dc7d6eda1bd7fa55521af41e8d6c4056d15084e52d095a22d118290cd93feab7",
+      "sha256": "2e51e89b6682681907a8d27e4778305ef116d24c9294333adc1f6103526394ac",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -1001,7 +1001,7 @@
     },
     "menu-item": {
       "members": 15,
-      "sha256": "ee41af0ea6dead89c70e427d4bf7dbbd19c1215e12048c177ff356b3ce72b991",
+      "sha256": "49fd0f84d2b5a576427aafbc0d1fddd062a59102f87a00d78b87ec597092efb7",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1016,7 +1016,7 @@
     },
     "menu-item@outline-solid-tint": {
       "members": 15,
-      "sha256": "ee41af0ea6dead89c70e427d4bf7dbbd19c1215e12048c177ff356b3ce72b991",
+      "sha256": "49fd0f84d2b5a576427aafbc0d1fddd062a59102f87a00d78b87ec597092efb7",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1031,7 +1031,7 @@
     },
     "menu-item@outline-none": {
       "members": 15,
-      "sha256": "df169ee21e9b8a4d2c34c6d0250f3b2d14e21d3443213d1b3ad55e24dbb0a55c",
+      "sha256": "fd55582b4bfcd4c51fb7c86d4a3364237e0bacde707e4fd16277dfbf11ffa101",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",

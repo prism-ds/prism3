@@ -13,9 +13,9 @@
  * Every word is a DRAFT for the owner (#5563), but what is marked approved.
  */
 import { MATCH_SETTINGS, matchValue, type Candidate, type FoundValue, type MatchTargets, type Modes } from '@prism3/engine';
-import type { LayerScan, Mark, TextValue, ValueCategory, ValueRow } from '../../../plugin/src/layer-scan-types';
+import type { LayerRef, LayerScan, Mark, RemapEdit, RemapShown, TextValue, ValueCategory, ValueRow } from '../../../plugin/src/layer-scan-types';
 import type { Scope } from './scan-scope';
-export type { Candidate, LayerScan, MatchTargets };
+export type { Candidate, LayerScan, MatchTargets, RemapEdit, RemapShown };
 
 /** The categories of the list, in the order they are drawn (Start's overview order, then what it doesn't read). */
 export const FOUND_KEYS = ['color', 'text', 'space', 'radius', 'stroke-width', 'effect'] as const satisfies readonly ValueCategory[];
@@ -37,6 +37,8 @@ export type MatchRow = {
   readonly key: string; readonly group: GroupId; readonly category: FoundKey; readonly value: ValueRow['value'];
   /** The different layers that hold it, by index in the scan: each is one use. */
   readonly layers: readonly number[];
+  /** Where on those layers, and the variable or style each was on: what Apply is told. */
+  readonly refs: readonly HeldRef[];
   /** Some of them take it from another library. */
   readonly library: boolean;
   readonly state: 'exact' | 'choose' | 'near' | 'none';
@@ -44,6 +46,8 @@ export type MatchRow = {
   readonly options: readonly Candidate[];
   readonly note: string | null;
 };
+/** One layer's hold on a row's value, and the variable or style behind it: null when it was typed in. */
+type HeldRef = LayerRef & { readonly was: string | null };
 /** How many roles the menu offers when none has the value: the drawing's four. Every role that has it is offered. */
 const OFFERED = 4;
 
@@ -51,7 +55,7 @@ const outOf = (include: Include) => (m: Mark): boolean => !(m === 'hidden' && in
 const isOwnRow = (r: ValueRow, own: ReadonlySet<string>): boolean => r.binding.kind !== 'raw' && own.has(r.binding.id);
 
 const limitOf = (category: ValueCategory): number => (category === 'color' ? MATCH_SETTINGS.colorLimit : MATCH_SETTINGS.sizeLimit);
-type Part = { found: FoundValue; modes: Modes; layers: Set<number>; library: boolean };
+type Part = { found: FoundValue; modes: Modes; layers: Set<number>; refs: HeldRef[]; library: boolean };
 export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: MatchTargets | null, include: Include): MatchRow[] => {
   const shut = scan.places.map((p) => p.marks.some(outOf(include)));
   const reach = (targets?.collections ?? []).filter((c) => c.modes.length > 1).map((c) => c.id);
@@ -61,14 +65,17 @@ export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: Ma
     if (r.category === 'paint' || isOwnRow(r, own)) continue;
     // The same value is asked once for each set of modes that can change the answer.
     const parts = new Map<string, Part>();
-    for (const { layer } of r.refs) {
+    const was = r.binding.kind === 'raw' ? null : r.binding.id;
+    for (const ref of r.refs) {
+      const { layer } = ref;
       const place = scan.layers[layer]!.place;
       if (shut[place]) continue;
       const modes = scan.places[place]!.modes;
       const at = reach.map((c) => modes[c] ?? '').join('|');
-      const part = parts.get(at) ?? { modes, layers: new Set<number>(), library: r.binding.kind !== 'raw' && r.binding.remote,
+      const part = parts.get(at) ?? { modes, layers: new Set<number>(), refs: [], library: r.binding.kind !== 'raw' && r.binding.remote,
         found: { category: r.category, use: r.use, value: r.value as FoundValue['value'], ...(r.binding.kind === 'raw' ? {} : { was: { id: r.binding.id, name: r.binding.name } }) } };
       part.layers.add(layer);
+      part.refs.push({ ...ref, was });
       parts.set(at, part);
     }
     const group = groupOf(r), same = `${group}|${JSON.stringify(r.value)}`;
@@ -79,8 +86,9 @@ export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: Ma
       const match = targets && all.some((c) => c.difference <= limitOf(r.category)) ? matchValue(part.found, part.modes, targets) : null;
       const state = !match || match.state === 'bound' ? 'none' : match.state;
       const list = state === 'none' ? all : [...match!.candidates, ...all.filter((c) => !match!.candidates.some((x) => x.id === c.id))];
-      // Layers that must choose between different roles are not one row, though the first of them is the same.
-      const answer = `${state}|${state === 'choose' ? match!.candidates.filter((c) => c.exact).map((c) => c.id).sort().join(' ') : list[0]?.id ?? ''}`;
+      // Layers that must choose between different roles are not one row, though the first of them is the same. With nothing
+      // close there is no answer to differ by, so those layers are one row however far off each one's nearest role is.
+      const answer = `${state}|${state === 'none' ? '' : state === 'choose' ? match!.candidates.filter((c) => c.exact).map((c) => c.id).sort().join(' ') : list[0]?.id ?? ''}`;
       const joins = byValue.get(same) ?? new Map<string, Join>();
       byValue.set(same, joins);
       const had = joins.get(answer);
@@ -99,7 +107,7 @@ export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: Ma
     const options = [...j.options.values()], exact = options.filter((c) => c.exact);
     rows.push({
       key: `${same}|${answer}`, group: j.group, category: j.r.category as FoundKey, value: j.r.value, state: j.state, library: j.parts.some((p) => p.library),
-      layers: [...new Set(j.parts.flatMap((p) => [...p.layers]))], options: j.state === 'choose' ? exact : options.slice(0, OFFERED),
+      layers: [...new Set(j.parts.flatMap((p) => [...p.layers]))], refs: j.parts.flatMap((p) => p.refs), options: j.state === 'choose' ? exact : options.slice(0, OFFERED),
       note: joins.size > 1 ? noteOf(j.parts, [...joins.values()].filter((x) => x !== j).flatMap((x) => x.parts), targets) : null,
     });
   }
@@ -111,10 +119,13 @@ const USE_NAME: Partial<Record<ValueRow['use'], string>> = { frame: 'frames', bu
 const noteOf = (mine: readonly Part[], others: readonly Part[], targets: MatchTargets | null): string | null => {
   const said = (of: (p: Part) => string | undefined): string | null => {
     const [a, b] = [mine, others].map((ps) => [...new Set(ps.map(of))]);
-    return a!.every((x) => x && !b!.includes(x)) ? a!.join(', ') : null;
+    return a!.every((x) => x && !b!.includes(x)) ? a!.join(a!.some((x) => x!.includes(', ')) ? '; ' : ', ') : null;
   };
   const inMode = (targets?.collections ?? []).filter((c) => c.modes.length > 1).map((c) => (p: Part): string | undefined => c.modes.find((m) => m.modeId === (p.modes[c.id] ?? c.defaultModeId))?.name);
-  return [(p: Part) => USE_NAME[p.found.use], ...inMode, (p: Part) => p.found.was?.name ?? undefined].reduce<string | null>((got, of) => got ?? said(of), null);
+  const use = (p: Part): string | undefined => USE_NAME[p.found.use];
+  // Neither the use nor the mode need set them apart alone: "frames, dark" beside "frames, light" and "buttons, dark".
+  const both = inMode.map((mode) => (p: Part): string | undefined => (use(p) && mode(p) ? `${use(p)}, ${mode(p)}` : undefined));
+  return [use, ...inMode, ...both, (p: Part) => p.found.was?.name ?? undefined].reduce<string | null>((got, of) => got ?? said(of), null);
 };
 
 /** What somebody has decided: a role's id for a row, or null for one they skipped. A row not in it has had no answer. */
@@ -148,6 +159,19 @@ export const tallyOf = (rows: readonly MatchRow[], picks: Picks, auto: boolean):
   }
   return { ...t, changed: changed.size };
 };
+/** What Apply is asked to write: each matched row's role, on the layers and fields that hold its value. Layers that were on
+ *  different variables are asked for apart, so each is checked against its own. */
+export const editsOf = (scan: LayerScan, rows: readonly MatchRow[], picks: Picks, auto: boolean): RemapEdit[] => rows.flatMap((r) => {
+  const to = rowNow(r, picks, auto).picked?.id;
+  if (!to) return [];
+  const edits = new Map<string | null, RemapEdit>();
+  for (const { layer, fields, at, was } of r.refs) {
+    const edit = edits.get(was) ?? { category: r.category, value: r.value, was, to, refs: [] };
+    edit.refs.push({ id: scan.layers[layer]!.id, fields, ...(at ? { at } : {}) });
+    edits.set(was, edit);
+  }
+  return [...edits.values()];
+});
 export const usesOf = (rows: readonly MatchRow[]): number => rows.reduce((t, r) => t + r.layers.length, 0);
 
 export type FoundGroup = { key: FoundKey; values: number; uses: number };
@@ -160,6 +184,8 @@ export type Found = {
   /** This brand's share of every use, as a whole percent: 100 only when every use is, 0 only when none is, and null when
    *  there is no use to take a share of. */
   ownShare: number | null;
+  /** Uses of this brand's own values. */
+  ownUses: number;
   /** The values that aren't this brand's, by category; one with none is left out. */
   groups: FoundGroup[];
   /** Images, gradients, video and patterns, which a remap can't match. */
@@ -191,7 +217,7 @@ export const foundIn = (scan: LayerScan, own: ReadonlySet<string>, include: Incl
     read: scan.coverage.layers, open: scan.layers.filter((_, i) => isOpen(i)).length, toMatch: new Set(ticked.flatMap((r) => r.layers)).size,
     other: rows.length, own: mine.size, libraries: ticked.filter((r) => r.library).length,
     ownShare: !allUses ? null : ownUses === 0 || ownUses === allUses ? share : Math.min(99, Math.max(1, share)),
-    groups, paints: paints.size, left: scan.coverage.marks, canJoin: { hidden: joins('hidden'), locked: joins('locked') }, shutBy: (Object.keys(SHUT) as Mark[]).filter((m) => shutBy.has(m)),
+    ownUses, groups, paints: paints.size, left: scan.coverage.marks, canJoin: { hidden: joins('hidden'), locked: joins('locked') }, shutBy: (Object.keys(SHUT) as Mark[]).filter((m) => shutBy.has(m)),
   };
 };
 
@@ -243,6 +269,34 @@ export const REMAP_COPY = {
   noTheme: 'This file has no Prism3 variables yet',
   noThemeWhy: "Remap puts layers on this brand's variables and styles, so they have to be in the file first. Updates adds them.",
   openUpdates: 'Open Updates',
+  applyThem: (m: number): string => `Apply ${plural(m, 'match', 'matches')}`,
+  safe: 'A version is saved first. Nothing is detached.',
+  starting: 'Saving a version',
+  changing: (done: number, total: number): string => `Changing ${n(done)} of ${layers(total)}`,
+  saved: (version: string): string => `Saved the version “${version}”.`,
+  stopKeeps: 'Stop keeps what has changed so far. One undo takes the whole run back.',
+  applied: (name: string): string => `Applied to ${name}`,
+  stopped: (name: string): string => `Stopped on ${name}`,
+  notRun: 'Nothing was changed',
+  toMatches: 'Back to matches',
+  changed: 'Layers changed',
+  leftAlone: 'Left as they are',
+  notChanged: 'Not changed',
+  /** What the tiles can't say by themselves. */
+  ran: (r: RemapShown): string[] => [
+    r.stopped ? `You stopped this run before it reached ${layers(r.notReached)}.` : '',
+    r.partly ? `${layers(r.partly)} changed in part.` : '',
+    r.version ? `One undo takes the whole run back. The version “${r.version}” is in the file’s history.` : '',
+  ].filter(Boolean),
+  why: 'Not changed, and why',
+  after: 'Scanned again',
+  afterReading: 'Scanning again',
+  afterFailed: "The second scan didn't finish.",
+  was: (now: number, before: number): [string, string] => [n(now), ` · was ${n(before)}`],
+  usesLeft: 'Uses to match',
+  usesOwn: 'Uses already on this brand',
+  valuesLibrary: 'Values from other libraries',
+  next: 'Next frame',
   other: 'To match',
   own: 'This brand',
   libraries: 'Other libraries',

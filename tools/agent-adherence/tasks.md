@@ -98,11 +98,16 @@ read again on each of about 20 turns. The other layers used 11,512 to 83,801.
 - **Model:** `claude-sonnet-5-6`, at its default effort.
 - **First:** every task once at `none`, `brief`, `docs` and `skills`. 32 sessions.
 - **Then `skills-mcp`,** in this order, as far as the token cap allows: `settings`, `hero`, `booking`, `repair`, `black`, `orders`,
-  `checkout`, `shadcn`. The runner holds 1,000,000 tokens for each. The rest of the row needs the owner's yes to a higher token cap.
-- **Caps:** 48 sessions and 5,000,000 tokens, with every session counted: the probe of the session setup, the pilot, and
+  `checkout`, `shadcn`. The runner holds 1,000,000 tokens for each. The owner's yes to 11,000,000 tokens (#6288, 2026-12-24) covered
+  the rest of the row.
+- **Caps:** 48 sessions and 11,000,000 tokens (5,000,000 until that yes), with every session counted: the probe of the session setup, the pilot, and
   any that crash or are void.
 - **What one run a cell can say:** a layer is compared across eight different jobs, not on one. A gap of one or two jobs
   between two layers is noise.
+
+## The result
+
+`runs/round-2/` holds it. Start with its `README.md`. **Never edit a recorded file there.**
 
 ## Running it
 

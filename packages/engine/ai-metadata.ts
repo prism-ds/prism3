@@ -19,7 +19,7 @@
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
-import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
+import { contrastOnSurface, resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
 import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
 import { ICON_SIZE_USE, iconSizeUse, sizeHeightUse } from './scale';
 
@@ -934,6 +934,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
   for (const m of modes) for (const [k, r] of Object.entries(m.roles)) (byRole[k] ??= {})[m.mode] = r;
   const known = (r: string) => r in byRole;
   const modeNames = modes.map((m) => m.mode);
+  const lightRoles = modes.find((m) => m.mode === 'light')?.roles ?? {};
   // #6001: a surface role laid down as a tint (`foreground.<status>-subtle` in dark). A wash that states its own pair
   // (`ink-on-composite`) already names its ground, so it is not one of these.
   const seeThroughModes = (role: string): string[] => modeNames.filter((m) => {
@@ -1072,8 +1073,12 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     }
     for (const c of second) {
       const min = `${c.min}:1`;
-      const ratio = floorRatio(contrast(hexToRgb(light.hex), hexToRgb(c.partnerHex)));
       const wash = seeThroughModes(roleKey).length > 0;
+      // #6413: a see-through tint is measured as it shows: the worst of the surfaces it is held over, never its own full color.
+      const tint = seeThroughModes(roleKey).includes('light') ? roleKey : seeThroughModes(c.token).includes('light') ? c.token : undefined;
+      const ratio = floorRatio(tint
+        ? contrastOnSurface(hexToRgb(tint === roleKey ? c.partnerHex : light.hex), lightRoles, tint, theme.colorFormat)
+        : contrast(hexToRgb(light.hex), hexToRgb(c.partnerHex)));
       const over = wash || seeThroughModes(c.token).length ? [...QUIET_STATUS_GROUNDS] : undefined;
       (ai.contrast_with ??= []).push({ token: c.token, min, ratio, ...(over ? { composited_over: over } : {}), requirement: contrastRequirement(roleKey, c.token, c.floors, over, wash) });
     }
@@ -1271,10 +1276,10 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     const inks = [{ ink: 'white', worst: g.worstOnWhite }, { ink: 'black', worst: g.worstOnBlack }];
     const holds = inks.filter((x) => x.worst >= 4.5), drops = inks.filter((x) => x.worst < 4.5);
     const avoid = !drops.length
-      ? `White and black text both clear 4.5:1 at every sampled point (${r2(g.worstOnWhite)}:1 and ${r2(g.worstOnBlack)}:1 at worst); add a scrim for any other ink.`
+      ? `White and black text both clear 4.5:1 everywhere on the gradient (${r2(g.worstOnWhite)}:1 and ${r2(g.worstOnBlack)}:1 at worst); add a scrim for any other ink.`
       : holds.length
-        ? `Do not set ${drops[0].ink} body text directly on it — it drops to ${r2(drops[0].worst)}:1 at the worst sampled point, below 4.5:1. ${cap(holds[0].ink)} text clears ${r2(holds[0].worst)}:1 at every sampled point; use ${holds[0].ink} ink, or a scrim or solid container for ${drops[0].ink}.`
-        : `Do not set body text directly on it — white text drops to ${r2(g.worstOnWhite)}:1 and black text to ${r2(g.worstOnBlack)}:1 at the worst sampled point, below 4.5:1. Use a scrim or a solid container.`;
+        ? `Do not set ${drops[0].ink} body text directly on it — it drops to ${r2(drops[0].worst)}:1 at its worst point, below 4.5:1. ${cap(holds[0].ink)} text clears ${r2(holds[0].worst)}:1 everywhere on the gradient; use ${holds[0].ink} ink, or a scrim or solid container for ${drops[0].ink}.`
+        : `Do not set body text directly on it — white text drops to ${r2(g.worstOnWhite)}:1 and black text to ${r2(g.worstOnBlack)}:1 at its worst point, below 4.5:1. Use a scrim or a solid container.`;
     gradient[`gradient.${g.name}`] = {
       $description: nodeAt(`gradient.${g.name}`)?.$description ?? `Brand gradient — ${g.kind}${g.kind === 'linear' ? ` ${g.angle}°` : ` ${g.shape}`}, ${g.stops.length} stops.`,
       // AI/B-2: how the gradient materializes in Figma is host detail; it lives in the token's own

@@ -193,7 +193,7 @@ export const segmentedControlSegment: ComponentDef = {
         note: 'The optional leading icon and the label, centered in the indicator.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
@@ -283,7 +283,7 @@ export const segmentedControlSegment: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties mirror the row: the leading icon moves to the right of the label.',
+          'RTL — logical properties mirror the row: the leading icon moves to the right of the label. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn.',
       },
       {
         class: 'localization',
