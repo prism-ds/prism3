@@ -135,6 +135,6 @@ export const startSteps = (r: StartRead): { readonly lead: string; readonly step
 export const startSaid = (d: StartDone, run: Pick<UpdateRun, 'steps'>, built: number): string | null => {
   if (d.failed || !run.steps.every((k) => startStepOf(k))) return null;
   const setUp = run.steps.includes('theme') && run.steps.includes('setup') ? `${STEPS_COPY.isSetUp}. ${addedLine(d)}` : null;
-  const sets = run.steps.includes('sets') && built ? `${STEPS_COPY.added}. ${n(built, 'component', 'components')} added.${run.steps.length > 1 ? '' : tookOf(d.setsTook)}` : null;
+  const sets = run.steps.includes('sets') && built ? `${n(built, 'component', 'components')} added.${run.steps.length > 1 ? '' : tookOf(d.setsTook)}` : null;
   return setUp || sets ? [setUp, sets].filter(Boolean).join(' ') : null;
 };

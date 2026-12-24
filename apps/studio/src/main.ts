@@ -2725,7 +2725,7 @@ const updateFileLend: UpdateFileLend = {
     writesMoved();
     startStep();
   },
-  onStart: () => page === 'start' && startHasSteps(),
+  onStart: () => page === 'start' && startHasSteps() && startWaits(),
   stop: () => {
     if (!updateRun) return;
     updateRun = stopUpdate(updateRun);

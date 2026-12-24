@@ -505,7 +505,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, openScan, settleMotion, WHY } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, showWays, toTheme, openScan, settleMotion, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
@@ -1324,6 +1324,7 @@ const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', pr
     if (watch) { await watchStalls(page); delete page[UNWATCHED]; }
     await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
+    await toTheme(hooks, page);
   }
   await hooks.need(page, '[data-p3="frame"]');
   await hooks.need(page, '[data-p3="palettes-levers"]');
@@ -16260,6 +16261,7 @@ for (const host of ['web', 'figma']) {
       await one('Start from this color', '[data-p3="start-go"]', false);
       // Load the example, make one edit, and reopen the start: Close is drawn, and an example now asks first.
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }));
+      await toTheme(hooks, page);
       await hooks.need(page, '[data-p3="palettes-levers"]');
       await goPlace(page, 'brand');
       await hooks.fill(page.locator('[data-p3="brand-name"]'), 'prism3-edited');
@@ -34750,13 +34752,139 @@ for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark']
     await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
     await hooks.click(page.locator('[data-p3="start-go"]'), WAIT);
     await hooks.need(page, '[data-p3="brand-switcher"]', WAIT);
-    ok(await page.evaluate(() => document.activeElement?.dataset.p3) === 'brand-switcher', `${where}: once a brand is chosen the top bar names it, with focus on it`);
+    const next = host === 'figma' ? 'start-step-setup' : 'brand-switcher';   // the plugin's next step is on Start (section 5484-steps)
+    ok(await page.evaluate(() => document.activeElement?.dataset.p3) === next, `${where}: once a brand is chosen the top bar names it, with focus on ${next}`);
     ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5484-start
+
+if (runs('5484-steps')) {
+console.log(`\n#5484 — Start's three steps in the plugin: one button at a time, each finished step saying what it added\n${'='.repeat(78)}`);
+// Q-FR1 A (the owner, 2026-12-24). EXPECTED is typed here from the approved drawings: the titles, the counts in the file's
+// terms, one filled button at a time and none during a run, and the run drawn in its step, with no rail and no toast beside it.
+// MUTATIONS, each → its arm, by name: the results' counts not read (`handleHostMessage`, main.ts) → the added arm; focus not
+// moved as a step finishes (`paint`, start-area.ts) → the focus arms; `onStart` dropped (main.ts) → the rail and toast arms;
+// `said` dropped (`endStep`, main.ts) → the heard arm; the clock's interval dropped → the clock arm; a failed run's reason not
+// drawn → the failed arm; the web given the steps → the web arm.
+const steps = (page) => page.evaluate(() => {
+  const q = (k) => document.querySelector(`[data-p3="${k}"]`), drawn = (n) => !!n && n.checkVisibility(), root = q('review-page');
+  return {
+    lead: q('start-lead')?.textContent ?? null, titles: [...root.querySelectorAll('[data-p3="start-step"]')].map((n) => `${n.dataset.state}: ${n.querySelector('h2').textContent}`),
+    lines: [...root.querySelectorAll('[data-p3="start-step"]')].map((n) => n.querySelector('[data-p3="start-step-line"]').textContent),
+    filled: [...root.querySelectorAll('.p3-btn-primary')].filter(drawn).map((n) => n.dataset.p3), focus: document.activeElement?.dataset.p3 ?? null,
+    heard: q('activity-status')?.textContent ?? null, rail: drawn(q('update-rail')), toast: drawn(q('run-toast')) && !!q('run-toast').textContent.trim(), ways: drawn(q('start-others')),
+    failed: q('start-step-failed')?.textContent ?? null, bar: q('start-step-bar') ? [q('start-step-bar').value, q('start-step-bar').max] : null,
+    out: [...root.querySelectorAll('button, h2, p')].filter(drawn).filter((n) => { const r = n.getBoundingClientRect(), b = root.getBoundingClientRect(); return r.left < b.left - 0.5 || r.right > b.right + 0.5 || n.scrollWidth > n.clientWidth + 1; }).map((n) => n.textContent.slice(0, 30)),
+  };
+});
+const fileSets = (present, setUp) => ({ type: 'file-sets', present, setUp, queued: [], due: {} });
+for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'through'], [760, 'light', 'fails'], [340, 'light', 'fails']]) {
+  const where = `#5484 5484-steps figma ${theme} ${w}`;
+  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let step = 'opening';
+  try {
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await postMsg(page, { type: 'restore-input-empty' });
+    await postMsg(page, fileSets([], false));
+    step = 'a color chosen';
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
+    await page.locator('[data-p3="start-go"]').focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="start-steps"]', WAIT);
+    await settle(page);
+    const a = await steps(page);
+    ok(a.lead === '1 of 3 done. Nothing is in the Figma file yet.' && JSON.stringify(a.titles) === '["done: Brand chosen","now: Set up this file","later: Add components"]' && a.lines[0] === 'From #e4572e. It is kept in this window until the file is set up.' && a.lines[1] === 'Adds 9 pages and the brand’s variables and styles.',
+      `${where}: a chosen brand stays on Start, its step done and the file's next (${JSON.stringify([a.lead, a.titles, a.lines])})`);
+    ok(JSON.stringify(a.filled) === '["start-setup"]' && a.focus === 'start-step-setup' && !a.ways, `${where}: one filled button, focus on the next step's name, the ways to start folded (${JSON.stringify([a.filled, a.focus, a.ways])})`);
+    ok(a.out.length === 0, `${where}: every step has room for its words (${JSON.stringify(a.out)})`);
+    step = 'setting up';
+    await page.locator('[data-p3="start-setup"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1300);
+    const b = await steps(page);
+    ok(b.titles[1] === 'running: Setting up this file' && b.filled.length === 0 && b.focus === 'start-step-setup' && b.lines[1].endsWith('Keep this window open until it finishes.') && (await page.locator('[data-p3="start-stop"]').isVisible()),
+      `${where}: the run is in its step, with Stop, no other filled button, and focus on its name (${JSON.stringify([b.titles[1], b.filled, b.focus, b.lines[1]])})`);
+    ok(/ · 0:0[1-9]\. /.test(b.lines[1]), `${where}: its clock moves (${b.lines[1]})`);
+    ok(!b.rail, `${where}: no run rail beside the step that draws the run`);
+    if (how === 'fails') {
+      step = 'a failure';
+      await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created', pages: 9 });
+      await page.waitForTimeout(150);
+      const m = await steps(page);
+      ok(JSON.stringify(m.bar) === '[1,2]', `${where}: the bar is half way once the pages are made (${JSON.stringify(m.bar)})`);
+      await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'write failed', lines: ['write failed'] });
+      await settle(page);
+      const f = await steps(page);
+      ok(f.titles[1] === 'now: Set up this file' && f.failed === 'This didn’t finish: not applied. Updates has the details.' && JSON.stringify(f.filled) === '["start-setup"]' && f.focus === 'start-step-setup' && (await page.locator('[data-p3="start-setup"]').textContent()) === 'Try again',
+        `${where}: a run that fails says so in its step, with Try again (${JSON.stringify([f.titles[1], f.failed, f.filled, f.focus])})`);
+      ok(f.out.length === 0, `${where}: and has room for its words (${JSON.stringify(f.out)})`);
+      await postMsg(page, { type: 'agent-started', id: 'a1', cmd: 'file-setup', busy: true });
+      await settle(page);
+      ok(await page.locator('[data-p3="start-setup"]').isDisabled() && (await page.locator('[data-p3="start-step-off"]').textContent()) === 'Update file is available when the agent’s run ends.', `${where}: while an agent writes the button waits, and says why`);
+      await postMsg(page, { type: 'agent-finished', id: 'a1', cmd: 'file-setup' });
+      await settle(page);
+      step = 'the details';
+      await hooks.click(page.locator('[data-p3="start-updates"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      ok(await page.locator('[data-p3="update-drawer"]').isVisible(), `${where}: Open Updates opens the drawer`);
+    } else {
+      step = 'leaving during the run';
+      await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+      await page.waitForTimeout(700);
+      const away = await page.evaluate(() => !!document.querySelector('[data-p3="update-rail"]')?.checkVisibility());
+      await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+      await page.waitForTimeout(300);
+      const back = await steps(page);
+      ok(away && !back.rail && back.titles[1] === 'running: Setting up this file', `${where}: on another page the run rail shows it, and on Start the step does (${JSON.stringify([away, back.rail, back.titles[1]])})`);
+      step = 'the file set up';
+      await page.locator('[data-p3="start-stop"]').focus();
+      await postMsg(page, { type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: 'pages: 9 created', pages: 9 });
+      await page.waitForTimeout(150);
+      await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'x', lines: ['x'], added: { variables: 1817, styles: 81 } });
+      await page.waitForTimeout(150);
+      await postMsg(page, fileSets([], true));
+      await page.waitForTimeout(500);
+      const c = await steps(page);
+      ok(c.lead === '2 of 3 done. The file has your brand.' && c.titles[1] === 'done: File set up' && /^9 pages, 1,817 variables and 81 styles added\. Took \d:\d\d\.$/.test(c.lines[1]), `${where}: the finished step says what it added (${JSON.stringify([c.lead, c.titles[1], c.lines[1]])})`);
+      ok(c.focus === 'start-step-sets' && JSON.stringify(c.filled) === '["start-add"]', `${where}: focus moves to the next step's name, which has the one filled button (${JSON.stringify([c.focus, c.filled])})`);
+      ok(/^File set up\. 9 pages, 1,817 variables and 81 styles added\. Took/.test(c.heard ?? '') && !c.toast, `${where}: a screen reader hears it once, with no toast beside it (${JSON.stringify([c.heard, c.toast])})`);
+      step = 'the starter set';
+      await page.evaluate(() => { window.__posted = []; const was = window.parent.postMessage.bind(window.parent); window.parent.postMessage = (m, ...r) => { if (m?.pluginMessage) window.__posted.push(m.pluginMessage); return was(m, ...r); }; });
+      await hooks.click(page.locator('[data-p3="start-add"]'), WAIT);
+      for (let i = 0; i < 12; i++) { await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'built', lines: ['built'] }); await page.waitForTimeout(60); }
+      await postMsg(page, fileSets(['button', 'text-field'], true));
+      await page.waitForTimeout(400);
+      const d = await steps(page), built = await page.evaluate(() => window.__posted.map((m) => m.def ?? m.component ?? null).filter((x) => typeof x === 'string'));
+      ok(d.lead === 'This file is set up.' && d.titles[2] === 'done: Components added' && /^12 components added\. Took/.test(d.lines[2]) && d.filled.length === 0 && d.focus === 'start-step-sets', `${where}: with the starter set in, every step is done (${JSON.stringify([d.lead, d.titles, d.lines[2], d.filled, d.focus])})`);
+      ok(built.includes('button') && built.includes('toast') && !built.includes('avatar'), `${where}: Add the starter set builds the owner's list (${JSON.stringify([...new Set(built)])})`);
+      ok(d.out.length === 0, `${where}: and every step still has room (${JSON.stringify(d.out)})`);
+      step = 'another brand';
+      await hooks.click(page.locator('[data-p3="start-another"]'), WAIT);
+      const e = await steps(page);
+      ok(e.ways && e.filled.length === 0 && (await page.locator('[data-p3="start-another"]').textContent()) === 'Hide the ways to start another brand', `${where}: Start another brand opens the ways to start, with no filled button (${JSON.stringify([e.ways, e.filled])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 }).catch(() => ({}));
+  if (page) {
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    ok(await page.locator('[data-p3="start-others"]').isVisible() && !(await page.evaluate(() => !!document.querySelector('.p3-start-step'))), '#5484 5484-steps web: Start has no steps, since there is no file to set up');
+    await ctx.close();
+  } else ok(false, '#5484 5484-steps web: the web opened');
+}
+} // 5484-steps
 
 if (runs('5484')) {
 console.log(`\n#5484 — plain defects: Start's file review and Export's Download bar\n${'='.repeat(78)}`);

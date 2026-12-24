@@ -306,12 +306,25 @@ export const hookGuard = (suiteUrl) => {
  * Start's two folded parts (Q-FR2 A, #5484): the design.md row's paste box, and the plugin's scan control, which is offered once
  * the host says the file has something to read. Each opens the way a person opens it, and stays as it is when open already.
  */
+/** #5484 (Q-FR1 A): in the plugin a chosen brand leaves the person on Start, at its steps. On to Theme, as a person goes; the
+ *  web went there already. */
+export const toTheme = async (hooks, page) => {
+  await page.waitForFunction(() => document.querySelector('[data-p3="start-steps"]') || !document.querySelector('[data-p3="review-page"]'), null, { timeout: 8000 }).catch(() => {});
+  if (await page.locator('[data-p3="start-steps"]').count()) await hooks.click(page.locator('[data-p3="rail-theme"]'));
+};
+/** While Start draws its steps, the ways to start are folded under Start another brand. */
+export const showWays = async (hooks, page) => {
+  await hooks.need(page, '[data-p3="start-source-color"], [data-p3="review-page"]');
+  if ((await page.locator('[data-p3="start-another"]').count()) && !(await page.locator('[data-p3="start-others"]').isVisible())) await hooks.click(page.locator('[data-p3="start-another"]'));
+};
 export const openPaste = async (hooks, page) => {
+  await showWays(hooks, page);
   await hooks.need(page, '[data-p3="start-paste-open"]');
   if (!(await page.locator('[data-p3="start-paste"]').isVisible())) await hooks.click(page.locator('[data-p3="start-paste-open"]'));
 };
 export const ONE_FRAME = { type: 'scan-scope', scope: { pages: 1, page: 'Page 1', frames: [{ id: 'f1', name: 'Home', width: 1440, height: 900 }], frameCount: 1, selection: { count: 0, frames: false, first: null, ids: [] } } };
 export const openScan = async (hooks, page, scope = ONE_FRAME) => {
+  await showWays(hooks, page);
   await hooks.need(page, '[data-p3="start-source-scan"]');
   if (scope) await page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), scope);
   await page.waitForFunction(() => document.querySelector('[data-p3="start-scan-open"]')?.checkVisibility(), null, { timeout: 8000 });

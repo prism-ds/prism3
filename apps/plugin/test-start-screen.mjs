@@ -51,7 +51,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { firstLineAndWhy, hookGuard, openScan } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openScan, toTheme } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -168,9 +168,12 @@ const readStart = (page) => page.evaluate(() => {
   };
 });
 
-const waitStart = (page, want) =>
-  page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
+// #5484 (Q-FR1 A): a chosen brand leaves the person on Start, at its steps, so leaving Start is going on to Theme.
+const waitStart = async (page, want) => {
+  if (!want) await toTheme(hooks, page);
+  return page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
     .then(() => true, () => false);
+};
 /** #3717: the start window at an END STATE, not a frame of its entrance or its exit, so §8 measures what stays on screen.
  *  `waitStart` answers "is it open" as a designer reads it, and a leaving window reads as closed from its first frame, so
  *  `waitStart(page, false)` returns while the window is still drawn. And §8's `settle` waits only for animations still

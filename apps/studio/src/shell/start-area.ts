@@ -163,9 +163,10 @@ export const putStart = (w: KeptStart): boolean => {
   return true;
 };
 const redraw = (): void => { for (const f of listeners) f(); };
+/** Whether Start is on the page the steps are drawn on: not in a scan, its review, or "Add a brand to this file". */
+export const startHasSteps = (): boolean => state.phase === 'pick' && !adding;
 /** Whether Start draws the steps now (Q-FR1 A): in the plugin, with a brand open, in a file that isn't finished. */
-const showsSteps = (lend: StartLend): boolean => PRISM3_HOST === 'figma' && !!lend.steps && !adding && state.phase === 'pick' && lend.steps.shown();
-export const startHasSteps = (): boolean => stepsOn;
+const showsSteps = (lend: StartLend): boolean => PRISM3_HOST === 'figma' && !!lend.steps && startHasSteps() && lend.steps.shown();
 /** The file or a run moved: the steps say so in place, so a color being typed below them stays. */
 export const startFileMoved = (): void => { if (listeners.size) paintSteps(); };
 /** Draw Start afresh, after a choice; with the steps, focus is on the one to do next. */
