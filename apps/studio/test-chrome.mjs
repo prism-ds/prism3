@@ -13288,6 +13288,13 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
     await hooks.scrollIntoView(page.locator('[data-p3="curve-row"][data-curve="brisk"]'));
     const run = () => page.evaluate(() => { const a = document.querySelector('[data-p3="curve-run"][data-curve="brisk"] > i')?.getAnimations()[0]; if (!a) return null; const t = a.effect.getTiming(); return [a.playState, t.duration, t.easing, t.iterations === Infinity ? 'again and again' : t.iterations]; });
     const still = await run();
+    if (!reduced) {
+      // Dark forced colors, where a dot left to the platform is the page's own black.
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+      const dot = await page.evaluate(() => { const n = document.querySelector('[data-p3="curve-run"][data-curve="brisk"] > i'), p = document.createElement('div'); p.style.cssText = 'forced-color-adjust:none;background-color:CanvasText'; document.body.append(p); const out = [getComputedStyle(n).backgroundColor, getComputedStyle(p).backgroundColor, matchMedia('(forced-colors: active)').matches]; p.remove(); return out; });
+      ok(dot[2] && dot[0] === dot[1], `${where}: under forced colors the dot is drawn in the system's ink (${JSON.stringify(dot)})`);
+      await page.emulateMedia({ forcedColors: 'none', colorScheme: null });
+    }
     const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
     const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM()); return { x: p.x, y: p.y }; });
     await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);

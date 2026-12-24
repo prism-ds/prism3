@@ -2700,6 +2700,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* #5484: a tile's time bar is the chrome's, drawn in fills alone, so it takes the system's colors: its length outlined, its time filled. */
   .p3-mo-tile-bar { background-color: Canvas; outline: var(--p3-bw-hairline) solid CanvasText; forced-color-adjust: none; }
   .p3-mo-tile-bar > i { background-color: CanvasText; }
+  /* The dot that plays a curve is a fill alone too. */
+  .p3-curve-run > i { background-color: CanvasText; forced-color-adjust: none; }
   /* The stage's own controls sit on the brand's page, which keeps its colors, and are the chrome's, so they take the system's as every
      other control does. Left with the page, a menu's caret and a switch's knob were the system's ink on the page's white. */
   .mo-stage-wrap :is(.p3-btn, .p3-select, .p3-switch, .p3-selwrap > .p3-ico) { forced-color-adjust: auto; }
