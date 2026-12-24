@@ -11125,7 +11125,7 @@
         "aria": "A leading icon is aria-hidden when a label is shown."
       },
       "content": {
-        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase."
+        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase. A label too long for its option means the design needs a select instead."
       },
       "contentModel": {
         "label": {
