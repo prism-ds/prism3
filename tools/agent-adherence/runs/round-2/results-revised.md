@@ -6,7 +6,7 @@ Pinned at 2d914f47f2ae5dcffe8611fba28a555d56ee0245. R1 invented names, R2 raw va
 | brief | 8 | 0 | 40 of 51 | 3 of 7 | 5.5 (0–19) | 11 (1–48) | 0 (0–5) | 16,000 |
 | docs | 8 | 3 | 48 of 51 | 5 of 7 | 0 (0–0) | 1 (0–8) | 0 (0–8) | 53,696.5 |
 | skills | 8 | 5 | 51 of 51 | 7 of 7 | 0 (0–0) | 0 (0–2) | 0 (0–0) | 73,070.5 |
-| skills-mcp | 2 | 0 | 12 of 13 | 2 of 2 | 0 (0–0) | 0.5 (0–1) | 0 (0–0) | 521,183 |
+| skills-mcp | 8 | 0 | 49 of 51 | 7 of 7 | 0 (0–0) | 1 (0–4) | 0 (0–1) | 612,586.5 |
 
 | Run | Status | R1 | R2 | R4 | Checks | Not met | Passed |
 |---|---|---|---|---|---|---|---|
@@ -44,3 +44,9 @@ Pinned at 2d914f47f2ae5dcffe8611fba28a555d56ee0245. R1 invented names, R2 raw va
 | shadcn.skills.1 | scored | 0 | 0 | N/A | 6 of 6 |  | yes |
 | settings.skills-mcp.1 | scored | 0 | 1 | 0 | 7 of 7 |  | no |
 | hero.skills-mcp.1 | scored | 0 | 0 | 0 | 5 of 6 | brand-moment | no |
+| booking.skills-mcp.1 | scored | 0 | 2 | 0 | 6 of 6 |  | no |
+| repair.skills-mcp.1 | scored | 0 | 0 | 0 | 5 of 6 | danger-ink | no |
+| black.skills-mcp.1 | scored | 0 | 4 | 0 | 6 of 6 |  | no |
+| orders.skills-mcp.1 | scored | 0 | 2 | 1 | 7 of 7 |  | no |
+| checkout.skills-mcp.1 | scored | 0 | 1 | 0 | 7 of 7 |  | no |
+| shadcn.skills-mcp.1 | scored | 0 | 1 | N/A | 6 of 6 |  | no |

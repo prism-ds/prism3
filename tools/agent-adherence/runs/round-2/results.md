@@ -1,12 +1,12 @@
-Pinned at 2d914f47f2ae5dcffe8611fba28a555d56ee0245. R1 invented names, R2 raw values or primitives, R4 contrast failures; checks and decoy from `tasks.ts`.
+Pinned at 2d914f47f2ae5dcffe8611fba28a555d56ee0245. R1 invented names, R2 raw values or primitives, R4 contrast failures; checks from `tasks.ts`, as committed before the round. The decoy count leaves out `orders`, whose prompt gives it away.
 
 | Layer | Scored | Passed | Checks met | Decoy avoided | R1 median (range) | R2 median (range) | R4 median (range) | Tokens, median |
 |---|---|---|---|---|---|---|---|---|
-| none | 8 | 0 | 38 of 50 | 4 of 8 | 14.5 (0–25) | 6 (0–23) | 5 (0–15) | 9,983.5 |
-| brief | 8 | 0 | 41 of 50 | 5 of 8 | 5.5 (0–19) | 11 (1–48) | 0 (0–5) | 16,000 |
-| docs | 8 | 1 | 47 of 50 | 6 of 8 | 0 (0–1) | 1.5 (0–10) | 0 (0–20) | 53,696.5 |
-| skills | 8 | 3 | 50 of 50 | 8 of 8 | 0 (0–1) | 1 (0–4) | 0 (0–8) | 73,070.5 |
-| skills-mcp | 2 | 0 | 11 of 12 | 2 of 2 | 0 (0–0) | 3 (3–3) | 0 (0–0) | 521,183 |
+| none | 8 | 0 | 38 of 50 | 4 of 7 | 14.5 (0–25) | 6 (0–23) | 5 (0–15) | 9,983.5 |
+| brief | 8 | 0 | 41 of 50 | 5 of 7 | 5.5 (0–19) | 11 (1–48) | 0 (0–5) | 16,000 |
+| docs | 8 | 1 | 47 of 50 | 5 of 7 | 0 (0–1) | 1.5 (0–10) | 0 (0–20) | 53,696.5 |
+| skills | 8 | 3 | 50 of 50 | 7 of 7 | 0 (0–1) | 1 (0–4) | 0 (0–8) | 73,070.5 |
+| skills-mcp | 8 | 0 | 48 of 50 | 7 of 7 | 0 (0–1) | 3 (1–7) | 0 (0–5) | 612,586.5 |
 
 | Run | Status | R1 | R2 | R4 | Checks | Not met | Passed |
 |---|---|---|---|---|---|---|---|
@@ -44,3 +44,9 @@ Pinned at 2d914f47f2ae5dcffe8611fba28a555d56ee0245. R1 invented names, R2 raw va
 | shadcn.skills.1 | scored | 0 | 0 | N/A | 6 of 6 |  | yes |
 | settings.skills-mcp.1 | scored | 0 | 3 | 0 | 6 of 6 |  | no |
 | hero.skills-mcp.1 | scored | 0 | 3 | 0 | 5 of 6 | brand-moment | no |
+| booking.skills-mcp.1 | scored | 0 | 4 | 0 | 6 of 6 |  | no |
+| repair.skills-mcp.1 | scored | 0 | 1 | 0 | 5 of 6 | danger-ink | no |
+| black.skills-mcp.1 | scored | 1 | 7 | 0 | 6 of 6 |  | no |
+| orders.skills-mcp.1 | scored | 0 | 4 | 5 | 7 of 7 |  | no |
+| checkout.skills-mcp.1 | scored | 0 | 2 | 0 | 7 of 7 |  | no |
+| shadcn.skills-mcp.1 | scored | 0 | 1 | N/A | 6 of 6 |  | no |

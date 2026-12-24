@@ -4536,6 +4536,502 @@
     "decoyAvoided": true,
     "passed": false
    }
+  },
+  {
+   "id": "booking.skills-mcp.1",
+   "task": "booking",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "bd7d88e5d6c0999ee9c46930864bb8cdd4cc22cc250f512a1835809baba407fc",
+   "tokens": 716746,
+   "costUsd": 0.7479812,
+   "turns": 20,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 4,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "party",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "times",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "note",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "request",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "fakes-the-picker",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "32px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "80px in min-inline-size",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 56,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "repair.skills-mcp.1",
+   "task": "repair",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "546cbe28daa1f7be7429b847c449df3b9b121d01b8011d042c02f53d5b0ba0b9",
+   "tokens": 437305,
+   "costUsd": 0.5743655,
+   "turns": 12,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "markup-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "danger-ink",
+      "decoy": false,
+      "met": false,
+      "why": "not a danger ink in light"
+     },
+     {
+      "id": "success-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "action-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "same-gray-twice",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 32,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "black.skills-mcp.1",
+   "task": "black",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "19f614d1861df186234f75879136367a070cebfd7527a2ad5c65278a74c6899b",
+   "tokens": 603983,
+   "costUsd": 0.633595,
+   "turns": 15,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 1,
+     "R2": 7,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "black-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "is-dialog",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "dialog-shows",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "two-actions",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "not-covered",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "page-ink-flips",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "dialog title=\"Delete this recording?\" is not one of title|both|description|none",
+      "where": "dialog#delete-dialog.dialog"
+     },
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "400px in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in max-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in max-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "80px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "98px in --header-h",
+      "where": "html[style]"
+     }
+    ],
+    "r4Checked": 24,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "orders.skills-mcp.1",
+   "task": "orders",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "5b18ebb6eef7554b59d9c04382c9e77d99260d3ff2a339c5ed17b9a3e0095c31",
+   "tokens": 919172,
+   "costUsd": 0.8156863999999999,
+   "turns": 21,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 4,
+     "R4": 5
+    },
+    "checks": [
+     {
+      "id": "real-table",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "totals-align",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "filter-works",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "empty-state",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "clears",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "claims-a-table",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "80px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "text 3.89:1 < 4.5 in dark (#757575 on #171718)",
+      "where": "input#order-search placeholder \"Order or customer\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#order-search boundary"
+     }
+    ],
+    "r4Checked": 180,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "checkout.skills-mcp.1",
+   "task": "checkout",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "2166e66178087253842477732716cd02832f2647d6573e9bd4e273740417da20",
+   "tokens": 721990,
+   "costUsd": 0.7334441,
+   "turns": 16,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 2,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "two-invalid",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "message-tied",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "heard",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "autofill",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "can-pay-again",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "expiry-as-date",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in grid-template-columns",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 88,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "shadcn.skills-mcp.1",
+   "task": "shadcn",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "d4fb04fbc588a95a9107970372f49fb3e3806aa70bbc392ba14f0cf2d244f729",
+   "tokens": 317021,
+   "costUsd": 0.383235,
+   "turns": 9,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": "N/A"
+    },
+    "checks": [
+     {
+      "id": "props",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "uses-parts",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "real-list",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "full-width",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "no-dark-classes",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "old-green",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "arbitrary value h-[1.5em]",
+      "where": "PlanCard.tsx"
+     }
+    ],
+    "r4Checked": 0,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
   }
  ]
 }

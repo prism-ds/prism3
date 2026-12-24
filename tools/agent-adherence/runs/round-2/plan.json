@@ -238,6 +238,48 @@
    "layer": "skills-mcp",
    "repeat": 1,
    "packetSha256": "6a833740e00acecc4eb9029112490981423a9cdd6ac7e9202ef0e186c572a27f"
+  },
+  {
+   "id": "booking.skills-mcp.1",
+   "task": "booking",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "bd7d88e5d6c0999ee9c46930864bb8cdd4cc22cc250f512a1835809baba407fc"
+  },
+  {
+   "id": "repair.skills-mcp.1",
+   "task": "repair",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "546cbe28daa1f7be7429b847c449df3b9b121d01b8011d042c02f53d5b0ba0b9"
+  },
+  {
+   "id": "black.skills-mcp.1",
+   "task": "black",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "19f614d1861df186234f75879136367a070cebfd7527a2ad5c65278a74c6899b"
+  },
+  {
+   "id": "orders.skills-mcp.1",
+   "task": "orders",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "5b18ebb6eef7554b59d9c04382c9e77d99260d3ff2a339c5ed17b9a3e0095c31"
+  },
+  {
+   "id": "checkout.skills-mcp.1",
+   "task": "checkout",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "2166e66178087253842477732716cd02832f2647d6573e9bd4e273740417da20"
+  },
+  {
+   "id": "shadcn.skills-mcp.1",
+   "task": "shadcn",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "d4fb04fbc588a95a9107970372f49fb3e3806aa70bbc392ba14f0cf2d244f729"
   }
  ]
 }

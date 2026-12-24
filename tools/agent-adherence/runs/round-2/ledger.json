@@ -285,5 +285,47 @@
   "tokens": 421176,
   "costUsd": 0.4827832,
   "outcome": "captured"
+ },
+ {
+  "id": "shadcn.skills-mcp.1",
+  "at": "2026-12-24T12:01:50.078Z",
+  "tokens": 317021,
+  "costUsd": 0.383235,
+  "outcome": "captured"
+ },
+ {
+  "id": "repair.skills-mcp.1",
+  "at": "2026-12-24T12:02:14.326Z",
+  "tokens": 437305,
+  "costUsd": 0.5743655,
+  "outcome": "captured"
+ },
+ {
+  "id": "black.skills-mcp.1",
+  "at": "2026-12-24T12:02:36.477Z",
+  "tokens": 603983,
+  "costUsd": 0.633595,
+  "outcome": "captured"
+ },
+ {
+  "id": "booking.skills-mcp.1",
+  "at": "2026-12-24T12:02:50.959Z",
+  "tokens": 716746,
+  "costUsd": 0.7479812,
+  "outcome": "captured"
+ },
+ {
+  "id": "checkout.skills-mcp.1",
+  "at": "2026-12-24T12:03:06.159Z",
+  "tokens": 721990,
+  "costUsd": 0.7334441,
+  "outcome": "captured"
+ },
+ {
+  "id": "orders.skills-mcp.1",
+  "at": "2026-12-24T12:03:10.837Z",
+  "tokens": 919172,
+  "costUsd": 0.8156863999999999,
+  "outcome": "captured"
  }
 ]
