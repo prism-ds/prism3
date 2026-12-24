@@ -11,7 +11,8 @@
  * Mutations this fails by name (`remap-apply.ts`): the version saved after the writes → `version/…`; the values not read again
  * (`still = all`) → `changed/…`; the marks not read again → `changed/a layer moved …`; paints written one by one → `paint/two …`;
  * the style rule dropped → `style/…`; `ref.at` ignored → `part/…`; the font not loaded → `font/…`; a refusal not caught →
- * `refused/…`; Stop not read → `stop/…`; a see-through color written once → `paint/a see-through …`.
+ * `refused/…`; Stop not read → `stop/…`; a see-through color written once → `paint/a see-through …`; a role or a font waited for after the layer is
+ * read → `wait/…`; `losesText` or `losesEffect` dropped → `loses/…`.
  */
 import { NodeShim, type NodeSpec } from './file-shim';
 import { scanLayers, type LayerScan, type LayerScanHost } from './src/layer-scan';
@@ -37,7 +38,7 @@ const COLORS: Record<string, { r: number; g: number; b: number; a?: number }> = 
 const fileOf = (children: NodeSpec[], fonts?: string[], page = 'Screens') => {
   const nodes = new NodeShim([{ id: 'p', type: 'PAGE', name: page, children }], {
     numbers: [{ id: 'space', name: 'space', value: 16 }], ...(fonts ? { fonts } : {}),
-    textStyles: [{ id: 'body', name: 'body', fontName: { family: KIT, style: 'Bold' }, fontSize: 16 }],
+    textStyles: [{ id: 'body', name: 'body', fontName: { family: KIT, style: 'Bold' }, fontSize: 16 }, { id: 'caps', name: 'caps', fontName: { family: KIT, style: 'Bold' }, fontSize: 16, textCase: 'UPPER' } as never],
   });
   const host = {
     getNodeByIdAsync: (id: string) => nodes.getNodeByIdAsync(id), loadFontAsync: (f: typeof INTER) => nodes.loadFontAsync(f),
@@ -120,7 +121,7 @@ const boundTo = (p: any): string | null => p?.boundVariables?.color?.id ?? null;
   const s = await scanned(f);
   const type = match(s, 'text', null, 'body');
   const got = await applyRemap(f.host, [match(s, 'color', '#0000ff', 'link'), { ...type, refs: type.refs.slice(0, 1) }], ALL, { name: 'x' });
-  eq([calls, got.changed], [[[0, 5, 'body'], [5, 9, 'link']], 1], '#5563 part/a value on part of a text layer is written to that part');
+  eq([calls, got.changed], [[[5, 9, 'link'], [0, 5, 'body']], 1], '#5563 part/a value on part of a text layer is written to that part');
 }
 {
   const f = fileOf([text('a'), text('b'), box('c')], ['Inter|Regular']);
@@ -130,6 +131,60 @@ const boundTo = (p: any): string | null => p?.boundVariables?.color?.id ?? null;
   eq(got.misses, [{ why: 'font', detail: 'Brand Sans Bold', layers: 2 }, { why: 'gone', detail: null, layers: 1 }], '#5563 font/the font is named, and a role that has left the file is said');
   const v = remapVerdict(got, 'Checkout', 10);
   eq([v.ok, v.summary, v.causes.map((c) => [c.what, ...c.reasons])], [true, 'Checkout · 1 layer changed, 7 left, 2 not changed', [['Font will not load: 2 layers', 'Brand Sans Bold is not on this computer'], ['The role is no longer in this file: 1 layer', 'Scan again to match it']]], '#5563 words/the verdict adds up to the layers read');
+}
+{
+  // Somebody edits while Figma is slow to answer: for a word's font, then for the variable.
+  const late = async (ms = 20): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
+  const calls: unknown[] = [];
+  const run = (start: number, end: number, color: object) => ({ start, end, fills: [solid(color)], fillStyleId: '', textStyleId: '', fontName: INTER, fontSize: 14, lineHeight: { unit: 'AUTO' }, letterSpacing: { unit: 'PERCENT', value: 0 } });
+  const runs = [run(0, 5, RED), run(5, 9, BLUE)];
+  const f = fileOf([text('mix', { fills: Symbol('mixed'), runs, setRangeFills: (...a: unknown[]) => { calls.push(a); } }), box('card')]);
+  const s = await scanned(f);
+  f.host.loadFontAsync = async (x) => { runs[0] = run(0, 5, WHITE); await late(); await f.nodes.loadFontAsync(x); };
+  const one = await applyRemap(f.host, [match(s, 'color', '#ff0000', 'danger')], ALL, { name: 'x' });
+  eq([calls, one.changed, one.misses.map((m) => m.why)], [[], 0, ['changed']], '#5563 wait/a word recolored while its font loads is left alone');
+  const get = f.host.variables.getVariableByIdAsync;
+  f.host.variables.getVariableByIdAsync = async (id) => { await late(); node(f, 'card').fills = [solid(RED), solid(BLUE)]; return get(id); };
+  const two = await applyRemap(f.host, [match(s, 'color', '#ffffff', 'paper', ['card'])], ALL, { name: 'x' });
+  eq([node(f, 'card').fills.map((p: any) => [p.color, boundTo(p)]), two.changed, two.misses.map((m) => m.why)], [[[RED, null], [BLUE, null]], 0, ['changed']], '#5563 wait/a fill edited while the variable is looked up keeps both edits');
+}
+{
+  // The part that held the value is no longer where it was: the same color, two letters on.
+  const calls: unknown[] = [];
+  const run = (start: number, end: number, color: object) => ({ start, end, fills: [solid(color)], fillStyleId: '', textStyleId: '', fontName: INTER, fontSize: 14, lineHeight: { unit: 'AUTO' }, letterSpacing: { unit: 'PERCENT', value: 0 } });
+  const runs = [run(0, 5, RED), run(5, 9, BLUE)];
+  const f = fileOf([text('mix', { fills: Symbol('mixed'), runs, setRangeFills: (...a: unknown[]) => { calls.push(a); } })]);
+  const s = await scanned(f);
+  runs[0] = run(0, 7, RED); runs[1] = run(7, 11, BLUE);
+  const got = await applyRemap(f.host, [match(s, 'color', '#0000ff', 'link')], ALL, { name: 'x' });
+  eq([calls, got.misses.map((m) => m.why)], [[], ['changed']], '#5563 changed/text typed before a colored word moves the word, and it is left alone');
+}
+{
+  const runs = (...xs: object[]) => ({ runs: xs.map((x, i) => ({ start: i * 5, end: i * 5 + 5, textCase: 'ORIGINAL', textDecoration: 'NONE', paragraphSpacing: 0, paragraphIndent: 0, listSpacing: 0, ...x })) });
+  const f = fileOf([text('plain', runs({})), text('underlined', runs({ textDecoration: 'UNDERLINE' })), text('one-word', runs({}, { textDecoration: 'UNDERLINE' })), text('capitals', runs({ textCase: 'UPPER' })), text('spaced', runs({ paragraphSpacing: 12, textDecoration: 'STRIKETHROUGH' })), text('trimmed', { ...runs({}), leadingTrim: 'CAP_HEIGHT' })]);
+  const s = await scanned(f);
+  const got = await applyRemap(f.host, [match(s, 'text', null, 'body')], ALL, { name: 'x' });
+  eq(['plain', 'underlined', 'one-word', 'capitals', 'spaced', 'trimmed'].map((id) => node(f, id).textStyleId), ['body', '', '', '', '', ''], '#5563 loses/text with an underline, capitals, paragraph spacing or a trim the style would remove keeps it');
+  eq([got.changed, got.misses], [1, [{ why: 'loses', detail: 'Underline or strikethrough', layers: 2 }, { why: 'loses', detail: 'Letter case', layers: 1 }, { why: 'loses', detail: 'Underline or strikethrough, Paragraph spacing', layers: 1 }, { why: 'loses', detail: 'Vertical trim', layers: 1 }]], '#5563 loses/and the result says what each holds');
+  await applyRemap(f.host, [match(s, 'text', null, 'caps', ['capitals'])], ALL, { name: 'x' });
+  eq(node(f, 'capitals').textStyleId, 'caps', '#5563 loses/capitals that the style has too are not lost');
+}
+{
+  const shadow = (visible: boolean) => ({ type: 'DROP_SHADOW', visible, color: { r: 0, g: 0, b: 0, a: 0.2 }, offset: { x: 0, y: 2 }, radius: 4, spread: 0 });
+  const set: string[] = [];
+  const card = (id: string, extra: object = {}) => box(id, { effects: [shadow(true)], effectStyleId: '', setEffectStyleIdAsync: async (to: string) => { set.push(`${id} ${to}`); }, ...extra });
+  const f = fileOf([card('plain'), card('kept', { effects: [shadow(true), shadow(false)] }), card('styled', { effects: [shadow(true), shadow(false)], effectStyleId: 'S:old' })]);
+  const s = await scanned(f);
+  const rows = s.values.filter((r) => r.category === 'effect');
+  const edits: RemapEdit[] = rows.map((r) => ({ category: 'effect', value: r.value, was: r.binding.kind === 'raw' ? null : r.binding.id, to: 'shadow', refs: r.refs.map((x) => ({ id: s.layers[x.layer]!.id, fields: x.fields })) }));
+  const got = await applyRemap(f.host, edits, ALL, { name: 'x' });
+  eq([set.sort(), got.misses], [['plain shadow', 'styled shadow'], [{ why: 'loses', detail: 'A hidden effect', layers: 1 }]], '#5563 loses/a hidden effect somebody made is not removed; one an old style holds goes with that style');
+}
+{
+  const f = fileOf([box('styled', { fills: [solid(WHITE), solid(RED, { visible: false })], fillStyleId: 'S:old' })]);
+  await scanned(f);
+  await applyRemap(f.host, [{ category: 'color', value: '#ffffff', was: 'S:old', to: 'paper', refs: [{ id: 'styled', fields: ['fills'] }] }], ALL, { name: 'x' });
+  eq(node(f, 'styled').fills.map((p: any) => [boundTo(p), p.visible]), [['paper', true], [null, false]], '#5563 style/a hidden color in the style does not hold its layer back, and stays');
 }
 {
   const f = fileOf([box('no', { hostRefuses: 'fills' }), box('yes')]);

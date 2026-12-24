@@ -44,8 +44,8 @@ export type LayerScanProgress = { pages: number; page: number; layers: number };
  *  variable or style it was on, null when it was typed in; `to` is a variable's id, or a style's for text and effects. */
 export type RemapRef = { id: string; fields: string[]; at?: [number, number] };
 export type RemapEdit = { category: Exclude<ValueCategory, 'paint'>; value: ValueRow['value']; was: string | null; to: string; refs: RemapRef[] };
-/** Why a value stayed as it was. `detail` is a font's name, or what Figma said. */
-export type RemapMiss = { why: 'font' | 'changed' | 'style' | 'gone' | 'refused'; detail: string | null; layers: number };
+/** Why a value stayed as it was. `detail` is a font's name, what would be lost, or what Figma said. */
+export type RemapMiss = { why: 'font' | 'changed' | 'style' | 'loses' | 'gone' | 'refused'; detail: string | null; layers: number };
 export type RemapResult = {
   /** The version saved first; null when there was nothing to write. */
   version: string | null;
