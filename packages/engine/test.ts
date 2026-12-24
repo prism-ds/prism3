@@ -5037,6 +5037,8 @@ it03: {
       'pagination-item': 'the padding: a one or two digit label never reaches it, and the cell\'s floor is its height (its chevron gap states no reason, in the issue below)',
       skeleton: 'the inset keeps the bar at about two thirds of the line',
       'segmented-control': 'the label-to-track gap is a field\'s stack gap, which docs/28 §5.4 keeps off density',
+      'checkbox-group': 'the only spacing is the description\'s 4px above and 8px below, fixed steps in the build of #5843',
+      'radio-group': 'the only spacing is the description\'s 4px above and 8px below, fixed steps in the build of #5843',
     };
     const FIXED_UNSTATED = ['field-label', 'field-message', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
     const spaces = (d: ComponentDef): boolean => {
@@ -24686,7 +24688,7 @@ arm: {
           const kids = m.root.children.map((k) => k.name);
           const bad: string[] = [];
           // #2751 (owner Q354): an errored group adds its message under the items; a valid one does not.
-          const want = /status=error/.test(planComponentName(m)) ? ['label', 'items', 'message'] : ['label', 'items'];
+          const want = /status=error/.test(planComponentName(m)) ? ['label', 'descriptionCell', 'items', 'message'] : ['label', 'descriptionCell', 'items']; // the hidden description: #5843
           if (JSON.stringify(kids) !== JSON.stringify(want)) bad.push(`children ${kids.join(',')}`);
           const items = findIn(m.root, 'items');
           if (items?.type !== 'CONTENT_SLOT' || items.layoutAlign !== 'STRETCH') bad.push(`items ${String(items?.type)} ${String(items?.layoutAlign)}`);
@@ -24699,10 +24701,10 @@ arm: {
           return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
         });
         ok(members.length === 6 && off.length === 0,
-          `#2649 ${def.id}: every member holds a label and an "items" slot of three ${row} rows following its size, stretched, none hidden (the message under it at status=error only) (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
+          `#2649 ${def.id}: every member holds a label, its hidden description and an "items" slot of three ${row} rows following its size, stretched, none hidden (the message under it at status=error only) (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
         const props = planSetProperties(members).map((p) => `${p.name}:${p.type}`);
-        ok(JSON.stringify(props) === JSON.stringify(['items:SLOT']),
-          `#2649 ${def.id}: the set declares one property, the "items" slot, and no row boolean (${props.join(', ')})`);
+        ok(JSON.stringify(props) === JSON.stringify(['description:BOOLEAN', '↳ description text:TEXT', 'items:SLOT']),
+          `#2649 ${def.id}: the set declares the "items" slot, the description and its switch (#5843), and no row boolean (${props.join(', ')})`);
         ok(!(def.props ?? []).some((p) => /^option\d$/i.test(p.name) || /^showOption/i.test(p.name)),
           `#2344 ${def.id}: no code prop drives a row toggle (owner Q156 A: the toggles are Figma-only; in code the count is children)`);
       }
@@ -29697,6 +29699,9 @@ arm: {
       // medium share it (12) and large steps up (14): two distinct styles across the three sizes.
       { def: checkboxRow, part: 'description', axes: { size: 2 } },
       { def: radioRow, part: 'description', axes: { size: 2 } },
+      // #5843: the groups' own description, the same 12/12/14 steps.
+      { def: checkboxGroup, part: 'description', axes: { size: 2 } },
+      { def: radioGroup, part: 'description', axes: { size: 2 } },
       // TWO, and not a collapse: `switch-row` declares `size: [small, medium]` only, on its brief's own
       // words ("switches rarely warrant a large"). Two values, two styles — full discrimination over
       // a shorter ladder, which is why the authored number is the right oracle and "one per declared
@@ -43321,6 +43326,69 @@ const bannerWithHuggingBody = (): ComponentDef => {
   ok(offStart.length === 0, `#3153 description start: the description starts at the label's start edge, past the control, in px${offStart.length ? ` — OFF: ${offStart.slice(0, 4).join('; ')}` : ''}`);
 }
 
+// ---- #5843: THE GROUPS' DESCRIPTION (owner decision A on both questions, 2026-12-22) ---------------------------
+//
+// Under the label on Checkbox.Group and Radio.Group only: 12/12/14px, 4px above it, 8px added below it, secondary ink,
+// off by default. EXPECTED is typed here in px from the decision; ACTUAL is the projected plan resolved against each
+// corpus brand's emitted tree, never the def's own keys (docs/34). The spaces are read at every density, which must not
+// move them. Mutations: the switch on by default → `#5843 hidden`; `description-end` on `space.0` → `#5843 spacing`;
+// `description.medium.text` on `type.body.sm.default` → `#5843 size`; the description after `items` → `#5843 order`.
+{
+  type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; visible?: boolean; visibleProp?: string; textStyle?: string; textAutoResize?: string; layoutAlign?: string; paints?: { fills?: string } };
+  const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
+  const at = (root: any, path: string): any => path.split('.').reduce((n: any, k) => n?.[k], root);
+  const px = (root: any, v: any): number => {
+    if (typeof v === 'string' && v.startsWith('{')) return px(root, at(root, v.slice(1, -1).split('.').slice(1).join('.')));
+    if (v && typeof v === 'object' && '$value' in v) return v.$extensions?.prism3?.px ?? px(root, v.$value);
+    return parseFloat(String(v)) * (String(v).endsWith('rem') ? 16 : 1);
+  };
+  const SIZE_PX: Record<string, number> = { small: 12, medium: 12, large: 14 };
+  const ABOVE_PX = 4, BELOW_PX = 8;
+  const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f));
+  const trees = brands.map((f) => [f.replace('.tokens.json', ''), treeOf(JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8')))] as const);
+  for (const id of ['checkbox-group', 'radio-group']) {
+    const def = componentDefs.find((d) => d.id === id)!;
+    const offSize: string[] = [], offSpace: string[] = [], offInk: string[] = [], offHidden: string[] = [], offOrder: string[] = [];
+    let measured = 0;
+    for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+      const plans = figmaAnatomySet(applySpacingDensity(def, density), { swapTarget: 'FPO' });
+      ok(plans.length === 6, `#5843 members: ${id} still projects 6 members at ${density} (${plans.length})`);
+      for (const p of plans) {
+        const size = p.size ?? (p.coord as Record<string, string>).size, status = (p.coord as Record<string, string>).status;
+        const root = p.root as PN, cell = root.children.find((c) => c.name === 'descriptionCell'), text = cell?.children.find((c) => c.name === 'description');
+        const where = `${density} ${size}/${status}`;
+        const order = root.children.map((c) => c.name).join(' ');
+        const want = `label descriptionCell items${status === 'error' ? ' message' : ''}`;
+        if (order !== want) offOrder.push(`${where}: [${order}], want [${want}]`);
+        if (cell?.visible !== false || cell?.visibleProp !== 'description') offHidden.push(`${where}: box visible ${cell?.visible}, switch '${cell?.visibleProp}'`);
+        if (text?.paints?.fills !== 'color/text/secondary') offInk.push(`${where}: ${text?.paints?.fills}`);
+        for (const [brand, tree] of trees) {
+          measured++;
+          const v = (n: PN | undefined, k: string): number => (n?.bound?.[k] ? px(tree, at(tree, n.bound[k].replace(/\//g, '.'))) : NaN);
+          const type = px(tree, at(tree, `type.${(text?.textStyle ?? '').replace(/\//g, '.')}`)?.$value?.fontSize);
+          if (type !== SIZE_PX[size]) offSize.push(`${brand} ${where}: ${type}px, want ${SIZE_PX[size]}`);
+          // The group's own gap must be 0, or it would add to both spaces.
+          if (v(cell, 'paddingTop') !== ABOVE_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== 0)
+            offSpace.push(`${brand} ${where}: ${v(cell, 'paddingTop')}px above, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${ABOVE_PX} / ${BELOW_PX} / 0 / 0`);
+        }
+        if (text?.textAutoResize !== 'HEIGHT' || text?.layoutAlign !== 'STRETCH' || cell?.layoutAlign !== 'STRETCH') offOrder.push(`${where}: the description does not fill the group and wrap (${text?.textAutoResize}, ${text?.layoutAlign}, ${cell?.layoutAlign})`);
+      }
+    }
+    const say = (off: string[]): string => (off.length ? ` — OFF: ${off.slice(0, 3).join('; ')}` : '');
+    ok(trees.length >= 5 && measured === 18 * trees.length, `#5843: ${id} is measured in every member, density and corpus brand (${measured}, ${trees.length} brands)`);
+    ok(offSize.length === 0, `#5843 size: ${id}'s description is 12/12/14px, one step under its label${say(offSize)}`);
+    ok(offSpace.length === 0, `#5843 spacing: ${id}'s description has 4px above it and adds 8px below, at every density${say(offSpace)}`);
+    ok(offInk.length === 0, `#5843 ink: ${id}'s description is in the secondary text color${say(offInk)}`);
+    ok(offHidden.length === 0, `#5843 hidden: ${id}'s description is off by default, its space with it${say(offHidden)}`);
+    ok(offOrder.length === 0, `#5843 order: ${id} holds the label, the description, the options, then the message, and the description wraps${say(offOrder)}`);
+    ok(/lists the description first, then the message/.test(def.accessibility.aria ?? ''), `#5843 aria: ${id} says the description comes before the error in aria-describedby`);
+  }
+  // ONLY THE TWO GROUPS: the label every field nests offers no description, so none of its hosts can show one.
+  const label = componentDefs.find((d) => d.id === 'field-label')!;
+  const labelProps = planSetProperties(figmaAnatomySet(label, { swapTarget: 'FPO' })).map((p) => p.name);
+  ok(!labelProps.some((n) => /description/i.test(n)) && !label.props.some((p) => p.name === 'description'), `#5843 groups only: field-label has no description (${labelProps.join(', ')})`);
+}
+
 // ---- #3173: THE OPTION ROWS' CONTROL-TO-LABEL GAP IS 8 / 12 / 12 (owner decision Q3173 A) ---------------------
 //
 // Q3173 A: the gap between the control and the label on Checkbox.Row, Radio.Row and Switch.Row is 8 / 12 / 12px
@@ -43583,7 +43651,8 @@ const bannerWithHuggingBody = (): ComponentDef => {
     const root = m.root as PN;
     const bad: string[] = [];
     // #2751 (owner Q354): an errored group adds its message under the items (its nest pinned by the `#2751 radio-group` arm).
-    const want = status === 'error' ? ['label', 'items', 'message'] : ['label', 'items'];
+    // #5843: the hidden description sits between the label and the items.
+    const want = status === 'error' ? ['label', 'descriptionCell', 'items', 'message'] : ['label', 'descriptionCell', 'items'];
     if (JSON.stringify(root.children.map((c) => c.name)) !== JSON.stringify(want)) bad.push(`children ${root.children.map((c) => c.name).join(',')}`);
     const label = root.children.find((c) => c.name === 'label');
     if (label?.nestTarget !== 'field-label' || sorted(label.nestVariant) !== sorted({ size, emphasis: 'primary', weight: 'bold', state: 'rest' }))
@@ -43601,7 +43670,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
     return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
   });
   ok(off.length === 0,
-    `#2715 radio-group nesting: on every member, one FieldLabel (primary, bold, rest) then an items slot (at least one, preferred-only Radio.Row, stretched) holding three Radio.Rows, each following the group's size and status, none behind a boolean (${off.length} off — ${off[0] ?? 'none'})`);
+    `#2715 radio-group nesting: on every member, one FieldLabel (primary, bold, rest), the description's box, then an items slot (at least one, preferred-only Radio.Row, stretched) holding three Radio.Rows, each following the group's size and status, none behind a boolean (${off.length} off — ${off[0] ?? 'none'})`);
   const parts = Object.values(g!.anatomy!.parts);
   ok(parts.filter((p) => p.kind === 'nest' && p.nests === 'radio-row').every((p) => p.nesting?.kind === 'nest-fixed')
     && !parts.some((p) => p.nests === 'radio-control'),
@@ -51517,6 +51586,8 @@ arm: {
   expectTree('Checkbox group', memberOf(rtlSet(defOf('checkbox-group')), 'size=medium', 'status=default'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
     '  items column MIN/MAX',
     '    row1 -> checkbox-row',
     '    row2 -> checkbox-row',
@@ -51525,6 +51596,8 @@ arm: {
   expectTree('Radio group at error', memberOf(rtlSet(defOf('radio-group')), 'size=medium', 'status=error'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
     '  items column MIN/MAX',
     '    row1 -> radio-row',
     '    row2 -> radio-row',
@@ -58296,8 +58369,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
     'list-item': { children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' }, value: { kind: 'number' } },
     'menu-group': { heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' }, items: { kind: 'items' } },
-    'checkbox-group': { items: { kind: 'items' } },
-    'radio-group': { items: { kind: 'items' } },
+    'checkbox-group': { description: { kind: 'text', overflow: 'wrap' }, items: { kind: 'items' } },
+    'radio-group': { description: { kind: 'text', overflow: 'wrap' }, items: { kind: 'items' } },
     list: { items: { kind: 'items' } },
     menu: { items: { kind: 'items', overflow: 'scroll' } },
   };

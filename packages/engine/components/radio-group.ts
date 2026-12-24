@@ -94,6 +94,8 @@ export const radioGroup: ComponentDef = {
   // exclusivity meaning.
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), so each row can be short ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen.' },
+    // UNDER THE LABEL, IN THE TWO GROUPS ONLY (#5843, owner decision A): FieldLabel gains nothing, so no field shows it.
+    { name: 'description', type: 'node', required: false, description: 'Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option.' },
     { name: 'items', type: 'slot', anyOf: ['radio-row'], minItems: 1, required: true, description: 'The options, each a Radio.Row, in order. Three by default; a designer adds, removes and reorders them in place.' },
     { name: 'value', type: 'string', required: false, description: 'The controlled scalar selected option value — exactly one, where Checkbox.Group owns an array. The group owns it; each row\'s checked appearance is derived (checked = (value === row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial selection — a single option value. Start empty (unset) to force a deliberate choice; pre-select only where a genuinely safe recommended default exists, and never pre-select a consent-shaped option.' },
@@ -105,7 +107,7 @@ export const radioGroup: ComponentDef = {
     { name: 'name', type: 'string', required: true, description: 'The shared control name — load-bearing here, not a submission convenience: it is what enforces browser-level exclusivity across the set, so every group sets one. An individual option never sets its own, which would break exclusivity outright.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751), over its first two values. Radio error is the GROUP's.
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error passes to every option, which draws the danger ring on each, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. A radio is never invalid on its own, so this is the only place to set it.' },
-    { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text shown under the options at error, added to the group\'s aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select a shipping method", never "Invalid".' },
+    { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text shown under the options at error, added to the group\'s aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): "Select a shipping method", never "Invalid".' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set — every row\'s input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own.' },
   ],
 
@@ -131,11 +133,10 @@ export const radioGroup: ComponentDef = {
   // `status` changes as validation runs; the message it adds is exempt through `footprintVaries`.
   axisKinds: { size: 'authoring', status: 'runtime' },
 
-  // THE GROUP PAINTS NOTHING OF ITS OWN — identical to `checkbox-group`. The label ink is FieldLabel's,
-  // every row's ink is `radio-row`'s (whose control ink is `radio-control`'s); the container is a
-  // transparent stack. So there are no paint slots and no `paintKeys` — the only bindings this def carries
-  // are STRUCTURAL (the stack gap and the block padding), which resolve through anatomy's `gap`/`padding`
-  // fields, not through any paint template.
+  // THE GROUP PAINTS ONE INK, ITS DESCRIPTION'S (#5843). The label ink is FieldLabel's, every row's ink is
+  // radio-row's, and the container is a transparent stack. `indicator` is the rows' own slot for a description
+  // (the projector's slots are a closed list, and that one means secondary text beside the main one).
+  paintKeys: ['{slot}'],
 
   tokens: {
     // ── THE INTER-ROW GAP IS ZERO (#1623 sign-off, C2/K-11 + K-23, owner-decided). Each `radio-row` now
@@ -151,11 +152,22 @@ export const radioGroup: ComponentDef = {
     // group's full width. `PaddingDef.inlineLabel` is REQUIRED, so this binds `space.0` (0px, emitted in
     // every brand tier) EXPLICITLY. A literal-zero slot, exactly as `checkbox-group` binds its own.
     'pad-x': 'space.0',
+    // ── THE DESCRIPTION (#5843, owner decision A on both questions): one type step under the label, floored at 12, so
+    // 12 under 12, 12 under 14, 14 under 16, in the secondary ink, as on the rows (#3153). Keyed `description.{size}.*`
+    // because `lint-rung-names` reads every `size.*` key as the size's own rung.
+    'description.small.text': 'type.body.xs.default',
+    'description.medium.text': 'type.body.xs.default',
+    'description.large.text': 'type.body.sm.default',
+    'indicator': 'color.text.secondary',
+    // 4px over it, and 8px under it before the options, on top of the first row's own padding. Both are padding on the
+    // description's own box, so they hide with it. Fixed steps: density does not move them.
+    'description-gap': 'space.050',
+    'description-end': 'space.100',
   },
 
   // ── ANATOMY — a column: the nested FieldLabel above a stack of nested Radio rows ───────────────────────
   //
-  // container (column) → nested `field-label` · the `items` slot holding the rows. The label and rows are in-flow `nest`s
+  // container (column) → nested `field-label` · the hidden `descriptionCell` (#5843) · the `items` slot holding the rows. The label and rows are in-flow `nest`s
   // (the select precedent, #1226). The label `follow`s the group's size and starts at Prism 2's Secondary/Bold styling, emphasis and weight exposed (Q348 A);
   // each row `follow`s the size too. The slot stands in for the code's `items: RadioRow[]` (#2649, owner decision Q307 A;
   // until then eight rows behind Figma-only booleans, #2344).
@@ -190,7 +202,7 @@ export const radioGroup: ComponentDef = {
         // column down to the fields' 120 floor (Q152.2); the rows still stretch to whatever it is.
         placementWidth: 320,
         minWidth: 120,
-        children: ['label', 'items', 'message'],
+        children: ['label', 'descriptionCell', 'items', 'message'],
       },
       // THE NESTED GROUP LABEL (nest-exposed, FOLLOWING size; owner decision Q348 A). An in-flow instance of
       // `field-label`, starting at emphasis PRIMARY (#3200: the label leads; Prism 2's group `formLabel` was secondary),
@@ -206,6 +218,27 @@ export const radioGroup: ComponentDef = {
         // field-label's own max width (#1762) instead of running past it.
         crossAxisFill: true,
         note: 'The group heading and accessible name, composed rather than re-declared. Starts primary and bold; its label text, required marker, emphasis and weight surface on the group. Its size follows the group; a fix to FieldLabel reaches here without a copy. Fills the group\'s width; a long heading wraps at FieldLabel\'s max width. It is MANDATORY: an unlabeled radio group announces "radio button, 1 of 3" with no idea what the choice is.',
+      },
+      // THE DESCRIPTION (#5843, owner decision A). A box of its own between the label and the options, NOT a new box
+      // around the label and the description: that would move the nested label in every file already built. Its padding
+      // is the space above and below the text, so hiding the box takes the space with it and a group without a
+      // description is unchanged. Right to left, the text starts at the other edge, so the box reverses.
+      descriptionCell: {
+        kind: 'box', mirror: 'reverses',
+        role: 'presentation',
+        optional: true,
+        layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
+        padding: { block: 'description-gap', blockEnd: 'description-end', inlineLabel: 'pad-x' },
+        crossAxisFill: true,
+        children: ['description'],
+        note: 'Holds the optional description and the space around it, so both hide together. Hidden by default.',
+      },
+      description: {
+        kind: 'text',
+        type: 'description.{size}.text',
+        paintSlot: 'indicator',
+        wrap: true,
+        note: 'The optional description under the label, in the secondary text color, one type step smaller. Fills the group\'s width, so a long one wraps.',
       },
       // THE STACKED ROWS (nest-fixed, FOLLOWING size). Three in-flow instances of `radio-row`, each
       // `follow`ing the group's size (a `large` group nests `large` rows). `nest-fixed`, NOT `nest-exposed`:
@@ -314,19 +347,19 @@ export const radioGroup: ComponentDef = {
         class: 'composition',
         disposition: 'refused',
         description:
-          'the disabled dim — a disabled GROUP dims every row and the label, driven by the group\'s context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group.',
+          'the disabled dim — a disabled GROUP dims every row and the label, driven by the group\'s context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group. The description dims with them, to `color.disabled.text`.',
       },
       {
         class: 'composition',
         disposition: 'refused',
         description:
-          'the id / describedby WIRING and role="radiogroup" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits).',
+          'the id / describedby WIRING and role="radiogroup" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches the description and then any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits).',
       },
       {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the group mirrors through logical properties: the label aligns to the reading start and each option mirrors its control to that side. The disc is symmetrical, so nothing inside it needs holding unmirrored (brief §9). Figma members are drawn left to right.',
+          'RTL — the group mirrors through logical properties: the label and the description align to the reading start, the right edge, and each option mirrors its control to that side. The disc is symmetrical, so nothing inside it needs holding unmirrored (brief §9). Figma members are drawn left to right.',
       },
       {
         class: 'localization',
@@ -338,9 +371,17 @@ export const radioGroup: ComponentDef = {
   },
 
   // How this projects into Figma. `size` is the one variant axis (3 members); no `stateAxis` (the group has
-  // no state of its own — `rest` alone), the rows in the native `items` slot (#2649, no row booleans), no `texts`/`swaps` (the group has no text or swap part of its own;
-  // the label text is the nested FieldLabel's). Identical projection shape to `checkbox-group`.
+  // no state of its own — `rest` alone), the rows in the native `items` slot (#2649, no row booleans), one text and its switch, the description's (#5843), and no
+  // `swaps`; the label text is the nested FieldLabel's. Identical projection shape to `checkbox-group`.
   figmaProperties: {
+    // THE DESCRIPTION (#5843, owner decision A): off by default, its switch on this group. The switch hides the box, so
+    // the space goes with the text. DRAFT copy, pre-approved: the rows' placeholder.
+    booleans: {
+      description: { part: 'descriptionCell', default: false },
+    },
+    texts: {
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+    },
     // `status` (owner Q354, #2751) joins `size`: 3 sizes × 2 statuses = 6 members. An update adds `status=default`
     // to each existing member in place; the error members are new.
     variantAxes: ['size', 'status'],
@@ -360,7 +401,7 @@ export const radioGroup: ComponentDef = {
     ],
     keyboard: 'The keyboard model is the opposite of Checkbox.Group\'s. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type="radio"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex="0" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).',
     focus: 'Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).',
-    aria: 'Prefer role="radiogroup" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group\'s message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.',
+    aria: 'Prefer role="radiogroup" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group\'s aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.',
   },
 
   content: {
@@ -369,8 +410,9 @@ export const radioGroup: ComponentDef = {
     emptyPattern: 'The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data. If a "None" option would corrupt the data model, the choice belongs in a clearable Select instead.',
   },
 
-  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The options are one column and the def states no other treatment, so no overflow.
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The options are one column and the def states no other treatment, so no overflow. The description wraps at the group's width (#5843).
   contentModel: {
+    description: { kind: 'text', overflow: 'wrap' },
     items: { kind: 'items' },
   },
 
@@ -434,17 +476,18 @@ export const radioGroup: ComponentDef = {
     ],
     contested: [
       'THE `size` AXIS IS A GENERALIZATION OF PRISM 2, NOT A REPRODUCTION — Prism 2\'s group is single-size (a Large label). The family-universal `size` axis is carried so the group is not the one form def frozen at one size, scaling the label and rows together by `follow`. `[HELD]`: the owner may prefer a single-size group; if so, drop the axis and pin the nested label/rows to one rung. Inherited from `checkbox-group` verbatim — the two groups match by sharing this fork\'s resolution, not by each deciding it.',
-      'THE GROUP PAINTS NOTHING and so declares no `paintKeys` — like `checkbox-group`, its whole color surface is its nested children\'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2\'s transparent container does not have; a stack is structure, and its ink lives one level down in `field-label` and `radio-row` (whose control ink is `radio-control`\'s).',
+      'THE GROUP PAINTS ONLY ITS DESCRIPTION (#5843). The rest of its color surface is its nested children\'s: the label\'s ink is `field-label`\'s and the options\' is `radio-row`\'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2\'s transparent container does not have.',
       '`orientation` AND `density` ARE OMITTED. Brief §3, §4 and §15 give the group `orientation` (vertical default) and `density` (comfortable, compact; touch targets hold to 44/48 on mobile). Prism 2\'s group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). Same as `checkbox-group`.',
-      'THE GROUP `description` PROP IS DEFERRED (#1698, decision 3). The brief puts a group-level `description` beside `isRequired` and the error message. It would compose the same part the group error does. Q354 (#2751) built that part as a nested FieldMessage present only at `status=error`, so a valid group looks as it did; showing the same part at `default` as helper text is the remaining decision, and it is the owner\'s.',
       'OPTIONS ARRAY VERSUS COMPOSITION (brief §3, §13). The configuration pattern passes `options={[{label, value}]}` (Atlassian, Fluent v8 `ChoiceGroup`) — terse and layout-safe, but a bottleneck once an option needs a thumbnail, tooltip or rich description. The composition pattern renders option children inside the group (Primer, Spectrum, Base Web, and Fluent v9, which deprecated its array `ChoiceGroup` for this reason). The practice defaults to COMPOSITION, bound through context — the checkbox-group model, scalar instead of array — and this def follows it: the stack is `children: RadioRow[]`.',
     ],
     unverified: [
+      'THE DESCRIPTION\'S ANNOUNCEMENT ORDER is unverified with a real screen reader (#5843): label, description, error, then the option, from `aria-describedby="<description> <error>"`.',
       'THE GROUP ERROR IS UNVERIFIED ON A REAL HOST (owner Q354, #2751), as on `checkbox-group`: the group follows `status` two levels down (group → option → control) and gates a nested FieldMessage on it. The symptom to look for: an errored group with one option showing a neutral ring.',
       'THE VARIABLE ROW COUNT IS A NATIVE SLOT, matching `checkbox-group` (#2649, owner decision Q307 A). The rows sit in the `items` slot, three by default, replacing #2344\'s eight rows behind Figma-only booleans, three on by default. Prism 2\'s radio group had six rows with two on by default; the owner set three for both groups, so the two match.',
       'THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-group`\'s is: the group nests `radio-row` (which nests `radio-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance\'s inherited sizing and exposed properties cooperate with the group\'s auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back; the symptom to look for is a row instance stretched or an exposed selection that does not surface at the group.',
     ],
     evolution: [
+      'THE GROUP `description` IS BUILT (#5843, owner decision A on 2026-12-22), closing the deferral #1698 recorded. It is a text of the group\'s own under the label, not a FieldMessage and not a FieldLabel property: a nested label\'s property cannot be hidden one at a time, so ten other components would have shown the switch.',
       'RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief\'s default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel\'s own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.',
       'THE WIDTH/FILL MODEL IS `checkbox-group`\'S RESOLVED ONE, COPIED DELIBERATELY (#1503, #1475, owner Option B). The audit found every column-stacking form group hugged its width with rows that did NOT fill it, where Prism 2 gives a fixed 320px root with rows set to FILL — because the projection could not emit cross-axis child FILL. #1503 added that capability (`crossAxisFill` → `layoutAlign: STRETCH`) plus a `minWidth` width floor, and landed it on `checkbox-group` FIRST; this def mirrors it verbatim (since owner decision Q155 A, the container BUILT at 320 and filling its column down to a 120 floor; rows `crossAxisFill`), so the two match by sharing ONE resolution rather than each guessing — building `radio-group` to a different width model is the one outcome that guarantees they never match. `test:roundtrip` asserts each row reads back `layoutAlign: STRETCH` on the offline host (a real-host confirmation is the standing nesting caveat in `unverified`).',
       'THE INTER-ROW GAP IS RESOLVED (#1623 sign-off), shared with `checkbox-group`. Each `radio-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group\'s `size` axis still scales its label and rows through `follow`.',
