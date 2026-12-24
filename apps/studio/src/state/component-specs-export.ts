@@ -52,20 +52,21 @@ export const loadComponentSpecsExporter = async (): Promise<ComponentSpecsExport
  *
  * Two steps can throw, the chunk load and `exporter.files(...)`, and the click calls this as `void …`, so an uncaught
  * throw became an unhandled rejection: no download and no trace. Each is caught and logged the way the chunk-load
- * failure already was (#3429). The dialog has no words for it yet (held for the owner), so nothing user-facing is
- * written here, and the files are built before the download starts, so a throw leaves nothing behind.
+ * failure already was (#3429), and answered `false`, which Export says on the page (`export-run.ts`, #5913). The files
+ * are built before the download starts, so a throw leaves nothing behind.
  */
 export const downloadComponentSpecs = async (
   input: BrandInput, name: string,
   download: (files: { name: string; text: string }[], name: string) => void,
   log: (message: string, error: unknown) => void = console.error,
-): Promise<void> => {
+): Promise<boolean> => {
   let files: { name: string; text: string }[];
   try {
     let exporter;
-    try { exporter = await loadComponentSpecsExporter(); } catch (e) { log('component specs: the chunk did not load', e); return; }
-    if (!exporter) return;
+    try { exporter = await loadComponentSpecsExporter(); } catch (e) { log('component specs: the chunk did not load', e); return false; }
+    if (!exporter) return false;
     files = exporter.files(input, name);
-  } catch (e) { log('component specs: the exporter threw', e); return; }
+  } catch (e) { log('component specs: the exporter threw', e); return false; }
   download(files, name);
+  return true;
 };
