@@ -22,7 +22,7 @@
 import type { BrandInput } from '@prism3/engine';
 import type { Origin } from './provenance';
 import { BRAND_KEY } from './persist-local';
-import { createSaver, openStore, readSaved, savedFile, type Saved } from './saving';
+import { createSaver, openStore, readSaved, savedFile, type Made, type Saved } from './saving';
 import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
 import { BRANDS, BOOT_BRAND, brandState, firstRun, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
@@ -61,7 +61,7 @@ let couldNotOpen: Extract<Saved, { kind: 'refused' | 'unreadable' }> | null = nu
 let bootMigrated: readonly string[] | null = null;
 // #5729: whether step 1 may save that brand back. Not when an icon name moved: opening alone never writes that change.
 let bootSaves = true;
-const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput } => {
+const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput; made?: Made } => {
   if (PRISM3_HOST !== 'figma') {
     const saved = readSaved(store);
     if (saved.kind === 'brand') {
@@ -80,7 +80,7 @@ const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput
   return { input: structuredClone(must(BRANDS[BOOT_BRAND], 'the boot brand')), origin: { kind: 'example', id: BOOT_BRAND } };
 };
 const boot = bootBrand();
-initSession(boot.input, boot.origin, boot.baseline);
+initSession(boot.input, boot.origin, boot.baseline, boot.made);
 // #3982: `initSession` publishes no topic, so the leave prompt reads the booted provenance here. A reload that kept
 // unsaved edits (#3880) asks before leaving at once, as the replace confirm does.
 syncLeaving();
