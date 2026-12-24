@@ -58503,6 +58503,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'divider.label': 'the lines shorten first, then the label wraps in code; the design file hugs the one word (codeOnly: text expansion)',
     'link.label': 'the link wraps across lines in code; the design file shows one line (codeOnly: text expansion)',
     'nav-item.label': 'a vertical label wraps to two lines in code, and a horizontal one when it is wider than its row; the design file holds one line of placeholder text (codeOnly: text expansion)',
+    'pagination-item.previousLabel': 'a long word wraps in code; the design file holds one line (owner decision 2026-12-24)',
+    'pagination-item.nextLabel': 'as pagination-item.previousLabel',
+    'progress.valueText': 'a long value wraps in code (owner decision 2026-12-24); the design file holds one line until its drawing changes, which makes this admission stale',
     'step-item.label': 'a step name wraps onto a second line in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'tooltip.label': 'the text wraps at 240px in code; the design file draws the bubble hugging one line (codeOnly: the maximum width)',
   };
@@ -58585,14 +58588,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(budgetChecked >= 4 && overBudget.length === 0 && measure('Save changes', 'words') === 2 && measure('One. Two.', 'sentences') === 2 && measure('Supporting text', 'sentences') === 1,
     `#822 content model: every Figma placeholder fits its prop's budget (${budgetChecked} placeholders checked; over: ${overBudget.join('; ') || 'none'})`);
 
-  // ---- Arm 4: completeness, as a ratchet. A def needs a model when it has a TEXT property with a code prop, a slot prop
+  // ---- Arm 4: completeness. A def needs a model when it has a TEXT property with a code prop, a slot prop
   // with `anyOf`, or a native slot box. Each needing prop has an entry; each slot box is named by a region, or holds the
-  // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
-  // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
-  // The last two wait for one owner answer each on #5072: what a long Progress value does, and a long Menu item shortcut.
-  const NOT_YET_MODELED = ['progress', 'menu-item'];
-  /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 2;
+  // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The list of defs not modeled yet reached zero
+  // and is gone (#5072), so there is nowhere to defer one: a def with content props and no model fails here.
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -58630,12 +58629,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     // A def whose only content is an admitted box (Code input's cells) needs no model of its own.
     if (!cm) for (const [box] of boxes) if (BOXES_WITHOUT_ENTRY[`${d.id}.${box}`] && !slots.length) boxAdmitted.add(`${d.id}.${box}`);
     const needs = texts.length + slots.length + boxes.filter(([box]) => !!cm || !boxAdmitted.has(`${d.id}.${box}`)).length > 0;
-    const listed = NOT_YET_MODELED.includes(d.id);
-    if (listed) {
-      if (cm) incomplete.push(`${d.id} has a content model and is still listed as not modeled: remove it from NOT_YET_MODELED`);
-      else if (!needs) incomplete.push(`${d.id} is listed as not modeled and needs no model: remove it from NOT_YET_MODELED`);
-      continue;
-    }
     if (!needs) continue;
     if (!cm) { incomplete.push(`${d.id} has content props (${[...texts, ...slots.map((p) => p.name)].join(', ') || boxes.map(([k]) => k).join(', ')}) and no content model`); continue; }
     for (const p of [...texts, ...slots.map((s) => s.name)]) { neededChecked++; if (!cm[p]) incomplete.push(`${d.id}.${p} has no content model entry`); }
@@ -58647,16 +58640,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       if (!byRegion && !byItems) incomplete.push(`${d.id}: the native slot box '${box}' is named by no region entry and holds no items entry's items`);
     }
   }
-  const unknownListed = NOT_YET_MODELED.filter((id) => !componentDefs.some((d) => d.id === id));
-  ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size
+  ok(neededChecked >= 90 && incomplete.length === 0
     && Object.keys(MARKER_TEXTS).every((k) => markerUsed.has(k)),
-    `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
+    `#822 content model: every def with content props is modeled (${neededChecked} entries checked; off: ${[...incomplete, ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
   ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
   const staleTexts = Object.keys(TEXTS_WITHOUT_KIND).filter((k) => !textAdmitted.has(k));
   ok(staleTexts.length === 0, `#5072 every TEXT property admitted because no kind fits its prop still needs its admission (stale: ${staleTexts.join(', ') || 'none'})`);
-  ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
-    `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
   // ---- #5072 batch 2, the stacked rows and the lists that hold them. The words are typed here from the defs' prose, not
   // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
@@ -58719,7 +58709,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // line, and a navigation label, a step name and a tooltip wrap.
   // Mutation: any one of these entries changed -> its own `def.prop` is named.
   const BATCH5: Record<string, Record<string, unknown>> = {
-    'pagination-item': { label: { kind: 'text', overflow: 'grow' }, page: { kind: 'number' }, href: { kind: 'url' }, previousLabel: { kind: 'text', overflow: 'grow' }, nextLabel: { kind: 'text', overflow: 'grow' } },
+    'pagination-item': { label: { kind: 'text', overflow: 'grow' }, page: { kind: 'number' }, href: { kind: 'url' }, previousLabel: { kind: 'text', overflow: 'wrap' }, nextLabel: { kind: 'text', overflow: 'wrap' } },
     pagination: { count: { kind: 'number' }, page: { kind: 'number' } },
     slider: { value: { kind: 'number' }, defaultValue: { kind: 'number' }, min: { kind: 'number' }, max: { kind: 'number' } },
     'nav-item': { label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' }, href: { kind: 'url' }, count: { kind: 'number' } },
@@ -58732,6 +58722,18 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch5Off.length === 0, `#5072 batch 5, the paging, slider, navigation, step and tooltip defs state what their props hold (${Object.keys(BATCH5).length} defs; off: ${batch5Off.join('; ') || 'none'})`);
+
+  // ---- #5072, the last two, typed here from the owner's decisions of 2026-12-24: a long Progress value wraps; a long shortcut
+  // keeps one line and the label wraps beside it. Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const LAST_TWO: Record<string, Record<string, unknown>> = {
+    progress: { value: { kind: 'number' }, label: { kind: 'text', overflow: 'wrap' }, valueText: { kind: 'text', overflow: 'wrap' } },
+    'menu-item': { label: { kind: 'text', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' }, shortcut: { kind: 'text', overflow: 'grow' }, href: { kind: 'url' } },
+  };
+  const lastTwoOff = Object.entries(LAST_TWO).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(lastTwoOff.length === 0, `#5072 the last two, Progress and Menu item, state what their props hold (${Object.keys(LAST_TWO).length} defs; off: ${lastTwoOff.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
