@@ -714,7 +714,7 @@ const RAIL_R1 = {
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
     sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#a6a7a9', label: '#a6a7a9', weight: '400' }, hover: { fill: '#212223', icon: '#e9e9e9', label: '#e9e9e9', weight: '400' },
-    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#e9e9e9', weight: '600' }, line: '#424346' },   // primary 950 and 300 on #026DFD (#5185 slice E, #5792)
+    sel: { fill: '#000a29', icon: '#66a1fe', label: '#e9e9e9', weight: '600' }, line: '#424346' },   // primary 950 and 300 on #026DFD (#5185 slice E, #5792; 300 was #6ba1f8 before #5976)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -28018,7 +28018,7 @@ if (runs('3977')) {
 //     → `#4810 … Update file's selected tab keeps its underline in its text ink, not the tool accent …`, and the rule's own arm by name.
 // The values follow Prism3's accent (owner decision 7, 2026-12-09, #5205): violet #6028d0 / #a495f9 until #5185 slice E
 // moved the accent to sky; teal since, typed from the owner's accepted values.
-const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(62, 181, 234)' };   // #006387, #3eb5ea
+const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(51, 182, 236)' };   // #006387, #33b6ec (#3eb5ea until accent 300 held its strength, #5976)
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
 // The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
 // Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read. #5867: and the ring on the row an update is writing.
@@ -35998,7 +35998,6 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
       return { mid: Math.abs(b.left + b.width / 2 - (innerWidth + rail) / 2) <= 1, clear: b.left - rail >= 15.5, foot: Math.round(innerHeight - b.bottom), inside: b.left >= 0 && b.right <= innerWidth && t.scrollWidth <= t.clientWidth, top: t.contains(m) }; });
     ok(place.mid && place.clear && place.foot === 16 && place.inside && place.top, `${where}: #5866 the toast sits at the middle of the foot, whole, over the page and clear of the left rail (${JSON.stringify(place)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-finished-${theme}-${w}.png`) });
-    check(await measure(page, `${where} / toast`, 'figma', w), `${where} / toast`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
     // The rail leaves a second after a run (#5823), and gives the bar its width back.
     await railGone(page);
     await settle(page);
@@ -36027,6 +36026,9 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await page.mouse.move(2, 2);
     await page.waitForTimeout(6300);
     const focused = (await endsRead(page)).toast !== null;
+    // Measured while focus holds it: the measuring can take longer than the six seconds it stays (review of #6354).
+    check(await measure(page, `${where} / toast`, 'figma', w), `${where} / toast`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
+    ok((await endsRead(page)).toast !== null, `${where}: #5866 the toast was up for the whole of its measuring`);
     await page.evaluate(() => document.activeElement.blur());
     const left = await toastGone(page, 7000);
     ok(pointed && focused && left, `${where}: #5866 held: the toast waits while it is pointed at and while it has focus, then goes (${JSON.stringify([pointed, focused, left])})`);
@@ -36087,12 +36089,21 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     const ex = await overFoot(['dialog-confirm']);
     ok(footed(ex), `${where}: #5866 Export's foot: the toast sits just above it, and Download can be pressed (${JSON.stringify(ex)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-export-${theme}-${w}.png`) });
-    // The page it stands on goes: it stays up, at the foot of the next.
-    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    // The page it stands on goes, by the keyboard, with the pointer at rest on the toast: it stays up, at the foot of the next.
+    const on = await page.locator('[data-p3="run-toast"]').boundingBox();
+    await page.mouse.move(on.x + 8, on.y + 8);
+    // Chromium can fail to say the pointer left a node that was moved from under it: a bare page shows it every time, this
+    // panel only sometimes (review of #6354). It is withheld here, so the arm below does not turn on that.
+    await page.evaluate(() => { window.__deaf = new AbortController(); addEventListener('pointerleave', (e) => e.stopImmediatePropagation(), { capture: true, signal: window.__deaf.signal }); });
+    await page.locator('[data-p3="rail-theme"]').focus();
+    await page.keyboard.press('Enter');
     await settle(page);
     const next = await page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'); return [!!t && t.checkVisibility(), t && Math.round(innerHeight - t.getBoundingClientRect().bottom)]; });
     // MUTATION: `moved.observe(…)` dropped (toast.ts) → this arm, by name.
     ok(next[0] && next[1] === 16, `${where}: #5866 the page changes under the toast: it stays up, at the next page's foot (${JSON.stringify(next)})`);
+    // MUTATION: `hold('pointer', false)` dropped from `place` (toast.ts) → this arm, by name.
+    ok(await toastGone(page, 7500), `${where}: #5866 the toast left from under the pointer: it still goes by itself`);
+    await page.evaluate(() => window.__deaf.abort());
     step = "Start's foot";
     const scan = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
     await hooks.click(page.locator('[data-p3="rail-start"]'));

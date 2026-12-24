@@ -2053,6 +2053,8 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
     if (vp.width <= 820) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="pop"]');
+    // The pane draws chips until its width is measured, then a menu where it is narrow, so wait for that before choosing.
+    await hooks.need(page, '[data-p3="motion-preview"][data-fit]');
     if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
     else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
@@ -2098,6 +2100,47 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+}
+
+// ── §10a — Motion: a curve name that is refused marks its field, and the timeline's names are full targets (#6335, #6334) ──
+//
+// EXPECTED is typed here: the field invalid and described by the message drawn under it, and 24px (WCAG 2.5.8) for a target.
+// ACTUAL is Chromium's accessibility tree for the field, and the boxes of the timeline's name buttons. The message's words
+// aren't held: they are the owner's (#5484, Q-AX3).
+//
+// MUTATIONS, each failing here by name: `mark(true)` dropped (`domains/motion.ts`) → `#6335 a refused curve name …`; `mark`
+// left on after a name is taken → `#6335 a name that is taken …`; `min-height` dropped (`styles.css`) → `#6334 …`.
+console.log('\n10a. Motion: the curve name field and the timeline targets (#6335, #6334)');
+{
+  const { page, errors } = await openPanel();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="curve-add"]');
+  const field = async () => {
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    await cdp.detach();
+    const name = await page.locator('[data-p3="curve-add-name"]').getAttribute('aria-label');
+    const n = nodes.find((x) => x.role?.value === 'textbox' && x.name?.value === name);
+    return { invalid: n?.properties?.find((p) => p.name === 'invalid')?.value?.value ?? null, says: n?.description?.value ?? '',
+      shown: await page.evaluate(() => { const e = document.querySelector('[data-p3="curve-refusal"][data-curve=""]'); return e && !e.hidden ? e.textContent.trim() : null; }) };
+  };
+  const before = await field();
+  await hooks.click(page.locator('[data-p3="curve-add"]'));
+  const refused = await field();
+  ok(before.invalid !== 'true' && refused.invalid === 'true' && !!refused.shown && refused.says === refused.shown,
+    `#6335 a refused curve name marks its field invalid and describes it with the message — ${JSON.stringify({ before, refused })}`);
+  await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'zip');
+  await hooks.click(page.locator('[data-p3="curve-add"]'));
+  await hooks.need(page, '[data-p3="curve-remove"]');
+  const taken = await field();
+  ok(taken.invalid !== 'true' && taken.shown === null, `#6335 a name that is taken clears the mark — ${JSON.stringify(taken)}`);
+  const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-timeline-edit"]')].map((n) => n.getBoundingClientRect()).filter((b) => b.height).map((b) => ({ top: b.top, bottom: b.bottom, h: b.height })));
+  const overlap = boxes.some((b, i) => i > 0 && b.top < boxes[i - 1].bottom - 0.5);
+  ok(boxes.length >= 2 && boxes.every((b) => b.h >= 24) && !overlap, `#6334 each name on the timeline is a target at least 24px high, and none overlap — ${JSON.stringify(boxes.map((b) => [b.top.toFixed(1), b.h.toFixed(1)]))}`);
+  ok(errors.length === 0, `#6335: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
 }
 
 // ── §10b — the brand menu by keyboard: its question is heard, Cancel keeps focus, Tab closes it (#6325, #6326) ─────
