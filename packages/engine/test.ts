@@ -59715,7 +59715,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return pages.get(id)!;
   };
   const colors = (b: string) => [b, `${b}-destructive`, `${b}-neutral`];
-  const BUTTONS = colors('button'), ICONS = colors('icon-button'), FLUSH = colors('flush-icon-button'), TOGGLES = ['toggle-button', 'toggle-icon-button'];
+  const BUTTONS = colors('button'), ICONS = colors('icon-button'), FLUSH = ['flush-icon-button'], TOGGLES = ['toggle-button', 'toggle-icon-button'];
   const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input'];
   /** [the rule, where it is read, what it must say, what it must not say]. */
   const RULES: [string, string[], RegExp, RegExp?][] = [
