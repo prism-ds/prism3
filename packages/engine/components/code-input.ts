@@ -265,10 +265,9 @@ export const codeInputCell: ComponentDef = {
     wcag: [
       '1.4.11 Non-text Contrast (targets 3:1 for the cell border against the page)',
       '2.4.7 Focus Visible (the focus edge on the active cell)',
-      '2.4.13 Focus Appearance (the 2px focus edge, as intent)',
     ],
     keyboard: 'None of its own: the code input\'s input takes every key.',
-    focus: 'Never focused itself. While the code input\'s input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell\'s own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).',
+    focus: 'Never focused itself. While the code input\'s input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell\'s own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color), boundary ≥3:1 (1.4.11). It doesn\'t meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the cell.',
     aria: 'aria-hidden="true". A screen reader meets the code input\'s one input and its whole value, never a cell.',
   },
 
@@ -389,7 +388,7 @@ export const codeInput: ComponentDef = {
     { name: 'size', type: "enum: 'small' | 'medium' | 'large' | 'x-large'", values: ['small', 'medium', 'large', 'x-large'], default: 'medium', required: false, description: 'The cell size: small 44×44 with a 16px character, medium 48×56 with 20px, large 56×64 with 24px, x-large 68×72 with 40px, meant for four-character codes.' },
     { name: 'width', type: "enum: 'auto' | 'full'", values: ['auto', 'full'], default: 'auto', required: false, description: 'auto: each cell at its size, shrinking to 32px wide when the row is wider than its container. full: the row spans its container and the cells share it, with the same 32px limit.' },
     // Q-CC8 A (#3554): the nested FieldLabel shows a required marker, so the field takes the field family's `required`.
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'The code is being checked; sets aria-busy and keeps the input editable.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name>, so the field works in a native <form>.' },
@@ -575,10 +574,9 @@ export const codeInput: ComponentDef = {
       '3.2.2 On Input (no auto-submit)',
       '4.1.2 Name, Role, Value (one textbox, one name, one value)',
       '1.4.11 Non-text Contrast (targets 3:1 for the cell border)',
-      '2.4.13 Focus Appearance (the 2px focus edge on the active cell, as intent)',
       '2.5.8 Target Size (Minimum) (the row of cells is one target)',
     ],
-    keyboard: 'One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. Paste fills every cell.',
+    keyboard: 'One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. With the caret on a filled cell, typing replaces that character. Pasting a whole code replaces the whole value. After an error the value stays and is selected, so typing or pasting replaces it.',
     focus: 'Focus stays on the one input. The active cell, where the next character goes, shows the 2px focus edge.',
     aria: 'aria-describedby names the helper and any error, aria-required is set when the code is required, aria-invalid is set in error, and aria-busy while the code is checked. No aria-label on the input: it would hide the real value. Every name is translatable; the cell row stays left to right in every locale.',
   },
@@ -596,7 +594,7 @@ export const codeInput: ComponentDef = {
       'Keep the resend link and any expiry time next to the field',
     ],
     implementation: [
-      'Accept a pasted or autofilled code in full, ignoring spaces and hyphens',
+      'Accept a pasted or autofilled code in full, ignoring spaces and hyphens, and convert Eastern Arabic digits to 0 to 9',
       'With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don\'t put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px',
       'Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script',
       'Hide the input\'s own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell',
