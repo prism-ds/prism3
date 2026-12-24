@@ -8267,6 +8267,10 @@
           "disposition": "REFUSED"
         },
         {
+          "class": "static-placeholder",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "semantics",
           "disposition": "REFUSED"
         },
@@ -8506,7 +8510,7 @@
             "small",
             "medium"
           ],
-          "description": "The status label's size, the same text size in both styles. medium = 12px text, about 30px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only."
+          "description": "The status label's size, the same text size in both styles. medium = 12px text, about 22px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only."
         },
         {
           "name": "emphasis",
@@ -11962,7 +11966,7 @@
           "name": "children",
           "type": "node",
           "required": true,
-          "description": "The body content. The body scrolls while the header and footer stay in place, except on a very short window (see Building it in code)."
+          "description": "The body content. The body scrolls while the header and footer stay in place. In a window 480px tall or less, the whole panel scrolls instead."
         },
         {
           "name": "actions",
@@ -12066,7 +12070,7 @@
           "2.4.3 Focus Order (focus moves in on open, cycles inside, and returns to the opener on close)",
           "2.4.6 Headings and Labels (the title names the task)",
           "2.4.7 Focus Visible (every control inside shows the shared focus ring)",
-          "2.4.11 Focus Not Obscured (the footer never covers a focused field, and on a short window the body still has room to show it)",
+          "2.4.11 Focus Not Obscured (the footer never covers a focused field, and in a window 480px tall or less the whole panel scrolls, so the field has room to show)",
           "1.4.10 Reflow (a bottom sheet or full-screen dialog keeps a 320px screen usable; an end panel is at most the viewport width less 48px)",
           "2.5.8 Target Size (Minimum) (the close button is a medium flush icon button, a 20px glyph with a 44×44px hit area in code)",
           "4.1.2 Name, Role, Value (role, aria-modal and the accessible name are set)"
@@ -12121,7 +12125,7 @@
           "Keep the close button on a standard dialog",
           "Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked",
           "Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels",
-          "Let only the body scroll, and keep the footer in view, while the window is tall enough",
+          "Let only the body scroll, and keep the footer in view, in a window taller than 480px",
           "Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space."
         ],
         "dont": [
@@ -12136,7 +12140,7 @@
         ],
         "implementation": [
           "Return focus to the control that opened the dialog, or to the nearest one that makes sense if it is gone",
-          "Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, so there they need not stay pinned",
+          "When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included: put overflow-y: auto on the panel, and let the body take its full height with no scroll of its own. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, and the field with focus can't be seen",
           "Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop",
           "Stop the page behind from scrolling while the dialog is open",
           "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
@@ -15475,6 +15479,24 @@
         "labelPattern": "Title: names the issue up front, in sentence case and with no period (\"Payment failed\", not \"Error\"). Body: what happened and what to do next, in one or two sentences, never repeating the title. Action: a verb of one or two words (\"Retry\", \"Update billing\"). Inline link: the outcome it leads to, short enough to end the sentence (\"Become a member\").",
         "errorPattern": "Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user."
       },
+      "contentModel": {
+        "title": {
+          "kind": "text",
+          "required": false,
+          "part": "title",
+          "overflow": "wrap"
+        },
+        "children": {
+          "kind": "richText",
+          "required": true,
+          "part": "bodyText",
+          "budget": {
+            "unit": "sentences",
+            "target": 2
+          },
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
         "do": [
@@ -16491,7 +16513,7 @@
             "auto",
             "full"
           ],
-          "description": "auto: each cell at its size. full: the row spans its container and the cells share it, shrinking to 32px wide when they must."
+          "description": "auto: each cell at its size, shrinking to 32px wide when the row is wider than its container. full: the row spans its container and the cells share it, with the same 32px limit."
         },
         {
           "name": "required",
@@ -16577,7 +16599,7 @@
         "emptyPattern": "The helper text says how many characters and where the code was sent: \"Enter the 6-digit code sent to your phone.\""
       },
       "docs": {
-        "usage": "Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step's heading already says what the code is, and it still names the field. For a code of variable length, use TextField with `one-time-code` `autocomplete`.",
+        "usage": "Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step's heading already says what the code is, and it still names the field. In code, cells shrink where the row does not fit. In a design file they keep their size, so on a narrow frame set the field, its cell row and each cell to fill. For a code of variable length, use TextField with `one-time-code` `autocomplete`.",
         "do": [
           "Say which error it is: too few digits, wrong code or expired code",
           "Keep the resend link and any expiry time next to the field"
@@ -16589,6 +16611,7 @@
         ],
         "implementation": [
           "Accept a pasted or autofilled code in full, ignoring spaces and hyphens",
+          "With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don't put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px",
           "Leave out the native maxlength: it cuts a pasted \"123-456\" to \"123-45\" before the hyphen is dropped. Keep the length in script",
           "Hide the input's own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell"
         ],
@@ -17030,6 +17053,18 @@
       },
       "content": {
         "labelPattern": "Each item is its page's own title, short and in sentence case: \"Log in\", \"Create account\", \"Orders\". The landmark's label names the area, such as \"Account\"."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "nav-item"
+          ],
+          "min": 2,
+          "max": 6,
+          "overflow": "wrap"
+        }
       },
       "docs": {
         "usage": "Use page navigation to move between two to six sibling pages that share a heading area, such as Log in and Create account, or an account's Overview, Orders and Profile pages. Each item is a link to its own page, so the browser's back button and bookmarks work. Leave every item's expansion at none: a page navigation item opens no menu. Use Tabs when the content switches in place on one page, and Breadcrumbs to show where a page sits in a hierarchy.",
@@ -17480,6 +17515,31 @@
       "content": {
         "labelPattern": "A title, when there is one, names what the popover holds in a few words (\"Shipping details\"), in sentence case. The trigger says what it opens."
       },
+      "contentModel": {
+        "title": {
+          "kind": "text",
+          "required": false,
+          "part": "title",
+          "overflow": "wrap"
+        },
+        "children": {
+          "kind": "region",
+          "required": true,
+          "part": "body",
+          "overflow": "scroll"
+        },
+        "footer": {
+          "kind": "items",
+          "required": false,
+          "accepts": [
+            "button",
+            "button-neutral",
+            "button-destructive"
+          ],
+          "min": 1,
+          "max": 2
+        }
+      },
       "docs": {
         "usage": "Use a Popover for content the user asks for that belongs next to the control that opened it: a few details, a short form such as a filter or a date, a set of links, or the explanation behind an info button. It opens on a press and leaves the page usable. For a decision the user must make before going on, use a Dialog; for a hint on hover, a tooltip; for a list of actions, a Menu.",
         "do": [
@@ -17828,7 +17888,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "A person's place in a fixed sequence of steps. Size and orientation apply to the items you haven't edited. After editing an item, select the items and set their size and orientation.",
-      "description": "Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and on a narrow screen collapses to one line naming the current step.",
+      "description": "Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and where the row does not fit it becomes the vertical list.",
       "props": [
         {
           "name": "items",
@@ -17873,7 +17933,7 @@
           "type": "boolean",
           "default": true,
           "required": false,
-          "description": "When the row does not fit, show one line naming the current step and the count in place of the row. Turn it off where the full row always fits."
+          "description": "When the row does not fit, show the vertical list in its place, so every step keeps its name, its link and its status. Turn it off where the full row always fits."
         }
       ],
       "states": [],
@@ -17899,13 +17959,13 @@
           "1.3.1 Info and Relationships (an ordered list inside a named navigation landmark)",
           "2.4.8 Location (shows where the person is in the sequence)",
           "1.4.1 Use of Color (each status shows a glyph or a number and a hidden status word, not color alone)",
-          "1.4.10 Reflow (targets one line naming the current step when the row does not fit)",
+          "1.4.10 Reflow (targets the vertical list when the row does not fit, with every step still there)",
           "2.4.7 Focus Visible",
           "4.1.2 Name, Role, Value"
         ],
         "keyboard": "Tab moves through the linked complete steps in order; Enter follows a link. No other step takes focus, and there is no arrow-key navigation.",
         "focus": "Each linked complete step shows its link's focus ring.",
-        "aria": "A <nav> with aria-label set to the label prop, translated. aria-current=\"step\" on the current step only. Each step ends with a visually hidden status word: \"Completed\", \"Current step\", \"Not started\" or \"Error\". The narrow one-line form reads \"Step 2 of 3: Payment\", translated. In right-to-left text the row mirrors."
+        "aria": "A <nav> with aria-label set to the label prop, translated. aria-current=\"step\" on the current step only. Each step ends with a visually hidden status word: \"Completed\", \"Current step\", \"Not started\" or \"Error\". In right-to-left text the row mirrors."
       },
       "content": {
         "labelPattern": "Each step is a short noun phrase in sentence case, such as Shipping, Payment, Review. The landmark label names the flow, such as Checkout steps."
@@ -17925,7 +17985,7 @@
           "Show status with color alone"
         ],
         "implementation": [
-          "Where one line replaces the row, keep a way back to the earlier steps, and name any step with an error. Otherwise both are lost on a small screen and at 400% zoom"
+          "Where the row does not fit, lay the same `<ol>` out as the vertical list; don't shorten it to the current step, which loses the links back and any error on a small screen and at 400% zoom. Change its layout, and don't render a second list, which a screen reader would read twice. Measure the row against its container, not the window: translated names and larger text need more room"
         ],
         "contentGuidelines": "Step names are short noun phrases in sentence case, matching each step's page heading."
       },

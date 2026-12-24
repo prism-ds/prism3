@@ -6658,8 +6658,9 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
   } as typeof now;
   const oldPlans = figmaAnatomySet(before4113, { swapTarget: SWAP_TARGET });
   const newPlans = plansOf(NEW);
-  // The file holds what today's plans bind and nest that the old set did not: the corner variable and Skeleton.
-  const w = await world(NEW, oldPlans, { extraComps: ['skeleton'], extraVars: ['radius/none'] });
+  // The file holds what today's plans bind and nest that the old set did not: the corner variable, Skeleton and, since
+  // #5483, Skeleton's own fill, which the frame takes while it loads.
+  const w = await world(NEW, oldPlans, { extraComps: ['skeleton'], extraVars: ['radius/none', 'color/foreground/tertiary'] });
   const RATIOS = ['4:3', '2:3', '3:4', '4:5', '1:1', '3:2', '16:9'];
   ok(String(w.set().name) === OLD && JSON.stringify(membersOf(w.set()).map((m) => String(m.name))) === JSON.stringify(RATIOS.map((r) => `ratio=${r}`)),
     `premise: the file holds the set as '${OLD}', its seven ratio members (${String(w.set().name)}: ${membersOf(w.set()).map((m) => m.name).join(', ')})`);
