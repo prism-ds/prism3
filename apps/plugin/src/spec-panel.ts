@@ -54,14 +54,14 @@
  * HELD FOR THE OWNER: `SPEC_GAP`, the redline geometry, `REDLINE` (the spec magenta, Q from 2026-10-19), the color
  * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
  */
-import { facade } from './host-facade';
+import { fontLoader, tailFinder } from './host-lookups';
 import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
 import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 import {
   PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps,
-  panelFamily, panelPrint, panelSpot, panelWidthFor, ownPanel, printMatches, readPanelTag, rerecordPrint, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
+  panelFamily, panelPrint, panelSpot, panelWidthFor, ownPanel, printMatches, readPanelTag, rerecordPrint, wholeDraw, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
 } from './doc-panel';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
 
@@ -393,20 +393,10 @@ const memberAt = (set: PNode, where: Record<string, string>, axes: ComponentSpec
  * keep aside the edited ones, and place a new one unless something sits there. Only the family's lead draws one; for
  * any other member this returns at once. Never throws for a missing template.
  *
- * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821). Figma puts each layer a plugin creates on the current page until it is
- * moved into the panel, and the panel itself there until it is placed. So every layer made here is listed (`made`), and a
- * throw before the spec is finished takes them all back, then goes on to the caller, who names it.
+ * A draw the host refuses leaves nothing (#5821, `wholeDraw`).
  */
-export const drawSpecPanel = async (host: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions = {}): Promise<SpecOutcome> => {
-  const made: PNode[] = [];
-  const add = (n: PNode): PNode => { made.push(n); return n; };
-  const api = facade(host, { createFrame: () => add(host.createFrame()), ...(host.createText ? { createText: () => add(host.createText()) } : {}) });
-  try { return await drawSpec(api, set, def, opts, made); }
-  catch (e) {
-    for (const n of made) { try { if (!n.removed) n.remove?.(); } catch { /* gone with the layer that held it */ } }
-    throw e;
-  }
-};
+export const drawSpecPanel = (host: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions = {}): Promise<SpecOutcome> =>
+  wholeDraw(host, (api, made) => drawSpec(api, set, def, opts, made));
 type SpecDrawOptions = { materialize?: (d: ComponentDef) => ComponentDef; sets?: (defId: string) => PNode | undefined };
 
 const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions, made: PNode[]): Promise<SpecOutcome> => {
@@ -429,7 +419,8 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
   for (const p of earlierSpecPanels(api, set, def.id)) (await specPanelUnedited(p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
-  const byTail = (tail: string) => vars.find((v) => v.name === tail || v.name.endsWith(`/${tail}`));
+  const byTail = tailFinder(vars);
+  const loadFont = fontLoader(api);
   const paint = (tail: string, miss = true): unknown[] => {
     const v = byTail(tail);
     if (!v || !api.variables) { if (miss) out.misses.push(tail); return []; }
@@ -452,7 +443,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
     const f = n.fontName as { family?: unknown; style?: unknown } | undefined;
     if (!f || typeof f.family !== 'string' || typeof f.style !== 'string') { out.misses.push(`${what}: mixed or unreadable font`); return false; }
-    try { await api.loadFontAsync({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
+    try { await loadFont({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
     n.characters = text;
     if (type) { try { n.fontSize = type.size; n.letterSpacing = { value: type.tracking, unit: 'PERCENT' }; } catch { out.misses.push(`${what}: size not set`); } }
     return true;
@@ -471,7 +462,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     return f && typeof f.family === 'string' && typeof f.style === 'string' ? { family: f.family, style: f.style } : undefined;
   })();
   let faceLoaded = false;
-  if (face) { try { await api.loadFontAsync(face); faceLoaded = true; } catch { out.misses.push(`${face.family} ${face.style} unavailable`); } }
+  if (face) { try { await loadFont(face); faceLoaded = true; } catch { out.misses.push(`${face.family} ${face.style} unavailable`); } }
 
   /** The hex cells, filled once the panel is on the page, where the swatch resolves in the panel's mode (Q2830.9 A). */
   const hexes: { text: PNode | undefined; swatch: PNode; tail: string }[] = [];

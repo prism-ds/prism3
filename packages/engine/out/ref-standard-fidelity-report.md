@@ -8,7 +8,7 @@
 ## Headline
 
 - **Anchor reproduction** — provided `primary` `#C8102E` vs generated `primary.500` `#c8102e`: **ΔE00 0.00** (≈0 confirms exact-anchor preservation).
-- **Aliases**: 1614/1614 resolve · **mode contrast contracts**: 996/996 hold.
+- **Aliases**: 1614/1614 resolve · **mode contrast contracts**: 1020/1020 hold.
 - **`primary` on white**: the engine measures **5.88:1** (clears small-text AA). The engine measures every contract, so if the brief's prose states a different figure, the *measured* value governs — a stale contrast claim in the source can't propagate.
 - Palettes generated: primary, neutral, secondary, tertiary, success, warning, info, danger · danger draws from `danger`.
 - x-prism3 levers: root=rsds.
@@ -195,6 +195,7 @@ Observed elevation is single-layer CSS `box-shadow` strings; the engine generate
 - info: default hue 245 — status.info is not set.
 - action: the primary palette, by default — actionPalette is not set.
 - danger: the brand's hue 21.95.
+- danger: the brand color looks the same as the danger color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.danger to another hue.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).
 - motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
 - shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 249 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.

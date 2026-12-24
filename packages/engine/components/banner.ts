@@ -62,6 +62,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { LONG_WORDS_BREAK, MODAL_LIVE_REGION } from '../shared-rules';
 
 export const banner: ComponentDef = {
   id: 'banner',
@@ -129,7 +130,8 @@ export const banner: ComponentDef = {
     'label': 'color.text.primary',
     'body': 'color.text.primary',
     // ── TYPE (the proposal's §5).
-    'title-type': 'type.label.md.emphasis',
+    // 16px bold, the body's size (owner decision 4 A on #5483): the title leads the text under it. It was a 14px label.
+    'title-type': 'type.body.md.strong',
     'body-type': 'type.body.md.default',
     'glyph-size': 'icon.size.md',
     // The close button's cell (#5047): the small flush FlushIconButton's own 20px, so the cell adds no width.
@@ -152,9 +154,9 @@ export const banner: ComponentDef = {
     'gap': 'space.150',
     'content-gap': 'space.050',
     'actions-gap': 'space.150',
-    // The title's first line is shorter than the 24px glyph (a 14px label at the snug line height), so the title is padded
-    // down to center that line on the glyph, as the accordion's title is. Fixed: it tracks the glyph, not density.
-    'title-offset': 'space.050',
+    // No offset: the title's line is as tall as the body's, so the glyph and the close button center on it as they do on
+    // the body's first line (#5483). It was 4px under the 14px title. The key stays, so an update writes the 0.
+    'title-offset': 'space.0',
     // #3225 (DRAFT): the space between the body text and the inline link: about one word space, and since #5047 the step
     // between their two lines in Figma. Fixed, as the title-to-body step is, so density does not move it.
     'link-gap': 'space.050',
@@ -164,6 +166,8 @@ export const banner: ComponentDef = {
     'action-hit-target': 'space.550',
   },
   densitySpacing: ['pad', 'gap', 'actions-gap'],
+  // The title is the BOLD body (#5483): a brand whose body weights stop short of `strong` gets the boldest it has.
+  typeWeight: { group: 'body', intent: 'bold', keys: ['title-type'] },
 
   anatomy: {
     root: 'container',
@@ -208,7 +212,7 @@ export const banner: ComponentDef = {
         characters: 'x',
         presentWhen: { tone: ['info', 'success', 'warning', 'danger'] },
       },
-      // The solid form of FieldMessage's glyph per status (#2925, owner decision Q2 A, 2026-12-19: the banner draws `status-<tone>-solid`; FieldMessage, Toast and Progress stay on the line forms), each named for its tone (#5123): the
+      // The solid form of FieldMessage's glyph per status (#2925, owner decision Q2 A, 2026-12-19: the banner draws `status-<tone>-solid`; Toast followed on #5483 and FieldMessage and Progress stay on the line forms), each named for its tone (#5123): the
       // exclamation in a triangle for a warning and in a circle for danger, the field convention (owner decision Q-N3 B,
       // 2026-12-07). Until #5123 the two were the other way round.
       // ONE TEMPLATED PART (#2797, owner decision Q3 A, 2026-12-20: no value-to-glyph map). `resolveGlyph` fills `{tone}`
@@ -260,7 +264,7 @@ export const banner: ComponentDef = {
         crossAxisFill: true,
         paddingTop: 'title-offset',
         children: ['title'],
-        note: 'The title\'s row, padded down so its first line centers on the glyph.',
+        note: 'The title\'s row. The glyph centers on its first line.',
       },
       title: {
         kind: 'text',
@@ -517,13 +521,21 @@ export const banner: ComponentDef = {
       '2.2.1 Timing Adjustable (the reason errors go in a banner, which stays, rather than a toast, which goes away)',
     ],
     keyboard: 'The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.',
-    focus: 'No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, never to the page body.',
+    focus: 'No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, given `tabindex="-1"` so it can take focus, never to the page body.',
     aria: 'The glyph is aria-hidden. The inline link is a real link inside the body paragraph, read as part of the sentence. A banner present at load: a section with aria-labelledby pointing at the title, and no role="alert". An inserted banner: announced through a live region that already exists, role="alert" for danger and role="status" otherwise. The close button\'s accessible name names what it dismisses ("Dismiss error message"), and is translated.',
   },
 
   content: {
     labelPattern: 'Title: names the issue up front, in sentence case and with no period ("Payment failed", not "Error"). Body: what happened and what to do next, in one or two sentences, never repeating the title. Action: a verb of one or two words ("Retry", "Update billing"). Inline link: the outcome it leads to, short enough to end the sentence ("Become a member").',
     errorPattern: 'Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user.',
+  },
+
+  // #5072 (batch 4; names approved 2026-12-07 on #5078). Both texts wrap. The 2-sentence budget is the body's own "one or two
+  // sentences". The body can hold a link or a short list, so `richText`; the `body content` slot box holds that same prop's
+  // rich form, off by default. "A short heading" is not a number, so the title has no budget.
+  contentModel: {
+    title: { kind: 'text', overflow: 'wrap' },
+    children: { kind: 'richText', budget: { unit: 'sentences', target: 2 }, overflow: 'wrap' },
   },
 
   docs: {
@@ -537,6 +549,8 @@ export const banner: ComponentDef = {
     ],
     implementation: [
       'Move focus to a sensible place after a dismiss',
+      MODAL_LIVE_REGION,
+      LONG_WORDS_BREAK,
       'Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not.',
     ],
     dont: [

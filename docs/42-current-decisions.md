@@ -126,8 +126,11 @@ decision recorded there is correct prose forever and is not this file's subject 
 | Prism3 never renames a mode in a built file, custom modes included (Q172 A) | 2026-11-11 | `docs/44-materialization-renames.md` §9.1 | #1040 |
 | text, effect and gradient styles carry a rename record; the plugin renames the existing style in place (Q173 A) | 2026-11-11 | `docs/44-materialization-renames.md` §10.1 | #1040 |
 | the fold runs from a bot, and live output carries a build identity beside the version (R1) | 2026-11-12 | `docs/30-versioning-and-compatibility.md` | #3698 |
+| a PR declares the class of a contract change, and the fold assigns each contract one number per release (choice 2 B) | 2026-12-23 | `docs/30-versioning-and-compatibility.md` | #5976 |
 | plain HTML/CSS ships a written behavior contract per interactive component, and web components carry their own behavior (Q-BH1 A) | 2026-11-18 | `docs/41-internal-and-ejected.md` §7.2 | #2454 |
 | the scrim's steps are declared taste, not a derivation | 2026-11-18 | `docs/20-interactive-color-system.md` §8.3 | #1043 |
+| a hero with no hue (chroma 0.015 or less) takes a near-black main button in light and a near-white one in dark, with the info color for the focus ring (Q-R10.4 B, Q-BL2.4 A, Q-BL2.5 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
+| a button's hover and pressed colors go the same way when its ramp has no room for both one way (Q-R10.11 B) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | the export package — no Style Dictionary preset, no value-shape options, a ZIP, CSS from the Style Dictionary build | 2026-11-19 | `docs/12-token-press-monorepo-eval.md` §12 | #2425 |
 | brands as modes: one file holds several brands, and a new brand takes its colors, type, shape and motion from its design.md (B) | 2026-11-25 | `docs/47-brands-as-modes.md` §2.1 | #4472 |
 | a brand axis next to the appearance axis: color varies by brand × appearance, type, shape and motion by brand, in a new `brand` collection, and components are not rebound (Q1 A) *(superseded in part by §2.16 and §2.17: `color` keeps its appearances, and the brand is picked on the `brand` layer)* | 2026-11-26 | `docs/47-brands-as-modes.md` §2.2 | #4472 |
@@ -168,7 +171,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first | 2026-09-09 | `docs/28-component-anatomy-schema.md` §5.7.4 | #1380 |
 | a disabled field's label dims with it, through one mechanism | 2026-09-13 | `docs/28-component-anatomy-schema.md` §5.7.5 | #1339 |
 | a part's presence is a Figma boolean that shows or hides the node | 2026-09-14 | `docs/28-component-anatomy-schema.md` §5.7.6 | #1331 |
-| an interactive control's hit target clears 44px at comfortable and spacious, with the small button, tag, field and Select, and compact density, as named exceptions | 2026-09-16 | `docs/28-component-anatomy-schema.md` §5.7.7 | #1443 |
+| an interactive control's hit target clears 44px at comfortable and spacious, with the small button, tag, field and Select, and compact density, as named exceptions; at compact a medium field is drawn as tall as the button, 36px, and keeps a 44px tap area in code (Q-BL3.2 A, #5976, 2026-12-23, replacing #1437 for the drawn height) | 2026-09-16 | `docs/28-component-anatomy-schema.md` §5.7.7 | #1443 |
 | glyph ink binds an icon role, never the `text` role | 2026-09-17 | `docs/28-component-anatomy-schema.md` §5.7.8 | #1471 |
 | warning and success swap a field's border, as error does | 2026-09-18 | `docs/28-component-anatomy-schema.md` §5.7.9 | #1517 |
 | a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight | 2026-09-28 | `docs/28-component-anatomy-schema.md` §5.7.10 | #1743 |
@@ -202,7 +205,10 @@ decision recorded there is correct prose forever and is not this file's subject 
 | white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049), and so does the shadcn and Tailwind themes' `popover` (#5812) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
 | the dark page starts at neutral 900 and its main text is neutral 050; supporting text in dark aims for 6:1, with the bar still 4.5:1 (Q5792.1 B, .2 B, .3 B) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
 | raised surfaces in high contrast dark are neutral 850, off a black page and card, and every dark shadow is black at 2.5 times light's strength (Q5792.6 B and F; changes #4131's "reduced" model, not its rule that high contrast dark takes dark's shadow) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
+| in dark, a solid button's hover and pressed fills move away from its label, one visible step each, and may drop to 2:1 on the page or a dialog; the label's 4.5:1 covers them too on the page (Q5792.7 B, .8 B, .9 B, .10 A; replaces the #1456 and #1626 exemption there) | 2026-12-22 | `docs/20-interactive-color-system.md` | #5792 |
+| in dark and high contrast, a pressed outline or text label clears its minimum on the wash under it, one background per mode, by moving the label (A on both) | 2026-12-22 | `docs/20-interactive-color-system.md` | #4159 |
 | a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
+| on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 
 ## Known gaps, named rather than silent
 

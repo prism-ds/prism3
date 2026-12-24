@@ -30,7 +30,7 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, tile, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, setBusy, tile, unleave } from './dom';
 import { must } from '../must';
 import { afterFrame } from '../ui/next-task';
 
@@ -77,7 +77,8 @@ export type ExportView = {
   /** Said when the artifact has no settings. */
   readonly none: string | null;
   readonly right: readonly ExportBlock[];
-  readonly go: { readonly text: string; readonly off: string | null };
+  /** The page's one action. `busy` while its file is being made, `failed` when it could not be (#5913 Q1). */
+  readonly go: { readonly text: string; readonly off: string | null; readonly busy: boolean; readonly failed: boolean };
 };
 
 /** What the old controls ran, each ending in the store's `bar` topic. */
@@ -472,8 +473,20 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     dlg.append(body);
     const foot = h('div', 'p3-bardlg-foot');
     const go = hook(h('button', 'p3-btn p3-btn-primary'), 'dialog-confirm');
-    go.append(glyph('download'), h('span', 'p3-btn-label', x.go.text));
     go.type = 'button';
+    // DRAFT words (#5484 Q-EX4 A), all three. Busy, it keeps its focus and says so, as a write's control does (`setBusy`).
+    if (x.go.busy) { go.append(h('span', 'p3-spin'), h('span', 'p3-btn-label', 'Preparing…')); setBusy(go, true); }
+    else go.append(glyph('download'), h('span', 'p3-btn-label', x.go.text));
+    if (x.go.failed) {
+      const line = hook(h('p', 'p3-export-failed'), 'export-failed');
+      line.setAttribute('role', 'alert');
+      line.append(glyph('warn'), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
+      const again = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink', 'Try again'), 'export-again');
+      again.type = 'button';
+      // It leaves with its line as the file is made again, so the focus it holds goes to Download, which stays.
+      again.onclick = () => { go.focus({ preventScroll: true }); act.download(); };
+      foot.append(line, again);
+    }
     if (x.go.off) { go.disabled = true; go.title = x.go.off; }
     go.onclick = act.download;
     foot.append(go);

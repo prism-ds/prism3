@@ -36,10 +36,10 @@ import { FOREGROUND_FILLS_DESC, pageOf, placeOfPage } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import type { PageLends } from './brand';
 import { choice, redrawKept } from '../ui/lever-kit';
-import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs, type PairMode } from '../state/contrast-pairs';
+import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs } from '../state/contrast-pairs';
 import { paintGrounds, paintPairs, showRoles, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
-import { SG_SURFACES, el, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
+import { SG_SURFACES, el, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { themeBadgeMarks } from './badge-marks';
 import { previewColumns } from './interactive';
 import { FLOOR_GROUND_LABEL } from './surfaces';
@@ -79,7 +79,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
   const paint = (): void => {
     sw.set(view);
     body.dataset.view = view;
-    if (view !== 'sections') { paintView(); return; }
+    if (view !== 'sections') { groupCards(card, false); paintView(); return; }
     const all = resolvedModes(theme);
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
@@ -100,21 +100,20 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
       ground(c, interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, textHover: brandState.buttonTextHover ?? 'text', surface: page.key, columns }), page),
       ground(c, disabledSection(c), page),
     ];
-    // Q24: each section container on the levers panel's gray.
-    for (const s of out) s.classList.add('p3-sgsec');
     body.replaceChildren(...out);
+    groupCards(card);
     // QA-I2: the marks read the composited ground under them, so they are themed once the card is drawn in place.
     themeBadgeMarks(card);
   };
   /** By ground or All pairs (#5095 S1), from the same resolve the verdict reads (one per edit, #4234). */
   const paintView = (): void => redrawKept(body, drawView);
   const drawView = (): void => {
-    const all = resolvedModes(theme) as unknown as readonly PairMode[];
+    const all = resolvedModes(theme);
     const modes = rp.modes.filter((m) => all.some((x) => x.mode === m));
     const cur: string = modes.includes(currentMode) ? currentMode : modes[0];
     const hexOf = groundHexer((p, st) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === st)?.hex ?? null);
     const floors = floorSteps(all, modes).map(([m, f]) => [modeLabel(m), f] as const);
-    const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf), hexOf, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
+    const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf, theme.colorFormat), format: theme.colorFormat, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
     (view === 'grounds' ? paintGrounds : paintPairs)(body, d, nav, paintView);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint));

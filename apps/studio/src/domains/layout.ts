@@ -36,11 +36,12 @@ import {
   COLUMN_CHOICES, MAX_BREAKPOINTS, MIN_BREAKPOINTS, addBreakpoint, addZeroBreakpoint, autoGrid, breakpointsOf, editBreakpoint, overrideOf,
   breakpointRefusal, namesFor, needsZeroBreakpoint, removeBreakpoint, setColumnOverride, setColumns, setContainer, setGapOverride, type BreakpointResult, type ContainerKey, type GapField,
 } from '../state/layout-input';
+import { stopNumber } from '../state/named-stop';
 import { DOMAINS, LAYOUT_LABELS, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import type { StripAction } from '../shell/notices';
-import { addRowButton, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, textField, tokenLabel, type LeverBlock, keepFocus } from '../ui/lever-kit';
+import { addRowButton, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, textField, tokenLabel, type LeverBlock, keepFocus, sayPersonality, setText } from '../ui/lever-kit';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { valuePicker, type PickerValue, type ValuePickerOpts } from '../ui/value-picker';
 import { must } from '../must';
@@ -76,6 +77,10 @@ export const LAYOUT_DRAFT = {
   gapSpace: 'Spacing steps',
   gapDimension: 'Dimension steps',
   limit: 'Seven breakpoints at most, xs to 3xl.',
+  // Q5976.4.7 A: an edit onto another breakpoint's width removes one of the two, and this names it when it had no settings
+  // of its own (`LAYOUT_COPY.dropped` names one that had). Its old width too: the ones left take new names, so a list can
+  // still hold an lg after lg went. DRAFT.
+  merged: (name: string, px: number): string => `Removed ${name} (${px}px): two breakpoints can’t share a width.`,
   // Owner Q189 A (#2146): the error line's one-click fix for a brand that arrives starting above 0px. DRAFT.
   addZero: 'Add a 0px breakpoint',
 } as const;
@@ -111,12 +116,18 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   let openPick: string | null = null;
   let focusPick = false;
   let pickFocus: (() => void) | null = null;
-  /** The breakpoints whose settings the last breakpoint change dropped (D13), shown until the next edit. */
-  let dropped: readonly string[] = [];
+  /** What the last breakpoint change removed (D13, Q5976.4.7 A), shown until the next edit, and only while the list is the
+   *  one it left: after Reset to last save or Undo load puts the breakpoint back, the line would be untrue. */
+  let removed: { line: string; list: string } | null = null;
+  const removedLine = (): string => (removed && removed.list === breakpointsOf().join() ? removed.line : '');
+  /** The same line for a screen reader. Outside `root`, which every edit redraws whole, so the change is announced. */
+  const live = hook(h('div', 'p3-sr'), 'bp-live');
+  live.setAttribute('role', 'status');
+  host.append(live);
 
   const edit = (key: string, write: () => void): void => {
     lastEdited = key;
-    dropped = [];
+    removed = null;
     write();
     noteSectionEdit();   // QA-B9: the edit, and only an edit, reveals its preview section
     rebuild();
@@ -126,7 +137,9 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     // The names may move, so an open picker would now sit under another breakpoint: close it.
     openPick = null;
     const r = write();
-    dropped = r.dropped;
+    const line = [...r.dropped.map(LAYOUT_COPY.dropped),
+      ...(r.merged ?? []).filter((m) => !r.dropped.includes(m.name)).map((m) => LAYOUT_DRAFT.merged(m.name, m.px))].join(' ');
+    removed = line ? { line, list: breakpointsOf().join() } : null;
     noteSectionEdit();
     rebuild();
   };
@@ -247,7 +260,7 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     b.ctl.append(list);
     if (bps.length < MAX_BREAKPOINTS) b.ctl.append(addRowButton('bp-add', LAYOUT_COPY.add, () => bpEdit(() => addBreakpoint())));
     else b.ctl.append(hook(subHint(LAYOUT_DRAFT.limit), 'bp-limit'));
-    if (dropped.length) b.setState(hook(stateLine(dropped.map(LAYOUT_COPY.dropped).join(' ')), 'bp-dropped'));
+    if (removedLine()) b.setState(hook(stateLine(removedLine()), 'bp-dropped'));
     el.append(b.el);
     // BG1 A: the lever is named as its section, so the section's title says it once.
     if (b.label === s.title) promoteLever(el, b);
@@ -329,7 +342,7 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const k = `layout.${key}`;
       const L = leverOf(k)!;
       const b = leverBlock(k, { label, desc: tip, forId: `p3-${k.replace(/\./g, '-').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}` });
-      const cur = Number(brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
+      const cur = stopNumber(k, brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
       const sl = slider(k, `container-${key === 'containerMax' ? 'max' : 'narrow'}-range`, label, (v) => {
         b.setReadout(sliderReadout(L, v));
         sliding = true;
@@ -338,12 +351,14 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       sl.el.id = `p3-${k.replace(/\./g, '-').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
       sl.set(cur);
       b.setReadout(sliderReadout(L, cur));
+      sayPersonality(b, k);
       // The in-place repaint a drag's own edit takes (#2487 B1), as Shape's and Components' sliders do: a full render
       // replaced the slider under the pointer, so a drag stopped after one step. Only the containers read these values.
       syncs.push(() => {
-        const now = Number(brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
+        const now = stopNumber(k, brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
         sl.set(now);
         b.setReadout(sliderReadout(L, now));
+        sayPersonality(b, k);
         b.setRefused(!!lastError && lastEdited === k);
       });
       b.ctl.append(sl.el);
@@ -379,6 +394,7 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     nr.append(next);
     parts.push(nr);
     root.replaceChildren(...parts);
+    setText(live, removedLine());
     for (const it of items) it.block?.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
     if (focusPick && pickFocus) { focusPick = false; (pickFocus as () => void)(); }

@@ -12,9 +12,17 @@
  * never play by themselves, and the section says "Reduced motion is on: playing once on request."; Play still plays
  * them once. The Slow motion choice is view state, kept here across repaints, and never written to the brand (#574).
  *
+ * WHAT THE STAGE SHOWS (#5484): the preset last edited on the levers or chosen on the stage (`state/motion-view.ts`).
+ *
+ * LOOP (#5484): the stage plays again each time it ends, until it is turned off. Turning it on is the request, so it plays at
+ * once; it is off on every visit and held under reduced motion, whenever that is turned on, so nothing loops unasked.
+ *
  * THE STAGE'S TWO SWITCHES (#4571 PR 4, §3.3, §3.4): Reduced motion and Compare are view state like Slow motion, kept here
  * across repaints and never written to the brand. A switch repaints as a mode change does, so it plays nothing by itself.
- * Compare's default is the engine run on `motionDefaultInput(lastGoodInput)`, built only while Compare is on.
+ *
+ * COMPARE (#5484, Q-MO5 A): with the brand's motion as it was when Motion opened, or with Prism3's default. The stage's
+ * timeline says what changed since Motion opened with Compare off too, so that side's motion is resolved after an edit;
+ * the default's is built only when it is chosen.
  *
  * LEGACY MARKUP IN A LIGHT-PINNED HOST, SPECIMENS ON THE BRAND'S PAGE (plan §9.1), as `preview/depth.ts`.
  *
@@ -22,7 +30,8 @@
  */
 import { redrawKept } from '../ui/lever-kit';
 import { currentMode, lastGoodInput, rebuild, rp, subscribe, theme } from '../state/store';
-import { motionDefaultInput } from '../state/motion-default';
+import { motionBeforeInput, motionDefaultInput } from '../state/motion-default';
+import { homePattern, motionView } from '../state/motion-view';
 import { everywhereReach, presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
 import { isDerived, resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
@@ -30,7 +39,7 @@ import { DOMAINS, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import {
   durationRampSection, motionCurvesSection, motionStageSection, motionTransitionsSection, presetCurveOf, springsSection,
-  type DurationsCopy, type StageCopy, type TransitionsCopy,
+  type CompareWith, type DurationsCopy, type StageCopy, type StageSide, type TransitionsCopy,
 } from './sections/index';
 import { brandTheme, buildTree, pxOf, subNode, type BrandInput, type Theme } from '@prism3/engine';
 import { SG_SURFACES, ground, oppositeOf, palSection, sgContext, type SgRole } from './sections/kit';
@@ -84,16 +93,15 @@ export const MOTION_PREVIEW_COPY = {
     play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
     reduced: 'Reduced motion is on: playing once on request.',
   } satisfies TransitionsCopy,
-  /** #4571 PR 3: the stage. The owner approved these on #4665 (2026-11-28): A throughout, the description trimmed,
-   *  the delay suffix B, and the Used by chips in human labels as in wireframe A. */
+  /** #4571 PR 3: the stage. The owner approved these on #4665 (2026-11-28): the delay suffix B, and the Used by chips in
+   *  human labels as in wireframe A. Its own title and description went with #5484: the stage opens the section. */
   stage: {
-    title: 'In motion',
-    desc: 'Each preset playing on the patterns that use it.',
     preset: 'Preset',
     usedBy: 'Used by',
     specimen: 'No pattern uses this preset yet, so it plays on a sample.',
     timeline: 'Timeline',
     play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
+    transport: 'Playback', loop: 'Loop',                               // DRAFT (#5484)
     reduced: 'Reduced motion is on: playing once on request.',
     ms: (ms: number) => `${ms}ms`,
     delay: (ms: number) => `${ms}ms delay`,
@@ -101,10 +109,11 @@ export const MOTION_PREVIEW_COPY = {
     /** #4571 PR 4: approved by the owner on #4680 (2026-11-29). The switches and sides are wireframe A's words; an off
      *  track reads the engine's own kind name, and a fade track reads "fades instead" (the owner's B). */
     reducedView: 'Reduced motion',
-    compare: 'Compare',
-    brandSide: 'This brand',
-    defaultSide: 'Default',
+    /** #5484 (Q-MO5 A): the choice and the Before side. DRAFT. "This brand" and "Default" are the approved words (#4680). */
+    compare: 'Compare', compareWith: { off: 'Off', before: 'Before', default: 'Default' },
+    side: { before: ['Before', 'Now'], default: ['Default', 'This brand'] },
     changed: 'changed',
+    was: (ms: number) => `was ${ms}ms`,                                 // DRAFT (#5484)
     kind: { fade: 'fades instead', off: 'off' },
     /** #4571 PR 5: the track editor. DRAFT, in the PR's "Strings for owner approval"; the question is wireframe B's. */
     track: {
@@ -129,24 +138,23 @@ const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMe
 
 /** The Slow motion divisor: view state, kept for the session (a page visit never resets it), never a token. */
 let slowmo = 1;
-/** The stage's preset and pattern (#4571 PR 3): view state, kept for the session, never written to the brand. A
- *  pattern of null plays the preset's first user. */
-let stagePreset: string | null = null;
-let stagePattern: string | null = null;
-/** The Reduced motion and Compare switches (#4571 PR 4, §3.3, §3.4): view state, kept for the session, never written to
- *  the brand. Reduced motion starts off whatever the OS says: the OS decides only whether the stage plays by itself. */
+/** The Reduced motion switch (#4571 PR 4, §3.3) and the Compare choice (#5484): view state, kept for the session, never
+ *  written to the brand. Reduced motion starts off whatever the OS says: the OS decides only whether the stage plays by
+ *  itself. */
 let reducedView = false;
-let compare = false;
+let compare: CompareWith = 'off';
 /** The open track on the stage's timeline (#4571 PR 5), by its key: view state, closed when the pattern changes. */
 let stageTrack: string | null = null;
 
-/** Compare's default (Q-ME5 A): the engine run again on the last good input with its motion levers dropped but its tempo
- *  kept (`motionDefaultInput`). Once per input, and only while Compare is on. */
-let baseOf: { input: BrandInput; theme: Theme } | null = null;
-const defaultTheme = (): Theme => {
-  if (baseOf?.input !== lastGoodInput) baseOf = { input: lastGoodInput, theme: brandTheme(motionDefaultInput(lastGoodInput)) };
-  return baseOf.theme;
+/** A baseline: the engine run again on `make(lastGoodInput)`, once per input. */
+const baseline = (make: (now: BrandInput) => BrandInput): (() => Theme) => {
+  let kept: { input: BrandInput; theme: Theme } | null = null;
+  return () => {
+    if (kept?.input !== lastGoodInput) kept = { input: lastGoodInput, theme: brandTheme(make(lastGoodInput)) };
+    return kept.theme;
+  };
 };
+const defaultTheme = baseline(motionDefaultInput);
 
 /** A distance token's px (`distance.nudge`, `space.<step>`), read from the brand's tree once per theme. Drawing only:
  *  where an element travels, never when. */
@@ -158,6 +166,9 @@ const distancePxOf = (t: Theme) => (token: string): number => {
   return n ? pxOf(tree, n) : 0;
 };
 
+/** #5484: the pane width below which the stage draws compact: both panes of a panel at 760, and the one of a panel at 380. */
+const STACK_SNUG_MAX = 480;
+
 /** Mount the Motion preview into `host`. Subscriptions are released through `cleanups`. */
 export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'motion-preview');
@@ -165,12 +176,29 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   card.dataset.theme = 'light';
   stack.append(card);
   host.replaceChildren(stack);
+  // #5484: a width class on the pane, as the levers' (`frame.ts`), so a narrow pane keeps the scene in view.
+  // Crossing it repaints, since the stage draws "Used by" as a menu below it (Q-MO10 A). A hidden pane has no width and keeps its class.
+  let narrow = false;
+  const fit = new ResizeObserver(() => {
+    const w = stack.clientWidth;
+    if (!w) return;
+    const now = w < STACK_SNUG_MAX;
+    stack.dataset.fit = now ? 'snug' : 'full';
+    if (now !== narrow) { narrow = now; paint('mode'); }
+  });
+  fit.observe(stack);
+  cleanups.push(() => fit.disconnect());
   /** Whether the traces have played on this visit: Play becomes Replay. */
   let played = false;
   /** What the traces drew last, and in which mode: a change in the same mode is a Motion edit. */
   let lastDrawn: string | null = null;
   let lastMode: string | null = null;
   let play: () => void = () => {};
+  /** Whether the stage plays again each time it ends (#5484). Off on every visit, so nothing loops unasked. */
+  let loop = false;
+  /** The motion this visit opened on, and the brand with it (`lastGoodInput` is replaced by an edit, never changed). */
+  const opened = lastGoodInput;
+  const beforeTheme = baseline((now) => motionBeforeInput(now, opened));
 
   const paint = (why: 'mount' | 'brand' | 'mode'): void => redrawKept(card, () => draw(why));
   const draw = (why: 'mount' | 'brand' | 'mode'): void => {
@@ -193,13 +221,13 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
       onSlowmo: (v) => { slowmo = v; paint('mode'); },
       onPlay: () => { played = true; },
     }, C.transitions);
-    if (!stagePreset || !mo.presets.some((p) => p.preset === stagePreset)) stagePreset = mo.presets[0]?.preset ?? '';
-    const base = compare ? defaultTheme() : null;
-    // The default side is offered whatever the switch says; it is built only once Compare is on.
-    const stage = motionStageSection(c, { mo, distancePx: distancePxOf(theme) },
-      base ? { mo: base.motion, distancePx: distancePxOf(base) } : { mo, distancePx: distancePxOf(theme) }, cur, {
-        preset: stagePreset, pattern: stagePattern, slowmo, reduced, played, reducedView, compare,
-        onPick: (preset, pattern) => { stagePreset = preset; stagePattern = pattern; stageTrack = null; paint('mode'); },
+    if (!mo.presets.some((p) => p.preset === motionView.preset)) motionView.preset = mo.presets[0]?.preset ?? '';
+    const side = (t: Theme): StageSide => ({ mo: t.motion, distancePx: distancePxOf(t) });
+    const base = side(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
+    const stage = motionStageSection(c, side(theme), base, cur, {
+        preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, narrow, reducedView, compare, loop: loop && !reduced,
+        onPick: (preset, pattern) => { motionView.preset = preset; motionView.pattern = pattern; stageTrack = null; paint('mode'); },
+        onLoop: (on) => { loop = on; if (on) played = true; paint('mode'); },
         onSlowmo: (v) => { slowmo = v; paint('mode'); },
         onPlay: () => { played = true; },
         onReducedView: (on) => { reducedView = on; paint('mode'); },
@@ -232,9 +260,16 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
       card.querySelector<HTMLElement>('[data-p3="motion-play"]')!.textContent = C.transitions.replay;
       card.querySelector<HTMLElement>('[data-p3="motion-stage-play"]')!.textContent = C.stage.replay;
     }
+    // A repaint draws a new stage, so a stage that was looping picks up again on it.
+    else if (loop && !reduced) stage.play();
     lastDrawn = drawn;
     lastMode = cur;
   };
   cleanups.push(subscribe('brand', () => paint('brand')), subscribe('mode', () => paint('mode')));
+  // The viewer's reduced motion turned on while the page is open ends a running loop at once, and leaves it off after (#5484).
+  const asked = matchMedia('(prefers-reduced-motion: reduce)');
+  const onAsked = (): void => { loop = false; paint('mode'); };
+  asked.addEventListener('change', onAsked);
+  cleanups.push(() => asked.removeEventListener('change', onAsked));
   paint('mount');
 };

@@ -7505,11 +7505,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.400}",
-                      "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 4.91,
+                      "$value": "{refds.core.palette.red.550}",
+                      "aliasOf": "refds.core.palette.red.550",
+                      "contrast": 2.84,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.red.800}",
@@ -7553,11 +7554,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.300}",
-                      "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 6.67,
+                      "$value": "{refds.core.palette.red.600}",
+                      "aliasOf": "refds.core.palette.red.600",
+                      "contrast": 2.33,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.red.900}",
@@ -8674,11 +8676,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.400}",
-                      "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 4.91,
+                      "$value": "{refds.core.palette.red.550}",
+                      "aliasOf": "refds.core.palette.red.550",
+                      "contrast": 2.84,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.red.800}",
@@ -8722,11 +8725,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.300}",
-                      "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 6.67,
+                      "$value": "{refds.core.palette.red.600}",
+                      "aliasOf": "refds.core.palette.red.600",
+                      "contrast": 2.33,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.red.900}",
@@ -10095,9 +10099,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 11.61,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 13.31,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -10235,9 +10239,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 11.61,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 13.31,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -10375,9 +10379,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 11.61,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 13.31,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -10515,9 +10519,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 11.61,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 13.31,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -10641,7 +10645,7 @@
                           "color": "{refds.color.interactive.neutral.indicator.rest}",
                           "opacity": "{refds.opacity.20}"
                         },
-                        "contrast": 6.98,
+                        "contrast": 8.01,
                         "against": "background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "interactive.neutral.indicator.pressed"
@@ -17364,9 +17368,9 @@
                         "min": 4.5
                       },
                       "hc-light": {
-                        "$value": "{refds.core.palette.neutral.200}",
-                        "aliasOf": "refds.core.palette.neutral.200",
-                        "contrast": 11.61,
+                        "$value": "{refds.core.palette.neutral.150}",
+                        "aliasOf": "refds.core.palette.neutral.150",
+                        "contrast": 13.31,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -17504,9 +17508,9 @@
                         "min": 4.5
                       },
                       "hc-light": {
-                        "$value": "{refds.core.palette.neutral.200}",
-                        "aliasOf": "refds.core.palette.neutral.200",
-                        "contrast": 11.61,
+                        "$value": "{refds.core.palette.neutral.150}",
+                        "aliasOf": "refds.core.palette.neutral.150",
+                        "contrast": 13.31,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -17644,9 +17648,9 @@
                         "min": 3
                       },
                       "hc-light": {
-                        "$value": "{refds.core.palette.neutral.200}",
-                        "aliasOf": "refds.core.palette.neutral.200",
-                        "contrast": 11.61,
+                        "$value": "{refds.core.palette.neutral.150}",
+                        "aliasOf": "refds.core.palette.neutral.150",
+                        "contrast": 13.31,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -17784,9 +17788,9 @@
                         "min": 3
                       },
                       "hc-light": {
-                        "$value": "{refds.core.palette.neutral.200}",
-                        "aliasOf": "refds.core.palette.neutral.200",
-                        "contrast": 11.61,
+                        "$value": "{refds.core.palette.neutral.150}",
+                        "aliasOf": "refds.core.palette.neutral.150",
+                        "contrast": 13.31,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -24276,7 +24280,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{refds.core.dimension.0}",
-          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header or a navigation item, so nothing around it clips it)",
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header, a menu item, a navigation item or a tab, so nothing around it clips it)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

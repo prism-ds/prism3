@@ -162,6 +162,10 @@ const GLYPHS = {
   palette: 'palette',
   hash: 'hash',
   letter: 'letter-t',
+  // #5563 (owner decisions, 2026-12-23): a frame in the scope control's list.
+  frame: 'frame',
+  // #5563 R2 A: the rail's Remap tile, two squares trading places.
+  remap: 'replace',
 } as const satisfies Record<string, TablerIcon>;
 export type Glyph = keyof typeof GLYPHS;
 /** Whether `name` is a glyph the chrome draws (#5198 slice 5: a kept receipt row names its stand-in by a string the file

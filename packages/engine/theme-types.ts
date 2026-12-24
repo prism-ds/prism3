@@ -181,6 +181,8 @@ export type Dims = {
   // height whose px differs from light carries a per-mode override.
   // Absent when no modeLevers.density → byte-identical.
   sizesByMode?: Record<string, SizeStep[]>;
+  // Each such mode's density, so its descriptions say it (#6026). Set with `sizesByMode`, one entry for one entry.
+  densityByMode?: Record<string, Density>;
   // Per-mode CONTROL tiers (#900) — the same seam, for the same reason. A mode running a different
   // density re-derives its control ladder via the SAME `controlSizes(density)` buildDims uses. Wired
   // rather than deferred because the alternative is the #708 shape: the box would keep the baseline
@@ -576,6 +578,9 @@ export type Theme = {
   // when set, the rest fill anchors at this palette step instead of the role's resolved default.
   actionAnchorStep?: number;
   destructiveAnchorStep?: number;
+  /** The hero and brand palettes with no hue (`HUELESS_HERO_C`), where the brand set no action palette or step. A mode whose
+   *  action color is one takes the strong end of gray. */
+  huelessPalettes?: string[];
   // Optional per-state link override (#1510) — pin how many rungs each engaged link state steps from the
   // resting link, floor-clamped; unset states keep the perceptual walk (#1486). See `LinkStateRungs`.
   linkStateRungs?: LinkStateRungs;

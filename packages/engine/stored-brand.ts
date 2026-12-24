@@ -23,15 +23,19 @@
  *   - #4538 (owner decision 2026-12-22): a minimum viewport of 0 or below is raised (`min-viewport.ts`).
  *   - #4206: a `modeAnchors` column the brand has no interactive column for (ignored before #3873) is dropped.
  *   - #4206: an anchor step off its ramp (read as 500 before #3873) moves to the nearest step, the one the build's refusal names.
+ *   - #6028: an outline wash text can't be read on moves to the step the build's refusal names, so a pressed wash of 40
+ *     becomes 30 (owner decision A on #6113, 2026-12-23).
  * Anything else the build refuses is left exactly as stored, so it is still refused, in the build's own words.
  *
- * PURE: the argument is never changed, and it comes back as itself when nothing is repaired. Read defensively, because
+ * PURE: the argument is never changed, and it comes back as itself when nothing is repaired and no setting is blank. Read defensively, because
  * a stored brand is public shared data. The copy is through JSON, which a stored brand is: the plugin's sandbox is not
  * guaranteed `structuredClone`.
  */
 import { brandTheme, type BrandInput } from './theme';
+import { withoutBlanks } from './brand-shape';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
+import { resolveAllModes } from './modes';
 import { renameClashingModes, type ModeRename } from './mode-clash';
 import { TYPE_LINK_REQUIRED } from './theme-type';
 
@@ -45,7 +49,8 @@ export type StoredRepair =
   | { readonly kind: 'anchor-column'; readonly mode: string; readonly column: string }
   /** `mode` with `column`: a `modeAnchors` entry. `column` alone: an interactive palette's own anchor, or the built-in
    *  `primary` or `destructive` when `builtIn`. */
-  | { readonly kind: 'anchor-step'; readonly mode?: string; readonly column: string; readonly builtIn?: true; readonly from: unknown; readonly to: number };
+  | { readonly kind: 'anchor-step'; readonly mode?: string; readonly column: string; readonly builtIn?: true; readonly from: unknown; readonly to: number }
+  | { readonly kind: 'wash'; readonly state: 'hover' | 'pressed'; readonly from: unknown; readonly to: number };
 
 type Loose = Record<string, unknown>;
 const isObj = (v: unknown): v is Loose => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -62,6 +67,14 @@ const columnsOf = (b: Loose): Set<string> => {
 /** An off-ramp anchor, as the engine refuses it (`theme-brand.ts`, #3873): where it is, and the nearest step it names. */
 const OFF_RAMP = /^(modeAnchors\.([^.\s:]+)\.([^.\s:]+)|actionAnchorStep|destructiveAnchorStep|interactivePalettes\[(\d+)\]\.anchorStep): .* is not on the \S+ ramp; the nearest step is (\d+)\./;
 
+/** A wash text can't be read on, as the build refuses it (`refuseUnreadableWash`, `modes.ts`): the state, the step to use,
+ *  and the hover that has to come down with a pressed step. */
+const UNREADABLE_WASH = /^outlineWash\.(pressed|hover): .* Use (?:a hover of )?(\d+) or less(?:, with a hover of (\d+) or less)?\.$/;
+/** Whether `w` puts pressed past the neutral wash's default of 20, which is all that refusal reads. Resolving every mode
+ *  is slow and the main thread reads the brand often, so no other brand is asked. */
+const mayBeUnreadable = (b: Loose, w: unknown): w is Loose => isObj(w) && b.outlineInteraction !== 'solid-tint'
+  && ((typeof w.pressed === 'number' && w.pressed > 20) || (w.pressed === undefined && typeof w.hover === 'number' && w.hover >= 20));
+
 /** Whether `b` sets any anchor `OFF_RAMP` can name. The main thread reads the brand often, so one with none is not built
  *  just to be asked. */
 const hasAnchor = (b: Loose): boolean => b.actionAnchorStep !== undefined || b.destructiveAnchorStep !== undefined || isObj(b.modeAnchors)
@@ -70,6 +83,12 @@ const hasAnchor = (b: Loose): boolean => b.actionAnchorStep !== undefined || b.d
 /** The stored brand `raw` in the shape the engine takes now, and each repair made, in order (none for a current brand). */
 export const repairStoredBrand = (raw: unknown): { input: unknown; repairs: StoredRepair[] } => {
   if (!isObj(raw)) return { input: raw, repairs: [] };
+  // A blank setting is one not set, for the engine and for every reader of the brand, so it is dropped, and is no repair.
+  // A value of the wrong type can stop a step below. The brand is then left exactly as stored, so the build refuses it by name.
+  try { return repair(withoutBlanks(raw)); } catch { return { input: raw, repairs: [] }; }
+};
+
+const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   const free = renameClashingModes(raw as unknown as BrandInput);
   const b = JSON.parse(JSON.stringify(free.input)) as Loose;
   const repairs: StoredRepair[] = free.renamed.map((r) => ({ kind: 'mode', ...r }));
@@ -127,6 +146,14 @@ export const repairStoredBrand = (raw: unknown): { input: unknown; repairs: Stor
     if (from === to) break;   // the engine named the step it already holds: nothing more to move
     holder[key] = to;
     repairs.push({ kind: 'anchor-step', column, from, to, ...(mode !== undefined ? { mode } : own ? {} : { builtIn: true as const }) });
+  }
+
+  const w = b.outlineWash;
+  if (mayBeUnreadable(b, w)) {
+    let m: RegExpExecArray | null = null;
+    try { resolveAllModes(brandTheme(b as unknown as BrandInput)); } catch (e) { m = UNREADABLE_WASH.exec((e as Error).message); }
+    const move = (state: 'hover' | 'pressed', to: number): void => { repairs.push({ kind: 'wash', state, from: w[state], to }); w[state] = to; };
+    if (m) { move(m[1] as 'hover' | 'pressed', Number(m[2])); if (m[3] !== undefined) move('hover', Number(m[3])); }
   }
 
   return { input: repairs.length ? b : raw, repairs };
