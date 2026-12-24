@@ -5,7 +5,7 @@
   const root = document.documentElement;
   // Served as a folder without its trailing slash (Vercel answers /docs as well as /docs/), a page's relative links would
   // resolve one level up. The 404 page is served at any address and links by full path, so it stays where it is.
-  if (/^\/docs(\/(guides|releases|reports))?$/.test(location.pathname)) { location.replace(location.pathname + '/' + location.search + location.hash); return; }
+  if (/^\/docs(\/(components|guides|releases|reports))?$/.test(location.pathname)) { location.replace(location.pathname + '/' + location.search + location.hash); return; }
   root.classList.add('js');
 
   // The theme: Auto follows the system, Light and Dark pin one. The button steps through the three.
