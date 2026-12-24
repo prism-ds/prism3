@@ -418,7 +418,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // and the note says from what to what. DRAFT wording.
   const gamutNote = (name: string, o: OKLCH) => {
     const fit = fitSrgb(o);
-    if (fit.c !== o.c) notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from ${o.c} to ${fit.c}, and its lightness and hue are kept. It ships as ${hex(oklchToRgb(fit))}.`);
+    if (fit.c !== o.c) notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from ${n4(o.c)} to ${fit.c}, and its lightness and hue are kept. It ships as ${hex(oklchToRgb(fit))}.`);
   };
   gamutNote('primary', input.primary);
   // A stand-in built from hue and chroma alone (#4472) pins no swatch, so none can be out of gamut.

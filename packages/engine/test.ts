@@ -2734,10 +2734,13 @@ it03: {
   // that this brand's ramp genuinely violates it, so the assertions below can't pass vacuously
   // (if a future ramp change made the ramp monotonic again, this brand stops being a test case —
   // fail loudly rather than keep asserting something the input no longer exercises).
+  // #6106: no brand input builds such a ramp now, since a color sRGB can't show is toned down and not clipped. So its step
+  // 500 is set by hand to the clipped color the engine used to ship there.
   const theme = brandTheme({ id: 't-nonmono', primary: { l: 0.55, c: 0.30, h: 180 }, neutral: { hue: 180, chroma: 0.01 } });
   const steps = theme.palettes.find((p) => p.palette === theme.roleToPalette.action)!.steps;
+  Object.assign(steps.find((s) => s.num === 500)!, { rgb: hexToRgb('#009f78'), hex: '#009f78' });
   const y = (n: number) => luminance(steps.find((s) => s.num === n)!.rgb);
-  ok(y(500) > y(450), `L-02: the fixture's ramp really is non-monotonic in luminance — step 500 (Y ${y(500).toFixed(4)}) is LIGHTER than 450 (Y ${y(450).toFixed(4)}) despite being nominally darker, because exact-anchor preservation keeps 500 at full chroma. Without this the walk assertions below prove nothing.`);
+  ok(y(500) > y(450), `L-02: the fixture's ramp really is non-monotonic in luminance — step 500 (Y ${y(500).toFixed(4)}) is LIGHTER than 450 (Y ${y(450).toFixed(4)}) despite being nominally darker, as a clipped anchor was. Without this the walk assertions below prove nothing.`);
   ok(steps.every((s, i) => i === 0 || s.oklch.l <= steps[i - 1].oklch.l + 1e-9), 'L-02: …while that SAME ramp is monotonic in OKLCH lightness — which is why ramp.ts M-02 passes it. Lightness order is what the pickers need; luminance order is what the walk needs, and only one was ever checked.');
 
   const light = resolveAllModes(theme).find((m) => m.mode === 'light')!;
@@ -59596,9 +59599,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       classic: '#faf5f6 #efe7e8 #e4d9da #dacbcc #d0bdbe #c7aeb0 #bda0a3 #b49296 #ab8588 #a2777b #98696e #8d585f #82474f #763640 #6a2432 #5e1024 #4d0c1c #3c0815 #2d060e #1e0308',
       held: '' },
     // A neon's darker steps are already the strongest color sRGB shows at that lightness: nothing to hold, nothing moves.
-    { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff516',
-      classic: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00',
-      held: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00' },
+    { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff53f',   // #6106: toned down; it was clipped to #fff516
+     
+      classic: '#f7f7f0 #fff53f #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00',
+      held: '#f7f7f0 #fff53f #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00' },
   ];
   // Step 500 of the held ramp, by brand: what the owner was shown, and what the build emits.
   const SHOWN_500: Record<string, string> = { navy: '#5175ba', 'pastel rose': '#ad5e6b', chocolate: '#9e6a4c', wine: '#c24f63', 'neon yellow': '#7f7800' };
@@ -59684,7 +59688,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // the red's ramp goes out of order (its steps 450 and 500 are one color) and `brandTheme` throws; the second arm names it.
   const green = (rs?: string) => { try { return hexesOf(brandTheme(mk('green', { l: 0.6, c: 0.2, h: 145 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
   const red = (rs?: string) => { try { return hexesOf(brandTheme(mk('red', { l: 0.58, c: 0.22, h: 27 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
-  ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009d1e #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
+  ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009b27 #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
     `#5976 an unraised step is the arc's: a strong green's held ramp (got ${green()})`);
   const sameFrom = (a: string, b: string, from: number) => a.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ') === b.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ');
   ok(sameFrom(green(), green('classic'), 450) && red().split(' ').length === 20 && red().split(' ')[i500] === '#df2225' && red('classic').split(' ')[i500] === '#df2225',

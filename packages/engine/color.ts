@@ -141,7 +141,9 @@ export const fitSrgb = (o: OKLCH): OKLCH => {
   if (shows(o.c)) return o;
   let lo = 0, hi = o.c;
   for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2; if (shows(mid)) lo = mid; else hi = mid; }
-  return { ...o, c: Math.floor(lo * 1e4) / 1e4 }; // four decimals, so writing the shipped chroma in the brand gives the same color
+  // Four decimals, so writing the shipped chroma in the brand gives the same color. A smaller change than that is none.
+  const c = Math.floor(lo * 1e4) / 1e4;
+  return o.c - c < 1e-4 ? o : { ...o, c };
 };
 
 // ---- WCAG contrast ----

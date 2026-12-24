@@ -72,13 +72,13 @@ const primitiveLeaf = (theme: Theme, paletteDesc: string, s: Step, isAnchor: boo
     ? 'mid-tone AA pivot (≥4.5:1 on white & black)'
     : `${floor2(onWhite)}:1 on white, ${floor2(onBlack)}:1 on black`;
   // DRAFT wording (#6106): a color toned down to fit sRGB is not the brand's exact one.
-  const role = isAnchor ? (s.tonedFrom === undefined ? 'brand anchor (exact, pinned)' : `brand anchor (pinned, toned down to fit sRGB: chroma ${s.tonedFrom} to ${s.oklch.c})`) : s.num === 500 ? pivot : '';
+  const role = isAnchor ? (s.tonedFrom === undefined ? 'brand anchor (exact, pinned)' : `brand anchor (pinned, toned down to fit sRGB: chroma ${round(s.tonedFrom)} to ${s.oklch.c})`) : s.num === 500 ? pivot : '';
   return {
     $type: 'color', $value: colorValue(s.rgb, theme.colorFormat),
     // The band is glossed with what it holds and its real step range in THIS ramp (#1623 DT/T-8), so the
     // name is readable without a key: `Quarter-Tone band (light tints, steps 100–350)`.
     $description: `${paletteDesc} ${s.key} — ${bandPhrase(s.band, ramp.filter((x) => x.band === s.band).map((x) => x.key))}${role ? ` — ${role}` : ''}`,
-    $extensions: { prism3: { generated: true, source: 'oklch', oklch: { l: round(s.oklch.l), c: round(s.oklch.c), h: round(s.oklch.h, 2) }, hex: s.hex, band: s.band, anchor: isAnchor, ...(isAnchor && s.tonedFrom !== undefined ? { tonedFrom: s.tonedFrom } : {}), contrastOnWhite: floorRatio(contrast(s.rgb, WHITE)), ...(hueSource ? { hueSource } : {}) } },
+    $extensions: { prism3: { generated: true, source: 'oklch', oklch: { l: round(s.oklch.l), c: round(s.oklch.c), h: round(s.oklch.h, 2) }, hex: s.hex, band: s.band, anchor: isAnchor, ...(isAnchor && s.tonedFrom !== undefined ? { tonedFrom: round(s.tonedFrom) } : {}), contrastOnWhite: floorRatio(contrast(s.rgb, WHITE)), ...(hueSource ? { hueSource } : {}) } },
   };
 };
 const baseLeaf = (theme: Theme, rgb: RGB, description: string, band: string): Token => ({
