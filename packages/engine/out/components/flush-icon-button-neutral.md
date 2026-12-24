@@ -30,7 +30,7 @@ Shown on the default member: shape `flush`, size `medium`, surface `default`.
 | --- | --- | --- | --- |
 | `shape` | `flush`, `round` | once, when authored | flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own. |
 | `size` | `medium`, `small`, `large` | once, when authored | The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the button sits on, following IconButton. default for a normal page; inverse for a dark or brand-filled card or band, where the glyph binds its color.inverse counterpart so it keeps contrast against the flipped surface. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives. |
 
 ### States
 
@@ -93,6 +93,7 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 ## Building it in code
 
 - Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 
@@ -101,17 +102,19 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 | `icon` | slot | — | yes | The single icon. Rendered aria-hidden: the button owns the name. |
 | `aria-label` | string | — | one of `aria-label` or `aria-labelledby` | The accessible name when no Tooltip names the button, a verb naming the action ("Close", "Increase quantity"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both. |
 | `aria-labelledby` | string | — | one of `aria-label` or `aria-labelledby` | The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both. |
-| `onClick` | function | — | no | Action handler. Not called while disabled or inactive. |
+| `onClick` | function | — | no | Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it. |
 | `shape` | enum: 'flush' \| 'round' | `flush` | no | flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the button sits on, following IconButton. default for a normal page; inverse for a dark or brand-filled card or band, where the glyph binds its color.inverse counterpart so it keeps contrast against the flipped surface. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives. |
-| `isInactive` | boolean | `false` | no | Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives. |
+| `isInactive` | boolean | `false` | no | Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, and carries aria-disabled rather than the native attribute. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it. |
 | `disabled` | boolean | `false` | no | Native disabled, reserved for a button irrelevant to the view; it leaves the tab order. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 60 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

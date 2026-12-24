@@ -17,6 +17,7 @@ import {
 import { RawFigmaExporter, RawFigmaExportInput } from './format-exporters/raw-figma-exporter';
 import { exporterRegistry } from './format-exporters/registry';
 import { TokenScanner } from './scanner';
+import { copyOwn, ownValue, setOwn } from './own-keys';
 
 /**
  * Deep merge utility for combining DTCG token structures.
@@ -27,12 +28,12 @@ import { TokenScanner } from './scanner';
  * @returns The merged object
  */
 function deepMerge(target: any, source: any): any {
-  const output = Object.assign({}, target);
+  const output = copyOwn(target);
 
   for (const key in source) {
     if (Object.prototype.hasOwnProperty.call(source, key)) {
       const sourceValue = source[key];
-      const targetValue = output[key];
+      const targetValue = ownValue(output, key);
 
       // If both are objects and neither is null, recursively merge
       if (
@@ -43,10 +44,10 @@ function deepMerge(target: any, source: any): any {
         typeof targetValue === 'object' &&
         !Array.isArray(targetValue)
       ) {
-        output[key] = deepMerge(targetValue, sourceValue);
+        setOwn(output, key, deepMerge(targetValue, sourceValue));
       } else {
         // Otherwise, use the source value
-        output[key] = sourceValue;
+        setOwn(output, key, sourceValue);
       }
     }
   }
@@ -299,7 +300,7 @@ export class MultiFormatTokenExporter extends TokenExporter {
     // Merge shared files + mode-specific files for each mode group
     const result: Record<string, DTCGFile> = {};
     for (const [modeName, files] of modeFiles) {
-      result[modeName] = this.mergeDTCGFiles(sharedFiles.concat(files));
+      setOwn(result, modeName, this.mergeDTCGFiles(sharedFiles.concat(files)));
     }
 
     return result;
@@ -319,11 +320,8 @@ export class MultiFormatTokenExporter extends TokenExporter {
           continue;
         }
 
-        if (merged[key]) {
-          merged[key] = deepMerge(merged[key], value);
-        } else {
-          merged[key] = value;
-        }
+        const held = ownValue(merged, key);
+        setOwn(merged, key, held ? deepMerge(held, value) : value);
       }
     }
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # #3698 R4 (owner decision 2026-11-12): THE DOCS-ONLY EXEMPTION, decided. A pull request whose every changed file is
-# documentation skips the browser jobs (`studio`, `plugin`, `plugin-shim`, `chrome`, `chrome-shards`, `surfaces`) by a NAMED
+# documentation skips the work of the browser jobs (`studio`, `plugin`, `plugin-shim`, `chrome`, `surfaces`) by a NAMED
 # exemption, which the `gates` job records (`all-gates.sh`). It is never a bare skip.
 #
-# Run by ci.yml's `changes` job. It writes `docs_only=true|false` to $GITHUB_OUTPUT when that is set, and prints
+# Run by each of those jobs and by `gates`, in the step "Decide the docs-only exemption" (#4108). It writes `docs_only=true|false` to $GITHUB_OUTPUT when that is set, and prints
 # every changed file with its verdict, so the run shows why. Inputs, from the job's `env:`:
 #   EVENT  the event name. Only `pull_request` can be exempt. A push to main and a merge-queue run never are.
 #   BASE   the pull request's base SHA.   HEAD   its head SHA.
@@ -23,8 +23,7 @@
 #
 # THE SAFE DIRECTION. Every doubt resolves to "run everything": no files, a diff that fails, an event other than
 # a pull request, or a missing SHA each print the reason and write `docs_only=false`. This script never fails the
-# job, because a failed `changes` job would skip the browser jobs through `needs`, and `gates` would then have to
-# tell that apart from an exemption.
+# job: a decision it cannot make is `false`, and the job then does its work.
 #
 # The test is `.github/scripts/test-docs-only.sh`.
 set -u

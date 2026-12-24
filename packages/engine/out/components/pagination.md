@@ -1,6 +1,6 @@
 # Pagination
 
-> Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> Moves between pages of a long list or set of results, and shows which page is open.
 
 - **ID:** `pagination`
 - **Category:** navigation
@@ -102,6 +102,15 @@ Use Pagination below a long list, a grid of results or a table, to move between 
 
 - **Labels:** Previous and next are named "Previous page" and "Next page"; simple shows "Previous" and "Next", never "Prev", "Back" or "Forward". The compact text is "Page 5 of 10". Pages are numbers only.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `count` | `number` | — | — |
+| `page` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `pagination-item`
@@ -137,6 +146,8 @@ Use Pagination below a long list, a grid of results or a table, to move between 
 ## Specs
 
 Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

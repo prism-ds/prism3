@@ -27,11 +27,17 @@
  *      `ENGINE_VERSION` bumped once, by the HIGHEST level any note declares. A version names a state
  *      that existed on `main` and was stamped into every emitted tree by this fold's regen. One number
  *      per note would mint numbers no build ever ran as, and no artifact ever carried.
+ *   4b. ONE NUMBER PER FOLD FOR EACH CONTRACT TOO (#5976, owner decision 2026-12-23, choice 2 B). A note that moves the
+ *      token contract or the component contract declares how (`token-contract: fix | additive | breaking`, and
+ *      `component-contract:` the same), and the fold bumps `CONTRACT_VERSION` and `COMPONENT_CONTRACT_VERSION` once each,
+ *      by the highest class declared, in `version.ts` and in the baseline that records it. It fills the pending `since` of
+ *      each new token deprecation. A contract no note declares keeps its number.
  *   5. Writes the constant in `version.ts`, and the fold's changelog section directly below the FOLD
  *      MARKER in `packages/engine/CHANGELOG.md` (newest fold first; each note under it, newest merge
  *      first). The changelog lived in a comment above the constant until Q319.3 moved it out verbatim.
  *   6. Prepends the fragments to `docs/00-progress.md` below its intro, newest merge first (older entries are
- *      archived under `docs/progress/archive/` by a pure move, #2583; the fold never writes there). Each
+ *      archived under `docs/progress/archive/` by a pure move, #2583; the fold never writes there, and says
+ *      when a move is due, #6046). Each
  *      entry's heading date becomes the UTC date its fragment LANDED on `main`, so the log reads in
  *      merge order and its dates stay non-increasing (the #1104 / #1170 same-day order, settled by a
  *      real oracle rather than by whoever resolved the conflict).
@@ -63,7 +69,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STAMP_FILES, fillStamps } from './fold-stamps';
+import { CONTRACT_STAMP_FILES, STAMP_FILES, fillContractStamps, fillStamps } from './fold-stamps';
 import { RELEASES_DIR, buildRelease, foldCommits, writeRelease, type Release } from './packages/engine/release-notes';
 
 const repo = dirname(fileURLToPath(import.meta.url));
@@ -81,6 +87,13 @@ const MARKER_PREFIX = '── FOLDED CHANGE NOTES (#1807)';
 const PLACEHOLDER = /\{\{ENGINE_VERSION\}\}/g;
 const LEVELS = ['patch', 'minor', 'major'] as const;
 type Level = typeof LEVELS[number];
+/** The two contracts a note can move, each with its constant and the baseline that records the number. */
+const CONTRACTS = [
+  { key: 'token-contract', label: 'Token contract', constant: 'CONTRACT_VERSION', file: 'packages/engine/schema/token-contract.json', field: 'contractVersion' },
+  { key: 'component-contract', label: 'Component contract', constant: 'COMPONENT_CONTRACT_VERSION', file: 'packages/engine/schema/component-contract.json', field: 'componentContractVersion' },
+] as const;
+const CLASSES = ['fix', 'additive', 'breaking'] as const;
+type Class = typeof CLASSES[number];
 
 const dryRun = process.argv.includes('--dry-run');
 
@@ -180,7 +193,7 @@ if (unlanded.length)
 const byMergeNewestFirst = (a: string, b: string): number => landing.get(a)!.seq - landing.get(b)!.seq;
 
 // ---- 4. parse and validate ---------------------------------------------------------------------
-type Note = { path: string; slug: string; level: Level; prose: string };
+type Note = { path: string; slug: string; level: Level; contracts: Record<string, Class>; prose: string };
 type Fragment = { path: string; slug: string; title: string; body: string };
 const problems: string[] = [];
 const slugOf = (p: string): string => p.slice(p.lastIndexOf('/') + 1, -'.md'.length);
@@ -188,17 +201,25 @@ const slugOf = (p: string): string => p.slice(p.lastIndexOf('/') + 1, -'.md'.len
 const notes: Note[] = [];
 for (const path of [...notePaths].sort(byMergeNewestFirst)) {
   const src = readFileSync(join(repo, path), 'utf8').replace(/\r\n/g, '\n');
-  const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n---\n([\s\S]*)$/.exec(src);
-  if (!m) { problems.push(`${path}: front matter is not exactly \`---\` / \`engine: <level>\` / \`---\``); continue; }
+  const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n((?:(?:token|component)-contract:[^\n]*\n)*)---\n([\s\S]*)$/.exec(src);
+  if (!m) { problems.push(`${path}: front matter is not exactly \`---\` / \`engine: <level>\` / \`---\`, with the contract lines between them`); continue; }
   const level = m[1] as Level;
   if (!LEVELS.includes(level)) { problems.push(`${path}: \`engine: ${m[1]}\` — the level is one of ${LEVELS.join(' | ')}. A change that owes no bump carries no note.`); continue; }
-  const prose = m[2].trim();
+  const contracts: Record<string, Class> = {};
+  const badClass = m[2].split('\n').filter(Boolean).find((l) => {
+    const [key, cls] = l.split(':').map((x) => x.trim());
+    if (!CLASSES.includes(cls as Class) || key in contracts) return true;
+    contracts[key] = cls as Class;
+    return false;
+  });
+  if (badClass) { problems.push(`${path}: \`${badClass}\` — a contract's class is one of ${CLASSES.join(' | ')}, declared once`); continue; }
+  const prose = m[3].trim();
   if (!prose) { problems.push(`${path}: no changelog prose after the front matter`); continue; }
   if (prose.replace(PLACEHOLDER, '').includes('{{')) { problems.push(`${path}: a \`{{\` other than the version placeholder, which would reach the changelog unsubstituted`); continue; }
   // After substitution, not before: `{{ENGINE_VERSION}} — …` becomes `0.216.0 — …`, a heading.
   const semverLead = prose.replace(PLACEHOLDER, '9.9.9').split('\n').find((l) => /^\s*\d+\.\d+\.\d+\s*[—:-]/.test(l));
   if (semverLead) { problems.push(`${path}: a line opens with a version number or the placeholder (\`${semverLead.trim().slice(0, 40)}…\`), which reads as a changelog heading once folded`); continue; }
-  notes.push({ path, slug: slugOf(path), level, prose });
+  notes.push({ path, slug: slugOf(path), level, contracts, prose });
 }
 
 const HEADING_RE = /^## \((\d{4}-\d{2}-\d{2})\) — (.+?)\s*$/;
@@ -258,6 +279,27 @@ if (stamps.length && next === current)
     '  THE STAMP), so that note was folded without filling this stamp, deleted, or never checked. Land a',
     '  change note in a PR of its own (`engine: minor` for the rule that PR added), then fold again.',
   ]);
+
+// ---- 5b'. the contract numbers (#5976, choice 2 B) ----------------------------------------------
+const contractMoves = CONTRACTS.map((c) => {
+  const from = new RegExp(`^export const ${c.constant} = '(\\d+\\.\\d+\\.\\d+)';$`, 'm').exec(versionSrc)?.[1];
+  const recorded = new RegExp(`^  "${c.field}": "([^"]*)",$`, 'm').exec(readFileSync(join(repo, c.file), 'utf8'))?.[1];
+  if (!from || recorded !== from)
+    refuse([`${c.constant} cannot be raised: ${VERSION_FILE} has ${from ?? 'no such constant'} and ${c.file} records ${recorded ?? 'no number'}.`, '  They are one number, and only a fold moves it.']);
+  const cls = notes.map((n) => n.contracts[c.key]).filter(Boolean).reduce<Class | null>((hi, x) => (hi === null || CLASSES.indexOf(x) > CLASSES.indexOf(hi) ? x : hi), null);
+  const [a, b, p] = from!.split('.').map(Number);
+  const to = cls === 'breaking' ? `${a + 1}.0.0` : cls === 'additive' ? `${a}.${b + 1}.0` : cls === 'fix' ? `${a}.${b}.${p + 1}` : from!;
+  return { ...c, from: from!, to, cls };
+});
+const tokenMove = contractMoves[0];
+const contractStamps = CONTRACT_STAMP_FILES.map((path) => ({ path, count: fillContractStamps(readFileSync(join(repo, path), 'utf8'), tokenMove.to).count })).filter((s) => s.count > 0);
+if (contractStamps.length && !tokenMove.cls)
+  refuse([
+    "a token deprecation's `since` reads '{{CONTRACT_VERSION}}', and no pending note declares `token-contract:`, so that number would not move.",
+    ...contractStamps.map((s) => `    ${s.path}: ${s.count}`),
+    '',
+    '  Land a change note that declares it (`token-contract: breaking` for a removed name), then fold again.',
+  ]);
 const today = new Date().toISOString().slice(0, 10);
 
 // ---- 5c. the release notes (#2650) -------------------------------------------------------------
@@ -298,6 +340,8 @@ if (notes.length) {
   const section: string[] = [
     `${next} — folded ${today} from ${notes.length} change note${notes.length === 1 ? '' : 's'}, newest merge first.`,
     '',
+    ...contractMoves.filter((c) => c.cls).map((c) => `${c.label} ${c.from} → ${c.to} (${c.cls}).`),
+    ...(contractMoves.some((c) => c.cls) ? [''] : []),
   ];
   for (const n of notes) {
     const body = fill(n.prose).split('\n');
@@ -352,6 +396,8 @@ if (notes.length) {
 } else {
   console.log(`\n  ENGINE_VERSION stays ${current} — no change notes pending`);
 }
+for (const c of contractMoves) console.log(`  ${c.constant} ${c.cls ? `${c.from} → ${c.to} (${c.cls}, the highest class declared)` : `stays ${c.from} — no pending note declares \`${c.key}:\``}`);
+if (contractStamps.length) console.log(`  token deprecations: '{{CONTRACT_VERSION}}' → '${tokenMove.to}' (${contractStamps.map((s) => `${s.path}: ${s.count}`).join(', ')})`);
 if (stamps.length) {
   console.log(`\n  rename stamps: '{{ENGINE_VERSION}}' → '${next}'`);
   for (const s of stamps) console.log(`    ${s.path}: ${s.count}`);
@@ -366,6 +412,14 @@ if (fragments.length) {
   for (const f of fragments) console.log(`    (${landing.get(f.path)!.day}) — ${f.title.length > 90 ? `${f.title.slice(0, 89)}…` : f.title}`);
 }
 
+// #6046: the prompt to archive. The move is its own PR (the README there says how), so the fold only says it is due: when
+// the log holds an entry from before last month. Nothing said so before, and the log reached 6.2 MB.
+{
+  const lastMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const old = [...new Set(newLogSrc.split('\n').map((l) => HEADING_RE.exec(l)?.[1].slice(0, 7) ?? '').filter((m) => m && m < lastMonth))].sort();
+  if (old.length) console.log(`\n  ARCHIVE DUE: ${LOG_FILE} still holds ${old.join(', ')}. Once this fold has merged, move those months out in a PR of their own: ${ARCHIVE_DIR}/README.md`);
+}
+
 if (dryRun) {
   console.log('\n  --dry-run: nothing written.');
   process.exit(0);
@@ -376,6 +430,13 @@ if (newVersionSrc !== versionSrc) writeFileSync(versionPath, newVersionSrc);
 if (newChangelogSrc !== changelogSrc) writeFileSync(changelogPath, newChangelogSrc);
 if (newLogSrc !== logSrc) writeFileSync(logPath, newLogSrc);
 for (const s of stamps) writeFileSync(join(repo, s.path), s.out);
+// After the constant and the rename stamps, each of which may have rewritten the same file.
+for (const c of contractMoves.filter((x) => x.cls)) {
+  const v = readFileSync(versionPath, 'utf8'), b = readFileSync(join(repo, c.file), 'utf8');
+  writeFileSync(versionPath, v.replace(`export const ${c.constant} = '${c.from}';`, `export const ${c.constant} = '${c.to}';`));
+  writeFileSync(join(repo, c.file), b.replace(`  "${c.field}": "${c.from}",\n`, `  "${c.field}": "${c.to}",\n`));
+}
+for (const s of contractStamps) writeFileSync(join(repo, s.path), fillContractStamps(readFileSync(join(repo, s.path), 'utf8'), tokenMove.to).out);
 const releaseFiles = release ? writeRelease(release) : [];
 for (const p of [...notePaths, ...fragmentPaths]) unlinkSync(join(repo, p));
 console.log(`\n  wrote ${[newVersionSrc !== versionSrc && VERSION_FILE, newChangelogSrc !== changelogSrc && CHANGELOG_FILE, newLogSrc !== logSrc && LOG_FILE, ...stamps.map((s) => s.path), ...releaseFiles].filter(Boolean).join(', ')}; deleted ${notePaths.length + fragmentPaths.length} pending file(s)`);

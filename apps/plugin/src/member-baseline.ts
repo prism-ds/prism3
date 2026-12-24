@@ -139,10 +139,11 @@ export const UPDATING_KEY = 'memberUpdating';
  * JSON starts with a space, which every reader's parse ignores, and the build's doesn't. No space, no trust in the record.
  */
 export const LEFT_KEY = 'memberLeftAt';
-/** AN ICON WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
- *  built. Written before that record is: by `capture-baseline`, and by an update of the icons (`holdUnproven`). A key of
- *  its own, never in the record, because the executor writes a new record on each member it updates. Only the icon delete
- *  reads it, and nothing takes it off. */
+/** A MEMBER WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
+ *  built. Written before that record is: by `capture-baseline`, by an update of the icons (`holdUnproven`), and, for the
+ *  sizes a brand turns off (#5556), by an update that accepts a hand edit as baseline or writes a member with no record, and by Adopt. A key of its own, never
+ *  in the record, because the executor writes a new record on each member it updates. Only the two deletes read it, the
+ *  icons' and the sizes', and nothing takes it off. */
 export const UNPROVEN_KEY = 'memberUnproven';
 export const markUnproven = (node: unknown): void => {
   const n = node as DataNode;
@@ -220,7 +221,7 @@ type LiveNode = Record<string, unknown> & {
 /** The main component an instance points at, LIVE: the host's node. `getMainComponentAsync` first: the plugin runs
  *  under `documentAccess: dynamic-page`, where the sync `mainComponent` getter throws. The sync property is the fallback
  *  for the shim, which models it as a plain descriptor. */
-const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => {
+export const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => {
   let main: unknown = null;
   try { if (typeof n.getMainComponentAsync === 'function') main = await n.getMainComponentAsync(); } catch { main = null; }
   if (!main) { try { main = n.mainComponent; } catch { main = null; } }
@@ -301,7 +302,7 @@ export const resetStyleNames = (): void => styleNames.clear();
  *  field whose binding on the instance differs from the main's, set, rebound or cleared, is the host's, and one the two
  *  share is the main's. Where the main's bindings cannot be read (a library main, a throwing getter), every binding the
  *  instance holds is kept as the host's: a rebind on the main may then read as a hand edit, never the reverse. */
-const ownOverrides = (n: LiveNode, main: Record<string, unknown> | null): string[] | null => {
+export const ownOverrides = (n: LiveNode, main: Record<string, unknown> | null): string[] | null => {
   let list: unknown;
   try { list = n.overrides; } catch { return null; }
   if (!Array.isArray(list)) return null;
@@ -395,14 +396,33 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
   return walk(root, undefined, undefined, true);
 };
 
+/** The bold, italic and underline a text's runs set over its text style, which stays: the record reads a styled text by the
+ *  style's name alone (#4513). '' when there is none. A link is not one of them. A host that won't say is no proof, so it
+ *  reads as one. */
+export const overStyle = (n: unknown): string => {
+  try {
+    const runs = (n as { getStyledTextSegments?(f: string[]): { textStyleOverrides?: { type?: string }[] }[] }).getStyledTextSegments?.(['textStyleOverrides']) ?? [];
+    return runs.flatMap((r) => r.textStyleOverrides ?? []).map((o) => String(o.type)).filter((t) => t !== 'HYPERLINK').join();
+  } catch { return 'unread'; }
+};
+
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown): string => {
+export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
   const n = node as LiveNode;
-  const at = (k: string): unknown => { try { return plain(n[k]); } catch { return undefined; } };
+  // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference it
+  // holds, as `layer|field|property id`, is passed over ONCE and taken out of it, since the build wires one layer of a name.
+  // So is where `node` itself sits, which the record does not count.
+  const at = (k: string): unknown => {
+    try {
+      const v = plain(n[k]);
+      return inside && k === 'componentPropertyReferences' ? Object.entries((v ?? {}) as object).filter(([f, id]) => !inside.delete(`${layerPart(n)}|${f}|${id}`)).sort() : v;
+    } catch { return undefined; }
+  };
   let kids: readonly unknown[] = [];
-  try { if (n.type !== 'INSTANCE' && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
-  return JSON.stringify([[...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode'].map(at), kids.map(faceOf)]);
+  try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
+  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode', ...(inside ? ['id'] : [])];
+  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false))]);
 };
 
 // ---- the hash -------------------------------------------------------------------------------------------
@@ -900,6 +920,44 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];
   return { record, upgraded };
+};
+
+/**
+ * THE RECORD, WITH THE LINKS PRISM3 ADDED AFTER IT (#5984). Figma can refuse a member's property links for longer than a
+ * build waits (#1664, #1679), and that build then records the member without them. A later build, or an update of the
+ * set's other members, adds each link it finds missing, on members whose record it doesn't write again. So the links read as a hand edit: a
+ * linked layer's hash holds its links, and a text's holds its words only while no property owns them.
+ *
+ * Each path that differs takes the hashes it has now where it is PROVEN that only planned links were added: with one or
+ * more of them left out, the layer reproduces its record. `linksOf` answers which planned links a layer
+ * holds now, and the text a build writes there. Any
+ * other difference at the path (a color, a style, a link the plan doesn't make, a planned link removed) reproduces nothing,
+ * so it stays an edit. Pure; `stored` itself where nothing is proven.
+ */
+export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, linksOf: (path: string, n: SnapNode) => { held: string[]; text?: string }): Baseline => {
+  let out = stored;
+  for (const [p, n] of nodesByPath(snap)) {
+    if (stored.nodes[p] === undefined || !hashDiffers(stored, now, p)) continue;
+    const { held, text } = linksOf(p, n);
+    const refs = n.componentPropertyReferences as Record<string, string> | undefined;
+    const proven = (gone: readonly string[]): boolean => {
+      const left = Object.fromEntries(Object.entries(refs ?? {}).filter(([f]) => !gone.includes(f)));
+      // Linked, a text reads its property's default, which may have changed since: the build's own words are tried too.
+      return (gone.includes('characters') ? [n.characters, text] : [n.characters]).some((characters) => {
+        const was = baselineOf({ ...n, characters, componentPropertyReferences: left });
+        const at = (k: 'own' | 'tint' | 'inst'): Record<string, string> => (was[k]?.['.'] === undefined ? {} : { [p]: was[k]!['.'] });
+        // The whole hash as well: which fields an instance lists as overridden can move when a link takes one over.
+        return was.nodes['.'] === stored.nodes[p] || !hashDiffers(stored, { v: was.v, nodes: { [p]: was.nodes['.'] }, own: at('own'), tint: at('tint'), inst: at('inst') }, p);
+      });
+    };
+    // Every non-empty choice of the planned links it holds: three fields at most can be linked.
+    if (!Array.from({ length: 2 ** held.length - 1 }, (_, i) => held.filter((_f, j) => ((i + 1) >> j) & 1)).some(proven)) continue;
+    const next = { ...out } as Record<string, unknown>;
+    for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
+      if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
+    out = next as Baseline;
+  }
+  return out;
 };
 
 /** Store a member's record upgraded (#5389), on a write path only. Returns the paths upgraded; none, nothing is written. */

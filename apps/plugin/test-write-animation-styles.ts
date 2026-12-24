@@ -854,6 +854,24 @@ const filling = (v: ShimVar[]) => shimOf(v, HOST_KINDS, HOST_PROPS, undefined, F
     && JSON.stringify(r.kept) === '[]' && JSON.stringify(r.theirs) === '[]' && r.created === 57 && old.getSharedPluginData('prism3', 'animation-written') !== '',
     `Q-MF4: a marked style with no record is rewritten, and recorded (holds ${JSON.stringify(old.animationEntries.map((e) => e.styleId))}; kept ${JSON.stringify(r.kept)}; recorded: ${old.getSharedPluginData('prism3', 'animation-written') !== ''})`);
 }
+for (const added of [0, 1]) {
+  // #6019: Prism3 is closed while it rewrites Toast/enter/default, after none or one of its two entries went in. The close is
+  // an addition that never finishes. Nobody edited the style, so the next run writes it whole and says nothing about an edit.
+  // Mutation: the record cleared after the entries are removed and added, as before → `#6019 closed after 0`, `… after 1`.
+  const h = filling(vars);
+  await apply('the run before the close', plan, h);
+  const toast = h.styles.find((st) => st.name === 'Toast/enter/default')!;
+  const add = toast.addAnimationEntryAsync.bind(toast);
+  let n = 0, closed = false;
+  toast.addAnimationEntryAsync = (id, props) => { if (n++ < added) return add(id, props); closed = true; return new Promise(() => { /* never */ }); };
+  void applyAnimationStylesPlan(plan, h);
+  for (let i = 0; i < 2000 && !closed; i++) await new Promise((r) => setTimeout(r, 0));
+  const left = toast.animationEntries.length;
+  toast.addAnimationEntryAsync = add;
+  const r = await apply('the run after the close', plan, h);
+  ok(closed && left === added && JSON.stringify(toast.animationEntries.map((e) => e.styleId)) === '["Opacity","Position"]' && JSON.stringify(r.kept) === '[]' && animationStylesLeftNotes(r).length === 0,
+    `#6019 closed after ${added}: the style left with ${left} of 2 entries is written whole by the next run, and no edit is reported (holds ${JSON.stringify(toast.animationEntries.map((e) => e.styleId))}; kept ${JSON.stringify(r.kept)})`);
+}
 {
   // Two styles under one name: Prism3's marked Toast/enter/default, then a team's unmarked one made after it under the same
   // name. The marked one is written, and the stranger's is left exactly as it is, as the executor's header says.

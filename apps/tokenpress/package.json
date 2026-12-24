@@ -11,9 +11,7 @@
     "test": "npx tsx test.ts",
     "test:sd": "cd tests/sd && npm run build",
     "lint": "eslint . --ext .ts",
-    "lint:fix": "eslint . --ext .ts --fix",
-    "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\""
+    "lint:fix": "eslint . --ext .ts --fix"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

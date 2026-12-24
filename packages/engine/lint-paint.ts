@@ -363,6 +363,8 @@ const CENSUS_PATH = join(repo, 'packages/engine/schema/paint-census.json');
  * asserting something untrue about the def it names.
  */
 const PROVENANCE_EXCEPTIONS: Record<string, string> = {
+  // Image (#5483, owner decision 10 A): `loading` is a load status, not a color family.
+  'image|loading.fill': 'while it loads, the frame takes the fill of the Skeleton nested in it, so the shape\'s rounded corners show no notch (#5483); the token tier has no `loading` family',
   'title|label':
     "The key is the PART's name (`label`, the slot the text draws in), not a coordinate: Title's one ink is keyed `{slot}` and paints both ramps alike, `text.primary` on the default surface (#2456). The ramp's value `label` is the same word, and it names a type family (`type.label.*`), never a color family.",
   // Link (#4981 D3): the interactive tone is the link color, which has no `interactive` segment.
@@ -1434,6 +1436,7 @@ const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
       'slider/container/field/control/track/bar | fill | disabled.on-fill',
       '_slider-thumb/frame/pressHalo/hoverHalo/disc | fill | disabled.on-fill',
       'switch-control/track/thumb | fill | disabled.on-fill',
+      'radio-control/control/dot | fill | disabled.on-fill',
     ],
   },
   {

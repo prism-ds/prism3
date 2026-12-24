@@ -25,7 +25,7 @@ Shown on the default member: orientation `horizontal`, selection `unselected`, e
 4. **Label box** — Holds the label at the width of its bold weight, so marking an item current never moves the items beside it.
 5. **Reserve** — A zero-height frame that clips the bold copy of the label: it takes the bold width and shows nothing.
 6. **Label reserve** — A hidden copy of the label in the bold weight, which holds each item at its current width.
-7. **Label** — The destination's name in the neutral ink: regular, or bold on the current item.
+7. **Label** — The destination's name in the neutral text color: regular, or bold on the current item.
 8. **Count** (optional) — An optional count after the label, the shared count badge.
 9. **Collapsed glyph** — The down arrow of a closed item: at the end of the row on a vertical item with a second level, and after the label and count, smaller, on a horizontal item with a menu.
 10. **Expanded glyph** — The up arrow of an open item, in the same place and at the same size as the down arrow.
@@ -68,7 +68,7 @@ Use Nav items for every destination in a navigation that marks the current page:
 
 ## Accessibility
 
-- **Keyboard:** Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.
+- **Keyboard:** Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.
 - **Focus:** The shared focus ring, drawn inside the item's edge at `:focus-visible`. It is a ring, not a bar, so it never reads as the current page.
 - **Screen readers:** listitem holding a link (a real `<a href>` that fills the item); an item that only opens a second level or a menu is a button with `aria-expanded`
 
@@ -98,6 +98,16 @@ Page titles, one to three words, sentence case. Horizontal labels stay on one li
 
 - **Labels:** One to three words, noun-led, matching the destination's page title, in sentence case: "Orders", "Account settings". Never write "current" or "you are here" into the label.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 3 words | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+| `count` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `badge`, `focus-ring`
@@ -116,6 +126,7 @@ Page titles, one to three words, sentence case. Horizontal labels stay on one li
 - Open a horizontal item's menu on click, Enter or Space, never on hover alone; Escape closes it and returns focus to the button
 - When an item is both a page and a menu, render the link and a separate arrow button named for the section
 - Put `aria-current="true"` on the item whose menu holds the current page, and `aria-current="page"` on that page's link inside
+- A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas
 
 ### Props
 
@@ -136,6 +147,8 @@ Page titles, one to three words, sentence case. Horizontal labels stay on one li
 ## Specs
 
 Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

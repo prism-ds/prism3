@@ -27,7 +27,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import { editCount, isDirty, needsOverwriteConfirm } from './src/provenance';
 import { BRAND_KEY, ORIGIN_KEY, persistInput, restoreSession, type LocalStore } from './src/persist-local';
-import { stashBefore, stillOffered } from './src/state/undo-load';
+import { stashBefore, stillOffered, undoHint } from './src/state/undo-load';
 import { canReset, savedFrom } from './src/state/reset-brand';
 import { leaveGuard, type LeaveTarget } from './src/state/leave-guard';
 import * as D from './src/state/depth-motion-input';
@@ -83,13 +83,13 @@ store.rebuild();
 ok(store.lastError === engineSays, 'refused edit records the engine\'s message in lastError');
 ok(store.theme === goodTheme && store.rp === goodRp, 'refused edit keeps the last-good theme and resolved preview');
 ok(same(store.lastGoodInput, goodInput), 'refused edit leaves lastGoodInput at the previous good input');
-ok(store.brandState.actionPalette === 'not-a-palette', 'refused edit stays in the live input, where the field still shows it');
+ok(same(store.brandState, goodInput) && store.brandState !== store.lastGoodInput, '#6053 a refused edit goes back: the live input is the last good one again, as a copy of its own');
 ok(persisted.length === 1, 'refused edit is not persisted');
 
 // Recovery: undo the edit and the error clears.
 delete store.brandState.actionPalette;
 store.rebuild();
-ok(store.lastError === null && store.theme !== goodTheme, 'undoing the refused edit clears the error and resolves again');
+ok(store.lastError === null && store.theme !== goodTheme, 'the next edit the engine takes clears the error and resolves again');
 ok(persisted.length === 2, 'the recovered input is persisted');
 
 // syncIdentity: identity reaches the last-good input and storage with no re-resolve.
@@ -99,16 +99,16 @@ store.syncIdentity();
 ok(store.lastGoodInput.id === 'renamed' && store.theme === themeBefore, 'syncIdentity copies the name into lastGoodInput without re-resolving');
 ok(persisted.length === 3 && persisted[2].id === 'renamed', 'syncIdentity persists the renamed last-good input');
 
-// #1846: the docblock's promise, tested. A rename while a refused lever edit is still in the live input
+// #1846: the docblock's promise, tested. A rename while a refused lever edit is still flagged
 // must persist the rename and NOT the refused value — the M-15/M-16 last-good rule, on syncIdentity's path.
 // The refused value is the one the engine was shown refusing above (`engineSays`), not one the store rated.
 store.brandState.actionPalette = 'not-a-palette';
 store.rebuild();
-ok(store.lastError === engineSays && persisted.length === 3, 'premise: the refused edit is live, flagged and not yet persisted');
+ok(store.lastError === engineSays && persisted.length === 3, 'premise: the refused edit is flagged and not persisted');
 store.brandState.id = 'renamed-again';
 store.syncIdentity();
 const lastBlob = persisted[persisted.length - 1];
-ok(persisted.length === 4 && lastBlob.id === 'renamed-again', 'syncIdentity persists a rename made while a refused edit is live');
+ok(persisted.length === 4 && lastBlob.id === 'renamed-again', 'syncIdentity persists a rename made while a refused edit is flagged');
 ok(lastBlob.actionPalette !== 'not-a-palette', `a refused edit never reaches storage, even through syncIdentity (persisted actionPalette ${JSON.stringify(lastBlob.actionPalette)})`);
 delete store.brandState.actionPalette;
 store.rebuild();
@@ -127,7 +127,7 @@ reset();
 store.rebuild();
 ok(same(heard, { brand: 1, origin: 0, mode: 0, page: 0 }), `rebuild() invalidates brand only (heard ${JSON.stringify(heard)})`);
 reset();
-// A refused edit still fires `brand`: the field shows the refused value and the error bar has to repaint.
+// A refused edit still fires `brand`: the field goes back and the error bar has to repaint.
 store.brandState.actionPalette = 'not-a-palette';
 store.rebuild();
 ok(store.lastError !== null && same(heard, { brand: 1, origin: 0, mode: 0, page: 0 }), `a refused rebuild() still invalidates brand (heard ${JSON.stringify(heard)})`);
@@ -190,6 +190,15 @@ for (const off of offs) off();
   store.releasePersist();
   store.rebuild();
   ok(writes.length === 2, `#2487 B1 after the release, a rebuild writes at once again, and a second release is a no-op (${writes.length} written)`);
+  // #6158 A2: a drag whose last value the engine refuses, released before the page has put it back: the write is the last good
+  // brand. BY-NAME MUTATION: `releasePersist` writing the live state.
+  writes.length = 0;
+  store.holdPersist();
+  store.setPath(store.brandState, 'radiusScale', 1.2); store.rebuild();
+  store.setPath(store.brandState, 'radiusScale', 9);
+  store.releasePersist();
+  ok(writes.length === 1 && writes[0]!.radiusScale === 1.2, `#6158 a drag let go on a value not yet taken stores the last good one, 1.2 (${writes.length} written, ${writes[0]?.radiusScale})`);
+  store.setPath(store.brandState, 'radiusScale', undefined); store.rebuild();
   store.setPersist(null);
 }
 
@@ -220,6 +229,10 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   store.brandState.name = 'work in progress';
   const u = stashBefore(store.brandState, store.provenance, 'work in progress', store.lastGoodInput);
   ok(u !== null && u.input.name === 'work in progress' && u.input !== store.brandState, '#1037 stashBefore: a load over edits keeps a copy of the edited brand');
+  // #5979: a load that asked keeps the brand it replaces even without edits, and the hint claims none.
+  store.loadInput((exampleBrands as Record<string, BrandInput>)[mine], { kind: 'file' });
+  const clean = store.stashForLoad('mine', true);
+  ok(clean !== null && undoHint(clean) === 'Back to mine' && undoHint(u!) === 'Back to work in progress, with your edits', `#5979 stashForLoad: a load that asked keeps an untouched brand, and its hint names no edits ("${clean && undoHint(clean)}")`);
   store.loadInput((exampleBrands as Record<string, BrandInput>)[other], { kind: 'example', id: other });
   ok(stillOffered(u, store.brandState, store.provenance), '#1037 stillOffered: offered while the loaded example is untouched');
   store.brandState.name = 'edited after the load';
@@ -236,8 +249,8 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
 }
 
 // ---- Undo load over a brand whose live edit fails (review of 6e73dba1, item 2) --------------------------------------
-// The replaced brand held a refused edit, so its last-good input was an earlier state, not the live one. Undo puts the
-// refused edit back where the field shows it AND the last-good brand behind it: the theme, `lastGoodInput` (what Apply
+// The replaced brand ARRIVED holding a value the engine refuses (since #6053 an edit cannot leave one), so its last-good
+// input was an earlier state, not the live one. Undo puts it back as it arrived AND the last-good brand behind it: the theme, `lastGoodInput` (what Apply
 // posts) and the persisted copy (what a web reload opens) are the user's brand, never the example the load brought in.
 // Expected values typed here: the name `mine`, the root `pds3`, the error the engine gives for the refused edit.
 // Mutations that fail here BY NAME: `restoreInput` ignoring the stashed last-good → `#1037 restoreInput over a failing
@@ -253,7 +266,7 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   store.brandState.actionPalette = 'not-a-palette';
   let engineSays = '';
   try { brandTheme(store.brandState); } catch (e) { engineSays = (e as Error).message; }
-  store.rebuild();
+  store.restoreInput(store.brandState, store.provenance, store.lastGoodInput);   // arrives, as a file's brand does
   ok(store.lastError === engineSays && store.lastGoodInput.name === 'mine', `#1037 premise: the live edit is refused and the last good brand is the named one (${store.lastError})`);
   // The stash `main.ts` keeps before a load (`loadReplacing` calls `stashForLoad`), so the argument choice is held here
   // too (review of f3cca512): a stash whose last-good is the live, refused input fails `#1037 stashForLoad: …` BY NAME.
@@ -269,6 +282,40 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
     `#1037 restoreInput over a failing edit: the theme and the last good brand are the user's, not the loaded example's (theme root ${store.theme.root}, last good ${store.lastGoodInput.name})`);
   ok(persisted[persisted.length - 1]?.name === 'mine' && persisted[persisted.length - 1]?.actionPalette === undefined,
     `#1037 restoreInput over a failing edit: the persisted copy is the user's last good brand, so a reload opens it (${persisted[persisted.length - 1]?.name})`);
+  store.setPersist(null);
+}
+
+// ---- #6053: one refused edit does not stop the ones after it --------------------------------------------------------
+// The review's own steps, through the pages' own writers: a font with no 700 weight, then a color, a brand color and
+// Wireframe. EXPECTED is typed here. Mutations that fail here BY NAME: `resolve` leaving the refused edit in
+// (`if (took) …` dropped) → `#6053 every edit after the refused one is stored`; `rebuild` telling no one it went back →
+// `#6053 the page is told …`; `releasePersist` not telling → `#6053 a drag let go …`.
+{
+  const persisted: BrandInput[] = [];
+  store.setPersist((input) => { persisted.push(structuredClone(input)); });
+  store.initSession(structuredClone((exampleBrands as Record<string, BrandInput>).prism3), { kind: 'example', id: 'prism3' });
+  const before = JSON.stringify(store.brandState);
+  let told: boolean[] = [];
+  const off = store.subscribe('brand', () => { told.push(store.wentBack); });
+  store.setPath(store.brandState, 'typography.families.display', 'Instrument Serif'); store.rebuild();
+  ok(/Instrument Serif has no 700 weight/.test(store.lastError ?? '') && JSON.stringify(store.brandState) === before && persisted.length === 0,
+    `#6053 the refused font goes back and the reason stays (${store.lastError})`);
+  ok(same(told, [true]) && !store.wentBack, `#6053 the page is told once that the edit went back (${JSON.stringify(told)})`);
+  store.setPath(store.brandState, 'primary', { l: 0.52, c: 0.14, h: 151 }); store.rebuild();
+  store.brandState.modes = ['light', 'dark', 'wireframe']; store.rebuild();
+  const last = persisted[persisted.length - 1];
+  ok(store.lastError === null && last?.primary.h === 151 && same(last?.modes, ['light', 'dark', 'wireframe']) && same(store.postedInput(), last),
+    `#6053 every edit after the refused one is stored, and is what a write to Figma posts (${JSON.stringify([last?.primary, last?.modes])})`);
+  // A drag: refused values say nothing until the release, so the control is not moved under the pointer.
+  told = [];
+  store.holdPersist();
+  store.setPath(store.brandState, 'radiusScale', 1.2); store.rebuild();
+  store.setPath(store.brandState, 'radiusScale', 9); store.rebuild();
+  ok(same(told, [false, false]), `#6053 while a drag is held, no control is told to go back (${JSON.stringify(told)})`);
+  store.releasePersist();
+  ok(same(told, [false, false, true]) && store.brandState.radiusScale === 1.2 && persisted[persisted.length - 1]?.radiusScale === 1.2,
+    `#6053 a drag let go on a refused value goes back to the last one taken, and that is stored (${JSON.stringify(told)}, ${store.brandState.radiusScale})`);
+  off();
   store.setPersist(null);
 }
 
@@ -497,6 +544,30 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   role.hex = '#123456'; role.alpha = undefined;
   const rp = (resolvePreview as (...a: unknown[]) => typeof store.rp)(store.theme, undefined, modes);
   ok(rp.colors[ref]?.[modes[0]!.mode] === '#123456', `#4234 resolvePreview reads the modes it is given (${ref}: ${rp.colors[ref]?.[modes[0]!.mode]})`);
+  // #6132: the token tree the preview reads its sizes from takes the same modes, so an edit doesn't resolve them again.
+  // Held by identity: inside `withSharedTree` the preview's own tree is handed back. MUTATION: `buildTree(theme)` in `resolvePreview`.
+  const { buildTree } = await import('@prism3/engine');
+  const { withSharedTree } = await import('@prism3/engine/figma');
+  const given = resolveAllModes(store.theme);
+  const used = withSharedTree(() => { resolvePreview(store.theme, undefined, given); return buildTree(store.theme).modes; });
+  ok(used === given, '#6132 resolvePreview hands the modes it was given to the token tree');
+  ok(JSON.stringify(buildTree(store.theme, given)) === JSON.stringify(buildTree(store.theme)), '#6132 a token tree built from modes already resolved is the same tree');
+  // #6132: a reload with an edited brand. The check's own result is what opens: nothing is resolved between the two, and the
+  // page starts on what a fresh resolve gives. MUTATION: `initSession` resolving again though it was handed `made`.
+  const { readSaved, createSaver } = await import('./src/saving');
+  const map = new Map<string, string>();
+  const box = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v); }, removeItem: (k: string) => { map.delete(k); } };
+  const start = structuredClone((exampleBrands as Record<string, BrandInput>).aurora!);
+  store.initSession(structuredClone(start), { kind: 'example', id: 'aurora' });
+  createSaver(box, () => {}).save({ ...start, name: 'Edited', radiusScale: 1.2 }, store.provenance);
+  const saved = readSaved(box);
+  const checked = runs();
+  if (saved.kind === 'brand') store.initSession(saved.input, saved.origin, saved.baseline, saved.made);
+  verdict.verdictOf(store.theme, store.rp.modes);
+  ok(saved.kind === 'brand' && store.theme === saved.made.theme && store.rp === saved.made.rp && runs() === checked,
+    `#6132 a reload opens the brand its check worked out, and resolves nothing more (${runs() - checked} more)`);
+  ok(store.brandState.name === 'Edited' && JSON.stringify(store.theme) === JSON.stringify(brandTheme(store.brandState)) && JSON.stringify(store.rp) === JSON.stringify(resolvePreview(brandTheme(store.brandState))),
+    '#6132 and it is what resolving the saved brand gives');
 }
 
 // ---- Undo load back to the boot brand (#4215) ---------------------------------------------------------------------------
@@ -649,8 +720,8 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
 // EXPECTED is typed here: the two mode names, each setting's path and value, and "the engine takes it" is `brandTheme`
 // called directly. Every setting a page can set per mode is listed, through the page's own writer. Mutations that fail
 // here BY NAME: `setModeLever` writing `mode` alone → `#5734 tempo: …`; `resolve` keeping the refused setting →
-// `#5734 a refused setting leaves the working brand`; `resolve` dropping it whatever else failed →
-// `#5734 beside an earlier refused edit, a good setting stays`.
+// `#5734 a refused setting leaves the working brand`; `resolve` putting an arrived brand's edits back too →
+// `#5734 in a brand that arrived refused, a good setting stays`.
 {
   const shipped = (exampleBrands as Record<string, BrandInput>).prism3;
   const [L, K] = ['brand-b-light', 'brand-b-dark'];
@@ -710,11 +781,11 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   D.setTempo('light', 'relaxed'); store.rebuild();
   ok(store.lastError === null && store.lastGoodInput.motionPersonality?.tempo === 'relaxed', '#5734 after a refusal in the added brand, the main brand\'s next edit lands');
 
-  // Beside an earlier refused edit of another kind, which stays as it always has, a good setting is not the one dropped.
+  // In a brand that arrived holding a refused value, which stays as it arrived, a good setting is kept beside it.
   boot();
-  store.setPath(store.brandState, 'radiusScale', 9); store.rebuild();
+  store.setPath(store.brandState, 'radiusScale', 9); store.restoreInput(store.brandState, store.provenance, store.lastGoodInput);
   D.setTempo(L, 'snappy'); store.rebuild();
-  ok(store.lastError !== null && both({ tempo: 'snappy' }), '#5734 beside an earlier refused edit, a good setting stays');
+  ok(store.lastError !== null && both({ tempo: 'snappy' }), '#5734 in a brand that arrived refused, a good setting stays');
   store.setPath(store.brandState, 'radiusScale', 1); store.rebuild();
   ok(store.lastError === null && both({ tempo: 'snappy' }) && same(store.lastGoodInput, store.brandState), '#5734 once the other edit is fixed, the setting lands with it');
 

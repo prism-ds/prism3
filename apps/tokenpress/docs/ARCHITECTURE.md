@@ -43,9 +43,9 @@ Token Press is a Figma plugin that exports design tokens to DTCG (Design Tokens 
 ### Technology Stack
 
 - **Language:** TypeScript (ES2018 target for Figma compatibility)
-- **Build Tool:** Vite with Rollup
+- **Build Tool:** esbuild (`build.mjs`)
 - **Package Manager:** npm
-- **Code Quality:** ESLint, Prettier, Husky pre-commit hooks
+- **Code Quality:** ESLint, Prettier
 - **Dependencies:** JSZip for archive creation
 
 ---
@@ -607,50 +607,9 @@ while (hasMoreWork) {
 
 ### 3. Build Optimizations
 
-**Tree-Shaking:**
-```typescript
-// vite.config.ts
-treeshake: {
-  moduleSideEffects: false,        // Remove side-effect modules
-  propertyReadSideEffects: false,  // Remove unused property reads
-  tryCatchDeoptimization: false    // Optimize try-catch blocks
-}
-```
-
-**Impact:**
-- Build time: ~400ms → 294ms (**26% faster**)
-- Removes unused code paths
-- Bundle: 227 kB (reasonable without minification)
+**Tree-Shaking:** esbuild leaves out modules and exports that nothing imports.
 
 **Note:** Minification is disabled because esbuild introduces ES2019+ syntax (spread operators) that breaks Figma's ES2018 runtime.
-
-### 4. Memory Management
-
-**Object Pooling** (infrastructure ready, not actively used):
-
-```typescript
-// src/utils/object-pool.ts
-const dimensionPool = new ObjectPool(
-  () => ({ value: 0, unit: 'px' }),  // Factory
-  (obj) => { obj.value = 0; obj.unit = 'px'; },  // Reset
-  100  // Max pool size
-);
-
-// Acquire from pool instead of allocating
-const dim = dimensionPool.acquire();
-dim.value = 16;
-dim.unit = 'rem';
-
-// Release back to pool when done
-dimensionPool.release(dim);
-```
-
-**Impact:**
-- Reduces GC pressure in hot paths
-- Ready for future optimizations
-
----
-
 
 ## Technical Constraints
 
@@ -662,9 +621,8 @@ dimensionPool.release(dim);
    - UI JavaScript must be inline in HTML
 
 2. **ES2018 Target**
-   - No optional chaining (`?.`)
-   - No nullish coalescing (`??`)
-   - No spread operators (`...`)
+   - `?.` and `??` are lowered by the build, which stops if either reaches the bundle
+   - No object spread (`{ ...a }`): use `Object.assign()`
    - No BigInt, async iterators
 
 3. **Dual Environment**
@@ -679,23 +637,8 @@ dimensionPool.release(dim);
 
 ### Build Configuration
 
-```typescript
-// vite.config.ts
-export default defineConfig({
-  build: {
-    target: 'es2018',           // Strict ES2018
-    minify: false,              // Disabled (esbuild violates ES2018)
-    sourcemap: false,           // Disabled for bundle size
-    rollupOptions: {
-      treeshake: {              // Aggressive tree-shaking
-        moduleSideEffects: false,
-        propertyReadSideEffects: false,
-        tryCatchDeoptimization: false
-      }
-    }
-  }
-});
-```
+`build.mjs` bundles `src/code.ts` with esbuild (`target: 'es2018'`, IIFE, no minification, no source map), copies the
+panel with its version stamped, then checks what it wrote.
 
 ---
 
@@ -706,7 +649,7 @@ export default defineConfig({
 - **TypeScript:** Strict mode enabled
 - **Formatting:** Prettier (single quotes, 100 width, 2 spaces)
 - **Linting:** ESLint with TypeScript rules
-- **Pre-commit:** Husky runs prettier + eslint on staged files
+- **CI:** the `tokenpress-lint` gate runs ESLint; an error fails it
 
 ### Adding Features
 
@@ -800,8 +743,6 @@ src/
 │       └── registry.ts              # Format exporter registry
 └── utils/
     ├── batch-optimizer.ts    # Adaptive batch sizing
-    ├── cache-builder.ts      # Generic cache builder
-    ├── object-pool.ts        # Object pooling (not actively used)
     └── dtcg-validator.ts     # DTCG spec validation
 ```
 

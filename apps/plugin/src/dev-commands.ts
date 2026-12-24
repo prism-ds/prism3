@@ -24,6 +24,7 @@
  */
 
 import { KnownThrow } from './agent-reads';
+import { unknownArgs } from './agent-args';
 export const RUN_CODE = 'run-code' as const;
 export type RunCodeArgs = { code: string; timeoutMs: number };
 
@@ -35,6 +36,8 @@ const MAX_VALUE_CHARS = 1_000_000;
 
 /** `args` as `parseCommand` hands them over: the reason they are refused, or the args. */
 export const parseRunCode = (args: Record<string, unknown>): RunCodeArgs | string => {
+  const stray = unknownArgs(RUN_CODE, args, ['code', 'timeoutMs']);
+  if (stray) return stray;
   if (typeof args.code !== 'string' || !args.code.trim()) return 'run-code needs args.code: the body of an async function, as a string';
   const t = args.timeoutMs === undefined ? DEFAULT_TIMEOUT_MS : args.timeoutMs;
   if (typeof t !== 'number' || !Number.isFinite(t) || t < 1 || t > MAX_TIMEOUT_MS) {

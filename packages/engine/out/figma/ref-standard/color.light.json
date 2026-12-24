@@ -9,7 +9,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Page surface — the base canvas",
+      "description": "Page surface — the base page",
       "value": {
         "r": 1,
         "g": 1,
@@ -1875,7 +1875,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, hover — 3:1 on background/secondary",
+      "description": "Destructive fill, hover — 2:1 on background/secondary",
       "value": {
         "r": 0.6352941393852234,
         "g": 0.2078431397676468,
@@ -1897,7 +1897,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, pressed — 3:1 on background/secondary",
+      "description": "Destructive fill, pressed — 2:1 on background/secondary",
       "value": {
         "r": 0.48627451062202454,
         "g": 0.12941177189350128,

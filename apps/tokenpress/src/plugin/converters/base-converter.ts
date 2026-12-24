@@ -74,7 +74,7 @@ export abstract class BaseConverter<T> implements TokenConverter<T> {
       'type' in value &&
       value.type === 'VARIABLE_ALIAS'
     ) {
-      const targetVariable = variableMap.get((value as VariableAlias).id);
+      const targetVariable = variableMap.get(value.id);
       if (targetVariable) {
         return this.createAlias(targetVariable, nameCase, namespace);
       }

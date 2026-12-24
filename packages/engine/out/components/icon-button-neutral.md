@@ -13,7 +13,7 @@
 An icon-only trigger that carries no brand weight — a toolbar control, a dense table-row action, a close affordance — in the neutral color, which is where most icon-only actions sit. Reach for it when the control genuinely has no brand emphasis to carry, not merely because it is secondary in rank (rank is the appearance axis). Same anatomy as IconButton; the accessible name is still mandatory.
 
 - **Purpose:** With an icon alone and no visible label, trigger an action that carries no brand emphasis.
-- **Use when:** A self-evident, conventional action in a space-constrained context (toolbar, table row, card header, close affordance).
+- **Use when:** A self-evident toolbar, table row or close action that shouldn't draw the brand color, where space is tight.
 - **Avoid when:** The action is not obvious from the icon (use a labeled Button) — or a visible label would fit and aid recognition. Never when you cannot supply an accessible name. The action carries the brand → use IconButton. It deletes or removes something → use IconButton.Destructive.
 
 ## Anatomy
@@ -31,7 +31,7 @@ Shown on the default member: appearance `ghost`, size `medium`, shape `square`, 
 | `appearance` | `ghost`, `filled`, `outline` | at runtime | Default ghost — icon-only actions usually sit in toolbars, not as filled calls to action. The third appearance is ghost (a borderless, fill-less icon action) because an icon-only control has no text; Button keeps text. Emphasis is the appearance axis; the color is the component (IconButton / IconButton.Destructive / IconButton.Neutral). |
 | `size` | `medium`, `small`, `large` | once, when authored | Square control; height drives both dimensions. |
 | `shape` | `square`, `circular` | once, when authored | The corner silhouette, and geometry only. square is the button's normal rounded rectangle (radius.md); circular is full-round (radius.round), the tap target read as a disc. No color, state, or token difference between the two — only the corner radius — which is why it is a 2-value option and not a separate component (each intent, by contrast, binds its own interactive color family). Both stay square in dimension (height drives width); shape rounds the corners, it does not change the box. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the icon button sits on, as on Button. default for a normal page; inverse for a dark or brand-filled band, where the control binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, icon, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment: a white fill and a per-family icon color derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
 
 ### States
 
@@ -39,7 +39,7 @@ Shown on the default member: appearance `ghost`, size `medium`, shape `square`, 
 
 ## Usage guidelines
 
-Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.
+Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.
 
 **In RTL.** The icon flips only if it points a direction, such as an arrow.
 
@@ -60,7 +60,7 @@ Use for a self-evident action where space is tight and a text label would be red
 - **Focus:** Same offset `:focus-visible` ring as Button; retained through pending/inactive.
 - **Screen readers:** button (native `<button>`)
 
-  The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).
+  The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and write "Saving…" into a role="status" region outside the button that is already on the page and empty, and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).
 
 ### WCAG
 
@@ -77,7 +77,7 @@ Use for a self-evident action where space is tight and a text label would be red
 
 - **Enter:** none (present on mount)
 - **Exit:** none
-- **Reduced motion:** State transitions (background, border) run on motion.duration.fast with motion.easing-role.default. A subtle press (scale 0.98), as on Button, gives tactile feedback. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.duration-reduced.fast, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless.
+- **Reduced motion:** State transitions (background, border) run on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its color change run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless.
 
 ## Content guidelines
 
@@ -97,6 +97,7 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 ## Building it in code
 
 - Expand the hit area to meet target-size minimums even when the icon is visually small
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 
@@ -105,19 +106,21 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 | `icon` | slot | — | yes | The single icon. Rendered aria-hidden — the IconButton owns the name. |
 | `aria-label` | string | — | one of `aria-label` or `aria-labelledby` | The accessible name when no Tooltip names the button, a verb naming the action ("Close", "More actions"). There is no visible text, so a name is required: this or aria-labelledby, never both. Enforced at the type level as a union, so a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component. |
 | `aria-labelledby` | string | — | one of `aria-label` or `aria-labelledby` | The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both. |
-| `onClick` | function | — | no | Action handler. Suppressed while isPending or isInactive. |
+| `onClick` | function | — | no | Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Defaults to 'button', as Button does — the platform default is 'submit', so an icon button inside a form (a clear-field ×, a row delete) would submit it. Set 'submit' explicitly. |
 | `appearance` | enum: 'filled' \| 'outline' \| 'ghost' | `ghost` | no | Default ghost — icon-only actions usually sit in toolbars, not as filled calls to action. The third appearance is ghost (a borderless, fill-less icon action) because an icon-only control has no text; Button keeps text. Emphasis is the appearance axis; the color is the component (IconButton / IconButton.Destructive / IconButton.Neutral). |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Square control; height drives both dimensions. |
 | `shape` | enum: 'square' \| 'circular' | `square` | no | The corner silhouette, and geometry only. square is the button's normal rounded rectangle (radius.md); circular is full-round (radius.round), the tap target read as a disc. No color, state, or token difference between the two — only the corner radius — which is why it is a 2-value option and not a separate component (each intent, by contrast, binds its own interactive color family). Both stay square in dimension (height drives width); shape rounds the corners, it does not change the box. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the icon button sits on, as on Button. default for a normal page; inverse for a dark or brand-filled band, where the control binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, icon, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment: a white fill and a per-family icon color derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
 | `isPending` | boolean | `false` | no | Swaps the icon for a spinner after a short delay, keeps focus (aria-disabled, not native disabled), suppresses re-fire, and announces busy through a polite live region. The square keeps its size. |
-| `isInactive` | boolean | `false` | no | Focusable disabled for relevant-but-blocked actions — retains tab order and surfaces the blockage reason on focus. |
+| `isInactive` | boolean | `false` | no | Focusable disabled for relevant-but-blocked actions — retains tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it. |
 | `disabled` | boolean | `false` | no | Native disabled, reserved for controls irrelevant to the view; removes it from the tab order. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 216 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

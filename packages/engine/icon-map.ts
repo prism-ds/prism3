@@ -29,7 +29,7 @@
  */
 import { ICON_NAMES } from './icon-glyphs';
 import { ICON_NAME_SHAPE, REMOVED_ICON_NAMES, iconSuccessor } from './icon-set';
-import { componentGlyph } from './component-glyphs';
+import { isComponentGlyph } from './component-glyph-names';
 import { ICON_FALLBACKS } from './icon-slots';
 import type { ComponentDef, PartDef } from './component-schema';
 
@@ -261,7 +261,7 @@ export const iconMapErrors = (raw: BrandIcons | undefined): string[] => {
   for (const [name, g] of Object.entries(glyphs)) {
     if (iconSuccessor(name)) continue;
     if (!ICON_NAME_SHAPE.test(name)) out.push(`icons.glyphs.${name}: '${name}' is not an icon name (lowercase words joined by hyphens)`);
-    if (componentGlyph(name)) out.push(`icons.glyphs.${name}: '${name}' is a glyph a component draws itself, not an icon`);
+    if (isComponentGlyph(name)) out.push(`icons.glyphs.${name}: '${name}' is a glyph a component draws itself, not an icon`);
     if (own(map, name)) out.push(`icons.glyphs.${name}: '${name}' is mapped to '${map[name]}', so this art would never be drawn`);
     const artError = glyphArtError(g?.path);
     if (artError) out.push(`icons.glyphs.${name}.path: ${artError}`);
@@ -338,7 +338,7 @@ const expandGlyph = (def: ComponentDef, part: string, p: PartDef): string[] | un
     const values = gated ? all.filter((v) => gated.includes(v)) : all;
     names = names.flatMap((n) => values.map((v) => n.split(`{${axis}}`).join(v)));
   }
-  if (names.every((n) => componentGlyph(n))) return undefined;
+  if (names.every((n) => isComponentGlyph(n))) return undefined;
   for (const n of names)
     if (!CORE.has(n))
       throw new Error(`icon map: ${def.id}.${part} names glyph '${template}', which fills to '${n}', and the icon set has no such glyph — ${iconSuccessor(n) ? `use '${iconSuccessor(n)}', the name that replaced it` : `add the glyph or narrow the part's presentWhen`}`);

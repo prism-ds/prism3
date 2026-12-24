@@ -17,7 +17,7 @@
  *  · THE LEADING GLYPH IS `search` AND SHOWN by default (Prism 2's `leadingIcon: true`).
  *  · THE CLEAR BUTTON (Q?3 A) is TextField's trailing glyph, starting at `clear` and built hidden; a designer
  *    shows it on a filled instance. The code behavior is in `codeOnly`.
- *  · THE LABEL (Q?4 A) is visible by default. `hideLabel` hides it visually in code and keeps it in the accessibility
+ *  · THE LABEL is hidden by default (#5577, owner decision 2026-12-22; Q?4 A had it visible). `hideLabel` hides it visually in code and keeps it in the accessibility
  *    tree; in Figma a `label` switch removes it from the member.
  *  · NO SUBMIT BUTTON (Q?5 A): Enter submits the host's form. FOUR STATUSES (Q?6 A): size(3) × status(4) × state(7)
  *    = 84 members, TextField's count. THE FIELD ONLY (Q?7 A): suggestions come later on a combobox (#2899).
@@ -29,11 +29,12 @@ import { ComponentDef } from '../component-schema';
 import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_INNERMOST } from '../shared-rules';
 
 const built: ComponentDef = makeTextField({
   id: 'search-field',
   tileGlyph: TILE_GLYPHS['search-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control', setting: 'searchFieldStyle' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control', setting: 'searchFieldStyle' } },
   name: 'SearchField',
   aliases: ['search-input', 'search-box', 'search'],
   summary: 'Search field: a text field with a search glyph and a clear button, for a query.',
@@ -42,7 +43,7 @@ const built: ComponentDef = makeTextField({
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The persistent label (rendered as FieldLabel), usually "Search" or what is searched ("Search products"). Required, even when hidden. Never the placeholder.' },
-    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. For a search whose purpose is plain from where it sits, such as a site header. Never display: none.' },
+    { name: 'hideLabel', type: 'boolean', default: true, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. On by default: the search glyph and the place it sits usually say what it is. Set it to false to show the label above the field. Never display: none.' },
     { name: 'value', type: 'string', required: false, description: 'Controlled value; pair with onChange.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value.' },
     { name: 'onChange', type: 'function', required: false, description: 'Change handler (also onBlur / onFocus). Also fires with an empty value when the clear button clears the field.' },
@@ -51,7 +52,7 @@ const built: ComponentDef = makeTextField({
     { name: 'validation', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. A search rarely needs one; a query that is too short is one case.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it (SC 3.3.3).' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message below the input. Never hides a message the field needs: turn it on wherever there is helper or validation text.' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled. The clear button is not shown while the field is disabled.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Focusable, copyable and submitted, and passes contrast. The clear button is not shown, because the value cannot change.' },
     { name: 'autoComplete', type: 'string (WHATWG token)', required: false, description: 'Usually off for a site search, so the browser does not offer earlier queries over the page. Pass a token where a saved value helps.' },
@@ -59,7 +60,7 @@ const built: ComponentDef = makeTextField({
     { name: 'trailingIcon', type: 'slot', required: false, description: 'The clear button\'s glyph, clear by default. In code the clear button is a focusable button named "Clear search", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the glyph (16, 18 or 20px by size), and adds no height to the field.' },
     { name: 'onClear', type: 'function', required: false, description: 'Called after the clear button empties the field, with focus back on the input.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Results are loading; sets aria-busy and does not block typing.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type, the nested label and the padding scale with it. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand\'s Search field style setting, not a prop.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type, the nested label and the padding scale with it. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand\'s Search field style setting, not a prop.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted. The clear button\'s aria-controls names it.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name>, so the query submits with the host\'s form ("q" is common).' },
   ],
@@ -70,6 +71,12 @@ const built: ComponentDef = makeTextField({
   trailing: { glyph: 'clear' },
   labelSwitch: true,
   codeOnly: [
+    {
+      class: 'hit-target',
+      disposition: 'unsupported',
+      description:
+        'the MEDIUM Field\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+    },
     {
       class: 'responsive-layout',
       disposition: 'carried',
@@ -160,9 +167,8 @@ const built: ComponentDef = makeTextField({
       '4.1.3 Status Messages ("Search cleared" through a polite live region)',
       '1.4.11 Non-text Contrast (TextField\'s field boundary, outline or underline)',
       '2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)',
-      '2.4.13 Focus Appearance (intent)',
     ],
-    keyboard: 'Tab reaches the input, then the clear button while the field holds a value. Enter submits the host\'s form. Escape empties the field. Enter or Space on the clear button empties the field and returns focus to the input.',
+    keyboard: 'Tab reaches the input, then the clear button while the field holds a value. Enter submits the host\'s form. Escape empties the field, unless it is read-only. Enter or Space on the clear button empties the field and returns focus to the input.',
     focus: 'The input takes TextField\'s 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.',
     aria: 'The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label="Clear search" and aria-controls naming the input; the cleared state is announced once through the app\'s shared polite live region: "Search cleared". While results load, aria-busy.',
   },
@@ -180,14 +186,16 @@ const built: ComponentDef = makeTextField({
   },
 
   docs: {
-    usage: 'Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. Keep the label visible in a form; hide it only where the field\'s purpose is plain from where it sits, and it still names the field. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header with its label hidden; on a narrow screen an Icon button named "Search" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.',
+    usage: 'Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. The label is hidden by default and still names the field; show it where the search sits in a form, where a page has more than one search, or where nothing around it says what it searches. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header; on a narrow screen an Icon button named "Search" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.',
     do: [
-      'Keep a label on every search field, visually hidden where the context makes it plain',
+      'Keep a label on every search field, and show it where the context does not say what is searched',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box',
       'Wrap a site or section search in a search landmark',
       'Return focus to the input after the clear button empties it',
       'Hide the browser\'s own cancel glyph, so the field shows one clear button',
+      ESCAPE_INNERMOST,
     ],
     dont: [
       'Use the placeholder as the label',
@@ -232,6 +240,7 @@ const built: ComponentDef = makeTextField({
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_STATUS_NOTE,
       FOCUS_EDGE_DEFAULT_NOTE,
+      'The label is hidden by default (#5577, owner decision 2026-12-22). It was visible by default (owner decision Q514 taking Q?4 A).',
       'Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).',
       'Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899).',
     ],

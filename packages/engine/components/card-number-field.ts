@@ -38,7 +38,7 @@
 import { ComponentDef } from '../component-schema';
 import { PROVIDER_LOGO_NAMES } from '../provider-logo-glyphs';
 import { PROVIDER_LOGO_KINDS } from '../provider-logo-set';
-import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
+import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField, SMALL_INPUT_ON_TOUCH } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
@@ -64,7 +64,7 @@ if (tileless.length)
 export const cardNumberField: ComponentDef = withMirrors(makeTextField({
   id: 'card-number-field',
   tileGlyph: TILE_GLYPHS['card-number-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'CardNumberField',
   aliases: ['card-number-input', 'credit-card-number', 'card-number'],
   summary: 'Card number field: a text field with the card network\'s tile at its trailing edge.',
@@ -73,7 +73,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The visible, persistent label (rendered as FieldLabel), usually "Card number". Required. Never the placeholder.' },
-    { name: 'value', type: 'string', required: false, description: 'Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange.' },
+    { name: 'value', type: 'string', required: false, description: 'Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. Set dir="ltr" on the input, or a right-to-left page shows the groups in reverse, and text-align: match-parent (-webkit-match-parent in Chrome) to keep the number at the right.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value, digits only.' },
     { name: 'onChange', type: 'function', required: false, description: 'Change handler (also onBlur / onFocus). Receives the digits without the group spaces.' },
     { name: 'placeholder', type: 'string', required: false, description: 'A format example only, such as "1234 1234 1234 1234". It vanishes on input and never replaces the label.' },
@@ -81,7 +81,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
     { name: 'validation', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. A number that fails the checksum is a warning, not an error, because some valid cards fail it. The tile never takes the status color.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it, such as "Enter the card number."' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message. Never hides a message the field needs.' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled. A disabled field also disables a hosted input. The tile keeps its own colors.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Focusable, copyable and submitted, and passes contrast, as on TextField. For a saved card, show the last four digits in a read-only display instead of this field.' },
     { name: 'brand', type: `enum: ${CARD_NETWORKS.map((n) => `'${n}'`).join(' | ')}`, values: [...CARD_NETWORKS], default: GENERIC, required: false, description: 'The card network the field shows: generic until the leading digits tell the network, then that network\'s tile. Set it from the card-type detection, or from the payment provider\'s card-brand event when the provider hosts the input. Card networks only: a wallet or pay-later tile is never a value, because no card number names one.' },
@@ -90,7 +90,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
     { name: 'renderInput', type: 'function', required: false, description: 'Returns the payment provider\'s mount point, the element its hosted input mounts into. With it, the field draws the label, box, tile, focus edge and message around the provider\'s input and never renders the card number input itself. Without it, the field renders a native input, which puts the page outside the lightest card-data compliance scope.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation in progress; sets aria-busy; does not block typing.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An optional leading glyph before the value, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile\'s proportion. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile\'s proportion. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying label to input and the aria-describedby chain.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name> in the native mode, so the field works in a native <form>. A hosted input has no name on the page.' },
   ],
@@ -100,6 +100,12 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
   // DRAFT: a format example, not a real card's number.
   valueDefault: '1234 5678 9012 3456',
   codeOnly: [
+    {
+      class: 'hit-target',
+      disposition: 'unsupported',
+      description:
+        'the MEDIUM Field\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+    },
     {
       class: 'responsive-layout',
       disposition: 'carried',
@@ -202,7 +208,6 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       '3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion',
       '1.4.11 Non-text Contrast (TextField\'s field boundary)',
       '2.5.8 Target Size (Minimum) (the field)',
-      '2.4.13 Focus Appearance (intent)',
     ],
     keyboard: 'Native text editing. Tab reaches the input; the tile is not a stop. Focus never moves on its own when the number is complete.',
     focus: 'The input takes TextField\'s 2px focus edge, in place of its border. With a hosted input, the edge follows the provider\'s focus event, and clicking the label focuses the provider\'s input.',
@@ -227,10 +232,12 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       'Warn, rather than block, when the number fails the checksum',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box',
       'Let the leading digits set the network, and swap the tile in place',
       'State the detected network in text with `brandName`, not by the tile alone',
       'Group the digits as the user types, and keep the value digits only',
       'Use the payment provider\'s hosted input in production, with `renderInput`',
+      SMALL_INPUT_ON_TOUCH,
     ],
     dont: [
       'Recolor, dim or redraw the tile, at any state',

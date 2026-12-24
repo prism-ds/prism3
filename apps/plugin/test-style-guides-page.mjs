@@ -370,7 +370,8 @@ const QUEUED = { ...SAVED, added: [ALL_KEYS[1], ALL_KEYS[3]] };
  *  stale. `catalog` is the file's tables as the host answers both the opening and the step, `drawn` typed per table. */
 const drawnAs = (d) => ({ ...CAT, tables: CAT.tables.map((t, i) => (d[i] ? { ...t, drawn: d[i] } : { ...t })) });
 const ALL_CHANGED = drawnAs(CAT.tables.map(() => 'changed'));
-const runGuides = async (page, catalog = CAT) => {
+/** `readFails` (#6065): the step's own read answers with that error and an empty catalog, as `main.ts` posts one that threw. */
+const runGuides = async (page, catalog = CAT, readFails = null) => {
   const before = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await posted(page, 'file-sets-request', 1);
@@ -401,6 +402,7 @@ const runGuides = async (page, catalog = CAT) => {
   ticks.badge = await page.evaluate(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? null);
   await hooks.click(page.locator('[data-p3="update-go"]'));
   await posted(page, 'style-guide-catalog-request', asked + 1);
+  if (readFails) { await post(page, { type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: readFails }); return ticks; }
   await post(page, { type: 'style-guide-catalog', catalog });
   await posted(page, 'style-guide', 1);
   return ticks;
@@ -600,6 +602,26 @@ const runGuides = async (page, catalog = CAT) => {
   await page.close();
 }
 
+// ── #6065: a run whose Style guides step can't read the file ends as failed ──────────────────────────────────────
+// The step reads the file's tables again as it starts. When that read fails it lists none, and the step went on to draw
+// nothing and say so with a check mark. (mutation: the error not looked at, `main.ts` → `#6065 a failed read …`)
+console.log('\na Style guides step that cannot read the file (#6065)');
+{
+  const { page, errors } = await openPage();
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await treeDrawn(page);
+  await runGuides(page, ALL_CHANGED, 'the page could not be loaded');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-receipt-verdict"]'), null, { timeout: 4000 }).catch(() => {});   // read below, by name
+  const got = await page.evaluate(() => ({ verdict: document.querySelector('[data-p3="update-receipt-verdict"]')?.textContent ?? null, row: document.querySelector('[data-p3="update-receipt-word"]')?.textContent ?? null }));
+  const sent = sentOf(await read(page), 'style-guide').length;
+  if (got.verdict) await hooks.click(page.locator('[data-p3="update-receipt-history"]'));
+  await page.waitForFunction(() => (document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '').includes('Couldn’t read'), null, { timeout: 4000 }).catch(() => {});
+  const why = await page.evaluate(() => (document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '').includes('Couldn’t read the style guides: the page could not be loaded'));
+  ok(sent === 0 && got.verdict === 'Stopped at Style guides' && got.row === 'Failed' && why, `#6065 a failed read ends the step as failed, draws nothing, and History says why (${sent} posted; ${JSON.stringify(got)}; the reason ${why ? 'said' : 'missing'})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
 // ── #4762 (owner decisions, 2026-12-02): Style guides in Update file, as Components ─────────────────────────────────
 // The file's tables and Docs' record are typed here. A fresh file with nothing added and nothing drawn lists no Style
 // guides; nor does a saved setting with nothing added. Queued tables list the row, ticked, whether the file lacks them
@@ -615,10 +637,10 @@ console.log('\nStyle guides in Update file: queued by the add, then when stale (
     await posted(page, 'file-sets-request', n + 1);
     await post(page, { type: 'style-guide-catalog', catalog });
     await post(page, { type: 'file-sets', present: [], setUp });
-    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-go"]') && !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
+    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
     const row = await page.evaluate(() => ({ listed: !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'), tick: document.querySelector('[data-p3="update-row-guides"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="guides"]') ? 'false' : null }));
     await page.keyboard.press('Escape');
-    await until(page, 'the checklist closed', () => !document.querySelector('[data-p3="update-go"]'));
+    await until(page, 'the checklist closed', () => !document.querySelector('[data-p3="update-drawer"]'));
     return row;
   };
   const fresh = await openPage(1280, 820, { panels: true, cover: false, styleGuide: null });

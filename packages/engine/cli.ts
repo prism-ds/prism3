@@ -39,6 +39,7 @@ import { resolve, dirname } from 'node:path';
 import { Theme, brandTheme } from './theme';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput, isStandardDesignMd } from './standard-design-md';
+import { unusedColorWarnings } from './classify-colors';
 import { buildFidelityReport } from './fidelity';
 import { buildTree, emitTheme, FAILS_SCHEMA, fileInDir, validateBrandInput } from './emit-dtcg';
 import type { BrandInput } from './theme';
@@ -47,7 +48,7 @@ import { componentDefs } from './components/index';
 import { BUILD_IDENTITY } from './build-identity';
 import { brandFiles, mobileMediaFiles, overlayModes } from './emit-dtcg-overlay';
 import { hexToRgb } from './color';
-import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
+import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
 import { contrastOnSurface, type ModeResult } from './modes';
 import { iconCoverage } from './icon-map';
@@ -94,6 +95,8 @@ const writeWebThemes = (theme: Theme, resolvedOut: string, which: { shadcn: bool
     catch (e) { return fail(`could not write the web themes for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
     console.log(`  [written] ${target}`);
   }
+  const note = lightOnlyNote(h);
+  if (note) console.log(`  ${note}`);   // #5978
 };
 
 /** `--css` (#5117): the brand's full token CSS, `css/<id>.css`, from the stock Style Dictionary build `@prism3/tokens`
@@ -153,6 +156,8 @@ const LISTED_FAILURES = 10;
 
 // Shared emit + gate + report. Returns nothing; exits non-zero on a failed gate.
 const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, source: string) => {
+  // A refusal can come from the modes, past `brandTheme` (#6028): say it as one, not as a file that couldn't be written.
+  try { buildTree(theme); } catch (e) { return fail(`the engine refused '${theme.id}': ${(e as Error).message}`); }
   // #3875: a write that fails (the backstop above, or the file system) is a readable failure, not a stack trace.
   let emitted: ReturnType<typeof emitTheme>;
   try { emitted = emitTheme(theme, resolvedOut, { build }); }
@@ -265,10 +270,11 @@ const main = () => {
     try { classified = standardToBrandInput(std); }
     catch (e) { return fail(`could not classify '${std.name}' (standard dialect): ${(e as Error).message}`); }
     const { input, classification, xApplied, xWarnings } = classified;
-    console.log(`[standard] '${std.name}' → id '${input.id}' — ${Object.keys(std.colors).length} colours, ${Object.keys(std.typography).length} type tokens; x-prism3: ${xApplied.length ? xApplied.join(', ') : 'none (defaults)'}`);
+    console.log(`[standard] '${std.name}' → id '${input.id}' — ${classification.provided.length} colors, ${classification.provided.filter((c) => c.usedAsAnchor).length} used, ${Object.keys(std.typography).length} type tokens; x-prism3: ${xApplied.length ? xApplied.join(', ') : 'none (defaults)'}`);
     // #2678 (Q-XP1 A): an x-prism3 key the dialect does not read is named here, and so is a typography face no category
-    // reads (#4137); the file keeps compiling.
-    for (const w of xWarnings) console.log(`  ⚠ ${w}`);
+    // reads (#4137), a top-level key and a color (#6109). The file keeps compiling. The colors are listed here only: the
+    // fidelity report and the MCP already carry the whole classification log.
+    for (const w of [...xWarnings, ...unusedColorWarnings(classification)]) console.log(`  ⚠ ${w}`);
     validateOrExit(input, designPath!);
     let theme: Theme;
     try { theme = brandTheme(input); }

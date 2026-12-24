@@ -30,7 +30,7 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, tile, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, setBusy, tile, unleave } from './dom';
 import { must } from '../must';
 import { afterFrame } from '../ui/next-task';
 
@@ -52,7 +52,7 @@ export type BarView = {
   readonly home: { readonly name: string; readonly badge: string | null } | null;
   /** #1037: Undo load, offered after a load replaced unsaved edits, until the next edit or load. `hint` names the
    *  brand it puts back. Null when there is nothing to undo. #4808: Reset offers the same one step back, `by` saying
-   *  which put the brand there, so the button names it. */
+   *  which put the brand there: a load's Undo stands by the brand, a reset's takes Reset's place (#5866). */
   readonly undo: { readonly hint: string; readonly by: 'load' | 'reset' } | null;
   /** #4808: Reset to the last save, offered while the brand differs from it (`state/reset-brand.ts` `canReset`). */
   readonly canReset: boolean;
@@ -77,7 +77,8 @@ export type ExportView = {
   /** Said when the artifact has no settings. */
   readonly none: string | null;
   readonly right: readonly ExportBlock[];
-  readonly go: { readonly text: string; readonly off: string | null };
+  /** The page's one action. `busy` while its file is being made, `failed` when it could not be (#5913 Q1). */
+  readonly go: { readonly text: string; readonly off: string | null; readonly busy: boolean; readonly failed: boolean };
 };
 
 /** What the old controls ran, each ending in the store's `bar` topic. */
@@ -157,18 +158,53 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   undo.type = 'button';
   undo.textContent = 'Undo load';
   undo.onclick = () => act.undoLoad();
-  // #4808: the same one step back after a reset, under its own APPROVED label (`RESET_COPY.undo`, owner 2026-12-03).
-  const undoLabel = (by: 'load' | 'reset'): string => (by === 'reset' ? RESET_COPY.undo : 'Undo load');
 
-  // #4808 (owner decision B, 2026-12-03): Reset to last save, an icon tile on the bar immediately right of the brand
-  // switcher, Tabler's Restore. Always drawn beside the switcher; `aria-disabled` while nothing differs from the last save,
-  // so it keeps its place in the tab order and its tooltip, and takes the chrome's disabled skin. Its name and tooltip
-  // are the APPROVED label (`RESET_COPY.item`). `start`: its tooltip hangs from its left edge, as a left-side tile's does.
-  const reset = tile('bar-reset', null, true);
-  reset.mark.append(glyph('reset'));
-  reset.tip.textContent = RESET_COPY.item;
-  reset.btn.setAttribute('aria-label', RESET_COPY.item);
-  reset.btn.onclick = () => { if (reset.btn.getAttribute('aria-disabled') !== 'true') act.reset(); };
+  // #5866 (owner decisions, 2026-12-22, Q5866.5 A to Q5866.7 A): Reset to last save, a boxed button, just before Updates in the
+  // plugin and beside the brand switcher on the web, which has no Updates. Tabler's Restore; `aria-disabled` while nothing
+  // differs from the last save, so it keeps its place, its tab stop and its tooltip. It resets at once, and is then "Undo
+  // reset" until the next edit or load: ONE button in one place, so focus stays on it. The words (`RESET_COPY`) are APPROVED.
+  // Above the narrow tier Undo draws its words, in a small window its glyph. `start`: beside the switcher its tooltip hangs
+  // from its left edge, as a left-side tile's does.
+  const besideUpdates = !!placed.update;
+  const reset = tile('bar-reset', null, !besideUpdates);
+  reset.btn.classList.add('p3-bar-reset');
+  const undoWord = h('span', 'p3-bar-word', RESET_COPY.undo);
+  undoWord.setAttribute('aria-hidden', 'true');
+  reset.btn.insertBefore(undoWord, reset.tip);
+  let undoes: boolean | null = null;
+  // One gesture does one thing, and only what the button said when it began. A press takes focus before it clicks, so a
+  // field's uncommitted value commits in between and can turn Undo into Reset, or a disabled Reset on; a key held on
+  // Enter clicks again at every repeat; and a double-click's second click lands on whichever of the two the first left.
+  let pressed: string | null = null;
+  const says = (): string => (reset.btn.getAttribute('aria-disabled') === 'true' ? 'off' : String(undoes));
+  reset.btn.addEventListener('pointerdown', () => { pressed = says(); });
+  reset.btn.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
+  reset.btn.onclick = (e) => {
+    const said = e.detail ? pressed : null;
+    pressed = null;
+    if (says() === 'off' || e.detail > 1 || (said !== null && said !== says())) return;
+    if (undoes) act.undoLoad();
+    else act.reset();
+  };
+  const paintReset = (v: BarView): void => {
+    const undoing = v.undo?.by === 'reset' ? v.undo : null;
+    if (undoes !== !!undoing) {
+      undoes = !!undoing;
+      reset.btn.dataset.p3 = undoes ? 'undo-reset' : 'bar-reset';
+      reset.btn.dataset.undo = String(undoes);
+      reset.mark.replaceChildren(glyph(undoes ? 'undo' : 'reset'));
+      undoWord.hidden = !undoes;
+    }
+    const name = undoing ? `${RESET_COPY.undo}. ${undoing.hint}` : RESET_COPY.item;
+    if (reset.btn.getAttribute('aria-label') !== name) { reset.btn.setAttribute('aria-label', name); reset.tip.textContent = name; }
+    // #4808: its state follows every edit (the `brand` and `identity` topics land here, not in `paint`), written only when it
+    // changes, as the name is.
+    const off = undoing || v.canReset ? null : 'true';
+    if (reset.btn.getAttribute('aria-disabled') !== off) {
+      if (off) reset.btn.setAttribute('aria-disabled', off);
+      else reset.btn.removeAttribute('aria-disabled');
+    }
+  };
 
   // ── paint ──────────────────────────────────────────────────────────────────────────────────────
   let wasOpen = false;
@@ -180,13 +216,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // Only when it differs (#2487 A9): a same-value write still replaces the text node, and the frame's observer then
     // re-measures the whole bar, which every brand repaint (a slider's every step) did.
     if (name.textContent !== v.brand.name) name.textContent = v.brand.name;
-    // #4808: Reset's state follows every edit (the `brand` and `identity` topics land here, not in `paint`), written only
-    // when it changes, as the name is.
-    const off = v.canReset ? null : 'true';
-    if (reset.btn.getAttribute('aria-disabled') !== off) {
-      if (off) reset.btn.setAttribute('aria-disabled', off);
-      else reset.btn.removeAttribute('aria-disabled');
-    }
+    paintReset(v);
   };
   const paint = (): void => {
     const v = lend.read();
@@ -206,12 +236,14 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     }
     // #2909 (round 4): the brand, then Update file, the one global action, in the plugin. The shell's nodes are placed, never
     // re-minted, so one that holds focus keeps it.
-    if (v.undo && (undo.title !== v.undo.hint || undo.textContent !== undoLabel(v.undo.by))) {
-      undo.title = v.undo.hint;
-      undo.textContent = undoLabel(v.undo.by);
-      undo.setAttribute('aria-label', `${undoLabel(v.undo.by)}. ${v.undo.hint}`);
+    const loaded = v.undo?.by === 'load' ? v.undo : null;
+    if (loaded && undo.title !== loaded.hint) {
+      undo.title = loaded.hint;
+      undo.setAttribute('aria-label', `Undo load. ${loaded.hint}`);
     }
-    const order: (HTMLElement | null)[] = v.home ? [homeName, spacer] : [brandWrap, reset.btn, v.undo ? undo : null, spacer, placed.update];
+    // #5866: Reset stands by Updates where there is one, else by the brand.
+    const order: (HTMLElement | null)[] = v.home ? [homeName, spacer]
+      : besideUpdates ? [brandWrap, loaded ? undo : null, spacer, reset.btn, placed.update] : [brandWrap, reset.btn, loaded ? undo : null, spacer];
     const want = order.filter((n): n is HTMLElement => !!n);
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);
 
@@ -441,8 +473,20 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     dlg.append(body);
     const foot = h('div', 'p3-bardlg-foot');
     const go = hook(h('button', 'p3-btn p3-btn-primary'), 'dialog-confirm');
-    go.append(glyph('download'), h('span', 'p3-btn-label', x.go.text));
     go.type = 'button';
+    // DRAFT words (#5484 Q-EX4 A), all three. Busy, it keeps its focus and says so, as a write's control does (`setBusy`).
+    if (x.go.busy) { go.append(h('span', 'p3-spin'), h('span', 'p3-btn-label', 'Preparing…')); setBusy(go, true); }
+    else go.append(glyph('download'), h('span', 'p3-btn-label', x.go.text));
+    if (x.go.failed) {
+      const line = hook(h('p', 'p3-export-failed'), 'export-failed');
+      line.setAttribute('role', 'alert');
+      line.append(glyph('warn'), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
+      const again = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink', 'Try again'), 'export-again');
+      again.type = 'button';
+      // It leaves with its line as the file is made again, so the focus it holds goes to Download, which stays.
+      again.onclick = () => { go.focus({ preventScroll: true }); act.download(); };
+      foot.append(line, again);
+    }
     if (x.go.off) { go.disabled = true; go.title = x.go.off; }
     go.onclick = act.download;
     foot.append(go);

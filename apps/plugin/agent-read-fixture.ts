@@ -74,6 +74,15 @@ const PAGES: NodeSpec[] = [
       { id: 'A6r', type: 'RECTANGLE', name: 'Card', width: 40, height: 40, fills: solid('V2') },
       { id: 'A6i', type: 'INSTANCE', name: 'Button', width: 120, height: 40, main: 'C2' },
     ] },
+    // #6156: two things the audit leaves out. A hidden fill isn't drawn, so it isn't raw; an instance's layers are its library's.
+    { id: 'A7', type: 'FRAME', name: 'Hidden fill screen', width: 375, height: 200, children: [
+      { id: 'A7r', type: 'RECTANGLE', name: 'Card', width: 40, height: 40, fills: [{ type: 'SOLID', visible: false }] },
+    ] },
+    { id: 'A8', type: 'FRAME', name: 'Instance screen', width: 375, height: 200, children: [
+      { id: 'A8i', type: 'INSTANCE', name: 'Button', width: 120, height: 40, main: 'C2', children: [
+        { id: 'A8t', type: 'TEXT', name: 'Label', width: 40, height: 20, textStyleId: '', characters: 'Pay', fills: solid('V2') },
+      ] },
+    ] },
   ] },
   { id: 'P4', type: 'PAGE', name: 'Legacy', children: [
     { id: 'OB', type: 'COMPONENT', name: 'Old Button', key: 'k-old', publish: 'CURRENT' },
@@ -332,6 +341,7 @@ export const contextExpected = (fileName: string, engineVersion: string) => ({
       'size-usage',
       'snapshot',
       'status',
+      'stop-run',
       'scan-facts',
     ],
     write: [
