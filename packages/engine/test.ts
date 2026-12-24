@@ -14642,6 +14642,18 @@ arm: {
   // (#4472), and a file with one brand lists none.
   const brandsOf = (b: string): { name: string; modes: Record<string, string> }[] => JSON.parse(text(`packages/engine/out/${b}.tokens.json`)).$extensions.prism3.brands ?? [];
   const house = brandsOf('prism3'), second = house[1]?.modes ?? {};
+  // #5748: the skill names each field a type style holds that its CSS `font` shorthand can't. The fields are read off every
+  // example brand's tree, and the shorthand's own from CSS. MUTATION: any of the three lines out of `code-output.md` → its field.
+  {
+    const FONT = ['fontStyle', 'fontWeight', 'fontSize', 'lineHeight', 'fontFamily'];
+    const CSS: Record<string, string> = { textDecoration: '`text-decoration-line: underline`', textCase: '`text-transform: uppercase`', letterSpacing: 'Letter spacing is a multiplier of the font size' };
+    const left = new Set<string>();
+    const fields = (o: any): void => { if (o && typeof o === 'object') { if (o.$type === 'typography') for (const k of Object.keys(o.$value)) { if (!FONT.includes(k)) left.add(k); } else Object.values(o).forEach(fields); } };
+    for (const id of ['prism3', 'aurora', 'harbor', 'ref-standard', 'ref-legacy']) fields(JSON.parse(readFileSync(resolve(HERE, `out/${id}.tokens.json`), 'utf8')));
+    const said = text('skills/prism3-build-ui/code-output.md').split('**Set three things beside a type style in CSS.**')[1]?.split('\n\n**')[0] ?? '';
+    const unsaid = [...left].filter((k) => !CSS[k] || !said.includes(CSS[k]!));
+    ok(left.size === 3 && unsaid.length === 0, `#5748 prism3-build-ui: the skill says what to set beside a type style's font shorthand (${[...left].join(', ')}; missing: ${unsaid.join(', ') || 'none'})`);
+  }
   const code = text('skills/prism3-build-ui/code-output.md'), para = flat(code.split('**A second brand in the same file')[1]?.split('\n\n')[0] ?? '');
   const quoted = (attr: string): string[] => [...para.matchAll(new RegExp(`${attr}="([a-z0-9-]+)"`, 'g'))].map((m) => m[1]);
   const named = new Set([...para.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
