@@ -23,6 +23,8 @@ One minimal call per tool. Each line is the `params` of a `tools/call` request, 
 {"name": "list_components", "arguments": {}}
 {"name": "get_component", "arguments": {"id": "button"}}
 {"name": "get_component", "arguments": {"id": "button", "brand": {"id": "acme", "primary": {"l": 0.55, "c": 0.18, "h": 265}, "neutral": {"hue": "cool", "chroma": 0.01}}}}
+{"name": "get_component", "arguments": {"id": "button", "variant": {"size": "large", "state": "hover"}, "brand": {"id": "acme", "primary": {"l": 0.55, "c": 0.18, "h": 265}, "neutral": {"hue": "cool", "chroma": 0.01}}}}
+{"name": "get_tokens", "arguments": {"names": ["radius", "color.text.secondary"], "brand": {"id": "acme", "primary": {"l": 0.55, "c": 0.18, "h": 265}, "neutral": {"hue": "cool", "chroma": 0.01}}}}
 ```
 
 `theme_brand` returns the contrast results and the decisions log; pass `"include": ["notes", "tokens"]` for the token tree as well (`include` replaces the default, so name `notes` to keep the log), or use `export_theme` to write the files instead.

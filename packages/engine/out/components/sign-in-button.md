@@ -57,7 +57,7 @@ Offer the sign-in providers the product supports as a stack of buttons, each the
 ## Accessibility
 
 - **Keyboard:** Tab reaches the button; Enter or Space starts the provider's sign-in.
-- **Focus:** The shared focus ring, outside the provider's fill, at keyboard focus.
+- **Focus:** The shared focus ring, outside the provider's fill, at keyboard focus. On an inverse band, use the inverse focus ring.
 - **Screen readers:** button
 
   A native button named by its visible wording, such as "Continue with Google", translated by the app; the provider's name stays as the provider writes it. Add no label of your own. The glyph is decorative and hidden from assistive tech, because the wording already names the provider.
@@ -93,6 +93,8 @@ Pick one wording from the provider's list and use it on every button in the stac
 
 ## Building it in code
 
+- Keep the button inactive until the provider's script has loaded. Before that, a press does nothing
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -103,7 +105,7 @@ Pick one wording from the provider's list and use it on every button in the stac
 | `wording` | string | `continue` | no | The provider's wording, from its own list, translated by the app: Apple continue, sign-in, sign-up; Google continue, sign-in, sign-up; Facebook continue, login. The provider's name is never translated. A wording the provider does not offer is refused. |
 | `fullWidth` | boolean | `false` | no | Fill the column instead of hugging the label. The button never drops under 140px wide. |
 | `onClick` | (event: MouseEvent) => void | — | no | Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don't start the sign-in again. |
-| `isPending` | boolean | `false` | no | While the provider's sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider's mark and words stay as drawn. |
+| `isPending` | boolean | `false` | no | While the provider's sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and writes the busy message into a role="status" region outside the button that is already on the page and empty. The provider's mark and words stay as drawn. |
 | `disabled` | boolean | `false` | no | Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order. |
 
 ## Specs

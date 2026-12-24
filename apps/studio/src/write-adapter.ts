@@ -19,6 +19,8 @@
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
+import type { ScanScope, ScopeRead } from './state/scan-scope';
+import type { LayerScan } from '../../plugin/src/layer-scan-types';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
@@ -53,7 +55,8 @@ export type HostMessage =
   // shape, distinct for the same one-kind-per-fact reason `component-result` is: "did the page
   // skeleton get laid" is separately true and separately actionable from a theme or component write,
   // so it needs its own verdict slot and cannot overwrite theirs.
-  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string }
+  /** `completed` (#6016): not ok, but the setup ran to its end, so a run goes on. */
+  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
   | { kind: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #5329 — the agent's node writes, one operation, "Layer edits": its run's verdict, the panel's only (Q5316.1 A).
@@ -69,9 +72,15 @@ export type HostMessage =
   | { kind: 'style-guide-catalog'; catalog: StyleGuideCatalog; error: string | null }
   // #2075 S2 — Start's file scan: how far it has got, the report it ended with, or why it could not finish. The report
   // is checked here only for its format (`requireFactsFormat` reads it again in the review); `null` when it is not one.
-  | { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
-  | { kind: 'scan-result'; report: unknown; fileName: string | null }
+  | { kind: 'scan-progress'; from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }
+  | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean }
   | { kind: 'scan-error'; message: string }
+  // #5563: what a scan could read now, for the scope control.
+  | { kind: 'scan-scope'; scope: ScanScope }
+  // #5563: Remap's scan: how far it has got, what it found with the brand's own bindings by id, or why it could not finish.
+  | { kind: 'layer-scan-progress'; pages: number; page: number; layers: number }
+  | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[] }
+  | { kind: 'layer-scan-error'; message: string }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
   | { kind: 'component-progress'; phase: 'build' | 'wire' | 'retry'; done: number; total: number; chunkMs: number; throttled: boolean }
@@ -136,9 +145,11 @@ export type HostMessage =
   | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; newer?: true; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3081 Q810 A — the badge's live recount: what is due against the panel's brand, and whether the file holds it.
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
-  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
+  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; themeFonts?: readonly string[]; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
   | { kind: 'panels-clean-result'; of?: 'specs'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
+      /** #6015: how many a removal couldn't take; and whether the counts are no reading at all. */
+      failed?: number; uncounted?: true;
       /** #5198 slice 4: the removable panels by set (`PanelSet`), absent from an older host. */
       sets?: { set: string; name: string; n: number }[] }
   // #3129 Q833 A — the answer to a queue write: the add queue after it.
@@ -159,7 +170,7 @@ export type HostMessage =
   | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
 /** A set as the as-built ledger reads it (#2909 Q2909.8 A, `apps/plugin/src/as-built-ledger.ts`). */
-export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' }
+export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
   /** #3421 (Q39 A): its last update kept hand edits over changes the plan makes: how many members, and each change. */
   | { readonly state: 'kept'; readonly held: { readonly members: number; readonly changes: readonly string[] } }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: MovedView }
@@ -251,9 +262,18 @@ export interface HostCommit {
   /** Ask the host for what the Build style guides page shows (S11.2; Figma only, no-op on web). Answered with a
    *  `style-guide-catalog` host message. */
   requestStyleGuideCatalog(): void;
-  /** #2075 S2: Start's "From this Figma file": scan the selection, or the current page (Figma only; no-op on web, which
+  /** #2075 S2: Start's "From this Figma file": scan what the scope control says (#5563; Figma only; no-op on web, which
    *  imports a report instead, Q-SR2 A). Answered by `scan-progress`, then `scan-result` or `scan-error`. */
-  scanFile(): void;
+  scanFile(scope: ScopeRead): void;
+  /** #5563: read which layers hold which values, for Remap; `input` is the open brand (Figma only). Answered by
+   *  `layer-scan-progress`, then `layer-scan-result` or `layer-scan-error`. */
+  scanLayers(scope: ScopeRead, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
+  /** #5563: stop the running scan; its result is what was read by then (Figma only). */
+  stopScan(): void;
+  /** #5563: follow the selection for the scope control, answered by `scan-scope`, or stop (Figma only). */
+  watchScope(on: boolean): void;
+  /** #5563: select a frame of the page in view (Figma only). */
+  selectFrame(id: string): void;
   /** Ask the host to stop the running style guide after its current table (S11.2, owner decision P7; Figma only). */
   cancelStyleGuide(): void;
   /** Remove the tables the designer confirmed from a style-guide run's offer (Q412 A, #2816; Figma only, no-op on web),
@@ -531,7 +551,7 @@ const dueOf = (x: unknown): Record<string, SetDueView> => {
       const members = count(k?.members);
       if (members !== null && Array.isArray(k?.changes)) out[id] = { state: 'kept', held: { members, changes: (k!.changes as unknown[]).filter(str) } };
     }
-    else if (d.state === 'due' && (d.reason === 'definition' || d.reason === 'executor' || d.reason === 'panel' || d.reason === 'description' || d.reason === 'moved')) out[id] = { state: 'due', reason: d.reason };
+    else if (d.state === 'due' && (d.reason === 'definition' || d.reason === 'executor' || d.reason === 'panel' || d.reason === 'description' || d.reason === 'moved' || d.reason === 'labels')) out[id] = { state: 'due', reason: d.reason };
     // #3082 Q811 A: an engine update names what moved; a reading that names nothing usable still counts the set due. No
     // list at all is an entry from before Q811 A, with no print to compare (`as-built-ledger.ts`, finding 1).
     else if (d.state === 'due' && d.reason === 'engine') {
@@ -595,6 +615,19 @@ const kindsOf = (x: unknown, total: number): { kinds?: ChangeKinds } => {
   const [breaks, retired, leaves] = [count(c.breaks), count(c.retired), count(c.leaves)];
   return breaks !== null && retired !== null && leaves !== null && breaks + retired + leaves === total ? { kinds: { breaks, retired, leaves } } : {};
 };
+/** #5563: what a scan could read now, checked whole: a scope with a part missing or of the wrong type is `null`. A frame
+ *  that is not one is dropped from the list. */
+const scopeFacts = (v: unknown): ScanScope | null => {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const s = (o.selection ?? {}) as Record<string, unknown>;
+  const pages = count(o.pages), frameCount = count(o.frameCount), selected = count(s.count);
+  if (pages === null || frameCount === null || selected === null || !str(o.page) || !Array.isArray(o.frames) || !Array.isArray(s.ids)) return null;
+  const frames = (o.frames as unknown[]).flatMap((x) => {
+    const f = (x ?? {}) as Record<string, unknown>;
+    return str(f.id) && str(f.name) && typeof f.width === 'number' && typeof f.height === 'number' ? [{ id: f.id, name: f.name, width: f.width, height: f.height }] : [];
+  });
+  return { pages, page: o.page, frames, frameCount, selection: { count: selected, frames: s.frames === true, first: str(s.first) ? s.first : null, ids: (s.ids as unknown[]).filter(str) } };
+};
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
 /** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
 const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
@@ -651,7 +684,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true,
     ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}) }),   // #2858, #3326, #3711, #4067
-  'file-setup-result': (m) => verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'),   // #1558
+  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {
     const summary = String(m.summary ?? '');
@@ -677,11 +710,24 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // is dropped (the screen keeps "Reading …" rather than reviewing nothing), and its format is checked where it is read.
   'scan-progress': (m) => {
     const n = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-    return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
+    return (m.from === 'selection' || m.from === 'current-page' || m.from === 'whole-file') && n(m.frames) && n(m.layers)
+      ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers, ...(n(m.page) && n(m.pages) ? { page: m.page, pages: m.pages } : {}) } : null;
   },
-  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
-  // #5563: the layer scan has no screen yet, so nothing here reads it.
-  'layer-scan-progress': null, 'layer-scan-result': null, 'layer-scan-error': null,
+  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null, partial: m.partial === true } : null),
+  // #5563: a scope whose parts are not all there is dropped, and the control keeps what it knew.
+  'scan-scope': (m) => { const scope = scopeFacts(m.scope); return scope ? { kind: 'scan-scope', scope } : null; },
+  // #5563: Remap's scan. A result whose lists are not all lists is dropped, as a malformed report is.
+  // A release has no Remap to read it for: the condition is written out at each, which is how esbuild drops them there.
+  'layer-scan-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const [pages, page, layers] = [count(m.pages), count(m.page), count(m.layers)];
+    return pages !== null && page !== null && layers !== null ? { kind: 'layer-scan-progress', pages, page, layers } : null;
+  } : null,
+  'layer-scan-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const s = m.scan as Partial<LayerScan> | null | undefined;
+    return s && [s.values, s.layers, s.places, s.unreadable, s.unreadPages, m.own].every(Array.isArray) && s.coverage && s.scope
+      ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str) } : null;
+  } : null,
+  'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
@@ -820,12 +866,12 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(Array.isArray(m.specs) && m.specs.length ? { specs: idsOf(m.specs) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) }),
   // #3081 Q810 A. An answer with no number to match is dropped; a malformed `theme` reads as nothing to apply.
   'file-due': (m) => (typeof m.seq === 'number' ? { kind: 'file-due', seq: m.seq, present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [],
-    theme: m.theme === true, themeDetail: themeDetailOf(m.themeDetail), error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
+    theme: m.theme === true, themeDetail: themeDetailOf(m.themeDetail), ...(Array.isArray(m.themeFonts) && m.themeFonts.length ? { themeFonts: idsOf(m.themeFonts) } : {}), error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(Array.isArray(m.specs) && m.specs.length ? { specs: idsOf(m.specs) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) } : null),
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     const sets = panelSetsOf(m.sets);
-    return { kind: 'panels-clean-result', ...(m.of === 'specs' ? { of: 'specs' as const } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null,
+    return { kind: 'panels-clean-result', ...(m.of === 'specs' ? { of: 'specs' as const } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null, ...(n(m.failed) ? { failed: n(m.failed) } : {}), ...(m.uncounted === true ? { uncounted: true as const } : {}),
       ...(sets ? { sets } : {}) };
   },
   // #3129 Q833 A. An answer with no queue list is dropped: the panel's own `add-queue` request shares the type and carries
@@ -921,8 +967,20 @@ const figmaCommit = (): HostCommit => ({
   requestStyleGuideCatalog() {
     post({ type: 'style-guide-catalog-request' });
   },
-  scanFile() {
-    post({ type: 'scan-file' });
+  scanFile(scope) {
+    post({ type: 'scan-file', scope });
+  },
+  scanLayers(scope, input) {
+    post({ type: 'layer-scan', scope, input });
+  },
+  stopScan() {
+    post({ type: 'scan-stop' });
+  },
+  watchScope(on) {
+    post({ type: 'scan-scope-watch', on });
+  },
+  selectFrame(id) {
+    post({ type: 'select-frame', id });
   },
   cancelStyleGuide() {
     post({ type: 'style-guide-cancel' });
@@ -1018,6 +1076,10 @@ const webCommit = (): HostCommit => ({
   postStyleGuide() {/* no canvas on web — the style guide is drawn in Figma (#259) */},
   requestStyleGuideCatalog() {/* no file on web (S11.2) */},
   scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
+  scanLayers() {/* no file on web (#5563) */},
+  stopScan() {/* no file on web (#5563) */},
+  watchScope() {/* no file on web (#5563) */},
+  selectFrame() {/* no canvas on web (#5563) */},
   cancelStyleGuide() {/* no style guide runs on web (S11.2) */},
   cleanUpStyleGuide() {/* no style guide runs on web (Q412 A) */},
   postPrune() {/* no figma.variables on web — CSS custom properties have no stale-item problem (#1521) */},

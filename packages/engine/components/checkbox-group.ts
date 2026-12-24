@@ -73,17 +73,17 @@ export const checkboxGroup: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['checkbox-group'],
-  summary: 'Labeled stack of Checkbox rows. Owns the value array, required and validation. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Labeled stack of Checkbox rows. Owns the value array, required and validation.',
   description:
     'A labeled set for selecting any number — zero to many — from a bounded list of options. A required section label (FieldLabel) above a vertical stack of Checkbox.Row options. Owns the contract a single row cannot: the value array, group-level required, and all validation, announced once for the group. Use for a small bounded multi-select; past roughly 7–10 options a filtering multi-select combobox (not built yet) scans better. Not exactly-one selection (Radio.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row).',
 
   // THE GROUP'S PUBLIC API — the contract the brief (§2) puts on the group and a row cannot express. The
   // per-row `checked` is DERIVED from `value`, never held on a row inside a group.
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="group" + aria-labelledby). Names the decision the set answers ("Notification preferences"), letting its rows read the abstracted-up short labels ("Email", "SMS", "Push").' },
+    { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="group" + aria-labelledby). Names the decision the set answers ("Notification preferences"), so each row can be short ("Email", "SMS", "Push").' },
     { name: 'items', type: 'slot', anyOf: ['checkbox-row'], minItems: 1, required: true, description: 'The options, each a Checkbox.Row, in order. Three by default; a designer adds, removes and reorders them in place.' },
     { name: 'value', type: 'string[]', required: false, description: 'The controlled array of checked option values. The group owns it; each row\'s checked appearance is derived (checked = value.includes(row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form.' },
-    { name: 'defaultValue', type: 'string[]', required: false, description: 'Uncontrolled initial selection. Never pre-check a consent option — a dark pattern, and for marketing consent often unlawful.' },
+    { name: 'defaultValue', type: 'string[]', required: false, description: 'Uncontrolled initial selection. Never pre-check a consent option: consent has to be the user\'s own action.' },
     { name: 'onChange', type: '(value: string[], event) => void', required: false, description: 'Fires with the new value array when any row toggles. The group dispatches it; a row never owns its own onChange inside a group.' },
     { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel\'s required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the group — the label\'s type and every row (control square, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form.' },
@@ -91,7 +91,7 @@ export const checkboxGroup: ComponentDef = {
     // THE FIELDS' VALIDATION API (owner Q354, #2751), over its first two values: the GROUP owns validation.
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text shown under the options at error, added to the group\'s aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select at least one option", never "Invalid".' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set — every row and the label dim, driven by the group\'s context (the field\'s native disabled is the source of truth). The group has no disabled treatment of its own.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set — every row\'s input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own.' },
   ],
 
   // No interactive state of the group's OWN — Prism 2's group is a single configuration. The rows and the
@@ -129,14 +129,13 @@ export const checkboxGroup: ComponentDef = {
     // lives on the row, and the group's `size` axis reaches its rows through `follow`, not through a gap.
     // Replaces the provisional, held `size.*.gap` rung this def carried before the decision.
     'gap': 'space.0',
-    // ── THE GROUP'S BLOCK PADDING — Prism 2's container `padding {top: 8, bottom: 8}` exactly (`space.100`
-    // = 8px on ref-legacy).
-    'pad-y': 'space.100',
+    // ── NO BLOCK PADDING (owner decision 8 A on #5483): the label starts level with the label of a field beside it.
+    // It was Prism 2's 8px above and below.
+    'pad-y': 'space.0',
     // ── THE INLINE PADDING IS ZERO — Prism 2's container `padding {start: 0, end: 0}`, so the rows FILL the
     // group's full width. `PaddingDef.inlineLabel` is REQUIRED, so this binds `space.0` (0px, emitted in
-    // every brand tier) EXPLICITLY rather than reusing `pad-y`: the projector sets paddingLeft/Right from
-    // `inlineLabel` for a slotless container (`anatomy-figma.ts`), so binding `pad-y` here would ship an
-    // 8px inline inset that contradicts both Prism 2 and the rows-fill-width intent. A literal-zero slot.
+    // every brand tier) EXPLICITLY: the projector sets paddingLeft/Right from
+    // `inlineLabel` for a slotless container (`anatomy-figma.ts`). A literal-zero slot.
     'pad-x': 'space.0',
   },
 
@@ -151,8 +150,8 @@ export const checkboxGroup: ComponentDef = {
     parts: {
       // THE GROUP CONTAINER and the a11y target (role="group"). Structure only — no `paintSlots`; it keys
       // no fill or border and draws nothing. A column that carries a comfortable WIDTH FLOOR (`minWidth`,
-      // below) so the rows have a real width to span; hugs its height. `pad-y` is Prism 2's 8px block
-      // padding; `pad-x` is `space.0` (0px), so the inline sides are truly zero and the rows fill the
+      // below) so the rows have a real width to span; hugs its height. `pad-y` is `space.0`
+      // (decision 8 A on #5483); `pad-x` is `space.0` (0px), so the inline sides are truly zero and the rows fill the
       // group's full width — Prism 2's `{start: 0, end: 0}`.
       //
       // THE WIDTH FLOOR + ROW FILL (#1503, owner Option B: follow Prism 2). Prism 2's `checkbox-group` is a
@@ -260,7 +259,7 @@ export const checkboxGroup: ComponentDef = {
         nesting: { kind: 'nest-fixed', variant: { status: 'error' }, follow: ['status'] },
         presentWhen: { status: ['error'] },
         crossAxisFill: true,
-        note: 'The group\'s validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group\'s, so it shows the error glyph and ink. Fills the group\'s width, so a long message wraps.',
+        note: 'The group\'s validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group\'s, so it shows the error icon and text color. Fills the group\'s width, so a long message wraps.',
       },
     },
     codeOnly: [
@@ -362,7 +361,7 @@ export const checkboxGroup: ComponentDef = {
   docs: {
     usage: 'Use to select any number — zero to many — from a bounded set, where the change is committed on save rather than applied instantly. Give the group a label that names the decision; let it own the value array, required and validation, and derive each row\'s checked state from the value array rather than wiring it on the row. Compose the rows as items. Past roughly 7–10 options, a filtering multi-select combobox (not built yet) scans better; for exactly-one selection use Radio.Group, and for a single independent opt-in a lone Checkbox.Row.',
     do: [
-      'Give the group a label that names the decision, so its rows can read the short abstracted-up remainder',
+      'Give the group a label that names the decision, so each row can be short: "Email", not "Send me email"',
     ],
     implementation: [
       'Let the group own the value array, required and validation — a row inside a group never manages its own',
@@ -371,7 +370,7 @@ export const checkboxGroup: ComponentDef = {
       'Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom',
     ],
     dont: [
-      'Pre-check a consent option — a dark pattern, and for marketing consent often unlawful',
+      'Pre-check a consent option — consent has to be the user\'s own action',
       'Wire checked, onChange or required on an individual row inside a group — all three belong to the group',
       'Model an exclusive one-of-many choice as a checkbox group — that is Radio.Group',
       'Reach for a checkbox group past roughly 7–10 options — a filtering multi-select combobox (not built yet) scans better',
@@ -426,6 +425,7 @@ export const checkboxGroup: ComponentDef = {
       'THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-row`\'s and the other decompositions\' are: the group nests `checkbox-row` (which nests `checkbox-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance\'s inherited sizing and exposed properties cooperate with the group\'s auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back — the host-truth check #1347 named, and #1503 extends it to assert each row reads back `layoutAlign: STRETCH` — but a three-deep nest is new ground; the symptom to look for is a row instance that does NOT fill the group (the STRETCH dropped on a real host), or an exposed selection that does not surface at the group.',
     ],
     evolution: [
+      'NO BLOCK PADDING (owner decision 8 A on #5483, 2026-12-23): the 8px above and below came from Prism 2 and started the label 8px lower than a field\'s beside it. `radio-group` matches.',
       'RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief\'s default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel\'s own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.',
       'THE INTER-ROW GAP IS RESOLVED (#1623 sign-off). Each `checkbox-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group\'s `size` axis still scales its label and rows through `follow`.',
       'THE WIDTH/FILL MODEL IS RESOLVED (#1503, owner Option B: follow Prism 2). Prism 2\'s group is a fixed-320 root with rows set to FILL; this def realized that with the container floored at `minWidth: 320` and each row `crossAxisFill` (→ `layoutAlign: STRETCH`), the projection capability #1503 added. Since owner decision Q155 A the group follows its rows (Q152.3) and the fields: it is BUILT at 320 (`placementWidth`) and fills its column down to a 120 floor, so it reads at 320 unplaced and shrinks with a narrower column. `radio-group` mirrors this exactly, so the two groups match by SHARING one resolution (#1475). The inter-row gap was settled separately (0px, #1623 sign-off, the entry above).',

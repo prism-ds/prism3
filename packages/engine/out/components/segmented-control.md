@@ -1,6 +1,6 @@
 # SegmentedControl
 
-> A row of two to five options in one track, where exactly one is selected and all stay visible. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> A row of two to five options in one track, where exactly one is selected and all stay visible.
 
 - **ID:** `segmented-control`
 - **Category:** form
@@ -12,7 +12,7 @@
 A compact row of two to five short options in one neutral track, where exactly one is always selected and every option stays visible. Selecting an option changes a value in place: a parameter of the current view, such as list or grid, or a form value. The options share the track equally. A visible label, or an accessible name, says what is being chosen.
 
 - **Purpose:** Choose exactly one of two to five short, always-visible options that change a value in place.
-- **Use when:** A short single choice the user changes often or that changes the current view at once, such as list or grid, a time range or a delivery method.
+- **Use when:** A short single choice the user changes often or that changes the current view at once, such as list or grid, or a time range.
 - **Avoid when:** The options switch panels of content (use Tabs), there are more than five or the labels are long (use Select or Radio.Group), options need descriptions (use Radio.Group), it is one on/off setting (use Switch.Row), or selecting goes to another page (a navigation of links).
 
 ## Anatomy
@@ -105,6 +105,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Use the form behavior when the value is submitted with a form
+- When the options don't fit their column, show a Select instead; check at 320 CSS px and with text at 200%
 
 ### Props
 

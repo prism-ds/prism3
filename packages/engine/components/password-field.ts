@@ -23,7 +23,7 @@
  * as is the masked value "••••••••".
  */
 import { ComponentDef } from '../component-schema';
-import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
+import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField, SMALL_INPUT_ON_TOUCH } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
@@ -31,7 +31,7 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 export const passwordField: ComponentDef = withMirrors(makeTextField({
   id: 'password-field',
   tileGlyph: TILE_GLYPHS['password-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'PasswordField',
   aliases: ['password-input', 'password'],
   summary: 'Password field: a text field with a Show button on its label row that reveals the characters.',
@@ -48,13 +48,13 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
     { name: 'validation', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. The Show/Hide button never takes the status color.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it (SC 3.3.3).' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message. Never hides a message the field needs.' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled. Disables the Show/Hide button with the field.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Focusable, copyable and submitted, and passes contrast. The Show/Hide button stays live, so a read-only value can still be shown.' },
     { name: 'autoComplete', type: "enum: 'current-password' | 'new-password'", values: ['current-password', 'new-password'], required: true, description: 'Required (SC 1.3.5): current-password on a sign-in form, new-password where the user sets one, so a password manager fills or offers to generate it. Never off.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An optional leading glyph before the value, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation in progress; sets aria-busy; does not block typing.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button\'s hit area is 44×44 at medium and large and 24×24 at small, in code.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button\'s hit area is 44×44 at medium and large and 24×24 at small, in code.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted. The Show/Hide button\'s aria-controls names it.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name>, so the field works in a native <form> and a password manager recognizes it.' },
   ],
@@ -63,6 +63,12 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
   // DRAFT (Q301.6): the masked value the hidden default member shows. Eight bullets, the input's own mask glyph.
   valueDefault: '••••••••',
   codeOnly: [
+    {
+      class: 'hit-target',
+      disposition: 'unsupported',
+      description:
+        'the MEDIUM Field\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+    },
     {
       class: 'responsive-layout',
       disposition: 'carried',
@@ -165,7 +171,6 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       '4.1.2 Name, Role, Value (the button\'s name changes Show password / Hide password)',
       '1.4.11 Non-text Contrast (TextField\'s field boundary)',
       '2.5.8 Target Size (Minimum) (the button\'s hit area: 44×44, or 24×24 at small)',
-      '2.4.13 Focus Appearance (intent)',
     ],
     keyboard: 'Tab reaches the Show/Hide button on the label row, then the input. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.',
     focus: 'The input takes TextField\'s 2px focus edge, in place of its border. The button takes Button\'s own focus ring. Pressing the button never moves focus.',
@@ -190,9 +195,13 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       'State the rules for a new password before the user types',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box',
       'Set `autoComplete` to `current-password` or `new-password` on every password field',
       'Let the user paste, so a password manager can fill the field',
       'Return the field to hidden when its form submits',
+      'Hide the browser\'s own reveal button (input::-ms-reveal), so the field shows one',
+      'Set `spellcheck="false"` and `autocapitalize="none"`, so nothing checks or changes a password while it shows',
+      SMALL_INPUT_ON_TOUCH,
     ],
     dont: [
       'Use an eye icon inside the field instead of the Show/Hide button',

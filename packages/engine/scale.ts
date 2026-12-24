@@ -412,10 +412,10 @@ export const iconSizeUse = (step: string): string => {
   if (!u) throw new Error(`icon.size.${step}: no use in ICON_SIZE_USE — say which component takes it`);
   return u.icon ? `the icon ${useList(u.icon, 'in ')}` : `the box of ${useList(u.box ?? [], '')}`;
 };
-/** WHAT TAKES EACH CONTROL HEIGHT (#5837), for the sidecar. The medium text field is absent: it takes `size.md.min-height`. */
+/** WHAT TAKES EACH CONTROL HEIGHT (#5837), for the sidecar. A text field takes its size's height at every size since #5976. */
 const SIZE_HEIGHT_USE: Readonly<Record<string, StepUse>> = {
   sm: { size: 'small', of: ['button', 'text field', 'tag', 'tab'] },
-  md: { size: 'medium', of: ['button', 'tag', 'tab'] },
+  md: { size: 'medium', of: ['button', 'text field', 'tag', 'tab'] },
   lg: { size: 'large', of: ['button', 'text field', 'tag', 'tab'] },
 };
 /** The same part for a height — "a small button, text field, tag or tab" — or nothing for a step no control takes. */

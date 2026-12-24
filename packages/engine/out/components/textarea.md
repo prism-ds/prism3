@@ -22,8 +22,8 @@ Shown on the default member: size `medium`, style `outline`, status `default`, f
 
 1. **Label** — The accessible name, composed rather than re-declared. Its size follows the field's, one step below the value; its label text, required marker, emphasis and weight surface on the textarea. Starts primary and regular. Fills the field's width; a long name wraps at FieldLabel's max width.
 2. **Caret** — The insertion point in a focused, empty field, right before the placeholder, in the value color.
-3. **Placeholder** — The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.
-4. **Value** — The entered value, in the value ink. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.
+3. **Placeholder** — The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.
+4. **Value** — The entered value, in the value's text color. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.
 5. **Grip glyph** (optional) — The resize grip in the bottom-right corner, shown by default; it takes no space, so the field keeps its size with it on or off.
 6. **Message** — Helper or validation text, hidden until the field has something to say; it takes the field's status.
 7. **Counter** — The character count at the field's end edge, hidden by default; it shows with or without a message.
@@ -56,26 +56,26 @@ Use for free-form text expected to exceed one line — comments, descriptions, m
 
 - Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports
 - Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback
-- Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint
+- Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible line saying Enter submits
 - Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet
 - Drop in a one-row Textarea as a "bigger input" — the semantics and the Enter behavior differ from TextField
 
 ## Accessibility
 
 - **Keyboard:** Native multi-line editing with undo/redo, spellcheck and IME. Enter inserts a newline — that is the contract `aria-multiline` advertises and the default. `submitOnEnter` inverts it for composers, and then Shift+Enter inserts the newline, a real submit button still exists, and the swap is stated visibly near the field.
-- **Focus:** `:focus-visible` draws Text field's 2px focus edge in place of the border: from the outer edge, at the field's own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color). `forwardRef` must reach the `<textarea>` itself, not the wrapper. Auto-resize must not move the caret or scroll the viewport — the measurement is synchronous with input, and it must also run on programmatic value changes (a reset, or AI-inserted text), which is the common auto-grow bug.
+- **Focus:** `:focus-visible` draws Text field's 2px focus edge in place of the border: from the outer edge, at the field's own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. `forwardRef` must reach the `<textarea>` itself, not the wrapper. Auto-resize must not move the caret or scroll the viewport — the measurement is synchronous with input, and it must also run on programmatic value changes (a reset, or AI-inserted text), which is the common auto-grow bug.
 - **Screen readers:** textbox (native `<textarea>`), with the implicit `aria-multiline="true"`
 
-  The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit (per-keystroke counting makes the field unusable), escalating to assertive only on breach. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir="auto" so content direction can differ from UI direction, and do not run counting or auto-grow measurement mid-IME-composition.
+  The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit, updated after a pause in typing (per-keystroke counting makes the field unusable), and is assertive once, when the limit is first passed. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir="auto" while the field holds a value, so content direction can differ from UI direction; an empty field follows the page. Do not run counting or auto-grow measurement mid-IME-composition.
 
 ### WCAG
 
 - 4.1.3 Status Messages (the counter and over-limit live region — the most Textarea-specific SC)
 - 1.4.4 Resize Text / 1.4.10 Reflow (the field, counter and resize handle must survive 200% zoom and 320px without colliding or clipping)
-- 3.3.2 Labels or Instructions (the "Shift+Enter for a new line" hint whenever Enter submits)
+- 3.3.2 Labels or Instructions (the "Shift+Enter for a new line" instruction whenever Enter submits)
 - 1.3.5 Identify Input Purpose / 1.3.1 Info and Relationships (inherited substrate wiring)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion (over-limit states the overage and how to fix it)
-- 1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent) / 4.1.2 Name, Role, Value
+- 1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 4.1.2 Name, Role, Value
 - 2.5.8 Target Size (Minimum) (as intent: the resize handle is the browser's own control, sized by the browser, so Textarea does not set its target)
 
 ### Motion
@@ -138,8 +138,8 @@ Write to the length given; past it, the last column says what the component does
 | `submitOnEnter` | boolean | `false` | no | Composer opt-in: Enter submits, Shift+Enter inserts a newline. Not the base default — Enter inserting a newline is the platform contract a multi-line field advertises via aria-multiline, and hijacking it silently can lose a screen-reader user a drafted message. Whenever true, pair it with a real visible submit button and a visible "Shift+Enter for a new line" hint (SC 3.3.2). A composer that submits on Enter by default is its own specialization, a message composer, not this base field. |
 | `validation` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | The validation state. Each non-default status swaps the field border to its own boundary (border-only — error → danger, warning → warning, success → success) and sets the composed message to the matching status; default is neutral. error also sets aria-invalid. The same prop, with the same values, as TextField and Select. |
 | `validationMessage` | string \| node | — | no | The validation text shown at error / warning / success, added to aria-describedby. For error, say what is wrong and how to fix it, with the number when it is a length limit (SC 3.3.3), never "Invalid". |
-| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. The same prop as TextField's. |
-| `disabled` | boolean | `false` | no | Native disabled — removed from tab order, not submitted, silent to assistive tech, contrast-exempt. Reserve for fields irrelevant in the current state. The same prop as TextField's. |
+| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. The same prop as TextField's. |
+| `disabled` | boolean | `false` | no | Native disabled — removed from tab order, not submitted, contrast-exempt, and still readable by assistive tech. Reserve for fields irrelevant in the current state. The same prop as TextField's. |
 | `readOnly` | boolean | `false` | no | Distinct from disabled: focusable, selectable and copyable, submitted with the form, and passes contrast. Use for text the user may read or copy but not edit (a submitted message, a generated summary). The same prop as TextField's. |
 | `isPending` | boolean | `false` | no | Content arriving asynchronously, such as a draft streaming into the field: sets aria-busy; does not block typing unless intended. The same prop as TextField's. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Not the height: that belongs to rows / auto-grow, so the reserved rows grow with the type's line height. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small textarea to 16px, because iOS Safari zooms the page when it focuses a field under 16px. The same prop, with the same values, as TextField and Select. |
@@ -183,7 +183,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -192,7 +192,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -201,7 +201,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -210,7 +210,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.md`; stroke `focus.ring.width` |
 | `container/body/control/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
@@ -220,7 +220,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.md`; stroke `focus.ring.width` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -229,7 +229,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -238,7 +238,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -247,7 +247,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -256,7 +256,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -265,7 +265,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -274,7 +274,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/body/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.md`; stroke `focus.ring.width` |
 | `container/body/control/caret` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
@@ -284,7 +284,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/body/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.md`; stroke `focus.ring.width` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -293,7 +293,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -302,7 +302,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -311,7 +311,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.150` / `space.200` / `space.150` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -320,7 +320,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.150` / `space.200` / `space.150` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -329,7 +329,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.150` / `space.200` / `space.150` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -338,7 +338,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/body/control` | 13px (derived: padding + border) / 17px (derived: padding + border) / 13px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.md`; stroke `focus.ring.width` |
 | `container/body/control/caret` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
@@ -348,7 +348,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/body/control` | 13px (derived: padding + border) / 17px (derived: padding + border) / 13px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.md`; stroke `focus.ring.width` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -357,7 +357,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.150` / `space.200` / `space.150` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
@@ -366,7 +366,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/body/control` | `space.150` / `space.200` / `space.150` / `space.200` | — | — | — | 120px (literal) | radius `radius.md`; stroke `border-width.hairline` |
 | `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 

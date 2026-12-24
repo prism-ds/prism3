@@ -59,7 +59,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 - Use it for a count shown on another element, such as unread messages; use Badge
 - Put the minus and plus buttons in the Tab order; the arrow keys already step the value
 - Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology
-- Change the value on a mouse wheel or scroll
+- Change the value on a mouse wheel or scroll — scrolling the page past the counter would change the quantity
 
 ## Accessibility
 
@@ -67,7 +67,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 - **Focus:** While the value has keyboard focus, outline draws the 2px focus edge in place of its edge, in the focus color, from the outer edge at the row's radius, with no ring and no gap, and the row keeps its size; ghost draws the shared focus ring 2px outside the buttons. The buttons never take focus from the keyboard, so they draw no ring of their own.
 - **Screen readers:** spinbutton (the value), with two buttons outside the Tab order
 
-  The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the name includes the item. At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left.
+  The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the value's name, each button's name and the announcement include the item ("Quantity, Trail runner"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left.
 
 ### WCAG
 
@@ -112,6 +112,8 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Leave each button its 44×44px hit area in code, at least 44px apart center to center
+- Keep focus where it is when a button is pressed (`preventDefault()` on mousedown): the buttons are not Tab stops, so focus must not land there
+- Under @media (forced-colors: active), add a 2px outline to the focused value: every edge takes one color there, so a thicker edge alone is hard to see
 
 ### Props
 
@@ -132,7 +134,7 @@ Write to the length given; past it, the last column says what the component does
 | `decrementLabel` | string | — | no | The minus button's accessible name. Defaults to "Decrease" followed by the label, such as "Decrease quantity". In a list of line items, include the item: "Decrease quantity, Trail runner". |
 | `incrementLabel` | string | — | no | The plus button's accessible name. Defaults to "Increase" followed by the label. In a list of line items, include the item. |
 | `name` | string | — | no | The form field name: a hidden input carries the value when the counter sits in a form. |
-| `disabled` | boolean | `false` | no | Disables the whole counter: the value leaves the Tab order and both buttons are disabled. |
+| `disabled` | boolean | `false` | no | Disables the whole counter: the value takes aria-disabled="true" and leaves the Tab order, and both buttons are disabled. |
 
 ## Specs
 
@@ -165,7 +167,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.md.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=medium, appearance=outline, state=focus-visible**
@@ -173,7 +175,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | 1px (derived: padding + border) / 13px (derived: padding + border) / 1px (derived: padding + border) / 13px (derived: padding + border) | — | — | — | — | min height `size.md.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 1px (derived: padding + border) / 13px (derived: padding + border) / 1px (derived: padding + border) / 13px (derived: padding + border) | — | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=medium, appearance=outline, state=disabled**
@@ -181,7 +183,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.md.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=small, appearance=outline, state=rest**
@@ -189,7 +191,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=small, appearance=outline, state=focus-visible**
@@ -197,7 +199,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | 1px (derived: padding + border) / 13px (derived: padding + border) / 1px (derived: padding + border) / 13px (derived: padding + border) | — | — | — | — | min height `size.sm.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 1px (derived: padding + border) / 13px (derived: padding + border) / 1px (derived: padding + border) / 13px (derived: padding + border) | — | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=small, appearance=outline, state=disabled**
@@ -205,7 +207,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.0` / `space.150` / `space.0` / `space.150` | — | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=large, appearance=outline, state=rest**
@@ -213,7 +215,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` / `space.200` / `space.0` / `space.200` | — | — | — | — | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.0` / `space.200` / `space.0` / `space.200` | — | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.100` / `space.0` / `space.100` | — | — | — | 32px (literal) | — |
 
 **size=large, appearance=outline, state=focus-visible**
@@ -221,7 +223,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | 1px (derived: padding + border) / 17px (derived: padding + border) / 1px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | — | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 1px (derived: padding + border) / 17px (derived: padding + border) / 1px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/entry` | `space.0` / `space.100` / `space.0` / `space.100` | — | — | — | 32px (literal) | — |
 
 **size=large, appearance=outline, state=disabled**
@@ -229,7 +231,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` / `space.200` / `space.0` / `space.200` | — | — | — | — | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.0` / `space.200` / `space.0` / `space.200` | — | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.100` / `space.0` / `space.100` | — | — | — | 32px (literal) | — |
 
 **size=medium, appearance=ghost, state=rest**
@@ -237,7 +239,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.md.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.md.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=medium, appearance=ghost, state=focus-visible**
@@ -245,7 +247,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.md.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.md.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=medium, appearance=ghost, state=disabled**
@@ -253,7 +255,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.md.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.md.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=small, appearance=ghost, state=rest**
@@ -261,7 +263,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.sm.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.sm.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=small, appearance=ghost, state=focus-visible**
@@ -269,7 +271,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.sm.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.sm.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=small, appearance=ghost, state=disabled**
@@ -277,7 +279,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.sm.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.sm.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.050` / `space.0` / `space.050` | — | — | — | 32px (literal) | — |
 
 **size=large, appearance=ghost, state=rest**
@@ -285,7 +287,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.lg.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.lg.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.100` / `space.0` / `space.100` | — | — | — | 32px (literal) | — |
 
 **size=large, appearance=ghost, state=focus-visible**
@@ -293,7 +295,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.lg.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.lg.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.100` / `space.0` / `space.100` | — | — | — | 32px (literal) | — |
 
 **size=large, appearance=ghost, state=disabled**
@@ -301,7 +303,7 @@ Keyed by `size`, `appearance`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | — |
-| `container/control` | `space.0` | — | — | — | — | min height `size.lg.height`; radius `radius.sm`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
+| `container/control` | `space.0` | — | — | — | — | min height `size.lg.height`; radius `radius.md`; top stroke `border-width.none`; right stroke `border-width.hairline`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/control/entry` | `space.0` / `space.100` / `space.0` / `space.100` | — | — | — | 32px (literal) | — |
 
 ### Type

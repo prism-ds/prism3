@@ -177,7 +177,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       { name: 'onClick', type: '(event: MouseEvent) => void', required: false, description: 'Called before the provider\'s sign-in starts, for analytics or to set isPending. The sign-in itself is the provider\'s. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don\'t start the sign-in again.' },
       // Owner decision Q-CC23 A (#3554): onClick named a loading state the button had no prop for. Both are code-only
       // and not projected, as Button's `inactive` is; Q-S6 A decided the design file's states, not the code API.
-      { name: 'isPending', type: 'boolean', default: false, required: false, description: 'While the provider\'s sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider\'s mark and words stay as drawn.' },
+      { name: 'isPending', type: 'boolean', default: false, required: false, description: 'While the provider\'s sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and writes the busy message into a role="status" region outside the button that is already on the page and empty. The provider\'s mark and words stay as drawn.' },
       { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order.' },
     ],
 
@@ -358,7 +358,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         '4.1.2 Name, Role, Value (a native button)',
       ],
       keyboard: 'Tab reaches the button; Enter or Space starts the provider\'s sign-in.',
-      focus: 'The shared focus ring, outside the provider\'s fill, at keyboard focus.',
+      focus: 'The shared focus ring, outside the provider\'s fill, at keyboard focus. On an inverse band, use the inverse focus ring.',
       aria: 'A native button named by its visible wording, such as "Continue with Google", translated by the app; the provider\'s name stays as the provider writes it. Add no label of your own. The glyph is decorative and hidden from assistive tech, because the wording already names the provider.',
     },
 
@@ -372,6 +372,9 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         'Give every sign-in button in a stack the same size and width',
         'Pick dark styles on light grounds and light styles on dark grounds',
         'Use the same wording for every provider in a stack',
+      ],
+      implementation: [
+        'Keep the button inactive until the provider\'s script has loaded. Before that, a press does nothing',
       ],
       dont: [
         'Recolor a sign-in button, or set its label in another typeface where the provider fixes one',

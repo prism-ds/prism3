@@ -71,7 +71,7 @@ minimal — read both, they are the reference; the directory also holds a standa
 | `linkPalette` | `primary` \| `neutral` \| a `brandColors` name | links need their **own** color, independent of actions. Defaults to following the action color; the ink is still rated to its contrast floor. A palette that is not color-distinct from body text (e.g. `neutral`) is flagged in the notes to underline links for WCAG 1.4.1 — pair it with `typography.links` |
 | `status` | `{ success/warning/danger/info: {l,c,h,chroma} }` | the brand *specifies* status hues; omit any (or all) to let the engine synthesize + carve a danger red |
 | `surfaces` | `{ light: { base: 50 } }` | the page is a **tinted off-white**, not pure white (the contrast floor moves with it). `floorStep` sets the floor itself: every floor-gated text and link ink (all but `*.primary`) is promised its bar on the floor surface and anything nearer the page, and nothing deeper. To put text on `background.tertiary`, set `floorStep` to its step and the inks re-derive |
-| `raisedSurface` | `white` \| `card` \| `page` | the brand's **dialogs** sit on the card color, or on the page color, instead of white. It sets `color.foreground.raised`, the panel of every dialog, sheet, popover and menu, in light and hc-light: `white` (default) is pure white, `card` is `color.foreground.primary`, `page` is `color.background.primary`. Dark always uses the card surface, and hc-dark a gray lighter than its black card |
+| `raisedSurface` | `white` \| `card` \| `page` | the brand's **dialogs** sit on the card color, or on the page color, instead of white. It sets `color.foreground.raised`, the panel of every dialog, sheet, popover and menu, in light and hc-light: `white` (default) is pure white, `card` is `color.foreground.primary`, `page` is `color.background.primary`. Dark always uses the card surface, except on a black dark page, where it is one step lighter than the card; hc-dark uses a gray lighter than its black card |
 | `scrimStrength` | `standard` \| `strong` | the brand's **dialogs** sit over a heavy black backdrop, so the page behind stops competing. It sets `color.scrim.default`. `standard` (default) is 40% light, 60% dark, 60% hc-light, 70% hc-dark; `strong` is 80% light and dark, 90% in both high-contrast modes |
 | `secondaryTextGround` | `floor` \| `page` | the brand's **secondary copy and placeholders** run as light as the page allows. `floor` (default) fits `text.secondary` and `icon.secondary` to 4.5:1 (7:1 in high contrast) on `background.secondary`. `page` fits them on `background.primary` only, in light and dark, so they may fall below the bar on `background.secondary` and cards on that step; the `.ai.json` says where they hold |
 | `interactiveGround` | `floor` \| `page` | the brand **never puts a control on the secondary or tertiary background**, or on a card on that step, and wants its field borders, disabled text and destructive outline as light as the page allows. `floor` (default) measures interactive contrast on the contrast floor, so controls hold on every page tier. `page` measures it on `background.primary`, so a field border runs a step lighter and falls below 3:1 on `background.secondary`. It is a commitment: a control on an excluded surface is a defect. Light and dark only |
@@ -142,8 +142,8 @@ Arabic too.
   heights and weights are set only here.
 - `sizes: { body: { md: 18 } }`, `lineHeights: { body: 1.55 }` and `weights: { strong: 700 }` inside `arabic` replace
   those values. A size is a step on the size ladder, and a line height a step on its own.
-- Body lines are 1.45 times the size, which keeps a medium field at 44px but lets lines with full vowel marks touch.
-  For long Arabic text, set `lineHeights: { body: 1.55 }`; medium fields then grow to 46px.
+- Body lines are 1.45 times the size, which keeps a field as tall as its button but lets lines with full vowel marks touch.
+  For long Arabic text, set `lineHeights: { body: 1.55 }`; at compact density, medium fields then grow from 36 to 38px.
 - In Figma, a frame set to the `arabic` mode of the `script` collection shows it. The token files and CSS don't carry the
   Arabic values yet.
 
@@ -181,7 +181,7 @@ modeLevers: { promo: { radius: 2, tempo: snappy } }
    outside the contrast pivot, or near white or black); read the message and change the
    color, or give it its own palette in `brandColors`. Nothing is moved for you.
 2. **Choose the neutral cast.** `neutral: { hue, chroma }` derives a gray with a hint of
-   the brand (low chroma — 0.004–0.01). Both take words too: `hue` is `warm` or `cool`; `chroma` is `pure`,
+   the brand (low chroma — 0.004–0.01; over 0.03 is refused). Both take words too: `hue` is `warm` or `cool`; `chroma` is `pure`,
    `subtle`, `tinted` or `saturated`. `auto: true` keeps the hue on the primary's; `hue` is still required. If the brand ships a *specific* gray, pin it with
    `neutral: { hue, chroma, anchor: {l,c,h} }`. `hue` and `chroma` are still required; the
    anchor overrides them, so set them to the anchor's own hue and chroma. More than one

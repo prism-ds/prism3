@@ -136,8 +136,8 @@ export const textarea: ComponentDef = {
     { name: 'submitOnEnter', type: 'boolean', default: false, required: false, description: 'Composer opt-in: Enter submits, Shift+Enter inserts a newline. Not the base default — Enter inserting a newline is the platform contract a multi-line field advertises via aria-multiline, and hijacking it silently can lose a screen-reader user a drafted message. Whenever true, pair it with a real visible submit button and a visible "Shift+Enter for a new line" hint (SC 3.3.2). A composer that submits on Enter by default is its own specialization, a message composer, not this base field.' },
     { name: 'validation', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'The validation state. Each non-default status swaps the field border to its own boundary (border-only — error → danger, warning → warning, success → success) and sets the composed message to the matching status; default is neutral. error also sets aria-invalid. The same prop, with the same values, as TextField and Select.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The validation text shown at error / warning / success, added to aria-describedby. For error, say what is wrong and how to fix it, with the number when it is a length limit (SC 3.3.3), never "Invalid".' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. The same prop as TextField\'s.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled — removed from tab order, not submitted, silent to assistive tech, contrast-exempt. Reserve for fields irrelevant in the current state. The same prop as TextField\'s.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. The same prop as TextField\'s.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled — removed from tab order, not submitted, contrast-exempt, and still readable by assistive tech. Reserve for fields irrelevant in the current state. The same prop as TextField\'s.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Distinct from disabled: focusable, selectable and copyable, submitted with the form, and passes contrast. Use for text the user may read or copy but not edit (a submitted message, a generated summary). The same prop as TextField\'s.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Content arriving asynchronously, such as a draft streaming into the field: sets aria-busy; does not block typing unless intended. The same prop as TextField\'s.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Not the height: that belongs to rows / auto-grow, so the reserved rows grow with the type\'s line height. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small textarea to 16px, because iOS Safari zooms the page when it focuses a field under 16px. The same prop, with the same values, as TextField and Select.' },
@@ -205,7 +205,7 @@ export const textarea: ComponentDef = {
   //     `control` box that wraps the text, which is the container reading; `notes.unverified` keeps
   //     the code-side half.
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
 
   tokens: {
     'fill': 'color.field.fill',
@@ -272,7 +272,8 @@ export const textarea: ComponentDef = {
     'disabled.border': 'color.disabled.border',
     // Geometry. Padding only — see the header; the per-size padding is the `size.{small,medium,large}.*`
     // ladder below, projected since #2266.
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // The stack spacing between label, control and message — text-field's.
     'root-gap': 'space.100',
     // Text field's edge weight per state (#3399): the 1px hairline, and the 2px focus edge at both focus states. Brief §4
@@ -299,6 +300,8 @@ export const textarea: ComponentDef = {
     // LINE HEIGHT is what the reserved rows multiply (the text part's `lines`), so the height tracks the type
     // rather than a pixel. The caret is one line of that type tall.
     'size.small.pad-x': 'space.200',
+    // 6px, where the other small fields bind 4 (#5483): they center their line in a fixed minimum height, which this
+    // control doesn't have, and 6 puts the two first lines within 1px of each other.
     'size.small.pad-y': 'space.075',
     'size.small.type': 'type.body.sm.default',
     'size.small.caret-height': 'control.size.sm.line-box',
@@ -308,7 +311,8 @@ export const textarea: ComponentDef = {
     'size.medium.caret-height': 'control.size.md.line-box',
     // #4017 (owner, 2026-12-22): the fields' 16px at every size, so its text starts where a field's does.
     'size.large.pad-x': 'space.200',
-    'size.large.pad-y': 'space.100',
+    // 12px, not 8 (owner decision on #5483): its first line sits within 2px of a large Text field's.
+    'size.large.pad-y': 'space.150',
     'size.large.type': 'type.body.lg.default',
     'size.large.caret-height': 'control.size.lg.line-box',
   },
@@ -404,7 +408,7 @@ export const textarea: ComponentDef = {
         verticalAlign: 'top',
         lines: 'rows',
         presentWhen: { state: ['rest', 'hover', 'focus-visible', 'disabled', 'empty'] },
-        note: 'The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.',
+        note: 'The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.',
       },
       value: {
         kind: 'text',
@@ -413,7 +417,7 @@ export const textarea: ComponentDef = {
         verticalAlign: 'top',
         lines: 'rows',
         presentWhen: { state: ['filled', 'focus-visible-filled', 'read-only', 'pending'] },
-        note: 'The entered value, in the value ink. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.',
+        note: 'The entered value, in the value\'s text color. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.',
       },
       // THE RESIZE GRIP (owner decision (c)) — pinned into the control's bottom-right corner, out of the flow,
       // so it takes no cell: the value text keeps the control's whole width with the grip drawn or not, and
@@ -585,15 +589,15 @@ export const textarea: ComponentDef = {
     wcag: [
       '4.1.3 Status Messages (the counter and over-limit live region — the most Textarea-specific SC)',
       '1.4.4 Resize Text / 1.4.10 Reflow (the field, counter and resize handle must survive 200% zoom and 320px without colliding or clipping)',
-      '3.3.2 Labels or Instructions (the "Shift+Enter for a new line" hint whenever Enter submits)',
+      '3.3.2 Labels or Instructions (the "Shift+Enter for a new line" instruction whenever Enter submits)',
       '1.3.5 Identify Input Purpose / 1.3.1 Info and Relationships (inherited substrate wiring)',
       '3.3.1 Error Identification / 3.3.3 Error Suggestion (over-limit states the overage and how to fix it)',
-      '1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent) / 4.1.2 Name, Role, Value',
+      '1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 4.1.2 Name, Role, Value',
       '2.5.8 Target Size (Minimum) (as intent: the resize handle is the browser\'s own control, sized by the browser, so Textarea does not set its target)',
     ],
     keyboard: 'Native multi-line editing with undo/redo, spellcheck and IME. Enter inserts a newline — that is the contract `aria-multiline` advertises and the default. `submitOnEnter` inverts it for composers, and then Shift+Enter inserts the newline, a real submit button still exists, and the swap is stated visibly near the field.',
-    focus: '`:focus-visible` draws Text field\'s 2px focus edge in place of the border: from the outer edge, at the field\'s own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border\'s color). `forwardRef` must reach the `<textarea>` itself, not the wrapper. Auto-resize must not move the caret or scroll the viewport — the measurement is synchronous with input, and it must also run on programmatic value changes (a reset, or AI-inserted text), which is the common auto-grow bug.',
-    aria: 'The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit (per-keystroke counting makes the field unusable), escalating to assertive only on breach. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir="auto" so content direction can differ from UI direction, and do not run counting or auto-grow measurement mid-IME-composition.',
+    focus: '`:focus-visible` draws Text field\'s 2px focus edge in place of the border: from the outer edge, at the field\'s own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border\'s color), boundary ≥3:1 (1.4.11). It doesn\'t meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. `forwardRef` must reach the `<textarea>` itself, not the wrapper. Auto-resize must not move the caret or scroll the viewport — the measurement is synchronous with input, and it must also run on programmatic value changes (a reset, or AI-inserted text), which is the common auto-grow bug.',
+    aria: 'The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit, updated after a pause in typing (per-keystroke counting makes the field unusable), and is assertive once, when the limit is first passed. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir="auto" while the field holds a value, so content direction can differ from UI direction; an empty field follows the page. Do not run counting or auto-grow measurement mid-IME-composition.',
   },
 
   // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). Placeholder and value wrap onto the box's rows; no length is stated for them, so no budget. The counter is the `maxLength` number.
@@ -624,7 +628,7 @@ export const textarea: ComponentDef = {
     dont: [
       'Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports',
       'Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback',
-      'Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint',
+      'Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible line saying Enter submits',
       'Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet',
       'Drop in a one-row Textarea as a "bigger input" — the semantics and the Enter behavior differ from TextField',
     ],

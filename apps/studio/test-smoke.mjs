@@ -644,8 +644,8 @@ const describeField = (u) => `${u.cls} ${u.text} at ${u.ratio}:1, caret ${u.care
  *    studio's `paint()` — so the check is independent of the painting it checks;
  *  - CONTRACTED — the fill is the ink's own `against` — holds the node to that role's emitted `min`;
  *  - EXEMPT — the fill is a pressed / selected state of the ink's own fill family — holds it to what the
- *    exemption leaves owed: the pressed contract `preview-spec.json` declares (0 today, so the smoke floor
- *    governs), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
+ *    exemption leaves owed: the pressed contract `preview-spec.json` declares (4.5 since #5792, Q5792.9 B; it was 0,
+ *    so the smoke floor governed), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
  *    pressed, that number is read here and the node is held to it; nothing in this file has to move;
  *  - hover is held to its declared hover min (#1281 keeps hover a UI contract; #1694 net); anything else stays
  *    on `CONTRAST_FLOOR`, #779's open decision (#1774).
@@ -845,9 +845,9 @@ const classifyPair = (p, emission, mode) => {
   }
   const restOf = ink.against?.replace(/\.rest$/, '');
   if (restOf && fillKey.startsWith(`${restOf}.`) && fillState === 'hover' && HOVER_MIN !== null)
-    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover keeps UI (#1281), declared min ${HOVER_MIN}` };
+    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover's declared min ${HOVER_MIN} (#5792)` };
   if (restOf && fillKey.startsWith(`${restOf}.`) && EXEMPT_STATES.has(fillState) && PRESSED_MIN !== null)
-    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState} exempt (#1281/#1456), declared min ${PRESSED_MIN}` };
+    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState}'s declared min ${PRESSED_MIN} (#5792; it was exempt, #1281 and #1456)` };
   return { cls: 'unmapped', bar: CONTRAST_FLOOR, contract: 'unmapped (#779)' };
 };
 
@@ -1745,7 +1745,7 @@ ok(specimensMeasured > 0 && nodesMeasured - specimensMeasured > 0,
 ok(PRESSED_MIN !== null, `preview-spec.json declares the button's pressed ink-on-fill contract — the exemption's source (#1281); read ${PRESSED_MIN}`);
 ok(pairedByClass.contracted > 0 && pairedByClass.exempt > 0,
   `the sweep held paired specimens in both mapped classes — ${pairedByClass.contracted} contracted, ${pairedByClass.exempt} exempt, ${pairedByClass.unmapped} unmapped (#1652)`);
-ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#1281, hover keeps UI); read ${HOVER_MIN}`);
+ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#5792); read ${HOVER_MIN}`);
 // PER BRAND, not only in total (#1694 net): a brand whose Preview stopped emitting markers would otherwise drop
 // out of \`modeCells\` silently while the other brand kept the sweep-wide counts green.
 ok(BRANDS.every((b) => [...modeCells].some((k) => k.startsWith(`${b}/`))),
@@ -2299,7 +2299,8 @@ for (const brand of BRANDS) {
       const washDrawn = wash && top ? `${hexOf(top)}${Math.round(top.a * 255).toString(16).padStart(2, '0')}` : null;
       if (wash && washDrawn !== wash) { offDrawn.push(`${fillRole}: renders ${washDrawn}, the emission says ${wash}`); continue; }
       if (wash) washCards++;
-      const fillHex = wash ? hexOf(over(top, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
+      // At the byte alpha the page paints: the browser prints 1a (light's 10%, #5976) as 0.102, a digit short of 26/255.
+      const fillHex = wash ? hexOf(over({ ...top, a: Math.round(top.a * 255) / 255 }, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
       const wantFill = wash ? fillHex : emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
       if (fillHex !== wantFill || inkHex !== wantInk) { offDrawn.push(`${inkRole} on ${fillRole}: renders ${inkHex} on ${fillHex}, the emission says ${wantInk} on ${wantFill}`); continue; }
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));
@@ -3728,13 +3729,12 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
-    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="surface"]'), { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
-    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
-      await hooks.click(page.locator(`[data-p3="${role}"]`));
-      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
-    }
+    await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-reduced-view"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'default');
     await hooks.need(page, '[data-p3="motion-compare"]');
     await settle(page, where);
     const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]
@@ -4063,6 +4063,12 @@ s5aArm: for (const brand of BRANDS) {
     ok(ids.includes('button') && ids.includes('list-item') && JSON.stringify(specs[defsName]) === JSON.stringify(specs[contractsName])
       && JSON.stringify(Object.keys(specs[specsName]?.components ?? {}).sort()) === JSON.stringify(ids),
       `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), the copy is the same, and the Specs projection holds the same ones`);
+    // #6158 A10: the specs are the loaded brand's, not the catalog default (`brand: null`). The ids and roots are typed from
+    // the three briefs. BY-NAME MUTATION: `{ brand: input }` dropped in `component-specs-chunk.ts`.
+    const SPEC_BRANDS = { Prism3: ['prism3', 'pds3'], Aurora: ['aurora', 'ads'], Harbor: ['harbor', 'hds'] };
+    const [specId, specRoot] = SPEC_BRANDS[brand];
+    const specBrand = specs[contractsName]?.brand;
+    ok(specBrand?.id === specId && specBrand?.root === specRoot, `#6158 ${brand}: the downloaded component specs are this brand's, ${specId} under ${specRoot} (got ${JSON.stringify(specBrand && { id: specBrand.id, root: specBrand.root })})`);
   }
 
   // --- 2d. an engine throw from a NON-COLOR page is visible (#388 / #772) ------------------------
@@ -6864,6 +6870,13 @@ const REFUSED_CASES = [
   { label: 'modes bogus', mention: "'bogus'", edit: { modes: ['light', 'bogus'] } },
   // #5734: an added brand saved with settings that differ between its modes. It opens as any refused brand does, unchanged.
   { label: "#5734 an added brand's modes disagree", mention: "'brand-b-light'", edit: { modeLevers: { 'brand-b-light': { tempo: 'snappy' }, 'brand-b-dark': { tempo: 'relaxed' } } } },
+  // A value of the wrong type, which the engine names. MUTATION: `assertBrandTypes` not called → each `… the notice says`.
+  { label: 'a name that is a number', mention: 'name: 2026', edit: { name: 2026 } },
+  { label: 'a mode whose brand is a number', mention: 'customModes[0].brand: 7', kept: 'brand: 7', edit: { customModes: [{ name: 'night', base: 'dark', brand: 7 }] } },
+  { label: 'pins that are not a list', mention: 'primaryPins: 7', edit: { primaryPins: 7 } },
+  // A brand the engine takes and the first render stops on: `stops` makes the render throw once, while that brand is saved.
+  // MUTATION: `build()` in `entry.ts` outside its guard → `… boots with no uncaught error` and every line after it.
+  { label: 'a brand the first render stops on', mention: 'stops-the-render', edit: { id: 'stops-the-render' }, stops: true },
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
@@ -6871,6 +6884,25 @@ const readNotice = (page) => page.evaluate(() => {
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
 await hooks.arm('smoke arm 40 of 42', async () => {
+// A saved brand with settings left blank is not refused: a blank setting is one not set. MUTATION: `withoutBlanks` not
+// called in `brandTheme` and `repairStoredBrand` → this line.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await hooks.click(page.locator('[data-p3="start-example"]').first());
+  await hooks.need(page, '[data-p3="frame"]');
+  await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); Object.assign(o.input, { linkPalette: null, primaryPins: null, icons: null, roleColors: null, modes: null }); localStorage.setItem('prism3:brandInput', JSON.stringify(o)); });
+  drain();
+  await page.reload({ waitUntil: 'networkidle' });
+  const said = await readNotice(page);
+  const start = await page.locator('[data-p3="start-example"]').count(), errors = drain();
+  ok(!said.inDom && start === 0 && errors.length === 0, `a saved brand with settings left blank opens as it did — notice ${said.inDom}, on Start ${start > 0}, errors ${errors.slice(0, 2).join(' | ') || 'none'}`);
+  await ctx.close();
+}
 for (const c of REFUSED_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -6891,6 +6923,11 @@ for (const c of REFUSED_CASES) {
   }, c.edit);
   ok(!!seededRaw, `#1989 ${c.label}: the studio persisted a brand this test could edit`);
   drain();
+  if (c.stops) await page.addInitScript((id) => {
+    if (!(localStorage.getItem('prism3:brandInput') ?? '').includes(id)) return;
+    const set = Element.prototype.setAttribute; let once = true;
+    Element.prototype.setAttribute = function (k, v) { if (once && v === 'frame') { once = false; throw new Error(`test: ${id}`); } return set.call(this, k, v); };
+  }, c.mention);
   await page.reload({ waitUntil: 'networkidle' });
 
   // ── boot, before any click ──
@@ -6911,7 +6948,7 @@ for (const c of REFUSED_CASES) {
     hooks.click(page.locator('[data-p3="refused-brand-export"]'), { timeout: 4000 }).catch(() => {}),
   ]);
   const md = dl ? await readFile(await dl.path(), 'utf8').catch(() => '') : '';
-  const kept = c.mention.replace(/'/g, '');
+  const kept = c.kept ?? c.mention.replace(/'/g, '');
   ok(!!dl && dl.suggestedFilename().endsWith('.design.md') && md.includes(kept),
     `#1989 ${c.label}: Export saved brand downloads a design.md that keeps what was refused — file ${JSON.stringify(dl?.suggestedFilename() ?? null)}, mentions ${kept}: ${md.includes(kept)}`);
 
@@ -7168,6 +7205,169 @@ await hooks.arm('#6058 the Gradients switch', async () => {
   ok(off === false && JSON.stringify(await held()) === mine, `#6058 off then on leaves the gradients as they were (${JSON.stringify(await held())})`);
   const errs = drain();
   ok(errs.length === 0, `#6058 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6055: two tabs never replace each other's work unasked --------------------------------------------------------
+// Two pages in one context share its storage, as two tabs do. EXPECTED is typed here: the names each tab gives the brand.
+// Mutations that fail BY NAME: `save` (`src/saving.ts`) writing whatever another tab stored → `#6055 one edit in the
+// older tab …`; the entry's `storage` listener dropped → `#6055 the older tab says so …`.
+await hooks.arm('#6055 two tabs', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const tab = async () => { const p = await ctx.newPage(); await hooks.watch(p); await p.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(p); await hooks.need(p, '[data-p3="frame"]'); await tabClick(p, 'brand'); return p; };
+  const strip = (p) => p.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const nameOf = async (p) => (await inputAt(p))?.name;
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const said = (p) => p.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).then(() => true, () => false);
+  const b = await tab();
+  await tabClick(a, 'brand');
+  await hooks.fill(nameField(b), 'Made in B');
+  ok(await said(a) && /this tab has stopped saving/.test(await strip(a)) && await strip(b) === '', `#6055 the older tab says so as the newer one saves, and the newer says nothing ("${await strip(a)}")`);
+  await hooks.fill(nameField(a), 'One edit in A');
+  ok(await nameOf(a) === 'Made in B', `#6055 one edit in the older tab does not replace the newer one's work (stored ${await nameOf(a)})`);
+  // Open the newer brand: it is on screen, saving is on, and Undo load holds this tab's edit.
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await tabClick(a, 'brand');
+  const opened = await nameField(a).inputValue();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(opened === 'Made in B' && await nameField(a).inputValue() === 'One edit in A' && await strip(a) === '',
+    `#6055 the newer brand opens, and Undo load gives this tab's back (${opened}, then ${await nameField(a).inputValue()})`);
+  // The other tab hears of that in its turn, keeps its own, and Undo load there holds the one it replaced.
+  const told = await said(b);
+  await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+  const kept = await nameOf(b);
+  await hooks.click(b.locator('[data-p3="undo-load"]'));
+  await tabClick(b, 'brand');
+  ok(told && kept === 'Made in B' && await nameField(b).inputValue() === 'One edit in A',
+    `#6055 the other tab is told, keeps its own brand, and Undo load gives the other back (stored ${kept}, then ${await nameField(b).inputValue()})`);
+  // The other tab's brand is one this tab can't open: keeping this one downloads it first, and a refused edit made
+  // meanwhile keeps its reason, behind the strip's Details.
+  const foreign = '{"v":99,"input":{"name":"From a newer Studio"}}';
+  await b.evaluate((v) => localStorage.setItem('prism3:brandInput', v), foreign);
+  await said(a);
+  await tabClick(a, 'color');
+  await hooks.click(a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-add"]'));
+  const pin = a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
+  await hooks.fill(pin, '#ff0000');
+  await pin.press('Enter');
+  await a.waitForFunction(() => !!document.querySelector('[data-p3="error-detail-text"]'), null, { timeout: 5000 }).catch(() => {});
+  const why = await a.evaluate(() => document.querySelector('[data-p3="error-detail-text"]')?.textContent ?? '');
+  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up keeps its reason, behind Details ("${why.slice(0, 80)}")`);
+  const [copy] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(a.locator('[data-p3="saving-keep-this"]'))]);
+  const text = copy ? await readFile(await copy.path(), 'utf8') : '';
+  ok(text === foreign && /"v":3/.test(await a.evaluate(() => localStorage.getItem('prism3:brandInput'))), `#6055 keeping this one downloads a brand this tab can't open before replacing it (${copy?.suggestedFilename()}, ${text})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6055, from review: the strip's own buttons never lose this tab's work --------------------------------------------
+// EXPECTED is typed here. Mutations that fail BY NAME: `openOtherTabs` stashing whatever is on screen → `#6055 opening the
+// newer brand a second time …`; `spareOffer` doing nothing → `#6055 keeping this one downloads …`; `syncLeaving` on edits
+// alone → `#6055 an import with no edits …`.
+await hooks.arm('#6055 the other tab saves again', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const b = await ctx.newPage();
+  await hooks.watch(b);
+  await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(b);
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const asked = () => a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const undo = () => a.evaluate(() => { const u = document.querySelector('[data-p3="undo-load"]'); return u && !u.hidden ? u.title || u.getAttribute('aria-label') || u.textContent : null; });
+  // Tab B saves `name`. After Undo load in A, B is the one asked, and saves once it keeps its own.
+  const saves = async (name) => {
+    await tabClick(b, 'brand');
+    await hooks.fill(nameField(b), name);
+    if (await b.locator('[data-p3="saving-keep-this"]').count()) await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+    await asked();
+  };
+  const read = async (press) => { const [f] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), press()]); return f ? await readFile(await f.path(), 'utf8') : ''; };
+  await tabClick(a, 'brand');
+  await saves('B one');
+  await hooks.fill(nameField(a), 'Work in A');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B two');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  const hint = await undo();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(await nameField(a).inputValue() === 'Work in A', `#6055 opening the newer brand a second time still gives this tab's work back (${hint}; ${await nameField(a).inputValue()})`);
+  await saves('B three');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B four');
+  const file = await read(() => hooks.click(a.locator('[data-p3="saving-keep-this"]')));
+  ok(/name: Work in A/.test(file), `#6055 keeping this one downloads the work Undo load was holding, before the other brand takes its place ("${file.slice(0, 60).replace(/\n/g, ' ')}")`);
+  // An import with no edits isn't saved while the strip is up, so leaving asks.
+  await saves('B five');
+  const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
+  await hooks.click(a.locator('[data-p3="start-import"]'));
+  if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));
+  await a.waitForFunction(() => /Imported/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const during = await leaves();
+  await hooks.click(a.locator('[data-p3="saving-keep-this"]'));
+  ok(during && !(await leaves()), `#6055 an import with no edits asks before leaving while this tab isn't saving, and not once it is (${during})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------
+// The three ways the browser's storage fails: reading it throws, a write throws, and an entry this build cannot read.
+// EXPECTED is typed here. Mutations that fail BY NAME: `openStore` (`src/saving.ts`) without its `try` → `#6060 with site
+// data blocked, Studio opens`; `persistInput` returning true whatever failed → `#6060 with storage full …`.
+await hooks.arm('#6060 storage that fails', async () => {
+for (const [how, breakIt] of [
+  ['site data blocked', () => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } }); }],
+  ['storage full', () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }],
+]) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  await ctx.addInitScript(breakIt);
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  const strip = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const chip = page.locator('[data-p3="start-example"]').first();
+  const drew = await chip.waitFor({ timeout: 10000 }).then(() => true, () => false);
+  ok(drew && await strip() === '', `#6060 with ${how}, Studio opens on Start, with nothing to say yet (${drew ? 'drawn' : 'a blank page'})`);
+  if (drew) {
+    await hooks.click(chip);
+    await page.waitForFunction(() => /isn’t saving/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const line = await strip();
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="saving-download"]'))]);
+    ok(/^This browser isn’t saving your edits\. Download design\.md to keep them\./.test(line) && /\.design\.md$/.test(file?.suggestedFilename() ?? ''),
+      `#6060 with ${how}, the strip says edits aren't saved, and offers the design.md ("${line}", ${file?.suggestedFilename()})`);
+  }
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  const old = '{"v":1,"input":{"name":"Old"}}';
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), old);
+  await page.reload({ waitUntil: 'networkidle' });
+  await hooks.need(page, '[data-p3="refused-brand"]');
+  const card = await page.locator('[data-p3="refused-brand"]').textContent();
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="refused-brand-export"]'))]);
+  const got = file ? await readFile(await file.path(), 'utf8') : '';
+  ok(/another version of Studio saved it/.test(card) && got === old, `#6060 a saved brand of another version is said on Start and exports as its own text ("${card.slice(0, 140)}", ${got})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with a saved brand of another version${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 });

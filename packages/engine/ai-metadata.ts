@@ -19,7 +19,7 @@
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
-import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS } from './modes';
+import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
 import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
 import { ICON_SIZE_USE, iconSizeUse, sizeHeightUse } from './scale';
 
@@ -150,6 +150,8 @@ const RAISED = 'foreground.raised';
  * Names go in and come out in PAGE spelling; `real` maps them onto the role's own ground.
  */
 type Ctx = {
+  /** #5976: whether the brand's dark page is black, where a dialog or menu sits a step past the card. */
+  liftsInDark: boolean;
   /** The stated floor of a role (its light-mode contract), 0 when it has none. */
   min: (role: string) => number;
   /** The modes in which `ink` falls below `min` on `ground`. Empty means it holds in every mode. */
@@ -295,7 +297,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   // foreground — SURFACES & FILLS placed on the page
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
-    if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is always the card surface, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
+    if (variant === 'raised') return { when_to_use: `The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is ${ctx.liftsInDark ? 'one step lighter than the card surface' : 'always the card surface'}, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.`, avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
     if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, page_note: backdropNote(ctx, `foreground.${variant}`, `text.${i}`), carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
@@ -453,7 +455,9 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
     const onFill = `interactive.${c}.on-fill`, min = ctx.min(onFill);
     const rest = !state || state === 'rest';
     const fails = rest ? [] : ctx.failing(onFill, `interactive.${c}.fill.${state}`, min || 4.5);
-    const note = rest ? '' : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
+    // Page hover and pressed fills carry the label's minimum too (#5792, owner Q5792.9 B); the inverse band's keep the exemption.
+    const held = !inverse && (state === 'hover' || state === 'pressed');
+    const note = rest ? '' : held && !fails.length ? ` The label stays ${q(onFill)}, which clears ${min || 4.5}:1 on this fill too.` : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
     // PAGE `fill.selected` IS THE REST FILL (#1626, owner, 2026-09-29), so the color cannot mark selection on its
     // own; the owner's wording (#1773) says so. Page only: the inverse band's selected fill still steps (#1456),
     // and the shared `STATE_WHEN.selected` keeps serving every other role unchanged.
@@ -787,15 +791,15 @@ const DURATION_USE: Record<string, string> = {
  *  fallback at its use, which `#689 circular` fails by name. */
 const RADIUS_USE: Record<string, string> = {
   none: 'A square corner, for a part that meets an edge, such as a full-bleed banner or a full-screen dialog. An image is square too.',
-  sm: 'The corner of a field, unless the brand\'s control shape changes it, and of a status badge. Buttons start from `radius.md`.',
-  md: 'The corner of a tooltip or a contained banner, and of a button unless the brand\'s control shape changes it. Fields start from `radius.sm`; a popover uses `radius.lg`.',
+  sm: 'The corner of a status badge. Buttons and fields start from `radius.md`.',
+  md: 'The corner of a tooltip or a contained banner, and of a button or a field unless the brand\'s control shape changes it. A popover uses `radius.lg`.',
   lg: 'The corner of a menu or a popover. A tooltip uses `radius.md`; a toast uses `radius.xl`.',
   xl: 'The corner of a toast. A menu or a popover uses `radius.lg`; a dialog uses `radius.2xl`.',
-  '2xl': 'The corner of a dialog. Buttons start from `radius.md` and fields from `radius.sm`; the brand\'s control shape can change both.',
+  '2xl': 'The corner of a dialog. Buttons and fields start from `radius.md`; the brand\'s control shape can change both.',
   '3xl': 'A larger corner than a dialog has, for a large container. No component uses it; a dialog uses `radius.2xl`.',
   round: 'The full round of a small, fixed-size part, such as a radio, a switch track or a count badge. A pill button uses `radius.capsule`.',
   capsule: 'The full round of a part that can be any height: a progress bar, or a button when the brand\'s control shape is pill. A radio or a switch track uses `radius.round`.',
-  hairline: 'The corner of a button, field or checkbox when the brand\'s control shape is hairline. In the default shape, buttons use `radius.md` and fields use `radius.sm`.',
+  hairline: 'The corner of a button, field or checkbox when the brand\'s control shape is hairline. In the default shape, buttons and fields use `radius.md`.',
 };
 const BORDER_WIDTH_USE: Record<string, string> = {
   none: 'No stroke, for a side or a state that draws none, such as the sides of a full-bleed banner.',
@@ -806,8 +810,8 @@ const BORDER_WIDTH_USE: Record<string, string> = {
 };
 const FOCUS_RING_USE: Record<string, string> = {
   width: 'The thickness of the focus ring, and of a field\'s border while the field has focus. Its color is `color.border.focus`.',
-  offset: 'The gap between a control and its focus ring, such as a button, a checkbox or a link. An accordion header or a navigation item uses `focus.ring.offset-field`.',
-  'offset-field': 'The gap where the ring sits on the element\'s own edge, so nothing around it clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.',
+  offset: 'The gap between a control and its focus ring, such as a button, a checkbox or a link. An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`.',
+  'offset-field': 'The gap where the ring sits on the element\'s own edge, so nothing around it clips it: an accordion header, a menu item, a navigation item or a tab. A button uses `focus.ring.offset`.',
   style: 'The line style of the focus ring. Keep it solid: dashed and dotted lines break up at small sizes.',
 };
 const EASING_USE: Record<string, string> = {
@@ -831,7 +835,7 @@ const iconWhen = (step: string): string => `${cap(iconSizeUse(step))}.${ICON_SIZ
 /** #5837: a control height, by who takes it. The two end steps have no control: `xs` nothing, `xl` a labeled vertical divider. */
 const sizeWhen = (step: string, prop: string): string => {
   const use = prop === 'height' ? sizeHeightUse(step) : undefined;
-  if (use) return `The height of ${use}.${step === 'md' ? ' A medium text field takes `size.md.min-height`, so it stays 44px or more at every density.' : ''}`;
+  if (use) return `The height of ${use}.${step === 'md' ? ' In code a medium text field keeps a tap area of `size.md.min-height`, 44px or more at every density.' : ''}`;
   if (prop === 'height' && step === 'xs') return 'A height below a small button\'s. No component uses it; a small button uses `size.sm.height`.';
   if (prop === 'height' && step === 'xl') return 'A height above a large button\'s. No control uses it: only a vertical divider with a label is this tall.';
   return `The ${prop} of the ${step} control size.`;
@@ -859,8 +863,8 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
   if (s[0] === 'blur') return { tier: 'layout', meaning: `Background-blur radius — ${last}`, when: 'The background blur behind a glass band over a photograph (`backdrop-filter: blur()` in code). Its fill is `color.glass.surface`.' };
   if (s[0] === 'border-width') return { tier: 'layout', meaning: `Border-width role — ${last}`, when: BORDER_WIDTH_USE[last] ?? `The ${last} border width.` };
   if (s[0] === 'focus' && s[1] === 'ring') return { tier: 'layout', meaning: `Focus-ring geometry — ${tail(2)}`, when: FOCUS_RING_USE[tail(2)] ?? `The ${tail(2)} of the focus ring.` };
-  // #689, #5742: `min-height` is the touch-target floor, not a step's own height, and controls of several sizes bind it.
-  if (s[0] === 'size' && last === 'min-height') return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: 'The smallest height of a touch target, 44px or more at every density. A medium field, a menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a small field take the height of their own step, such as `size.sm.height`.' };
+  // #689, #5742: `min-height` is the touch-target floor, not a step's own height. Fields draw at their own step since #5976.
+  if (s[0] === 'size' && last === 'min-height') return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: 'The smallest height of a touch target, 44px or more at every density. A menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a field take the height of their own step, such as `size.md.height`, and in code a medium field keeps a tap area this tall.' };
   if (s[0] === 'size' && s.length === 3) return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: sizeWhen(s[1], s[2]) };
   if (s[0] === 'control' && s[1] === 'size') return { tier: 'layout', meaning: `Selection-control geometry, ${s[2]} step — ${tail(3)}`, when: `${CONTROL_PART[tail(3)] ?? `The ${tail(3)} of a selection control`} at the ${s[2]} step.` };
   // #2586 (Q282 A): the one non-composite leaf under `type.*`, a baked line box beside the composites it measures.
@@ -954,6 +958,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       },
       has: (r) => r in byRole,
       surfaces: inverse || !known(RAISED) ? LADDER : [...LADDER, RAISED],
+      liftsInDark: liftsInDark(theme),
       seeThrough: (r) => seeThroughModes(real(r)),
       failingOver: (ink, tint, under) => {
         const minIn = (m: string): number => { const i = byRole[real(ink)][m]; return i.alsoAgainst?.against === real(tint) ? i.alsoAgainst.min : i.min; };

@@ -38,6 +38,7 @@
 import { ComponentDef } from '../component-schema';
 import { BUTTON_SPACING } from '../button-spacing';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES, INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 /** One size's spacing entries from `BUTTON_SPACING`, spread beside that size's height and type. */
 export const BUTTON_SPACING_AT = Object.fromEntries(['small', 'medium', 'large'].map((sz) =>
@@ -179,16 +180,16 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // #1223 — no `intent` prop. Intent is now the COMPONENT (Button = primary; Destructive Button;
     // Neutral Button), not a prop on one component. EMPHASIS IS STILL THE APPEARANCE AXIS: a form with
     // three actions is typically three of the SAME component at filled / outline / text, not three colors.
-    { name: 'appearance', type: "enum: 'filled' | 'outline' | 'text'", values: ['filled', 'outline', 'text'], default: 'filled', required: false, description: 'Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = interactive fill + on-fill ink; outline = border + text ink; text = ink only.' },
+    { name: 'appearance', type: "enum: 'filled' | 'outline' | 'text'", values: ['filled', 'outline', 'text'], default: 'filled', required: false, description: 'Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = a fill with a label on it; outline = a border with a colored label; text = a colored label only.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Control size — drives height, padding, and label type.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the button sits on. default for a normal page; inverse for ${INVERSE_BAND}; the button binds its color.inverse counterparts there, so fill, label, border, overlay and the disabled treatment keep contrast. ${NOT_ON_BRAND} A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.` },
     // #2350 (owner Q143) — DRAFT name, values and wording, for the owner.
     { name: 'inset', type: "enum: 'default' | 'flush'", values: ['default', 'flush'], default: 'default', required: false, description: 'Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height.' },
     { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Stretch to container. Aliases: block / isFullWidth.' },
     { name: 'type', type: "enum: 'button' | 'submit' | 'reset'", values: ['button', 'submit', 'reset'], default: 'button', required: false, description: "Opinionated default 'button' to neutralize the platform's submit-on-enter-in-form trap; require 'submit' explicitly." },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Delays the spinner, preserves width, keeps focus (aria-disabled, not native disabled), suppresses re-fire, announces busy. Preferred over a loading prop.' },
     // #4377 (#4204 decision 2 a follow-up) — DRAFT wording, for the owner: both rows reuse the do-line's definition.
-    { name: 'isInactive', type: 'boolean', default: false, required: false, description: "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus." },
+    { name: 'isInactive', type: 'boolean', default: false, required: false, description: "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted and kept in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it." },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock." },
     { name: 'leadingVisual', type: 'slot', required: false, description: 'Icon / avatar / counter / spinner before the label.' },
     { name: 'trailingVisual', type: 'slot', required: false, description: 'Icon / caret / indicator after the label.' },
@@ -753,14 +754,14 @@ const makeButton = (id: string, name: string, summary: string, description: stri
   },
 
   accessibility: {
-    role: 'button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast affordances for free)',
+    role: 'button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast support)',
     // #1697 — every entry carries its reason, and 2.5.5 is stated as intent: `lint-hit-target.ts` gates the
     // 44px floor at the default size on comfortable and spacious densities, and names a small button and
     // compact density as the two exceptions, so "meets 44×44" would be a claim the engine does not make.
     // 1.4.13 is left out on purpose: the brief lists it "only if a tooltip is attached", and this def
     // attaches none (see `notes.evolution`).
     wcag: [
-      '1.4.11 Non-text Contrast (the focus ring and boundary at 3:1)',
+      '1.4.11 Non-text Contrast (the focus ring, and the outline border, at 3:1; a filled button is identified by its label)',
       '2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)',
       '2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)',
       '2.5.3 Label in Name (an aria-label starts with the visible label text)',
@@ -770,7 +771,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     ],
     keyboard: 'Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating "button" must be a real link.)',
     focus: 'A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button\'s own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).',
-    aria: 'State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip.',
+    aria: 'State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy, write "Saving…" into a role="status" region outside the button that is already on the page and empty, and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and has no fixed English width; the row mirrors under RTL through logical properties, and only directional glyphs flip.',
   },
 
   content: {
@@ -794,7 +795,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     do: [
       'Lead with a verb, name the object ("Publish post", not "Submit")',
       'Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing',
-      'Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground',
+      'Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground',
       // #2350 (owner Q143) — DRAFT words, for the owner.
       'Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small',
       // #4204 (owner decision 2 a) — the one place "inactive" and "disabled" are defined; Counter and Pagination reuse the words. DRAFT.
@@ -820,6 +821,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       'Never fill a flush button on hover or pressed, whatever the brand\'s `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change',
       // #5388 (owner decision A, 2026-12-14). Last, so the held items' indices above do not move. DRAFT words, for the owner (#5388).
       'On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Set `inset=flush` on a filled or outline button — their visible edge needs its padding; flush is for `appearance=text`',
@@ -834,7 +836,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
   ai: {
     // #3555 Q-MD14 A: one line per sibling, in the imperative register every def's primaryPurpose takes.
     primaryPurpose: { primary: 'Trigger an action in place, in the brand\'s primary style.', destructive: 'Trigger an action in place that deletes or removes something.', neutral: 'Trigger an action in place that carries no brand emphasis.' }[family],
-    whenToUse: 'The user needs to act on this surface — submit, confirm, open, apply, or start async work.',
+    whenToUse: { primary: 'The user needs to act on this surface — submit, confirm, open, apply, or start async work.', destructive: 'The action deletes or removes something, such as Delete account or Remove item.', neutral: 'A secondary or toolbar action that shouldn\'t draw the brand color.' }[family],
     avoidWhen: `The target is a different location/URL → use Link (or give the button an \`href\`, which renders an \`<a>\`, if it must look like a button). A persistent on/off state → use Switch.Row. One-of-many selection → use Radio.Group (or SegmentedControl). A toggle with pressed state → use ToggleButton. Icon-only with no visible text → use ${ICON_BUTTON_OF[family]} (the accessible name is required there at the type level). ${sibling.avoidWhen}`,
     // #1697 — `spinner` (the pending state swaps it in, #1670) and `focus-ring` (every focus-visible member
     // nests it) are the two components this one always builds with, beside the icon in its slots.

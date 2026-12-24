@@ -85,9 +85,9 @@ export const sliderThumb: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['slider'],
-  summary: 'The thumb a slider moves: an ink disc that sits on the track. Used only inside a slider.',
+  summary: 'The thumb a slider moves: a solid disc in the text color, on the track. Used only inside a slider.',
   description:
-    'The handle a Slider moves along its track: a disc in neutral ink that sits on the track with no gap. A light halo grows around it at hover and wider while pressed, and it shows the focus ring while it has keyboard focus. It comes in the Slider\'s three sizes. It lives inside a Slider, which places one thumb for a single value and two for a range, and is never placed on its own. It is left out of the published library, so it cannot be placed from the library.',
+    'The handle a Slider moves along its track: a solid disc in the neutral text color that sits on the track with no gap. A light halo grows around it at hover and wider while pressed, and it shows the focus ring while it has keyboard focus. It comes in the Slider\'s three sizes. It lives inside a Slider, which places one thumb for a single value and two for a range, and is never placed on its own. It is left out of the published library, so it cannot be placed from the library.',
 
   props: [
     { name: 'aria-label', type: 'string', required: false, description: 'The thumb\'s accessible name. Set by the Slider: the label for a single value, "Minimum {label}" and "Maximum {label}" for a range, with ", required" added when the slider is required.' },
@@ -172,7 +172,7 @@ export const sliderThumb: ComponentDef = {
         size: 'size.{size}.thumb',
         radius: 'radius',
         layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
-        note: 'The disc in neutral ink. It steps darker or lighter at hover and press.',
+        note: 'The disc in the neutral text color. It steps darker or lighter at hover and press.',
       },
       focusRing: {
         kind: 'absolute',
@@ -233,7 +233,7 @@ export const sliderThumb: ComponentDef = {
   accessibility: {
     role: 'slider, from a visually hidden native <input type="range">; the Slider wires its name, value and range',
     wcag: [
-      '1.4.11 Non-text Contrast (the disc targets 3:1 against the page and against the track at rest, hover and press)',
+      '1.4.11 Non-text Contrast (the disc targets 3:1 against the page in every state, and against the track at rest)',
       '2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring, as intent)',
       '2.5.8 Target Size (Minimum) (24×24 — met at every size through a code-side hit area beyond the visible disc)',
       '2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area in code at every size, beyond the visible disc)',
@@ -256,13 +256,13 @@ export const sliderThumb: ComponentDef = {
       'Let the Slider name each thumb, so a range announces "Minimum" and "Maximum", not "slider, slider"',
       'Capture the pointer when a drag starts (`setPointerCapture`), so the thumb keeps following when the pointer leaves the track',
     ],
-    dont: ['Place a thumb outside a Slider', 'Put the focus ring on the track instead of the thumb'],
+    dont: ['Place a thumb outside a Slider — the Slider gives it its name, value and size', 'Put the focus ring on the track instead of the thumb — the thumb is what the arrow keys move'],
     contentGuidelines: 'No copy of its own.',
   },
 
   ai: {
     primaryPurpose: 'Give a Slider the handle the user moves.',
-    whenToUse: 'Only as a child of a Slider. Generate a Slider, which places one thumb for a single value and two for a range, and sets their size and state.',
+    whenToUse: 'Only inside a Slider. Use the Slider, which adds one thumb for a single value and two for a range, and sets their size and state.',
     avoidWhen: 'Anywhere outside a Slider. A switch handle is Switch.Control; a value chosen by dragging is a Slider.',
     commonPartners: ['slider', 'focus-ring'],
     triggerKeywords: ['slider thumb', 'slider handle', 'slider knob'],
@@ -353,9 +353,9 @@ export const slider: ComponentDef = {
     { name: 'onChangeEnd', type: 'function', required: false, description: 'Called once when the pointer is released or a key step ends. Bind costly work here, such as a network filter, so a drag does not call it for every pixel.' },
     { name: 'min', type: 'number', default: 0, required: false, description: 'The lowest value.' },
     { name: 'max', type: 'number', default: 100, required: false, description: 'The highest value.' },
-    { name: 'step', type: 'number', default: 1, required: false, description: 'The amount one arrow key or one snap moves. Every value is rounded to the nearest exact multiple of the step before onChange.' },
+    { name: 'step', type: 'number', default: 1, required: false, description: 'The amount one arrow key or one snap moves. Before onChange, every value is rounded to the nearest step counted from min, and never goes past the last step at or below max.' },
     { name: 'largeStep', type: 'number', required: false, description: 'The amount Page Up and Page Down move. Ten steps when not set.' },
-    { name: 'minStepsBetweenThumbs', type: 'number', default: 0, required: false, description: 'For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other.' },
+    { name: 'minStepsBetweenThumbs', type: 'number', default: 0, required: false, description: 'For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other. When both share a value, a click below it moves the minimum and a click above it moves the maximum; a press on the stack waits for the first movement and takes the thumb that can go that way.' },
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', required: false, description: 'How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb\'s aria-valuetext from one formatter, so what is seen and what is heard match.' },
     { name: 'thumbLabels', type: '[string, string]', required: false, description: 'For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required.' },
     { name: 'type', type: "enum: 'single' | 'range'", values: ['single', 'range'], default: 'single', required: false, description: 'Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name.' },
@@ -363,7 +363,7 @@ export const slider: ComponentDef = {
     { name: 'showValue', type: 'boolean', default: true, required: false, description: 'Shows the value text above the track. Turn it off only when the paired inputs show the value instead.' },
     { name: 'showMilestones', type: 'boolean', default: false, required: false, description: 'Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position.' },
     { name: 'milestones', type: 'Array<number | { value: number; label: string }>', required: false, description: 'The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled.' },
-    { name: 'showInputs', type: 'boolean', default: false, required: false, description: 'Shows paired number inputs under the track: one for a single value, "Minimum" and "Maximum" for a range. Typing moves the thumb; dragging updates the input. With inputs on, turn the value text off.' },
+    { name: 'showInputs', type: 'boolean', default: false, required: false, description: 'Shows paired number inputs under the track: one for a single value, "Minimum" and "Maximum" for a range. Typing moves the thumb once the entry is in range; dragging updates the input. Never rewrite the field while it has focus: an out-of-range entry stays and shows the error. With inputs on, turn the value text off.' },
     { name: 'helpText', type: 'string | node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the slider, in a field message.' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the field message is shown under the slider. Off by default; turn it on to show the help or error text. Never hides a message the slider needs: turn it on wherever there is help text or an error.' },
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'error marks the slider invalid: the field message shows the error status and each thumb carries aria-invalid. A slider\'s own value is always in range, so an error comes from a paired input or from validation elsewhere in the form.' },
@@ -374,7 +374,7 @@ export const slider: ComponentDef = {
     // wording does not apply here.
     { name: 'required', type: 'boolean', default: false, required: false, description: 'Turns on the FieldLabel\'s required marker and adds "required" to each thumb\'s accessible name, such as "Price range, required". Sets no aria-required, which the slider role does not support.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Takes the slider out of interaction and out of the form payload, and dims it.' },
-    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'The thumbs stay focusable and the value is still submitted, but it cannot change. Looks like rest.' },
+    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'The thumbs stay focusable and the value is still submitted, but it cannot change. Set aria-readonly="true", ignore keys and pointer in script, and say "Read only" in the help text, because it looks like rest.' },
     { name: 'name', type: 'string', required: false, description: 'The form field name. A range submits two values.' },
   ],
 
@@ -529,7 +529,7 @@ export const slider: ComponentDef = {
         ...segment(), mirror: 'reverses',
         paintSlots: ['indicator'],
         radiusEdges: { start: '{type}.bar-start', end: 'bar-end' },
-        note: 'The selected part of the track, in ink at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track\'s own ends, and square where it meets a thumb, so it meets the disc with no gap.',
+        note: 'The selected part of the track, in the neutral text color at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track\'s own ends, and square where it meets a thumb, so it meets the disc with no gap.',
       },
       thumb: {
         ...thumbNest(['hover', 'pressed', 'focus-visible', 'disabled']),
@@ -724,7 +724,7 @@ export const slider: ComponentDef = {
       '1.4.11 Non-text Contrast (the track, the selected part and the thumb target 3:1 against the page, and the selected part 3:1 against the track)',
       '1.4.1 Use of Color (the selected part is bounded by the thumbs, and the value text states it, so it is not told apart by color alone)',
       '2.4.7 Focus Visible / 2.4.13 Focus Appearance (the focus ring on the thumb, as intent)',
-      '2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)',
+      '2.5.7 Dragging Movements (a click on the rail moves a thumb without dragging)',
       '2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)',
       '2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)',
       '3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)',
@@ -737,6 +737,15 @@ export const slider: ComponentDef = {
   content: {
     labelPattern: 'Name the dimension, in sentence case: "Price", "Volume", "Text size". The value text carries the unit, currency or percent, formatted for the locale ("$40 – $120", "120%").',
     errorPattern: 'Say what is wrong and how to fix it, in the field message: "Enter a maximum of 200 or less."',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The numbers under and beside the track. `milestones` is a list
+  // of numbers, which no kind fits; it is admitted by name in `test.ts`. The label and message are the nested field parts'.
+  contentModel: {
+    value: { kind: 'number' },
+    defaultValue: { kind: 'number' },
+    min: { kind: 'number' },
+    max: { kind: 'number' },
   },
 
   docs: {
@@ -753,9 +762,9 @@ export const slider: ComponentDef = {
     ],
     dont: [
       'Use a slider for a precise value over a wide range; a 300px track cannot reach every value',
-      'Leave the thumbs of a range unnamed',
+      'Leave the thumbs of a range unnamed — a screen reader user could not tell the minimum from the maximum',
       'Show the value only in a bubble during a drag; it is gone when the drag ends',
-      'Animate the thumb while it is dragged',
+      'Animate the thumb while it is dragged — it would lag behind the pointer',
     ],
     contentGuidelines: 'The label names the dimension. The value text shows the value with its unit; a range shows both ends, "$40 – $120".',
   },

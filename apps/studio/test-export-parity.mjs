@@ -382,7 +382,7 @@ for (const theme of Object.keys(WEB_THEMES)) {
     try { runs[host] = await exportFrom(host, 'untitled', false, theme, { color: true }); } catch (e) { ok(false, `#5978 light only: the ${host} ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
     const x = runs[host], want = Object.keys(WEB_THEMES[theme].files('untitled')).sort(), css = x.files.get(want.find((n) => n.endsWith('.css'))) ?? '';
     ok(x.errors.length === 0 && JSON.stringify(names(x.files)) === JSON.stringify(want), `#5978 light only: ${host} downloads the ${WEB_THEMES[theme].tab} (${names(x.files).join(', ') || 'nothing'}; page errors ${x.errors.length})`);
-    ok(/^:root \{$/m.test(css) && /--primary: oklch\(/.test(css) && !/^\.dark/m.test(css) && css.includes('Light only: this brand has no Dark mode'), `#5978 light only: the ${host} ${theme} CSS sets light colors, has no .dark block and says why`);
+    ok(/^:root \{$/m.test(css) && /--primary: oklch\(/.test(css) && !/oklch|#|rgb/.test(/^\.dark \{\n([^}]*)\}/m.exec(css)?.[1] ?? '') && css.includes('Light only: this brand has no Dark mode'), `#5978 light only: the ${host} ${theme} CSS sets light colors, no dark color of its own, and says why`);
     ok(x.note === 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.', `#5978 light only: ${host} Export says what the ${theme} theme leaves out, and how to add it (${JSON.stringify(x.note)})`);
   }
   if (runs.web && runs.figma) oneDownload(`light only, ${WEB_THEMES[theme].tab}`, WEB_THEMES[theme].sent('untitled'), runs.web, runs.figma);

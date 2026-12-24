@@ -103,6 +103,7 @@ export const segmentedControlSegment: ComponentDef = {
     // `lint-rung-names.ts` holds each size in px (`ICON_PX_LADDERS`).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.150',
+    // 6px, under Button's 8 (#5483): the sides are 12px, tighter than Button's 16.
     'size.small.gap': 'space.075',
     'size.small.icon': 'icon.size.2xs',
     'size.small.type.selected': 'type.label.sm.emphasis',
@@ -115,6 +116,7 @@ export const segmentedControlSegment: ComponentDef = {
     'size.medium.type.unselected': 'type.label.md.default',
     'size.large.height': 'size.lg.height',
     'size.large.padding-x': 'space.250',
+    // 8px, under Button's 12 (#5483): the sides are 20px, tighter than Button's 24, and options share a row.
     'size.large.gap': 'space.100',
     'size.large.icon': 'icon.size.sm',
     'size.large.type.selected': 'type.label.lg.emphasis',
@@ -304,7 +306,7 @@ export const segmentedControlSegment: ComponentDef = {
     ],
     keyboard: 'Set by the control: in the view behavior each option is a Tab stop and Enter or Space selects it; in the form behavior arrow keys move between options and select.',
     focus: 'A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.',
-    aria: 'A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip.',
+    aria: 'A leading icon is aria-hidden when a label is shown.',
   },
 
   content: {
@@ -326,7 +328,7 @@ export const segmentedControlSegment: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Offer one option inside a segmented control.',
-    whenToUse: 'Only as a child of a SegmentedControl. Generate the SegmentedControl, which places its options and sets which one is selected.',
+    whenToUse: 'Only inside a SegmentedControl. Use the SegmentedControl, which adds its options and sets the selected one.',
     avoidWhen: 'Anywhere outside a segmented control: a single toggle is a switch or a select tag, and a lone action is a button.',
     commonPartners: ['segmented-control', 'icon'],
     triggerKeywords: ['segment', 'segmented option', 'segmented control option'],
@@ -379,7 +381,7 @@ export const segmentedControl: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['segmented-control'],
-  summary: 'A row of two to five options in one track, where exactly one is selected and all stay visible. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'A row of two to five options in one track, where exactly one is selected and all stay visible.',
   description:
     'A compact row of two to five short options in one neutral track, where exactly one is always selected and every option stays visible. Selecting an option changes a value in place: a parameter of the current view, such as list or grid, or a form value. The options share the track equally. A visible label, or an accessible name, says what is being chosen.',
 
@@ -571,6 +573,7 @@ export const segmentedControl: ComponentDef = {
     ],
     implementation: [
       'Use the form behavior when the value is submitted with a form',
+      'When the options don\'t fit their column, show a Select instead; check at 320 CSS px and with text at 200%',
     ],
     dont: [
       'Leave the control unnamed',
@@ -583,7 +586,7 @@ export const segmentedControl: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Choose exactly one of two to five short, always-visible options that change a value in place.',
-    whenToUse: 'A short single choice the user changes often or that changes the current view at once, such as list or grid, a time range or a delivery method.',
+    whenToUse: 'A short single choice the user changes often or that changes the current view at once, such as list or grid, or a time range.',
     avoidWhen: 'The options switch panels of content (use Tabs), there are more than five or the labels are long (use Select or Radio.Group), options need descriptions (use Radio.Group), it is one on/off setting (use Switch.Row), or selecting goes to another page (a navigation of links).',
     commonPartners: ['segmented-control-segment', 'field-label', 'icon'],
     triggerKeywords: ['segmented control', 'segmented button', 'view switcher', 'content switcher', 'toggle group', 'list grid toggle'],

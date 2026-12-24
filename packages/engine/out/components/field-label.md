@@ -27,7 +27,7 @@ Shown on the default member: size `small`, emphasis `primary`, weight `regular`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `size` | `small`, `medium`, `large` | once, when authored | Three steps. Scales the type (type.body.xs, sm and md: 12, 14 and 16px), not padding alone, one body step below the input of the same field size. Every field host passes its own size through, so a small field nests the small label. small, the default, is the 12px label. |
-| `emphasis` | `primary`, `secondary` | once, when authored | The label's ink. primary, the default, is the full-strength ink every field host nests: the label leads, and the placeholder below it is the quieter hint. secondary is the de-emphasized ink, for a label that should step back. Semantic roles, never shades (color.text.primary and color.text.secondary), so a brand that changes its text palette carries the label with it. |
+| `emphasis` | `primary`, `secondary` | once, when authored | The label's text color. primary, the default, is the full-strength color in every field: the label leads, and the placeholder below it is a quieter example value. secondary is the quieter color, for a label that should step back. Semantic roles, never shades (color.text.primary and color.text.secondary), so a brand that changes its text palette carries the label with it. |
 | `weight` | `regular`, `bold` | once, when authored | How heavy the label reads. These are intents, not role names: regular resolves the brand's default body weight, bold the heaviest body weight the brand ships — Bold (700) on a brand that ships it, Medium (500) where that is its heaviest body cut. Use it for a label that has to carry a section, not for emphasis inside a form — a form where every label is bold has no emphasis in it. |
 
 ### States
@@ -36,7 +36,7 @@ Shown on the default member: size `small`, emphasis `primary`, weight `regular`.
 
 ## Usage guidelines
 
-Place above every field as its accessible name. A field the user types a form entry into always shows it, because the placeholder is gone once they type. Search field, Counter and Slider hide it by default, and Select, Code input and Segmented control can; a hidden label stays in the DOM as the name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.
+Place above every field as its accessible name. A field the user types a form entry into always shows it, because the placeholder is gone once they type. Search field, Counter and Slider hide it by default, and Select, Code input and Segmented control can; a hidden label stays in the DOM as the name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label takes the full-strength text color by default, so it leads and the placeholder in the field reads as a quieter example value; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
@@ -56,13 +56,13 @@ Place above every field as its accessible name. A field the user types a form en
 
 - **Screen readers:** none (native `<label>` element)
 
-  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only.
+  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden="true"; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only.
 
 ### WCAG
 
 - 1.3.1 Info and Relationships (native \<label for> ties the name to the control)
 - 3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)
-- 1.4.3 Contrast (both emphasis inks, text.primary and text.secondary, are gated at 4.5:1; the disabled ink is contrast-exempt and held at 3:1)
+- 1.4.3 Contrast (both emphasis colors, text.primary and text.secondary, are gated at 4.5:1; the disabled color is contrast-exempt and held at 3:1)
 
 ### Motion
 
@@ -100,7 +100,7 @@ Write to the length given; past it, the last column says what the component does
 | `htmlFor` | string | — | yes | The id of the field it names — a native \<label for>. Set by the host when composed inside a field component (useId). |
 | `required` | boolean | `false` | no | Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `small` | no | Three steps. Scales the type (type.body.xs, sm and md: 12, 14 and 16px), not padding alone, one body step below the input of the same field size. Every field host passes its own size through, so a small field nests the small label. small, the default, is the 12px label. |
-| `emphasis` | enum: 'primary' \| 'secondary' | `primary` | no | The label's ink. primary, the default, is the full-strength ink every field host nests: the label leads, and the placeholder below it is the quieter hint. secondary is the de-emphasized ink, for a label that should step back. Semantic roles, never shades (color.text.primary and color.text.secondary), so a brand that changes its text palette carries the label with it. |
+| `emphasis` | enum: 'primary' \| 'secondary' | `primary` | no | The label's text color. primary, the default, is the full-strength color in every field: the label leads, and the placeholder below it is a quieter example value. secondary is the quieter color, for a label that should step back. Semantic roles, never shades (color.text.primary and color.text.secondary), so a brand that changes its text palette carries the label with it. |
 | `weight` | enum: 'regular' \| 'bold' | `regular` | no | How heavy the label reads. These are intents, not role names: regular resolves the brand's default body weight, bold the heaviest body weight the brand ships — Bold (700) on a brand that ships it, Medium (500) where that is its heaviest body cut. Use it for a label that has to carry a section, not for emphasis inside a form — a form where every label is bold has no emphasis in it. |
 
 ## Specs
