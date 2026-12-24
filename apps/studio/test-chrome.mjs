@@ -33949,7 +33949,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     ok(await rail() === null, `${where}: while Remap's page shows the run, the Updates rail doesn't (${JSON.stringify(await rail())})`);
     await hooks.click(page.locator('[data-p3="update-file"]'));
     const card = [await text('update-agent-row'), await text('update-rail')];
-    await hooks.click(page.locator('[data-p3="update-close"], [data-key="collapse"]').first());
+    await hooks.click(page.locator('[data-p3="update-collapse"]'));
     ok(/^Remap.*1 of 2 done/.test(card[0] ?? '') && card[1] === null && await rail() === null, `${where}: the Updates drawer opened there shows the run, and closing it leaves no rail (${JSON.stringify(card)})`);
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
     await hooks.need(page, '[data-p3="update-rail"]', WAIT);
