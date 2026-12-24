@@ -54514,7 +54514,7 @@ arm: {
         { color: translucent, offsetX: dim(0, 'px'), offsetY: dim(1, 'px'), blur: dim(2, 'px'), spread: dim(-1, 'px') },
         { color: '{q.z.veil}', offsetX: dim(0, 'px'), offsetY: dim(4, 'px'), blur: dim(6, 'px'), spread: dim(0, 'px'), inset: true },
       ] });
-    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, webBase: base } as any;
+    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, webBase: base, brands: [] } as any;
   };
   const obj = handoff(true), str = handoff(false);
   const shadowRole = Object.values(TAILWIND_SHADOWS)[0]!;
@@ -58443,6 +58443,53 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     emitTheme(brandTheme(seed as any), dir);
     ok(first && !files.some((f) => existsSync(f)), '[#4472] data-brand (f): both files are cleared when the file goes back to one brand');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+// #4472 (docs/47 §3 step 8): several brands through the MCP. The added modes and their names are typed from docs/47 §2.13;
+// a failure's brand is planted, by an override that fails its floor in one brand's one mode. Mutation: `brandOfMode`
+// returning nothing → `[#4472] MCP brands (b)`.
+{
+  const { callTool } = await import('./mcp');
+  type N = Record<string, any>;
+  const input = (id: string): N => parseDesignMd(readFileSync(resolve(HERE, `examples/${id}.design.md`), 'utf8')).input as N;
+  const call = (args: N, name = 'theme_brand', io?: any): N => { const r = callTool(name, args, undefined, io); return { isError: !!r.isError, ...JSON.parse(r.content[0]!.text) }; };
+  const harbor = input('harbor'), aurora = input('aurora');
+  const one = call({ brand: harbor, include: [] }), none = call({ brand: harbor, brands: [], include: [] }), two = call({ brand: harbor, brands: [aurora], include: [] });
+  const map = (two.brands ?? []).map((b: N) => [b.name, Object.values(b.modes)]);
+  ok(!('brands' in one) && JSON.stringify(one) === JSON.stringify(none) && JSON.stringify(map) === JSON.stringify([['harbor', ['light', 'dark', 'hc-light', 'hc-dark']], ['aurora', ['aurora-light', 'aurora-dark', 'aurora-hc-light', 'aurora-hc-dark']]])
+    && two.brands[1].dropped.some((d: N) => d.field === 'typography.typeScale') && !('dropped' in two.brands[0]),
+  `[#4472] MCP brands (a): theme_brand adds each of \`brands\` in every appearance and says what the file kept; a call with one brand is unchanged (got ${JSON.stringify(map)})`);
+  const pale = { light: { 'text.secondary': { palette: 'neutral', step: '200' } } };
+  const bad = call({ brand: harbor, brands: [{ ...aurora, overrides: pale }], include: [] }).contracts.failures as N[];
+  const single = call({ brand: { ...harbor, overrides: pale }, include: [] }).contracts.failures as N[];
+  ok(bad.length > 0 && bad.every((f) => f.brand === 'aurora' && f.appearance === 'light' && f.mode === 'aurora-light') && single.length > 0 && single.every((f) => f.mode === 'light' && !('brand' in f)),
+    `[#4472] MCP brands (b): a contrast failure names its brand and appearance, and only in a file with an added brand (got ${JSON.stringify(bad[0])}; one brand: ${JSON.stringify(single[0])})`);
+  const own = call({ brand: harbor, brands: [aurora, harbor] }), shape = call({ brand: harbor, brands: [{}] });
+  ok(own.isError && /^brands\[1\]: 'harbor' is the file's own brand/.test(own.errors[0]) && shape.isError && shape.errors.every((e: string) => e.startsWith('brands[0]: ')), `[#4472] MCP brands (c): a refused or malformed entry is named by its place (got ${own.errors?.[0]}; ${shape.errors?.[0]})`);
+  // A repeated id, spelled another way too: refused by both tools, never a brand quietly replaced. Mutation: drop the check in `withBrands`.
+  const twice = [call({ brand: harbor, brands: [aurora, { ...aurora, id: 'Aurora' }] }), call({ brand: harbor, brands: [aurora, aurora], outDir: 'x' }, 'export_theme', { mkdir: () => {}, writeFile: () => {} })];
+  ok(twice.every((r) => r.isError && /^brands\[1\]: .*already in brands/.test(r.errors?.[0] ?? '')), `[#4472] MCP brands (f): a brand id given twice is refused, naming the entry (got ${twice.map((r) => r.errors?.[0] ?? 'accepted').join('; ')})`);
+  const files = new Map<string, string>();
+  const wrote = call({ brand: harbor, brands: [aurora], outDir: 'x', include: ['tokens', 'shadcn', 'tailwind'], consumer: true }, 'export_theme', { mkdir: () => {}, writeFile: (p: string, c: string) => { files.set(p, c); } });
+  const which = JSON.parse(files.get('x/harbor.brands.json') ?? '[]') as N[];
+  ok(!wrote.isError && which.map((b) => b.name).join() === 'harbor,aurora' && ['x/shadcn/harbor.css', 'x/shadcn/harbor.registry-item.json', 'x/tailwind/harbor.theme.css'].every((f) => /@scope \(\[data-brand=\\?"aurora\\?"\]\)/.test(files.get(f) ?? '')),
+    `[#4472] MCP brands (d): export_theme writes which mode is whose, and web themes that switch to the added brand (${[...files.keys()].filter((f) => /brands|shadcn|tailwind/.test(f)).join(', ')})`);
+  // Dark off (#5978): the themes still carry each brand, in light alone, a mode started from dark included. Mutation: read
+  // `b.modes.dark!` in `handoffOf` again, or write the dark rule whatever the file has.
+  {
+    const { webThemeHandoff, shadcnFiles, tailwindFiles } = await import('./web-themes');
+    let said = '';
+    try {
+      const h = webThemeHandoff(buildTree(brandTheme({ id: 'lo', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, modes: ['light'],
+        brandColors: [{ name: 'n-primary', oklch: { l: 0.5, c: 0.12, h: 130 } }], customModes: [{ name: 'night', base: 'dark' }, { name: 'day', base: 'light' }], modePalettes: { night: { primary: 'n-primary' } } } as any)).tree, 'lo');
+      for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) if (!/data-brand=\\?"night/.test(f.text) || !/data-brand=\\?"day/.test(f.text) || /:is\(\.dark/.test(f.text)) said += ` ${f.path}`;
+    } catch (e) { said = (e as Error).message; }
+    ok(!said, `[#4472] MCP brands (g): with Dark off, each web theme carries every brand in light and no dark rule${said ? ` — ${said}` : ''}`);
+  }
+  // One brand: no theme says anything of brands. Every committed one-brand theme, by the files `regen --check` holds.
+  const OUT = resolve(HERE, 'out');
+  const said = ['aurora', 'harbor', 'ref-legacy', 'ref-standard'].flatMap((b) => [`shadcn/${b}.css`, `shadcn/${b}.registry-item.json`, `tailwind/${b}.theme.css`]).filter((f) => /data-brand|@scope|radius-md-value/.test(readFileSync(resolve(OUT, f), 'utf8')));
+  ok(!said.length && /@scope/.test(readFileSync(resolve(OUT, 'tailwind/prism3.theme.css'), 'utf8')), `[#4472] MCP brands (e): a one-brand web theme has no brand rule or variable${said.length ? ` — ${said.join(', ')}` : ''}`);
 }
 
 // #4146 (owner decisions A, 2026-11-19 and 2026-12-04): every brand emits `out/<brand>.reduced-motion.media.tokens.json`,
