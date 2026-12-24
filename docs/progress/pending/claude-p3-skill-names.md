@@ -1,0 +1,5 @@
+## (2026-12-24) — Checks on the names that skills, guides and CLAUDE.md teach (#6170, #5972, #5778, #6171, #5070, #4027)
+
+**What changed.** `lint-skills` reads a skill's agent commands: a name in a `Command` table that the plugin doesn't answer fails, and so does a hyphenated name one letter from a real command. In `prism3-build-ui` it also reads a data field beside plain `.ai.json`. `lint-guide-claims` lets a `${…}` in a bold label stand for one word, so a label with an extra word fails. `lint-layout-claims` checks the paths in `CLAUDE.md`'s "Where to start". The build-component skill lists `scroll` as a text overflow, and the engine README calls `background.*` the page, as every token description has since #5801.
+
+**What a diff cannot show.** Both `lint-skills` floors count every name read, right or wrong. When they counted only the right ones, one wrong name dropped the count below its floor, and the gate reported a broken scan instead of the name. A quoted citation in a guide still lets a hole hold several words: four real ones need it ("Engine update: label color"). Prose that uses a renamed command in full, outside a table, still passes.
