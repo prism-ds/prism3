@@ -34,7 +34,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MARKERS = ['p3-test-hooks', '__prism3TestEdit'];
+const MARKERS = ['p3-test-hooks', '__prism3TestEdit', '__prism3Messages'];
 
 let failed = 0;
 let executed = 0;
@@ -76,6 +76,9 @@ ok(bundle.length > 100_000, `the deployed bundle is a real bundle (${bundle.leng
     `the deployed bundle (build-site.mjs) carries no reachable "__prism3TestEdit"`,
     all.length ? `${all.length} occurrence(s); first …${bundle.slice(Math.max(0, all[0] - 120), all[0] + 40).replace(/\s+/g, ' ')}…` : '');
 }
+
+// #5484: the message cards' hook, held the same way.
+ok(bundle.length > 0 && !bundle.includes('__prism3Messages'), `the deployed bundle (build-site.mjs) carries no "__prism3Messages"`);
 
 // #5565 S1: the plugin-only views never reach the web page. `commit.isFigma` is a run-time flag esbuild cannot prune, so
 // the lends and mounts that reach these modules are gated on the `PRISM3_HOST` define (`main.ts`, `shell/frame.ts`), and
@@ -139,11 +142,13 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   const specs = join(HERE, 'public/dist/component-specs.js');
   const chunk = existsSync(specs) ? readFileSync(specs, 'utf8') : '';
   ok(drawings.length >= 60 && drawings.every((d) => d.length > 10 && chunk.includes(d)), `the component specs chunk carries every icon's drawing (${drawings.length}), so their absence from the page is not vacuous`);
-  const carried = drawings.filter((d) => bundle.includes(d));
-  ok(bundle.length > 0 && !carried.length && bundle.includes('chevron-double-left'), `the deployed bundle (build-site.mjs) carries the icon set's names and none of its drawings`, `${carried.length} drawings`);
+  // #5484: but the Banner's four level icons, which a message card draws, typed here (`shell/message-cards.ts`).
+  const LEVELS = ['alert-fill.svg', 'checkbox-circle-fill.svg', 'error-warning-fill.svg', 'information-fill.svg'];
+  const carried = readdirSync(icons).filter((f) => f.endsWith('.svg')).filter((_, i) => bundle.includes(drawings[i])).sort();
+  ok(bundle.length > 0 && JSON.stringify(carried) === JSON.stringify(LEVELS) && bundle.includes('chevron-double-left'), `the deployed bundle (build-site.mjs) carries the icon set's names and none of its drawings but a message card's four`, carried.join(', '));
 }
 
-const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2 + 2 + 5; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history, + the icon drawings (#4869), + what the page leaves for later or never reads (#4869)
+const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2 + 2 + 5 + 1; // + the cards' hook (#5484), + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history, + the icon drawings (#4869), + what the page leaves for later or never reads (#4869)
 if (executed !== EXPECTED) { failed++; console.error(`  ✗ ran ${executed} checks, expected ${EXPECTED}`); }
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nprod bundle: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);

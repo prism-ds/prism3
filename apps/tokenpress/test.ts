@@ -166,7 +166,8 @@ const ADDED: Record<string, number> = {
   'tests/unit/any-token-name.test.ts': 4,
   // prism3 #5938 — a text variable is an easing curve only when its name says so and its value is one:
   // "ease" inside `release` or `increase` replaced the text with a straight line.
-  'tests/unit/easing-text-by-name.test.ts': 9,
+  // prism3 #6137 — run-together names holding `linear` or `ease`, and copy that quotes a curve.
+  'tests/unit/easing-text-by-name.test.ts': 11,
   // prism3 #6155 — fourteen plausible faults passed every test. What the exporter, the CSS file and the cycle check
   // write is held here; the messages between the panel and the sandbox below; the bundle's syntax in `build.mjs`.
   'tests/unit/exporter-output.test.ts': 10,

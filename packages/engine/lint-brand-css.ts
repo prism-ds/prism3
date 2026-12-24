@@ -20,8 +20,6 @@
  * MEDIA. A light and a dark system, reduced motion, and a phone. The first reads every name that differs between any two
  * brand and mode pairs. The other two read the names that medium moves, and one name that tells every pair apart.
  *
- * On a phone an element with an unknown `data-theme` is skipped: it takes the house brand's type in today's rules too (#5953).
- *
  * ORDER. The joined file, then its blocks imported one by one with the themes reversed.
  *
  * PLANTED FILES. `three` holds a recorded brand and two plain modes beside the file's own brand, one started from dark.
@@ -32,7 +30,7 @@
  * loses to the mode above it; one `:scope` fewer in the system rule → `system dark … shows light, expected dark`; the
  * light default without its brand → `phone: <html data-brand=brand-b> … --pds3-type-display-sm-max`; no brand rule in
  * `buildReduced` → `reduced motion … --prism-motion-duration-normal`; no brand loop in `buildMobile` → `phone …
- * --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
+ * --pds3-type-…`; its shared rule back on any `[data-theme]` (#5953) → `phone … <data-theme=unknown> … --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
  * `--prism-motion-preset-fade-duration`.
  */
 import { execFile } from 'node:child_process';
@@ -166,8 +164,6 @@ const measure = async (page: Page, id: string, css: string, pairs: Pairs, order:
       const all = [[p], ...below.map((c) => [p, ...c])];
       if (got[pi]!.length !== all.length) { failures.push(`${id} ${m.name}: read ${got[pi]!.length} elements, expected ${all.length}`); return; }
       all.forEach((chain, ci) => {
-        // #5953: on a phone, a `data-theme` this file doesn't know takes the house brand's type, before `data-brand` too.
-        if (m.width === PHONE && chain.some((s) => s.theme === 'unknown')) return;
         const want = shown(chain, m.os === 'dark'), values = got[pi]![ci]!;
         reads += which.length;
         const off = which.findIndex((i, k) => looks.get(want)![i] !== values[k]);

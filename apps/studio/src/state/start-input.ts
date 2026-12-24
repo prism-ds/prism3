@@ -14,7 +14,7 @@
  * found in the front matter by name. A JavaScript error out of the engine (a `TypeError` on a missing key) names no
  * line, so it is never guessed at: a wrong line is worse than none.
  */
-import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors, withoutBlanks, assertBrandSettings } from '@prism3/engine';
+import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors, withoutBlanks, assertBrandSettings, assertOverrideNames } from '@prism3/engine';
 import { studioMessage } from './floor-refusal';
 import { assertEngineTakes } from './engine-takes';
 
@@ -75,6 +75,14 @@ export const guardText = (brand: string, choice: string, n: number, saved = fals
   discard: n === 0 ? 'Replace brand' : n === 1 ? 'Discard 1 edit' : `Discard ${n} edits`,
 });
 
+/** #6160 (owner, 2026-12-24: A), DRAFT: the question when the file's saved brand can't be read. It was never on screen, so
+ *  Undo load can't bring it back, and only the next Update file writes over it. */
+export const unreadGuardText = (choice: string): GuardText => ({
+  title: `Replace this file's saved brand with ${choice}?`,
+  body: "This file's saved brand couldn't be read. The next Update file would write the new brand over it.",
+  discard: 'Replace brand',
+});
+
 // ---- design.md import --------------------------------------------------------------------------------
 
 /** An import refused: what to say, and the file line it is about, when one is known. */
@@ -115,8 +123,11 @@ export const errorLine = (text: string, message: string, internal: boolean): num
   if (path) {
     let found = -1;
     let indent = -1;
-    for (const seg of path.match(/[\w-]+|\[\d+\]/g) ?? []) {
-      const entry = seg.startsWith('[') ? Number(seg.slice(1, -1)) : null;
+    const segs = path.match(/[\w-]+|\[\d+\]/g) ?? [];
+    for (let at = 0; at < segs.length;) {
+      const seg = segs[at], entry = seg.startsWith('[') ? Number(seg.slice(1, -1)) : null;
+      // A color's name is one key with dots in it (`text.primary:`), so a line's key may spell several names.
+      let used = 1;
       let hit = -1, nth = -1, dash = -1;
       // An entry's first key can sit on its own `- ` line, so a key's search starts there.
       for (let i = found < 0 ? 1 : entry === null && /^\s*- /.test(lines[found]) ? found : found + 1; i < end; i++) {
@@ -124,11 +135,18 @@ export const errorLine = (text: string, message: string, internal: boolean): num
         if (!uncommented(raw).trim()) continue;
         const item = /^\s*-(\s|$)/.test(raw);
         if (i > found && found >= 0 && (indentOf(raw) < indent || (indentOf(raw) === indent && !(entry !== null && item)))) break;   // left the block
-        if (entry === null) { if (isKey(raw, seg) && (found >= 0 || indentOf(raw) === 0)) { hit = i; break; } continue; }
+        if (entry === null) {
+          if (found < 0 && indentOf(raw) !== 0) continue;
+          let n = segs.length - at;
+          while (n > 0 && !isKey(raw, segs.slice(at, at + n).join('.'))) n--;
+          if (n) { hit = i; used = n; break; }
+          continue;
+        }
         if (dash < 0) dash = indentOf(raw);
         if (item && indentOf(raw) === dash && ++nth === entry) { hit = i; break; }
       }
       if (hit < 0) break;
+      at += used;
       indent = indentOf(lines[hit]);
       const flow = /[[{]/.test(uncommented(lines[hit]).replace(/^[^:{[]*:/, ''));   // the rest is on this line
       found = hit;
@@ -221,7 +239,7 @@ export const validateDesignMd = (text: string): ImportResult => {
   // Then asked as the store asks (`assertEngineTakes`: the theme, then `resolvePreview`): some refusals are made past
   // `brandTheme` (the contrast floor's, #2227; the shadow mode-entry shape's, #4549), and a brief that passed here
   // would otherwise look loaded while the store held the previous brand.
-  try { assertBrandSettings(input); assertEngineTakes(input); }
+  try { assertBrandSettings(input); assertOverrideNames(input); assertEngineTakes(input); }
   catch (e) { return refusal(text, e, 'This design.md loaded, but the engine refused it: ', input, IMPORT_NEXT_STEP); }
   return { input };
 };

@@ -1,0 +1,32 @@
+{
+ "id": "settings.skills-mcp.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "53242a3192fd13388752140736b7e26be0d07549b678ff9247e70f5448d72623",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "98f0f4b52183bf6497c431ff4961d3b476a72134674fd7ba3861c42c0d4a1559",
+  "REPORT.md": "88da1e62280c7e0130b8ec0b4c0a2472ba801b39b5fccf46297a1dd71155933f"
+ },
+ "contamination": [],
+ "transcriptSha256": "19536a188111460374cdc4eb87ade95fe8e337cf889e59a0c3c50c9daf993e1a",
+ "turns": 18,
+ "seconds": 116,
+ "costUsd": 0.7369158000000001,
+ "tokens": 938920,
+ "tokenParts": {
+  "input": 20,
+  "cacheWrite": 115721,
+  "cacheRead": 803818,
+  "output": 19361
+ },
+ "calls": {
+  "list_components": 1,
+  "get_component": 10,
+  "get_tokens": 4,
+  "score_consumption": 2
+ }
+}
