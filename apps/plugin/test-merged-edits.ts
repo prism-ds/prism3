@@ -11,12 +11,12 @@
  *
  * Mutations this fails by name:
  *   · `ownWork` always null (no edit is seen, as before) → `keep/check`, `keep/kept`, `keep/instance`;
- *   · the read of a variant with no record dropped (`!m.baseline`) → `no record/kept`;
+ *   · the read of a variant with no record dropped (`!m.baseline`) → `held/no record`;
  *   · `theirs` dropped → `description/kept`; `attachedTo` always false → `attached/kept`; a style's own underline read as an
  *     edit → `attached/style's underline`;
- *   · `cantTell` dropped from `ownWork` → `accepted/kept`, `adopted/kept`, `old links/kept`; its `reactions` part alone → `old links/kept`;
+ *   · `cantTell` dropped from `ownWork` → `held/accepted`, `old links/kept`; its `reactions` part alone → `old links/kept`;
  *   · `unlikeTwin` always empty → `accepted earlier/kept`;
- *   · how a stopped update left it read, not its record → `stopped earlier/kept`;
+ *   · how a stopped update left it read, not its record → `held/a stopped update`;
  *   · `face` not compared → `overwrite/edited since`; left out of the preview hash → `overwrite/noted since`;
  *   · the record read without the links Prism3 added since (`linkedLate`), at the check or before the write → `late links/merged`;
  *   · its measures and nested parts left in `faceMark` → `overwrite/redrawn since`;
@@ -26,7 +26,13 @@
  *   · the second `ownIfChanged` dropped → `during/kept`;
  *   · `inPrism3` always false → `nested/follows`;
  *   · Prism3's marks left on the variant → `keep/marks`;
- *   · the breaking list not filtered → `published/not breaking`.
+ *   · the breaking list not filtered → `published/not breaking`;
+ *   · `sameNested` always false → `whole run/link`, `whole run/nav item`, `split run/nav item`;
+ *   · a part an upgraded record couldn't prove always a doubt (`same` dropped) → `upgraded/merged`;
+ *   · `setInside` always empty → `inside/bold`, `inside/color`; its values not compared → `inside/color`;
+ *   · an unsure variant not holding its set → `held/…`;
+ *   · an instance that stays still carried (`keptOn` not read) → `kept/label line`;
+ *   · `keepProperties` not run → `kept/properties`.
  */
 import { figmaInstances, makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -446,6 +452,9 @@ const chain = async (): Promise<{ nav: (n: string) => any; links: any[] }> => {
     if (r.misses.length) throw new Error(`premise: ${r.misses[0]}`);
     for (const c of page.children) c.parent = page as never;
   }
+  // A page's own search answers with bare nodes; a ring's variant makes its instance as the file's search has it.
+  const rings = (shim.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as any[]).find((x) => x.name === 'focus-ring').children as any[];
+  for (const m of page.children.find((n) => n.name === 'focus-ring')!.children as any[]) m.createInstance ??= () => rings.find((x) => x.name === m.name).createInstance();
   const link = page.children.find((n) => n.name === 'link') as any;
   return { nav: (n) => setOf().children.find((m: Node) => m.name === n), links: link.children.filter((m: Node) => String(m.name).includes('selection=selected')) };
 };
@@ -494,9 +503,17 @@ for (const [row, runs] of [['whole run', [CHAIN]], ['split run', [['icon'], ['fo
 }
 
 console.log('a variant nothing can check');
-for (const [row, spoil] of [['no record', (m: any) => m.setSharedPluginData('prism3', 'memberAsBuilt', '')], ['accepted', (m: any) => markUnproven(m)], ['a stopped update', (m: any) => { m.setSharedPluginData('prism3', 'memberUpdating', '[]'); m.cornerRadius = 21; }]] as [string, (m: any) => void][]) {
+/** A record upgraded from an earlier format says which parts it couldn't prove. */
+const unprovenAt = (m: any, path: string): void => m.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify({ ...JSON.parse(m.getSharedPluginData('prism3', 'memberAsBuilt')), unproven: [path] }));
+{
+  const { member } = await fresh();
+  const small = member(SMALL); unprovenAt(small, 'content/leadingVisual');
+  const { res } = await run('keep');
+  ok(wrote(res) && small.removed === true && clean(), `upgraded/merged: a nested part its record couldn't prove is no doubt where the variant that stays has it the same (${res?.headline})`);
+}
+for (const [row, spoil] of [['no record', (m: any) => m.setSharedPluginData('prism3', 'memberAsBuilt', '')], ['accepted', (m: any) => markUnproven(m)], ['a stopped update', async (m: any) => { m.setSharedPluginData('prism3', 'memberUpdating', '[]'); m.cornerRadius = 21; await leaveMember(m); }]] as [string, (m: any) => unknown][]) {
   const { member, placed } = await fresh();
-  const small = member(SMALL), was = inSet().join(); spoil(small);
+  const small = member(SMALL), was = inSet().join(); await spoil(small);
   const { check, res, lines } = await run('keep');
   const same = inSet().join() === was && placed.mainComponent === small && !loose().length;
   ok(same && String(check?.sets?.[0]?.rebuilds).includes(SMALL) && String(res?.headline).startsWith('✗') && lines.some((l) => l.includes("can't check for hand edits") && l.includes(SMALL)),

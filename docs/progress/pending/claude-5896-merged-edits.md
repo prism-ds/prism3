@@ -15,8 +15,11 @@ it merges, as before.
   lose the edit. The node's own id and key are what they point at.
 - **An instance inside a component Prism3 built follows the merge.** Left on the moved variant, nothing would put it right:
   the check for a nested instance on the wrong variant (`nestedMemberFaults`) reads only a main inside a set.
-- **In doubt it is kept.** So is a variant with no as-built record, one an unfinished build was part-way through, and one with
-  a description or documentation link of its own. An edit made after the check is kept even with Overwrite, since nobody was
+- **What can't be checked holds the set, and moves nothing.** A variant with no as-built record, one whose record may hold an
+  edit as built, or one an unfinished build was part-way through can't be shown to be untouched. The first build moved each one
+  out, so a set could end up as dozens of loose components. Now the set is left as it is, the check names the variant, and
+  Overwrite merges it. The owner has the choice on #5896.
+- **An edit made after the check is kept even with Overwrite**, since nobody was
   shown it: each one is read again before the set's first write, and again after Figma lists its instances.
 - **It goes left of everything on the page.** A set grows right and down, and usage panels and specs sit below and beside it.
 - **`test-update-apply.ts`'s Nav item `state` arm** changed what its variants read after they were recorded, so they read as
@@ -37,9 +40,19 @@ it merges, as before.
   under Overwrite, a resize made once the run began isn't told apart.
 - **Links Prism3 added after the record are no edit** (#5984). A merging variant has no plan of its own any more, so its links
   are read off the plan of the one it merges into.
-- **What still isn't seen** when it's the only change: a new name, a layer moved, text typed inside a
+- **An update's own redraw of a nested set is no edit.** A first live check moved out all 64 of Link's merging variants, and Nav
+  item's untouched one. The record holds a nested component by its name, and a run writes nested sets first: by the time Link
+  was read again, the same run had renamed the icon in it, and Nav item nests Link. No test ran two sets. A nested component
+  that reads the same in the variant it merges into is now no edit: merging loses nothing where the one that stays holds the
+  same. `test-merged-edits` runs icon, focus ring, Link and nav item in one run, and in three. This isn't #6142's fault, which is
+  where Figma puts a pinned layer.
+- **Edits inside a nested component are read** off the host's own list of overrides (`setInside`), type and look only, against the
+  variant it merges into. An older nav item's label is its Link's, so a bold label was one of these.
+- **A kept variant gets its properties back** (`keepProperties`). They belong to its set. An instance that stays on it is also out
+  of the label carry, which reported it as having no label property.
+- **What still isn't seen** when it's the only change: a new name, a layer moved, a spacing or a size changed inside a
   nested component, the opacity of a color bound to a variable, stroke cap or join, stacking order, ruler guides, scroll
   direction, or letter case. The guide says so.
 - **A record can hold the edit as built.** One taken by Accept as baseline or Adopt has it already, and one from before links
-  were recorded can't show a link (`cantTell`, shared with the turned-off sizes). Such a variant is kept, so an unedited one
-  on an old record can be kept too.
+  were recorded can't show a link (`cantTell`, shared with the turned-off sizes). Such a variant holds its set, unless it looks
+  unlike the one it merges into, which shows the edit.
