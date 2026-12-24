@@ -1977,6 +1977,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   position: sticky; bottom: var(--p3-space-300); z-index: 5; padding: var(--p3-space-150) var(--p3-space-200);
   border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page);
 }
+/* #6330: in one column the bar lies over the choices, so a control that takes focus is scrolled clear of it: the bar's own
+   space below, its tallest (four lines of its text), and the focus ring. */
+.p3-frame[data-w="narrow"] .p3-sgpage:has(.p3-sg-actbar) { scroll-padding-bottom: calc(5 * var(--p3-space-300) + var(--p3-space-150)); }
 
 /* ── a disabled button: Prism3's own disabled button (owner decision X4 A, 2026-10-05) ─────── */
 /* A disabled button takes the disabled skin Prism3's button and icon button definitions bind for its appearance, and
