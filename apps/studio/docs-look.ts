@@ -24,7 +24,7 @@ export const TYPE = {
   body: { px: 16, line: 26, weight: 400, site: '--body' },
   small: { px: 14, line: 22, weight: 400, site: '--small' },
   note: { px: 12, line: 16, weight: 400, site: '--note' },
-  badge: { px: 12, line: 16, weight: 700, site: null },
+  badge: { px: 12, line: 16, weight: 700, site: '--badge' },
   code: { px: 13, line: 22, weight: 400, site: '--code', sheet: false },
 } as const;
 export type TypeRole = keyof typeof TYPE;
@@ -40,10 +40,10 @@ export const COLOR = {
   stage: { token: 'color.foreground.primary', site: '--stage' },
   inversePage: { token: 'color.inverse.background.primary', site: null },
   inverseQuiet: { token: 'color.inverse.text.secondary', site: null },
-  ok: { token: 'color.foreground.success-subtle', site: null },
-  okInk: { token: 'color.text.success', site: null },
-  bad: { token: 'color.foreground.danger-subtle', site: null },
-  badInk: { token: 'color.text.danger', site: null },
+  ok: { token: 'color.foreground.success-subtle', site: '--ok' },
+  okInk: { token: 'color.text.success', site: '--on-ok' },
+  bad: { token: 'color.foreground.danger-subtle', site: '--bad' },
+  badInk: { token: 'color.text.danger', site: '--on-bad' },
   focus: { token: 'color.border.focus', site: '--focus', sheet: false },
   raised: { token: 'color.foreground.raised', site: '--raised', sheet: false },
   scrim: { token: 'color.scrim.default', site: '--scrim', sheet: false },

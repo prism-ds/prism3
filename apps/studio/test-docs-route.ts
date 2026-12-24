@@ -304,7 +304,7 @@ try {
   const lost404 = await get('/docs/no/such/page');
   ok(lost404.status === 404 && lost404.type.startsWith('text/html'), 'an address nothing is at answers 404 with a page', `got ${lost404.status} ${lost404.type}`);
   /** The rail below its guides, from this file: every link, and the pages each one stands for. */
-  const RAIL = ['guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html'];
+  const RAIL = ['components/index.html', ...['form', 'navigation', 'overlay', 'feedback', 'foundations', 'data', 'layout'].map((g) => `components/index.html#${g}`), 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html'];
   const latest = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string }[] }).releases[0].version;
   const shells: [string, string, string][] = [['index.html', landing, ''], ['404.html', lost404.body.toString('utf8'), '/docs/']];
   for (const n of drawnNames) shells.push([`${n}.html`, (await get(`/docs/${n}.html`)).body.toString('utf8'), '../']);
@@ -312,7 +312,7 @@ try {
     const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
     const links = [...rail.matchAll(/<li><a href="([^"]+)"/g)].map((m) => m[1]);
     const want = [...order.map((h) => `guides/${h}`), ...RAIL].map((h) => root + h);
-    ok(JSON.stringify(links) === JSON.stringify(want), `${at}'s rail lists the guides in index.md's order, then the reference pages`, `got ${links.join(', ')}`);
+    ok(JSON.stringify(links) === JSON.stringify(want), `${at}'s rail lists the guides in index.md's order, then the components and the reference pages`, `got ${links.join(', ')}`);
     const current = [...rail.matchAll(/<li><a href="([^"]+)" aria-current="(\w+)"/g)].map((m) => `${m[1].slice(root.length)} ${m[2]}`);
     const [section, page] = at.split('/');
     const here = want.includes(root + at) ? [`${at} page`] : /^(releases|reports)$/.test(section) && page ? [`${section}/index.html true`] : [];
@@ -357,6 +357,12 @@ try {
     const served = (await get(`/docs/${n}.html`)).body;
     ok(existsSync(built) && readFileSync(built).equals(served), `public/docs/${n}.html is what GET /docs/${n}.html answers, byte for byte`);
   }
+  // Every component's pages and markdown, in one line: `test-docs-component-pages.ts` reads each by name.
+  const engineOut = join(REPO, 'packages/engine/out/components');
+  const componentFiles = readdirSync(engineOut).filter((f) => f.endsWith('.md') && !f.startsWith('_')).flatMap((f) => [f, f.replace('.md', '.html'), f.replace('.md', '-specs.html')]).concat('index.html');
+  const apart: string[] = [];
+  for (const f of componentFiles) { const at = join(HERE, 'public/docs/components', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/components/${f}`)).body)) apart.push(f); }
+  ok(componentFiles.length >= 220 && apart.length === 0, `the site build writes the components' ${componentFiles.length} files, byte for byte what the dev server answers (floor 220)`, apart.slice(0, 8).join(', '));
   for (const f of ['llms.txt', 'llms-full.txt', 'docs/llms.txt', 'docs/llms-full.txt']) {
     const built = join(HERE, 'public', f);
     ok(existsSync(built) && readFileSync(built).equals((await get(`/${f}`)).body), `#5171: the site build writes public/${f}, byte for byte what the dev server answers`);
@@ -403,7 +409,7 @@ try {
     }
   }
   // The page kinds a reader can open, typed here: a scan that lost one would report the rest as the whole site.
-  const lost = [' pages', 'docs pages', 'docs/guides pages', 'docs/releases pages', 'docs/reports pages', 'docs/guides text', 'docs/releases text', 'docs/reports text', ' text'].filter((k) => !kinds.has(k));
+  const lost = [' pages', 'docs pages', 'docs/guides pages', 'docs/components pages', 'docs/releases pages', 'docs/reports pages', 'docs/guides text', 'docs/releases text', 'docs/reports text', ' text'].filter((k) => !kinds.has(k));
   ok(lost.length === 0 && read >= 600 && existsSync(join(SITE, 'docs/ecosystem/index.html')), `the link check read every page kind (${sources.length} files, ${read} links, floor 600)`, `no links read from: ${lost.join(', ')}`);
   ok(broken.length === 0, 'every link in the built docs resolves', broken.slice(0, 10).join('\n      '));
   ok(unsaid.length === 0, 'no page links markdown, JSON or text without saying so', unsaid.slice(0, 10).join('\n      '));

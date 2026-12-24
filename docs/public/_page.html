@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 <!--
-  The page around every docs page (#3176, #5983): the home page, every guide, release note and report, and the 404.
+  The page around every docs page (#3176, #5983): the home page, every guide, component, release note and report, and the 404.
   apps/studio/docs-markdown.mjs fills each {{slot}}, cuts out each part:name fragment below to draw it where a page needs
   it, and drops every comment here, so this one never reaches a page. {{root}} is the way from a page back to /docs/.
   Every string the shell adds lives in this file, so the US-English and voice gates scan them. The look is direction B,
@@ -23,6 +23,17 @@
   <button class="tool rail-close" type="button" data-menu="close" aria-label="Close menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg></button>
   <h2>Guides</h2>
   <ul>{{guides}}</ul>
+  <h2>Components</h2>
+  <ul>
+    <li><a href="{{root}}components/index.html">All components</a></li>
+    <li><a href="{{root}}components/index.html#form">Forms and actions</a></li>
+    <li><a href="{{root}}components/index.html#navigation">Navigation</a></li>
+    <li><a href="{{root}}components/index.html#overlay">Overlays</a></li>
+    <li><a href="{{root}}components/index.html#feedback">Feedback</a></li>
+    <li><a href="{{root}}components/index.html#foundations">Media and building blocks</a></li>
+    <li><a href="{{root}}components/index.html#data">Lists</a></li>
+    <li><a href="{{root}}components/index.html#layout">Layout</a></li>
+  </ul>
   <h2>Reference</h2>
   <ul>
     <li><a href="{{root}}guides/features.html">Feature reference</a></li>
@@ -59,6 +70,7 @@
 <!-- part:path-home --><span aria-current="page">Prism3 docs</span><!-- /part -->
 <!-- part:path-index --><a href="{{root}}index.html">Prism3 docs</a> / <span aria-current="page">{{section}}</span><!-- /part -->
 <!-- part:path-page --><a href="{{root}}index.html">Prism3 docs</a> / <a href="index.html">{{section}}</a> / <span aria-current="page">{{text}}</span><!-- /part -->
+<!-- part:path-specs --><a href="{{root}}index.html">Prism3 docs</a> / <a href="index.html">{{section}}</a> / <a href="{{id}}.html">{{name}}</a> / <span aria-current="page">Specs</span><!-- /part -->
 <!-- part:path-missing --><a href="{{root}}index.html">Prism3 docs</a> / <span aria-current="page">Page not found</span><!-- /part -->
 <!-- part:head --><div class="head{{plain}}">
 <h1>{{title}}</h1>
@@ -77,12 +89,63 @@
 <!-- part:next --><a class="next" href="{{href}}"><small>Next</small>{{text}}</a><!-- /part -->
 <!-- part:picture --><figure class="shot"><img class="on-light" src="{{src}}-light.png" alt="{{text}}" loading="lazy"><img class="on-dark" src="{{src}}-dark.png" alt="{{text}}" loading="lazy"></figure><!-- /part -->
 <!-- part:message --><figure class="uimsg"><figcaption>Plugin message</figcaption><blockquote>{{text}}</blockquote></figure><!-- /part -->
+<!-- part:components-title -->Components<!-- /part -->
+<!-- part:components-lede -->{{n}} components. Each page covers when to use it, its anatomy and styles, content, accessibility and how to build it in code.<!-- /part -->
+<!-- part:components-facts --><ul class="facts"><li>Status <b>{{status}}</b></li></ul>
+<!-- /part -->
+<!-- part:components-all -->All {{status}}<!-- /part -->
+<!-- part:components-form -->Forms and actions<!-- /part -->
+<!-- part:components-navigation -->Navigation<!-- /part -->
+<!-- part:components-overlay -->Overlays<!-- /part -->
+<!-- part:components-feedback -->Feedback<!-- /part -->
+<!-- part:components-foundations -->Media and building blocks<!-- /part -->
+<!-- part:components-data -->Lists<!-- /part -->
+<!-- part:components-layout -->Layout<!-- /part -->
+<!-- part:components-source -->  <a href="https://github.com/prism-ds/prism3/tree/main/packages/engine/out/components">Source on GitHub</a>
+<!-- /part -->
+<!-- part:component-source -->  <a href="{{id}}.md">This page as Markdown: {{id}}.md</a>
+  <a href="https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/{{id}}.md">Source on GitHub</a>
+<!-- /part -->
+<!-- part:component-fact --><li>{{label}} <b>{{value}}</b></li><!-- /part -->
+<!-- part:component-fact-status -->Status<!-- /part -->
+<!-- part:component-fact-aliases -->Also known as<!-- /part -->
+<!-- part:component-fact-inherits -->Builds on<!-- /part -->
+<!-- part:component-fact-built -->Built from<!-- /part -->
+<!-- part:component-when -->When to use<!-- /part -->
+<!-- part:component-when-note -->And what to reach for instead.<!-- /part -->
+<!-- part:component-detail -->In detail<!-- /part -->
+<!-- part:component-anatomy -->Anatomy<!-- /part -->
+<!-- part:component-anatomy-note -->The parts, on the default member.<!-- /part -->
+<!-- part:component-styles -->Styles<!-- /part -->
+<!-- part:component-styles-note -->What can vary, and when.<!-- /part -->
+<!-- part:component-usage -->Usage<!-- /part -->
+<!-- part:component-usage-note -->Do and don't.<!-- /part -->
+<!-- part:component-content -->Content<!-- /part -->
+<!-- part:component-content-note -->What its words say.<!-- /part -->
+<!-- part:component-a11y -->Accessibility<!-- /part -->
+<!-- part:component-a11y-note -->Keyboard, focus, screen readers and WCAG.<!-- /part -->
+<!-- part:component-col-criterion -->Criterion<!-- /part -->
+<!-- part:component-col-note -->What it means here<!-- /part -->
+<!-- part:component-props -->Props<!-- /part -->
+<!-- part:component-props-note -->For building it in code.<!-- /part -->
+<!-- part:component-required -->Required.<!-- /part -->
+<!-- part:component-code -->Building it in code<!-- /part -->
+<!-- part:component-related -->Related<!-- /part -->
+<!-- part:component-related-note -->What it's used with, and in place of.<!-- /part -->
+<!-- part:component-replaces -->Replaces<!-- /part -->
+<!-- part:component-specs -->Specs<!-- /part -->
+<!-- part:component-specs-note -->Part by part, by token name.<!-- /part -->
+<!-- part:component-specs-link -->specs<!-- /part -->
+<!-- part:component-specs-say -->the size, spacing, type and color of each part.<!-- /part -->
+<!-- part:specs-title -->{{name}} specs<!-- /part -->
+<!-- part:specs-read -->Reading the names<!-- /part -->
 <!-- part:missing --><div class="head plain">
 <h1>Page not found</h1>
 <p class="lede">Nothing is at this address. It may be mistyped, or the page may have moved.</p>
 </div>
 <section class="sec" aria-labelledby="where"><div class="sec-h"><h2 id="where">Where to look</h2></div><div class="sec-b"><ul class="rows">
 <li><a href="{{root}}index.html">Prism3 docs</a><span>Every guide and reference page, listed.</span></li>
+<li><a href="{{root}}components/index.html">Components</a><span>Each one, by group.</span></li>
 <li><a href="{{root}}guides/features.html">Feature reference</a><span>What each surface can do, side by side.</span></li>
 </ul></div></section>
 <!-- /part -->
