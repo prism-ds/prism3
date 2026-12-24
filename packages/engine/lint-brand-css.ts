@@ -48,7 +48,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { brandCssInputs, buildBrandCss } from './brand-css';
-import { EXAMPLE_BRANDS_JSON } from './index';
+import EXAMPLE_BRANDS_JSON from './schema/example-brands.json';
 import { buildTree } from './tree';
 import { brandTheme, type BrandInput } from './theme';
 import { boundedEvaluate, EVAL_MS } from '@prism3/engine/shadcn-browser';

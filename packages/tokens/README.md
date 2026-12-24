@@ -121,7 +121,7 @@ h1 { font: var(--pds3-type-display-sm-max); }
 ```
 
 **Type in Arabic (#5510).** The CSS of a brand that sets Arabic type switches by the page's language. Prism3's own package has
-no Arabic, so this is for a brand's file built as [below](#springs-3510).
+no Arabic, so this is for a file you build for your own brand with `cli.ts --css`.
 
 - **Set `lang="ar"`** on the page or any part of it. Regional forms such as `ar-EG` count. The `type.*` styles under it take
   their Arabic font, size, line height and weight, in every theme and on a phone.
