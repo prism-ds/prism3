@@ -57,7 +57,10 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
-/* The two faces, one line each (Q-DS11 is open). No font file ships: a reader without Inter sees the system's own face. */
+/* The two faces (Q-DS11 A), Prism3's own, served from this site: `docs-route.mjs` serves the files Studio's panel already
+   carries at fonts/, with their licenses. They hold Latin; any other letter, and an arrow or a tick, takes the next face. */
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 :root {
   --face: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --face-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

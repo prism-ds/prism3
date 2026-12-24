@@ -40,6 +40,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
 };
 export const contentType = (file) => TYPES[extname(file)] ?? 'application/octet-stream';
 
@@ -67,6 +68,10 @@ export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR
 
 /** The engine's markdown for each component, served beside its page: `{ path, file }`, `path` relative to `docs/public/`. */
 export const engineDocs = componentMarkdown;
+
+/** The two faces the docs are set in (#5983, Q-DS11 A), and their licenses: Studio's own files, served at `/docs/fonts/`. */
+const FONTS = join(root, 'chrome/fonts');
+export const docsFonts = () => readdirSync(FONTS).sort().map((f) => ({ path: `fonts/${f}`, file: join(FONTS, f) }));
 
 /** Every page the site serves, as `{ path, html }`: the ones drawn, then the hand-written ones no drawing replaces. */
 export const sitePages = () => {
@@ -159,7 +164,7 @@ export const serveDocs = (req, res) => {
   if (path === `${DOCS_ROUTE}search.json`) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }); res.end(searchFile()); return true; }
   const page = drawnPage(req.url);
   if (page !== null) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(page); return true; }
-  const file = docsPath(req.url) ?? engineDocs().find((e) => path === `${DOCS_ROUTE}${e.path}`)?.file;
+  const file = docsPath(req.url) ?? [...engineDocs(), ...docsFonts()].find((e) => path === `${DOCS_ROUTE}${e.path}`)?.file;
   if (!file && !/\.(?!html$)\w+$/.test(path)) { res.writeHead(404, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(missingPage()); return true; }
   if (!file) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`not found: ${path}\n`); return true; }
   res.writeHead(200, { 'content-type': contentType(file), 'cache-control': 'no-store' });

@@ -20,7 +20,7 @@
 import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
-import { DOCS_DIR, REQUIRED_DOCS, agentEntryPoints, docsFiles, drawnPages, engineDocs, missingPage, searchFile } from './docs-route.mjs';
+import { DOCS_DIR, REQUIRED_DOCS, agentEntryPoints, docsFiles, docsFonts, drawnPages, engineDocs, missingPage, searchFile } from './docs-route.mjs';
 import { HOSTED, REGISTRY_SRC_DIR, REGISTRY_SUFFIX, registryPath, registrySource } from './registry-hosted.mjs';
 import { SKILLS_DIR, SKILLS_PATH, skillFiles, skillsIndex } from './skills-hosted.mjs';
 import { existsSync } from 'node:fs';
@@ -81,9 +81,9 @@ await cp(DOCS_DIR, resolve(pub, 'docs'), { recursive: true, filter: (src) => !sr
 // The drawn pages (#3176, Q3176.3 A; #5983): from each guide's, release note's and report's `.md`, by the same function
 // the dev server answers with, so `/docs/<section>/<name>.html` is the same bytes on both. Not committed: the `.md` stays canonical.
 const DRAWN = drawnPages();
-// Each component's markdown, the engine's own file, beside the page drawn from it.
-const ENGINE_DOCS = engineDocs();
-for (const d of ['components', 'foundations']) await mkdir(resolve(pub, 'docs', d), { recursive: true });
+// Each component's markdown, the engine's own file, beside the page drawn from it; and the two fonts, Studio's own files.
+const ENGINE_DOCS = [...engineDocs(), ...docsFonts()];
+for (const d of ['components', 'foundations', 'fonts']) await mkdir(resolve(pub, 'docs', d), { recursive: true });
 for (const p of DRAWN) await writeFile(resolve(pub, 'docs', p.path), p.html);
 for (const e of ENGINE_DOCS) await cp(e.file, resolve(pub, 'docs', e.path));
 // What search looks in (#5983), fetched when a reader opens it.
