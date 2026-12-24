@@ -6336,16 +6336,15 @@ section("verify — the update's own checks fail when the host does not hold wha
     `verify/identity: a child whose id changed under the update is named, and the verdict fails (${o.identity.slice(0, 1).join('')}; ${applyVerdict(res).headline})`);
 }
 {
-  // The host drops one binding after the members are configured: the content check reads it.
+  // The host never holds one binding it is given: the content check reads it. Dropped at the write, not at a hand-back, where
+  // nothing tells it from a person taking the binding off, which the update keeps and names (#5890).
   const w = await world(TAG, plansOf(TAG), { extraVars: ['space/999'] });
   const victim = childNamed(membersOf(w.set())[3], 'content');
-  let yields = 0;
   const next = moveGap(w.plans);
   const pre = await previewUpdate(w.host, [{ def: TAG, plans: next }]);
-  const total = Math.ceil(45 / 4);
-  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre), {
-    yieldTo: async () => { if (++yields === total + 1) delete (victim.boundVariables as Record<string, unknown>).itemSpacing; },
-  });
+  const set = victim.setBoundVariable as (k: string, v: unknown) => void;
+  Object.defineProperty(victim, 'setBoundVariable', { configurable: true, value: (k: string, v: unknown) => { set.call(victim, k, v); if (k === 'itemSpacing') delete (victim.boundVariables as Record<string, unknown>).itemSpacing; } });
+  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre), {});
   const o = res.outcomes[0];
   ok(o.content.some((x) => x.includes(String(membersOf(w.set())[3].name)) && x.includes('content.bound')) && !applyVerdict(res).ok,
     `verify/content: a field the host does not hold is reported, and the verdict fails (${o.content.slice(0, 1).join('').slice(0, 160)}; ${applyVerdict(res).headline})`);
