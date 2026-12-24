@@ -485,6 +485,16 @@ export const paginationItem: ComponentDef = {
     labelPattern: 'The page number, in the locale\'s numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows "Previous" or "Next", never "Prev", "Back" or "Forward".',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). Numbers and words are never clipped and have no fixed width
+  // (codeOnly: the height; Pagination's text expansion), so the cell widens. No length is stated.
+  contentModel: {
+    label: { kind: 'text', overflow: 'grow' },
+    page: { kind: 'number' },
+    href: { kind: 'url' },
+    previousLabel: { kind: 'text', overflow: 'grow' },
+    nextLabel: { kind: 'text', overflow: 'grow' },
+  },
+
   docs: {
     usage: 'Use inside Pagination only. Pagination works out which pages to show, marks the current one, adds an ellipsis for each gap, and sets previous and next inactive at an end.',
     do: ['Keep every page cell the same size as the previous and next cells beside it'],
@@ -797,6 +807,13 @@ export const pagination: ComponentDef = {
 
   content: {
     labelPattern: 'Previous and next are named "Previous page" and "Next page"; simple shows "Previous" and "Next", never "Prev", "Back" or "Forward". The compact text is "Page 5 of 10". Pages are numbers only.',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The cells are built from these two numbers, so no prop holds
+  // them, and `getStatusText` is a function, which no kind fits. Both are admitted by name in `test.ts`.
+  contentModel: {
+    count: { kind: 'number' },
+    page: { kind: 'number' },
   },
 
   docs: {

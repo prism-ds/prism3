@@ -98,6 +98,16 @@ Page titles, one to three words, sentence case. Horizontal labels stay on one li
 
 - **Labels:** One to three words, noun-led, matching the destination's page title, in sentence case: "Orders", "Account settings". Never write "current" or "you are here" into the label.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 3 words | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+| `count` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `badge`, `focus-ring`

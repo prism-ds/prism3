@@ -81,6 +81,14 @@ Step names are short noun phrases in sentence case, matching each step's page he
 
 - **Labels:** Each step is a short noun phrase in sentence case, such as Shipping, Payment, Review. The landmark label names the flow, such as Checkout steps.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `step-item`, 2 or more | — | `stack`: the items stack in a column |
+
 ## Related components
 
 - **Built from:** `step-item`
