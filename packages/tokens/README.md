@@ -145,7 +145,8 @@ The same build makes the token CSS for any brand the engine emits (#5117):
 `node sd.ship.mjs --brand <id> --in <dir> [--out <dir>]` reads that brand's files from `<dir>` and writes
 `<id>.css` and `<id>/<mode>.css`, with the brand's own root as prefix. A brand with a theme named `mobile` or
 `reduced-motion` keeps that name for the theme's file, and the block of the same name is in `<id>/mobile.media.css` or
-`<id>/reduced-motion.media.css`. `cli.ts --css` and the MCP's
+`<id>/reduced-motion.media.css`. `<id>/base.css` is always the light defaults, and a theme named `base` is in
+`<id>/base.theme.css`. `cli.ts --css` and the MCP's
 `export_theme` with `css` in `include` run it and write `css/<id>.css`. `check-package.mjs` builds
 `harbor`, a brand that isn't Prism3's, and holds every block of it to the same contract.
 A brand's file with an added brand gets `data-brand` too, from two more files the engine writes for it:

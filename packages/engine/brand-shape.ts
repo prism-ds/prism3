@@ -20,11 +20,11 @@ import { nearest } from './nearest';
 
 /** What a value may be. A name is a plain type. `[x]` is a list of `x`. `{ or: [...] }` is any one of them. Otherwise an
  *  object: a key ending in `*` is required, `*` alone is every key not named, and a key named by neither is one Prism3 doesn't
- *  have. `one` (the choices a field takes) and `min` (a number's limits) are read by `assertBrandSettings` only. */
+ *  have. `unless` names a key that is required until one of the keys listed for it is set. `one` (the choices a field takes) and `min` (a number's limits) are read by `assertBrandSettings` only. */
 type Plain = 'text' | 'number' | 'true or false' | 'null' | 'any';
 type Limits = { readonly min: number; readonly max?: number; readonly whole?: true };
 type Choice = { readonly one: ReadonlyArray<string | number> };
-type Shape = Plain | Choice | Limits | readonly [Shape] | { readonly or: readonly Shape[] } | { readonly fields: Readonly<Record<string, Shape>>; readonly called?: string };
+type Shape = Plain | Choice | Limits | readonly [Shape] | { readonly or: readonly Shape[] } | { readonly fields: Readonly<Record<string, Shape>>; readonly called?: string; readonly unless?: Readonly<Record<string, readonly string[]>> };
 
 const T = 'text', N = 'number', B = 'true or false', ANY = 'any';
 const o = (fields: Record<string, Shape>): Shape => ({ fields });
@@ -50,13 +50,14 @@ const FACE = or(T, [T]);
 const FAMILIES = each('display title body label caption eyebrow', FACE);
 const STEP = or(T, N, o({ 'palette*': T, 'step*': N }));
 
-/** Three fields take a wrong type here because a check past this one names it better: a surface's `floorStep` lists the steps, a
- *  preset's and a pattern's slots list their choices, and a breakpoint names the one before it. */
+/** Four fields take a wrong type here because a check past this one names it better: a surface's `floorStep` lists the steps, a
+ *  preset's and a pattern's slots list their choices, a breakpoint names the one before it, and a curve says it is four numbers,
+ *  in the words Studio's curve editor gives first. */
 const BRAND = o({
   id: T, name: T, root: T,
   modes: [T],
   customModes: [o({ 'name*': T, 'base*': T, brand: T })],
-  overrides: every(every(o({ palette: T, '*': ANY }))),
+  overrides: every(every(o({ palette: T, step: T }))),
   modeAnchors: every(every(N)),
   modePalettes: every(every(T)),
   modeLevers: every(o({
@@ -65,7 +66,9 @@ const BRAND = o({
     shadow: o({ softness: ANY, tint: o({ hue: ANY, amount: ANY }) }), typeSizes: o(each('display title eyebrow', every(N))),
   })),
   'primary*': COLOR, primaryPins: [COLOR],
-  'neutral*': o({ hue: or(N, T), chroma: or(N, T), anchor: COLOR, auto: B, pins: [COLOR] }),
+  // The grays read their hue from a pinned gray or the primary when either is on, and their strength from a pinned gray (`neutralRamp`).
+  // Otherwise one left out built every gray as `#NaNNaNNaN` (#6292).
+  'neutral*': { fields: { hue: or(N, T), chroma: or(N, T), anchor: COLOR, auto: B, pins: [COLOR] }, unless: { hue: ['anchor', 'auto'], chroma: ['anchor'] } },
   brandColors: [o({ 'name*': T, 'oklch*': COLOR, pins: [COLOR], ramp: T })],
   actionPalette: T, linkPalette: T, accentPalette: T,
   roleColors: o(each('success warning danger info action', T)),
@@ -78,7 +81,7 @@ const BRAND = o({
   interactivePalettes: [o({ name: T, 'palette*': T, anchorStep: N })],
   actionAnchorStep: N, destructiveAnchorStep: N, linkStateRungs: o(each('hover pressed visited', COUNT)),
   motionPersonality: o({
-    tempo: ANY, easingRoles: EASINGS, curves: every([N]), presets: OPEN, patterns: every(every(OPEN)),
+    tempo: ANY, easingRoles: EASINGS, curves: every([ANY]), presets: OPEN, patterns: every(every(OPEN)),
     brandOnly: every(o({ kind: T, damping: UP, stiffness: UP, baseMs: UP, msPerPx: UP, minMs: UP, maxMs: UP, coastTauMs: UP, rubberBand: UNIT, parallax: UP })),
   }),
   typography: o({
@@ -100,13 +103,16 @@ const BRAND = o({
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** How a value reads in a refusal. */
-const shown = (v: unknown): string => v === null ? 'null' : Array.isArray(v) ? 'a list' : typeof v === 'object' ? 'an object' : JSON.stringify(v);
+const shown = (v: unknown): string => v === null ? 'null' : Array.isArray(v) ? 'a list' : typeof v === 'object' ? 'an object' : typeof v === 'number' ? String(v) : JSON.stringify(v);
 const takes = (s: Shape): string => typeof s === 'string' ? (s === 'number' ? 'a number' : s) : 'one' in s ? (typeof s.one[0] === 'string' ? T : 'a number') : 'min' in s ? 'a number'
   : 'or' in s ? s.or.map(takes).join(' or ') : 'fields' in s ? s.called ?? 'an object' : 'a list';
+/** A number the engine can work with. `NaN` and `Infinity` are JavaScript numbers no design.md can hold, and `resolveVocabulary`'s
+ *  copy turns either into null, which the color math reads as 0 (#5805). */
+const isNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v);
 /** Whether `v` is the kind of value `s` describes, its contents unread. */
 const fits = (v: unknown, s: Shape): boolean => typeof s === 'string'
-  ? (s === 'any' || (s === 'text' ? typeof v === 'string' : s === 'number' ? typeof v === 'number' : s === 'null' ? v === null : typeof v === 'boolean'))
-  : 'one' in s ? typeof v === typeof s.one[0] : 'min' in s ? typeof v === 'number'
+  ? (s === 'any' || (s === 'text' ? typeof v === 'string' : s === 'number' ? isNumber(v) : s === 'null' ? v === null : typeof v === 'boolean'))
+  : 'one' in s ? typeof v === typeof s.one[0] && (typeof v !== 'number' || isNumber(v)) : 'min' in s ? isNumber(v)
   : 'or' in s ? s.or.some((x) => fits(v, x)) : 'fields' in s ? isObject(v) : Array.isArray(v);
 
 const and = (words: ReadonlyArray<string | number>): string => words.length < 2 ? words.join() : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
@@ -143,6 +149,7 @@ const wrongIn = (v: unknown, s: Shape, at: string, all: boolean): string | null 
     if (bad) return bad;
   }
   for (const [k, sub] of Object.entries(s.fields)) if (k.length > 1 && k.endsWith('*') && value[k.slice(0, -1)] === undefined) return `${at ? `${at}.` : ''}${k.slice(0, -1)}: missing — must be ${takes(sub)}`;
+  for (const [k, others] of Object.entries(s.unless ?? {})) if (value[k] === undefined && !others.some((x) => value[x])) return `${at ? `${at}.` : ''}${k}: missing — must be ${takes(s.fields[k]!)}`;
   return null;
 };
 

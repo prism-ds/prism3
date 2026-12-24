@@ -552,7 +552,7 @@
         {
           "token": "text.brand",
           "min": "4.5:1",
-          "ratio": 1.2,
+          "ratio": 5.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -564,7 +564,7 @@
         {
           "token": "icon.brand",
           "min": "4.5:1",
-          "ratio": 1.2,
+          "ratio": 5.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -600,7 +600,7 @@
         {
           "token": "text.success",
           "min": "4.5:1",
-          "ratio": 1.75,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -612,7 +612,7 @@
         {
           "token": "icon.success",
           "min": "4.5:1",
-          "ratio": 1.75,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -648,7 +648,7 @@
         {
           "token": "text.warning",
           "min": "4.5:1",
-          "ratio": 1.76,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -660,7 +660,7 @@
         {
           "token": "icon.warning",
           "min": "4.5:1",
-          "ratio": 1.76,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -696,7 +696,7 @@
         {
           "token": "text.danger",
           "min": "4.5:1",
-          "ratio": 1.8,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -708,7 +708,7 @@
         {
           "token": "icon.danger",
           "min": "4.5:1",
-          "ratio": 1.8,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -744,7 +744,7 @@
         {
           "token": "text.info",
           "min": "4.5:1",
-          "ratio": 1.78,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -756,7 +756,7 @@
         {
           "token": "icon.info",
           "min": "4.5:1",
-          "ratio": 1.78,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4821,7 +4821,7 @@
         {
           "token": "foreground.brand-subtle",
           "min": "4.5:1",
-          "ratio": 1.2,
+          "ratio": 5.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4862,7 +4862,7 @@
         {
           "token": "foreground.success-subtle",
           "min": "4.5:1",
-          "ratio": 1.75,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4904,7 +4904,7 @@
         {
           "token": "foreground.warning-subtle",
           "min": "4.5:1",
-          "ratio": 1.76,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4946,7 +4946,7 @@
         {
           "token": "foreground.danger-subtle",
           "min": "4.5:1",
-          "ratio": 1.8,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4988,7 +4988,7 @@
         {
           "token": "foreground.info-subtle",
           "min": "4.5:1",
-          "ratio": 1.78,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5383,7 +5383,7 @@
         {
           "token": "foreground.brand-subtle",
           "min": "4.5:1",
-          "ratio": 1.2,
+          "ratio": 5.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5424,7 +5424,7 @@
         {
           "token": "foreground.success-subtle",
           "min": "4.5:1",
-          "ratio": 1.75,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5466,7 +5466,7 @@
         {
           "token": "foreground.warning-subtle",
           "min": "4.5:1",
-          "ratio": 1.76,
+          "ratio": 5.27,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5508,7 +5508,7 @@
         {
           "token": "foreground.danger-subtle",
           "min": "4.5:1",
-          "ratio": 1.8,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5550,7 +5550,7 @@
         {
           "token": "foreground.info-subtle",
           "min": "4.5:1",
-          "ratio": 1.78,
+          "ratio": 5.29,
           "composited_over": [
             "background.primary",
             "background.secondary",

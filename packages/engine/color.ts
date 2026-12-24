@@ -138,7 +138,8 @@ export const fitSrgb = (o: OKLCH): OKLCH => {
     const a = linToOklab(lr, lg, lb), b = linToOklab(clip(lr), clip(lg), clip(lb));
     return Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b) <= SHOWN_EXACT;
   };
-  if (shows(o.c)) return o;
+  // A color that isn't one goes through as it is, for the ramp to refuse by name (#5805).
+  if (![o.l, o.c, o.h].every(Number.isFinite) || shows(o.c)) return o;
   let lo = 0, hi = o.c;
   for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2; if (shows(mid)) lo = mid; else hi = mid; }
   // Four decimals, so writing the shipped chroma in the brand gives the same color. A smaller change than that is none.
