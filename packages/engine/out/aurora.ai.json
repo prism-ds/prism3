@@ -8447,13 +8447,13 @@
     "radius.sm": {
       "$description": "radius sm — 4px",
       "meaning": "Corner-radius role — sm",
-      "when_to_use": "The corner of a field, unless the brand's control shape changes it, and of a status badge. Buttons start from `radius.md`.",
+      "when_to_use": "The corner of a status badge. Buttons and fields start from `radius.md`.",
       "resolves_to": "{ads.core.dimension.4}"
     },
     "radius.md": {
       "$description": "radius md — 8px",
       "meaning": "Corner-radius role — md",
-      "when_to_use": "The corner of a tooltip or a contained banner, and of a button unless the brand's control shape changes it. Fields start from `radius.sm`; a popover uses `radius.lg`.",
+      "when_to_use": "The corner of a tooltip or a contained banner, and of a button or a field unless the brand's control shape changes it. A popover uses `radius.lg`.",
       "resolves_to": "{ads.core.dimension.8}"
     },
     "radius.lg": {
@@ -8471,7 +8471,7 @@
     "radius.2xl": {
       "$description": "radius 2xl — 24px",
       "meaning": "Corner-radius role — 2xl",
-      "when_to_use": "The corner of a dialog. Buttons start from `radius.md` and fields from `radius.sm`; the brand's control shape can change both.",
+      "when_to_use": "The corner of a dialog. Buttons and fields start from `radius.md`; the brand's control shape can change both.",
       "resolves_to": "{ads.core.dimension.24}"
     },
     "radius.3xl": {
@@ -8495,7 +8495,7 @@
     "radius.hairline": {
       "$description": "radius hairline — 1px",
       "meaning": "Corner-radius role — hairline",
-      "when_to_use": "The corner of a button, field or checkbox when the brand's control shape is hairline. In the default shape, buttons use `radius.md` and fields use `radius.sm`.",
+      "when_to_use": "The corner of a button, field or checkbox when the brand's control shape is hairline. In the default shape, buttons and fields use `radius.md`.",
       "resolves_to": "{ads.core.dimension.1}"
     },
     "border-width.none": {

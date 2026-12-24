@@ -40,7 +40,7 @@ import { DOMAINS, LAYOUT_LABELS, pageOfTab, type PageData, type Section } from '
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import type { StripAction } from '../shell/notices';
-import { addRowButton, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, textField, tokenLabel, type LeverBlock, keepFocus, setText } from '../ui/lever-kit';
+import { addRowButton, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, textField, tokenLabel, type LeverBlock, keepFocus, sayPersonality, setText } from '../ui/lever-kit';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { valuePicker, type PickerValue, type ValuePickerOpts } from '../ui/value-picker';
 import { must } from '../must';
@@ -350,12 +350,14 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       sl.el.id = `p3-${k.replace(/\./g, '-').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
       sl.set(cur);
       b.setReadout(sliderReadout(L, cur));
+      sayPersonality(b, k);
       // The in-place repaint a drag's own edit takes (#2487 B1), as Shape's and Components' sliders do: a full render
       // replaced the slider under the pointer, so a drag stopped after one step. Only the containers read these values.
       syncs.push(() => {
         const now = Number(brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
         sl.set(now);
         b.setReadout(sliderReadout(L, now));
+        sayPersonality(b, k);
         b.setRefused(!!lastError && lastEdited === k);
       });
       b.ctl.append(sl.el);

@@ -889,7 +889,8 @@
           "score_consumption",
           "export_theme",
           "list_components",
-          "get_component"
+          "get_component",
+          "get_tokens"
         ]
       }
     },
@@ -1454,13 +1455,34 @@
       }
     },
     {
+      "id": "look-up-tokens",
+      "label": "Look up tokens",
+      "group": "Generate and check",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "get_tokens: one token's value, use and contrast, or every token in a group, for a brand",
+          "sources": [
+            "packages/engine/mcp.ts",
+            "packages/engine/mcp-tokens.ts"
+          ],
+          "mcpTools": [
+            "get_tokens"
+          ],
+          "connections": [
+            "mcp"
+          ]
+        }
+      }
+    },
+    {
       "id": "read-component-contract",
       "label": "Read one component's contract",
       "group": "Generate and check",
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "list_components, then get_component: its props, parts and the tokens each may bind, brand-neutral or for a brand",
+          "via": "list_components, then get_component: its props, its accessibility rules, and the token each part takes at each size and state, brand-neutral or for a brand",
           "sources": [
             "packages/engine/mcp.ts",
             "packages/engine/mcp-components.ts"

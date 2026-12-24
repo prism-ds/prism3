@@ -242,11 +242,12 @@ export const select: ComponentDef = {
   densitySpacing: ['size.{size}.gap', 'size.{size}.pad-x', 'size.{size}.pad-y'],
 
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
 
   tokens: {
     // ── GEOMETRY ─────────────────────────────────────────────────────────────────────────────────
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // The control's HEIGHT FLOOR (#1758): a one-line value measures exactly this, and a value that wraps
     // grows the control past it (it was a fixed height while the value was one ellipsized line).
     // Each size is the same-size Button's height (#4017 for small, #5976 for medium, owner decision Q-BL3.2 A). Medium was

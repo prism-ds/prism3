@@ -1945,6 +1945,7 @@
           "The leading and trailing glyphs are node-visibility BOOLEANS (#1331/#1494): each node is built hidden and shown by its switch. In Figma auto-layout a `visible:false` child is excluded from the flow, so a hidden glyph should add no gap — but whether a real host reflows `content` / the control when a switch toggles is a host question no Node gate answers. Symptom on a real host: a persistent gap where a hidden glyph sits, or the trailing affix not pinning tight when off."
         ],
         "evolution": [
+          "THE CORNER IS `radius.md`, BUTTON'S (owner decision 5 A on #5483, 2026-12-23), in place of `radius.sm`, for every field. Checkbox keeps its own corner.",
           "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
           "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "Bundled props vs composed slots — ship both: props for the 90% vertical-form case, composed FieldLabel/FieldMessage slots for the 10% custom layout (brief §3).",
@@ -2332,6 +2333,7 @@
           "THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-row`'s and the other decompositions' are: the group nests `checkbox-row` (which nests `checkbox-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance's inherited sizing and exposed properties cooperate with the group's auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back — the host-truth check #1347 named, and #1503 extends it to assert each row reads back `layoutAlign: STRETCH` — but a three-deep nest is new ground; the symptom to look for is a row instance that does NOT fill the group (the STRETCH dropped on a real host), or an exposed selection that does not surface at the group."
         ],
         "evolution": [
+          "NO BLOCK PADDING (owner decision 8 A on #5483, 2026-12-23): the 8px above and below came from Prism 2 and started the label 8px lower than a field's beside it. `radio-group` matches.",
           "RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief's default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel's own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.",
           "THE INTER-ROW GAP IS RESOLVED (#1623 sign-off). Each `checkbox-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group's `size` axis still scales its label and rows through `follow`.",
           "THE WIDTH/FILL MODEL IS RESOLVED (#1503, owner Option B: follow Prism 2). Prism 2's group is a fixed-320 root with rows set to FILL; this def realized that with the container floored at `minWidth: 320` and each row `crossAxisFill` (→ `layoutAlign: STRETCH`), the projection capability #1503 added. Since owner decision Q155 A the group follows its rows (Q152.3) and the fields: it is BUILT at 320 (`placementWidth`) and fills its column down to a 120 floor, so it reads at 320 unplaced and shrinks with a narrower column. `radio-group` mirrors this exactly, so the two groups match by SHARING one resolution (#1475). The inter-row gap was settled separately (0px, #1623 sign-off, the entry above).",
@@ -3148,6 +3150,11 @@
           "description": "the reveal — on load the photo fades in over the skeleton on `var(--motion-duration-fast)` with `var(--motion-easing-role-enter)` (`var(--motion-duration-reduced-fast)` under reduced motion: an opacity fade is not vestibular, so it stays). No scale, zoom or parallax on load. Blur-up is the delivery layer's, not Image's. The skeleton's pulse is Skeleton's own, and stops under reduced motion. Figma holds the still frame."
         },
         {
+          "class": "static-placeholder",
+          "disposition": "LOWERED",
+          "description": "square corners on the skeleton — in code the skeleton takes the frame's own radius (`border-radius: 0`), and the frame behind it keeps `var(--color-background-secondary)`, so the pulse still shows. Figma can't change the corners of a nested skeleton, so its frame takes the skeleton's color while the image loads, and the corners read as square."
+        },
+        {
           "class": "semantics",
           "disposition": "REFUSED",
           "description": "the alt contract — `alt` is a required string that may be empty (OD-I5 A), stricter than HTML on purpose: an omitted alt can make a screen reader read the file name, and an empty one declares the image decorative. On error an informative image keeps its name on the fallback (`role=\"img\"` with `aria-label` set to the alt); a decorative one stays hidden. Both markers and the skeleton are `aria-hidden`. The alt text is never drawn as visible text in the frame."
@@ -3175,8 +3182,7 @@
       ],
       "notes": {
         "contested": [
-          "THE FILL SLOT IS `fill`, bound to `color.background.secondary`, a call rather than the only option. An empty media frame could read as the page (no fill), as a recessed well (`background.tertiary`), or as a distinct filled surface. The middle reads as a deliberate placeholder while staying quiet. Skeleton binds `background.tertiary` (OD-S4 A), so the loading member shows a recessed rect on the secondary frame: the two are distinct on purpose, so loading reads as different from empty.",
-          "THE SKELETON'S OWN CORNERS. The nested rect keeps Skeleton's `radius.md` inside a frame bound to `radius.none` (OD-I9 A), so the frame's fill shows in the four corners at `loading`. The proposal asked for the rect \"filling the frame\" and said nothing of its corners; matching them is an owner call (flagged in the PR).",
+          "THE FILL SLOT IS `fill`, bound to `color.background.secondary`, a call rather than the only option. An empty media frame could read as the page (no fill), as a recessed well (`background.tertiary`), or as a distinct filled surface. The middle reads as a deliberate placeholder while staying quiet. Skeleton binds `background.tertiary` (OD-S4 A), and since #5483 the frame takes that color at `loading`, so loading still reads as different from empty.",
           "THE SINGLE NOMINAL DIMENSION IS `width`, not `height`, the natural axis for a media frame as wide as its column. A portrait-first layout would bind `height`; the aspect-lock capability accepts either (the validator refuses only binding BOTH)."
         ],
         "unverified": [
@@ -3186,6 +3192,7 @@
           "THE KB BRIEF WAS READ AS THE PROPOSAL (#4113) QUOTES IT. This lane had no checkout of the knowledge base, so a brief point the proposal did not carry is not in this component."
         ],
         "evolution": [
+          "THE SKELETON'S CORNERS READ AS SQUARE (owner decision 10 A on #5483). The nested rect keeps Skeleton's `radius.md` and the frame binds `radius.none` (OD-I9 A), so the frame's fill showed as notches in the four corners at `loading`. The frame now takes Skeleton's own fill there. No instance override for a nested corner exists, and adding one would change the component executor.",
           "Built as `image-placeholder` (#1316): the empty-state frame alone, with a Figma-only `marker` boolean (#2345). Renamed `image` and given the `status` axis, the alt contract and the error glyph by #4113 (owner decisions OD-I1 to OD-I9 all A, 2026-11-19); the boolean retired with the rename.",
           "THE LOADING LAYER WAS PROPOSED AS AN `absolute` PART. Built as an in-flow `nest` gated on `status`, because the schema gates an absolute on an interaction state and Image has none; at `loading` the nest is the frame's only in-flow child, so it fills the frame as a zero-inset absolute would."
         ],
@@ -3418,6 +3425,7 @@
           "The count member's circle at one digit is an approximation: `space.075` inline padding around one digit against `space.025` block padding around the label line. It is about 1px off square in the example brands' fonts by arithmetic, and has not been measured on a live Figma host."
         ],
         "evolution": [
+          "Medium is 22px tall (owner decision 3 A on #5483, 2026-12-23): 4px above and below the 12px label, in place of 8px and 30px, so it fits a line of text.",
           "Owner decision A (2026-12-22, #4015): the padding stays fixed at every density, while Tag's follows it. A badge pins to another component's corner or sits in a line of text, so its size should not move with density, and at compact a small label would have no space above or below its text.",
           "The `genre` variant axis (owner-approved, 2026-09-27): the count and dot project to Figma beside the status label, fifteen members at the time. Before it, the count and dot existed in code only.",
           "The axis is renamed `genre` → `type` (owner, 2026-09-28), so Badge and Tag use one name for which kind of the component a member is. The values (`status | count | dot`) are unchanged; the prop, the paint keys, the padding and corner keys and the Figma variant property move with it.",
@@ -5842,6 +5850,7 @@
           "The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here."
         ],
         "evolution": [
+          "2026-12-23 #5483, owner decision 5 A: the outline's corner is `radius.md` (4px in most brands), the buttons' and fields'. It still doesn't follow Control shape (Q-CS4 B).",
           "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "2026-10-09: proposal as QuantityStepper, owning its edges (shape A, 54 members).",
           "2026-10-12: refreshed proposal: shape B, nesting a flush icon button (18 members).",
@@ -7791,7 +7800,8 @@
         "contested": [],
         "unverified": [],
         "evolution": [
-          "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9)."
+          "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9).",
+          "Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one."
         ],
         "projection": []
       },

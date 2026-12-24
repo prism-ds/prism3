@@ -1484,6 +1484,19 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   root.findAllWithCriteria = find;
 }
 
+// #6121: a build through `main.ts` asks for each font once. Mutation: `buildOne` handed the host's own → `fonts/once`.
+{
+  await settled();
+  const asked: string[] = [], load = shim.loadFontAsync;
+  shim.loadFontAsync = async (f: { family: string; style: string }) => { asked.push(`${f.family} ${f.style}`); return load.call(shim, f); };
+  for (const n of pages.flatMap((p) => p.children).filter((n) => n.type === 'COMPONENT_SET' && n.name === 'badge')) (n as { remove(): void }).remove();
+  let made: any = null;
+  await ACTIONS.buildComponents('badge', { post: (m: any) => { if (m?.type === 'component-result') made = m; }, data: () => undefined } as never);
+  shim.loadFontAsync = load;
+  const most = Math.max(...[...new Set(asked)].map((f) => asked.filter((x) => x === f).length));
+  ok(made?.completed === true && asked.length > 0 && most === 1, `fonts/once: a build asks for each font once, not once a text (${asked.length} loads of ${new Set(asked).size}, ${most} at most)`);
+}
+
 // #3326 PR 1 review S2: THE INVARIANT, over every verdict this suite's runs posted. A verdict that is not ok says why: at
 // least one cause, each subject an engine def id, or null for the run's own cause. Mutations: any of the build's or the
 // Update's causes dropped → `causes/every verdict`.
