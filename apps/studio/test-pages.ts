@@ -303,6 +303,7 @@ ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['star
 ok(JSON.stringify(railAreas('figma').map((a) => a.label)) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export']), `#5095 S2: the rail's labels read Start, Theme, Components, Tokens, Docs, Export (${railAreas('figma').map((a) => a.label).join(', ')})`);
 ok((MENU_PAGES as readonly string[]).includes('tokens'), `#5095 S2: Tokens is a full-width page of its own, as Export is (menu pages: ${MENU_PAGES.join(', ')})`);
 ok(!('INSPECT' in PAGES_MODULE), `#5095 S2: the page data names no Inspect views (INSPECT ${'INSPECT' in PAGES_MODULE ? 'still exported' : 'gone'})`);
+ok(JSON.stringify(PAGES_MODULE.DOC_TABS.map((t) => t.label)) === JSON.stringify(['Style guides', 'Usage', 'Cover', 'Specs']), `#4882 words: Docs' tabs read Style guides, Usage, Cover and Specs (${PAGES_MODULE.DOC_TABS.map((t) => t.label).join(', ')})`);
 
 // #5563: Remap is the plugin's seventh area, after Docs (R1), in a development build only: the arms above read the page data
 // with no `PRISM3_DEV`, as a release and the web do. MUTATION: `REMAP_AREA`'s guard dropped → the two rail arms above and

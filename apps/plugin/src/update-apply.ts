@@ -2094,7 +2094,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
-                      : furnished ? `✓ labels and panels drawn for ${n(furnished, 'set')}`
+                      : furnished ? `✓ labels and usage drawn for ${n(furnished, 'set')}`
                         // DRAFT wording for the owner (#4100): a run whose only set work was the icon delete.
                         : icons ? `✓ ${RETIRE_COPY.head(icons.removed.length)}`
                         // DRAFT wording for the owner (#2858): a run whose only work was the About frame.
