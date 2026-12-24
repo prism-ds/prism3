@@ -454,10 +454,17 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const no = refusal('');
       const f = textField('p3-curve-add-name', 'curve-add-name', { mono: true, label: C.name, onInput: (v) => { addName = v; } });
       f.set(addName);
+      // #6335: the field the message is about says so, and names it, until the next name that is taken.
+      no.el.id = 'p3-curve-add-refusal';
+      const mark = (bad: boolean): void => {
+        if (bad) { f.el.setAttribute('aria-invalid', 'true'); f.el.setAttribute('aria-describedby', no.el.id); }
+        else { f.el.removeAttribute('aria-invalid'); f.el.removeAttribute('aria-describedby'); }
+      };
+      mark(!no.el.hidden);
       const go = (): void => {
         const n = addName.trim();
         const t = Object.prototype.hasOwnProperty.call(brandCurves(), n) ? C.taken(n) : curveRefusal(n, theme.motion.easing.standard);
-        if (t !== null) { no.say(t); return; }
+        if (t !== null) { no.say(t); mark(true); return; }
         curveNo = null;
         addName = '';
         edit('motionPersonality.curves', () => { setCurve(n, theme.motion.easing.standard); });

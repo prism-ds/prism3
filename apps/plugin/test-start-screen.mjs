@@ -2106,6 +2106,49 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
   }
 }
 
+// ── §10a — Motion: a curve name that is refused marks its field, and the timeline holds no small target (#6335, #6334) ──
+//
+// EXPECTED is typed here: the field invalid and described by the message drawn under it, and no target on the timeline.
+// ACTUAL is Chromium's accessibility tree for the field, and what the timeline's rows hold. The message's words
+// aren't held: they are the owner's (#5484, Q-AX3).
+//
+// MUTATIONS, each failing here by name: `mark(true)` dropped (`domains/motion.ts`) → `#6335 a refused curve name …`; `mark`
+// left on after a name is taken → `#6335 a name that is taken …`; a track's name a button again (`preview/sections/motion-stage.ts`) → `#6334 …`.
+console.log('\n10a. Motion: the curve name field and the timeline (#6335, #6334)');
+{
+  const { page, errors } = await openPanel();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.click(page.locator('[data-p3="motion-details"]'));   // the brand's curves are under All details (#5484, Q-MO7 A)
+  await hooks.need(page, '[data-p3="curve-add"]');
+  const field = async () => {
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    await cdp.detach();
+    const name = await page.locator('[data-p3="curve-add-name"]').getAttribute('aria-label');
+    const n = nodes.find((x) => x.role?.value === 'textbox' && x.name?.value === name);
+    return { invalid: n?.properties?.find((p) => p.name === 'invalid')?.value?.value ?? null, says: n?.description?.value ?? '',
+      shown: await page.evaluate(() => { const e = document.querySelector('[data-p3="curve-refusal"][data-curve=""]'); return e && !e.hidden ? e.textContent.trim() : null; }) };
+  };
+  const before = await field();
+  await hooks.click(page.locator('[data-p3="curve-add"]'));
+  const refused = await field();
+  ok(before.invalid !== 'true' && refused.invalid === 'true' && !!refused.shown && refused.says === refused.shown,
+    `#6335 a refused curve name marks its field invalid and describes it with the message — ${JSON.stringify({ before, refused })}`);
+  await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'zip');
+  await hooks.click(page.locator('[data-p3="curve-add"]'));
+  await hooks.need(page, '[data-p3="curve-remove"]');
+  const taken = await field();
+  ok(taken.invalid !== 'true' && taken.shown === null, `#6335 a name that is taken clears the mark — ${JSON.stringify(taken)}`);
+  // #5484 (Q-MO7 A): the names are text, since All details holds the tracks' settings, so there is no target to be too small.
+  const line = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-p3="motion-timeline-row"]')];
+    return { rows: rows.length, targets: rows.flatMap((r) => [...r.querySelectorAll('button, a, [role="button"], [tabindex]')]).length }; });
+  ok(line.rows >= 2 && line.targets === 0, `#6334 the timeline's names are text, with no target too small to press — ${JSON.stringify(line)}`);
+  ok(errors.length === 0, `#6335: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §10b — the brand menu by keyboard: its question is heard, Cancel keeps focus, Tab closes it (#6325, #6326) ─────
 //
 // EXPECTED is typed here: the question's words, the item that asks it, and that nothing lies over the control with focus.
@@ -2453,6 +2496,25 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     const face = await landed(page, 'face-add#0');
     ok(face === 'face-add#0', `#6327 the last unused font removed: focus goes to Add font family — ${face}`);
     ok(errors.length === 0, `#6327: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  {
+    // #6372: Interactive's button sets, whose `column-add` hook is on the box around the button. A brand with two colors to
+    // make sets of. MUTATION: `keepFocus` answering `list.add` itself → `#6372 the last button set …`.
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input', input: { ...REF_LEGACY_BRAND, brandColors: [{ name: 'moss', oklch: { l: 0.5, c: 0.12, h: 145 } }, { name: 'plum', oklch: { l: 0.45, c: 0.14, h: 320 } }] } });
+    await waitStart(page, false);
+    await hooks.click(page.locator('[data-p3="tab-color"]'));
+    await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    for (let i = 0; i < 2; i++) { await press(page, 'column-add-open'); await hooks.need(page, '[data-p3="column-promote"]'); await press(page, 'column-promote'); }
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="column-remove"]').length === 2, null, { timeout: 3000 }).catch(() => {});
+    const sets = await page.locator('[data-p3="column-remove"]').count();
+    await press(page, 'column-remove', 1);
+    const next = await landed(page, 'column-remove#0');
+    await press(page, 'column-remove', 0);
+    const last = await landed(page, 'column-add-open#0');
+    ok(sets === 2 && next === 'column-remove#0' && last === 'column-add-open#0', `#6372 the last button set removed: focus goes to Add button set, and before that to the other set's Remove — ${next}, then ${last} (${sets} sets)`);
+    ok(errors.length === 0, `#6372: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
   const CLASH = { type: 'apply-result', ok: false, headline: '✗ 1 conflict', summary: 'Nothing was written.', lines: ['Nothing was written.'],
