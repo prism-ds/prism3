@@ -58,7 +58,7 @@ import { firstBreakpointFix } from './domains/layout';
 // every file, with the error naming its line (owner decision S7).
 import { HOME_COPY, libraryTitle, type HomeView } from './shell/home';
 import {
-  BLANK_BRAND, guardText, storedInput,
+  BLANK_BRAND, guardText, unreadGuardText, storedInput,
 } from './state/start-input';
 // The Style guide's shared color sections and the helpers they draw with (UI redesign S4a, owner decision Q5):
 // Color › Surfaces & fills draws the same five sections from the same modules.
@@ -415,7 +415,9 @@ const startLend = (): StartLend => ({
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
-  guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
+  // #6160: a file brand that never loaded is asked about first, whatever stands on screen in its place.
+  guardFor: (c, adding) => (PRISM3_HOST === 'figma' && restoreFailure && restoreFailure.kind !== 'unresolved' ? unreadGuardText(originLabel(c.origin, 'arriving'))
+    : replaceAsks(brandState, provenance, lastApplied, adding)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
   open: () => !firstRun(),
