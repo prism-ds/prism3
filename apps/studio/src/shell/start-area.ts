@@ -453,6 +453,8 @@ const stepsPage = (lend: StartLend): Node[] => {
   paint();
   paintSteps = () => { if (showsSteps(lend)) paint(); else redraw(); };
   paintPreview = () => {};
+  // Text waiting in the paste box is work, so it is never folded away.
+  if (draft.paste.trim()) anotherOpen = true;
   const ways = waysOf(lend);
   const show = btn('start-another', '', 'p3-btn p3-btn-ghost');
   const showWays = (): void => { ways.hidden = !anotherOpen; show.replaceChildren(anotherOpen ? STEPS_COPY.hide : STEPS_COPY.show, h('span', 'p3-sr', STEPS_COPY.ways)); };

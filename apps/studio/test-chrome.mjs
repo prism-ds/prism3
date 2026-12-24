@@ -27522,10 +27522,12 @@ if (runs('focus-audit')) {
       await hooks.need(page, '[data-p3="start-go"]');
       await page.locator('[data-p3="start-go"]').focus();
       await page.keyboard.press('Enter');
-      await hooks.need(page, '[data-p3="palettes-levers"]');
+      // #5484 (Q-FR1 A): the plugin stays on Start, with focus on the next step; the web opens Theme.
+      const lands = host === 'figma' ? 'start-step-setup' : 'brand-switcher';
+      await hooks.need(page, host === 'figma' ? '[data-p3="start-steps"]' : '[data-p3="palettes-levers"]');
       await settle(page);
       const first = await active(page);
-      ok(first === 'brand-switcher', `#4216 ${where}: first run, Enter on Start from this color — focus after the load is the brand switcher (${first})`);
+      ok(first === lands, `#4216 ${where}: first run, Enter on Start from this color — focus after the load is ${lands} (${first})`);
       step = 'reopen: New brand, Enter on an example';
       await hooks.click(page.locator('[data-p3="brand-switcher"]'));
       await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
@@ -27537,10 +27539,10 @@ if (runs('focus-audit')) {
       await hooks.need(page, '[data-p3="start-guard-discard"]');
       await page.locator('[data-p3="start-guard-discard"]').focus();
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => !document.querySelector('[data-p3="start-example"]'), null, { timeout: 5000 }).catch(() => {});
+      await page.waitForFunction(() => !document.querySelector('[data-p3="start-guard"]'), null, { timeout: 5000 }).catch(() => {});
       await settle(page);
       const again = await active(page);
-      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is the brand switcher (${again})`);
+      ok(again === lands, `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is ${lands} (${again})`);
       ok(errors.length === 0, `${where}: 0 uncaught errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -33919,6 +33921,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await page.waitForFunction(() => window.__2075.includes('scan-scope-watch'), null, WAIT).catch(() => {});
       const watches = await page.evaluate(() => window.__2075.filter((t) => t === 'scan-scope-watch').length);
       ok(watches === 1, `#5563 ${where}: the plugin is asked to follow the selection, once, when Start shows the control (${watches})`);
+      await showWays(hooks, page);
       const hexWas = await page.locator('[data-p3="start-hex"]').inputValue();
       await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12');
       const c1 = await said(['9:0'], 'Cart');
@@ -34131,7 +34134,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     step = 'the confirm';
     const startFocus = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
     const rename = async (n) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await hooks.click(page.locator('[data-p3="tab-brand"]')); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), n); };
-    const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-source-examples"]'); };
+    const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await showWays(hooks, page); await hooks.need(page, '[data-p3="start-source-examples"]'); };
     await rename('aurora-edited');
     await toStart();
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
@@ -35961,8 +35964,10 @@ for (const host of ['web', 'figma']) {
 
     step = 'a blank brand, generous and bold';
     await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await showWays(hooks, page);
     await hooks.click(page.locator('[data-p3="start-blank"]'));
     if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await toTheme(hooks, page);
     await goPlace(page, 'brand');
     for (const w of ['generous', 'bold']) await hooks.click(page.locator(`[data-p3="personality-word"][data-word="${w}"]`));
     await goPlace(page, 'shape');
@@ -36686,6 +36691,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await page.waitForTimeout(300);
     if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     const id = /^id: *"?([^"\n]+)"?$/m.exec(draft)?.[1] ?? null;
+    await toTheme(hooks, page);
     const opened = await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.layout === 'panes', null, { timeout: 10000 }).then(() => true, () => false);
     const name = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? null);
     ok(opened && !!id && name !== 'Prism3', `${where}: #5913 the draft from the ZIP opens as a brand (${JSON.stringify({ id, name, opened })})`);
