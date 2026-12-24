@@ -3223,7 +3223,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1696 pairs at or above floor';   // 1696 since #4472 phase 3: Brand B's generated HC light and HC dark, eight modes of 212; 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1944 pairs at or above floor';   // 1944 since #5792: a button's hover and pressed labels are gated, 243 a mode; 1896 since #6057: each other ground a role is held on is a pair, 237 a mode; 1696 since #4472 phase 3: Brand B's generated HC light and HC dark, eight modes of 212; 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -5773,7 +5773,7 @@ const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
-/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 212 gated pairs per mode (Health's literal; 210 until #5564, 209 until #5196, 229 until #5185 slice B, 223 until #5185 slice E, 241 until #4604). */
+/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 243 pairs per mode (237 until #5792 gated a button's hover and pressed labels, 212 until #6057 counted each other ground a role is held on; 210 until #5564, 209 until #5196, 229 until #5185 slice B, 223 until #5185 slice E, 241 until #4604). */
 const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1205 since #1729: Brand B, built on light, stays when Dark goes. 1115 since #4604 (Hover fill None), 223 per mode.
 // 1145 since #5185 slice E (the solid-tint wash), 229 per mode.
@@ -5782,7 +5782,8 @@ const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1260 since #5196: the control track is one more gated role, 210 per mode: two modes' 420 leave, four modes' 840 stay.
 // 1272 since #5564: the caret and its inverse twin, 212 per mode: 424 leave, 848 stay.
 // 1696 since #4472 phase 3: Brand B's HC dark goes with the file's, so dark, HC dark and it leave, 636, and 1060 stay.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 636 pairs leave the contrast check (1696 becomes 1060).';
+// 1944 since #6057 and #5792, 243 a mode: 729 leave and 1215 stay.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 729 pairs leave the contrast check (1944 becomes 1215).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 /** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
@@ -5914,7 +5915,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 2);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 1060 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 1215 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -15747,7 +15748,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1696 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1944 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -34616,6 +34617,93 @@ for (const [name, file] of [['studio', join(REPO, 'apps/studio/dist/main.js')], 
 }
 } // 5827
 
+if (runs('6057')) {
+console.log(`\n#6057, #6062, #6041 — the verdict, the levers and the file names say what the engine does\n${'='.repeat(78)}`);
+// Each host. The numbers, words and file names are typed here from the issues; the preview's side of #6062 is the engine's
+// own theme for the same words (`test-lever-in-use.ts` holds the readers to it). Mutations, each failing by name:
+//   · the verdict counting each role's own ground alone → `#6057 … neutral text at 500: the verdict reads …`;
+//   · `brandDensity` reading the brand's field → `#6062 web … Density shows Spacious …`;
+//   · `choice` ignoring a press on the option shown → `#6062 web … pressing Spacious stores it …`;
+//   · `takeIdFromName` never moving the id → `#6041 … every file is named acme …`.
+const SLIDER_LINE = '1 of 1944 below floor, 1 mode';
+const FROM_GENEROUS = 'Auto · set by the personality word “generous”', FROM_BOLD = 'Auto · set by the personality word “bold”';
+for (const host of ['web', 'figma']) {
+  const where = `${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'neutral text at 500';
+  try {
+    await goPlace(page, 'color-interactive');
+    await hooks.click(page.locator('[data-p3="int-pick"][data-role="interactive.neutral.text.rest"]'));
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="500"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
+    const bar = await page.evaluate(() => ({ name: document.querySelector('[data-p3="verdict"]')?.getAttribute('aria-label'), light: document.querySelector('[data-p3="mode-option"][data-mode="light"]')?.getAttribute('aria-label') }));
+    ok(bar.name === `Verdict: ${SLIDER_LINE}. Open Contrast`, `#6057 ${where}: neutral text at 500: the verdict reads "${SLIDER_LINE}" (${bar.name})`);
+    ok(bar.light === 'Light, 1 below floor', `#6057 ${where}: Light's mode control says 1 is below floor (${bar.light})`);
+    step = 'Contrast';
+    await goPlace(page, 'color-contrast');
+    await hooks.click(page.locator('[data-p3="contrast-filter-below"]'));
+    const tiles = await page.locator('[data-p3="contrast-tile"]').evaluateAll((ns) => ns.map((n) => n.getAttribute('aria-label')));
+    ok(JSON.stringify(tiles) === JSON.stringify(['track.fill on interactive.neutral.indicator.rest, 1.00 of 3.00, Below floor']), `#6057 ${where}: By ground, Below floor lists the slider's track under its bar, 1.00 of 3 (${JSON.stringify(tiles)})`);
+    ok(await page.locator('[data-p3="contrast-mode-chip-light"]').textContent() === 'Light 242/243', `#6057 ${where}: Light's chip counts it`);
+    await hooks.click(page.locator('[data-p3="contrast-tile"]'));
+    await hooks.click(page.locator('[data-p3="contrast-filter-all"]'));
+    await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+    await hooks.need(page, '[data-p3="contrast-pairs"]');
+    const pairs = await page.evaluate(() => ({ below: document.querySelector('[data-p3="contrast-tile-below"] [data-p3="contrast-tile-value"]')?.textContent, first: document.querySelector('[data-p3="contrast-role-row"]')?.dataset.key,
+      track: document.querySelectorAll('[data-p3="contrast-role-row"][data-role="track.fill"]').length }));
+    ok(JSON.stringify(pairs) === JSON.stringify({ below: '1', first: 'track.fill@second', track: 2 }), `#6057 ${where}: All pairs says 1 below floor and leads with it, beside the track's own row (${JSON.stringify(pairs)})`);
+
+    step = 'a blank brand, generous and bold';
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.click(page.locator('[data-p3="start-blank"]'));
+    if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await goPlace(page, 'brand');
+    for (const w of ['generous', 'bold']) await hooks.click(page.locator(`[data-p3="personality-word"][data-word="${w}"]`));
+    await goPlace(page, 'shape');
+    const lever = (hk) => page.evaluate((k) => { const l = document.querySelector(`[data-p3="${k}"]`); const s = l?.closest('.p3-lsec');
+      return { on: l?.querySelector('[aria-checked="true"]')?.textContent ?? null, read: (s ?? l)?.querySelector('.p3-readout:not([hidden])')?.textContent ?? null, from: l?.querySelector('[data-p3="personality-source"]')?.textContent ?? null }; }, hk);
+    const before = [await lever('lever-density'), await lever('lever-radius-scale')];
+    ok(before[0].on === 'Spacious' && before[0].from === FROM_GENEROUS, `#6062 ${where}: Density shows Spacious, and says generous sets it (${JSON.stringify(before[0])})`);
+    ok(/^2\.0.*round$/.test(before[1].read ?? '') && before[1].from === FROM_GENEROUS, `#6062 ${where}: Radius softness reads 2.0 · round, and says so too (${JSON.stringify(before[1])})`);
+    await hooks.click(page.locator('[data-p3="density-choice-spacious"]'));
+    const after = await lever('lever-density');
+    ok(after.on === 'Spacious' && after.from === null && (host === 'figma' || (await persisted(page))?.density === 'spacious'), `#6062 ${where}: pressing Spacious stores it, and the line goes (${JSON.stringify(after)})`);
+    await page.locator('[data-p3="radius-scale-slider"]').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => !document.querySelector('[data-p3="lever-radius-scale"] [data-p3="personality-source"]'), null, { timeout: 5000 }).catch(() => {});
+    ok((await lever('lever-radius-scale')).from === null, `#6062 ${where}: moving Radius softness stores it, and its line goes while the slider stays`);
+    await goPlace(page, 'type');
+    const scale = await lever('lever-typography-type-scale');
+    ok(scale.on === 'Expressive' && scale.from === FROM_BOLD, `#6062 ${where}: Type scale shows Expressive, and says bold sets it (${JSON.stringify(scale)})`);
+    await hooks.click(page.locator('[data-p3="type-scale-default"]'));
+    const plain = await lever('lever-typography-type-scale');
+    ok(plain.on === 'Default' && plain.from === null, `#6062 ${where}: choosing Default holds it under bold (${JSON.stringify(plain)})`);
+    await goPlace(page, 'color-interactive');
+    const emph = await lever('lever-neutral-emphasis');
+    ok(/^Strong/.test(emph.on ?? '') && emph.from === FROM_BOLD, `#6062 ${where}: Neutral emphasis shows Strong, and says bold sets it (${JSON.stringify(emph)})`);
+
+    step = 'the brand named Acme';
+    await goPlace(page, 'brand');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'Acme');
+    await page.keyboard.press('Tab');
+    await settle(page);
+    const at = await page.evaluate(() => { const a = document.activeElement; return `${a?.dataset.p3} ${a?.getAttribute('aria-label')}`; });
+    ok(at === 'lever-info About Token namespace', `#6041 ${where}: Tab out of the name goes to the next control and stays there (${at})`);
+    if (host === 'web') {
+      ok((await persisted(page))?.id === 'acme', `#6041 ${where}: the new brand's id is its name's (${(await persisted(page))?.id})`);
+      await hooks.click(page.locator('[data-p3="rail-export"]'));
+      const files = [];
+      page.on('download', (d) => files.push(d.suggestedFilename()));
+      await hooks.click(page.locator('[data-p3="dialog-confirm"]'));
+      for (let i = 0; i < 40 && !files.length; i++) await page.waitForTimeout(100);
+      ok(files.length > 0 && files.every((f) => f.startsWith('acme.')), `#6041 ${where}: every file is named acme (${files.join(', ')})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6057 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6057
 if (runs('6065')) {
 console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" while an edit waits to be counted\n${'='.repeat(78)}`);
 // The plugin's panel, with the host's answers planted as `main.ts` posts them, by the `seq` the panel asked with. Words
