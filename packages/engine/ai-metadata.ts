@@ -19,7 +19,7 @@
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
-import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS } from './modes';
+import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
 import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
 import { ICON_SIZE_USE, iconSizeUse, sizeHeightUse } from './scale';
 
@@ -150,6 +150,8 @@ const RAISED = 'foreground.raised';
  * Names go in and come out in PAGE spelling; `real` maps them onto the role's own ground.
  */
 type Ctx = {
+  /** #5976: whether the brand's dark page is black, where a dialog or menu sits a step past the card. */
+  liftsInDark: boolean;
   /** The stated floor of a role (its light-mode contract), 0 when it has none. */
   min: (role: string) => number;
   /** The modes in which `ink` falls below `min` on `ground`. Empty means it holds in every mode. */
@@ -295,7 +297,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   // foreground — SURFACES & FILLS placed on the page
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
-    if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is always the card surface, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
+    if (variant === 'raised') return { when_to_use: `The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is ${ctx.liftsInDark ? 'one step lighter than the card surface' : 'always the card surface'}, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.`, avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
     if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, page_note: backdropNote(ctx, `foreground.${variant}`, `text.${i}`), carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
@@ -956,6 +958,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       },
       has: (r) => r in byRole,
       surfaces: inverse || !known(RAISED) ? LADDER : [...LADDER, RAISED],
+      liftsInDark: liftsInDark(theme),
       seeThrough: (r) => seeThroughModes(real(r)),
       failingOver: (ink, tint, under) => {
         const minIn = (m: string): number => { const i = byRole[real(ink)][m]; return i.alsoAgainst?.against === real(tint) ? i.alsoAgainst.min : i.min; };

@@ -50,8 +50,6 @@ Color roles are drawn on three sheets, side by side on the Semantic tokens page:
 
 If your file has the earlier color tables, nothing changes until you run **Update file**, which lists them as ready to draw again. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," --> The run draws the sheets where the tables were and removes each table nobody changed. A table someone edited, moved or renamed rows in is kept whole in a frame called "Earlier docs", at the bottom of the page. <!-- src: packages/engine/style-guide-groups.ts@"title: 'Earlier docs'" --> The Updates drawer's **Clean up** tab then offers to remove it. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> If the run stops partway, the tables it didn't reach stay, and the next one finishes.
 
-*[Screenshot placeholder: the Style guides tab in Docs, with groups ticked and the options column.]*
-
 ## Options
 
 | Option | What it does |

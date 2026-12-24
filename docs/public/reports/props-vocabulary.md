@@ -11,7 +11,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 ### synonyms
 
 - **title and heading** — title is declared by accordion, banner, dialog, popover, title; heading by menu-group
-- **description and helpText** — description is declared by checkbox-row, dialog, menu-item, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea
+- **description and helpText** — description is declared by checkbox-group, checkbox-row, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea
 - **intent and tone** — intent is declared by menu-item, toast; tone by badge, banner, icon, link
 - **intent and kind** — intent is declared by menu-item, toast; kind by breadcrumb-item, tooltip
 - **kind and tone** — kind is declared by breadcrumb-item, tooltip; tone by badge, banner, icon, link
@@ -84,7 +84,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `defaultSelected` | toggle-button, toggle-icon-button | boolean | — |
 | `defaultValue` | 13 components | number; number \| [number, number]; string; string[] | — |
 | `delay` | progress, tooltip | number | — |
-| `description` | checkbox-row, dialog, menu-item, radio-row, switch-row | node; string | — |
+| `description` | checkbox-group, checkbox-row, dialog, menu-item, radio-group, radio-row, switch-row | node; string | — |
 | `digit` | code-input-cell | string | — |
 | `direction` | veil | enum: 'full' \| 'from-top' \| 'from-bottom' \| 'from-left' \| 'from-right' | [from-bottom, from-left, from-right, from-top, full] in veil |
 | `disabled` | 37 components | boolean | — |
@@ -101,7 +101,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `fit` | image | enum: 'cover' \| 'contain' | [contain, cover] in image |
 | `footer` | dialog, popover | enum: 'inline' \| 'stacked' \| 'fill' \| 'none'; slot | [fill, inline, none, stacked] in dialog |
 | `formatOptions` | slider | Intl.NumberFormatOptions | — |
-| `fullWidth` | button, button-destructive, button-neutral, sign-in-button | boolean | — |
+| `fullWidth` | button, button-destructive, button-neutral, sign-in-button, wallet-button | boolean | — |
 | `getHref` | pagination | function | — |
 | `getInitials` | avatar | function | — |
 | `getStatusText` | pagination | function | — |

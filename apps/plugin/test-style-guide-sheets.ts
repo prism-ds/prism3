@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { brandTheme, parseDesignMd, resolveAllModes } from '@prism3/engine';
 import { DocsHost, brandFile } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { catalogFor, fingerprintOf, readCatalog, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { catalogFor, fingerprintOf, readCatalog, carriesNotes, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -164,7 +164,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   // The same table again, so what is counted is its rows: 18 text roles against Track's one.
   const text = await cost('Text'), textRead = read, track = await cost('Track'), perRow = (text - track) / 17, readRow = (textRead - read) / 17;
   // Recording a row layer by layer read about 1,430 properties of it, against 26 to draw it (#6119).
-  ok(readRow <= 200, `2: a row costs at most 200 reads, drawing it and recording it (${readRow.toFixed(0)})`);
+  ok(readRow <= 175, `2: a row costs at most 175 reads, drawing it and recording it (${readRow.toFixed(0)})`);
   ok(perRow <= 9, `2: a row costs at most nine host writes, two of them the old row's removal (${perRow.toFixed(1)})`);
   ok(f.sem.findAll((n: Any) => n.layoutMode === 'GRID').length === 0, '2: no sheet holds a grid');
   const block = named(f.sem, 'Style guide — Text').children[0];
@@ -349,6 +349,12 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   await run(f, { tables: ['Text', 'Border', 'Interactive'] });
   const offered = async (): Promise<string[]> => (await untouchedTables(f.host.pages)).map((t) => t.name.replace('Style guide — ', ''));
   eq(await offered(), ['Text', 'Border', 'Interactive'], '7b: untouched, each section reads as Prism3\'s own');
+  const noted = named(f.sem, 'Style guide — Border'), row0 = noted.children[0].children[3];
+  const plain = carriesNotes(noted);
+  row0.annotations = [{ label: 'Check with legal' }];
+  eq([plain, carriesNotes(noted)], [false, true], '7b: an annotation on a row is found, so an agent leaves its section');
+  row0.annotations = [];
+  await run(f, { tables: ['Border'] });
   f.host.vars.find((v) => v.name === 'hds/color/text/primary')!.valuesByMode['color:0'] = { r: 1, g: 0, b: 0, a: 1 };
   eq(await offered(), ['Text', 'Border', 'Interactive'], '7b: and still does when the brand\'s colors move');
   const literal = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
@@ -357,6 +363,9 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
     ['a word recolored', (row: Any) => { named(row, 'Name').fills = literal; }],
     ['a word retyped', (row: Any) => setWord(row, 'Value 1', '#123456')],
     ['a layer hidden', (row: Any) => { named(row, 'Note 2').visible = false; }],
+    ['a swatch pinned to another mode', (row: Any) => named(row, 'Swatch').setExplicitVariableModeForCollection(f.host.cols.find((c) => c.name === 'color'), 'color:1')],
+    ['a row pinned to a mode', (row: Any) => row.setExplicitVariableModeForCollection(f.host.cols.find((c) => c.name === 'color'), 'color:1')],
+    ['a layer bound to a variable', (row: Any) => named(row, 'Swatch').setBoundVariable('opacity', f.host.vars[0])],
     ['a row renamed as a layer', (row: Any) => { row.name = 'mine'; }],
     ['a row hidden', (row: Any) => { row.visible = false; }],
     ['a row deleted', (row: Any) => row.remove()],

@@ -33,8 +33,9 @@ export class DocsHost {
   refuse = new Set<string>();
   versions = 0;
   writes = 0;
-  /** Properties read off nodes by the code under test. */
+  /** Properties read off nodes by the code under test: what the host reads for itself (`quiet`) is not counted. */
   reads = 0;
+  private quiet<T>(f: () => T): T { const had = this.reads; try { return f(); } finally { this.reads = had; } }
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
   failInstance = Infinity;
   private seq = 0;
@@ -51,7 +52,7 @@ export class DocsHost {
       get children() { return type === 'TEXT' ? undefined : kids; },
       get explicitVariableModes() { return { ...modes }; },
       /** On an instance: each layer in it with a field of its own, as Figma lists them. */
-      get overrides() { return raw.type !== 'INSTANCE' ? undefined : [raw, ...raw.findAll(() => true)].filter((n: Any) => n._over.size).map((n: Any) => ({ id: n.id, overriddenFields: [...n._over] })); },
+      get overrides() { return raw.type !== 'INSTANCE' ? undefined : host.quiet(() => [raw, ...raw.findAll(() => true)].filter((n: Any) => n._over.size).map((n: Any) => ({ id: n.id, overriddenFields: [...n._over] }))); },
       _over: new Set<string>(),
       componentPropertyDefinitions: undefined, componentProperties: undefined, mainComponent: null,
       _data: data, _kids: kids, _own: own,
@@ -123,7 +124,7 @@ export class DocsHost {
           for (const k of n._kids) { const kc = copy(k, false); c._kids.push(kc); kc._setParent(c); }
           return c;
         };
-        const inst = copy(self, true);
+        const inst = host.quiet(() => copy(self, true));
         const defs = (raw.parent?.type === 'COMPONENT_SET' ? raw.parent : raw).componentPropertyDefinitions ?? {};
         inst._asInstance(self, Object.fromEntries(Object.entries(defs).map(([k, d]: Any) => [k, { type: d.type, value: d.defaultValue }])));
         host.current?._kids.push(inst);
@@ -136,11 +137,11 @@ export class DocsHost {
       setProperties: (p: Record<string, unknown>) => {
         host.writes++;
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
-        for (const n of [self, ...raw.findAll(() => true)]) {
+        host.quiet(() => { for (const n of [self, ...raw.findAll(() => true)]) {
           const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
           if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; n._over.add('characters'); }
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
-        }
+        } });
         raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
       },
     };

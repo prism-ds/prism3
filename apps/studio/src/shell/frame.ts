@@ -140,8 +140,9 @@ export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${
  *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), the Jump to links, the "way to" links
  *  between pages, and Continue. Everything else in the panel that a keyboard or a pointer can operate is a setting.
  *  #3079: Type's Show advanced settings switch (`.p3-disclose`) only shows rows, so it stays live as the folds do.
+ *  #5484: Motion's tiles and their "more" choose what the stage shows, and write nothing.
  *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does. */
-const STAYS_LIVE = ['.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
+const STAYS_LIVE = ['.p3-mo-tile', '.p3-mo-more', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
 /** Everything a keyboard or a pointer can operate (#1991's reach: native controls, ARIA widgets, editable regions and
  *  anything in the tab order). */
 const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
@@ -455,8 +456,6 @@ export const mountFrame = (app: HTMLElement, opts: {
   // the top bar from Q731 until then). The plugin's entry mounts the toggle into it; nothing ever clears it.
   const agent = host === 'figma' ? hook(h('div', 'p3-agent-slot'), 'rail-agent') : null;
 
-  // The Activity status line rides in the top bar, which is always drawn, on the bar's own ground.
-  if (activity) bar.append(activity.live);
   // The Build style guides page (S11.2): a full-width page of the shell's own, shown in the `page` layout.
   const menuPage = hook(h('main', 'p3-sgpage'), 'menu-page');
   menuPage.id = 'p3-menu-page';
@@ -527,7 +526,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
-  if (update) { root.append(update.layer); bar.append(update.status); }
+  if (update) root.append(update.layer, update.toast);
+  // #6323, #6329: the writes' polite lines sit on the body, as the levers' do (`choice-live-holder`): the open Updates drawer
+  // holds the frame before it inert, and the minimized strip hides the frame whole, and either would silence a line inside.
+  for (const line of [activity?.live, update?.status]) if (line) { document.body.append(line); cleanups.push(() => line.remove()); }
   if (report) root.append(report.layer);
   // #1909: over Update file's, since a refused theme step can open it while that run ends.
   if (collisions) root.append(collisions.layer);

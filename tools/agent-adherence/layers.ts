@@ -15,9 +15,9 @@ export type Layer = { layer: string; arm: AnyArm | null; adds: string; needs?: s
 export const LAYERS: Layer[] = [
   { layer: 'none', arm: NONE_ARM, adds: 'the task alone' },
   { layer: 'docs', arm: ARMS[0], adds: 'the token names and the task components\' entries from components.ai.json' },
-  { layer: 'mcp', arm: null, adds: 'the MCP server', needs: 'a run session with the Prism3 MCP server attached; no packet builds that' },
+  { layer: 'mcp', arm: null, adds: 'the MCP server', needs: 'a round with --tasks, where the layer is skills-mcp (task-packets.ts); the sign-in task has no such packet' },
   { layer: 'skills', arm: ARMS[1], adds: 'the prism3-build-ui skill' },
-  { layer: 'hook', arm: null, adds: 'a check hook', needs: 'a run session with a check hook installed; no packet builds that' },
+  { layer: 'hook', arm: null, adds: 'a check hook', needs: 'a run session with files and a check hook installed; no packet builds that' },
 ];
 export const LAYER_NAMES = LAYERS.map((l) => l.layer);
 
