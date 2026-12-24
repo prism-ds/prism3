@@ -13100,7 +13100,9 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const theme of ['lig
     });
     const plain = await read();
     const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    // The system's palette follows the theme: on the light one, Canvas is the brand page's own white, and a control left with the page
+    // would read as right.
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: theme }] });
     await page.waitForFunction(() => matchMedia('(forced-colors: active)').matches, null, { timeout: 5000 });
     const forced = await read();
     const stage = await page.evaluate(() => { const c = (q, k) => getComputedStyle(document.querySelector(`[data-p3="motion-stage-block"] ${q}`))[k];
