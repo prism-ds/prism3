@@ -60,6 +60,7 @@
  * no component definition: the catalog is `state/component-catalog.ts`'s (`check:ignore` fails by name if a definition
  * reaches the web bundle).
  */
+import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import { searchQuery, setSearchHits, subscribe } from '../state/store';
 import { componentCatalog, type Catalog } from '../state/component-catalog';
 import { componentsPage, setComponentsPage, watchComponentsPage } from '../state/components-page';
@@ -445,6 +446,20 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
   const shownHere = new Set<BlockKey>();
   /** The control the next draw focuses, set by an action whose own button that draw turns off. */
   let nextFocus: string | null = null;
+  /** Q-FR3 A: while the file holds no component and none is chosen, a card over the list offers the starter set. */
+  const starterCard = (ids: string[]): HTMLElement => {
+    const card = hook(h('section', 'p3-docs-card p3-cp-starter'), 'cp-starter');
+    const add = hook(h('button', 'p3-btn p3-btn-primary', STARTER_COPY.add), 'cp-starter-add');
+    add.type = 'button';
+    add.dataset.key = 'cp-starter';
+    const why = lend.sets.off();
+    add.disabled = why !== null;
+    if (why) add.title = why;
+    // The card goes once it has acted, so focus moves to the first set it chose.
+    add.onclick = () => { nextFocus = `setbox=${ids[0]}`; lend.sets.queueSets(ids, true, true); };
+    card.append(h('h2', 'p3-review-sectitle', STARTER_COPY.noneTitle), h('p', 'p3-sub', STARTER_COPY.noneLine), add);
+    return card;
+  };
   const paintList = (): void => {
     const had = document.activeElement as HTMLElement | null;
     const key = nextFocus ?? (had && root.contains(had) ? had.dataset.key ?? null : null);
@@ -460,6 +475,8 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
       parts.push(hook(h('p', 'p3-sub p3-cp-empty', GROUPS_COPY.noCatalog), 'components-no-catalog'));
     } else {
       parts.push(hook(h('p', 'p3-intro', present() ? GROUPS_COPY.introPlugin : GROUPS_COPY.intro), 'components-intro'));
+      const none = present(), starter = none && !none.length && !queued().size && !q ? starterToAdd(catalog, none) : [];
+      if (starter.length) parts.push(starterCard(starter));
       let hits = 0;
       // #3129 R2: the shared settings are a tier of their own, above the components', captioned as the tiers are.
       if (sharedMatches(q)) { parts.push(settingsTier); if (q) hits++; }

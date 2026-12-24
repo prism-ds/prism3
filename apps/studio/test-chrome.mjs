@@ -34835,6 +34835,60 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 }
 } // 5484
 
+if (runs('5484-starter')) {
+console.log(`\n#5484 — the starter set, offered in Updates and on Components while the file holds no component\n${'='.repeat(78)}`);
+// Q-FR3 A (the owner, 2026-12-24). EXPECTED is typed here: the twelve sets by id, offered beside Add all in a file that isn't set
+// up, and on a card over the Components list while the file holds none and none is chosen. MUTATIONS, each → its arm, by name:
+// the offer handed every addable set (`offer('update-add-starter', …, addable)`, update-file.ts) → the twelve arm; `starterCard`
+// drawn whatever the queue holds (components.ts) → the card-goes arm; its `nextFocus` dropped → the focus arm.
+const STARTER_5484 = ['button', 'text-field', 'select', 'checkbox-group', 'radio-group', 'switch-row', 'link', 'tag', 'banner', 'dialog', 'tabs', 'toast'];
+for (const [w, theme] of [[1280, 'light'], [760, 'dark'], [380, 'light']]) {
+  const where = `#5484 5484-starter ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 900 });
+  const sets = (more = {}) => ({ type: 'file-sets', present: [], setUp: true, queued: [], due: {}, ...more });
+  const queuedNow = () => page.evaluate(() => window.__queued5484.at(-1) ?? null);
+  const inside = (sel) => page.evaluate((s) => { const n = document.querySelector(s), box = n.parentElement.parentElement.getBoundingClientRect(); return [...n.parentElement.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right && b.scrollWidth <= b.clientWidth + 1; }); }, sel);
+  let step = 'Updates';
+  try {
+    await page.evaluate(() => { window.__queued5484 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue' && Array.isArray(m.ids)) window.__queued5484.push({ ids: m.ids, on: m.on }); }); });
+    await postMsg(page, sets({ setUp: false }));
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, sets({ setUp: false }));
+    await hooks.need(page, '[data-p3="update-add-starter"]', WAIT);
+    ok((await page.locator('[data-p3="update-starter-line"]').textContent()) === 'The starter set is 12 that most screens use: Button, Text field, Select, Checkbox, Radio, Switch, Link, Tag, Banner, Dialog, Tabs and Toast.' && await page.locator('[data-p3="update-add-all"]').count() === 1,
+      `${where}: a file that isn't set up offers the starter set by name, beside Add all`);
+    ok(await inside('[data-p3="update-add-starter"]'), `${where}: both buttons have room`);
+    await hooks.click(page.locator('[data-p3="update-add-starter"]'));
+    await page.waitForFunction(() => window.__queued5484.length > 0, null, WAIT).catch(() => {});
+    const a = await queuedNow();
+    ok(!!a?.on && JSON.stringify([...a.ids].sort()) === JSON.stringify([...STARTER_5484].sort()), `${where}: pressing it chooses the twelve, and nothing else (${JSON.stringify(a)})`);
+    ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'pick-add=button' && await page.locator('[data-p3="update-add-row"]').count() === 12, `${where}: the twelve are listed, with focus on the first`);
+    step = 'Components';
+    await postMsg(page, { type: 'add-queue', queued: [] });
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await postMsg(page, sets());
+    await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
+    await hooks.need(page, '[data-p3="cp-starter"]', WAIT);
+    ok((await page.locator('[data-p3="cp-starter"] h2').textContent()) === 'No components in this file yet' && await page.evaluate(() => document.querySelector('[data-p3="cp-starter"]').getBoundingClientRect().bottom < innerHeight), `${where}: with none in the file, a card over the list says so and is in view`);
+    await page.locator('[data-p3="cp-starter-add"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const b = await queuedNow();
+    ok(!!b?.on && JSON.stringify([...b.ids].sort()) === JSON.stringify([...STARTER_5484].sort()), `${where}: the card chooses the same twelve (${JSON.stringify(b)})`);
+    ok(await page.locator('[data-p3="cp-starter"]').count() === 0, `${where}: the card goes once some are chosen`);
+    ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'setbox=button', `${where}: focus goes to the first set it chose (${await page.evaluate(() => document.activeElement?.dataset.key ?? document.activeElement?.tagName)})`);
+    await postMsg(page, { type: 'add-queue', queued: [] });
+    await postMsg(page, sets({ present: ['button'] }));
+    await settle(page);
+    ok(await page.locator('[data-p3="cp-starter"]').count() === 0, `${where}: a file that holds a component shows no card`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-starter
+
 if (runs('5484-bar')) {
 console.log(`\n#5484 — the scan's bar: a color for each category, the same in its dot, and visible in forced colors\n${'='.repeat(78)}`);
 // Q5484.8 A. EXPECTED is typed here from the owner's table, by category, light then dark; the card's ground is read off the
