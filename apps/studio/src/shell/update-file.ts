@@ -1462,7 +1462,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (retireOn) counted.push(true);
       list.append(pickRow({ role: 'update-row-retire', id: 'retire', tile: { comp: 'icon' }, name: UPDATE_COPY.retire, word: null,
         line: iconKey ? line('update-retire-names', UPDATE_COPY.retireLine(icons.offer.map((x) => x.name))) : null,
-        extra: [...(iconKey ? [line('update-retire-rule', UPDATE_COPY.retireRule), line('update-retire-limit', UPDATE_COPY.retireLimit)] : []), ...byWhy(icons.kept).map((x) => line('update-retire-kept', UPDATE_COPY.retireKept(x)))],
+        extra: [...(iconKey ? [line('update-retire-rule', UPDATE_COPY.retireRule)] : []), ...byWhy(icons.kept).map((x) => line('update-retire-kept', UPDATE_COPY.retireKept(x)))],
         box: iconKey ? pick('update-pick', 'retire', UPDATE_COPY.retire, retireOn, () => { retireFor = retireOn ? null : iconKey; }, 'retire') : null }));
       body.push(grp);
     }

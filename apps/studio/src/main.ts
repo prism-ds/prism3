@@ -817,10 +817,6 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
           : 'mode-invariant, one value'}.`);
     const rows = s.leaves.map((l) => ({ name: l.path, cells: (s.hasModes ? modes : [baseMode]).map((m) => tokCell(l.node, m, canShort)) }));
     const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols, targetRow)); sec.append(scroll);
-    // #6337: each table is named by its group's title, so a list of the page's tables tells them apart.
-    const title = sec.querySelector('.psec-t')!;
-    title.id = `p3-tokens-${s.cat}`;
-    scroll.firstElementChild!.setAttribute('aria-labelledby', title.id);
     // Short paths are only honest when ONE namespace covers the table. `size.*` aliases both
     // `dimension.*` and `space.*`, so a single shared-prefix note there would be a lie.
     if (tokTier === 'semantic' && tokPath === 'short' && s.ns.length) {

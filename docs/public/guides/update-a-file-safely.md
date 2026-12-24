@@ -126,7 +126,7 @@ A brand can turn off the sizes a component doesn't need. The setting has no cont
 4. Open **Updates**. **Variables and styles** is checked, because the file's brand changed, and each component you listed is out of date. The sizes that can go are under **Sizes turned off**.
 5. Check **Remove sizes turned off**, then choose **Update file**. The row opens unchecked each time, and checking every row at once doesn't check it.
 
-The update saves a version and writes the sets first. Then it reads each size again and removes it only if nothing in this file uses any of its variants and none was edited or added since the update began. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** One size read whole".."export const readSizes"#40be3fe5 --> <!-- src: apps/plugin/src/update-apply.ts@"const removeSizes = async".."return touched;"#c0ce2bea -->
+The update saves a version and writes the sets first. Then it reads each size again and removes it only if nothing in this file uses any of its variants and none was edited or added since the update began. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** One size read whole".."export const readSizes"#40be3fe5 --> <!-- src: apps/plugin/src/update-apply.ts@"const removeSizes = async".."return touched;"#ada69c0e -->
 
 - an instance of it is on any page, or inside a component or another instance, with where they are;
 - a component property starts on one of its variants or lists it as a preferred value;
@@ -136,15 +136,14 @@ The update saves a version and writes the sets first. Then it reads each size ag
 - a component's properties couldn't be read, so one of them might name it;
 - one of its variants changed while the update was reading it.
 
-Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#9b8ebee8 -->
+Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#93811321 -->
 
-- **Place and shape:** a layer moved, resized, rotated, masked or locked, its corner smoothing, its scrolling, its layout guides, how its layers stack, how wrapped rows are spread, or whether strokes count in its layout.
-- **Color and stroke:** a blend mode, the opacity of a color bound to a variable, a gradient's angle, a color style with the same colors, a stroke's dashes, caps or joins, or a brush or variable-width stroke.
-- **Text:** a link, truncation, OpenType features, trimmed line height, or, on text with no text style, its case, underline, paragraph spacing or list.
+- **Place and shape:** a layer moved or resized, its scrolling, or whether strokes count in its layout.
+- **Color:** the opacity of a color bound to a variable, or a gradient's angle.
 - **Inside a nested component:** a change made on one of its layers, such as text typed there, rather than through its properties.
-- **Prototype and motion:** motion on a layer, a link on a layer inside the variant, or the timing or web address of the variant's own link.
-- **Notes and handoff:** an annotation, a dev status, a dev resource, an export setting, a comment, or another plugin's data.
-- **Variables:** a variable mode set on the variant or a layer, or a variable bound to visibility, text or a font.
+- **Prototype and motion:** a timeline, or the timing or web address of the variant's own link.
+- **Notes and handoff:** a dev resource, a comment, or another plugin's data.
+- **Variables:** a variable bound to a font.
 - **Earlier choices:** what is left of an edit you chose to overwrite; or, from before the plugin marked them, an edit accepted as baseline, or a variant updated with no record or after Prism3 adopted it.
 
 A prototype link isn't counted: if a layer's own interaction changes to a variant of a size you turned off, and nothing else uses that size, it is removed and the link points at nothing. Check those links first.
@@ -161,7 +160,7 @@ A size that stayed is offered again the next time its set is out of date. To rem
 
 An icon Prism3 no longer builds for your brand stays in the file, marked deprecated, so nothing that uses it breaks. To remove the ones left unused, open **Updates** and check **Remove unused icons** in the **Queue** tab. The row lists every icon it can remove, and opens unchecked each time. Checking every row at once doesn't check it.
 
-The update saves a version and writes the sets first, so components point at the icons they draw now. Then it reads each listed icon again, and keeps any that: <!-- src: apps/plugin/src/icon-retire.ts@"/** THE DELETE, after every set".."if (keys.size) unlist"#23ad153b -->
+The update saves a version and writes the sets first, so components point at the icons they draw now. Then it reads each listed icon again, and keeps any that: <!-- src: apps/plugin/src/icon-retire.ts@"/** THE DELETE, after every set".."if (keys.size) unlist"#8195960d -->
 
 - has an instance anywhere in this file, or whose instances couldn't be counted;
 - is named by a component property, as its default or a preferred value, or might be, in a component whose properties couldn't be read. Prism3's own swap menus list every icon, so being listed there doesn't count, and a removed icon is taken off those lists;
@@ -169,9 +168,9 @@ The update saves a version and writes the sets first, so components point at the
 - is published, because files that use the library may hold instances this file can't see;
 - has no record of how Prism3 built it, or is a copy of another icon. <!-- src: apps/plugin/src/icon-retire.ts@"export const RETIRE_COPY".."skipped:"#a321809b -->
 
-Prism3 can't tell if a glyph was only moved or rotated, and the row says so. <!-- src: apps/studio/src/state/update-file.ts@"retireLimit: 'Prism3 can"#58afa21d --> It also can't see a glyph or an icon resized, a blend mode, a stroke's dashes or caps, a locked layer, a variable mode set on the icon, or a component property, an export setting or a documentation link added to it. An icon with only changes like these is listed and removed, so look through the list before you check the row.
+An icon someone turned, locked, gave a blend mode, or added a property, an export setting or a link to counts as edited. One whose glyph isn't where Prism3 draws it, or isn't that size, is kept as well, because its record can't say who changed it.
 
-The result names each icon removed, and each one kept with why. An icon Prism3 didn't build is never listed or removed, whatever its name. To bring a removed icon back, restore the version saved before the update. That also undoes everything else the update did, and any change made since.
+The result names each icon removed, and each one kept with why. If you stop the update, the icons it hasn't removed yet stay. An icon Prism3 didn't build is never listed or removed, whatever its name. To bring a removed icon back, restore the version saved before the update. That also undoes everything else the update did, and any change made since.
 
 ## Remove what the brand no longer uses
 

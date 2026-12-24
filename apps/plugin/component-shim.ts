@@ -523,6 +523,8 @@ export type ShimOpts = {
    *  `fileNodes` entry, which is a name with nothing behind it. Keyed as Figma keys them (`label#1:2`). An instance of
    *  a LIVE member (`liveRoot`) reads its set's real definitions instead, the ones the executor declared. */
   componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>;
+  /** #5709: the box a path's drawing takes, `[x, y, width, height]`, so an imported vector sits where Figma puts it. */
+  svgBox?: (d: string) => readonly [number, number, number, number];
   /** #2379 — A FRAME'S `SCALE` CHILDREN SCALE WITH IT, as on the host: a resize, or a bound width or height that
    *  changes the frame's size, scales every child whose constraints are SCALE on both axes by the same ratio.
    *  The fresh build depends on it (a glyph imports at its 24px artboard; its bound size brings it to 16), and an
@@ -2122,6 +2124,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
       const span = (v: number[]) => (v.length ? Math.max(...v) - Math.min(...v) : 0);
       const vec = mkNode('VECTOR');
       (vec.resize as (w: number, h: number) => void)(span(nums.filter((_, i) => i % 2 === 0)), span(nums.filter((_, i) => i % 2 === 1)));
+      // #5709: where Figma puts the path on its artboard, for a suite that asks where a glyph sits. The box above is none.
+      if (opts.svgBox && d) { const [x, y, width, height] = opts.svgBox(d); Object.assign(vec, { x, y }); (vec.resize as (w: number, h: number) => void)(width, height); }
       const op = /\sopacity="([0-9.]+)"/.exec(el)?.[1];
       if (op !== undefined) vec.opacity = Number(op);
       const id = /\bid="([^"]*)"/.exec(el)?.[1];
