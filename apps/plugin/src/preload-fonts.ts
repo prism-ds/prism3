@@ -39,7 +39,7 @@
  * harness drives it with a shim; the real `figma` structurally satisfies it.
  */
 import type { TextStylePlan, VarCollectionPlan } from '@prism3/engine/figma';
-import { normStyle, resolveFontStyle } from './write-text-styles';
+import { NORMAL_NAMES, normStyle, resolveFontStyle } from './write-text-styles';
 import type { FontName } from './write-text-styles';
 
 /** The minimal `figma` font + text-style surface the preload needs. */
@@ -550,7 +550,8 @@ export const loadPreloadCandidates = async (
 
 /** Normalized weight words → the numeric weight (CSS's names, plus the synonyms `resolveFontStyle` treats as one). */
 const WEIGHT_OF: Record<string, number> = {
-  thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400,
+  thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300,
+  ...Object.fromEntries(NORMAL_NAMES.map((n) => [n, 400])),
   medium: 500, semibold: 600, demibold: 600, demi: 600, bold: 700, extrabold: 800, ultrabold: 800, black: 900, heavy: 900,
 };
 
@@ -580,7 +581,10 @@ export const nearestWeightStyle = (available: readonly string[], desired: string
     if (!best) { best = { style, weight: w.weight }; continue; }
     const d = Math.abs(w.weight - want.weight), bd = Math.abs(best.weight - want.weight);
     const towards = want.weight < 400 ? w.weight < best.weight : w.weight > best.weight;
-    if (d < bd || (d === bd && towards)) best = { style, weight: w.weight };
+    // #6018: two names for the normal weight (Regular beside Book) go by `NORMAL_NAMES`' order, not the list's.
+    const rank = (s: string): number => NORMAL_NAMES.findIndex((n) => normStyle(s).startsWith(n));
+    const plainer = w.weight === best.weight && rank(style) >= 0 && rank(style) < rank(best.style);
+    if (d < bd || (d === bd && towards) || plainer) best = { style, weight: w.weight };
   }
   return best?.style;
 };
