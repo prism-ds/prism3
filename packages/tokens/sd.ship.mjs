@@ -58,7 +58,8 @@
  * zoom gives, is a phone and never neither. The query is the owner's literal, the same for every brand.
  * A type style is one value, so restating its size restates its slant and weight. A mode that sets those itself would
  * lose them, so the engine writes `prism3.mobile.<mode>.media.tokens.json` for it, and that becomes a second rule, on
- * that mode's own selectors, after the shared one it ties with. It is joined after every theme block, because it ties
+ * that mode's own selectors, after the shared one it ties with. In such a file the shared rule names the file's themes
+ * rather than any `[data-theme]`, so an unknown name inside a brand keeps that brand's type (#5953). It is joined after every theme block, because it ties
  * with them too, and before reduced motion, with which it shares no name.
  *
  * A BRAND WITH A THEME OF THE SAME NAME. A theme called `mobile` or `reduced-motion` keeps `<mode>.css`, and the media
@@ -274,9 +275,13 @@ const runMedia = async ([brand, inDir], overlays, buildPath, selector, showFileH
 const buildMobile = async (at, partsDir) => {
   const [brand, inDir, dist] = at;
   const rules = [];
+  // Where a mode has phone values of its own, an element inside it whose `data-theme` the file doesn't know has to keep
+  // them, so the shared rule names the file's themes instead of matching any (#5953). Elsewhere the values are the same.
+  const own = modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json');
+  const shared = own.length ? [':root', ':root:not([data-theme])', ...['light', ...discoverModes(at).slice(1)].map(isTheme)].join(', ') : EVERY_BLOCK;
   if (Object.keys(JSON.parse(readFileSync(resolve(inDir, `${brand}.${MOBILE_FILE}.media.tokens.json`), 'utf8'))).length)
-    rules.push([MOBILE_FILE, [MOBILE_QUERY, EVERY_BLOCK]]);
-  for (const mode of modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json')) {
+    rules.push([MOBILE_FILE, [MOBILE_QUERY, shared]]);
+  for (const mode of own) {
     rules.push([`${MOBILE_FILE}.${mode}`, [MOBILE_QUERY, `[data-theme="${mode}"]`]]);
     const system = SYSTEM_SELECTORS.get(mode);
     if (system) rules.push([`${MOBILE_FILE}.${mode}`, [`${MOBILE_QUERY} and ${system[0].slice('@media '.length)}`, system[1]]]);
@@ -287,7 +292,6 @@ const buildMobile = async (at, partsDir) => {
   const add = async (overlays, selector) => { parts.push(readFileSync(await runMedia(at, overlays, partsDir, selector, !parts.length, MOBILE_FILE), 'utf8')); };
   for (const [overlay, selector] of rules) await add([file(overlay)], selector);
   // The brand rules (#4472): a brand's whole phone set in each of its modes, under the selectors its theme rule takes.
-  const own = modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json');
   for (const mode of discoverModes(at)) for (const [, , selector] of brandSelectors(at, mode)) {
     const [query, ...rest] = selector[0].startsWith('@media ') ? selector : ['', ...selector];
     await add([file(MOBILE_FILE), ...(own.includes(mode) ? [file(`${MOBILE_FILE}.${mode}`)] : [])],
