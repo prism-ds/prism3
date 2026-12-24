@@ -452,7 +452,7 @@
     },
     "checkbox-group": {
       "members": 6,
-      "sha256": "05291124b528defc8aa4e13865ae7ad7a3387640593281a29674cadac19ead0f",
+      "sha256": "6ec58bb02ca1a042f9d340cf5db42bb38b809b22e5ce9a8d24ed8ddd73038098",
       "properties": [
         "description:BOOLEAN",
         "items:SLOT",

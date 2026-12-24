@@ -57,7 +57,7 @@ If the update writes every set and some still differ from the plan, the run goes
 
 ## The rules every write follows
 
-- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#152d80cb --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#069ba664 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 - **Prism3 changes only what Prism3 made.** Each collection, style and component Prism3 creates carries a mark saying so, and later runs read that mark before changing anything. <!-- src: apps/plugin/src/provenance.ts@"/**\n * The OWNERSHIP MARK — what says \"Prism3 wrote this style\" in the file itself (#1884, #506 case c).".."} catch { /* best-effort: see the module header */ }\n};"#5b120f29 --> <!-- src: apps/plugin/src/preflight.ts@"* Each item is judged"#f83b8069 -->
 - **Nothing is deleted unless you ask.** The **Queue** tab deletes a font weight variable the brand no longer uses, and the result names it (see [Write the theme to a Figma file](apply-a-theme.md#writing-it-again)); and, only when you check **Remove unused icons**, the icons that row names (see [Unused icons](#unused-icons)). Removing anything else the brand no longer uses is the **Clean up** tab, and it shows what it will delete before it deletes. <!-- src: apps/studio/src/state/update-file.ts@"tabQueue: 'Queue',".."tabClean: 'Clean up'" -->
 - **One write at a time.** While any write runs, every other write is refused, whether the panel or an agent asked. <!-- src: apps/plugin/src/run-guard.ts@"/**\n * ONE WRITE AT A TIME, FILE-WIDE (#3697 R7, owner decision 2026-11-12; was one run per operation, #1957).".."*/"#9c0a254d -->
@@ -224,7 +224,7 @@ The group says so: "Panels edited by hand stay. Adding usage panels in Docs draw
 
 Specs work the same way: while Docs › Specs is set to **None**, the tab lists each spec nobody has changed, and one edited by hand stays. Going back to **Chosen components** finds the components you had chosen (picking a component while Docs is on **None** starts a new list instead), and the next update draws the ones that were removed. <!-- src: apps/studio/src/state/update-file.ts@"cleanSpecLine: 'Spec".."cleanSpecsKeep: 'Specs" -->
 
-Before it removes a usage panel or a spec, the tab saves a named version. <!-- src: apps/plugin/src/main.ts@"await saveVersion(figma, { run: 'panels', specs });"#23178d8f --> A copy of one that you placed elsewhere stays: Prism3 removes and redraws only the frame it drew. <!-- src: apps/plugin/src/spec-tag.ts@"export const tagIsOwn"#754acc1f -->
+Before it removes a usage panel or a spec, the tab saves a named version. <!-- src: apps/plugin/src/main.ts@"await saveVersion(figma, { run: 'panels', specs });"#142cec82 --> A copy of one that you placed elsewhere stays: Prism3 removes and redraws only the frame it drew. <!-- src: apps/plugin/src/spec-tag.ts@"export const tagIsOwn"#754acc1f -->
 
 ### When a custom mode becomes a brand
 

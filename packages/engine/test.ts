@@ -21167,8 +21167,11 @@ arm: {
     ];
     const allowed = new Set<string>(), unread: string[] = [];
     let measured = 0;
-    for (const b of ['prism3', 'harbor', 'aurora']) {
-      const th = brandTheme(readExampleBrand(`./examples/${b}.design.md`)), bt = buildTree(th).tree;
+    // #6356: a light teal, too. Its button and its brand fill are different steps with different labels, which hid
+    // `accent.solid` answered with the button's label (3.77:1) on the three examples.
+    const teal = { id: 't6356', primary: { l: 0.6, c: 0.09, h: 195 }, neutral: { hue: 260, chroma: 0.01 } };
+    for (const b of ['prism3', 'harbor', 'aurora', 'a light teal']) {
+      const th = brandTheme(b === 'a light teal' ? teal : readExampleBrand(`./examples/${b}.design.md`)), bt = buildTree(th).tree;
       const kinds = [...new Set(THING.flatMap((x) => LOOK.map((y) => (y && y !== x ? `${x}.${y}` : x))))];
       const behind = (x: string): string[] => [`color.${x}`, `color.bg.${x}`, `color.${x}.background`], onTop = (x: string): string[] => [`color.${x}.foreground`, `color.on.${x}`, `color.text.on.${x}`];
       const lone = scoreConsumption(kinds.flatMap((x) => [...behind(x), ...onTop(x)]), bt, th.root).suggestions;
@@ -21184,7 +21187,11 @@ arm: {
         if (why) allowed.add(why[2]); else unread.push(`${b} ${p.from}: ${p.fg} on ${p.bg}, ${Math.min(...r.failures.map((f) => f.ratio))}`);
       }
     }
-    ok(measured >= 5_000 && unread.length === 0 && allowed.size === ALLOWED.length, `#5995 READABLE PAIR: a name for a background and its name for the text on it are answered with two colors that can be read together (${measured} pairs of names on three brands; ${allowed.size} of ${ALLOWED.length} stated exceptions seen; off: ${unread.slice(0, 4).join('; ') || 'none'}${unread.length > 4 ? ` and ${unread.length - 4} more` : ''})`);
+    // Typed by hand. Mutation: the `accent` line dropped from `suggest.ts` → this and `#5995 READABLE PAIR` fail, naming the teal.
+    const tt = brandTheme(teal), solid = scoreConsumption(['color.accent.solid', 'color.accent.solid.foreground', 'color.accent.strong.foreground', 'color.accent.bold.foreground', 'color.accent.foreground'], buildTree(tt).tree, tt.root).suggestions;
+    ok(solid['color.accent.solid'] === 'color.foreground.brand' && ['solid', 'strong', 'bold'].every((x) => solid[`color.accent.${x}.foreground`] === 'color.text.on-brand') && solid['color.accent.foreground'] === 'color.interactive.neutral.on-fill',
+      `#6356 the text on a solid accent is the brand fill's own, and a plain accent-foreground is still shadcn's quiet fill's (${JSON.stringify(solid)})`);
+    ok(measured >= 5_000 && unread.length === 0 && allowed.size === ALLOWED.length, `#5995 READABLE PAIR: a name for a background and its name for the text on it are answered with two colors that can be read together (${measured} pairs of names on four brands; ${allowed.size} of ${ALLOWED.length} stated exceptions seen; off: ${unread.slice(0, 4).join('; ') || 'none'}${unread.length > 4 ? ` and ${unread.length - 4} more` : ''})`);
     const three = scoreConsumption(['--pds3-color-text-link-rest', 'space.4', 'color.text.muted', 'color.text.link.foo', 'radius.full'], tree, 'pds3');
     ok(three.suggestions['--pds3-color-text-link-rest'] === '--pds3-color-text-link-default' && three.suggestions['space.4'] === 'space.050' && three.suggestions['color.text.muted'] === 'color.text.secondary',
       `#5995 THE THREE: link rest is the default, space 4 is the 4px step and muted is secondary (got ${JSON.stringify(three.suggestions)})`);
@@ -28146,6 +28153,31 @@ arm: {
         && aria.includes(nameClause) && aria.includes(noAriaRequired)
         && !/aria-required (is|are) set/.test(aria) && aria.split('aria-required').length === 2,
         `Q-FL2.1 slider's required prop carries "required" in each thumb's accessible name and sets no aria-required, in its prop description and accessibility.aria (got ${r ? `${r.type} ${String(r.default)}: ${r.description}` : 'none'} / aria: ${aria})`);
+    }
+    // #5865: ARIA 1.2 lists the roles that support aria-required and aria-invalid, and `group` is on neither list
+    // (`radiogroup` and `checkbox` are on both). So every place Checkbox.Group speaks of either says it is NOT set, and
+    // says what carries the state instead. Read off the rendered page as well as the def, so a line that reaches a
+    // developer by another field is seen too. Radio.Group keeps both, and is the control that this reads the role.
+    {
+      const claims = (text: string): string[] => text.split(/(?<=[.;:])\s+/).filter((s) => /aria-(required|invalid)/.test(s) && !/does not support/.test(s));
+      const cg = renderMarkdown(checkboxGroup);
+      ok(claims(cg).length === 0,
+        `#5865 Checkbox.Group's page asks for no aria-required or aria-invalid, which role="group" does not support (still asks: ${claims(cg).join(' | ')})`);
+      ok(claims(checkboxGroup.anatomy!.codeOnly.map((c) => c.description).join(' ')).length === 0,
+        '#5865 Checkbox.Group\'s code-only notes ask for no aria-required or aria-invalid');
+      const req = checkboxGroup.props.find((p) => p.name === 'required')?.description ?? '';
+      const nameClause = 'adds "required" to';
+      ok(req.includes(nameClause) && checkboxGroup.accessibility.aria.includes(nameClause)
+        && /"required" in the group's accessible name/.test(checkboxGroup.docs.implementation?.join(' ') ?? ''),
+        `#5865 Checkbox.Group carries "required" in its accessible name, in its prop, its accessibility note and its implementation rule (prop: ${req})`);
+      ok(/error message joins its aria-describedby/.test(checkboxGroup.accessibility.aria),
+        '#5865 Checkbox.Group carries its error in aria-describedby');
+      ok(claims(renderMarkdown(radioGroup)).length > 0,
+        '#5865 control: Radio.Group still asks for both, which role="radiogroup" supports');
+      const fl = componentDefs.find((d) => d.id === 'field-label');
+      const groupCase = 'or for a checkbox group, in the group\'s accessible name';
+      const said = [fl?.props.find((p) => p.name === 'required')?.description ?? '', fl?.accessibility.aria ?? '', (fl?.docs?.do ?? []).find((s) => s.includes('back the marker')) ?? ''];
+      ok(said.every((s) => s.includes(groupCase)), `#5865 FieldLabel names the checkbox group's case in all three places (missing in ${said.filter((s) => !s.includes(groupCase)).length})`);
     }
     // D3699.1 B / D3699.2 (#3699 follow-up): the two descriptions of a thumb's name carry the ", required" rule, and
     // it applies to custom thumbLabels too (the clause follows "when not set", not inside it). Literals: the owner's
@@ -37868,6 +37900,37 @@ arm: {
   ok(faces['noto-sans-arabic']?.$value === 'Noto Sans Arabic' && spelled.typography.scripts?.[0]?.[1].font === 'Noto Sans Arabic', `#5510(d) the script's font is one typeface token, spelled one way (${JSON.stringify([faces['noto-sans-arabic']?.$value, spelled.typography.scripts?.[0]?.[1].font])})`);
   const moded = brandTheme({ ...withScripts({ arabic: { font: 'Noto Sans Arabic' } }), modeLevers: { ...base.modeLevers, dark: { families: { body: 'Georgia' } } } } as BrandInput);
   ok(moded.typography.typefaces.some((t) => t.slug === 'noto-sans-arabic') && moded.typography.typefaces.some((t) => t.slug === 'georgia'), '#5510(d) it stays one where a mode sets its own family');
+  // (h) THE HEAVIEST WEIGHT LIMITS ARABIC TOO (owner decision 2026-12-22, Q-RC5 A). Expected cuts typed. prism3's Brand B
+  // holds `max` at 400; its own brand holds it at 700.
+  // Mutation: `scriptWeightIn` returning `own` → `#5510(h)`, each arm but the one with no limit.
+  {
+    const arabic = (b: BrandInput): { cell: (role: string) => any; core: (mode: string, role: string) => unknown; moved: string[] } => {
+      const out = files(b);
+      const read = (file: string): any[] => (out.has(file) ? JSON.parse(out.get(file)!).variables ?? [] : []);
+      const script = read('script.arabic.json');
+      return {
+        cell: (role) => { const v = script.find((x) => x.name === `pds3/script/font/style/${role}`); return v.alias?.name ?? v.value; },
+        core: (mode, role) => read(`${mode}.json`).find((x) => x.name === `pds3/${role}`)?.value,
+        moved: [...new Set([...out.keys()].flatMap((f) => (f.endsWith('.json') && f !== 'text-styles.json' ? (read(f).map((v: any) => v.name) as string[]).filter((n) => n?.includes('/script-style/')) : [])))].sort(),
+      };
+    };
+    const font = 'Noto Sans Arabic';
+    const two = arabic(withScripts({ arabic: { font } }));
+    const twin = (brand: string): unknown => two.core(`brand.${brand}`, 'brand/core/font/script-style/arabic/display/max');
+    const got = [two.cell('display/max'), twin('prism3'), twin('brand-b'), two.cell('body/strong')];
+    ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/script-style/arabic/display/max', 'Bold', 'Regular', 'Semi Bold'])
+      && JSON.stringify(two.moved) === JSON.stringify(['pds3/brand/core/font/script-style/arabic/display/max', 'pds3/brand/core/font/script-style/arabic/title/max', 'pds3/core/font/script-style/arabic/display/max', 'pds3/core/font/script-style/arabic/title/max']),
+      `#5510(h) a second brand's heaviest weight limits its Arabic, and only the cuts it moves are added (${JSON.stringify([got, two.moved])})`);
+    // ONE BRAND, an added mode (a brand of its own since #5875), and the brand's own heaviest against an Arabic weight set above it.
+    const one = (arabicWeights: Record<string, number> | undefined, max: number | undefined, promo?: number) => arabic({ ...base, customModes: promo ? [{ name: 'promo', base: 'light' }] : [], modePalettes: {}, overrides: {}, surfaces: { light: { base: 'white' } },
+      modeLevers: promo ? { promo: { weights: { max: promo } } } : {}, typography: { ...base.typography, weightRoles: { emphasis: 500, strong: 600, ...(max ? { max } : {}) }, scripts: { arabic: { font, ...(arabicWeights ? { weights: arabicWeights } : {}) } } } } as unknown as BrandInput);
+    const limited = one({ max: 900, strong: 800 }, 700), free = one({ max: 950 }, undefined), moded = one(undefined, 700, 400);
+    // With no limit the Arabic cuts are written as before, a number with no style name of its own (950, nearest Black, #6105) included.
+    const mine = [limited.cell('display/max'), limited.cell('body/strong'), free.cell('display/max'), moded.cell('display/max'),
+      moded.core('brand.prism3', 'brand/core/font/script-style/arabic/display/max'), moded.core('brand.promo', 'brand/core/font/script-style/arabic/display/max')];
+    ok(JSON.stringify(mine) === JSON.stringify(['Bold', 'Bold', 'Black', 'pds3/core/font/script-style/arabic/display/max', 'Bold', 'Regular']) && !limited.moved.length && !free.moved.length,
+      `#5510(h) the brand's and an added brand's heaviest weight limit Arabic, and a brand with no limit keeps its own numbers (${JSON.stringify(mine)})`);
+  }
   // (e) AN ADDED BRAND uses the file's own Arabic font, and the import says so.
   const harbor = readExampleBrand('./examples/harbor.design.md');
   const added = addBrandAsModes(withScripts({ arabic: { font: 'Noto Sans Arabic' } }), { ...harbor, typography: { ...harbor.typography, scripts: { arabic: { font: 'Cairo' } } } } as BrandInput);
@@ -50060,6 +50123,10 @@ arm: {
       && JSON.stringify(r.firstLine) === JSON.stringify({ glyph: `icon/size/${c.size === 'x-small' ? '2xs' : RUNG[c.size]}`, text: 'label', glyphCell: 'markerBox', textCell: 'textCell' }));
   });
   ok(pairBad.length === 0, `#6200 list-item icon column: as tall as its icon, with the icon and the text's first line centered on each other, on icon items only (${pairBad.length ? `WRONG: ${pairBad.map(planComponentName).join(', ')}` : 'all 12 members'})`);
+  // #6199 (owner answer to Q6199.2, 2026-12-24): Segment's label stays on one line, and its page says what a longer one means.
+  const seg = componentDefs.find((d) => d.id === 'segmented-control-segment')!;
+  ok(/A label too long for its option means the design needs a select/.test(seg.content?.labelPattern ?? ''), '#6199 segment: the page says a label too long for its option means the design needs a select');
+
 
   // THE MARKERS (Q273.3, Q273.8): exactly one per member, the one its type names, each on its own role. The bullet is
   // 6/8/8px (space/075, 100, 100; #3155: medium 8 the owner's, small and large Q3155.1 A), typed here in px and as the
@@ -55189,6 +55256,8 @@ const MIN_ASSERTIONS = 1800;
 import { seedFromFacts, seedDesignMd } from './file-seed';
 import { BAND_LABEL, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, checkDraft, confirmPick, confirmedInput, openPicks, reviewDesignMd, reviewFromSeed, reviewSidecar } from './file-review';
 import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
+import { assertBrandSettings } from './brand-shape';
+import { resolveHexAnchors } from './hex-anchors';
 // ── #2075 part 2: the engine-only seed from a file facts report (file-seed.ts) ─────────────────────────────────
 // Every report below is written by hand, and every expected pick is stated here from the rule in file-seed.ts's
 // header, never read back from the interpreter (docs/34).
@@ -56856,7 +56925,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => [k, at$(s.properties?.[k] ?? {}).const ?? VALID[k]])) };
     for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) walk(b, path);
     for (const [k, sub] of Object.entries((s.properties ?? {}) as Node)) { probe([...path, k], typesOf(sub), !(s.required ?? []).includes(k)); walk(sub, [...path, k]); }
-    if (s.additionalProperties && typeof s.additionalProperties === 'object') { const k = KEYS[path.join('.')] ?? 'zz'; probe([...path, k], typesOf(s.additionalProperties), true); walk(s.additionalProperties, [...path, k]); }
+    if (s.additionalProperties && typeof s.additionalProperties === 'object') { const k = KEYS[path.join('.')] ?? s.propertyNames?.enum?.[0] ?? 'zz'; probe([...path, k], typesOf(s.additionalProperties), true); walk(s.additionalProperties, [...path, k]); }
     if (s.items) { probe([...path, 0], typesOf(s.items)); walk(s.items, [...path, 0]); }
   };
   walk(schema, []);
@@ -56879,6 +56948,65 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // What the engine takes still builds: every shipped brand, and a key this build doesn't know, which it ignores as before.
   const kept = ['prism3', 'aurora', 'harbor'].filter((id) => { try { brandTheme({ ...readExampleBrand(`./examples/${id}.design.md`), laterField: 7 } as unknown as BrandInput); return false; } catch { return true; } });
   ok(kept.length === 0, `brand types/taken: the shipped brands build, with an unknown field beside theirs ignored (refused: ${kept.join(', ') || 'none'})`);
+
+  // #6059: A DESIGN.MD'S SETTINGS (`assertBrandSettings`), which Studio asks before the engine takes an import. The oracle is
+  // the same walk of the schema: at each object with a closed list of names, a made-up name must be refused and every listed
+  // one known; at each choice and limit, a value outside it must be refused, there or by `brandTheme`.
+  // MUTATIONS, each failing here by name: `all` not read before `unknownName` → `brand settings/names`; `density`
+  // dropped from the table → `brand settings/known`; `position*: UNIT` back to `N` → `brand settings/values`; `nearest` not
+  // asked → `brand settings/words`.
+  const strict = (b: BrandInput): string => { try { assertBrandSettings(resolveHexAnchors(b).input); return ''; } catch (e) { return (e as Error).message; } };
+  const loose: string[] = [], lost: string[] = [], slack: string[] = []; let closed = 0, listed = 0, outsides = 0;
+  /** Refused for the name itself: a value of the wrong type is refused too, and says nothing about the name (#6312 review).
+   *  Where the table leaves names to `brandTheme`, its refusal has to name the made-up one. */
+  const name$ = (path: Path, made = 'zzq'): void => {
+    closed++;
+    const b = put([...path, made], 'x'); let said = strict(b), named = said.includes(`${made}: Prism3 has no setting by this name`);
+    if (!said) try { brandTheme(b); } catch (e) { said = (e as Error).message; named = said.includes(made); }
+    if (!named) loose.push(`${path.join('.') || 'the brand'} (${said || 'taken'})`);
+  };
+  const out$ = (path: Path, v: unknown): void => {
+    outsides++; const b = put(path, v); let threw = strict(b);
+    if (!threw) try { resolveAllModes(brandTheme(b)); } catch (e) { threw = (e as Error).message; }
+    if (!threw) slack.push(`${path.join('.')} = ${JSON.stringify(v)}`);
+  };
+  const settings = (raw: Node, path: Path): void => {
+    const s = at$(raw);
+    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => { const n = at$(s.properties?.[k] ?? {}); return [k, n.const ?? n.enum?.[0] ?? VALID[k]]; })) };
+    for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) settings(b, path);
+    if (s.enum && path.length) out$(path, typeof s.enum[0] === 'string' ? `${s.enum[0]}x` : 987654);
+    if (s.minimum !== undefined) out$(path, s.minimum - 1);
+    if (s.maximum !== undefined) out$(path, s.maximum + 1);
+    if (s.type === 'integer') out$(path, (s.minimum ?? 0) + 0.5);
+    if (s.additionalProperties === false) name$(path);
+    if (s.propertyNames?.enum) name$(path);
+    for (const [k, sub] of Object.entries((s.properties ?? {}) as Node)) { listed++; if (strict(put([...path, k], 'x')).includes('no setting')) lost.push([...path, k].join('.')); settings(sub, [...path, k]); }
+    if (s.additionalProperties && typeof s.additionalProperties === 'object') settings(s.additionalProperties, [...path, KEYS[path.join('.')] ?? s.propertyNames?.enum?.[0] ?? 'zz']);
+    if (s.items) settings(s.items, [...path, 0]);
+  };
+  settings(schema, []);
+  ok(closed >= 70 && loose.length === 0, `brand settings/names: a made-up name is refused by name, there or by brandTheme, in each of ${closed} places the schema lists its names (not: ${loose.slice(0, 5).join('; ') || 'none'})`);
+  ok(listed >= 300 && lost.length === 0, `brand settings/known: each of ${listed} names the schema lists is known (not: ${lost.slice(0, 8).join('; ') || 'none'})`);
+  ok(outsides >= 200 && slack.length === 0, `brand settings/values: each of ${outsides} values outside a choice or a limit is refused (not: ${slack.slice(0, 8).join('; ') || 'none'})`);
+  const asked = (edit: object): string => strict({ ...base, ...edit } as unknown as BrandInput);
+  const SETTINGS: Array<[object, string]> = [
+    [{ densty: 'compact' }, 'densty: Prism3 has no setting by this name. Did you mean density?'],
+    [{ laterField: 7 }, 'laterField: Prism3 has no setting by this name.'],
+    [{ shadow: { glow: 1 } }, 'shadow.glow: Prism3 has no setting by this name. shadow takes softness and tint.'],
+    [{ shadow: { tint: { hue: 'cool', amount: 0.1 } } }, 'shadow.tint.hue: "cool" is invalid — must be a number'],
+    [{ gradients: [{ name: 'g', stops: [{ palette: 'primary', step: 600, position: '0%' }] }] }, 'gradients[0].stops[0].position: "0%" is invalid — must be a number'],
+    [{ gradients: [{ name: 'g', stops: [{ palette: 'primary', step: 600, position: 50 }] }] }, 'gradients[0].stops[0].position: 50 is invalid — must be a number from 0 to 1'],
+    [{ typography: { scripts: { arabik: { font: 'Inter' } } } }, 'typography.scripts.arabik: Prism3 has no setting by this name. Did you mean arabic?'],
+    [{ typography: { families: { variable: { boddy: true } } } }, 'typography.families.variable.boddy: Prism3 has no setting by this name. Did you mean body?'],
+    [{ typography: { sizes: { tittle: { lg: 20 } } } }, 'typography.sizes.tittle: Prism3 has no setting by this name. Did you mean title?'],
+    [{ linkStateRungs: { hover: 1.5 } }, 'linkStateRungs.hover: 1.5 is invalid — must be a whole number of 1 or more'],
+    [{ typography: { weights: { title: ['bold'] } } }, 'typography.weights.title[0]: "bold" is invalid — must be one of subtle, default, emphasis, strong or max'],
+    [{ typography: { underline: { offset: 'atuo' } } }, 'typography.underline.offset: "atuo" is invalid — must be a number, or auto'],
+  ];
+  const offWords = SETTINGS.map(([edit, want]) => [asked(edit), want]).filter(([got, want]) => got !== want);
+  ok(offWords.length === 0, `brand settings/words: each refusal says what is wrong and what to write (off: ${offWords.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);
+  const good = ['prism3', 'aurora', 'harbor'].map((id) => [id, strict(readExampleBrand(`./examples/${id}.design.md`))]).filter(([, said]) => said);
+  ok(good.length === 0, `brand settings/taken: the shipped brands pass (refused: ${good.join('; ') || 'none'})`);
 }
 
 // #4200 A, B, C (batch #5034) — every schema refusal names a next step, the CLI and the MCP tools share one header over
