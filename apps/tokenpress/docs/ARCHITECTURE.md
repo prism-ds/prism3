@@ -45,7 +45,7 @@ Token Press is a Figma plugin that exports design tokens to DTCG (Design Tokens 
 - **Language:** TypeScript (ES2018 target for Figma compatibility)
 - **Build Tool:** esbuild (`build.mjs`)
 - **Package Manager:** npm
-- **Code Quality:** ESLint, Prettier, Husky pre-commit hooks
+- **Code Quality:** ESLint, Prettier
 - **Dependencies:** JSZip for archive creation
 
 ---
@@ -649,7 +649,7 @@ panel with its version stamped, then checks what it wrote.
 - **TypeScript:** Strict mode enabled
 - **Formatting:** Prettier (single quotes, 100 width, 2 spaces)
 - **Linting:** ESLint with TypeScript rules
-- **Pre-commit:** Husky runs prettier + eslint on staged files
+- **CI:** the `tokenpress-lint` gate runs ESLint; an error fails it
 
 ### Adding Features
 

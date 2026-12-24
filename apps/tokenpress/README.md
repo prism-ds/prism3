@@ -494,8 +494,8 @@ skipped, and its name is logged.
 - **The panel's script stays inside `src/ui.html`.** The build doesn't compile it, and Figma can't load a second file.
 
 ### The build
-- `build.mjs` runs esbuild. It is the only build config, and it sets the ES2018 target. `tsconfig.json` names the same
-  target for the editor and the linter; the build doesn't read it.
+- `build.mjs` runs esbuild, and sets the ES2018 target.
+- esbuild also reads `tsconfig.json`, so a change there can change the plugin or stop the build. Keep its target the same.
 - Minification stays off, because esbuild's minified output has broken the ES2018 limit.
 - After each build it checks what it wrote, and it stops if a check fails.
 
