@@ -14,7 +14,7 @@ import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
 import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, HUELESS_HERO_C, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
+import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, HUELESS_HERO_C, inRedTerritory, hueDist, RED_CHROMA_FLOOR, RED_HUE_SPAN, dangerPlaced, dangerCopiesPrimary, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
@@ -525,33 +525,28 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   } else if (input.status?.danger) {
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status (brand-supplied)', hueSource: 'brand', steps: statusRamp(input.status.danger.h, input.status.danger.chroma) });
     notes.push(`danger: the brand's hue ${n2(input.status.danger.h)}.`);
-  } else if (inRedTerritory(input.primary.h, input.primary.c)) {
-    // The brand's own colour IS a saturated red — seed danger FROM the primary ramp rather than
-    // synthesising a near-duplicate red. But mint it as its own `danger` palette (a deep copy of
-    // primary's steps), NOT a pointer at `primary`: keeping a stable `palette.danger.*` namespace
-    // means the semantic danger tokens always alias `{…danger.<step>}`, so switching danger to a
-    // distinct colour later re-seeds ONE ramp instead of re-aliasing every danger consumer. The
-    // redundancy (danger ≈ primary while shared) is the deliberate price for that stable contract,
-    // and it makes the red case consistent with the carve case (which already mints `danger`).
+  } else if (dangerCopiesPrimary(input)) {
+    // A red brand that sets its own Delete step keeps the ramp it chose that step on, the primary's, as its own `danger`
+    // palette (a deep copy, so danger can be repointed without re-aliasing).
     const primarySteps = palettes.find((p) => p.palette === 'primary')!.steps;
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status (seeded from the red brand primary — its own ramp so danger stays re-pointable)', hueSource: 'brand', steps: primarySteps.map((s) => ({ ...s, oklch: { ...s.oklch }, rgb: { ...s.rgb } })) });
     notes.push(`danger: the primary (hue ${n2(input.primary.h)}, chroma ${n4(input.primary.c)}) is a saturated red, so danger reuses its ramp as a separate palette — danger can still be repointed on its own.`);
   } else {
-    // Primary is not a saturated red, so carve a dedicated danger red the brand never gave us.
+    // Every brand that places no danger gets the standard red, a red brand too (#5976, owner Q-R10.5 B). A red brand's danger
+    // used to copy the primary's ramp, which made Save and Delete one button. `dangerApart` keeps the two apart per mode.
     const d = STATUS_DEFAULTS.danger;
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status', generated: 'red', hueSource: 'default', steps: statusRamp(d.h, d.chroma) });
-    // Distinguish the two carve reasons (M-05): a red-ish-but-greige primary must NOT be reused
-    // for danger (a near-grey can't signal destruction), even though its hue is in the window.
-    const hueIsRed = hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) <= 20;
     notes.push(primaryHueless
       ? `danger: the primary has no hue, so danger gets its own red at hue ${d.h}.`
-      : hueIsRed
+      : inRedTerritory(input.primary.h, input.primary.c)
+      ? `danger: the primary (hue ${n2(input.primary.h)}, chroma ${n4(input.primary.c)}) is a saturated red, so danger is the standard red at hue ${d.h}, stepped away from the main button where the two are close.`
+      : hueDist(input.primary.h, d.h) <= RED_HUE_SPAN
       ? `danger: the primary (hue ${n2(input.primary.h)}) is reddish, but its chroma ${n4(input.primary.c)} is below the ${RED_CHROMA_FLOOR} floor for danger — a separate red at hue ${d.h} carries destructive actions.`
       : `danger: the primary (hue ${n2(input.primary.h)}) is not red, so danger gets its own red at hue ${d.h}.`);
   }
-  // Knife-edge note (M-05): flag when the primary hue sits within 3° of the ±20° red boundary —
-  // a small hue shift would flip danger between reuse-primary and carve-red.
-  if (Math.abs(hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) - 20) <= 3 && input.primary.c >= RED_CHROMA_FLOOR)
+
+  // Knife-edge note (M-05): within 3° of the ±20° where a brand that sets Delete's step copies its primary.
+  if (dangerPlaced(input) && Math.abs(hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) - 20) <= 3 && input.primary.c >= RED_CHROMA_FLOOR)
     notes.push(`danger: the primary hue ${n2(input.primary.h)} sits near the edge of red (±20° of ${STATUS_DEFAULTS.danger.h}) — a small hue change switches danger between the primary's ramp and its own red.`);
 
   // ---- roleColors: general semantic-role rebasing (docs/21) ----
@@ -592,7 +587,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   for (const pal of new Set(['primary', roleToPalette.action].filter((p) => p !== 'neutral'))) {
     for (const r of ['success', 'warning', 'danger', 'info'] as const) {
       const status = roleToPalette[r];
-      if (status === pal || (r === 'danger' && pal === 'primary' && status === 'danger' && !input.status?.danger && inRedTerritory(input.primary.h, input.primary.c))) continue;
+      if (status === pal || (r === 'danger' && (!dangerPlaced(input) || (pal === 'primary' && dangerCopiesPrimary(input))))) continue;
       if (deltaE2000(at500(pal), at500(status)) < 10)
         notes.push(`${r}: the ${pal === 'primary' ? 'brand color' : `action color '${pal}'`} looks the same as the ${r} color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.${r} to another hue.`);
     }
@@ -1396,6 +1391,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
     actionAnchorStep: input.actionAnchorStep, destructiveAnchorStep: input.destructiveAnchorStep,
     huelessPalettes,
+    ...(dangerPlaced(input) ? {} : { dangerApart: true as const }),
     linkStateRungs: input.linkStateRungs,
     dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode, densityByMode } : {}) },
     motion,
