@@ -30,7 +30,8 @@
  *   · #5928: a variant property the ledger doesn't name taken off (`ownAxes` left empty) → `own axis named` and `own axis
  *     kept`; the ledger's former def names not asked (`ledgerDropsAxis`) → `Prism3's axis removed (former def)`; a dropped
  *     value read as its axis → `a dropped value isn't a dropped axis`; a variant Prism3 didn't build asked too → `a set
- *     Prism3 didn't build`.
+ *     Prism3 didn't build`; a renamed one not told apart → `Prism3's axis renamed by hand`; told apart by a missing one alone,
+ *     whatever the values → `someone's own beside a missing one`.
  */
 import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, SIZE_CHOICES, type AnatomyPlan } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -317,6 +318,22 @@ for (const values of [['a'], ['a', 'b']]) {
   for (const m of w.set.children as Set[]) { m.name = `${m.name}, brand=a`; m.setSharedPluginData('prism3', 'memberStamp', ''); }
   const p = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0];
   ok(p.counts.unstamped === plans.length && !p.blockers.some((b) => b.includes('variant property')), `#5928 a set Prism3 didn't build: its own property isn't called one an update would remove (${p.counts.unstamped} not built by Prism3; ${p.blockers[0] ?? 'not blocked'})`);
+}
+{
+  // Prism3's own `size`, renamed. Removing it, as for someone's own, would leave 45 variants with 15 names between them.
+  const w = await world(true);
+  for (const m of w.set.children as Set[]) m.name = m.name.replace('size=', 'Scale=');
+  const before = JSON.stringify((w.set.children as Set[]).map((m) => m.name));
+  const p = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0];
+  ok(p.blockers.length === 1 && p.blockers[0].includes('"Scale"') && p.blockers[0].includes('"size" is missing') && p.blockers[0].includes('rename it back') && !/remove/i.test(p.blockers[0]), `#5928 Prism3's axis renamed by hand: the reason names both and says to rename it back, never to remove it (${JSON.stringify(p.blockers)})`);
+  const few = (await previewUpdate(w.host, [{ def: 'tag', plans: plans.filter((x) => !planComponentName(x).includes('size=large')) }])).sets[0];
+  ok(few.blockers.some((b) => b.includes('rename it back')) && !few.blockers.some((b) => /remove/i.test(b)), `#5928 Prism3's axis renamed by hand, a size turned off since: still never told to remove it (${JSON.stringify(few.blockers).slice(0, 260)})`);
+  await run(w, plans);
+  ok(JSON.stringify((w.set.children as Set[]).map((m) => m.name)) === before, '#5928 Prism3\'s axis renamed by hand: the set isn\'t written');
+  // Someone's own on a set that also lacks one of Prism3's: its values aren't that one's, so it isn't taken for it.
+  for (const m of w.set.children as Set[]) m.name = m.name.replace(/Scale=\w+/, (x) => `brand=${x.slice(6)}-b`);
+  const q = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0];
+  ok(q.blockers.some((b) => b.includes('"brand" that Prism3 didn\'t make')) && !q.blockers.some((b) => b.includes('rename it back')), `#5928 someone's own beside a missing one: values Prism3 never gives aren't a rename (${JSON.stringify(q.blockers).slice(0, 260)})`);
 }
 {
   // An axis Prism3 took away still goes, by either kind of ledger entry, on a def's former name too.

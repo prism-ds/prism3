@@ -117,7 +117,7 @@
     { "file": "test-layer-scan.ts", "floor": 46, "shard": 3 },
     { "file": "test-report-redaction.ts", "floor": 128, "shard": 3 },
     { "file": "test-write-guards.ts", "floor": 10, "shard": 4 },
-    { "file": "test-made-properties.ts", "floor": 60, "shard": 4 },
+    { "file": "test-made-properties.ts", "floor": 64, "shard": 4 },
     { "file": "test-edits-after-stop.ts", "floor": 29, "shard": 4 },
     { "file": "test-late-links.ts", "floor": 37, "shard": 1 },
     { "file": "test-main-thread.ts", "floor": 22, "shard": 2 },

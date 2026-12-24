@@ -853,7 +853,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === defId && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
   const landings: Landing[] = [];
   // #5928: an axis on the set that neither the plan has nor the ledger says Prism3 took away is someone's own.
-  const ownAxes = new Set<string>();
+  const ownAxes = new Map<string, Set<string>>(), hadAxes = new Set<string>();
   const axisRenames = ledger.filter((r) => r.def === defId && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
   for (const [k, ms] of byKey) {
     let renamed: string;
@@ -863,14 +863,20 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     let pairs = coordPairs(renamed);
     const removed = pairs.filter(([a]) => !planAxes.includes(a));
     // Only where Prism3 built a variant that has it: a designer's own set can share a component's name.
-    if (ms.some((x) => x.stamp)) for (const [a] of removed) if (!ledgerDropsAxis(defId, a, ledger)) ownAxes.add(a);
+    if (ms.some((x) => x.stamp)) for (const [a, v] of removed) if (!ledgerDropsAxis(defId, a, ledger)) ownAxes.set(a, (ownAxes.get(a) ?? new Set()).add(v));
+    for (const [a] of pairs) hadAxes.add(a);
     pairs = pairs.filter(([a]) => planAxes.includes(a));
     for (const a of planAxes) if (!pairs.some(([x]) => x === a) && planDefault.has(a)) pairs.push([a, planDefault.get(a)!]);
     // A removed axis keeps the member on the set's default value of it; the rest collapse (§4).
     const exact = removed.every(([a, v]) => (mergeInto.get(a) ?? hostDefault.get(a)) === v);
     landings.push({ m: ms[0], from: k, target: keyOf(pairs), exact, merged: removed.length > 0 && removed.every(([a]) => mergeInto.has(a)), reused: mine.reused });
   }
-  for (const a of ownAxes) blockers.push(ownAxisBlocker(a));
+  // One of Prism3's own that somebody renamed is missing under its name, and still has values Prism3 gives it (not always all: a size may be turned off since). Told to
+  // remove that one, they would leave the variants with one name between several.
+  for (const [a, values] of ownAxes) {
+    const was = planAxes.find((x) => !hadAxes.has(x) && [...values].some((v) => [...planned.keys()].some((k) => coordPairs(k).some(([y, w]) => y === x && w === v))));
+    blockers.push(was === undefined ? ownAxisBlocker(a) : renamedAxisBlocker(a, was));
+  }
   const byTarget = new Map<string, Landing[]>();
   for (const l of landings) byTarget.set(l.target, [...(byTarget.get(l.target) ?? []), l]);
 
@@ -2541,6 +2547,8 @@ const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDat
 const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
 /** #5928, DRAFT: why a set is refused over a variant property Prism3 didn't make. */
 const ownAxisBlocker = (name: string): string => `the set has a variant property named "${name}" that Prism3 didn't make, and an update would remove it. Remove it yourself to update this set, or turn the set's updates off`;
+/** #5928, DRAFT: the same, where it reads as one of Prism3's own that somebody renamed. */
+const renamedAxisBlocker = (name: string, was: string): string => `the set has a variant property named "${name}", and Prism3's own "${was}" is missing. If it was renamed, rename it back to update this set, or turn the set's updates off`;
 /** #5891, DRAFT: the members whose later edits can't be told from an unfinished update's own writes, named. */
 export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'updatesOff'>): string => {
   const l = p.partWay;
