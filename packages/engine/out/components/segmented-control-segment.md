@@ -44,7 +44,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 
 Use inside SegmentedControl only. An option names one value; selecting it changes the current view or the form value in place.
 
-**In RTL.** The layout mirrors: the start edge is on the right.
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
