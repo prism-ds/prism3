@@ -14,7 +14,7 @@
  * found in the front matter by name. A JavaScript error out of the engine (a `TypeError` on a missing key) names no
  * line, so it is never guessed at: a wrong line is worse than none.
  */
-import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors } from '@prism3/engine';
+import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors, withoutBlanks } from '@prism3/engine';
 import { studioMessage } from './floor-refusal';
 import { assertEngineTakes } from './engine-takes';
 
@@ -191,8 +191,8 @@ const parseRefusal = (text: string, e: unknown): { error: ImportError } => {
 /** A brand as Studio stores it: every hex anchor (#4133) converted to the OKLCH `brandTheme` converts it to. Studio's
  *  color fields read an OKLCH object, and a hex kept as a string showed as #NaNNaNNaN (#4312 review). Applied to every
  *  brand that enters from outside: an imported design.md here, and the file's stored brand in `main.ts` (an agent's
- *  apply-theme can store a hex anchor). Anything that isn't a hex at an anchor is left for the engine to judge. */
-export const storedInput = (raw: unknown): BrandInput => resolveHexAnchors(raw).input as BrandInput;
+ *  apply-theme can store a hex anchor). A blank setting is dropped here too, so no page reads a null. Anything that isn't a hex at an anchor is left for the engine to judge. */
+export const storedInput = (raw: unknown): BrandInput => resolveHexAnchors(withoutBlanks(raw)).input as BrandInput;
 
 export const validateDesignMd = (text: string): ImportResult => {
   if (!text.trim()) return { error: { text: 'Nothing to import — the file is empty.', line: null } };
