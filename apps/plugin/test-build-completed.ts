@@ -1448,6 +1448,55 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   panelsOn();
 }
 
+// #6128: WHAT EACH BUILD OF ADD ALL WAITS FOR. Sixty pages, each loaded before the build, so loading one again costs
+// nothing. The build's hand-backs are counted as the 0 ms timers it sets, and its searches of the whole file as the calls
+// made for components and sets once its verdict has posted.
+// Mutations: `hand.every` given to the page loads again → `add all/pauses`; the set just built not asked for → `add
+// all/no search`; its node not checked → `add all/set
+// gone`; its name not checked → `add all/set renamed`.
+{
+  let zeroWaits = 0, searches = 0, afterVerdict = false;
+  const timeout = globalThis.setTimeout, find = root.findAllWithCriteria as (c?: { types?: string[] }) => unknown[];
+  const extra = Array.from({ length: 60 }, () => mkPage(false));
+  extra.forEach((p, i) => { p.name = `Loaded ${i + 1}`; Object.assign(p, { loadAsync: async () => undefined }); });
+  root.findAllWithCriteria = (c?: { types?: string[] }) => { if (afterVerdict && c?.types?.includes('COMPONENT') && c.types.includes('COMPONENT_SET')) searches++; return find(c); };
+  const dividers = () => pages.flatMap((p) => p.children).filter((n) => n.type === 'COMPONENT_SET' && (n.name === 'divider' || n.name === 'my divider'));
+  const run = async (gone = false, renamed = false): Promise<{ waits: number; searches: number; told: any[] }> => {
+    zeroWaits = 0; searches = 0; afterVerdict = false; posted.length = 0;
+    const byId = shim.getNodeByIdAsync;
+    globalThis.setTimeout = ((fn: () => void, ms?: number, ...r: unknown[]) => { if (!ms) zeroWaits++; return timeout(fn, ms, ...r); }) as typeof setTimeout;
+    let waits = 0;
+    await ACTIONS.buildComponents('divider', { post: (m: any) => { if (m?.type === 'component-result') { waits = zeroWaits; afterVerdict = true; if (gone) shim.getNodeByIdAsync = async () => null; if (renamed) for (const n of dividers()) n.name = 'my divider'; } }, data: () => undefined } as never);
+    globalThis.setTimeout = timeout; shim.getNodeByIdAsync = byId; afterVerdict = false;
+    return { waits, searches, told: posted.filter((m) => m?.type === 'set-in-file') };
+  };
+  await settled();
+  const r = await run();
+  ok(r.waits < 30, `add all/pauses: a build in a file of 60 loaded pages does not wait once a page (${r.waits} hand-backs before its verdict)`);
+  ok(r.searches === 0 && JSON.stringify(r.told) === '[{"type":"set-in-file","def":"divider","inFile":true}]', `add all/no search: a build that landed tells the panel its set is there with no search of the file (${r.searches} searches; ${JSON.stringify(r.told)})`);
+  const g2 = await run(true);
+  ok(g2.searches > 0 && g2.told.length === 1 && g2.told[0].inFile === true, `add all/set gone: when the node it built is not there, the file is searched, as before (${g2.searches} searches; ${JSON.stringify(g2.told)})`);
+  // Renamed by hand as the build ends: it is no longer the set the panel asks about, so the search answers, and finds none.
+  const g3 = await run(false, true);
+  for (const n of dividers()) n.name = 'divider';
+  ok(g3.searches > 0 && g3.told.length === 1 && g3.told[0].inFile === false, `add all/set renamed: a set renamed as its build ends is not taken for it (${g3.searches} searches; ${JSON.stringify(g3.told)})`);
+  for (const p of extra) pages.splice(pages.indexOf(p), 1);
+  root.findAllWithCriteria = find;
+}
+
+// #6121: a build through `main.ts` asks for each font once. Mutation: `buildOne` handed the host's own → `fonts/once`.
+{
+  await settled();
+  const asked: string[] = [], load = shim.loadFontAsync;
+  shim.loadFontAsync = async (f: { family: string; style: string }) => { asked.push(`${f.family} ${f.style}`); return load.call(shim, f); };
+  for (const n of pages.flatMap((p) => p.children).filter((n) => n.type === 'COMPONENT_SET' && n.name === 'badge')) (n as { remove(): void }).remove();
+  let made: any = null;
+  await ACTIONS.buildComponents('badge', { post: (m: any) => { if (m?.type === 'component-result') made = m; }, data: () => undefined } as never);
+  shim.loadFontAsync = load;
+  const most = Math.max(...[...new Set(asked)].map((f) => asked.filter((x) => x === f).length));
+  ok(made?.completed === true && asked.length > 0 && most === 1, `fonts/once: a build asks for each font once, not once a text (${asked.length} loads of ${new Set(asked).size}, ${most} at most)`);
+}
+
 // #3326 PR 1 review S2: THE INVARIANT, over every verdict this suite's runs posted. A verdict that is not ok says why: at
 // least one cause, each subject an engine def id, or null for the run's own cause. Mutations: any of the build's or the
 // Update's causes dropped → `causes/every verdict`.

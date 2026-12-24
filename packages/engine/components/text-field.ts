@@ -225,7 +225,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 
   tokens: {
     // ── GEOMETRY (the size-independent keys; the per-size rungs are at the end of this block) ─────────
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // The control's internal spacing is per size since #2266 (`size.{size}.gap`, 8px at every size), beside
     // the padding it is ordered under (#325).
     // The stack spacing between label, control and message.
@@ -742,7 +743,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 export const textField: ComponentDef = withMirrors(makeTextField({
   id: 'text-field',
   tileGlyph: TILE_GLYPHS['text-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'TextField',
   aliases: ['text-input', 'input', 'textbox', 'formfield'],
   summary: 'Single-line text field: label, input, and helper or validation message.',
@@ -972,6 +973,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     ],
     // KB text-field brief §13.
     evolution: [
+      'THE CORNER IS `radius.md`, BUTTON\'S (owner decision 5 A on #5483, 2026-12-23), in place of `radius.sm`, for every field. Checkbox keeps its own corner.',
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_STATUS_NOTE,
       FOCUS_EDGE_DEFAULT_NOTE,

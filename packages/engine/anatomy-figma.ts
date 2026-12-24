@@ -1797,6 +1797,12 @@ export const figmaAnatomyPlan = (
     return !p?.optional;
   };
 
+  /* #6200: is the first-line pair's glyph cell drawn around another part here, and not the glyph? */
+  const glyphCellTaken = (f: { glyph: string; glyphCell: string }): boolean => {
+    const drawn = (a.parts[f.glyphCell]?.children ?? []).filter(present);
+    return drawn.length > 0 && !drawn.some((k) => a.parts[k]?.size === f.glyph);
+  };
+
   /* #3058: is this part BUILT HIDDEN at this coordinate? A `hiddenWhenAbsent` box whose VARIANT gate fails here, read
    * by `presentWhen`'s own rule (AND across axes, an unsupplied axis reads as absent). `present()` keeps it in the tree;
    * this hides it, and the layout reads it as absent (`shown`), as Figma's auto layout does a hidden child. */
@@ -2539,7 +2545,8 @@ export const figmaAnatomyPlan = (
       // other box's plan is byte-identical. `anatomyErrors` asserts the parent bounds its main axis.
       ...((p.kind === 'box' || p.kind === 'nest') && p.grow ? { layoutGrow: 1 } : {}),
       // THE FIRST-LINE PAIR (#3360): carried ONLY on a row declaring it, the glyph key resolved to its variable NAME.
-      ...(p.kind === 'box' && p.firstLine
+      // Not where another part has the glyph's cell (#6200): List item's bullet and number, one line tall, need no pad.
+      ...(p.kind === 'box' && p.firstLine && !glyphCellTaken(p.firstLine)
         ? { firstLine: { glyph: varOf(p.firstLine.glyph), text: p.firstLine.text, glyphCell: p.firstLine.glyphCell, textCell: p.firstLine.textCell } }
         : {}),
       // THE RESERVED LINES (textarea's `rows`), carried ONLY on a `text` part declaring `lines`, as the

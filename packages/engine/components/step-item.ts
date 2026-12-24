@@ -13,7 +13,7 @@
  *   - 3 — a complete step can be a link, through `href`; current and upcoming steps never are.
  *   - 4 — an `error` status is in v1: the status-danger glyph in the danger icon role, the label still shown.
  *   - 5 — in a horizontal row the label sits beside the marker, not under it.
- *   - 6 — narrow widths collapse in code only (on Steps).
+ *   - 6 — the row becomes the vertical list where it does not fit, in code only (on Steps).
  *   - 7 — the connector is a line, not a chevron.
  *   - 8 — the hidden status words are DRAFT: "Completed", "Current step", "Not started", "Error".
  *
@@ -293,6 +293,13 @@ export const stepItem: ComponentDef = {
 
   content: {
     labelPattern: 'Each step is a short noun phrase in sentence case, such as Shipping or Payment. No numbers in the name, which the disc shows, and no trailing punctuation.',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The name wraps onto a second line (codeOnly: text expansion). "A
+  // short noun phrase" is not a number, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+    href: { kind: 'url' },
   },
 
   docs: {
