@@ -7,6 +7,11 @@
  * with a path message pointing at font data. A base64 payload is file contents, not a path the build machine could
  * leak, so it is blanked before the scan. Only base64 payloads are blanked: a plain-text `data:` URI (an inline SVG,
  * say) is still scanned, because a path written into one would ship readable.
+ *
+ * #4457: a home directory of one short name reads like code. Minified, `z / root` is `z/root`, which holds `/root`, and
+ * every build failed for anyone building as root. So a needle counts only where a path could stand: not straight after a
+ * name, a `)` or a `]`, where `/` divides, and not where the name goes on (`/rooted`). After an escape (`\n/root`) it is
+ * a path in a string, and counts.
  */
 
 /** Two kinds of check, because they fail differently — see the block above `assertNoAbsolutePath` in `build.mjs`. */
@@ -21,6 +26,10 @@ const BASE64_DATA_URI = /data:[A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9.+=-
 /** The text with every base64 `data:` payload replaced by a space, so nothing either side can join across it. */
 export const withoutBase64Payloads = (text) => text.replace(BASE64_DATA_URI, ' ');
 
+/** Does `needle` stand in `text` as a path (#4457)? */
+const standsAsPath = (text, needle) =>
+  new RegExp(`(?:(?<![\\w$)\\]])|(?<=\\\\[nrt]))${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$])`).test(text);
+
 /**
  * Every absolute-path occurrence in `text`, as `label: match` strings. `needles` are `[label, exact string]` pairs
  * (the building tree, the builder's home directory); an empty needle is skipped.
@@ -29,7 +38,7 @@ export const findAbsolutePaths = (text, needles) => {
   const scanned = withoutBase64Payloads(text);
   const found = [];
   for (const [label, needle] of needles) {
-    if (needle && scanned.includes(needle)) found.push(`${label}: ${needle}`);
+    if (needle && standsAsPath(scanned, needle)) found.push(`${label}: ${needle}`);
   }
   for (const { label, re } of ABSOLUTE_SHAPES) {
     for (const m of scanned.matchAll(re)) found.push(`${label}: ${m[0]}`);

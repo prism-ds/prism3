@@ -16,6 +16,8 @@
  * pre-#2028 scan) → "#2028 font payload spelling /tmp/x", "#2028 font payload spelling /var/x", "#2028 font
  * payload spelling the home directory" and "#2028 a real /tmp path beside a font payload is still caught, once" fail.
  * Blanking every `data:` URI, not only base64 ones → "#2028 plain-text data: URI is still scanned" fails.
+ * #4457: the needle matched anywhere again (`scanned.includes(needle)`) → every "#4457 … is code" arm fails; the rule that
+ * an escape before it is a string dropped → "#4457 a path after an escape" fails.
  */
 import { findAbsolutePaths, withoutBase64Payloads } from './absolute-path.mjs';
 
@@ -65,6 +67,12 @@ const treeFound = findAbsolutePaths(`x="${TREE}"`, needles);
 ok(treeFound.includes(`the building tree: ${TREE}`), `#2028 the building tree's own path still fails the scan (found ${JSON.stringify(treeFound)})`);
 const homeFound = findAbsolutePaths(`x="${HOME}/.npm"`, needles);
 ok(homeFound.includes(`the builder home directory: ${HOME}`), `#2028 the builder's home directory still fails the scan (found ${JSON.stringify(homeFound)})`);
+
+// #4457: a home directory of one short name reads like code once minified. `spring.ts`'s `z / root` was the real one.
+for (const code of ['const w=z/root;', 'f(a)/root', 'a[0]/root', 'x/root/2', '"a"+b/rootMass', '$/root'])
+  ok(findAbsolutePaths(code, needles).length === 0, `#4457 ${code} is code, not the home directory (found ${JSON.stringify(findAbsolutePaths(code, needles))})`);
+for (const [what, text] of [['a quote', `x="${HOME}"`], ['a file address', `u="file://${HOME}/x"`], ['a space', `/* in ${HOME}/work */`], ['an escape', `x="built at\\n${HOME}/work"`], ['a colon', `PATH=/bin:${HOME}/bin`]])
+  ok(findAbsolutePaths(text, needles).includes(`the builder home directory: ${HOME}`), `#4457 a path after ${what} still fails the scan (${text})`);
 
 // Only base64 payloads are blanked: a plain-text data: URI ships readable, so a path in it still fails.
 const svg = `url("data:image/svg+xml;utf8,<svg><image href='file:///tmp/leak/x.png'/></svg>")`;
