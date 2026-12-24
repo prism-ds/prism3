@@ -221,7 +221,7 @@ export const choiceTile: ComponentDef = {
         note: 'The optional icon above the label and description.',
       },
       visual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
@@ -267,7 +267,7 @@ export const choiceTile: ComponentDef = {
       { class: 'live-geometry', disposition: 'unsupported', description: 'Height — the control-height rung is a min-block-size, never a height: a wrapped label, 200% text or the reader\'s own spacing grows the tile. Tiles on one line stretch to the tallest, which the grid does in code and a designer sets by hand in Figma.' },
       { class: 'visual-treatment', disposition: 'unsupported', description: 'The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Keep the 1px border at every selection and draw the second pixel inside it as an inset box-shadow, so nothing moves. A contrast theme removes the tint, the shadow and the control\'s fill, so the control needs the contrast-theme colors in Checkbox.Control and Radio.Control to show the state.' },
       { class: 'hit-target', disposition: 'unsupported', description: 'The small tile — 36px tall on comfortable density. Use medium where touch matters.' },
-      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. Figma members are drawn left to right.' },
+      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. The icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. Figma members are drawn left to right.' },
       { class: 'localization', disposition: 'lowered', description: 'text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. In code a word longer than the line breaks (min-width: 0 and overflow-wrap: break-word on the text), or it runs past the tile in two columns on a phone. Translations run 30–50% longer, so check four columns first.' },
     ],
   },

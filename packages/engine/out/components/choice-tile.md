@@ -48,7 +48,7 @@ Shown on the default member: selection `unchecked`, indicator `radio`, size `med
 
 Use inside a ChoiceTile.Group when options need comparing or a large target helps: a delivery method with a price and a wait, or a set of interests with icons. The tile takes more space than a row, so keep Radio.Row and Checkbox.Row for plain form questions.
 
-**In RTL.** The layout mirrors: the start edge is on the right.
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the visual flips only if it points a direction, such as an arrow.
 
 ### Do
 

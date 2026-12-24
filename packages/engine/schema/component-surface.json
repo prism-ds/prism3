@@ -514,7 +514,7 @@
     },
     "choice-tile": {
       "members": 120,
-      "sha256": "03aa01438250edc5fdcd2f9bf8299daf045e7225f8f74e56dfb7fa4cc2fe4199",
+      "sha256": "3ddc50e6248bc8b1c9a4bdb4a983730bcf34b9795842c96021fb33bb0cdfab8a",
       "properties": [
         "description:BOOLEAN",
         "icon:BOOLEAN",
@@ -524,7 +524,7 @@
     },
     "choice-tile@outline-solid-tint": {
       "members": 120,
-      "sha256": "0ef568e32c635cf5d33d2296226783c2a7fb4995342e944ca498299c610c4282",
+      "sha256": "bd882fc99b1d338cb1e3a71731f489d8a7ee278ddcffca0ac4913d1c51c3471f",
       "properties": [
         "description:BOOLEAN",
         "icon:BOOLEAN",
@@ -534,7 +534,7 @@
     },
     "choice-tile@outline-none": {
       "members": 120,
-      "sha256": "1eee617eebc9adaa0f61cf5d49d81c0b81a7e2b39754bae8eb5cff0e45d873e0",
+      "sha256": "9a1e2f5494791918483b80ebd9967b53db3c714599eff9d0388ec1084b2ea679",
       "properties": [
         "description:BOOLEAN",
         "icon:BOOLEAN",

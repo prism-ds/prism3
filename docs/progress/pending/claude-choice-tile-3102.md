@@ -31,3 +31,4 @@ dark checkbox below stays (13 A).
   With that note already in the tree nothing is added, and the replay fails. The replay now removes the note first.
 - **Sizes a brand turns off.** The group joins the Sizes setting as the two groups it copies do, and the tile follows it.
 - **The control never draws its own ring.** The tile owns focus, so the nested control stays at rest there.
+- **The icon says how it mirrors.** #6378 asks it of every slot that takes any icon: only one that points a direction flips.

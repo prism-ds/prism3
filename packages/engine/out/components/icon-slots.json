@@ -1120,6 +1120,7 @@
     "choice-tile.visual": {
       "component": "choice-tile",
       "part": "visual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
