@@ -19,7 +19,7 @@
  * a number (owner decision Q340 A, one step tighter than Q280.1 A's 24/32/40) and 32/40/48 for an icon (#3155, Q3155.2 A,
  * one step wider than Q280.1 A's 24/32/40, so the icon sits 12/16/16 from the text instead of 4/8/8),
  * so a wrapped line and every item of one type keep one text edge: the text wraps under itself, not under the marker
- * (a hanging indent). An icon item's text edge sits further in than a bullet or number item's (Q340 A: accepted). It is ONE BODY LINE TALL (`control.size.{size}.line-box`, checkbox-row's #1201 construction) and the row is
+ * (a hanging indent). An icon item's text edge sits further in than a bullet or number item's (Q340 A: accepted). It is ONE BODY LINE TALL (`control.size.{size}.line-box`, checkbox-row's #1201 construction), an icon's as tall as its icon (#6200), and the row is
  * top-aligned, so the marker centers on the first line of a wrapping item instead of the middle of the paragraph.
  *
  * THE MARKERS. Bullet: a round box, 6/8/8 (`space.075` / `100` / `100`, #3155, Q3155.1 A), `radius.round`, inked
@@ -142,7 +142,10 @@ export const listItem: ComponentDef = {
         gap: 'gap',
         placementWidth: 320,
         minWidth: 120,
-        children: ['markerBox', 'label'],
+        // AN ICON CENTERS ON THE FIRST LINE, whichever is taller (#6200, FieldMessage's pair, #3360): at large the 32px icon
+        // stands taller than the 27px line, so the text starts half the difference down. Icon items only.
+        firstLine: { glyph: 'size.{size}.icon', text: 'label', glyphCell: 'markerBox', textCell: 'textCell' },
+        children: ['markerBox', 'textCell'],
         note: 'The item: the marker column, then the text. Top-aligned, so a wrapping item keeps its marker on the first line.',
       },
       markerBox: {
@@ -153,8 +156,11 @@ export const listItem: ComponentDef = {
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         width: 'size.{size}.{type}.marker-column',
         height: 'size.{size}.line-box',
+        // …BUT AN ICON'S COLUMN IS AS TALL AS ITS ICON (#6200): one line tall, it held a 32px icon in 27px at large, and the
+        // icon stood out of the item, which is no taller than its one line. As Checkbox.Row's cell hugs its control (Q852).
+        sizingWhen: { when: { type: ['icon'] }, y: 'hug' },
         children: ['bullet', 'number', 'icon'],
-        note: 'The marker column: one width per type and one text line tall, so the marker sits on the first line and the text of every item in the list starts at one edge.',
+        note: 'The marker column: one width per type, and one text line tall or as tall as its icon, so the marker sits on the first line and the text of every item in the list starts at one edge.',
       },
       bullet: {
         kind: 'box',
@@ -182,6 +188,14 @@ export const listItem: ComponentDef = {
         presentWhen: { type: ['icon'] },
         note: 'The icon marker, a check by default and swappable, in the icon color. Decorative: the text carries the meaning.',
       },
+      textCell: {
+        kind: 'box',
+        role: 'presentation',
+        layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
+        grow: true,
+        children: ['label'],
+        note: 'Holds the text. Beside an icon taller than one line, the text starts lower so the icon stays centered on the first line.',
+      },
       label: {
         kind: 'text',
         type: 'size.{size}.text',
@@ -207,7 +221,7 @@ export const listItem: ComponentDef = {
         class: 'live-geometry',
         disposition: 'lowered',
         description:
-          'The marker on line one — the marker box is one line-height tall (block-size: 1lh, or the line box of the text style) and centers its content; the item aligns to the start. Centering the whole item floats the marker to the middle of a wrapped paragraph.',
+          'The marker on line one — the marker box is one line-height tall (block-size: 1lh, or the line box of the text style) and centers its content; the item aligns to the start. An icon taller than the line makes its box as tall as the icon, and the text starts max(0px, (icon − 1lh) / 2) down. Centering the whole item floats the marker to the middle of a wrapped paragraph.',
       },
       {
         class: 'static-placeholder',
@@ -266,6 +280,7 @@ export const listItem: ComponentDef = {
 
   docs: {
     usage: 'Use inside a List only. Each item is one short phrase or sentence after its marker. For several sentences, write a paragraph instead.',
+    implementation: ['Size the marker column in rem, wide enough for the list\'s longest number, so "10." never runs into the text when text is at 200%', 'Draw the bullet with a border, not a background, which a contrast theme removes'],
     do: ['Keep items short and parallel', 'Put the words a reader scans for at the start of each item', 'Let the List set every item\'s type and size'],
     dont: ['Mix types within one list', 'Put the meaning of an item in its icon alone', 'Make an item a link or a button; a list of links is a navigation, and a list of commands is a menu'],
     contentGuidelines: 'One phrase or sentence per item, sentence case, parallel with the items around it.',
@@ -273,7 +288,7 @@ export const listItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.',
-    whenToUse: 'Only as a child of a List. Generate a List, which places its items and sets their marker type and size.',
+    whenToUse: 'Only inside a List. Use the List, which adds its items and sets their marker type and size.',
     avoidWhen: 'Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).',
     commonPartners: ['list', 'icon'],
     triggerKeywords: ['list item', 'bullet point', 'list entry'],

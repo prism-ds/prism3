@@ -34,6 +34,8 @@ import { pendingModeRenames, persistInput, restoreInput } from './persist-figma'
 import { beforeMoves, modeMovesOf, modeStyleRules } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
+import { brandTooLarge } from './brand-size';
+import { leftOutOf, stampLeftOut } from './theme-left-out';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
@@ -158,8 +160,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // any conflict — a same-named collection or style Prism3 did not create, or a variable of another
   // type — write NOTHING and report every conflict. The rename pre-pass is inside the guarded write
   // because it renames collections, so it is a write too. See `preflight.ts`.
+  // #6020: and a brand the file can't store is refused with them, before the first write.
   const guarded = await guardApply(
-    beforeMoves(plan, moves),
+    { ...beforeMoves(plan, moves), brandSize: brandTooLarge(input) },
     preflightApiOf(host),
     async () => {
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
@@ -261,11 +264,21 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // the UI to THIS brand, not the default. Only after a real materialisation (inside the try).
       persistInput(host.root, input);
       // #3422 Q44.1 A: and the print of what was written, so the recount can tell an engine update apart (`theme-emission.ts`).
-      const print = emissionOf(plans);
+      // #6017: a run that was refused a value or missed a target stamps none, so Theme stays due; a font it lacked is kept
+      // with the print, so Theme is due again once the font is there (`theme-left-out.ts`).
+      const skippedNames = new Set(ts.skipped.map((x) => x.name));
+      const left = leftOutOf({
+        misses: [r, f, s, tv, ts, mv, ...(bl ? [bl] : [])].reduce((n, x) => n + x.misses.length, 0),
+        refused: [...tv.refused, ...mv.refused, ...(bl?.refused ?? [])],
+        skipped: textPlan.filter((x) => skippedNames.has(x.name)).map((x) => ({ family: x.fontFamilyPrimary, style: x.fontStyle })),
+        unavailable: pf.unavailable.map((x) => x.face), fallbacks: weightFallbacks,
+      });
+      const print = left.unfinished ? '' : emissionOf(plans);
       stampEmission(host.root, print);
+      stampLeftOut(host.root, print, left.fonts, stylesByFamily);
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
-      stampRecord(host.root, recordOf(plans), print);
+      if (print) stampRecord(host.root, recordOf(plans), print);
       return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames: [...sr, ...tr] };
     },
   );

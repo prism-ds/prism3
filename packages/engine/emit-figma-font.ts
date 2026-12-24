@@ -25,6 +25,7 @@ import {
   figmaFontCutDescription, figmaFluidSizeDescription, figmaTextStyleDescription,
 } from './figma-description';
 import { nsName, coreName, CORE_COLLECTION, PRIMITIVE_SCOPES } from './emit-figma-color';
+import { NAMED_WEIGHTS, nearestWeight } from './face-weights';
 import type { FigmaResolvedType, FigmaVar, FigmaCollectionFile } from './emit-figma-color';
 import { SCRIPT_COLLECTION, scriptCutVars, scriptLayerOf, type ScriptLayer } from './emit-figma-script';
 
@@ -51,7 +52,8 @@ const WEIGHT_STYLE_NAME: Record<number, string> = {
  *  Italic follows Figma's naming: Regular→`Italic` (not `Regular Italic`), otherwise `<Weight> Italic`
  *  (e.g. `Bold Italic`, `Semi Bold Italic`). */
 export const fontStyleName = (mono: boolean, numericWeight: number, italic = false): string => {
-  const base = WEIGHT_STYLE_NAME[numericWeight] ?? 'Regular'; // `mono` reserved — see doc comment above
+  // A weight between the named ones (650) takes the nearest name, which `brandTheme` notes (#6105). It read Regular.
+  const base = WEIGHT_STYLE_NAME[nearestWeight(NAMED_WEIGHTS, numericWeight)]!; // `mono` reserved — see doc comment above
   if (!italic) return base;
   return base === 'Regular' ? 'Italic' : `${base} Italic`;
 };

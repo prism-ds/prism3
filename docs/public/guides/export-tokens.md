@@ -18,6 +18,7 @@ There are two ways to get token files out, and they start from different places:
 
 | Option | Choices |
 |---|---|
+| **Format** | **Token files** for a build that reads DTCG, or **shadcn/ui theme** or **Tailwind theme** for a web project. A theme has none of the options below. <!-- src: apps/studio/src/export-settings.ts@"export const FORMAT_OPTION".."def: 'dtcg'," --> |
 | **Token names** | `color.on-fill` or `color.on_fill` <!-- src: apps/studio/src/export-settings.ts@"key: 'tokenNameCase'".."options: [" --> |
 | **Grouping** | **Nested groups** or **One flat level** <!-- src: apps/studio/src/export-settings.ts@"key: 'formatDotNotation".."desc: 'Groups nest by" --> |
 | **Files** | **One per mode** or **One per group** <!-- src: apps/studio/src/export-settings.ts@"label: 'Files',".."]," --> |
@@ -34,6 +35,10 @@ With **One per mode** <!-- src: apps/studio/src/export-settings.ts@"{ value: 'si
 - `<brand>.reduced-motion.media.tokens.json` holds the shorter durations for a reader who asked for reduced motion.
 
 A build reads the base and then the overlay for the mode it wants. Style Dictionary does this with its stock setup, and Prism3's automated tests check on every change that it still does. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* A consumer sources".."* we ship is an adapter"#827e558d --> <!-- src: packages/tokens/check-consumability.mjs@"const baseSrc = readSource".."const ov = readSource"#306a7f75 -->
+Each font in these files is one name, with no fallback fonts, because a list of web fonts means nothing to a native app. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* WHY A SEPARATE FILE and not the base itself".."* android group writes"#fbd7ba1c --> A web build from them adds its own list, or a page without the brand's font falls back to the browser's default, usually a serif. Write the list after the token. For a sans font: `font-family: var(--<root>-core-font-family-body), system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;`
+
+The shadcn/ui and Tailwind themes already hold the full list. <!-- src: packages/engine/web-themes.ts@"/** A font row: the brand's face".."*  base gives no list"#59206038 -->
+
 The modes here are the appearance modes (such as dark and the high-contrast pair). Breakpoint values travel inside the layout tokens themselves; the per-breakpoint detail the engine keeps for its own use is left out of these files. The base and the mode overlays hold type styles at their desktop size. To use a media overlay, build it on top of the base and put the result inside its media query: a narrow screen for the phone sizes, a reduced-motion setting for the durations. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* A theme overlay is applied by `data-theme`"#3a7a6402 --> <!-- src: packages/engine/emit-dtcg-overlay.ts@"* The base and each theme overlay hold"#85846c36 --> <!-- src: packages/engine/emit-dtcg-overlay.ts@"* SCOPE — read this ".."* implementation covers"#daf3ffcf -->
 
 More than one file, the component specs included, arrives as one ZIP, and the caption over the file list says so: "4 files in one ZIP". <!-- src: apps/studio/src/export-settings.ts@"export const filesCap" --> Unpack it to use the files. A single file, such as a Tailwind theme, arrives as itself. <!-- src: apps/studio/src/zip.ts@"/** The one download for an export".."mime: 'application/zip' };"#fffe3ff7 -->

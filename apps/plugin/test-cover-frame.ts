@@ -499,6 +499,14 @@ section('edited — a hand-edited cover keeps the edit; only the version text mo
   ok(eq(chars(fr), ['Aurora', 'Component library', 'v0.237.0']), `edited/a retyped subtitle is kept (${JSON.stringify(chars(fr))})`);
 }
 {
+  // #6156 M19: hiding a part is an edit too, so the update doesn't draw over the choice. BY-NAME MUTATION: `visible` left out of the print.
+  const f = host({ vars: themeVars() });
+  await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.236.0' });
+  part(tagged(f.cover)[0], 'subtitle')!.visible = false;
+  const d = await coverDue(f.root, { brand: 'Aurora', engine: '0.237.0', api: f.api });
+  ok(eq(d, { state: 'stale', shows: '0.236.0', edited: true }), `#6156 edited/a hidden subtitle alone reads as edited (${JSON.stringify(d)})`);
+}
+{
   // An unedited cover whose version text is gone (a fingerprint recorded after the deletion; no draw leaves one) is
   // not drawn again: one cover stays on the page, and nothing is written.
   const f = host({ vars: themeVars() });

@@ -23,7 +23,7 @@ Shown on the default member: tone `info`, edge `contained`.
 2. **Tone glyph** (optional) — The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.
 3. **Content** — The text, and the action beside it or under it. It fills the row between the glyph and the close button.
 4. **Text column** — The title and the body, stacked. It keeps at least 200px; when the action does not fit beside that, the action moves under it.
-5. **Title box** (optional) — The title's row, padded down so its first line centers on the glyph.
+5. **Title box** (optional) — The title's row. The glyph centers on its first line.
 6. **Title** — The title: a short heading that names the issue. It wraps rather than truncating.
 7. **Body row** (optional) — The body sentence, with the link on its own line under it. In code the link follows the last word instead.
 8. **Body text** — The body: what happened and what to do next. It fills the text column and wraps there.
@@ -96,6 +96,15 @@ Titles are short, specific and in sentence case, with no period. The body states
 
 - **Labels:** Title: names the issue up front, in sentence case and with no period ("Payment failed", not "Error"). Body: what happened and what to do next, in one or two sentences, never repeating the title. Action: a verb of one or two words ("Retry", "Update billing"). Inline link: the outcome it leads to, short enough to end the sentence ("Become a member").
 - **Errors:** Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `title` | `text` | — | `wrap`: wraps onto more lines |
+| `children` | `richText` | 2 sentences | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -172,7 +181,7 @@ Keyed by `edge`.
 | `container/iconCell/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.150` | — | — | — | row gap `space.150` |
 | `container/content/textColumn` | — | `space.050` | — | — | 200px (literal) | — |
-| `container/content/textColumn/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
+| `container/content/textColumn/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content/textColumn/bodyRow` | — | `space.050` | — | — | — | — |
 | `container/closeCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -185,7 +194,7 @@ Keyed by `edge`.
 | `container/iconCell/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.150` | — | — | — | row gap `space.150` |
 | `container/content/textColumn` | — | `space.050` | — | — | 200px (literal) | — |
-| `container/content/textColumn/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
+| `container/content/textColumn/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content/textColumn/bodyRow` | — | `space.050` | — | — | — | — |
 | `container/closeCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -196,7 +205,7 @@ Keyed by nothing: one row covers every member.
 | Members | Part | Text style |
 | --- | --- | --- |
 | every member | `container/iconCell/iconLine` | `type.body.md.default` |
-| every member | `container/content/textColumn/titleBox/title` | `type.label.md.emphasis` |
+| every member | `container/content/textColumn/titleBox/title` | `type.body.md.strong` |
 | every member | `container/content/textColumn/bodyRow/bodyText` | `type.body.md.default` |
 | every member | `container/closeCell/closeLine` | `type.body.md.default` |
 

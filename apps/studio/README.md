@@ -123,6 +123,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   The last downloads `<brand>.component-contracts.json`, the brand's component contracts (#1325), the same
   file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
+  While a file is being made the button reads "Preparing…", and one that can't be made says so in the page's foot, with
+  Try again (`src/state/export-run.ts`, #5913).
   Design tokens are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
   `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`, and since #5790 the
   overlays a media query applies: `<brand>.reduced-motion.media.tokens.json` and
@@ -130,6 +132,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   off by default, keeps the `$extensions`. Studio never offers the single-file tree, because it holds the
   other modes in `$extensions`. The files are built by pure engine functions, and the browser
   downloads them as Blobs.
+- ✅ **Saving** (`src/saving.ts`, #6055, #6060): the one place that opens the browser's storage. It knows whether the last
+  write was kept, and stops when another tab has saved since, until someone picks a brand. The error strip says both.
 - ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
   refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
 
@@ -137,8 +141,12 @@ Two smaller traps worth inheriting rather than rediscovering:
 
 **Production: <https://prism3-ds.vercel.app/>**
 
-The dashboard is a **static site** — the engine runs client-side, there is no backend, and
-`main.ts` makes no network calls at runtime. It deploys to Vercel from this monorepo.
+The dashboard is a **static site**: the engine runs client-side and there is no backend. It deploys to
+Vercel from this monorepo.
+
+**One request leaves the site, on purpose (#3138).** When a brand names a font the browser can't draw,
+`src/ui/web-fonts.ts` asks Google Fonts for it, so the preview shows the brand's real font. Google receives the
+font's name and the viewer's IP address. Studio sends nothing else about the brand.
 
 **Which build is live is answerable from the page itself.** The Appearance menu at the rail's foot (More's
 menu, when a short window folds the foot) ends with

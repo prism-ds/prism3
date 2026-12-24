@@ -18,6 +18,8 @@ import { addBrandAsModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as P from './src/state/palette-input';
+import * as S from './src/state/shape-input';
+import { stopNumber } from './src/state/named-stop';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -106,6 +108,36 @@ console.log('\n5. The anchor mark on an added brand\'s colors (#4472)');
   ok(marked('harbor-primary').own, `#4472 harbor-primary's mark is on its own color (step ${marked('harbor-primary').step})`);
   added({ neutral: { hue: 0, chroma: 0, anchor: { l: 0.6, c: 0.02, h: 40 } } });
   ok(marked('harbor-neutral').own, `#4472 a pinned gray's mark is on its own color (step ${marked('harbor-neutral').step})`);
+}
+
+// #5996: a brief may write a slider lever as a word, and the brand keeps the word until someone moves the slider. The
+// numbers are typed here from the design.md guidance (warm 60, cool 250), and the words are read off the brand itself.
+// BY-NAME MUTATION: read `n.hue` in place of `neutralHue()` in `neutralHueReadout` → the first arm fails, showing NaN.
+console.log('\nA lever the brief wrote as a word reads as its number (#5996)');
+{
+  const deg = (h: number): string => `${Math.round(h)}°`;
+  const word = (neutral: Record<string, unknown>, more: Record<string, unknown> = {}): void => {
+    store.initSession({ ...structuredClone(brands.harbor), ...more, neutral } as unknown as BrandInput, { kind: 'example', id: 'harbor' });
+    store.rebuild();
+  };
+  for (const [w, want] of [['warm', 60], ['cool', 250]] as const) {
+    word({ hue: w, chroma: 0.008 });
+    ok(P.neutralHueReadout(deg) === `${want}°` && P.neutralHue() === want && store.brandState.neutral.hue as unknown === w,
+      `#5996 hue: ${w} reads ${want}° on the readout and the slider, and the brief keeps the word (got ${P.neutralHueReadout(deg)}, ${P.neutralHue()}, ${store.brandState.neutral.hue})`);
+    P.setNeutralPinned(true);
+    ok(JSON.stringify(store.brandState.neutral.anchor) === `{"l":0.5,"c":0.008,"h":${want}}`, `#5996 pinning from hue: ${w} starts at ${want}° (got ${JSON.stringify(store.brandState.neutral.anchor)})`);
+  }
+  word({ hue: 'cool', chroma: 'subtle' });
+  P.setNeutralPinned(true);
+  ok(P.neutralChroma() === 0.006 && store.brandState.neutral.anchor?.c === 0.006, `#5996 chroma: subtle reads 0.006, and a pin starts there (got ${P.neutralChroma()}, ${store.brandState.neutral.anchor?.c})`);
+  word({ hue: 'cool', chroma: 'pure' });
+  ok(P.neutralHueReadout(deg) === P.NO_HUE, `#5996 chroma: pure is a gray, so the hue reads None (got ${P.neutralHueReadout(deg)})`);
+  word({ hue: 40, chroma: 0.006 }, { radiusScale: 'soft' });
+  ok(S.brandRadiusScale() === 1.5, `#5996 radiusScale: soft reads 1.5 (got ${S.brandRadiusScale()})`);
+  // the levers whose controls read the word where they draw (Depth, Layout), through the same function
+  const read = [['shadow.softness', 'diffuse', 2], ['layout.containerMax', 'wide', 1680], ['layout.containerNarrow', 'tight', 600], ['layout.containerMax', 1500, 1500]] as const;
+  const off = read.filter(([key, v, want]) => stopNumber(key, v) !== want).map(([key, v]) => `${key} ${v}: ${stopNumber(key, v)}`);
+  ok(off.length === 0, `#5996 shadow softness and the two container widths read their words as numbers, and a number as itself (off: ${off.join(', ') || 'none'})`);
 }
 
 console.log(`\n${executed - failed}/${executed} passed.`);
