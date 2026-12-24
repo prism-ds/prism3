@@ -1978,7 +1978,9 @@ const providedNames = (t: UpdateTarget, name: string): string[] =>
  *  every set at the end (the sets' moves, a blocked panel's clearing) is in the check's answer, not here. */
 export type CheckProgress = { done: number; total: number; next: string | null; set?: { def: string; preview: SetPreview | null } };
 
-export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void, retire?: ReadonlySet<string>): Promise<UpdatePreview> => {
+export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void, retire?: ReadonlySet<string>,
+  /** #5890: told each set as it was read, for a run to say what changed on it since. */
+  onView?: (preview: SetPreview, view: HostSetView) => void): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   const kept = keptViews?.view;
@@ -2049,6 +2051,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (preview.sizesOff && t.sizes?.keptFor) preview.sizesFor = t.sizes.keptFor;
     // The set is named for the current id from here on: the apply finds its preview by that name, and renames the node.
     if (v.from) { preview.setRename = { from: v.from, to: v.name }; preview.set = v.name; }
+    onView?.(preview, v.view);
     // UPDATES OFF (#2956): the apply leaves the set as it is, so nothing else here is work for it: no blocker to name, no
     // furniture, no slot carry, and it holds its place on the page (read as blocked for the page's re-spacing).
     if (preview.updatesOff) {

@@ -86,6 +86,12 @@ Key fields (developers.figma.com/docs/plugins/manifest):
   the bundles with `devAllowedDomains` removed (`apps/plugin/build.mjs`, `writeReleaseManifest`).
   `apps/plugin/lint-release-bundle.ts` checks that each dev-only marker is in `dist/` and absent from both releases,
   and that each network-only marker (the relay) is in `dist/` and `release/` and absent from `release-offline/`.
+- **The agent's write path (#3147).** An agent's command, from the file mailbox or the desktop bridge, goes through one
+  dispatcher (`apps/plugin/src/agent-dispatch.ts`) into the same action table the panel's buttons use, so there is one
+  write path. One write holds the file at a time, whoever asked. The commands that change layers an agent names go through
+  a guard of their own (`agent-write-guard.ts`): a named version first, never a FINAL page, a locked layer or an
+  `Original · …` copy, and no style set on an instance. The runbooks are `tools/figma-mcp/README.md` §5 and
+  `tools/figma-bridge/README.md`.
 - **`permissions`** — `currentuser` / `activeusers` / `fileusers` / `payments` / `teamlibrary`. The plugin asks for
   `teamlibrary` (#2879, the owner's Q613 1 A): read-only, the one way to read an enabled library's name, which the
   library home shows (`apps/plugin/src/file-kind.ts`). Since #5176 (owner decision A, 2026-12-14) it also asks for
