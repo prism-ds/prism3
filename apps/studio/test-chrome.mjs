@@ -5153,6 +5153,25 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   // The field commits one task after `change` (#2487 A2), so the refusal is waited on (bounded) before it is read.
   await page.waitForFunction((w) => document.querySelector('[data-p3="brand-color-name"]')?.value === w, was, { timeout: 5000 }).catch(() => {});
   ok(await page.locator('[data-p3="brand-color-name"]').first().inputValue() === was, `edit: renaming a brand color to "primary" is refused and the name stays "${was}"`);
+  // #6145: the refusal says why, under the row, in an alert the field is described by, and goes once a name is taken. The
+  // DRAFT words are typed here; the engine's own refusal keeps its words. MUTATIONS: `nameRefused` never set → `#6145 …
+  // reserved` and `… engine`; not cleared on the brand's next change → `#6145 taken`.
+  const readName = () => page.evaluate(() => { const n = document.querySelector('[data-p3="brand-color-name"]'), w = document.querySelector('[data-p3="brand-color-refusal"]');
+    return { why: w?.textContent ?? null, role: w?.getAttribute('role') ?? null, described: !!w && n?.getAttribute('aria-describedby') === w.id, under: w?.previousElementSibling?.contains(n) ?? null,
+      mark: !document.querySelector('[data-p3="lever-brand-colors"] .p3-refmark')?.hidden, name: n?.value }; });
+  const tryName = async (to, sees) => { await hooks.fill(nameField, to); await nameField.press('Tab'); await page.waitForFunction((w) => (document.querySelector('[data-p3="brand-color-refusal"]')?.textContent ?? '').includes(w[0]) && document.querySelector('[data-p3="brand-color-name"]')?.value === w[1], [sees, was], { timeout: 5000 }).catch(() => {}); return readName(); };
+  for (const [kind, to, sees] of [['reserved', 'primary', "'primary' is a name Prism3 keeps for its own colors."], ['engine', '2026 launch', "'2026 launch' must be a single lowercase slug"]]) {
+    const r = await tryName(to, sees);
+    ok(r.why?.includes(sees) && r.role === 'alert' && r.described && r.under && r.mark && r.name === was, `#6145 ${kind}: renaming a brand color to "${to}" says why under it, and the name stays "${was}" (${JSON.stringify(r)})`);
+  }
+  await hooks.fill(nameField, `${was}-2`);
+  await nameField.press('Tab');
+  await page.waitForFunction(() => !document.querySelector('[data-p3="brand-color-refusal"]'), null, { timeout: 5000 }).catch(() => {});
+  const taken = await readName();
+  ok(taken.why === null && !taken.mark && taken.name === `${was}-2`, `#6145 taken: a name the brand takes clears the reason (${JSON.stringify(taken)})`);
+  await hooks.fill(nameField, was);
+  await nameField.press('Tab');
+  await page.waitForFunction((w) => document.querySelector('[data-p3="brand-color-name"]')?.value === w, was, { timeout: 5000 }).catch(() => {});
   // #5534 "Add a color": add, the cap of three, remove, and the engine's refusal shown. Every string here is DRAFT (#5534).
   {
     const pins = page.locator('[data-p3="lever-primary-pins"]');
