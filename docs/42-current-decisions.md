@@ -170,7 +170,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first | 2026-09-09 | `docs/28-component-anatomy-schema.md` §5.7.4 | #1380 |
 | a disabled field's label dims with it, through one mechanism | 2026-09-13 | `docs/28-component-anatomy-schema.md` §5.7.5 | #1339 |
 | a part's presence is a Figma boolean that shows or hides the node | 2026-09-14 | `docs/28-component-anatomy-schema.md` §5.7.6 | #1331 |
-| an interactive control's hit target clears 44px at comfortable and spacious, with the small button, tag, field and Select, and compact density, as named exceptions | 2026-09-16 | `docs/28-component-anatomy-schema.md` §5.7.7 | #1443 |
+| an interactive control's hit target clears 44px at comfortable and spacious, with the small button, tag, field and Select, and compact density, as named exceptions; at compact a medium field is drawn as tall as the button, 36px, and keeps a 44px tap area in code (Q-BL3.2 A, #5976, 2026-12-23, replacing #1437 for the drawn height) | 2026-09-16 | `docs/28-component-anatomy-schema.md` §5.7.7 | #1443 |
 | glyph ink binds an icon role, never the `text` role | 2026-09-17 | `docs/28-component-anatomy-schema.md` §5.7.8 | #1471 |
 | warning and success swap a field's border, as error does | 2026-09-18 | `docs/28-component-anatomy-schema.md` §5.7.9 | #1517 |
 | a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight | 2026-09-28 | `docs/28-component-anatomy-schema.md` §5.7.10 | #1743 |

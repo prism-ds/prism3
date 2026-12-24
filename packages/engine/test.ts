@@ -4949,9 +4949,11 @@ it03: {
       // #4112 — ToggleButton reuses Button's spacing (`BUTTON_SPACING`), so it carries Button's table.
       'toggle-button': BTN,
       // #5185 (owner, 2026-12-08): the field factory's large padding-x is 16 at comfortable, the other two rungs' (was 24).
-      'text-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
-      'password-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
-      'search-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
+      // #5976 (owner Q-BL3.2 A): the fields' and Select's medium block padding is 6 (4 compact, 8 spacious), was 8, so one line
+      // fits the 36px button height at compact.
+      'text-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
+      'password-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
+      'search-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
       // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
       'sign-in-button': {
@@ -4959,9 +4961,9 @@ it03: {
         comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
         spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
-      'card-number-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
+      'card-number-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       textarea: { compact: 'small 12/4 · medium 12/6 · large 12/6', comfortable: 'small 16/6 · medium 16/8 · large 16/8', spacious: 'small 20/8 · medium 20/12 · large 20/12' },
-      select: { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
+      select: { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'checkbox-row': ROWS, 'radio-row': ROWS,
       'switch-row': { compact: 'small 4/6 · medium 6/8', comfortable: 'small 6/8 · medium 8/12', spacious: 'small 8/12 · medium 12/16' },
       // Tag: padding-x / select icon→label / dismissible VISIBLE icon→label (owner, 2026-09-29: 6/8/8) /
@@ -14859,11 +14861,11 @@ arm: {
     'focus.ring.offset': [['a button', 'button', 'ring-offset'], ['a checkbox', 'checkbox-control', 'ring-offset'], ['a link', 'link', 'ring-offset'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'accordion', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'nav-item', 'ring-offset', 'focus.ring.offset-field']],
     'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
     'focus.ring.style': [['The line style of the focus ring', 'focus-ring', 'style']],
-    'size.md.min-height': [['A medium field', 'text-field', 'size.medium.height'], ['a menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'button', 'size.small.height', 'size.sm.height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'text-field', 'size.small.height', 'size.sm.height']],
+    'size.md.min-height': [['A menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button and a field take the height of their own step, such as `size.md.height`', 'button', 'size.medium.height', 'size.md.height'], ['A button and a field take the height of their own step, such as `size.md.height`', 'text-field', 'size.medium.height', 'size.md.height'], ['a medium field keeps a tap area this tall', 'text-field', 'size.medium.height', 'size.md.height']],
     // #5837: who takes each height. `xs` and `xl` are the two ends no control takes.
     'size.xs.height': [['a small button', 'button', 'size.small.height', 'size.sm.height']],
     'size.sm.height': [['a small button, text field, tag or tab', 'button', 'size.small.height'], ['a small button, text field, tag or tab', 'text-field', 'size.small.height'], ['a small button, text field, tag or tab', 'tag', 'size.small.height'], ['a small button, text field, tag or tab', 'tab-item', 'size.small.height']],
-    'size.md.height': [['a medium button, tag or tab', 'button', 'size.medium.height'], ['a medium button, tag or tab', 'tag', 'size.medium.height'], ['a medium button, tag or tab', 'tab-item', 'size.medium.height'], ['A medium text field takes `size.md.min-height`', 'text-field', 'size.medium.height', 'size.md.min-height']],
+    'size.md.height': [['a medium button, text field, tag or tab', 'button', 'size.medium.height'], ['a medium button, text field, tag or tab', 'text-field', 'size.medium.height'], ['a medium button, text field, tag or tab', 'tag', 'size.medium.height'], ['a medium button, text field, tag or tab', 'tab-item', 'size.medium.height'], ['a medium text field keeps a tap area of `size.md.min-height`', 'text-field', 'size.medium.height', 'size.md.height']],
     'size.lg.height': [['a large button, text field, tag or tab', 'button', 'size.large.height'], ['a large button, text field, tag or tab', 'text-field', 'size.large.height'], ['a large button, text field, tag or tab', 'tag', 'size.large.height'], ['a large button, text field, tag or tab', 'tab-item', 'size.large.height']],
     'size.xl.height': [['a large button', 'button', 'size.large.height', 'size.lg.height'], ['only a vertical divider with a label', 'divider', 'vertical.true.height']],
     // #5741: the icon step is not the control's own size, except in an icon button.
@@ -23519,7 +23521,7 @@ arm: {
     // ---- #2266: ONE FIELD SIZING SYSTEM (owner decisions Q84 A, Q101 A, Q99 B) ----
     // Every EXPECTED value below is a literal authored here from the design note's §3 table, never read off a
     // def (docs/34): the label is one body step below the input at every size (12/14, 14/16, 16/18), small is the
-    // small Button's height (#4017), medium keeps the 44px floor, the message stays 11px, and a field shrinks to a 120 floor. ACTUAL is the emitted plan,
+    // small Button's height (#4017), medium the medium Button's (#5976), the message stays 11px, and a field shrinks to a 120 floor. ACTUAL is the emitted plan,
     // and the px arm reads the five committed brand emissions. Each arm names its def and size.
     {
       const SIZES = ['small', 'medium', 'large'] as const;
@@ -23528,12 +23530,12 @@ arm: {
       const INPUT_STYLE: Record<Sz, string> = { small: 'body/sm', medium: 'body/md', large: 'body/lg' };
       const LABEL_PX: Record<Sz, number> = { small: 12, medium: 14, large: 16 };
       const INPUT_PX: Record<Sz, number> = { small: 14, medium: 16, large: 18 };
-      const HEIGHT: Record<Sz, string> = { small: 'size/sm/height', medium: 'size/md/min-height', large: 'size/lg/height' };
+      const HEIGHT: Record<Sz, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };   // the same-size Button's (#4017, #5976)
       const CARET: Record<Sz, string> = { small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
       // One side padding at every size: Text field since #5185, Select and Textarea since #4017. Small's block padding is 4px
-      // on the two with a height floor, so one line fits it (#4017); Textarea has no floor and keeps 6.
-      const PAD: Record<Sz, string> = { small: 'space/050 space/200', medium: 'space/100 space/200', large: 'space/100 space/200' };
-      const padOf = (def: ComponentDef, size: Sz): string => def === textarea && size === 'small' ? 'space/075 space/200' : PAD[size];
+      // on the two with a height floor, so one line fits it (#4017), and medium's 6px for the same reason at compact (#5976); Textarea has no floor and keeps 6 and 8.
+      const PAD: Record<Sz, string> = { small: 'space/050 space/200', medium: 'space/075 space/200', large: 'space/100 space/200' };
+      const padOf = (def: ComponentDef, size: Sz): string => def === textarea ? (size === 'small' ? 'space/075 space/200' : 'space/100 space/200') : PAD[size];
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
 
       // (1) field-label, re-laddered 12 / 14 / 16: both text parts, both weights, at each size.
@@ -25630,12 +25632,11 @@ arm: {
     const aMd = (buildTree(brands[1][1]).tree as any)[Object.keys(buildTree(brands[1][1]).tree)[0]].size.md;
     ok(aMd.height.$extensions.prism3.px === 36 && aMd['min-height'].$extensions.prism3.px === 44,
       `#1437 the floor DOES work: the compact fixture's size.md.height=${aMd.height.$extensions.prism3.px} is lifted to min-height=${aMd['min-height'].$extensions.prism3.px} (a constant would coincide)`);
-    // select binds the FLOOR, not the plain rung — the binding mutation. Reverting to `size.md.height`
-    // resolves the control to 36px on a compact brand (the fact below), below the enhanced target.
-    // Per size: medium takes the floor, large its own taller rung, and small the small Button's height (#4017, owner
-    // decision 2026-12-22, replacing Q6 for small only).
-    ok(select.tokens!['size.small.min-height'] === 'size.sm.height' && select.tokens!['size.medium.min-height'] === 'size.md.min-height' && select.tokens!['size.large.min-height'] === 'size.lg.height',
-      `#1437/#2266 select's control binds size.md.min-height (the floor) at medium, size.sm.height at small (#4017), size.lg.height at large, never size.md.height (got ${['small', 'medium', 'large'].map((v) => select.tokens![`size.${v}.min-height`]).join(' / ')})`);
+    // select binds the same-size Button's height at every size (#4017 for small; #5976, owner Q-BL3.2 A, for medium, which
+    // bound the floor at every density by #1437). The 44px is a tap area in code, held by `lint-hit-target.ts`.
+    // MUTATION: medium back to `size.md.min-height` → this row and `#1758 one-line field height` fail by name.
+    ok(select.tokens!['size.small.min-height'] === 'size.sm.height' && select.tokens!['size.medium.min-height'] === 'size.md.height' && select.tokens!['size.large.min-height'] === 'size.lg.height',
+      `#5976/#2266 select's control binds the same-size Button's height, size.md.height at medium (was the 44px floor, #1437), size.sm.height at small (#4017), size.lg.height at large (got ${['small', 'medium', 'large'].map((v) => select.tokens![`size.${v}.min-height`]).join(' / ')})`);
     ok(aMd.height.$extensions.prism3.px < AAA_TARGET_PX,
       `#1437 MUTATION basis: reverting select's binding to size.md.height would resolve ${aMd.height.$extensions.prism3.px}px on a compact brand — below the ${AAA_TARGET_PX}px target, the regression the floor binding prevents`);
   }
@@ -37476,18 +37477,19 @@ arm: {
   // Mutation: body back to 1.55 in `SCRIPT_LINE_HEIGHT` → `#5510(g) medium field height`, naming each field.
   {
     const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'counter', 'search-field', 'card-number-field'];
-    const PX: Record<string, number> = { 'space/0': 0, 'space/100': 8, 'border-width/none': 0, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
+    const PX: Record<string, number> = { 'space/0': 0, 'space/050': 4, 'space/075': 6, 'space/100': 8, 'border-width/none': 0, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
     type Node = AnatomyPlan['root'];
     const inside = (n: Node): Node[] => n.children.flatMap((c) => [c, ...inside(c)]);
-    const boxes = componentDefs.filter((d) => d.anatomy).flatMap((d) => figmaAnatomySet(d).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
+    const boxesAt = (density: 'compact' | 'comfortable') => componentDefs.filter((d) => d.anatomy).flatMap((d) => figmaAnatomySet(applySpacingDensity(d, density)).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
       .filter((n) => (n.bound.strokeWeight ?? n.bound.strokeTopWeight) && inside(n).some((c) => c.type === 'TEXT' && c.textStyle?.startsWith('body/')))
       .map((box) => ({ id: d.id, at: planComponentName(p), box }))));
-    const needs = (brand: string, lineHeights?: Record<string, number>): { id: string; at: string; px: number }[] => {
+    const boxes = boxesAt('comfortable');
+    const needs = (brand: string, lineHeights?: Record<string, number>, from = boxes): { id: string; at: string; px: number }[] => {
       const b = readExampleBrand(`./examples/${brand}.design.md`);
       const out = new Map(figmaArtifacts(brandTheme({ ...b, typography: { ...b.typography, scripts: { arabic: { font: 'Noto Sans Arabic', ...(lineHeights ? { lineHeights } : {}) } } } } as BrandInput)).artifacts.map((a) => [a.path, a.content] as const));
       const rows = new Map<string, number>(JSON.parse(out.get('script.arabic.json')!).variables.map((v: any) => [v.name, v.value]));
       const line = new Map<string, number>(JSON.parse(out.get('text-styles.json')!).styles.map((s: any) => [s.name, rows.get(s.properties.lineHeight.variable)]));
-      return boxes.map(({ id, at, box }) => {
+      return from.map(({ id, at, box }) => {
         const pad = (k: 'paddingTop' | 'paddingBottom'): number => box.paddingPx?.[k] ?? PX[box.bound[k]!]!;
         const tall = inside(box).flatMap((c) => (c.type === 'TEXT' ? [line.get(c.textStyle!)!] : c.bound.height ? [PX[c.bound.height]!] : []));
         const px = [box, ...inside(box)].some((c) => c.layoutMode === 'VERTICAL') ? NaN : pad('paddingTop') + pad('paddingBottom') + (box.strokeInLayout ? PX[(box.bound.strokeTopWeight ?? box.bound.strokeWeight)!]! + PX[(box.bound.strokeBottomWeight ?? box.bound.strokeWeight)!]! : 0) + Math.max(...tall);
@@ -37498,8 +37500,15 @@ arm: {
     ok(JSON.stringify(found) === JSON.stringify([...FIELDS].sort()), `#5510(g) the fields checked are every bordered box that holds body text at medium (${found.join(', ')})`);
     const all = ['prism3', 'aurora', 'harbor'].flatMap((b) => needs(b)), over = all.filter((x) => !(x.px <= 44));
     ok(all.length > 0 && !over.length, `#5510(g) medium field height: with Arabic on, one line fits in 44px in every field and state (${all.length} checked)${over.length ? ` — WRONG (${over.length}) in ${[...new Set(over.map((x) => x.id))].join(', ')}: ${over[0]!.at} needs ${over[0]!.px}px` : ''}`);
+    // #5976 (owner Q-BL3.2 A): AT COMPACT A MEDIUM FIELD IS DRAWN 36px, and one line of Arabic, or of the 16px text a field draws
+    // on a touch screen, still fits. Textarea has no height to fit. MUTATION: medium's `pad-y` back to `space.100` → named, 40px.
+    const compact = boxesAt('compact').filter((x) => x.id !== 'textarea' && x.id !== 'counter');
+    const at36 = ['prism3', 'aurora', 'harbor'].flatMap((b) => needs(b, undefined, compact)), over36 = at36.filter((x) => !(x.px <= 36));
+    ok(at36.length > 300 && !over36.length, `#5976 compact fit: with Arabic on, one line of a medium field fits in 36px in every field and state (${at36.length} checked)${over36.length ? ` — WRONG (${over36.length}): ${over36[0]!.at} needs ${over36[0]!.px}px` : ''}`);
+    const latin = compact.map(({ id, at, box }) => ({ id, at, px: (box.paddingPx?.paddingTop ?? PX[box.bound.paddingTop!]!) + (box.paddingPx?.paddingBottom ?? PX[box.bound.paddingBottom!]!) + 2 + 24 })).filter((x) => !(x.px <= 36));
+    ok(latin.length === 0, `#5976 compact fit: one 24px line of 16px Latin text, which medium draws on every screen, fits in 36px with its edges (${latin.length} over: ${latin.slice(0, 2).map((x) => `${x.id} ${x.at} ${x.px}`).join('; ') || 'none'})`);
     const taller = needs('prism3', { body: 1.55 }).filter((x) => x.id !== 'counter');
-    ok(taller.length > 0 && taller.every((x) => x.px === 46), `#5510(g) a brand that sets its body line height to 1.55 gets 46px medium fields (${JSON.stringify([...new Set(taller.map((x) => x.px))])})`);
+    ok(taller.length > 0 && taller.every((x) => x.px === (x.id === 'textarea' ? 46 : 42)), `#5510(g) a brand that sets its body line height to 1.55 needs 42px for a medium field's line and 46px for a text area's (${JSON.stringify([...new Set(taller.map((x) => x.px))])})`);
   }
   // (f) THE CLI PASTE writes the layer: run over an empty file, its font and text passes bind all five fields and miss none.
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[]; skipped?: unknown[] }>;
@@ -47830,6 +47839,13 @@ arm: {
   const studioLine = gatesRef.slice(gatesRef.indexOf('npm run test         -w @prism3/studio'), gatesRef.indexOf('npm run build        -w @prism3/studio'));
   ok(JSON.parse(R('apps/studio/package.json')).scripts.test.includes('run-suites') && studioLine.includes('suites.json') && !/the provenance model \(#722\)/.test(studioLine),
     '#4203 the gate reference: studio `npm run test` is described as the suites.json run, not the provenance test file');
+  // #6042: the lane card's table of gates by kind of change names only gates `verify.ts` runs, and it is not empty.
+  const card = R('docs/lane-quick-reference.md'), tableAt = card.indexOf('| You changed | Gate ids |');
+  const cardIds = [...card.slice(tableAt, card.indexOf('\n\n', tableAt)).matchAll(/`([a-z][a-z0-9-]+)`/g)].map((m) => m[1]);
+  const gateIds = new Set([...verifySrc.matchAll(/\bid: '([a-z0-9-]+)'/g)].map((m) => m[1]));
+  const noGate = cardIds.filter((id) => !gateIds.has(id));
+  ok(tableAt > 0 && cardIds.length >= 30 && noGate.length === 0,
+    `#6042 the lane card: every gate its table names is one verify.ts runs (${cardIds.length} named; unknown: ${noGate.join(', ') || 'none'})`);
   // #5457: gate-reference entries that contradicted their gate, and a header that called its own CI wiring pending.
   // Each claim is held against the code fact that makes it false, never against the header's prose.
   const entryOf = (cmd: string) => { const h = gatesRef.indexOf(`### \`${cmd}\``); return h < 0 ? '' : gatesRef.slice(h, gatesRef.indexOf('\n### ', h + 1)); };
@@ -48470,9 +48486,14 @@ arm: {
   const COLUMN: Record<string, string> = { 'unordered/x-small': '200', 'unordered/small': '250', 'unordered/medium': '300', 'unordered/large': '400', 'icon/x-small': '300', 'icon/small': '400', 'icon/medium': '500', 'icon/large': '600' };
   const widthOff = (items ?? []).filter((p) => { const { size, marker: m } = partsOf(p); return m?.bound.width !== `space/${COLUMN[`${(p.coord as Record<string, string>).type}/${size}`]}` || m?.primaryAxisSizingMode !== 'FIXED'; });
   ok(!!items && widthOff.length === 0, `#2456 title/row width: the marker's cell keeps one fixed width per type and size (off: ${widthOff.map((p) => `${planComponentName(p)} ${String(partsOf(p).marker?.bound.width)}`).slice(0, 2).join('; ') || 'none'})`);
-  const numberErrs = validateComponentDef(listTrial(['unordered', 'ordered', 'icon'])).errors;
-  ok(numberErrs.length === 1 && /firstLine glyph key .* is not the size of 'number' in 'glyphCell'/.test(numberErrs[0]!),
-    `#2456 title/row number: a text marker is refused in the glyph cell, by name, until the rule can take one (${numberErrs.join(' | ') || 'accepted: update the note in title-row.ts'})`);
+  // A NUMBER MAY SHARE THE CELL (#6200), because no member draws it beside the glyph. A numbered member carries no pair: its
+  // number and its title are one style, both at the row's top. Beside the glyph in one member it is still refused.
+  const numbered = listTrial(['unordered', 'ordered', 'icon']), numberErrs = validateComponentDef(numbered).errors;
+  const paired = numberErrs.length ? [] : figmaAnatomySet(numbered, { swapTarget: 'placeholder' }).filter((p) => (p.root as { firstLine?: unknown }).firstLine !== undefined).map((p) => (p.coord as Record<string, string>).type);
+  ok(numberErrs.length === 0 && paired.length === 8 && !paired.includes('ordered'), `#2456 #6200 title/row number: a number may share the glyph's cell, and its member carries no first-line pair (${numberErrs.join(' | ') || paired.join(', ')})`);
+  const { presentWhen: _gate, ...always } = numbered.anatomy!.parts.number as PartDef & { presentWhen?: unknown };
+  const besideErrs = validateComponentDef({ ...numbered, anatomy: { ...numbered.anatomy!, parts: { ...numbered.anatomy!.parts, number: always as PartDef } } }).errors;
+  ok(besideErrs.some((e) => /firstLine glyph key .* is not the size of 'number' in 'glyphCell'/.test(e)), `#6200 title/row number: a number drawn beside the glyph is refused by name (${besideErrs[0] ?? 'accepted'})`);
 }
 
 // ------------------------------------------------------------------- #2428: Code input and its cell
@@ -49527,16 +49548,26 @@ arm: {
   ok(colBad.length === 0,
     `#3155 #3330 list-item marker column (Q340 A, Q3155.2 A, #3330 Q2 A): a fixed width per size and type, bullet and number 16/20/24/32px (space/200, 250, 300, 400), icon 24/32/40/48px (space/300, 400, 500, 600), never hugging or filling, so it never shrinks with the text (${colBad.length ? `WRONG: ${colBad.map((p) => `${planComponentName(p)} ${JSON.stringify(find(p.root as PN, 'markerBox')?.bound)}`).slice(0, 3).join('; ')}` : 'all 12'})`);
   // The text takes the rest of the row and wraps under itself (the hanging indent).
-  ok(liPlans.every((p) => { const t = find(p.root as PN, 'label'); return t?.layoutGrow === 1 && t.textAutoResize === 'HEIGHT' && t.textStyle === `body/${RUNG[coord(p).size]}/default` && t.paints?.fills === 'color/text/primary'; }),
+  ok(liPlans.every((p) => { const t = find(p.root as PN, 'label'), cell = find(p.root as PN, 'textCell'); return cell?.layoutGrow === 1 && cell.children.includes(t!) && t?.layoutAlign === 'STRETCH' && t.textAutoResize === 'HEIGHT' && t.textStyle === `body/${RUNG[coord(p).size]}/default` && t.paints?.fills === 'color/text/primary'; }),
     `#2319 #3330 list-item text: body xs / sm / md / lg default in text.primary, filling the rest of the row and wrapping under itself (Q273.4)`);
 
   // THE MARKER ON LINE ONE: the row top-aligned, the marker box one body line tall (control.size.*.line-box), the marker
   // centered in it. Centering the marker on the whole item instead fails here.
   // x-small (#3330) has no control rung, so its box is the 12px body's own line box, `type/body/xs/line-box`.
   const LINE = (size: string) => (size === 'x-small' ? 'type/body/xs/line-box' : `control/size/${RUNG[size]}/line-box`);
-  const lineBad = liPlans.filter((p) => { const r = p.root as PN, m = find(r, 'markerBox'); return !(r.counterAxisAlignItems === 'MIN' && m?.bound?.height === LINE(coord(p).size) && m.counterAxisSizingMode === 'FIXED' && m.counterAxisAlignItems === 'CENTER'); });
+  const lineBad = liPlans.filter((p) => { const r = p.root as PN, m = find(r, 'markerBox'); if (coord(p).type === 'icon') return false; return !(r.counterAxisAlignItems === 'MIN' && m?.bound?.height === LINE(coord(p).size) && m.counterAxisSizingMode === 'FIXED' && m.counterAxisAlignItems === 'CENTER'); });
   ok(lineBad.length === 0,
     `#2319 list-item marker box: one body line tall (control/size/*/line-box) in a top-aligned row, the marker centered in it, so a wrapping item keeps its marker on line one (${lineBad.length ? `WRONG: ${lineBad.map((p) => `${planComponentName(p)} row ${(p.root as PN).counterAxisAlignItems}, box ${JSON.stringify(find(p.root as PN, 'markerBox')?.bound)}`).slice(0, 2).join('; ')}` : 'all 12'})`);
+
+  // AN ICON'S COLUMN HOLDS ITS ICON (#6200): at large the 32px icon stood out of a 27px column. The column hugs the icon, and the
+  // row carries the first-line pair, which pads the shorter of the two. Only on icon items: the others keep the box above.
+  const pairBad = liPlans.filter((p) => {
+    const r = p.root as PN & { firstLine?: Record<string, string> }, m = find(r, 'markerBox'), c = coord(p);
+    if (c.type !== 'icon') return r.firstLine !== undefined;
+    return !(r.counterAxisAlignItems === 'MIN' && m && m.bound?.height === undefined && m.counterAxisSizingMode === 'AUTO'
+      && JSON.stringify(r.firstLine) === JSON.stringify({ glyph: `icon/size/${c.size === 'x-small' ? '2xs' : RUNG[c.size]}`, text: 'label', glyphCell: 'markerBox', textCell: 'textCell' }));
+  });
+  ok(pairBad.length === 0, `#6200 list-item icon column: as tall as its icon, with the icon and the text's first line centered on each other, on icon items only (${pairBad.length ? `WRONG: ${pairBad.map(planComponentName).join(', ')}` : 'all 12 members'})`);
 
   // THE MARKERS (Q273.3, Q273.8): exactly one per member, the one its type names, each on its own role. The bullet is
   // 6/8/8px (space/075, 100, 100; #3155: medium 8 the owner's, small and large Q3155.1 A), typed here in px and as the
@@ -50043,10 +50074,10 @@ arm: {
   {
     const FIELDS = ['text-field', 'password-field', 'search-field', 'card-number-field'];
     type By = Record<string, Record<string, number>>;
-    const FIELD_FLOOR: By = { compact: { small: 28, medium: 44, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
+    const FIELD_FLOOR: By = { compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
     const COUNTER_FLOOR: By = { compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
     // One line at 200% text: the outline field; the underline field, with one 1px line, is 1px less.
-    const FIELD_200: By = { compact: { small: 48, medium: 62, large: 68 }, comfortable: { small: 52, medium: 66, large: 72 }, spacious: { small: 56, medium: 74, large: 80 } };
+    const FIELD_200: By = { compact: { small: 48, medium: 58, large: 68 }, comfortable: { small: 52, medium: 62, large: 72 }, spacious: { small: 56, medium: 66, large: 80 } };
     // Counter pads nothing above or below, so ghost is the text alone and outline adds its two 1px edges.
     const COUNTER_200: Record<string, By> = {
       ghost: { compact: { small: 42, medium: 48, large: 54 }, comfortable: { small: 42, medium: 48, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
@@ -51243,7 +51274,8 @@ arm: {
   ]);
   expectTree('List item, numbered', memberOf(rtlSet(defOf('list-item')), 'type=ordered', 'size=medium'), [
     'row row MAX/MIN',
-    '  label "List item"',
+    '  textCell column MIN/MIN',
+    '    label "List item"',
     '  markerBox row MAX/CENTER',
     '    number "1."',
   ]);

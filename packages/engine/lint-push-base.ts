@@ -321,6 +321,18 @@ const CASES: Case[] = [
     parent: [componentName('replay-ghost')], squash: [restore(COMPONENT_CONTRACT), declare('component-contract: additive\n')],
     expect: { fails: 'declares `component-contract: additive`' },
   },
+  // The two cases below move no name, so only the shipped classifiers see how much they cost (#6263's review: with the
+  // classifiers taken out of the gate, nothing here failed).
+  {
+    gate: 'lint-contract-version', label: 'a squash makes a prop required and declares it additive (#5976)',
+    parent: [], squash: [json(COMPONENT_CONTRACT, (v) => { v.components.divider.props.orientation.required = true; }), declare('component-contract: additive\n')],
+    expect: { fails: 'DECLARED TOO LOW — the component contract made a breaking change' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash gives a token name to another value and declares it additive (#5976)',
+    parent: [], squash: [json(CONTRACT, (v) => { v.reassigned.push({ path: 'icon.size.sm', replacedBy: 'icon.size.xs', since: '{{CONTRACT' + '_VERSION}}', was: 18, now: 20 }); }), declare('token-contract: additive\n')],
+    expect: { fails: 'DECLARED TOO LOW — the guaranteed surface made a breaking change' },
+  },
   {
     gate: 'lint-contract-version', label: 'a squash declares a contract change it did not make (#5976)',
     parent: [], squash: [declare('token-contract: additive\n')],
@@ -427,7 +439,7 @@ function restore(path: string): Edit {
 }
 
 /** Hand-counted, not derived: a replay that lost a case would otherwise report its smaller count as whole. */
-const EXPECTED_CASES = 25;
+const EXPECTED_CASES = 27;
 const EXPECTED_QUEUE_CASES = 31;
 const EXPECTED_STEP_CASES = 4;
 const GATES = ['lint-emission-version', 'lint-component-surface', 'lint-component-renames', 'lint-materialization-renames', 'lint-contract-version',

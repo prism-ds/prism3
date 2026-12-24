@@ -808,10 +808,6 @@ export const ENGINE_VERSION = '0.240.0';
  * and the 16px step is `icon.size.2xs`. `sm` and up don't move. Only one path is ADDED (714 guaranteed), which reads as a
  * MINOR to a comparison of names, but a consumer holding `icon.size.xs` gets a larger icon with no error. So the move
  * is recorded in `REASSIGNED_PATHS` below, and a new entry there classifies MAJOR. The migration is `xs` → `2xs`.
- *
- * WHO WRITES IT (#5976, owner decision 2026-12-23, choice 2 B): only the fold, once per release, by the highest class the
- * folded notes declare (`token-contract: fix | additive | breaking`). A PR never edits this line or adds an entry here:
- * the reason goes in its change note, and the changelog names the number.
  */
 export const CONTRACT_VERSION = '19.0.0';
 
@@ -820,6 +816,13 @@ export const CONTRACT_VERSION = '19.0.0';
  * after Nathan Curtis's *Component Contracts and Schemas*: a component CONTRACT is one component's spec as data, a
  * component SCHEMA is the model a contract is written in, and the two are versioned apart from each other and from
  * the token contract above.
+ *
+ * WHO WRITES BOTH NUMBERS (#5976, owner decision 2026-12-23, choice 2 B): `CONTRACT_VERSION` and
+ * `COMPONENT_CONTRACT_VERSION` move once per release, written by the fold, by the highest class the folded notes declare
+ * (`token-contract:` and `component-contract:`, each fix, additive or breaking). A PR edits neither, and adds no entry to
+ * the histories here: the reason goes in its change note, and the changelog names the number. `COMPONENT_SCHEMA_VERSION`
+ * is the published format, so the PR that changes the shape still raises it. This stands here, away from the constants,
+ * so it can't conflict with a PR that took a number before.
  *
  *  - `COMPONENT_SCHEMA_VERSION`   — "can my reader still parse a component contract?" The model: the published shape of
  *                                   one component's entry, as `schema/component-defs.schema.json` states it. Its
@@ -914,7 +917,6 @@ export const CONTRACT_VERSION = '19.0.0';
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-/** Written by the fold alone, as `CONTRACT_VERSION` is, from the notes' `component-contract:` lines (#5976). */
 export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */

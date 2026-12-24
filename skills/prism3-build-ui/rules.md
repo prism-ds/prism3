@@ -30,8 +30,9 @@ For how things move (which duration, easing role, spring or transition each chan
 reduced motion substitutes), read `prism3-motion`.
 
 **Size is for size, space is for space.** `size.*` holds control heights only
-(`size.md.height`, and `size.md.min-height` for the 44px target floor). Small buttons and small fields share
-`size.sm.height` (36px), under that floor on purpose, so use medium for touch. Every padding and gap
+(`size.md.height`, and `size.md.min-height` for the 44px target floor). Buttons and fields of one size share a
+height. At compact a medium one is drawn 36px, so in code keep a medium field's tap area `size.md.min-height`
+tall, centered on the box. Small ones (`size.sm.height`, 36px) are under that floor on purpose, so use medium for touch. Every padding and gap
 is a `space.*` step, and each component's spec states which one per size: a medium Button is
 `space.200` on the label side, `space.150` on the icon side and `space.100` between icon and
 label at comfortable density. There is no per-component spacing token and no `size.*` padding.
