@@ -138,8 +138,10 @@ Two smaller traps worth inheriting rather than rediscovering:
 - ✅ **Work kept when the plugin closes** (`src/state/kept-work.ts`, Q5976.4.5): the plugin's side of the same promise.
   `main.ts` sends unsaved edits, a pasted brief and a review's choices to `apps/plugin/src/kept-edits.ts` as the person
   works, and the strip offers them the next time the file is opened. The web build drops this code (`PRISM3_HOST`).
-- ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
-  refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
+- **An import is checked setting by setting** (#6059): `validateDesignMd` (`src/state/start-input.ts`) asks the
+  engine's `assertBrandSettings` first, so a setting Prism3 doesn't have, or one holding what it doesn't take, is
+  refused with its line. The CLI's schema check reads its schema from disk; `test.ts`'s `brand settings` arm holds
+  the two together. A stored brand isn't asked for unknown names, so one from a later build still opens.
 
 ## Deploy
 

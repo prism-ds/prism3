@@ -27,7 +27,12 @@
  */
 import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
+import { migrateStoredInput } from './src/state/legacy-input';
+import { lineOf, message } from './src/state/messages';
+
+/** The strip's line, as the list words it (#5484). */
+const migratedLine = (notes: readonly string[]): string => lineOf(message('file-brand-updated', [notes]));
+const migratedWebLine = (notes: readonly string[], saved = true): string => lineOf(message('saved-brand-updated', [notes, saved]));
 import { initialHostSession, reduce } from './src/state/host-session';
 import { validateDesignMd } from './src/state/start-input';
 import { savedFrom } from './src/state/reset-brand';

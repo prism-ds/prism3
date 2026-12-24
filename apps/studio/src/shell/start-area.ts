@@ -37,7 +37,7 @@ import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus } from '../ui/lever-kit';
 import { packaged, type Packaged } from '../zip';
-import { glyph, h, hook } from './dom';
+import { glyph, h, hook, pageHead } from './dom';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
@@ -181,7 +181,8 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   const scroll = h('div', 'p3-review-scroll');
   const foot = hook(h('div', 'p3-review-foot'), 'review-foot');
   scroll.append(page);
-  into.append(scroll, foot);
+  const head = pageHead(h('h1'));
+  into.append(head, scroll, foot);
   // Q5484.2 A: the review's bar holds its finish. Its three quieter buttons join it where they fit, and end the list where
   // the window is narrow.
   const frame = into.closest<HTMLElement>('.p3-frame');
@@ -201,6 +202,9 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     const within = [...(had?.closest('[data-pick]')?.querySelectorAll(`[data-p3="${had.getAttribute('data-p3')}"]`) ?? [])].indexOf(had!);
     const summary = had?.tagName === 'SUMMARY' ? nameOf(had.parentElement!) : null;
     const caret = had instanceof HTMLTextAreaElement ? ([had.selectionStart, had.selectionEnd] as const) : null;
+    const title = hook(h('h1', 'p3-preview-title', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
+    title.tabIndex = -1;
+    head.replaceChildren(title);
     page.replaceChildren(...render(lend));
     foot.replaceChildren(...(state.phase === 'review' ? finish(lend, state, more) : []));
     foot.hidden = state.phase !== 'review';
@@ -214,7 +218,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     if (caret && to instanceof HTMLTextAreaElement) to.setSelectionRange(...caret);
     if (!held || into.contains(document.activeElement) || ![from, shown].some((x) => x === 'scanning' || x === 'opening') || from === shown) return;
     const next = { scanning: 'review-stop', opening: 'review-title', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
-    page.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
+    into.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
   };
   const tier = new MutationObserver(() => { if (!foot.hidden) place(); });
   if (frame) tier.observe(frame, { attributes: true, attributeFilter: ['data-w'] });
@@ -224,9 +228,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
 };
 
 const render = (lend: StartLend): Node[] => {
-  const title = hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
-  title.tabIndex = -1;
-  const out: Node[] = [title];
+  const out: Node[] = [];
   // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
   if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));

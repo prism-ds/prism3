@@ -445,6 +445,7 @@ try {
   expect('a file in a Studio directory named test-* BUILDS — the glob stops at a / (#4921)', decide(step('apps/studio/test-fixtures/x.ts', 'test-named dir')), 1);
   expect('a Studio test file only is SKIPPED (#4921)', decide(step('apps/studio/test-x.mjs', 'studio test')), 0);
   expect('Studio\'s suite list only is SKIPPED (#4921)', decide(step('apps/studio/suites.json', 'suites')), 0);
+  expect('a Studio suite\'s own file only is SKIPPED (#6148)', decide(step('apps/studio/suites/test-x.json', 'suite file')), 0);
   expect('Studio\'s README only is SKIPPED (#4921)', decide(step('apps/studio/README.md', 'readme')), 0);
   expect('a Studio source file named test-* BUILDS — the glob reaches the top level only (#4921)', decide(step('apps/studio/src/test-x.ts', 'src test-named')), 1);
   expect('the engine\'s README only is SKIPPED (#660)', decide(step('packages/engine/README.md', 'engine readme')), 0);
