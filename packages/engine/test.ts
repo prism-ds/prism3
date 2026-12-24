@@ -23,7 +23,7 @@ import { knownCutsOf, nearestCut, nearestWeight } from './face-weights';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { shadowColorIn } from './theme-shadow';
 import { refLegacyTheme } from './ref-legacy-fixture';
-import { resolveAllModes, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
+import { resolveAllModes, contrastChecks, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
 import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
@@ -14660,7 +14660,8 @@ arm: {
 // #6001, #6002, #6003 — THE THREE PLACES TWO SURFACES DISAGREED (review 13 on #5976). Read from the COMMITTED files. Colors
 // are resolved off each brand's `tokens.json` with this block's own math, and the surfaces a tint is held over are typed here,
 // never read from the generator or from `QUIET_STATUS_GROUNDS` (docs/34).
-//   MUTATIONS: drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
+//   MUTATIONS: measure a tint's ratio from the two hexes alone → `#6001 printed ratio`;
+//   drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
 //   it measures short on → `#6001 falls short`; drop RAISED from `surfaces` → `#6002 dialog panel`; drop the back-link loop →
 //   `#6002 carries lists back`; put "The inverse of `sits_on`" back in the schema → `#6002 one meaning`; drop
 //   `DEFAULT_SETTINGS_NOTE` from `renderSpecsMarkdown` → `#6003 default settings`.
@@ -14677,7 +14678,7 @@ arm: {
   const ticks = (t: string): string[] => [...t.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   const HELD_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
   const NOT_HELD = ['background.tertiary', 'foreground.secondary', 'foreground.tertiary'];
-  const backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
+  const printed: string[] = [], backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
   let tints = 0, shortSaid = 0, onPanel = 0, carried = 0;
   const trees = new Map<string, any>();
   for (const b of BRANDS) {
@@ -14698,6 +14699,9 @@ arm: {
         const cw = (ai.color[r].contrast_with ?? []).find((x: any) => x.token === t);
         const said = ticks(String(cw?.requirement ?? '').split(' composited over ')[1] ?? '');
         if (JSON.stringify(cw?.composited_over) !== JSON.stringify(HELD_OVER) || JSON.stringify(said) !== JSON.stringify(HELD_OVER)) backdrop.push(`${b} ${r} with ${t}: composited_over ${JSON.stringify(cw?.composited_over)}, the sentence names ${said.join(', ') || 'none'}`);
+        // #6413: the printed light ratio is the tint as it shows, over the worst of those surfaces, never against its full color.
+        const ink = r === tint ? t : r, worst = Math.min(...HELD_OVER.map((g) => ratio(role(ink, 'light'), seen(role(tint, 'light'), role(g, 'light')))));
+        if (!(Math.abs((cw?.ratio ?? 0) - worst) < 0.02)) printed.push(`${b} ${r} with ${t}: prints ${cw?.ratio}, measures ${worst.toFixed(2)}`);
       }
       for (const ink of [`text.${st}`, `icon.${st}`]) for (const m of modes) for (const g of HELD_OVER) {
         const x = ratio(role(ink, m), seen(role(tint, m), role(g, m)));
@@ -14727,6 +14731,7 @@ arm: {
   const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8')).$defs.colorEntry.properties.carries.description as string;
   if (/\binverse of\b/i.test(schema) || !/not every one/.test(schema)) meaning.push(`the schema's carries: "${schema}"`);
   ok(backdrop.length === 0 && tints === 25, `#6001 backdrops: each see-through tint's contrast promise names the four surfaces it is measured over, from both ends, and holds over each in every mode (${tints} tints)${backdrop.length ? ` — ${backdrop.length}: ${backdrop.slice(0, 3).join(' | ')}` : ''}`);
+  ok(printed.length === 0, `#6001 printed ratio: each status tint's ratio in the sidecar is the one its text shows at, over the worst surface it is held over, from both ends${printed.length ? ` — ${printed.length}: ${printed.slice(0, 3).join(' | ')}` : ''}`);
   ok(short.length === 0 && shortSaid >= 24, `#6001 falls short: each tint says which other surfaces its text falls below the minimum on, in the modes measured (${shortSaid} surface-modes)${short.length ? ` — ${short.length}: ${short.slice(0, 3).join(' | ')}` : ''}`);
   ok(panel.length === 0 && onPanel >= 5 * 15, `#6002 dialog panel: every text and icon role lists foreground.raised exactly where it clears its minimum there in every mode (${onPanel} roles)${panel.length ? ` — ${panel.length}: ${panel.slice(0, 3).join(' | ')}` : ''}`);
   ok(back.length === 0 && carried > 150, `#6002 carries lists back: every ink a surface carries lists that surface in its sits_on (${carried})${back.length ? ` — ${back.length}: ${back.slice(0, 3).join(' | ')}` : ''}`);
@@ -56888,6 +56893,27 @@ import { resolveHexAnchors } from './hex-anchors';
 
 // #4200 A, B (DRAFT copy) — the CLI and the MCP server say what failed and what to do next: no raw stack trace from
 // file-facts-cli, no "cannot read design file" without the cause, one header per kind of brand failure.
+// A COLOR THAT ISN'T ONE FAILS BY NAME (#5805). `NaN < 4.5` is false, so a check written `ratio < min` passed a ramp of
+// `#NaNNaNNaN`. Three places hold it: the ramp builder, the modes' own read of the palettes, and the one list of checks
+// that `tree.ts`, the MCP tools and Studio's verdict count.
+// MUTATIONS, each failing here by name: the throw in `generateRamp` removed → `not a color/ramp`; the loop at the top of
+// `resolveAllModes` removed → `not a color/palette`; the `.map` that ends `contrastChecks` removed → `not a color/count`.
+{
+  const said = (f: () => unknown): string => { try { f(); return 'built'; } catch (e) { return (e as Error).message; } };
+  const ramps = ([[undefined, 0.1], [NaN, 0.1], [175, undefined], [175, NaN], [1e308 * 10, 0.1]] as Array<[number, number]>)
+    .map(([hue, chroma]) => said(() => generateRamp({ hue, chroma }))).filter((m) => !/^ramp: step 025 is not a color/.test(m));
+  ok(ramps.length === 0, `not a color/ramp: a ramp from a hue or a chroma that isn't a number is refused, naming the step (got ${ramps.join('; ') || 'every one refused'})`);
+  const theme = brandTheme({ id: 'nc', primary: { l: 0.5, c: 0.12, h: 250 }, neutral: { hue: 250, chroma: 0.01 } });
+  const bad = { r: NaN, g: NaN, b: NaN };
+  const planted = theme.palettes.map((p) => [p.palette, said(() => resolveAllModes({ ...theme, palettes: theme.palettes.map((q) => (q === p ? { ...q, steps: q.steps.map((s) => (s.num === 500 ? { ...s, rgb: bad, hex: hex(bad) } : s)) } : q)) }))] as const);
+  const missed = planted.filter(([p, m]) => m !== `modes: palette '${p}' step 500 is not a color (#NaNNaNNaN)`);
+  ok(planted.length >= 6 && missed.length === 0, `not a color/palette: a step that isn't a color stops the contrast sweep, by its palette and step, in each of ${planted.length} palettes (not: ${missed.map(([p, m]) => `${p} (${m})`).join('; ') || 'none'})`);
+  const light = resolveAllModes(theme)[0]!, role = 'text.info';
+  const before = contrastChecks(light), after = contrastChecks({ ...light, roles: { ...light.roles, [role]: { ...light.roles[role]!, ratio: NaN } }, tierChecks: (light.tierChecks ?? []).map((c) => ({ ...c, ratio: NaN })) });
+  const failed = after.filter((c) => c.ratio < c.min).map((c) => `${c.role}/${c.pair}`), want = [`${role}/own`, ...(light.tierChecks ?? []).map((c) => `${c.role}/tier`)];
+  ok(before.every((c) => c.ratio >= c.min) && want.length >= 2 && JSON.stringify(failed) === JSON.stringify(want), `not a color/count: a ratio that isn't a number counts as a failed check, and only those do (failed: ${failed.join(', ') || 'none'})`);
+}
+
 {
   const cli = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'no-such-brief.md'], { cwd: HERE, encoding: 'utf8' });
   ok(cli.status === 1 && /cannot read no-such-brief\.md: no such file\. Pass the path to a design\.md/.test(cli.stderr),
@@ -56906,7 +56932,8 @@ import { resolveHexAnchors } from './hex-anchors';
 // `TypeError` from further in, and never a theme.
 // MUTATIONS, each failing here by name: `assertBrandTypes` not called → `brand types/refused`; a field dropped from the
 // table (`name: T`, or a gradient's `angle: N`) → `brand types/refused`, naming it; `null` let through as an object →
-// `brand types/refused`; `withoutBlanks` not called → `brand types/blank`, and dropping a list's null → `brand types/refused`.
+// `brand types/refused`; `unless` not read → `brand types/left out` and `brand types/words`; `isNumber` back to `typeof` →
+// `brand types/numbers`; `withoutBlanks` not called → `brand types/blank`, and dropping a list's null → `brand types/refused`.
 {
   type Node = Record<string, any>;
   const schema = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')) as Node;
@@ -56936,7 +56963,11 @@ import { resolveHexAnchors } from './hex-anchors';
   };
   const wrong: string[] = []; const fields = new Set<string>(); let probes = 0;
   const blank: string[] = []; let blanks = 0;
-  const outcome = (b: BrandInput): string => { try { return JSON.stringify(brandTheme(b)); } catch (e) { return (e as Error).message; } };
+  const loose$: string[] = [], holes: string[] = []; let endless = 0;
+  /** Where a built theme holds a number or a hex that isn't one: a color with no hue came out as `#NaNNaNNaN` and was counted as built (#6292). */
+  const notOne = (v: unknown, at = 'theme'): string => typeof v === 'number' ? (Number.isFinite(v) ? '' : at) : typeof v === 'string' ? (/^#.*NaN/.test(v) ? at : '')
+    : v && typeof v === 'object' ? Object.entries(v).reduce((bad, [k, x]) => bad || notOne(x, `${at}.${k}`), '') : '';
+  const outcome = (b: BrandInput): string => { try { const t = brandTheme(b), bad = notOne(t); return bad ? `built with ${bad} not a number` : JSON.stringify(t); } catch (e) { return (e as Error).message; } };
   const probe = (path: Path, takes: readonly string[], optional = false): void => {
     fields.add(path.join('.'));
     // The field's own name; for a list's entry, or a key made up here, the field that holds it.
@@ -56953,6 +56984,14 @@ import { resolveHexAnchors } from './hex-anchors';
       try { brandTheme(put(path, v)); } catch (e) { const m = (e as Error).message; said = (e as Error).constructor === Error && m.includes(last) ? '' : `${(e as Error).name}: ${m.slice(0, 60)}`; }
       if (said) wrong.push(`${path.join('.')} as ${type} (${said})`);
     }
+    // A number field takes a number, and `NaN` and `Infinity` aren't ones (#5805).
+    if (takes.includes('number')) for (const v of [NaN, Infinity]) {
+      endless++; const said = outcome(put(path, v));
+      if (said.startsWith('{') || said.startsWith('built with') || !said.includes(last)) loose$.push(`${path.join('.')} = ${v} (${said.slice(0, 60)})`);
+    }
+    // Left out, a field is refused before a ramp is built from it, or the theme it builds holds only numbers.
+    const left = outcome(put(path, undefined));
+    if (left.startsWith('built with') || left.startsWith('ramp: step')) holes.push(`${path.join('.')} (${left})`);
   };
   // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
   // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
@@ -56970,6 +57009,8 @@ import { resolveHexAnchors } from './hex-anchors';
   walk(schema, []);
   ok(fields.size >= 300 && probes >= 1200 && wrong.length === 0, `brand types/refused: brandTheme refuses every wrong type the schema refuses, by name, across ${fields.size} fields and ${probes} values (not: ${wrong.slice(0, 5).join('; ') || 'none'}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ''})`);
   ok(blanks >= 300 && blank.length === 0, `brand types/blank: a setting left blank reads as one not set, across ${blanks} of them (differ: ${blank.slice(0, 5).join('; ') || 'none'}${blank.length > 5 ? `; and ${blank.length - 5} more` : ''})`);
+  ok(endless >= 150 && loose$.length === 0, `brand types/numbers: NaN and Infinity are refused by name, in ${endless} tries (not: ${loose$.slice(0, 8).join('; ') || 'none'}${loose$.length > 8 ? `; and ${loose$.length - 8} more` : ''})`);
+  ok(holes.length === 0, `brand types/left out: no field left out of its object builds a color or a size that isn't one (does: ${holes.slice(0, 8).join('; ') || 'none'})`);
   // The words, typed here, for the shapes a person meets first.
   const saidOf = (edit: object): string => { try { brandTheme({ ...base, ...edit } as unknown as BrandInput); return 'taken'; } catch (e) { return (e as Error).message; } };
   const WORDS: Array<[object, string]> = [
@@ -56981,6 +57022,14 @@ import { resolveHexAnchors } from './hex-anchors';
     [{ neutral: undefined }, 'neutral: missing — must be an object'],
     [{ neutral: null }, 'neutral: missing — must be an object'],
     [{ modes: ['light', null] }, 'modes[1]: null is invalid — must be text'],
+    [{ neutral: { chroma: 0.008 } }, 'neutral.hue: missing — must be a number or text'],
+    [{ neutral: { hue: null, chroma: 0.008 } }, 'neutral.hue: missing — must be a number or text'],
+    [{ neutral: { auto: false, chroma: 0.008 } }, 'neutral.hue: missing — must be a number or text'],
+    [{ neutral: { hue: 262 } }, 'neutral.chroma: missing — must be a number or text'],
+    [{ neutral: { auto: true, chroma: 0.008 } }, 'taken'],
+    [{ neutral: { anchor: { l: 0.5, c: 0.01, h: 262 } } }, 'taken'],
+    [{ status: { info: { l: 0.55, c: 0.12, h: 175 } } }, 'status.info.chroma: missing — must be a number'],
+    [{ status: { info: { l: 0.55, c: 0.12, h: 175, chroma: NaN } } }, 'status.info.chroma: NaN is invalid — must be a number'],
   ];
   const off = WORDS.map(([edit, want]) => [saidOf(edit), want]).filter(([got, want]) => got !== want);
   ok(off.length === 0, `brand types/words: each refusal names the field, the value and what it takes (off: ${off.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);

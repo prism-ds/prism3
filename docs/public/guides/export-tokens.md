@@ -14,6 +14,8 @@ There are two ways to get token files out, and they start from different places:
 3. Choose **Options** on that row if your build needs a different shape. Most builds need none of these. The file list updates as you change them, and **See a sample** shows a few tokens in that shape. <!-- src: apps/studio/src/shell/bar.ts@"p3-deplink', 'Options')" --> <!-- src: apps/studio/src/shell/bar.ts@"'See a sample')" --> <!-- src: apps/studio/src/main.ts@"const tokenOptions = ".."sample: exportPreview(" -->
 4. Choose **Download** on that row. <!-- src: apps/studio/src/shell/bar.ts@"const word = r.busy ?" -->
 
+![The Export page's first card, For a developer: a row each for the shadcn/ui theme, the Tailwind theme and the token files, with its file's name and its own Download.](img/export-light.png)
+
 | Option | Choices |
 |---|---|
 | **Token names** | `color.on-fill` or `color.on_fill` <!-- src: apps/studio/src/export-settings.ts@"key: 'tokenNameCase'".."options: [" --> |
