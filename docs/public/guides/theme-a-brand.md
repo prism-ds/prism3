@@ -52,6 +52,8 @@ Under **Brand** › **Languages**, turn on **Arabic**. Every text style except c
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
+To build right-to-left versions of form components, list them in `design.md`, such as `rtlComponents: [text-field, checkbox-group]`. <!-- src: packages/engine/rtl-components.ts@"*   rtlComponents: [text-field, checkbox-group]".."* PURE: no" --> Each is on **Components** with "(right to left)" after its name, and is built as a set of its own on the component's page in Figma. <!-- src: apps/plugin/src/catalog.ts@"const listed = (codeName: string): string =>" --> A set waits until Theme has written Arabic type to the file. <!-- src: apps/studio/src/state/update-file.ts@"waitsForTheme: 'Waits for Theme: this file has no Arabic type yet.'"#2f9f90b1 --> One you take off the list stays in the file and is no longer updated. <!-- src: apps/studio/src/state/update-file.ts@"export const unlistedOf = "#e95766bb -->
+
 The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#1e6ae9bb -->
 
 ## Read the preview

@@ -215,9 +215,9 @@ before you search the file's whole library listing: one call answers what a sear
     sub-brand) is a brand here, so set `brand` for whose screen it is and `color` for its appearance.
   - `script` exists only when the brand has Arabic type. An Arabic screen gets its `arabic` mode, and keeps the same text
     styles: the mode changes the font, size and line height.
-- **Right-to-left screens: the plugin doesn't build right-to-left components yet.** Place the standard one, attached, and
-  log its direction as a gap. Never flip, detach or redraw it. A brand can already list the ones it needs
-  (`rtlComponents`, in `prism3-theme`), but listing one draws nothing.
+- **Right-to-left screens take the right-to-left set** where the brand has one: `rtl/text-field` in place of `text-field`.
+  A brand lists the ones it needs (`rtlComponents`, in `prism3-theme`) and the plugin builds them. For any other
+  component, place the standard one, attached, and log its direction as a gap. Never flip, detach or redraw it.
 - **Set breakpoint modes too.** A mobile frame gets the `type-sets` collection's `mobile` mode
   and the `layout` collection's mode for its width. Layout
   modes are named by the brand's breakpoints, so the smallest is `sm` in most brands and `xs` in a
