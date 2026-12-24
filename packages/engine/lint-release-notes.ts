@@ -341,7 +341,7 @@ for (const v of onDisk.sort(cmpVersion)) {
   const before = at === null ? 'HEAD' : `${at}^1`;
   const del = at === null ? git('diff', '--name-only', '--no-renames', '--diff-filter=D', 'HEAD', '--', 'packages/engine/changes') : git('diff', '--name-only', '--no-renames', '--diff-filter=D', before, at, '--', 'packages/engine/changes');
   const folded = new Map(del.out.split('\n').map((p) => p.trim()).filter((p) => p.endsWith('.md') && !p.endsWith('README.md')).map((p) => {
-    const m = /^---\nengine:\s*(\S+)\s*\n---\n([\s\S]*)$/.exec((fileAt(before, p) ?? '').replace(/\r\n/g, '\n'));
+    const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n(?:(?:token|component)-contract:[^\n]*\n)*---\n([\s\S]*)$/.exec((fileAt(before, p) ?? '').replace(/\r\n/g, '\n'));
     return [p.slice(p.lastIndexOf('/') + 1, -3), { level: m?.[1] ?? '?', prose: (m?.[2] ?? '').trim().split('{{ENGINE_VERSION}}').join(v) }];
   }));
   // Their reader summaries (#2875), read with the audit's parser; a set several notes name joins them in note order.

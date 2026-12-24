@@ -7182,7 +7182,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{ads.core.dimension.0}",
-          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header or a navigation item, so nothing around it clips it)"
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header, a menu item, a navigation item or a tab, so nothing around it clips it)"
         },
         "style": {
           "$type": "strokeStyle",

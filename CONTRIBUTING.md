@@ -55,11 +55,11 @@ other (the progress log's 2026-09-30 entry, "Merge independence"). So:
 - **A rename rule's `since`** (#1816) takes the quoted `{{ENGINE_VERSION}}` placeholder and a change
   note in the same diff, and **an existing stamp never changes**. The full rule:
   [`packages/engine/changes/README.md`](packages/engine/changes/README.md), "Rename stamps".
-- **`CONTRACT_VERSION` is unchanged by this.** A PR that moves the guaranteed token-name surface still
-  bumps it itself and runs `token-contract.ts --accept`; `COMPONENT_CONTRACT_VERSION` works the same way,
-  with `component-contract.ts --accept`. These bumps are common: both moved several times in the month to
-  2026-12-23. If another PR takes your number first, merge `main` and raise yours:
-  `lint-contract-version.ts` fails a moved surface that keeps the base's number.
+- **The two contract numbers work the same way (#5976).** A PR that moves the token contract or the component
+  contract runs that gate's `--accept` and declares the class in its note, `token-contract:` or
+  `component-contract:` with `fix`, `additive` or `breaking`. **Do not raise `CONTRACT_VERSION` or
+  `COMPONENT_CONTRACT_VERSION`.** `lint-contract-version.ts` fails a class that is lower than the change.
+  `COMPONENT_SCHEMA_VERSION` is the published `format`, so a PR that changes that shape still raises it.
 
 Those two READMEs are the one home for the format and the classes. The fold, below, is the one
 writer of the shared lines.
@@ -87,9 +87,20 @@ A PR that was already folded reverts like any other PR, with its own fragment an
 
 ### How to fold
 
-Run this after landing a batch of PRs. `.github/workflows/fold.yml` runs these steps and opens the fold PR
-when a person starts it from the Actions tab. It has no schedule, and it refuses to run without the
-`FOLD_TOKEN` secret. The steps below are the same fold by hand. A fold is one small PR that conflicts with no ordinary PR, because no ordinary PR writes any line it writes.
+A bot does it once a day (`.github/workflows/fold.yml`, 08:37 UTC): it opens the fold PR when anything is
+pending, and merges nothing. Its PR is then reviewed and merged like any other, with the checks at the end of
+this section. A scheduled run opens no PR while a fold is open, while nothing is pending, or while the
+`FOLD_TOKEN` secret isn't set. It says which and ends green, so look at the run when a day has no fold PR.
+
+**Merge a fold PR before anything else.** Once another PR with a progress entry merges, the open fold can't pass:
+`lint-progress-order.ts` says LEAVES NOTHING PENDING. The daily run won't replace it, because one is open. Close it,
+start the workflow by hand, and merge the new one first.
+
+The secret is a fine-grained token for this repository with two permissions, Contents and Pull requests, each
+Read and write. A pull request opened with the default workflow token starts no CI.
+
+To fold sooner, start the workflow by hand (Actions, fold, Run workflow), or run the steps below. A fold is
+one small PR that conflicts with no ordinary PR, because no ordinary PR writes any line it writes.
 Keep one fold open at a time.
 
 ```bash
@@ -108,7 +119,8 @@ Then push and open the PR. What the fold does, in order:
 3. It orders every pending file by the first-parent commit on `main` that added it, which is merge
    order.
 4. It assigns **one version per fold**: the current `ENGINE_VERSION` bumped once, by the highest class
-   any note declares. With no notes the version does not move.
+   any note declares. With no notes the version does not move. `CONTRACT_VERSION` and `COMPONENT_CONTRACT_VERSION`
+   each move once too, by the highest class declared for them, in `version.ts` and in the baseline.
 5. It writes the constant in `version.ts` and a changelog section under the FOLD MARKER in
    `packages/engine/CHANGELOG.md`, newest merge first. Then it puts the fragments at the top of the log, newest merge first, each dated with the UTC
    day it landed. It fills in `{{ENGINE_VERSION}}` in both, and in every pending rename stamp (#1816).
@@ -144,8 +156,8 @@ a PR needs one green `gates` run before it joins the queue, and the queue's run 
 What to check before you push the fold:
 
 - **`token-contract.ts --check` needs nothing from a fold.** The contract baseline records no engine
-  version (#1817), so moving `ENGINE_VERSION` leaves it clean. Run `--accept` only if a folded PR
-  really moved the contract, which that PR should already have done.
+  version (#1817), and the fold writes the contract number in both places itself (#5976).
+  `lint-contract-version.ts` holds it to exactly the next one, and to everything that moved since the last fold.
 - **Rename stamps need nothing by hand.** A PR that added a rename rule stamped it with the quoted
   placeholder, and the fold fills it (#1816). The dry run lists each file and count under "rename
   stamps". The fold refuses a pending stamp when no note is pending, since the version would not move.
@@ -205,7 +217,7 @@ npx tsx packages/engine/emit-dtcg.ts                # every alias resolves + eve
 npx tsx packages/engine/emit-figma.ts               # the Figma import artifact
 npx tsx packages/engine/regen.ts --check            # no committed artifact has drifted (#281) — the only gate reading the committed tree
 npx tsx packages/engine/token-contract.ts --check   # the token-NAME contract hasn't broken (#464)
-npx tsx packages/engine/lint-contract-version.ts    # each published version against the MERGE BASE's (#2334, #3978):
+npx tsx packages/engine/lint-contract-version.ts    # a contract change is declared at its class, against the MERGE BASE (#2334, #5976):
 npx tsx packages/engine/component-contract.ts --check
                                                     # the component contract and the component
 npx tsx packages/engine/emit-agent-reference.ts --check

@@ -32,8 +32,8 @@
  *      name built at run time.
  *
  * Mutations this fails by name (5): `PLUGIN_ONLY` widened to `docs-` → `#5565: the web's own code names no class whose
- * rules it leaves out`; `webSheet` applied to every host → `#5565: the plugin ships every rule`; never applied →
- * `#5565: the web leaves out at least 200 rules`.
+ * rules it leaves out`; `withoutRules` applied to every build → `#5565: the plugin ships every rule`; never applied →
+ * `#5565: the web leaves out at least 200 rules` and `#5563: a release leaves out Remap's rules`; `DEV_ONLY` widened to `p3-re` → `#5563: … and no other`.
  *
  * Mutations this fails by name (1 to 4): `minifyCss` returning its input → `styles.css ships minified` and `the chrome
  * stylesheet ships minified`; the `styles.css` loader removed from `chromeCss()` → `styles.css ships minified`;
@@ -93,18 +93,24 @@ const shipped = {};
 new Function('globalThis', res.outputFiles[0].text)(shipped);
 const { S, C } = shipped.__shipped;
 // 5. What each host's build ships, and the web's own code with no stylesheet in it.
-const sheetFor = async (host) => {
+const sheetFor = async (host, dev) => {
   const b = await build({
     stdin: { contents: "import C from 'p3:chrome-css'; globalThis.__shipped = C;", resolveDir: HERE, loader: 'js' },
-    bundle: true, format: 'iife', write: false, logLevel: 'silent', define: { PRISM3_HOST: `'${host}'` }, plugins: [chromeCss()],
+    bundle: true, format: 'iife', write: false, logLevel: 'silent', define: { PRISM3_HOST: `'${host}'`, ...(dev === undefined ? {} : { PRISM3_DEV: String(dev) }) }, plugins: [chromeCss()],
   });
   const at = {};
   new Function('globalThis', b.outputFiles[0].text)(at);
   return at.__shipped;
 };
-const [forWeb, forPlugin] = [await sheetFor('web'), await sheetFor('figma')];
+const [forWeb, forPlugin, forRelease] = [await sheetFor('web'), await sheetFor('figma', true), await sheetFor('figma', false)];
 ok(forPlugin === buildChromeCss().css, '#5565: the plugin ships every rule');
 const linesOf = (css) => css.split('\n');
+// #5563: Remap is in development builds alone until it can match and apply. `lint-release-bundle.ts` holds that a release
+// names none of its classes; here, that nothing else went with them.
+const heldBack = linesOf(forPlugin).filter((l) => !new Set(linesOf(forRelease)).has(l));
+ok(heldBack.length >= 10, `#5563: a release leaves out Remap's rules (${heldBack.length})`);
+ok(heldBack.every((l) => /^[^{]*\.p3-remap/.test(l)) && linesOf(forPlugin).length - linesOf(forRelease).length === heldBack.length,
+  '#5563: … and no other', heldBack.filter((l) => !l.includes('p3-remap')).slice(0, 3).join(' '));
 const kept = new Set(linesOf(forWeb));
 const missing = linesOf(C).filter((l) => !kept.has(l));
 ok(missing.length >= 200, `#5565: the web leaves out at least 200 rules (${missing.length})`);

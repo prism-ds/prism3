@@ -300,6 +300,8 @@ export const textarea: ComponentDef = {
     // LINE HEIGHT is what the reserved rows multiply (the text part's `lines`), so the height tracks the type
     // rather than a pixel. The caret is one line of that type tall.
     'size.small.pad-x': 'space.200',
+    // 6px, where the other small fields bind 4 (#5483): they center their line in a fixed minimum height, which this
+    // control doesn't have, and 6 puts the two first lines within 1px of each other.
     'size.small.pad-y': 'space.075',
     'size.small.type': 'type.body.sm.default',
     'size.small.caret-height': 'control.size.sm.line-box',

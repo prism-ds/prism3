@@ -36,8 +36,9 @@ export type FactsHost = {
   root: { children: readonly Page[] };
   currentPage: Page & { readonly selection: readonly { readonly id: string }[] };
 };
-/** How a scan's scope is given: the whole file, the canvas selection (Q1 A), or an explicit list of page or layer ids. */
-export type ScopeChoice = { from: 'whole-file' } | { from: 'selection' } | { from: 'ids'; ids: readonly string[] };
+/** How a scan's scope is given: the whole file, the canvas selection (Q1 A), the current page whatever is selected (#5563), or
+ *  an explicit list of page or layer ids. */
+export type ScopeChoice = { from: 'whole-file' } | { from: 'selection' } | { from: 'current-page' } | { from: 'ids'; ids: readonly string[] };
 
 /** The fields a mixed text layer's runs are read for; the same names the engine's `TextRun` carries. */
 const RUN_FIELDS = ['fontName', 'fontWeight', 'fontSize', 'lineHeight', 'fills', 'fillStyleId', 'textStyleId', 'boundVariables'] as const;
@@ -45,10 +46,10 @@ const RUN_FIELDS = ['fontName', 'fontWeight', 'fontSize', 'lineHeight', 'fills',
 export async function figmaFactsSource(host: FactsHost, choice: ScopeChoice = { from: 'whole-file' }): Promise<FactsSource> {
   const all = host.root.children;
   let scoped: ReturnType<typeof scopePages>;
-  if (choice.from === 'selection') {
+  if (choice.from === 'selection' || choice.from === 'current-page') {
     const current = host.currentPage;
     if (typeof current.loadAsync === 'function') await current.loadAsync();
-    scoped = scopePages(all, { from: 'selection', page: current.id, ids: current.selection.map((n) => n.id) });
+    scoped = scopePages(all, { from: 'selection', page: current.id, ids: choice.from === 'selection' ? current.selection.map((n) => n.id) : [] });
   } else {
     for (const p of all) if (typeof p.loadAsync === 'function') await p.loadAsync();
     scoped = scopePages(all, choice);

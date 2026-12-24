@@ -1006,6 +1006,27 @@
       "title": "hover and pressed go the same way when a ramp runs out",
       "doc": "docs/20-interactive-color-system.md",
       "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a hero with no hue takes the strong end of gray for the main button",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "on a gray light page, quiet status backgrounds are the status color at 10%",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a PR declares the class of a contract change, and the fold assigns one number per release",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
     }
   ]
 }
