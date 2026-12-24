@@ -59761,7 +59761,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
     ['prism3', 'brand-b-dark', 'primary', '#7463df', '#5e4bc3', '#543eb5'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
     ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['harbor', 'dark', 'primary', '#1d8284', '#0c7375', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
+    ['harbor', 'dark', 'primary', '#1d8284', '#0c7375', '#006566'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
     ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
     ['ref-standard', 'dark', 'primary', '#f23444', '#ff6f6e', '#fea29d'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
   ];
@@ -59772,7 +59772,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
   const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
   const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.02, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
-    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
+    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.61, c: 0.25, h: 350 })];
   // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button was the one with a black label in
   //     light; it takes a white one now (#5976, Q-R10.9 B).
   const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
@@ -60364,7 +60364,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   type R = ReturnType<typeof light>;
   const seq = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => r[`interactive.${c}.fill.${st}`]!.path.split('.').pop()).join();
   const on = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => contrast(hexToRgb(r[`interactive.${c}.on-fill`]!.hex), hexToRgb(r[`interactive.${c}.fill.${st}`]!.hex)));
-  const GREEN = { l: 0.55, c: 0.17, h: 150 }, CYAN = { l: 0.55, c: 0.15, h: 195 }, PINK = { l: 0.62, c: 0.27, h: 350 };
+  // #6106: these fit sRGB, so they ship as written. The three before them were too strong for it. Toned down, that green and cyan
+  // take a white label with no step darker, and that hot pink is dark enough to be the button, where white misses 4.5:1 one step
+  // darker too (4.39:1). So it keeps its dark label and gets lighter (Q5792.13 A), in (c).
+  const GREEN = { l: 0.56, c: 0.15, h: 150 }, CYAN = { l: 0.56, c: 0.09, h: 195 }, PINK = { l: 0.61, c: 0.25, h: 350 };
   const TYPED: Array<[string, object, string]> = [['green', GREEN, '550,650,750'], ['cyan', CYAN, '550,650,750'], ['hot pink', PINK, '500,600,700']];
   const off = TYPED.map(([id, hero, want]) => { const r = light(hero); return [id, `${seq(r)} ${r['interactive.primary.on-fill']!.hex}`, `${want} #ffffff`]; }).filter(([, got, want]) => got !== want);
   ok(TYPED.length === 3 && off.length === 0, `#5976 light label (a): a green, a cyan and a hot pink button rest one shade darker with a white label (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
@@ -60387,10 +60390,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   ok(buttons === 432 && dark < buttons / 20 && faint.length === 0, `#5976 light label (b): an unpinned light button keeps a dark label only where one shade darker does not fit white, and every label clears 4.5:1 in each state, ${buttons} buttons, ${dark} with a dark label (off: ${faint.slice(0, 3).join('; ') || 'none'})`);
 
-  const PINNED: Array<[string, object, object, string]> = [['green pinned', GREEN, { actionAnchorStep: 500 }, '500,450,400'], ['pastel pinned', GREEN, { actionAnchorStep: 50 }, '050,150,250'], ['held to the page', { l: 0.89, c: 0.16, h: 334 }, { interactiveGround: 'page' }, '400,350,300'],
+  const PINNED: Array<[string, object, object, string]> = [['green pinned', GREEN, { actionAnchorStep: 500 }, '500,450,350'], ['hot pink toned down', { l: 0.62, c: 0.27, h: 350 }, {}, '400,350,300'], ['pastel pinned', GREEN, { actionAnchorStep: 50 }, '050,150,250'], ['held to the page', { l: 0.89, c: 0.16, h: 334 }, { interactiveGround: 'page' }, '400,350,300'],
     ['little room', { l: 0.75, c: 0.05, h: 0 }, { interactiveGround: 'page' }, '400,300,250']];
   const pins = PINNED.flatMap(([id, hero, extra, want]) => { const r = light(hero, extra), x = on(r); return [...(seq(r) === want ? [] : [`${id} ${seq(r)} (want ${want})`]), ...(Math.min(...x) >= 4.5 && r['interactive.primary.on-fill']!.hex !== '#ffffff' && (id === 'pastel pinned' || r['interactive.primary.fill.pressed']!.ratio >= 2) ? [] : [`${id} label ${x.map((v) => v.toFixed(2)).join('/')}`])]; });
-  ok(PINNED.length === 4 && pins.length === 0, `#5976 light label (c): under a dark label the fill gets lighter on hover and press, and a pastel keeps its darker states, and the label clears 4.5:1 (off: ${pins.join('; ') || 'none'})`);
+  ok(PINNED.length === 5 && pins.length === 0, `#5976 light label (c): under a dark label the fill gets lighter on hover and press, and a pastel keeps its darker states, and the label clears 4.5:1 (off: ${pins.join('; ') || 'none'})`);
 
   const BC = [{ name: 'teal', oklch: { l: 0.55, c: 0.14, h: 190 } }, { name: 'plum', oklch: { l: 0.4, c: 0.14, h: 320 } }];
   const at = (extra: object, k = 'interactive.primary.fill.rest') => light(GREEN, { brandColors: BC, ...extra })[k]!.path.split('.').slice(-2).join('.');
