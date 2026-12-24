@@ -102,6 +102,8 @@ EXCLUDED=(
 # under an entry here.
 # --- begin excluded paths
 EXCLUDED_PATHS=(
+  # The docs' Unreleased page (#5983) does read these. They stay skipped so a merge that carries nothing else for the site
+  # doesn't deploy: the page catches up at the next deploy.
   'packages/engine/changes/**'
   'packages/engine/test-arms/**'
   'packages/engine/lint-*.ts'
