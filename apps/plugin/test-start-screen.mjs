@@ -665,8 +665,15 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await post(page, { type: 'saved-input', input: stored });
   await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-main"] > [data-p3="undo-reset"]'), null, { timeout: 4000 }).catch(() => {});
   const vApplied = await slider();
-  const offAgain = !(await resetOn());
+  // #5936: Undo reset stands in Reset's place, so Reset is gone while it is offered.
+  const offAgain = !(await page.locator(reset).count());
   ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and is off again (slider ${vBack} → ${vApplied}, applied at ${v1}; tile off ${offAgain})`);
+  // #5936: that reset moved the brand, so Undo is offered, though the brand it replaced matched the one loaded.
+  const undo = page.locator('[data-p3="bar-main"] > [data-p3="undo-reset"]'), offered = await undo.count();
+  if (offered) await hooks.click(undo);
+  await page.waitForFunction(([sel, was]) => document.querySelector(sel)?.value !== was, [SLIDER, vApplied], { timeout: 4000 }).catch(() => {});
+  const vUndone = await slider();
+  ok(offered === 1 && vUndone === v0, `#5936 plugin: that Reset offers Undo reset, which puts the edited values back (offered ${offered}; slider ${vApplied} → ${vUndone}, want ${v0})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }

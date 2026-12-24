@@ -119,7 +119,10 @@ export const renameBrandColor = (i: number, raw: string): boolean => {
 export const removeBrandColor = (i: number): string | null => {
   const gone = brandState.brandColors?.[i]?.name;
   if (gone === undefined) return null;
-  return commitAtomic((b) => { b.brandColors!.splice(i, 1); removePalette(b, gone); });
+  const why = commitAtomic((b) => { b.brandColors!.splice(i, 1); removePalette(b, gone); });
+  // #6183: and in the gradients kept aside, so a later color that takes the name isn't drawn in them.
+  if (why === null) for (const g of keptGradients.get(provenance)?.now ?? []) for (const s of g.stops) if (s.palette === gone) s.palette = 'primary';
+  return why;
 };
 export const setBrandColor = (i: number, h: string): void => {
   const bc = brandState.brandColors?.[i];

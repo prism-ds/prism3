@@ -368,7 +368,7 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
 
 /** The gradients the Gradients switch took out of a brand, for the rest of the session (#6058), by the load the brand came
  *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `taken`
- *  is the list as it was; `now` follows each brand color renamed since, as the brand's own gradients do. */
+ *  is the list as it was; `now` follows each brand color renamed or removed since, as the brand's own gradients do. */
 export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientInput[]; readonly now: GradientInput[] }>();
 
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
@@ -376,18 +376,26 @@ export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientI
  *  saves as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it. Unlike a load or Undo
  *  load, it keeps the page and mode in view (`keepView`, owner decision 2026-12-03).
  *
- *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), or null when the
- *  reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
+ *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), even when it
+ *  matches the brand that was loaded (#5936), or null when the reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
  *  loaded and equals the one the file holds, so the reset only makes the file's brand the baseline. */
 export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
   const to = resetProvenance(provenance, saved);
-  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058).
   const kept = keptGradients.get(provenance);
-  if (kept && !to.baseline.gradients) keptGradients.set(to, kept);
-  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
+  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput, true) : null;
   // #5509: the baseline can itself be one the engine refuses (a file that opened on it), so what the screen falls back to
   // is the brand it shows now, never the baseline, which would throw here. The refusal reads as it did on load.
   restoreInput(to.baseline, to, lastGoodInput, true);
+  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058), each stop
+  // on the color's name in the brand put back (#6183): the one it has, else the one it had before a rename or a removal since.
+  // `taken` becomes the names from before the reset, which an Undo puts back.
+  if (kept && !to.baseline.gradients) {
+    const has = (p: string | undefined): p is string => theme.palettes.some((x) => x.palette === p);
+    keptGradients.set(to, { taken: structuredClone(kept.now), now: kept.now.map((g, gi) => ({ ...structuredClone(g), stops: g.stops.map((s, si) => {
+      const was = kept.taken[gi]?.stops[si]?.palette;
+      return { ...s, palette: (s.palette === 'primary' ? [was] : [s.palette, was]).find(has) ?? 'primary' };
+    }) })) });
+  }
   return keep;
 };
 

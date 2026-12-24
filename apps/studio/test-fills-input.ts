@@ -1154,6 +1154,20 @@ console.log('\n#6058 the Gradients switch');
   P.renameBrandColor(at, 'sea'); store.rebuild();
   store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'sky primary' && store.lastError === null, `#6058 a rename that Reset undoes is undone in them too (${palettes()}, ${store.lastError})`);
+  // #6183, each from the brand `saved`, its gradient on `sky`. MUTATIONS: `resetToSaved` carrying the kept list as it was → the
+  // first; `removeBrandColor` leaving it alone → the third.
+  const fromSaved = (): void => { store.initSession(structuredClone(beforeRemoval), { kind: 'file' }); F.setGradientsOn(true); offWith('sky'); };
+  const asSaved = (): BrandInput => structuredClone(store.brandState);
+  fromSaved(); { const s = asSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); const undo = store.resetToSaved(s, 'x')!;
+    P.renameBrandColor(at, 'rose'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
+    ok(palettes() === 'rose primary' && store.lastError === null, `#6183 renamed, Reset, renamed again: the gradient follows the last name (${palettes()}, ${store.lastError})`);
+    store.restoreInput(undo.input, undo.provenance, undo.lastGood); F.setGradientsOn(true); store.rebuild();
+    ok(palettes() === 'sea primary', `#6183 and Undo reset still has the name from before the Reset (${palettes()})`); }
+  fromSaved(); P.removeBrandColor(at); P.addBrandColor(); store.brandState.brandColors![store.brandState.brandColors!.length - 1]!.name = 'sky'; store.rebuild();
+  F.setGradientsOn(true); store.rebuild();
+  ok(palettes() === 'primary primary' && store.lastError === null, `#6183 removed, then another color takes the name: the stop stays on primary (${palettes()}, ${store.lastError})`);
+  fromSaved(); { const s = asSaved(); P.removeBrandColor(at); store.rebuild(); store.resetToSaved(s, 'x'); F.setGradientsOn(true); store.rebuild();
+    ok(palettes() === 'sky primary', `#6183 removed, then Reset puts the color back: the gradient has it again (${palettes()})`); }
   F.removeGradient(0); F.setGradientsOn(true);
   ok(store.brandState.gradients === true, '#6058 removed one by one, on ships the default gradient');
   reset();
