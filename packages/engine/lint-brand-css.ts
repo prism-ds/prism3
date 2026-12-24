@@ -20,8 +20,6 @@
  * MEDIA. A light and a dark system, reduced motion, and a phone. The first reads every name that differs between any two
  * brand and mode pairs. The other two read the names that medium moves, and one name that tells every pair apart.
  *
- * On a phone an element with an unknown `data-theme` is skipped: it takes the house brand's type in today's rules too (#5953).
- *
  * ORDER. The joined file, then its blocks imported one by one with the themes reversed.
  *
  * LANGUAGE (#5510, owner decision Q-RC12 A). The house file with Arabic on, and a one-brand file with it: `lang="ar"` takes the
@@ -36,7 +34,7 @@
  * loses to the mode above it; one `:scope` fewer in the system rule → `system dark … shows light, expected dark`; the
  * light default without its brand → `phone: <html data-brand=brand-b> … --pds3-type-display-sm-max`; no brand rule in
  * `buildReduced` → `reduced motion … --prism-motion-duration-normal`; no brand loop in `buildMobile` → `phone …
- * --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
+ * --pds3-type-…`; its shared rule back on any `[data-theme]` (#5953) → `phone … <data-theme=unknown> … --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
  * `--prism-motion-preset-fade-duration`. For LANGUAGE, in `sd.ship.mjs`: no BACK rule → `<html lang=ar> <div lang=en>`; one
  * `:lang()` in place of three → `<html data-brand=brand-b lang=ar>`; no `scripts.` twin of a mode's overlay → `lang=ar in
  * data-theme=brand-b-light … weight`; ON as strong everywhere as where a brand is set → `an app's own override`; no twin of the phone sizes → `phone …`; `[lang]` left out of ON → `<html> <div lang=ar>`.
@@ -173,8 +171,6 @@ const measure = async (page: Page, id: string, css: string, pairs: Pairs, order:
       const all = [[p], ...below.map((c) => [p, ...c])];
       if (got[pi]!.length !== all.length) { failures.push(`${id} ${m.name}: read ${got[pi]!.length} elements, expected ${all.length}`); return; }
       all.forEach((chain, ci) => {
-        // #5953: on a phone, a `data-theme` this file doesn't know takes the house brand's type, before `data-brand` too.
-        if (m.width === PHONE && chain.some((s) => s.theme === 'unknown')) return;
         const want = shown(chain, m.os === 'dark'), values = got[pi]![ci]!;
         reads += which.length;
         const off = which.findIndex((i, k) => looks.get(want)![i] !== values[k]);
@@ -259,6 +255,7 @@ const PAGES: Array<[string, string, 'latin' | 'arabic', 'prism3' | 'brand-b', bo
   ['', 'lang=ar', 'arabic', 'prism3', true], ['lang=ar', 'lang=en', 'latin', 'prism3', true], ['lang=ar', 'data-theme=dark', 'arabic', 'prism3', true], ['data-theme=dark', 'lang=ar', 'arabic', 'prism3', true],
   ['data-theme=brand-b-light', '', 'latin', 'brand-b'], ['data-theme=brand-b-light', 'lang=ar', 'arabic', 'brand-b'], ['lang=ar', 'data-theme=brand-b-light', 'arabic', 'brand-b'],
   ['data-theme=brand-b-dark', 'lang=ar data-theme=light', 'arabic', 'prism3'], ['lang=ar data-theme=brand-b-light', 'lang=en', 'latin', 'brand-b'],
+  ['lang=ar data-theme=brand-b-light', 'data-theme=unknown', 'arabic', 'brand-b'],
   ['data-brand=brand-b lang=ar', 'data-theme=dark', 'arabic', 'brand-b'], ['data-brand=brand-b', 'data-theme=dark lang=ar', 'arabic', 'brand-b'],
   ['data-brand=brand-b lang=ar', '', 'arabic', 'brand-b'], ['data-brand=brand-b data-theme=dark', 'lang=ar', 'arabic', 'brand-b'], ['data-brand=brand-b lang=ar', 'data-brand=prism3', 'arabic', 'prism3'], ['data-brand=brand-b lang=ar', 'lang=en', 'latin', 'brand-b'],
 ];
@@ -331,7 +328,7 @@ try {
     // Bounded, as every read is (#4657): a browser that does not close in time is left to the process's exit.
     await Promise.race([Promise.all(browsers.map((b) => b.close())).catch(() => {}), new Promise((r) => { setTimeout(r, EVAL_MS).unref(); })]);
   }
-  if (languages !== 238 && !failures.length) failures.push(`${languages} texts were read in a language, not the 238 the pages hold`);
+  if (languages !== 246 && !failures.length) failures.push(`${languages} texts were read in a language, not the 246 the pages hold`);
   if (figma < 1000 && !failures.length) failures.push(`only ${figma} colors were compared with Figma's, so that arm proved nothing`);
   if (failures.length) {
     console.error(`✗ brand CSS: ${failures.length} failure(s) over ${reads} computed values`);
