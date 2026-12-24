@@ -9,8 +9,8 @@
  *
  * AND ONE A PERSON RENAMED (#5828, owner decision A, 2026-12-24). The panel follows each custom mode from the name the file
  * last held, and sends the names its Figma mode can have, newest first: none for a mode added since. `resolveModes` holds
- * them against the modes a collection has. A removed mode whose name another now has steps aside as `promo-2`, its layers
- * and values unchanged, so it is never taken over; Clean up offers it.
+ * them against the modes a collection has. A removed mode whose name another now has steps aside as `promo-2` under its own id,
+ * its layers with it, so it is never taken over; Clean up offers it.
  *
  * Compiled under `tsconfig.main.json`.
  */
@@ -39,8 +39,9 @@ export type ModeRename = { readonly from: string; readonly to: string; readonly 
 
 /**
  * WHICH OF THE MODES `held` BECOMES WHICH OF `now` (#5828). A mode with no entry in `names` keeps the one under its own
- * name; then each with one takes the first of its names that is there and nobody has. A held mode left over whose name is in
- * `planned` steps aside, under the first free `-2`, so the mode that has the name now is made anew.
+ * name; then each with one takes the first of its names that is there and nobody has. A held mode left over steps aside, under
+ * the first free `-2`, where its name is in `planned`, so the mode that has the name now is made anew, or where another takes
+ * it (a collection from before #5642 plans no custom mode, and still holds them).
  */
 export const resolveModes = (held: readonly string[], now: readonly string[], names: ModeNames, planned: readonly string[] = now): ModeRename[] => {
   const has = new Map<string, string>();
@@ -48,8 +49,9 @@ export const resolveModes = (held: readonly string[], now: readonly string[], na
   for (const to of now) { const from = names.get(to)?.find((n) => held.includes(n) && !has.has(n)); if (from !== undefined) has.set(from, to); }
   const used = new Set([...held, ...now, ...planned]);
   const free = (name: string): string => { let n = 2; while (used.has(`${name}-${n}`)) n++; used.add(`${name}-${n}`); return `${name}-${n}`; };
+  const taken = new Set([...planned, ...has.values()]);
   return [
-    ...held.filter((h) => !has.has(h) && planned.includes(h)).map((h) => ({ from: h, to: free(h), aside: true as const })),
+    ...held.filter((h) => !has.has(h) && taken.has(h)).map((h) => ({ from: h, to: free(h), aside: true as const })),
     ...[...has].filter(([from, to]) => from !== to).map(([from, to]) => ({ from, to })),
   ];
 };
@@ -69,13 +71,17 @@ export const modeMovesOf = (collections: readonly VarCollection[], planned: NonN
   });
 
 /** Rename them. Figma refuses a name another mode in the collection has, so one waits for its name to come free, and two
- *  that swap go through a spare name. */
+ *  that swap go through a spare name, one each at most: past that no name is coming free, and it stops with an error. */
 export const renameModes = (moves: readonly ModeMove[]): void => {
   let left = [...moves];
+  const spared = new Set<ModeMove>();
   while (left.length) {
     const next = left.find((m) => !m.collection.modes.some((x) => x.name === m.to && x.modeId !== m.modeId));
     if (next) { next.collection.renameMode(next.modeId, next.to); left = left.filter((m) => m !== next); continue; }
-    const { collection, modeId, from } = left[0]!;
+    const stuck = left.find((m) => !spared.has(m));
+    if (!stuck) throw new Error(`no free name for the mode "${left[0]!.from}" in "${left[0]!.collection.name}"`);
+    spared.add(stuck);
+    const { collection, modeId, from } = stuck;
     let n = 1;
     while (collection.modes.some((x) => x.name === `${from}-moving-${n}`)) n++;
     collection.renameMode(modeId, `${from}-moving-${n}`);
@@ -95,7 +101,7 @@ export const beforeMoves = (plan: PreflightPlan, moves: readonly ModeMove[]): Pr
 /** The run log's line for the modes that stepped aside. DRAFT copy. */
 export const modesAsideNote = (moves: readonly ModeMove[]): string => {
   const names = [...new Map(moves.filter((m) => m.aside).map((m) => [m.from, m.to]))];
-  return names.length ? `${names.length} removed ${names.length === 1 ? 'mode' : 'modes'} renamed, since a new one has the name (${names.map(([from, to]) => `${from}→${to}`).join(', ')}). Layers set to ${names.length === 1 ? 'it keep' : 'them keep'} their look` : '';
+  return names.length ? `${names.length} removed ${names.length === 1 ? 'mode' : 'modes'} renamed, since a new one has the name (${names.map(([from, to]) => `${from}→${to}`).join(', ')}). Layers set to ${names.length === 1 ? 'it stay on it' : 'them stay on them'}` : '';
 };
 
 /** The style rename pass's rules for the renamed modes' own shadow styles, `shadow-<mode>/<step>`. */

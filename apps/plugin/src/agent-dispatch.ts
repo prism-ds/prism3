@@ -282,13 +282,13 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   inspect: async (c, _a, sink, d) => { sink.data(await inspect(readHost(d, 'inspect'), (c as Extract<ValidCommand, { cmd: 'inspect' }>).args)); },
   'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d, 'component-keys'), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
   'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d, 'audit-frames'), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
-  // #5556: read-only. How many instances each size of each set has, in this file.
   // #4994: an agent's Stop. Only `dispatch` reaches it, ahead of the queue.
   'stop-run': async (c, _a, sink, d) => {
     if (!d.stopRun) throw new KnownThrow(notInBuild(c.cmd));
     const { id } = (c as Extract<ValidCommand, { cmd: 'stop-run' }>).args, why = d.stopRun(id);
     sink.data({ stopRun: { id, stopping: why === null, ...(why === null ? {} : { why }) } });
   },
+  // #5556: read-only. How many instances each size of each set has, in this file.
   'size-usage': async (c, _a, sink, d) => { sink.data(await sizeUsage(readHost(d, 'size-usage'), (c as Extract<ValidCommand, { cmd: 'size-usage' }>).args)); },
   snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d, 'snapshot'), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.

@@ -52,11 +52,15 @@
  *      plan at its mode limit still fits, and the Updates drawer lists nothing as added. Mutations: the `renameMode` loop
  *      dropped from Apply Theme → `#4472 N: the update renames …`; `beforeMoves` returning the plan → `#4472 N: … mode limit`;
  *      `recordAsRenamed` returning the record → `#4472 N: … drawer`.
+ *   O  A BRAND'S CUT IN ITS FONT'S OWN SPELLING (#5974) — Brand B limits its heaviest weight, and its font spells the cut
+ *      `SemiBold` where the engine writes `Semi Bold`: every write of a cut twin names a style the font has, with and
+ *      without Arabic, and the file ends as the agent paste leaves it. Mutation: either `writeBrandTwins` or
+ *      `bindBrandTwins` given `brandPlan` → `#5974 O: … writes`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pendingModeRenames, persistInput, restoreInput } from './src/persist-figma';
-import { modeNamesOf, modesAsideNote, recordAsRenamed, resolveModes } from './src/rename-modes';
+import { modeNamesOf, modesAsideNote, recordAsRenamed, renameModes, resolveModes } from './src/rename-modes';
 import { detailOf, recordOf } from './src/theme-record';
 import { staleModesOf } from './src/prune-figma';
 import { ownedModeIds } from './src/write-figma';
@@ -676,18 +680,23 @@ const main = async () => {
     const lim = await tryApplyWere(withModes('sale', 'promo'), full.f, { sale: ['promo'], promo: [] });
     ok(!lim.ok && !!lim.limit && J(full.holds('promo')) === J(full.modes), `#5828 O: another added, at the plan's mode limit: refused for the one new mode, before anything is written (${J(lim)})`);
     // Removed, and another added. Under a new name: promo stays and sale is new. Under its own name: the old one steps aside
-    // with its id and every value, and promo is new.
+    // with its id, and promo is new. Every value left keeps its own there; a variable only the old mode changed is removed, as
+    // it is for any removed mode, and named in the run log.
     const c = await start('promo');
     await apply(withModes('sale'), c.f, { sale: [] });
     ok(J(c.holds('promo')) === J(c.modes) && c.holds('sale').length === c.modes.length, `#5828 O: removed and another added: promo stays and sale is new (${J([c.holds('promo'), c.holds('sale')])})`);
     const d = await start('promo'), id = d.modes[0]!.split(' ')[1]!;
     const look = (): Map<string, string> => new Map(d.f.vars.filter((x: any) => id in x.valuesByMode).map((x: any) => [x.id, J(x.valuesByMode[id])]));
-    const was = look(), other = { ...withModes('promo'), surfaces: { ...prism3.surfaces, promo: { base: 300 } } } as BrandInput;
+    const was = look(), other = { ...withModes('promo'), surfaces: { ...prism3.surfaces, promo: { base: 300 } }, modeLevers: { ...prism3.modeLevers, promo: { density: 'compact', weights: { strong: 500 }, radius: 0.5 } } } as BrandInput;
+    const had = new Set(d.f.vars.map((x: any) => x.id));
     const r = await tryApplyWere(other, d.f, { promo: [] });
     const moved = [...was].filter(([v0, x]) => look().get(v0) !== x).map(([v0, x]) => [d.f.vars.find((y: any) => y.id === v0)?.name, x, look().get(v0)]);
-    ok(J(d.holds('promo-2')) === J(d.modes) && d.holds('promo').length === 1 && d.holds('promo')[0] !== d.modes[0] && was.size > 100 && !moved.length,
-      `#5828 O: replaced: the removed mode steps aside as promo-2, its id and values as they were, and promo is new (${J([d.holds('promo-2'), d.holds('promo'), was.size, moved.slice(0, 3)])})`);
-    ok(r.ok && modesAsideNote(r.result.modeMoves) === '1 removed mode renamed, since a new one has the name (promo→promo-2). Layers set to it keep their look', `#5828 O: replaced: the run says so (${r.ok ? modesAsideNote(r.result.modeMoves) : J(r)})`);
+    ok(J(d.holds('promo-2')) === J(d.modes) && d.holds('promo').length === 1 && d.holds('promo')[0] !== d.modes[0] && was.size > 100 && moved.every(([n]) => n === undefined) && r.ok && moved.length === (r.result.bl?.removed.length ?? 0),
+      `#5828 O: replaced: the removed mode steps aside as promo-2, under its own id, no value on it moved but the ${moved.length} the run log says no brand needs now, and promo is new (${J([d.holds('promo-2'), d.holds('promo'), was.size, moved.slice(0, 3)])})`);
+    // A brand variable that run made: on the old mode Figma leaves it blank, so it takes the file's own brand's value there.
+    const house = col(d.f, 'brand').modes[0].modeId, made = d.f.vars.filter((x: any) => !had.has(x.id) && house in x.valuesByMode);
+    ok(made.length > 0 && made.every((x: any) => J(x.valuesByMode[id]) === J(x.valuesByMode[house])), `#5828 O: replaced: each of the ${made.length} brand variables the run made has a value on the old mode, never a blank (${J(made.filter((x: any) => J(x.valuesByMode[id]) !== J(x.valuesByMode[house])).slice(0, 2).map((x: any) => [x.name, x.valuesByMode[id]]))})`);
+    ok(r.ok && modesAsideNote(r.result.modeMoves) === '1 removed mode renamed, since a new one has the name (promo→promo-2). Layers set to it stay on it', `#5828 O: replaced: the run says so (${r.ok ? modesAsideNote(r.result.modeMoves) : J(r)})`);
     const brandCol = col(d.f, 'brand');
     ok(staleModesOf(brandCol.modes, themePlans(other).brandPlan.flatMap((p) => p.modes), ownedModeIds(brandCol)).some((m) => m.name === 'promo-2'), '#5828 O: replaced: Clean up offers promo-2');
     // Two modes that swap names, on a host that refuses a name another mode has, as Figma does.
@@ -695,6 +704,21 @@ const main = async () => {
     for (const c of e.f.collections as any[]) { const rename = c.renameMode.bind(c); c.renameMode = (m: string, n: string) => { if (c.modes.some((x: any) => x.name === n && x.modeId !== m)) throw new Error(`in renameMode: "${n}" is taken`); rename(m, n); }; }
     const sw = await tryApplyWere(withModes('sale', 'promo'), e.f, { sale: ['promo'], promo: ['sale'] });
     ok(sw.ok && J(e.holds('sale')) === J(e.modes) && J(e.holds('promo')) === J(sales) && !e.f.collections.some((c: any) => c.modes.some((m: any) => /moving/.test(m.name))), `#5828 O: swapped: each keeps its own Figma mode (${J(sw.ok ? [e.modes, e.holds('sale'), sales, e.holds('promo')] : sw)})`);
+    // A file from before every added mode was a brand (#5642) still holds both modes on `color`, where the plan names neither.
+    // The review's case: `sale` removed, `promo` renamed to it. Each step asks for a name, so the count is held down here.
+    const h = await start('promo', 'sale');
+    const color = col(h.f, 'color'), oldPromo = color.addMode('promo'), oldSale = color.addMode('sale');
+    let renamed = 0;
+    for (const c of h.f.collections as any[]) { const rename = c.renameMode.bind(c); c.renameMode = (m: string, n: string) => { if (++renamed > 20) throw new Error('renamed without end'); if (c.modes.some((x: any) => x.name === n && x.modeId !== m)) throw new Error(`in renameMode: "${n}" is taken`); rename(m, n); }; }
+    const old = await tryApplyWere(withModes('sale'), h.f, { sale: ['promo'] });
+    const named = (id: string): string => color.modes.find((m: any) => m.modeId === id)?.name;
+    ok(old.ok && named(oldPromo) === 'sale' && named(oldSale) === 'sale-2' && J(h.holds('sale').filter((x) => x.startsWith('brand '))) === J(h.modes) && h.holds('sale-2').length === 2,
+      `#5828 O: an older file: on color too, promo becomes sale and the removed sale steps aside (${J(old.ok ? [named(oldPromo), named(oldSale), renamed] : old)})`);
+    // A name that never comes free stops with an error, after one spare name at most.
+    const two = { name: 'c', modes: [{ modeId: '1', name: 'a' }, { modeId: '2', name: 'b' }], tries: 0, renameMode(m: string, n: string) { this.tries++; this.modes.find((x) => x.modeId === m)!.name = n; } };
+    let stuck = '';
+    try { renameModes([{ from: 'a', to: 'b', modeId: '1', collection: two as any }]); } catch (e) { stuck = (e as Error).message; }
+    ok(stuck === 'no free name for the mode "a" in "c"' && two.tries === 1, `#5828 O: no free name: it stops, and says which mode (${stuck}, ${two.tries} renames)`);
     // The rule alone. A mode with no word of its own keeps its name; two never take one; a file that holds promo-2 gives -3.
     const said = (held: string[], now: string[], names: Record<string, string[]>): string => resolveModes(held, now, new Map(Object.entries(names))).map((x) => `${x.from}>${x.to}`).join();
     ok(said(['promo'], ['promo'], {}) === '' && said(['promo'], ['a', 'b'], { a: ['promo'], b: ['promo'] }) === 'promo>a' && said(['promo', 'promo-2'], ['promo'], { promo: [] }) === 'promo>promo-3'
@@ -861,6 +885,39 @@ const main = async () => {
     const r2 = await apply(two, g);
     ok(r2.guarded.ok && twin('brand-b')[1] === 'pds3/core/palette/neutral/800' && JSON.stringify(twin('prism3')) === JSON.stringify(house),
       `#4274 L: an added brand's dark page moved to neutral 800 is written to its own mode of the dark twin, and the house brand's stays (${J(twin('brand-b'))}, house ${J(twin('prism3'))})`);
+  }
+
+  // ── O  A BRAND'S CUT IN ITS FONT'S OWN SPELLING (#5974) ─────────────────────────────────────────────────────────────
+  console.log('O — a brand\'s cut is written in its font\'s own spelling (#5974)');
+  {
+    const { themeScripts, number } = await import('./mcp-paste');
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    const INSTALLED: Record<string, string[]> = {
+      'DM Sans': ['Regular', 'Medium', 'SemiBold', 'Bold'], Inter: ['Regular', 'Italic', 'Medium', 'Semi Bold', 'Semi Bold Italic', 'Bold'],
+      'JetBrains Mono': ['Regular'], 'Noto Sans Arabic': ['Regular', 'Medium', 'SemiBold', 'Bold'],
+    };
+    const own = { weights: { max: 600 }, families: {}, italicDefault: [] };
+    const latin = { ...structuredClone(prism3), modeLevers: { ...prism3.modeLevers, 'brand-b-light': own, 'brand-b-dark': own } } as BrandInput;
+    const arabic = { ...latin, typography: { ...latin.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput;
+    const CUT = 'pds3/brand/core/font/style/display/max';
+    const twinsOf = (f: FileShim): Record<string, unknown[]> => Object.fromEntries(brandVars(f).filter((x: any) => /\/font\/style\//.test(x.name)).map((x: any) => [x.name, Object.values(x.valuesByMode)]));
+    for (const [what, input] of [['', latin], [', with Arabic', arabic]] as const) {
+      const fileOf = (): FileShim => { const f = new FileShim(); f.faces = Object.entries(INSTALLED).flatMap(([family, styles]) => styles.map((style) => ({ family, style }))); return f; };
+      const f = fileOf();
+      // Every value the apply gives the cut, not only the last one: a run can stop between the two writers.
+      const given: unknown[] = [], create = f.createVariable.bind(f);
+      f.createVariable = (name: string, collection: any, type: any) => {
+        const made = create(name, collection, type), set = made.setValueForMode.bind(made);
+        if (name === CUT) made.setValueForMode = (m: string, value: any) => { given.push(value); set(m, value); };
+        return made;
+      };
+      const r = await tryApply(input, f);
+      ok(r.ok && given.length >= 4 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
+        `#5974 O: Brand B's heaviest cut is SemiBold, as DM Sans spells it, in all ${given.length} of Apply Theme's writes${what} (${J([twinsOf(f)[CUT], given])})`);
+      const p = fileOf();
+      for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(p);
+      ok(Object.keys(twinsOf(f)).length > 0 && JSON.stringify(twinsOf(f)) === JSON.stringify(twinsOf(p)), `#5974 O: and every cut a brand moves is what the agent paste writes${what} (${J(twinsOf(f))} / ${J(twinsOf(p))})`);
+    }
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);
