@@ -166,7 +166,7 @@
           "background-color": "oklch(0.4889 0.1417 26.88) !important"
         },
         ".dark .bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
-          "background-color": "oklch(0.5836 0.161 26.88) !important"
+          "background-color": "oklch(0.536 0.152 26.9) !important"
         }
       }
     },
