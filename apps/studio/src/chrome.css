@@ -2202,7 +2202,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-review-note { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
 .p3-review-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* #6310: "Your agent is setting up this file", over the choices that wait for it, on the page's own column. */
-.p3-review-agent { box-sizing: border-box; max-width: calc(var(--p3-l-col) * 9); margin: 0 auto; padding: var(--p3-space-300) var(--p3-space-400) 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); }
+.p3-review-agent { box-sizing: border-box; max-width: calc(29 * var(--p3-ctl-h)); margin: 0 auto; padding: var(--p3-space-300) var(--p3-space-500) 0; color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); }
 .p3-review-agent:empty { display: none; }
 .p3-frame[data-w="narrow"] .p3-review-agent { padding: var(--p3-space-150) var(--p3-space-150) 0; }
 .p3-review-foot { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-bg-page); }
