@@ -131,6 +131,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the scrim's steps are declared taste, not a derivation | 2026-11-18 | `docs/20-interactive-color-system.md` §8.3 | #1043 |
 | a hero with no hue (chroma 0.015 or less) takes a near-black main button in light and a near-white one in dark, with the info color for the focus ring (Q-R10.4 B, Q-BL2.4 A, Q-BL2.5 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | a button's hover and pressed colors go the same way when its ramp has no room for both one way (Q-R10.11 B) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
+| a light button takes a white label where one shade darker fits it; under a dark label its hover and pressed fills get lighter, down to 2:1 on the page, so no page label fades (Q-R10.9 B, Q5792.13 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | the export package — no Style Dictionary preset, no value-shape options, a ZIP, CSS from the Style Dictionary build | 2026-11-19 | `docs/12-token-press-monorepo-eval.md` §12 | #2425 |
 | brands as modes: one file holds several brands, and a new brand takes its colors, type, shape and motion from its design.md (B) | 2026-11-25 | `docs/47-brands-as-modes.md` §2.1 | #4472 |
 | a brand axis next to the appearance axis: color varies by brand × appearance, type, shape and motion by brand, in a new `brand` collection, and components are not rebound (Q1 A) *(superseded in part by §2.16 and §2.17: `color` keeps its appearances, and the brand is picked on the `brand` layer)* | 2026-11-26 | `docs/47-brands-as-modes.md` §2.2 | #4472 |
@@ -160,6 +161,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; built in #5677 (#5642 Q3 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.8 | #5642 |
 | an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
 | a brand's Arabic type is a mode of one `script` collection, one size step up with taller lines, set by `scripts` (Q1 A, Q3 A) | 2026-12-21 | `docs/10-figma-materialization.md` §3 | #5510 |
+| a brand's heaviest weight limits its Arabic text too, per brand and mode, so both scripts look about equally heavy (Q-RC5 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | a brand's right-to-left components are sets of their own, `rtl/<component>`, made from the left-to-right ones and listed in `rtlComponents` (Q2 A, Q-RC1 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |

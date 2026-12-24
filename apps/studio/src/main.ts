@@ -34,7 +34,7 @@ import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
-import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
+import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
@@ -84,6 +84,7 @@ import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
 import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, SAVE_FIRST, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
+import { KEPT_COPY, createKeptBook, offersOf, openable, type KeptWork, type Offer } from './state/kept-work';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
@@ -150,6 +151,9 @@ const syncErrorBar = (): void => {
   else if (lastError) globalErr.show(refusalLine(lastError),
     firstBreakpointFix(lastError));
   // #6060: the last write was not kept (site data blocked, or no space left).
+  // Q5976.4.5: the plugin's own: this computer isn't keeping the unsaved work, or not all of it.
+  else if (PRISM3_HOST === 'figma' && keptNow !== 'all' && unsavedWork()) globalErr.show(keptNow === 'none' ? KEPT_COPY.none : KEPT_COPY.noReview,
+    keptNow === 'none' && !firstRun() ? { label: SAVE_FIRST.brief, run: exportDesignMd, hook: 'kept-download' } : null);
   else if (saving?.state() === 'off') globalErr.show(SAVING_COPY.off, { label: SAVE_FIRST.brief, run: exportDesignMd, hook: 'saving-download' });
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
@@ -161,6 +165,13 @@ const syncErrorBar = (): void => {
   else if (heldRestore) globalErr.show(LATE_RESTORE.line, { label: LATE_RESTORE.action, run: takeHeldRestore });
   // #4206: a stored brand migrated at load says what changed, until it is closed, a brand loads, or a Theme write lands.
   else if (migratedNote) globalErr.show(migratedNote, { label: 'Close', run: closeMigratedNote, hook: 'restore-migrated-close' });
+  // Q5976.4.5: work an earlier session kept for this file, offered once the file has said what it holds.
+  else if (PRISM3_HOST === 'figma' && book.discarded()) globalErr.show(KEPT_COPY.discarded(book.discarded()!), [
+    { label: KEPT_COPY.undo, run: () => { book.undoDiscard(); offersMoved(); }, hook: 'kept-undo' },
+    { label: KEPT_COPY.close, run: () => { book.closeDiscarded(); offersMoved(); }, hook: 'kept-close' },
+  ]);
+  else if (PRISM3_HOST === 'figma' && offerNow()) showOffer(offerNow()!);
+  else if (PRISM3_HOST === 'figma' && notRead) globalErr.show(KEPT_COPY.notRead, { label: KEPT_COPY.close, run: () => { notRead = false; syncErrorBar(); }, hook: 'kept-close' });
   else globalErr.show(null);
   syncChromeHeight();   // the bar lives in the chrome; showing it moves everything sticky below
 };
@@ -452,6 +463,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
   if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
+  // Q5976.4.5: the work kept on this computer for this file, and whether the last keep was kept.
+  if (PRISM3_HOST === 'figma' && m.kind === 'kept-edits') { keptRead = m; notRead = !m.ok; }
+  if (PRISM3_HOST === 'figma' && m.kind === 'edits-kept') { keptNow = m.kept; syncErrorBar(); }
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
@@ -470,7 +484,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
-  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; barChanged(); } applyPosted = null; }
+  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
@@ -543,6 +557,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     clearOrigin();
     build();
   } else if (effect === 'readFile' && provenance === bootProvenance) { home = { kind: 'reading' }; build(); }
+  if (PRISM3_HOST === 'figma' && keptRead && bootRestoreSeen && !keepReady) { keepReady = true; book.hear(offersOf(keptRead.sets), keptRead.session); offersMoved(); }
   for (const t of topicsFor(m, prev, host)) invalidate(t);
 };
 
@@ -1111,7 +1126,7 @@ const mountView = (view: RootView): void => {
         report: reportLend,
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
-        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend } : null,
+        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids) } : null,
         start: startLend(),
         status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
@@ -1294,6 +1309,7 @@ const replaceWorking = (put: () => void): void => {
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
+  if (PRISM3_HOST === 'figma') { book.replaced(); undoAside = null; }
   resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
@@ -1359,6 +1375,74 @@ const keepThisTabs = (): void => {
   barChanged();
 };
 
+/** WORK NOT IN THE FILE YET, KEPT ON THIS COMPUTER (Q5976.4.5, owner decision A, 2026-12-23; plugin only). Figma's close
+ *  can't wait or ask, so the unsaved work is sent to be kept as the person works (`keepWork`), and what an earlier session
+ *  kept is offered in the strip, never applied by itself. The main thread holds it (`apps/plugin/src/kept-edits.ts`). */
+let keptRead: { file: string; session: string; sets: readonly unknown[] } | null = null;
+/** Set once the kept work and the file's own brand have both been heard, and what is offered is known. */
+let keepReady = false;
+let notRead = false;
+let keptNow: 'all' | 'no-review' | 'none' = 'all';
+/** What has become of each offer (`state/kept-work.ts`), and the ones the Update file out is writing. */
+const book = PRISM3_HOST === 'figma' ? createKeptBook() : null!;   // the web build carries none of it
+let applyFrom: string[] = [];
+/** This session's own work that a Bring back took off the screen, while Undo load holds it. */
+let undoAside: string | null = null;
+const offerNow = (): Offer | undefined => (keepReady ? book.next(lastApplied, brandState) : undefined);
+
+/** The brand's unsaved work (somebody's, and not what the file holds) and Start's, or null. */
+const unsavedWork = (): KeptWork | null => {
+  const brand = !firstRun() && !restoreFailure && replaceAsks(brandState, provenance, lastApplied) && !isSaved(lastGoodInput, lastApplied);
+  const start = startWork();
+  return brand || start ? { v: 1, at: Date.now(), file: keptRead?.file ?? '',
+    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied } } : {}), ...(start ? { start } : {}) } : null;
+};
+let keepTimer: ReturnType<typeof setTimeout> | null = null;
+let keptText: string | null = null;   // what was last sent; the first keep of a session is always sent
+/** Send it, at most every 300 ms, with the last change always sent: a drag moves the brand on every frame. */
+const keepWork = (): void => {
+  if (!keepReady || keepTimer) return;
+  keepTimer = setTimeout(() => {
+    keepTimer = null;
+    const now = unsavedWork();
+    const text = JSON.stringify(book.state(now && { ...now, at: 0 }));
+    if (text === keptText) return;
+    keptText = text;
+    const { own, gone } = book.state(now);
+    commit.keepEdits(own, gone);
+  }, 300);
+};
+const offersMoved = (): void => { syncErrorBar(); keepWork(); };
+const showOffer = (o: Offer): void => {
+  const drop = { label: o.sure ? KEPT_COPY.discard : KEPT_COPY.later, run: () => { if (o.sure) book.discard(o); else book.later(o); offersMoved(); }, hook: 'kept-drop' };
+  const opens = o.brand ? openable(o.brand, lastApplied) : null;
+  if (o.brand && !opens) {
+    const text = briefFile(o.brand.input);
+    globalErr?.show(KEPT_COPY.cantOpen(o), [{ label: SAVE_FIRST.brief, run: () => { download(...text); }, hook: 'kept-download' }, drop], KEPT_COPY.more);
+    return;
+  }
+  globalErr?.show(KEPT_COPY.line(o, lastApplied, keptRead!.file), [{ label: KEPT_COPY.open, run: () => {
+    const here = unsavedWork(), hereFrom = book.from();
+    if (opens) {
+      // The brand on screen, edited or the file's own, goes to Undo load, as any load leaves it. Edits made this session are
+      // kept as well, since Undo load ends with the next edit.
+      const mine = standingUndo() ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied));
+      home = null;
+      replaceWorking(() => restoreInput(opens.input, opens.provenance, opens.input));
+      undoLoad = mine;
+      undoBy = 'load';
+      if (here?.brand) undoAside = book.aside({ v: 1, at: here.at, file: here.file, from: hereFrom, brand: here.brand });
+    }
+    // Start holding work of its own keeps it, and what was kept for Start is offered at the next opening.
+    if (o.start && !putStart(o.start)) {
+      if (!opens) { book.later(o); offersMoved(); return; }
+      if (JSON.stringify(here?.start) !== JSON.stringify(o.start)) book.aside({ v: 1, at: o.at, file: o.file, start: o.start });
+    } else if (o.start && !opens) setPage('start');
+    book.opened(o);
+    barChanged(); offersMoved();
+  }, hook: 'kept-open' }, drop], KEPT_COPY.more);
+};
+
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
  *  The web returns to the last load or import, which it holds. The plugin asks the host for the brand the file holds now
  *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
@@ -1389,7 +1473,8 @@ const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
-  const failed = undoFailure;
+  const failed = undoFailure, set = undoAside;
+  if (PRISM3_HOST === 'figma' && set) book.back(set);
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
   // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
   if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
@@ -1419,6 +1504,7 @@ export const syncLeaving = (): void => {
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);
+if (PRISM3_HOST === 'figma') { for (const t of ['brand', 'identity', 'origin', 'bar'] as const) subscribe(t, keepWork); watchStart(keepWork); }
 watchStart(syncLeaving);   // #6061: a scan's review with choices in it, and a pasted brief, ask before leaving too
 
 /** #4469: Export manifest's download. DRAFT, for owner approval. It names no brand and no file: the manifest holds this
@@ -1573,7 +1659,7 @@ const barChanged = (): void => {
   invalidate('bar');
   // #3697 Q-R9.1 A: a `file` load waiting on the confirm is drawn by the error strip, not the bar, so a change to the
   // pending load (staged, cancelled, or dropped as a menu closes) repaints the strip too.
-  if (heldRestore) syncErrorBar();
+  if (heldRestore || (PRISM3_HOST === 'figma' && keepReady)) syncErrorBar();
 };
 
 /** An added brand's swatch: its primary palette's color, else the file's own primary. The palette's name is the engine's
@@ -2058,7 +2144,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted());
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2068,7 +2154,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all);
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
