@@ -105,7 +105,7 @@ export type AgentArgs = {
    *  panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them,
    *  against the file's stored brand. `confirm: false` (or
    *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
-   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing,
+   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null; on a file not set up, file-setup draws it) }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
    *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options, then the specs `groups.specs` lists. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
