@@ -32454,7 +32454,7 @@ for (const theme of ['light', 'dark']) {
     const bar = () => p25Read(page, '[data-p3="update-reading-bar"]', (c) => [[c.width * 0.25, c.height / 2], [c.width * 0.75, c.height / 2], [c.width * 0.25, 1]]);
     // The ring's circle is 36 units wide with r 15: a point on the right is filled at half, one on the left is track; the
     // corner is the panel. The fill is read off the circle's own line, where forced colors draw the hairline track under it.
-    const ring = () => p25Read(page, '[data-p3="update-rail-ring"]', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
+    const ring = () => p25Read(page, '[data-p3="update-rail-ring"] > svg', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
     for (const [what, read] of [['bar', bar], ['ring', ring]]) {
       step = `the ${what}`;
       if (what === 'ring') { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await hooks.need(page, '[data-p3="update-rail-ring"]', WAIT); await settle(page); }
@@ -35376,6 +35376,68 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 830, 760, 380]) {
   } finally { await ctx.close(); }
 }
 } // 6348
+
+if (runs('6425')) {
+console.log(`\n#6425 — the closed Updates panel: a run's count sits under its ring\n${'='.repeat(78)}`);
+// A run in the closed panel, at Button's 576 variants and at four digits: 1280, 760 and 380 × 420, light and dark; then twice
+// the text size, forced colors, and the panel zoomed to 200%. EXPECTED is typed here, and measured from the count's drawn text.
+// MUTATIONS, each → its arm, by name: `.p3-upd-ringcount` back over the ring (`position: absolute; inset: 0`, chrome.css) →
+// the under-the-ring arm; the `wbr` dropped (shell/update-file.ts) → the slash arm; the count outside the ring's image →
+// the once arm.
+const count6425 = (page) => page.evaluate(() => {
+  const rail = document.querySelector('[data-p3="update-rail"]'), ring = rail.querySelector('[data-p3="update-rail-ring"]'), n = ring.querySelector('[data-p3="update-rail-count"]') ?? rail.querySelector('[data-p3="update-rail-count"]');
+  const t = document.createRange(); t.selectNodeContents(n);
+  const r = rail.getBoundingClientRect(), c = t.getBoundingClientRect(), svg = ring.querySelector('svg').getBoundingClientRect(), stop = rail.querySelector('[data-p3="update-rail-stop"]')?.getBoundingClientRect();
+  const tops = [...t.getClientRects()].filter((b) => b.width > 0).map((b) => Math.round(b.top));
+  return { text: n.textContent, inside: c.left >= r.left && c.right <= r.right && c.top >= r.top && c.bottom <= r.bottom, gap: +(c.top - svg.bottom).toFixed(1), off: +((c.left + c.right) / 2 - (svg.left + svg.right) / 2).toFixed(1),
+    lines: new Set(tops).size, first: n.firstChild?.textContent ?? null, size: getComputedStyle(n).fontSize, panel: getComputedStyle(rail).fontSize,
+    name: ring.getAttribute('aria-label'), once: ring.getAttribute('role') === 'img' && ring.contains(n), live: !!n.closest('[aria-live], [role="status"]'), stop: !stop || (stop.top >= c.bottom && stop.bottom <= innerHeight) };
+});
+for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 760], [380, 420]]) {
+  const where = `6425 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, scale: SHOTS ? 2 : 1 });
+  let step = 'the run';
+  try {
+    await postMsg(page, { type: 'agent-started', id: 'c1', cmd: 'update-file', apply: true, busy: true });
+    const at = async (done, total) => { await postMsg(page, { type: 'agent-progress', id: 'c1', progress: { at: '2026-12-24T00:00:00.000Z', phase: 'update', done, total, chunkMs: 0 }, item: 'button' }); await hooks.need(page, '[data-p3="update-rail"]', WAIT); await page.waitForFunction((t) => document.querySelector('[data-p3="update-rail-count"]')?.textContent === t, `${done}/${total}`, WAIT); await settle(page); return count6425(page); };
+    const under = (m) => m.inside && m.gap >= 1 && Math.abs(m.off) <= 1 && m.stop;
+    step = '576 of 576';
+    const a = await at(576, 576);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-${w}-${theme}.png`) });
+    ok(under(a) && a.lines === 1, `${where}: 576/576 sits under the ring on one line, centered, inside the panel and clear of Stop (${JSON.stringify(a)})`);
+    ok(a.size === a.panel && a.size === '12px', `${where}: the count takes the panel's own text size (${a.size}, ${a.panel})`);
+    ok(a.name === '576 of 576 done' && a.once && !a.live, `${where}: the count is said once, in the ring's name, and in no live region (${JSON.stringify([a.name, a.once, a.live])})`);
+    step = 'four digits';
+    const b = await at(1234, 1234);
+    ok(under(b) && b.lines === 2 && b.first === '1234/', `${where}: four digits break after the slash, still under the ring and inside the panel (${JSON.stringify(b)})`);
+    await at(576, 576);
+    if (w === 380) {
+      step = 'twice the text size';
+      await page.evaluate(() => document.querySelector('[data-p3="frame"]').style.setProperty('--p3-fs-12', '24px'));
+      const big = await count6425(page);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-text200-${theme}.png`) });
+      ok(big.size === '24px' && big.inside && big.gap >= 1, `${where}: at twice the text size the count stays under the ring and inside the panel (${JSON.stringify(big)})`);
+      await page.evaluate(() => document.querySelector('[data-p3="frame"]').style.removeProperty('--p3-fs-12'));
+      step = 'forced colors';
+      await page.emulateMedia({ forcedColors: 'active' });
+      await settle(page);
+      const f = await count6425(page);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-forced-${theme}.png`) });
+      ok(under(f), `${where}: in forced colors the count sits the same (${JSON.stringify(f)})`);
+      await page.emulateMedia({ forcedColors: 'none' });
+      step = 'zoomed to 200%';
+      await page.setViewportSize({ width: 190, height: 210 });
+      await settle(page);
+      const z = await count6425(page);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-zoom200-${theme}.png`) });
+      ok(under(z), `${where}: zoomed to 200% the count sits the same, and Stop is still in view (${JSON.stringify(z)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6425
 
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
