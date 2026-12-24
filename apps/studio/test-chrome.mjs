@@ -32983,7 +32983,7 @@ for (const w of [1280, 380]) {
     await r23Beat(page, 1300);
     ok((await page.evaluate(() => !!document.querySelector('[data-p3="update-agent-row"]'))) && (await moved()) === null, `${where}: no count: a run that counts nothing never claims to know when it last moved (${JSON.stringify(await moved())})`);
     ok(errors.length === 0, `${where}: no page errors (${errors.slice(0, 2).join(' | ')})`);
-  } catch (e) { ok(false, `${where}: ${step}: ${e.message.split('\n')[0]}`); }
+  } catch (e) { ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`); }
   await ctx.close();
 }
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
