@@ -20,6 +20,27 @@ where the number goes; the fold fills it in.
   - **`major`** is refused while `ENGINE_VERSION` is below 1.0, by the gate and by the fold. Going to 1.0
     is the owner's decision.
   - The fold takes the highest class in the batch. A change that owes no bump carries no note.
+- **`token-contract` and `component-contract` — the class of a contract change** (#5976). Leave both out unless your PR
+  moves that contract. When it does, add the line under `engine:`
+
+  ```
+  ---
+  engine: minor
+  component-contract: additive
+  ---
+  ```
+
+  | class | when | the fold's bump |
+  |---|---|---|
+  | `breaking` | a name removed, renamed or retyped, a prop that becomes required, a token name given to another value | MAJOR |
+  | `additive` | a name added, a requirement loosened | MINOR |
+  | `fix` | a prop's default moves | PATCH |
+
+  The baseline is still yours to record: run `token-contract.ts --accept` or `component-contract.ts --accept`, which
+  prints the line to add. **Do not raise `CONTRACT_VERSION` or `COMPONENT_CONTRACT_VERSION`:** the fold does, once per
+  release, by the highest class in the batch. `lint-contract-version.ts` compares your class with what changed since the
+  base and fails, by name, one that is too low, one declared for nothing, and a number raised in a PR.
+  A new `DEPRECATIONS` or `REASSIGNED_PATHS` entry takes `since: '{{CONTRACT_VERSION}}'`, which the fold fills.
 - **Prose:** plain text, folded into `CHANGELOG.md` as written, and into the served release page's
   "In detail" section. So it is shipped prose: `lint-us-english.ts` and `lint-voice.ts` read every note here
   while its PR is open (Q181 A, #3574), because once folded it can no longer be edited. No `{{` other than the placeholder, and no line that opens with a version number or
@@ -32,7 +53,7 @@ Do not edit `ENGINE_VERSION` in `version.ts`, the changelog in `CHANGELOG.md`, o
 `out/`: `lint-emission-version.ts` fails a PR that is not a fold for editing the constant or its
 changelog. Run `regen.ts` as usual; your `out/` diff carries your real changes under the old stamp,
 and the fold restamps. That gate and `lint-component-surface.ts` accept an added note as
-the bump. `CONTRACT_VERSION` is not covered here: a PR still bumps it itself.
+the bump.
 
 ## The reader summary
 

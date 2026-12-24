@@ -12,9 +12,10 @@
  * tells the `brand` topic, and every surface that reads the brand repaints from its subscription.
  */
 import { type BrandInput, brandTheme, isReservedPalette, ACHROMATIC_C, hex, oklchToRgb, hexToRgb, rgbToOklch, storedOklch, autoPlaceStep } from '@prism3/engine';
-import { brandState, lastGoodInput, theme } from './store';
+import { brandState, keptGradients, lastGoodInput, provenance, theme } from './store';
 import { commitAtomic, paletteRemovalEffects, removePalette, renamePalette } from './name-refs';
 import { resolvedModes } from './verdict';
+import { stopNumber } from './named-stop';
 import { must } from '../must';
 
 export const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const;
@@ -69,7 +70,11 @@ export const cascadeRemove = (removed: string): void => removePalette(brandState
  *  removal (owner, 2026-10-01). Read from the working brand, so the list is what Confirm will do. An empty list means
  *  nothing else names the palette. A held reference (an override or a glass drawn from it, #3391) is listed last in
  *  its row: while one is held, the removal is refused (`removeBrandColor` is atomic, #3697 M1). */
-export const removalEffects = (name: string): string[] => paletteRemovalEffects(brandState, name);
+export const removalEffects = (name: string): string[] => {
+  // #6058: gradients kept aside while the switch is off move too, so the confirm says so.
+  const kept = keptGradients.get(provenance)?.now;
+  return paletteRemovalEffects(kept && !brandState.gradients ? { ...brandState, gradients: kept } : brandState, name);
+};
 
 /** Add a brand color, `accent<n>` at the first free number. Materialized on the EDIT, never on a render
  *  (#1033): a render that created `brandColors: []` made an untouched brand read as edited. */
@@ -103,7 +108,10 @@ export const renameBrandColor = (i: number, raw: string): boolean => {
   if (taken.has(next) || isReservedPalette(next)) return false;
   const prev = bc.name;
   // Atomic (#3697 M1): a rename the engine refuses changes nothing, and the field puts the old name back.
-  return commitAtomic((b) => { must(b.brandColors?.[i], `brand color ${i}`).name = next; renamePalette(b, prev, next); }) === null;
+  if (commitAtomic((b) => { must(b.brandColors?.[i], `brand color ${i}`).name = next; renamePalette(b, prev, next); }) !== null) return false;
+  // #6058: the gradients kept aside while the switch is off follow the rename, as the brand's own do.
+  for (const g of keptGradients.get(provenance)?.now ?? []) for (const s of g.stops) if (s.palette === prev) s.palette = next;
+  return true;
 };
 /** Remove brand color `i` and run the cascade, atomically (#3697 M1): a removal the engine refuses (a role or a glass
  *  still drawn from the color, held by #3391) returns the engine's message and leaves the brand as it was, byte for
@@ -163,8 +171,8 @@ export const addPin = (palette: string): boolean => {
   }
   return false;
 };
-/** Set pin `i` from a picked hex. Like every color edit it is written live: a pin the engine refuses stays in the brand and
- *  `lastError` says why, while the last-good theme keeps the page coherent. */
+/** Set pin `i` from a picked hex. Like every color edit it is written live: a pin the engine refuses goes back to the color
+ *  it had (#6053), and `lastError` says why. */
 export const setPin = (palette: string, i: number, h: string): void => {
   const list = [...pinsOf(palette)];
   if (i >= list.length) return;
@@ -191,6 +199,9 @@ export const setNeutralFollow = (follow: boolean): void => {
     delete n.auto;
   }
 };
+/** The neutral's own hue and chroma as numbers: a brief may write either as a word, `warm` or `subtle` (#5996). */
+export const neutralHue = (): number => stopNumber('neutral.hue', brandState.neutral.hue);
+export const neutralChroma = (): number => stopNumber('neutral.chroma', brandState.neutral.chroma);
 export const setNeutralHue = (v: number): void => { brandState.neutral.hue = v; };
 export const setNeutralChroma = (v: number): void => { brandState.neutral.chroma = v; };
 /** Pin an exact neutral (on), seeded mid-ramp at the hue in effect, or go back to the derived ramp (off). Following a
@@ -199,8 +210,8 @@ export const setNeutralPinned = (on: boolean): void => {
   const n = brandState.neutral;
   if (!on) { delete n.anchor; return; }
   const gray = !!n.auto && brandState.primary.c < ACHROMATIC_C;
-  const hue = gray ? 0 : n.auto ? brandState.primary.h : n.hue;
-  n.anchor = { l: 0.5, c: gray ? 0 : Math.min(n.chroma, 0.02), h: hue };
+  const hue = gray ? 0 : n.auto ? brandState.primary.h : neutralHue();
+  n.anchor = { l: 0.5, c: gray ? 0 : Math.min(neutralChroma(), 0.02), h: hue };
 };
 
 /** What the neutral's hue reads when the neutral has no hue (#2241, owner Q88 A): the shadow slider's approved word. */
@@ -213,7 +224,7 @@ export const neutralHueReadout = (fmt: (h: number) => string): string => {
   const n = brandState.neutral;
   if (n.anchor) return n.anchor.c < ACHROMATIC_C ? NO_HUE : fmt(n.anchor.h);
   if (n.auto) return brandState.primary.c < ACHROMATIC_C ? NO_HUE : `${Math.round(brandState.primary.h)}° · follows primary`;
-  return n.chroma < ACHROMATIC_C ? NO_HUE : fmt(n.hue);
+  return neutralChroma() < ACHROMATIC_C ? NO_HUE : fmt(neutralHue());
 };
 
 /** The Palettes preview's line about the neutral ramp, from its step at index 10. A gray ramp has no hue to name, so it

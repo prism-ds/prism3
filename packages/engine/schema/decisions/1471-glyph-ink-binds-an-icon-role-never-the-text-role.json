@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-17",
-  "issue": 1471,
-  "title": "glyph ink binds an icon role, never the `text` role",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.8"
-}

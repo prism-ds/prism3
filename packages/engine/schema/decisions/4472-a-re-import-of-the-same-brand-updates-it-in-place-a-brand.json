@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-29",
-  "issue": 4472,
-  "title": "a re-import of the same brand updates it in place; a different brand whose names collide is refused",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.15",
-  "summary": "a re-import of the same brand updates it in place; a different brand whose names collide is refused (§4 E)"
-}

@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-15",
-  "issue": 2706,
-  "title": "Figma property names are lowercase everywhere (Q345)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.14"
-}

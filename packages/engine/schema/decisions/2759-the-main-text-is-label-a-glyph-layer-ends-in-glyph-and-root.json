@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-16",
-  "issue": 2759,
-  "title": "the main text is `label`, a glyph layer ends in `Glyph`, and root names come from a closed list (Q365)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.23"
-}

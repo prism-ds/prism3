@@ -1,8 +1,0 @@
-{
-  "date": "2026-10-16",
-  "issue": 2801,
-  "title": "guides grouped into titled sections, inverse under its default (Q378)",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "summary": "the style guide's guides are grouped into titled sections, and each inverse family sits under its default (Q378) *(superseded in part on 2026-10-19, below: the inverse guides are no longer a second row in Semantic colors; they have their own group, Inverse colors)*"
-}

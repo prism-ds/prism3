@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-28",
-  "issue": 1743,
-  "title": "a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.10"
-}

@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-21",
-  "issue": 5642,
-  "title": "a font family is a token in the one `core` set",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "4.7",
-  "summary": "a font family is a token in the one `core` set, never a mode on it; built in #5679 (#5642 Q2 A)"
-}

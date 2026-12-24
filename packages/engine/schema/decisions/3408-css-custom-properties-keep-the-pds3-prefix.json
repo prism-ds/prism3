@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-07",
-  "issue": 3408,
-  "title": "CSS custom properties keep the `--pds3-` prefix",
-  "doc": "docs/35-naming-and-packaging.md",
-  "section": "9.4",
-  "summary": "CSS custom properties keep stock Style Dictionary's `--pds3-` prefix (Q98 A)"
-}

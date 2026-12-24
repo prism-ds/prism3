@@ -17,11 +17,10 @@ Only pair colors where a real contrast contract applies — a **decorative** bor
 3:1 UI edge. A **disabled** label is not exempt: score it as `ui` (3:1). If a pair fails on the floor surface or nearer the page, you reached for the wrong role — the
 system has a role that passes there (that's what the generation-time contracts guarantee). Below
 the floor there is no promise: move the content to a shallower surface, or move the brand's floor.
-A filled control's hover and pressed label is the other exception. Each `interactive.<intent>.on-fill`
-is promised only on `interactive.<intent>.fill.rest` (read its `sits_on`), and by current policy the
-hover and pressed fills may fall below 4.5:1 under it. For the `primary` and `destructive` intents
-they do, in dark mode on every shipped brand (#1626). Don't score those pairs as failures, and don't
-swap the ink.
+On the page, `interactive.<intent>.on-fill` clears 4.5:1 on the hover and pressed fills as well as on
+`interactive.<intent>.fill.rest` (#5792), so score those pairs like any other. The other exception
+is a filled control on the inverse band: by current policy its hover and pressed labels may fall below
+4.5:1. Don't score those pairs as failures, and don't swap the ink.
 
 **A task is not complete until the token check passes.** Run
 `npx tsx packages/engine/cli.ts score-consumption <design.md> <folder>` on your source folder
@@ -91,12 +90,15 @@ reviewer reads it to tell a faithful build from one that filled gaps, without re
 
 Write **none** under a heading that has nothing, so a short ledger reads as complete rather than cut off.
 
-**A worked ledger: a sign-in form.** The brief asks for a card holding an email field, a password field, a
+**A worked ledger: a sign-in form, in code.** The brief asks for a card holding an email field, a password field, a
 Sign in button and a "Forgot password?" link. The component catalog has no `card`: it appears only in other
 components' `planned` lists. So the card is left out and named, and everything else is built from Prism3's own
 components and tokens.
 
-The report names the card first, as "Say what you can't build" asks: "Not built: the card around the form. Prism3
+On the Figma canvas the card isn't left out: it is a frame you build by hand and name "GAP / Card", and the ledger
+counts it (`prism3-build-screens`, "Compose").
+
+In code, the report names the card first, as "Say what you can't build" asks: "Not built: the card around the form. Prism3
 has no card component yet (it is planned), so I left it out rather than build a substitute from a surface, a border
 and a radius." Then the ledger closes it:
 

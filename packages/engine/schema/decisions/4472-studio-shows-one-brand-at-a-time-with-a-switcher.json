@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-26",
-  "issue": 4472,
-  "title": "Studio shows one brand at a time with a switcher",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.8",
-  "summary": "Studio shows one brand at a time with a switcher; the compare view is #4616 (Q7)"
-}

@@ -1,9 +1,0 @@
-{
-  "date": "2026-09-29",
-  "issue": 259,
-  "title": "one spacing style per run, and REM in its own column",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "tableSection": "2",
-  "summary": "a style-guide run draws one spacing style for every dimension row, the filled bar by default and the bracket on request, never chosen by role; REM prints in its own column after the base value, never in the value's cell"
-}

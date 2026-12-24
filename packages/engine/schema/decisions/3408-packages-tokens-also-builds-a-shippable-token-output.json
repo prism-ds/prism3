@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-07",
-  "issue": 3408,
-  "title": "`packages/tokens` also builds a shippable token output",
-  "doc": "docs/35-naming-and-packaging.md",
-  "section": "9.3",
-  "summary": "`packages/tokens` also builds a shippable token output, beside its consumability gate (Q99 A)"
-}

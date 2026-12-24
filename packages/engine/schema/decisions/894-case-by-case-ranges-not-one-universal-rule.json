@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-21",
-  "issue": 894,
-  "title": "case-by-case ranges, not one universal rule",
-  "doc": "docs/20-interactive-color-system.md",
-  "section": "9.3",
-  "summary": "A color control's range is decided case-by-case, not by one universal rule"
-}

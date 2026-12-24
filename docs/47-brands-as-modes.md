@@ -195,7 +195,7 @@ From the proposal's §5, with the owner's answers applied. Each phase is one or 
 on their own; none is based on another unmerged PR. **With no second brand declared, every artifact stays
 byte-identical**, and each engine phase proves it with `regen --check` and `ref-legacy-regression`.
 
-1. **Design record.** This page, its rows in `docs/42-current-decisions.md` and `packages/engine/schema/decisions/`,
+1. **Design record.** This page, its rows in `docs/42-current-decisions.md` and `packages/engine/schema/decisions-index.json`,
    and its entry in `REQUIRED_DECISION_DOCS` (`packages/engine/lint-decisions-index.ts`). Merged as #4673.
 2. **design.md → mode.** A pure translator from a parsed design.md to today's per-mode fields (`brandColors`,
    `modePalettes`, `modeLevers`, `surfaces`), with a named list of dropped fields (§2.6). It delivers the issue's

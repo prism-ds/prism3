@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-17",
-  "issue": 2783,
-  "title": "a slot's preferred item never takes the `_` prefix (Q394)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.25"
-}

@@ -3,8 +3,7 @@
  * resolves to a real decision.
  *
  *   npx tsx packages/engine/lint-decisions-index.ts
- *   npx tsx packages/engine/lint-decisions-index.ts --accept    # write a file for each NEW heading, and the table; never rewrites a file
- *   npx tsx packages/engine/lint-decisions-index.ts --write     # write docs/42's table from the files, after editing one
+ *   npx tsx packages/engine/lint-decisions-index.ts --accept    # add NEW headings only, each as a file and a table row; never rewrites
  *
  * ── THE GAP THIS CLOSES ─────────────────────────────────────────────────────────────────────────
  *
@@ -36,8 +35,7 @@
  *
  * ── WHY THE BASELINE IS AUTHORED AND NOT REGENERATED ────────────────────────────────────────────
  *
- * `schema/decisions/` holds one file per decision (#6149), so two PRs that each record one never write the same line. It is
- * hand-maintained, the same posture as `token-contract.json`
+ * `schema/decisions-index.json` and the files in `schema/decisions/` (#6149) are hand-maintained, the same posture as `token-contract.json`
  * (CLAUDE.md principle 5), `payload-manifest.json` (#674), `paint-census.json` (#758) and
  * `shape-index.json` (#786). A version regenerated from a scan of the docs would classify its own
  * membership and report that as a pass — `docs/34` shape 6, restated: a gate allowed to rewrite what
@@ -79,8 +77,7 @@
  * DOC NOT INDEXED, #1162; before, the floor was read off the baseline and this reported clean).
  * write a `Decided` heading in a spelling the parse cannot read (NEAR MISS, #1165; before, it was not a heading at all
  * and reported clean) ·
- * delete one decision's file (UNINDEXED DECISION and ROW UNINDEXED, #6149) · add a file whose decision no doc records (ROW NOT
- * FOUND, #6149) · edit a table row's words by hand (DOCS/42 TABLE OUT OF DATE, #6149) ·
+ * delete a decision's file (UNINDEXED DECISION, #6149) · add a file whose decision no doc records (ROW NOT FOUND, #6149) ·
  * delete a row from `docs/42`'s table, or cite an issue there its heading does not (DOCS/42 ROW MISSING / ROW
  * UNINDEXED, arm C, #4305; before, the table was never read and both passed).
  * Negative control: appending a heading plus its baseline row via `--accept` passes.
@@ -100,7 +97,10 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const repo = join(import.meta.dirname, '../..');
-const BASELINE = 'packages/engine/schema/decisions';
+const BASELINE = 'packages/engine/schema/decisions-index.json';
+/** One file per decision (#6149), read beside `BASELINE`'s rows, so two PRs that each record one edit no shared line. `--accept`
+ *  writes here. A row added to `BASELINE` still counts, so a PR written before this keeps working. */
+const DECISIONS = 'packages/engine/schema/decisions';
 const PAGE = 'docs/42-current-decisions.md';
 const EXEMPT = new Set(['docs/00-progress.md', 'docs/42-current-decisions.md']);
 /** The progress log's pending fragments (#1807) — the log itself, before the fold moves them into it. */
@@ -120,10 +120,6 @@ type Decision = {
   title: string;
   doc: string;
   section: string | null;
-  /** The § docs/42's table names, where it isn't `section`: a parent section, for a heading with no number of its own. */
-  tableSection?: string | null;
-  /** The table's words, where the heading's title alone would not tell a reader what was decided. */
-  summary?: string;
 };
 
 /** A `Decided (...)` heading, wherever it appears. `section` is the heading's own leading `N.M`
@@ -274,13 +270,19 @@ for (const probe of [[], [1140], [1148, 1150]] as number[][]) {
 }
 
 const accept = process.argv.includes('--accept');
-const decisions = readdirSync(join(repo, BASELINE)).sort().map((f) => JSON.parse(readFileSync(join(repo, BASELINE, f), 'utf8')) as Decision);
+const baseline = JSON.parse(readFileSync(join(repo, BASELINE), 'utf8')) as {
+  document: string;
+  decisions: Decision[];
+};
+for (const f of readdirSync(join(repo, DECISIONS)).filter((n) => n.endsWith('.json')).sort()) {
+  try { baseline.decisions.push(JSON.parse(readFileSync(join(repo, DECISIONS, f), 'utf8')) as Decision); }
+  catch (e) { console.error(`✗ ${DECISIONS}/${f} is not JSON (${(e as Error).message}), so its decision cannot be checked`); process.exit(1); }
+}
 
-/** `1040-prism3-never-renames-a-mode.json`: the decision's first issue, or its date with none, then its title. */
+/** `6149-one-file-per-decision.json`: the decision's first issue, or its date with none, then its title. */
 const fileFor = (d: Decision): string => {
   const words = d.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
-  const slug = words.reduce((s, w) => (s.length + w.length < 60 ? `${s}-${w}` : s), '');
-  return `${issuesOf(d)[0] ?? d.date}${slug}.json`;
+  return `${issuesOf(d)[0] ?? d.date}${words.reduce((s, w) => (s.length + w.length < 60 ? `${s}-${w}` : s), '')}.json`;
 };
 
 
@@ -334,7 +336,7 @@ for (const n of nearFound)
 // threw a `ReferenceError` — and a crash is not a failure. It aborts the run, so the more malformed the
 // index is the FEWER problems get reported (`docs/34`, #680). Placed here, a malformed row reads as
 // what it is: a defect in the index, not a mismatch on whichever decision happened to reach it first.
-for (const d of decisions.filter(bothSpellings))
+for (const d of baseline.decisions.filter(bothSpellings))
   failures.push(
     `BASELINE ROW CARRIES BOTH \`issue\` AND \`issues\`: ${d.doc} — ${d.title}. One of the two would be a ` +
       'value nothing reads, which is how two spellings of one fact drift apart. Use `issues` for a ' +
@@ -345,23 +347,23 @@ const lines: string[] = [];
 // ---- the baseline's own integrity, before it is used as an oracle ---------------------------
 {
   const seen = new Set<string>();
-  for (const d of decisions) {
+  for (const d of baseline.decisions) {
     const key = `${d.doc}|${d.date}|${d.issue ?? ''}|${d.title}`;
     if (seen.has(key)) {
-      failures.push(`BASELINE names the same decision twice: ${cite(d)}. An oracle that disagrees with itself cannot decide anything. Fix ${BASELINE} by hand.`);
+      failures.push(`BASELINE names the same decision twice: ${cite(d)}. An oracle that disagrees with itself cannot decide anything. It is in ${BASELINE}, ${DECISIONS}/ or both: keep one.`);
     }
     seen.add(key);
   }
 }
 
 // ---- ARM A: every baseline row resolves to a real heading in its named doc -------------------
-for (const d of decisions) {
+for (const d of baseline.decisions) {
   const docHeadings = allHeadings.filter((h) => h.doc === d.doc);
   const match = docHeadings.find((h) => same(h, d));
   if (!match) {
     failures.push(
       `ROW NOT FOUND: ${cite(d)} — no heading in ${d.doc} matches. Either the section moved/was ` +
-        `retitled (update ${BASELINE} by hand — this is a superseding edit, not an append) or the ` +
+        `retitled (update its file in ${DECISIONS}/, or its row in ${BASELINE}, by hand — this is a superseding edit, not an append) or the ` +
         `decision was removed (delete the row and say why in the PR).`,
     );
     continue;
@@ -376,7 +378,7 @@ for (const d of decisions) {
 }
 
 // ---- ARM B: every 'Decided (...)' heading in the corpus has a matching baseline row -----------
-const KNOWN_DECISION_DOCS = [...new Set(decisions.map((d) => d.doc))];
+const KNOWN_DECISION_DOCS = [...new Set(baseline.decisions.map((d) => d.doc))];
 const docsWithHeadings = new Set(allHeadings.map((h) => h.doc));
 
 /**
@@ -413,10 +415,10 @@ const REQUIRED_DECISION_DOCS: readonly string[] = [
 const required = new Set(REQUIRED_DECISION_DOCS);
 
 for (const h of allHeadings) {
-  if (!decisions.some((d) => same(h, d))) {
+  if (!baseline.decisions.some((d) => same(h, d))) {
     failures.push(
-      `UNINDEXED DECISION: ${cite(h)} (${h.doc}:${h.line}) has no file in ${BASELINE}/. Run ` +
-        `\`--accept\`, which adds the file and docs/42's table row.`,
+      `UNINDEXED DECISION: ${cite(h)} (${h.doc}:${h.line}) has no file in ${DECISIONS}/. Run ` +
+        `\`npx tsx packages/engine/lint-decisions-index.ts --accept\`, which adds the file and the table row in ${PAGE}.`,
     );
   }
 }
@@ -488,9 +490,9 @@ export const tableDisagreements = (src: string, decisions: Decision[], page = 'd
     const want = (d.section ?? '').replace(/\.$/, '');
     const i = left.findIndex((r) => r.key === rowKey(d) && (!want || r.sec === want));
     if (i >= 0) left.splice(i, 1);
-    else out.push(`DOCS/42 ROW MISSING: ${cite(d)} is in ${BASELINE} and has no row in ${page}'s table (keyed ${rowKey(d)}). A reader routed by the page never finds it: run \`--write\`.`);
+    else out.push(`DOCS/42 ROW MISSING: ${cite(d)} is indexed and has no row in ${page}'s table (keyed ${rowKey(d)}). A reader routed by the page never finds it: add the row.`);
   }
-  for (const r of left) out.push(`DOCS/42 ROW UNINDEXED: ${page}:${r.line} ("${r.text}…", keyed ${r.key}) matches no file in ${BASELINE}/. The table is written from the files: add the decision there, or run \`--write\`.`);
+  for (const r of left) out.push(`DOCS/42 ROW UNINDEXED: ${page}:${r.line} ("${r.text}…", keyed ${r.key}) matches no file in ${DECISIONS}/ and no ${BASELINE} row. Fix its doc, §, date or issue, or remove it.`);
   return out;
 };
 {
@@ -509,49 +511,29 @@ export const tableDisagreements = (src: string, decisions: Decision[], page = 'd
     if (want ? !got.some((g) => g.startsWith(want)) : got.length)
       failures.push(`DOCS/42 SELF-CHECK: ${label} — expected ${want || 'no failure'}, got ${JSON.stringify(got).slice(0, 200)}`);
 }
-/** The table as the files say it (#6149), by doc and then issue, so two new decisions seldom land on one line. */
-const tableFor = (ds: Decision[]): string[] => {
-  const order = (a: Decision, b: Decision): number =>
-    a.doc.localeCompare(b.doc, 'en') || (issuesOf(a)[0] ?? 0) - (issuesOf(b)[0] ?? 0) || a.date.localeCompare(b.date) || (a.title < b.title ? -1 : 1);
-  return [...ds].sort(order).map((d) => {
-    const at = d.tableSection === undefined ? d.section?.replace(/\.$/, '') : d.tableSection;
-    return `| ${d.summary ?? d.title} | ${d.date} | \`${d.doc}\`${at ? ` §${at}` : ''} | ${issuesOf(d).map((n) => `#${n}`).join(' + ') || '—'} |`;
-  });
-};
-/** The page's lines before, in and after its table. */
-const splitPage = (src: string): [string[], string[], string[]] => {
-  const ls = src.split('\n');
-  const from = ls.findIndex((l) => l.trim() === TABLE_HEADER) + 2;
-  let to = from;
-  while (ls[to]?.trim().startsWith('|')) to++;
-  return [ls.slice(0, from), ls.slice(from, to), ls.slice(to)];
-};
-const writeTable = (ds: Decision[]): void => {
-  const src = readFileSync(join(repo, PAGE), 'utf8');
-  if (tableRows(src) === null) { console.error(`✗ ${PAGE} has no \`${TABLE_HEADER}\` header line to write the table under`); process.exit(1); }
-  const [before, , after] = splitPage(src);
-  writeFileSync(join(repo, PAGE), [...before, ...tableFor(ds), ...after].join('\n'));
-  console.log(`✓ wrote ${ds.length} row(s) to ${PAGE}'s table`);
-};
-if (process.argv.includes('--write')) { writeTable(decisions); process.exit(0); }
-
 const page42 = readFileSync(join(repo, PAGE), 'utf8');
-{
-  // Both directions first, which names the decision; then the exact lines, which catches a row edited or moved by hand.
-  const disagree = tableDisagreements(page42, decisions);
-  failures.push(...disagree);
-  const have = splitPage(page42)[1], want = tableFor(decisions);
-  const at = want.findIndex((l, i) => l !== have[i]);
-  if (!disagree.length && at >= 0)
-    failures.push(`DOCS/42 TABLE OUT OF DATE: row ${at + 1} reads "${(have[at] ?? '').slice(0, 90)}…" and ${BASELINE}/ says "${want[at].slice(0, 90)}…". The table is written from the files: edit the decision's \`summary\`, then run \`--write\`.`);
-}
+failures.push(...tableDisagreements(page42, baseline.decisions));
 lines.push(`  page:     ${tableRows(page42)?.length ?? 0} table row(s) in docs/42-current-decisions.md, held to the baseline both ways`);
 
-lines.push(`  baseline: ${decisions.length} decision(s) across ${KNOWN_DECISION_DOCS.length} doc(s)`);
+lines.push(`  baseline: ${baseline.decisions.length} decision(s) across ${KNOWN_DECISION_DOCS.length} doc(s)`);
 lines.push(`  corpus:   ${allHeadings.length} 'Decided (...)' heading(s) found across ${tracked.length} scanned file(s)${untracked.length ? `, ${untracked.length} of them untracked (${untracked.join(', ')})` : ''}`);
 
+/** The page with a row for each of `ds`, each after the last row of its own doc, so two new decisions meet only when one doc
+ *  owns both. A doc with no row yet goes last. */
+export const withRows = (src: string, ds: Decision[]): string => {
+  const ls = src.split('\n');
+  for (const d of ds) {
+    const rows = tableRows(ls.join('\n')) ?? [];
+    const after = rows.filter((r) => r.key.startsWith(`${d.doc} `)).at(-1) ?? rows.at(-1);
+    if (!after) throw new Error(`${PAGE} has no table to add a row to`);
+    const sec = d.section ? ` §${d.section.replace(/\.$/, '')}` : '';
+    ls.splice(after.line, 0, `| ${d.title} | ${d.date} | \`${d.doc}\`${sec} | ${issuesOf(d).map((n) => `#${n}`).join(' + ') || '—'} |`);
+  }
+  return ls.join('\n');
+};
+
 if (accept) {
-  const knownKeys = new Set(decisions.map((d) => `${d.doc}|${d.date}|${issuesOf(d).join('+')}|${d.title}`));
+  const knownKeys = new Set(baseline.decisions.map((d) => `${d.doc}|${d.date}|${issuesOf(d).join('+')}|${d.title}`));
   const added = allHeadings.filter((h) => !knownKeys.has(`${h.doc}|${h.date}|${h.issues.join('+')}|${h.title}`));
   const conflicts = failures.filter((f) => f.startsWith('ROW NOT FOUND') || f.startsWith('SECTION POINTER STALE'));
   if (conflicts.length) {
@@ -559,7 +541,7 @@ if (accept) {
     for (const c of conflicts) console.error(`  · ${c}`);
     console.error(
       '\n  `--accept` appends only, so a superseding rewrite cannot be waved through by running the gate.\n' +
-        `  Fix the disagreeing row(s) in ${BASELINE} by hand, then rerun.`,
+        `  Fix the disagreeing file(s) in ${DECISIONS}/, or row(s) in ${BASELINE}, by hand, then rerun.`,
     );
     process.exit(1);
   }
@@ -567,19 +549,20 @@ if (accept) {
     console.log('Nothing to append — the baseline already covers every Decided heading in the corpus.');
     process.exit(0);
   }
-  // Writes the SAME two spellings the reader accepts (#1160 review, `rowFor`): `issues` for a decision owning several,
+  // Written in the SAME two spellings the reader accepts (#1160 review, `rowFor`): `issues` for a decision owning several,
   // `issue` for one or none.
   const rows = added.map(rowFor);
-  const taken = rows.map(fileFor).filter((f, i, all) => existsSync(join(repo, BASELINE, f)) || all.indexOf(f) !== i);
+  const taken = rows.map(fileFor).filter((f, i, all) => existsSync(join(repo, DECISIONS, f)) || all.indexOf(f) !== i);
   if (taken.length) {
     console.error(`✗ --accept refuses: ${taken.join(', ')} would hold two decisions. Two of one issue's titles start with the same words: make one say what is different.`);
     process.exit(1);
   }
-  for (const d of rows) writeFileSync(join(repo, BASELINE, fileFor(d)), `${JSON.stringify(d, null, 2)}\n`);
-  console.log(`✓ added ${rows.length} decision(s):`);
-  for (const d of rows) console.log(`  · ${BASELINE}/${fileFor(d)}`);
-  writeTable([...decisions, ...rows]);
-  console.log('\n  Where the title alone would not tell a reader what was decided, add a `summary` to the file and run --write.');
+  const missing = rows.filter((d) => tableDisagreements(page42, baseline.decisions.concat(d)).some((f) => f.startsWith('DOCS/42 ROW MISSING') && f.includes(cite(d))));
+  writeFileSync(join(repo, PAGE), withRows(page42, missing));
+  for (const d of rows) writeFileSync(join(repo, DECISIONS, fileFor(d)), `${JSON.stringify(d, null, 2)}\n`);
+  console.log(`✓ added ${rows.length} decision(s), and ${missing.length} row(s) to ${PAGE}:`);
+  for (const d of rows) console.log(`  · ${DECISIONS}/${fileFor(d)}`);
+  console.log('\n  The row says the heading\'s title. Reword it there if a reader would need more.');
   process.exit(0);
 }
 

@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-19",
-  "issue": 4163,
-  "title": "no rename; the primitive placement is recorded, not changed",
-  "doc": "docs/35-naming-and-packaging.md",
-  "section": "10.1",
-  "summary": "primitives keep their two homes (`core.*`, and top level for motion and opacity); the `.ai.json` `primitives` tier says which leaves are primitives (#4163 A)"
-}

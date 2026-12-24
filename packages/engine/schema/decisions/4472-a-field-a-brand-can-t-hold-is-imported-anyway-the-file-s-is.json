@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-26",
-  "issue": 4472,
-  "title": "a field a brand can't hold is imported anyway, the file's value is kept, and the report names it",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.6",
-  "summary": "a field a brand can't hold is imported anyway, the file's value kept and the field named in the report (Q5 A)"
-}

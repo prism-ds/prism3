@@ -166,6 +166,8 @@ export const componentCensus = async (host: CensusHost, engineVersion: string) =
 
 type Deps = {
   actions: AgentActions;
+  /** #6011: the open file's name, which every result carries. */
+  fileName?(): string;
   /** The `status` payload: link state, build, the file's themed state. */
   status(): Promise<Record<string, unknown>>;
   /** The component-page census for `readback`. */
@@ -203,10 +205,12 @@ type Deps = {
   /** A valid command the plugin declines before it runs (#1957): a write whose operation is already
    *  running. Asked before `onStart`, so a declined command is never shown as running; what it returns is
    *  the error the agent gets and the message the panel is sent. */
-  refuse?(c: ValidCommand): { message: string; post: MainToUi } | null;
+  refuse?(c: ValidCommand): { message: string; post: MainToUi; code?: 'newer-file' } | null;
   /** #4992 S5 (board B9): whether a person stopped run `id` short from the Updates drawer (`agent-stop.ts`), read once,
    *  after the run and its `onFinish`. Its answer is the result's `stopped`, and the result is then not `ok`. */
-  stopped?(id: string): { by: 'person'; at: string } | null;
+  stopped?(id: string): { by: 'person' | 'agent'; at: string } | null;
+  /** #4994: ask the run out now, if `id` names it, to stop at its next safe place. Null when it was told; else why not. */
+  stopRun?(id: string): string | null;
 };
 
 /** DRAFT (#5320): what stopped, then the next action (voice-standard §5). */
@@ -278,6 +282,12 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d, 'component-keys'), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
   'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d, 'audit-frames'), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
   // #5556: read-only. How many instances each size of each set has, in this file.
+  // #4994: an agent's Stop. Only `dispatch` reaches it, ahead of the queue.
+  'stop-run': async (c, _a, sink, d) => {
+    if (!d.stopRun) throw new KnownThrow(notInBuild(c.cmd));
+    const { id } = (c as Extract<ValidCommand, { cmd: 'stop-run' }>).args, why = d.stopRun(id);
+    sink.data({ stopRun: { id, stopping: why === null, ...(why === null ? {} : { why }) } });
+  },
   'size-usage': async (c, _a, sink, d) => { sink.data(await sizeUsage(readHost(d, 'size-usage'), (c as Extract<ValidCommand, { cmd: 'size-usage' }>).args)); },
   snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d, 'snapshot'), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
@@ -355,9 +365,25 @@ export const createDispatcher = (deps: Deps) => {
   // Since #2075 S2 (owner decision Q-SA11 A) it ships in both released plugins, so its branch is no longer `PRISM3_DEV`'s.
   let scanFacts: ReturnType<typeof createScanFacts> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
+  /** #4994: `stop-run`, answered at once: it is about the run the queue is waiting on. It is no run itself, so it is not
+   *  announced, takes no hold and never touches the run's own record. */
+  const stopOne = async (c: ValidCommand, transport: AgentTransport): Promise<AgentResult> => {
+    const startedAt = now().toISOString();
+    const base = { v: AGENT_PROTOCOL_VERSION, id: c.id, cmd: c.cmd, startedAt, engineVersion: ENGINE_VERSION, transport };
+    const data: Record<string, unknown> = {};
+    try { await ROUTES['stop-run'](c, deps.actions, { post: () => undefined, data: (d) => { Object.assign(data, d); } }, deps); }
+    catch (e) { return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: 'handler-threw', message: (e as Error)?.message ?? String(e) }); }
+    return { ...base, ok: (data.stopRun as { stopping?: boolean } | undefined)?.stopping === true, finishedAt: now().toISOString(), result: { verdict: null, data, logs: [] } };
+  };
   const dispatch = (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
-    const next = queue.then(() => runOne(raw, transport));
-    queue = next.catch(() => undefined);
+    const early = parseCommand(raw);
+    const stop = early.ok && early.command.cmd === 'stop-run' ? early.command : null;
+    const next = (stop ? stopOne(stop, transport) : queue.then(() => runOne(raw, transport))).then((r) => {
+      let fileName: string | null = null;
+      try { fileName = deps.fileName?.() ?? null; } catch { /* a file that can't say its name still answers */ }
+      return { ...r, fileName };
+    });
+    if (!stop) queue = next.catch(() => undefined);
     return next;
   };
   const runOne = async (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
@@ -389,7 +415,7 @@ export const createDispatcher = (deps: Deps) => {
     const refused = deps.refuse?.(c) ?? null;
     if (refused) {
       try { deps.forward?.(refused.post); } catch { /* a reader; see `forward` */ }
-      return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: 'busy', message: refused.message });
+      return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: refused.code ?? 'busy', message: refused.message });
     }
     const verdicts: MainToUi[] = [];
     const progress: AgentProgress[] = [];
@@ -466,7 +492,7 @@ export const createDispatcher = (deps: Deps) => {
     const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (NODE_WRITE_COMMANDS as readonly string[]).includes(c.cmd) || c.cmd === SCAN_FACTS || (PRISM3_DEV && c.cmd === RUN_CODE);
     if (!verdict && !read) data.noVerdict = 'the handler returned without reporting a verdict';
     // #4992 S5 (B9): a run a person stopped short says so, and is not ok, whatever its last verdict's own `ok`.
-    let stopped: { by: 'person'; at: string } | null = null;
+    let stopped: { by: 'person' | 'agent'; at: string } | null = null;
     try { stopped = deps.stopped?.(c.id) ?? null; } catch { /* a reader; see `forward` */ }
     const ok = !stopped && (verdict !== null || read) && verdicts.every((v) => !('ok' in v) || v.ok);
     return {

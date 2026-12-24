@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-15",
-  "issue": 2706,
-  "title": "a group exposes its label's emphasis and weight, as a field does, with bold as the default (Q348)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.16"
-}

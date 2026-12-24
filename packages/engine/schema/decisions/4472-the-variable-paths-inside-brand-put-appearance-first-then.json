@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-11",
-  "issue": 4472,
-  "title": "the variable paths inside `brand` put appearance first, then mirror the variable they feed",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "4.1",
-  "summary": "the variable paths inside `brand` put appearance first, then mirror the variable they feed (Q-BL1 A)"
-}

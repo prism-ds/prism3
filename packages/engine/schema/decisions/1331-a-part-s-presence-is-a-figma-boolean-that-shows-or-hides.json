@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-14",
-  "issue": 1331,
-  "title": "a part's presence is a Figma boolean that shows or hides the node",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.6"
-}

@@ -1,8 +1,0 @@
-{
-  "date": "2026-10-19",
-  "issue": null,
-  "title": "Inverse colors is its own group, never clipped, never overlapping",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "summary": "Inverse colors is its own group below Semantic colors, column-aligned; a group the style-guide generator draws or rearranges is never clipped and never overlaps the frames below it (Q423 A, after the first real run of #2818)"
-}

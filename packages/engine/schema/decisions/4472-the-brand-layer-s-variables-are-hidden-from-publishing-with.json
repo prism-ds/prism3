@@ -1,7 +1,0 @@
-{
-  "date": "2026-12-11",
-  "issue": 4472,
-  "title": "the brand layer's variables are hidden from publishing, with empty scopes",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.18"
-}

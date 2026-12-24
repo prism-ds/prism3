@@ -34,10 +34,11 @@ import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
 import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
-import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
+import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, spellScriptTwins, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
+import { LEFT_OUT_KEY } from './theme-left-out';
 import { clearRecord, recordIndexOf, recordPartKey, RECORD_KEY } from './theme-record';
 import { isEngineDescription } from './prune-figma';
 import type { StyleKind } from './prune-figma';
@@ -436,7 +437,12 @@ export const runMotion = (raw: unknown) => writeStep(raw, 'motion', async (host,
  */
 export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
-  const plans = d.plans as VarCollectionPlan[];
+  let plans = d.plans as VarCollectionPlan[];
+  if (d.scriptTwins) {   // #5510, as `apply-theme.ts`
+    const fallbacks: WeightFallback[] = [];
+    plans = spellScriptTwins(plans, d.scriptTwins as [string, string][], await availableStylesByFamily(fontPreloadApiOf(host)), fallbacks);
+    await standIn(host, r, fallbacks);
+  }
   const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
   if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null, undefined, host));
@@ -461,6 +467,8 @@ export const runPersist = (raw: unknown) => writeStep(raw, 'persist', async (hos
   // #5198 slice 2: the value record's index, last, over the parts the record steps wrote (`runRecord`), as Apply Theme
   // stamps it after the print (`theme-record.ts`).
   if (typeof d.emission === 'string' && typeof d.recordParts === 'number' && r.shared.mode === 'live') host.root.setSharedPluginData(NS, RECORD_KEY, recordIndexOf(d.recordParts, d.emission));
+  // #6017: the fonts an earlier Apply Theme lacked are not this paste's.
+  if (r.shared.mode === 'live') host.root.setSharedPluginData(NS, LEFT_OUT_KEY, '');
 });
 
 /** RECORD (#5198 slice 2) — one part of the value record (`theme-record.ts`), worked out in Node by `mcp-paste.ts`. Each

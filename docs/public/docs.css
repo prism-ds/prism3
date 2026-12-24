@@ -126,6 +126,8 @@ a:hover .g-name { text-decoration: underline; }
 .art p, .art ul, .art ol { margin: 0 0 14px; }
 .art li + li { margin-top: 4px; }
 .art code { padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; overflow-wrap: anywhere; }
+.art pre { margin: 0 0 18px; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: var(--s-1); line-height: 1.5; }
+.art pre code { padding: 0; border: 0; overflow-wrap: normal; }
 .tbl { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .tbl table { width: 100%; border-collapse: collapse; font-size: var(--s-1); }
 .tbl th, .tbl td { padding: 9px 12px; text-align: left; vertical-align: top; }
@@ -136,8 +138,15 @@ a:hover .g-name { text-decoration: underline; }
 .uimsg figcaption { font: 600 11px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .uimsg blockquote { margin: 4px 0 0; font: var(--s-1)/1.5 var(--mono); }
 .shot { margin: 0 0 18px; }
-.shot-frame { display: grid; place-items: center; aspect-ratio: 16 / 7; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface); color: var(--text-muted); font-size: var(--s-1); }
-.shot figcaption { margin-top: 6px; color: var(--text-muted); font-size: var(--s-1); }
+/* A picture comes in light and dark, and the page's theme picks one. */
+.shot img { display: block; width: 100%; max-width: 544px; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+.shot .on-dark { display: none; }
+:root[data-theme="dark"] .shot .on-dark { display: block; }
+:root[data-theme="dark"] .shot .on-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .shot .on-dark { display: block; }
+  :root:not([data-theme="light"]) .shot .on-light { display: none; }
+}
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 36px; }
 .pager a { display: block; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); text-decoration: none; }
 .pager a:hover { border-color: var(--link); }

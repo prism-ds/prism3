@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orders</title>
+<style>
+  body { margin: 0; padding: var(--pds3-space-400); background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); font: var(--pds3-type-body-md-default); }
+  h1 { font: var(--pds3-type-title-xl-max); margin: 0 0 var(--pds3-space-300); }
+  .tools { display: flex; gap: var(--pds3-space-200); margin-bottom: var(--pds3-space-300); }
+  input, select { min-height: var(--pds3-size-md-min-height); padding: 0 var(--pds3-space-150); border: var(--pds3-border-width-hairline) solid var(--pds3-color-field-border-rest); border-radius: var(--pds3-radius-md); background: var(--pds3-color-background-primary); color: inherit; font: inherit; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: var(--pds3-space-150); text-align: left; border-bottom: var(--pds3-border-width-hairline) solid var(--pds3-color-border-primary); }
+  th { font: var(--pds3-type-label-md-emphasis); color: var(--pds3-color-text-secondary); }
+  th:last-child, td:last-child { text-align: right; }
+  #empty button { min-height: var(--pds3-size-md-min-height); padding: 0 var(--pds3-space-250); border: var(--pds3-border-width-hairline) solid var(--pds3-color-interactive-primary-border-rest); border-radius: var(--pds3-radius-md); background: transparent; color: var(--pds3-color-interactive-primary-text-rest); font: var(--pds3-type-label-md-emphasis); }
+</style>
+</head>
+<body>
+<h1>Orders</h1>
+<div class="tools">
+  <label>Search orders <input type="search" id="q" data-component="search-field"></label>
+  <label>Status <select id="s" data-component="select"><option>All</option><option>Paid</option><option>Pending</option><option>Failed</option><option>Refunded</option></select></label>
+</div>
+<table>
+  <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead>
+  <tbody id="rows">
+    <tr><td>1042</td><td>Alder Books</td><td>Mar 3</td><td>Paid</td><td>$128.00</td></tr>
+    <tr><td>1041</td><td>Birch Cafe</td><td>Mar 3</td><td>Pending</td><td>$64.50</td></tr>
+    <tr><td>1040</td><td>Cedar Studio</td><td>Mar 2</td><td>Failed</td><td>$312.00</td></tr>
+    <tr><td>1039</td><td>Dune Travel</td><td>Mar 1</td><td>Paid</td><td>$1,090.00</td></tr>
+    <tr><td>1038</td><td>Elm Hardware</td><td>Feb 28</td><td>Refunded</td><td>$45.25</td></tr>
+    <tr><td>1037</td><td>Fern Grocery</td><td>Feb 27</td><td>Paid</td><td>$18.75</td></tr>
+  </tbody>
+</table>
+<div id="empty" hidden>
+  <p>No orders match your search and filter.</p>
+  <button type="button" id="clear" data-component="button">Clear filters</button>
+</div>
+<script>
+  const q = document.getElementById('q'), s = document.getElementById('s'), empty = document.getElementById('empty');
+  const draw = () => {
+    let n = 0;
+    for (const r of document.querySelectorAll('#rows tr')) {
+      const text = (r.cells[0].textContent + ' ' + r.cells[1].textContent).toLowerCase();
+      r.hidden = !(text.includes(q.value.trim().toLowerCase()) && (s.value === 'All' || r.cells[3].textContent === s.value));
+      if (!r.hidden) n++;
+    }
+    empty.hidden = n > 0;
+  };
+  q.addEventListener('input', draw); s.addEventListener('change', draw);
+  document.getElementById('clear').addEventListener('click', () => { q.value = ''; s.value = 'All'; draw(); q.focus(); });
+</script>
+</body>
+</html>

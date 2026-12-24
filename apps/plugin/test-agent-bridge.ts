@@ -443,7 +443,7 @@ const state = (on = true): AgentLinkState => ({
  *  S2, Q-SA11 A); a dev build adds `run-code` before it. Moving a command means editing this list, which is the point. */
 const STABLE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
+  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'];
 const RELEASE_COMMANDS = [...STABLE_COMMANDS, 'scan-facts'];
 const DEV_BUILD_COMMANDS = [...STABLE_COMMANDS, 'run-code', 'scan-facts'];
 
@@ -1295,6 +1295,33 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     `save/error-code (#4753): a 500-character error code comes back cut to 64 characters (got ${typeof longBack === 'string' ? longBack.length : typeof longBack})`);
 }
 
+section('stop-run — an agent\'s Stop is sent while its run is out (#4994)');
+{
+  // The stand-in plugin is sent the Stop before the run it is about has answered. (mutation: the bridge queuing `stop-run`
+  // behind the command in flight → `stop/sent`)
+  const c = await openClient();
+  await c.hello();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'stop/fixture: the plugin is connected');
+  const sentTo = (cmd: string): any => c.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd).at(-1)?.command;
+  const env = (command: any, rest: object) => ({ type: 'result', result: { v: 1, id: command.id, cmd: command.cmd, startedAt: 'x', finishedAt: 'x', engineVersion: 'x', transport: 'bridge', ...rest } });
+  const run = callLater('figma_run', { cmd: 'update-file', args: {}, timeoutMs: 15000 });
+  ok(await until(() => !!sentTo('update-file')), 'stop/fixture: a run is out');
+  const id = sentTo('update-file')?.id;
+  const listed = (await call('figma_status')).value?.running;
+  const stopped = callLater('figma_run', { cmd: 'stop-run', args: { id }, timeoutMs: 5000 });
+  const reached = await until(() => !!sentTo('stop-run'));
+  ok(reached && sentTo('stop-run')?.args?.id === id && JSON.stringify(listed) === JSON.stringify([id]),
+    `#4994 stop/sent: stop-run reaches the plugin while the run is out, naming the id figma_status lists (${JSON.stringify({ reached, listed, args: sentTo('stop-run')?.args })})`);
+  const say = (m: unknown) => c.sock.write(frame(0x1, Buffer.from(JSON.stringify(m))));
+  if (reached) say(env(sentTo('stop-run'), { ok: true, result: { verdict: null, data: { stopRun: { id, stopping: true } }, logs: [] } }));
+  say(env({ id, cmd: 'update-file' }, { ok: false, stopped: { by: 'agent', at: '2026-12-24T00:00:00.000Z' }, result: { verdict: null, data: {}, logs: [] } }));
+  const [s, r] = [await stopped(), await run()];
+  ok(s.value?.result?.data?.stopRun?.stopping === true && r.value?.id === id && r.value?.stopped?.by === 'agent',
+    `#4994 stop/answers: each call gets its own answer, and the run's says an agent stopped it (${JSON.stringify({ stop: s.value?.result?.data, run: r.value?.stopped })})`);
+  c.sock.destroy();
+  await untilAsync(async () => (await call('figma_status')).value?.connected === false);
+}
+
 section('reconnect — a newer plugin connection replaces the older one');
 {
   // The same file reconnecting (the plugin reloaded, the link toggled) must not leave two sockets that both
@@ -1465,6 +1492,19 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
     'e2e/routes: build-components reached ACTIONS.buildComponents and returned its verdict');
   const unk = await call('figma_run', { cmd: 'paint-it-blue', timeoutMs: 8000 });
   ok((unk.value as AgentResult).error?.code === 'unknown-command', 'e2e: an unknown command comes back as a failed result, not silence');
+  // #6012: a key figma_run doesn't take is refused here, before anything is sent. It was dropped, so a `def` beside `args`
+  // built Button. EXPECTED: the words typed here, and no result envelope. MUTATION: `prepareRun` not calling
+  // `runCallRefusal` → `e2e/stray-key` fails by name.
+  for (const [what, call6012, says] of [
+    ['def beside args', { cmd: 'build-components', def: 'dialog' }, /^build-components did not run: def was sent beside args\. Put it inside, as args: \{ def: … \}\.$/],
+    ['a wrong name beside args', { cmd: 'build-components', component: 'dialog' }, /component was sent beside args\. Put it inside, as args: \{ def: … \}/],
+    ['its own key mistyped', { cmd: 'status', timeout: 5 }, /^figma_run takes no timeout, so nothing ran\. Did you mean timeoutMs\?/],
+    ['a key nothing takes', { cmd: 'status', color: 'red' }, /^figma_run takes no color, so nothing ran\. It takes cmd, args, timeoutMs, saveTo, overwrite, codeFile; a command's own arguments go inside args\.$/],
+    ['timeoutMs as text', { cmd: 'status', timeoutMs: '5' }, /^figma_run takes timeoutMs: a number/],
+  ] as Array<[string, Record<string, unknown>, RegExp]>) {
+    const x = await call('figma_run', call6012);
+    ok(x.isError && says.test(String(x.value?.error)) && x.value?.cmd === undefined, `#6012 e2e/stray-key (${what}): refused by name, and nothing is sent (${JSON.stringify(x.value).slice(0, 220)})`);
+  }
 
   // #4656 review, should-fix 3: A LONG APPLY THEME OVER THE AGENT LINK IS NOT CUT OFF. The bridge times out a run it hears
   // nothing from for the call's timeoutMs plus its grace (here 300 + GRACE_MS), so an agent's Apply Theme reports its
@@ -1808,6 +1848,63 @@ section('held — two paired instances, one bridge (#3297)');
     next.sock.destroy();
     await untilAsync(async () => (await call('figma_status')).value?.connected === false);
     polite.sock.destroy(); forged.sock.destroy();
+  }
+  // #6011: A SECOND FILE WAITS WHILE A COMMAND RUNS IN THE FIRST. Two plugin sessions by hand, named apart as two files
+  // are. The first is sent a command; the second's link goes on. EXPECTED, typed here: the second is closed with 4409 and
+  // sent nothing, the first keeps its socket, and the call gets the one answer the first file gives, naming that file.
+  // MUTATIONS: `mustWait` answering false → `second-file/waits` and `second-file/one-answer`; its `plugin !== null` half
+  // dropped → `second-file/same-file-window`; its `!sameFile` half dropped → `second-file/dropped`; the grace's same-file
+  // exception dropped → `second-file/reloaded`; the bridge not filling in the name → `second-file/one-answer`.
+  {
+    const as = (session: string, fileName: string) => ({ state: { ...state(), session, fileName } });
+    const enter = async (session: string, fileName: string, extra: Record<string, unknown> = {}) => { const c = await openClient(); await c.hello({ ...as(session, fileName), ...extra }); return c; };
+    type Client = Awaited<ReturnType<typeof openClient>>;
+    const isIn = (c: Client) => until(() => c.texts().some((m) => m.type === 'welcome'));
+    const kept = (c: Client) => until(() => c.closeCode() === 4409);
+    const sent = (c: Client) => c.texts().filter((m) => m.type === 'command');
+    const answer = (c: Client) => { const m = sent(c).pop().command; c.sendJson({ type: 'result', result: { v: 1, id: m.id, cmd: m.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } }); };
+    const gone = async (...cs: Client[]) => { for (const c of cs) c.sock.destroy(); await untilAsync(async () => (await call('figma_status')).value?.connected === false); };
+
+    const a = await enter('sA', 'File A');
+    await isIn(a);
+    const run = callLater('figma_run', { cmd: 'build-components', timeoutMs: 15000 });
+    await until(() => sent(a).length === 1);
+    const b = await enter('sB', 'File B');
+    ok(await kept(b) && !a.closed() && a.closeCode() === null && !b.texts().some((m) => m.type === 'welcome'),
+      `#6011 second-file/waits: with a command running in File A, File B's link is closed with 4409 and File A keeps the bridge (B ${b.closeCode()}, A ${a.closeCode()})`);
+    const twin = await enter('sA2', 'File A');
+    ok(await kept(twin) && a.closeCode() === null, `#6011 second-file/same-file-window: a second window on File A waits too (${twin.closeCode()})`);
+    answer(a);
+    const r = await run();
+    ok(!r.isError && r.value?.ok === true && r.value?.fileName === 'File A' && sent(b).length === 0 && replyCount.get(run.rpcId) === 1,
+      `#6011 second-file/one-answer: the call gets File A's answer, once, and it names File A (${JSON.stringify({ ok: r.value?.ok, fileName: r.value?.fileName, error: r.value?.error })})`);
+    const lines = ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? []).map((e: { line: string }) => e.line);
+    ok(lines.includes('the agent link is on in a second file (File B): it waits, because a command is running in File A'), '#6011 second-file/logged: figma_logs says which file waits, and for which');
+
+    // The run is over: a file that has not waited yet takes the bridge, as before, and its results name it.
+    const c = await enter('sB', 'File B');
+    ok(await isIn(c) && await until(() => a.closeCode() === 4409), '#6011 second-file/idle: with nothing running, the newest file takes the bridge, as before');
+    // Its socket drops mid-run. Another file waits through the grace; the same session coming back is let in with its run.
+    const drop = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(c).length === 1);
+    const id: string = sent(c)[0].command.id;
+    await gone(c);
+    const other = await enter('sA', 'File A', { yield: true });
+    ok(await kept(other), `#6011 second-file/dropped: while File B is away mid-run, File A waits (${other.closeCode()})`);
+    const back = await enter('sB', 'File B', { held: [id] });
+    const held = await isIn(back);
+    back.sendJson({ type: 'result', result: { v: 1, id, cmd: 'file-setup', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } });
+    const d = await drop();
+    ok(held && d.value?.ok === true && d.value?.fileName === 'File B', `#6011 second-file/returned: File B comes back with its run, and the answer names File B (${JSON.stringify(d.value).slice(0, 160)})`);
+    // The plugin reloaded in the same file, with a new session: its command is gone, so it is let in and the run fails.
+    const lost = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(back).length === 1);
+    await gone(back);
+    const reloaded = await enter('sB2', 'File B');
+    const l = await lost();
+    ok(await isIn(reloaded) && l.isError && /the plugin was reloaded/.test(l.value?.error) && l.value?.fileName === 'File B',
+      `#6011 second-file/reloaded: the plugin reloaded in the same file is let in, and the lost run says so and names the file (${JSON.stringify(l.value)})`);
+    await gone(reloaded, a, b, twin, other);
   }
   const connects = async () => ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? [])
     .filter((e: { line: string }) => e.line === 'plugin connected').length;
@@ -3070,6 +3167,23 @@ section('server-proof — the relay hears only a server that proves the secret')
   say(s4, { type: 'paired', token: 'e'.repeat(64), proof: 'x' });
   ok(!posted('agent-bridge-paired').length && r.connected(), 'server-proof/unsolicited-paired: and once welcomed, a paired is ignored too');
   r.fromMain({ type: 'agent-link-state', state: state(false) });
+
+  // #6156 M15: a command is heard only on a proven connection. One sent after the challenge with no welcome at all, on a
+  // socket that is still open, and one sent after a welcome with a wrong proof. BY-NAME MUTATION: `if (!connected) return` deleted.
+  told.length = 0;
+  const unproven = relayOf();
+  unproven.fromMain({ type: 'agent-bridge-token', token: TOKEN });
+  unproven.fromMain({ type: 'agent-link-state', state: state() });
+  const u1 = socks[socks.length - 1];
+  const prune = (id: string) => ({ type: 'command', command: { v: 1, id, cmd: 'prune', args: { confirm: true }, issuedAt: '2026-12-23T00:00:00Z' } });
+  say(u1, { type: 'challenge', v: 1, nonce: '56'.repeat(32) });
+  say(u1, prune('no-welcome'));
+  const stillOpen = !u1.closed;
+  say(u1, { type: 'welcome', proof: proveWelcome('0'.repeat(64)) });
+  say(u1, prune('wrong-proof'));
+  ok(stillOpen && u1.closed && posted('agent-command').length === 0,
+    `#6156 server-proof/unproven-command: a command before the welcome, or after one with a wrong proof, never reaches the plugin (posted: ${posted('agent-command').map((m) => m.command.id).join(', ') || 'none'})`);
+  unproven.fromMain({ type: 'agent-link-state', state: state(false) });
 
   // A code pending: the paired must prove THAT code. A wrong proof is an impostor; the right one is kept.
   told.length = 0;

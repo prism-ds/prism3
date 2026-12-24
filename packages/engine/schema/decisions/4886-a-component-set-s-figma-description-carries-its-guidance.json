@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-03",
-  "issue": 4886,
-  "title": "a component set's Figma description carries its guidance",
-  "doc": "docs/29-tone-of-voice.md",
-  "section": "4.2",
-  "summary": "A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary"
-}

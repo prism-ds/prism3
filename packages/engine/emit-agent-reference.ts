@@ -165,6 +165,7 @@ export const WRITES: Record<string, string> = {
   inspect: 'Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.',
   'component-keys': 'Nothing. Reads every local component set and component, page by page.',
   'audit-frames': 'Nothing. Reads the listed frames and the layers in them.',
+  'stop-run': 'Nothing. An agent\'s update or style guide stops at its next safe place, and what it wrote before that stays.',
   'size-usage': 'Nothing. Reads every component set\'s sizes and lists their instances, page by page; pages are loaded, never switched to.',
   snapshot: 'Nothing. Renders one node to PNG in this session.',
   activity: 'Nothing. Reads this session\'s runs and the History the file keeps.',
@@ -300,7 +301,7 @@ const agentLink = () => {
     source: at(PROTOCOL, /^export const AGENT_COMMANDS/, 'AGENT_COMMANDS'),
     precondition: 'The owner has switched the agent link on in the plugin, in the file the agent is working in.',
     command: { shape: '{ v, id, cmd, args, issuedAt }', id: '1 to 64 characters of A-Z, a-z, 0-9, dot, underscore or hyphen', source: at(PROTOCOL, /^export type AgentCommand = /, 'AgentCommand') },
-    result: { shape: '{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }', source: at(PROTOCOL, /^export type AgentResult = /, 'AgentResult') },
+    result: { shape: '{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }', source: at(PROTOCOL, /^export type AgentResult = /, 'AgentResult') },
     transports: {
       mailbox: {
         about: 'The file\'s root shared plugin data, for an agent whose only Figma access is a use_figma call. The agent writes the inbox; the plugin writes everything else.',
@@ -387,6 +388,7 @@ export const CLI_EXCLUDED: Record<string, string> = {
   'packages/engine/file-facts-cli.ts': 'the file facts scan over a plain-data snapshot (#2075 part 1), a working tool for the #2075 part 2 comparison harness; its snapshot format is not a published contract yet, so it is not offered to agents',
   'packages/engine/emit-shadcn.ts': 'a regen step (#2997, out/shadcn/**); run regen.ts',
   'packages/engine/emit-tailwind.ts': 'a regen step (#2997, out/tailwind/**); run regen.ts',
+  'packages/engine/shadcn-classes.ts': 'the pin behind lint-shadcn-contrast (#5989); refreshing it is a maintainer move, from a download of the shadcn registry',
   'packages/engine/shadcn-vars.ts': 'a gate (#2997 gate 3); the gates are listed by `npx tsx verify.ts --list`, and its --accept is a maintainer move after a raised SHADCN_MAP_VERSION',
   'packages/engine/kb-briefs-refresh.ts': 'a maintainer refresh of schema/kb-briefs.json that reads a knowledge-base checkout outside this repository (#2488); nothing an agent can run here',
 };

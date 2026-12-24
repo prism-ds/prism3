@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-16",
-  "issue": 2665,
-  "title": "Pagination's current page is marked, not filled (Q381)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.24"
-}

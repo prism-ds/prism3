@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-16",
-  "issue": 2752,
-  "title": "every size axis leads with medium, and Button's icon axes lead with `false` (Q1 B, Q2 A)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.22"
-}

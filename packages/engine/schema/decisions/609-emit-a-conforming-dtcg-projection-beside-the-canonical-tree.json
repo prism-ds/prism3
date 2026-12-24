@@ -1,9 +1,0 @@
-{
-  "date": "2026-08-07",
-  "issue": 609,
-  "title": "emit a conforming DTCG projection beside the canonical tree",
-  "doc": "docs/19-code-library-and-dx.md",
-  "section": null,
-  "tableSection": "9",
-  "summary": "emit a conforming DTCG projection beside the canonical `$extensions` tree, so Style Dictionary is a consumability gate rather than a dependency *(decided 2026-08-07; indexed 2026-10-09, after `19` §9 had described it as open for two months — the first code-layer decision in this table)*"
-}

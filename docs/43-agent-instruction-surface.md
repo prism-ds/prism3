@@ -105,6 +105,9 @@ makes most of the size reduction in §4 safe.
 
 ### Region 1 — `packages/engine/lint-doc-gates.ts`, principle 4
 
+> **Superseded (2026-12-14, #5397 L2).** `CLAUDE.md` no longer holds a gate list, so this region and its
+> boundary are gone. The gate now holds `CLAUDE.md` to two pointers (`POINTER_DOCS`).
+
 ```
 start: /^4\. \*\*Goal-driven execution/
 end:   /^5\. \*\*/
@@ -324,8 +327,8 @@ verification framing rather than kept as its own paragraph: *"after a rename, re
 (`test:smoke`) — don't re-grep and call it verified; a truncated grep reads exactly like a complete one
 (`docs/34`)."* #922 lands both halves; this decision is what tells it where each half goes.
 
-This is itself a live decision, so it's indexed: `schema/decisions/` and
-`docs/42-current-decisions.md` both carry it, filed in the same PR as this doc, closing the
+This is itself a live decision, so it's indexed: `schema/decisions-index.json` and
+`docs/42-current-decisions.md` both carry a row for it, filed in the same PR as this doc, closing the
 loop the current-decisions index (#886) exists to close on its own first real customer outside `docs/28`
 and `docs/20`.
 

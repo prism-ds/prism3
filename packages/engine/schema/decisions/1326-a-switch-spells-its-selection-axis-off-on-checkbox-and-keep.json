@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-07",
-  "issue": 1326,
-  "title": "a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]`",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.1"
-}

@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-29",
-  "issue": 1134,
-  "title": "the inverse-context axis is `surface`, everywhere, and its paint is the projector's",
-  "doc": "docs/20-interactive-color-system.md",
-  "section": "9.11",
-  "summary": "The inverse-context axis is `surface` everywhere (projected `surface=default`/`surface=inverse`), its inverse paint is the projector's `color.*` → `color.inverse.*` rewrite, and a host drives a nested component's `surface` by name (`follow`); `focus-ring`'s `color` axis is renamed and `color` leaves `VARIANT_AXES`"
-}

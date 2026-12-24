@@ -1,9 +1,0 @@
-{
-  "date": "2026-12-22",
-  "issue": 5792,
-  "title": "the dark page starts at neutral 900, and main text on it is neutral 050",
-  "doc": "docs/06-surface-and-content-color-model.md",
-  "section": null,
-  "tableSection": "6b",
-  "summary": "the dark page starts at neutral 900 and its main text is neutral 050; supporting text in dark aims for 6:1, with the bar still 4.5:1 (Q5792.1 B, .2 B, .3 B)"
-}

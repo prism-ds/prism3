@@ -143,6 +143,14 @@ const PROSE_GATES = ['packages/engine/lint-us-english.ts', 'packages/engine/lint
  */
 const EXEMPT: { file: string; why: string }[] = [
   {
+    file: 'shadcn-classes.json',
+    why:
+      'shadcn/ui\'s own class names, pinned per style (#5989) — pure DATA: class strings, component names, a date and a ' +
+      'URL, with no prose field. Written only by shadcn-classes.ts --accept from a registry download, and read by ' +
+      'lint-shadcn-contrast.ts and shadcn-vars.ts. It ships in no payload. If it ever gains a note, move it to class 2 ' +
+      'rather than widening this reason.',
+  },
+  {
     file: 'theme-schema.example.json',
     why:
       'A worked BrandInput (aurora) that conforms to theme-schema.json — pure DATA: ids, OKLCH ' +

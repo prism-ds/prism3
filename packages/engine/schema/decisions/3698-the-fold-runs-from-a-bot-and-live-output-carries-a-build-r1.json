@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-12",
-  "issue": 3698,
-  "title": "the fold runs from a bot, and live output carries a build identity (R1)",
-  "doc": "docs/30-versioning-and-compatibility.md",
-  "section": null,
-  "summary": "the fold runs from a bot, and live output carries a build identity beside the version (R1)"
-}

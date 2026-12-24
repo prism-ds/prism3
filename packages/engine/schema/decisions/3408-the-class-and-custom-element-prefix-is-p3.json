@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-07",
-  "issue": 3408,
-  "title": "the class and custom-element prefix is `p3-`",
-  "doc": "docs/35-naming-and-packaging.md",
-  "section": "9.2",
-  "summary": "the class and custom-element prefix is `p3-` (Q97 A); the CSS custom-property prefix (Q98) is still open"
-}

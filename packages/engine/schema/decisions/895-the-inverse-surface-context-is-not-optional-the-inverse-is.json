@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-23",
-  "issue": 895,
-  "title": "the inverse surface-context is not optional — the `inverse` lever is removed",
-  "doc": "docs/20-interactive-color-system.md",
-  "section": "9.4",
-  "summary": "The inverse surface-context is not optional — the `inverse` lever is removed"
-}

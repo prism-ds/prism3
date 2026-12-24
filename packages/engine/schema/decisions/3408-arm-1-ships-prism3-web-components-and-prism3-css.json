@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-07",
-  "issue": 3408,
-  "title": "arm 1 ships `@prism3/web-components` and `@prism3/css`",
-  "doc": "docs/35-naming-and-packaging.md",
-  "section": "9.1",
-  "summary": "the code POC's arm 1 ships `@prism3/web-components` and `@prism3/css` (Q83 A, Q87 A)"
-}

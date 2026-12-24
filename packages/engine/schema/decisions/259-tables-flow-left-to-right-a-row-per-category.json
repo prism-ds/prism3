@@ -1,9 +1,0 @@
-{
-  "date": "2026-09-29",
-  "issue": 259,
-  "title": "tables flow left to right, a row per category",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "tableSection": "2",
-  "summary": "style-guide tables flow left to right on their page, each token category (color, dimension, font variables, text styles) starting a new row"
-}

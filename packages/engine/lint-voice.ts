@@ -313,8 +313,13 @@ const normativeHits = (txt: string): RawHit[] => [...txt.matchAll(NORMATIVE)].ma
 // pair (`alsoAgainst`, from either end) has no per-mode floor in the tree, so only its light floor and its shape are
 // checked; on a role with no floor of its own in the tree, `contrast_with[0]` is such a pair.
 const REQ_RATIO = String.raw`\d+(?:\.\d+)?:1`;
-const REQ_PLAIN = new RegExp(String.raw`^MUST clear (${REQ_RATIO}) against \`([^\`]+)\`( in every mode| in .+)\.$`);
-const REQ_COMPOSITE = new RegExp(String.raw`^MUST keep \`([^\`]+)\` at (${REQ_RATIO}) or more on \`([^\`]+)\` composited over \`([^\`]+)\`(, in every mode| in .+)\.$`);
+/** The surfaces behind a translucent role: one, or a list that names each (#6001): "`a`, `b` or `c`". */
+const REQ_BEHIND = String.raw`\`[^\`]+\`(?:(?:, \`[^\`]+\`)* or \`[^\`]+\`)?`;
+const REQ_PLAIN = new RegExp(String.raw`^MUST clear (${REQ_RATIO}) against \`([^\`]+)\`(?: composited over (${REQ_BEHIND}))?( in every mode| in .+)\.$`);
+const REQ_COMPOSITE = new RegExp(String.raw`^MUST keep \`([^\`]+)\` at (${REQ_RATIO}) or more on \`([^\`]+)\` composited over (${REQ_BEHIND})(, in every mode| in .+)\.$`);
+/** The surfaces a requirement names are exactly the ones its own `composited_over` lists, in order. */
+const sameBehind = (said: string | undefined, over: string | string[] | undefined): boolean =>
+  JSON.stringify([...(said ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1])) === JSON.stringify(over === undefined ? [] : [over].flat());
 type Floors = Record<string, string>;
 /** The floors a requirement's mode clause states, by mode id — or 'every' — or null when it does not parse.
  *  `first` is the head's floor; each later group restates its own ("4.5:1 in …", composite "at 7:1 or more in …"). */
@@ -373,12 +378,13 @@ const carvePayload = (raw: string, floorsOf: TreeFloors): { text: string; exempt
   let exempted = 0;
   for (const [role, e] of Object.entries<any>(doc.color ?? {})) for (const [i, cw] of (e?.contrast_with ?? []).entries()) {
     const r = String(cw?.requirement ?? '');
-    const m = cw?.composited_over ? r.match(REQ_COMPOSITE) : r.match(REQ_PLAIN);
-    const own = m && (cw.composited_over
-      ? m[1] === cw.token && m[2] === cw.min && m[3] === role && m[4] === cw.composited_over
-      : m[1] === cw.min && m[2] === cw.token);
+    // Read by the sentence, not by the field: an ink measured on a see-through tint has a `composited_over` and says "clear".
+    const wash = r.match(REQ_COMPOSITE), m = wash ?? r.match(REQ_PLAIN);
+    const own = m && (wash
+      ? m[1] === cw.token && m[2] === cw.min && m[3] === role && sameBehind(m[4], cw.composited_over)
+      : m[1] === cw.min && m[2] === cw.token && sameBehind(m[3], cw.composited_over));
     if (!own) continue;
-    const stated = statedFloors(m[cw.composited_over ? 5 : 3], cw.min, !!cw.composited_over);
+    const stated = statedFloors(m[wash ? 5 : 4], cw.min, !!wash);
     if (!stated) continue;
     // The role's own pair is `contrast_with[0]` on a role the tree records a floor for. A role with no floor of its
     // own (a ground listed for the ink measured on it, `hover-fill`, `foreground.tertiary`) carries only second pairs.
@@ -570,10 +576,11 @@ const gated: string[] = [
   join(repo, 'packages/engine/schema/shape-index.json'),
   // The pinned shadcn/ui variable set (#2997 gate 3) — kept out of `regen`, named by hand as lint-us-english.ts names it.
   join(repo, 'packages/engine/schema/shadcn-vars.json'),
-  // The decisions baseline (#886), one file per decision (#6149) — the fourth, same reason. Its decision titles are quoted
+  // The decisions-index baseline (#886) — the fourth, same reason. Its decision titles are quoted
   // verbatim in that gate's failure messages, so they are contributor-facing prose the same way a
   // shape title is.
-  ...walkRequired(join(repo, 'packages/engine/schema/decisions'), 'the decisions baseline (#886)'),
+  join(repo, 'packages/engine/schema/decisions-index.json'),
+  ...walkRequired(join(repo, 'packages/engine/schema/decisions'), 'the one-file decisions (#6149)'),
   // The payload manifest (#674) and the NB measurement fixture (#807) — authored, out of regen, and
   // prose-carrying: a `why` per rule and a `$comment` in the first, `$source` lines and a
   // `brand.voice` in the second. Named here exactly as lint-us-english.ts names them, and
@@ -606,7 +613,8 @@ const gated: string[] = [
   // `llms.txt` on. Named by hand, as the skills are: nothing in `regen` emits them. The reports under it are
   // regen's, scanned by name just above, and the guides' `.md` files are the required walk's above that, so the
   // walk leaves both to their own lists rather than reading them twice.
-  ...walk(join(repo, 'docs/public')).filter((f) => !f.startsWith(`${join(repo, REPORTS_DIR)}/`) && !(f.startsWith(`${repo}/docs/public/guides/`) && f.endsWith('.md'))),
+  // A guide's pictures (#5982) are bytes, not prose; their descriptions are in the guide's `.md`.
+  ...walk(join(repo, 'docs/public')).filter((f) => !/\.png$/.test(f) && !f.startsWith(`${join(repo, REPORTS_DIR)}/`) && !(f.startsWith(`${repo}/docs/public/guides/`) && f.endsWith('.md'))),
   // The pending change notes (Q181 A, #3574), as lint-us-english.ts names them: gated where they are written,
   // because a fold carries each one verbatim into a release page where it can no longer be edited.
   ...walkRequired(join(repo, 'packages/engine/changes'), 'the change-notes directory is missing').filter((f) => f.endsWith('.md')),
@@ -789,6 +797,11 @@ const LINE_SAMPLE = [
     { name: 'its own composite requirement', raw: compSidecar({ ...comp, requirement: comp.requirement.replace('scrim.wash', 'scrim.even') }, 'scrim.even'), want: 0 },
     { name: 'a composite "in every mode" where the tree\'s floors differ', raw: compSidecar(comp), want: 1 },
     { name: 'a per-mode composite requirement stating the tree\'s floors', raw: compSidecar({ ...comp, requirement: 'MUST keep `text.primary` at 4.5:1 or more on `scrim.wash` composited over `background.primary` in light and dark modes, and at 7:1 or more in hc-light and hc-dark modes.' }), want: 0 },
+    // #6001: a tint held over several surfaces names each, from either end of the pair.
+    { name: 'a requirement naming each surface behind it', raw: compSidecar({ ...comp, composited_over: ['background.primary', 'foreground.primary', 'foreground.raised'], requirement: 'MUST keep `text.primary` at 4.5:1 or more on `scrim.even` composited over `background.primary`, `foreground.primary` or `foreground.raised`, in every mode.' }, 'scrim.even'), want: 0 },
+    { name: 'a requirement leaving out a surface behind it', raw: compSidecar({ ...comp, composited_over: ['background.primary', 'foreground.primary', 'foreground.raised'], requirement: 'MUST keep `text.primary` at 4.5:1 or more on `scrim.even` composited over `background.primary` or `foreground.primary`, in every mode.' }, 'scrim.even'), want: 1 },
+    { name: 'an ink\'s requirement naming each surface behind the tint', raw: sidecar({ ...own, composited_over: ['background.primary', 'foreground.raised'], requirement: 'MUST clear 7:1 against `background.secondary` composited over `background.primary` or `foreground.raised` in every mode.' }), want: 0 },
+    { name: 'an ink\'s requirement that leaves out what is behind the tint', raw: sidecar({ ...own, composited_over: ['background.primary', 'foreground.raised'] }), want: 1 },
     { name: 'a requirement naming another token', raw: sidecar({ ...own, token: 'background.primary' }), want: 1 },
     { name: 'a requirement stating another floor', raw: sidecar({ ...own, min: '4.5:1' }), want: 1 },
     { name: 'a MUST on a usage sentence', raw: sidecar(own, { avoid_when: 'MUST not be used on fills.' }), want: 1 },
@@ -1024,7 +1037,12 @@ const NOTE_SWEEP: [string, Record<string, unknown>][] = [
   // #5224: a derived weight the face lacks moves to the nearest it has: re-pointed, a literal, and in a mode.
   ['a derived weight the face lacks, re-pointed (#5224)', { typography: { families: { display: 'Instrument Serif' } } }],
   ['a derived weight the face lacks, as a literal (#5224)', { typography: { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } } }],
+  ['a weight between two hundreds on a variable face (#6105)', { typography: { families: { variable: true }, weightRoles: { strong: 650 } } }],
   ['a derived weight the dark face lacks (#5224)', { modes: ['light', 'dark'], modeLevers: { dark: { families: { display: 'Instrument Serif' } } } }],
+  // Q-R10.12 (#5976): a brand and an action color on a status color, and weights out of order and too thin, in a mode too.
+  ['a brand color on a status color', { primary: { l: 0.55, c: 0.15, h: 145 } }],
+  ['an action color on a status color', { primary: { l: 0.5, c: 0.15, h: 320 }, brandColors: [{ name: 'leaf', oklch: { l: 0.55, c: 0.15, h: 145 } }], actionPalette: 'leaf' }],
+  ['weights out of order and thin', { typography: { weightRoles: { subtle: 200, default: 100 } } }],
   ['a trait pre-empted by another', { personality: ['soft', 'sharp'] }],
   // Every trait the schema advertises, so each trait's approved `why` is scanned too.
   ...((Array.isArray(traitEnum) ? traitEnum : []) as string[]).map((t): [string, Record<string, unknown>] => [`personality '${t}'`, { personality: [t] }]),
@@ -1055,6 +1073,9 @@ const PRODUCERS: Producer[] = [
   { id: 'status: supplied', re: /^(success|warning|info): the brand's hue /, kind: 'site' },
   { id: 'status: default', re: /^(success|warning|info): default hue /, kind: 'site' },
   { id: 'action: default', re: /^action: the primary palette, by default/, kind: 'site' },
+  // Q-R10.12 (#5976): a brand or action color that equals a status color, and weights a reader can't use.
+  { id: 'status: same as the brand color', re: /^(success|warning|danger|info): the brand color looks the same as the \w+ color, /, kind: 'site' },
+  { id: 'status: same as the action color', re: /^(success|warning|danger|info): the action color '[^']+' looks the same as the \w+ color, /, kind: 'site' },
   { id: 'action: decoupled', re: /^action: uses the '[^']+' palette/, kind: 'site' },
   { id: 'action: primary, set', re: /^action: the primary palette, as the brand sets\.$/, kind: 'site' },
   { id: 'danger: supplied', re: /^danger: the brand's hue /, kind: 'site' },
@@ -1087,11 +1108,14 @@ const PRODUCERS: Producer[] = [
   { id: 'typography: title.2xs included', re: /^typography: .*title\.2xs is included/, kind: 'fragment' },
   { id: 'typography: caption tier', re: /^typography: .*caption adds caption\.xs \(8px\) and caption\.sm \(10px\)/, kind: 'fragment' },
   { id: 'typography: static sizes', re: /^typography: .*Sizes are fixed at every viewport\.$/, kind: 'fragment' },
+  { id: 'typography: weights out of order', re: /^typography: the weights are out of order(?: in [^:]+)?: \w+ \(\d+\) is lighter than \w+ \(\d+\)/, kind: 'site' },
+  { id: 'typography: thin body text', re: /^typography: body text is weight \d+(?: in .+)?, under 300\./, kind: 'site' },
   { id: 'typography: sizeFloor 8', re: /^typography: sizeFloor 8 /, kind: 'site' },
   { id: 'typography: caption sizes', re: /^typography: caption sizes set by the brand: /, kind: 'site' },
   { id: 'typography: tracking pins', re: /^typography: letter spacing pinned per text type: /, kind: 'site' },
   { id: 'typography: leading pins', re: /^typography: line height pinned per text type: /, kind: 'site' },
   { id: 'typography: weight moved', re: /^typography: .+ has no \d+ weight, so \w+ '\w+' uses \d+, the nearest weight it has/, kind: 'site' },
+  { id: 'typography: weight between names', re: /^typography: Figma picks a font weight by name and has a name for each hundred, so .+ uses \d+ in Figma, the nearest\./, kind: 'site' },
   { id: 'typography: weight moved, literal', re: /^typography: .+ has no \d+ weight, .*; no weight role is \d+, so the style sets the number\.$/, kind: 'fragment' },
   { id: 'typography: weight moved, per mode', re: /^typography: .+ has no \d+ weight, .*the nearest weight it has, in \w+/, kind: 'fragment' },
   { id: 'disabled: full', re: /^disabled: 'full' — /, kind: 'site' },
@@ -1139,8 +1163,8 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // never reaches: one the sweep reaches is an unclaimed note already. A literal per file, written here.
 // theme-brand.ts (`brandTheme`, in theme.ts until #3698 R5 split it per axis): 45 note pushes (#3052 added the grid-link notes' spread) + the one that copies vocabulary.ts's notes in. vocabulary.ts: 2.
 // #3284 added a pinned-action note (52). #4133 added the one that copies hex-anchors.ts's notes in (53), and hex-anchors.ts's own push.
-// #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57).
-const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 60, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
+// #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57). #6105 added the weight between two names' (63).
+const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 63, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
 // `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
 const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);

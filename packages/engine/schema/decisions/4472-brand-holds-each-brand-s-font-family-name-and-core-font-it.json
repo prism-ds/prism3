@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-11",
-  "issue": 4472,
-  "title": "`brand` holds each brand's font family name, and `core/font/family/*` aliases it",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "4.2",
-  "summary": "`brand` holds each brand's font family name, and `core/font/family/*` aliases it (Q-BL2 A) *(superseded in part by §4.7: a font family becomes a `core` variable)*"
-}

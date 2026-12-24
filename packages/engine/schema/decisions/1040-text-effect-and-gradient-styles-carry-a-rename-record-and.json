@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-11",
-  "issue": 1040,
-  "title": "text, effect and gradient styles carry a rename record, and the plugin renames the existing style in place",
-  "doc": "docs/44-materialization-renames.md",
-  "section": "10.1",
-  "summary": "text, effect and gradient styles carry a rename record; the plugin renames the existing style in place (Q173 A)"
-}

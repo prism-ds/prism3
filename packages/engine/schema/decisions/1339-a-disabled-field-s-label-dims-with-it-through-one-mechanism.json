@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-13",
-  "issue": 1339,
-  "title": "a disabled field's label dims with it, through one mechanism",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.5"
-}

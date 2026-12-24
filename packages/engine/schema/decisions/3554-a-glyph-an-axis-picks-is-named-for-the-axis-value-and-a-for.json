@@ -1,7 +1,0 @@
-{
-  "date": "2026-11-11",
-  "issue": 3554,
-  "title": "a glyph an axis picks is named for the axis value, and a fixed glyph for its shape (Q-CC27 A)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.31"
-}

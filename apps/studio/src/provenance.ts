@@ -174,6 +174,22 @@ export const originBaseline = (p: Provenance): BrandInput => structuredClone(p.b
 export const needsOverwriteConfirm = (current: BrandInput, p: Provenance): boolean =>
   p.origin.kind !== 'none' && isDirty(current, p);
 
+/**
+ * Should a load that REPLACES the working brand ask first, and be kept for Undo load (#5979)?
+ *
+ * Unsaved edits always ask, as above. A brand can also be somebody's work with no edits in it: the file's own brand, an
+ * import or a confirmed scan, or one the file holds since the last Update file (`saved`), which the next Update file
+ * would write over. An untouched example or fresh start is nobody's work, so it is replaced silently.
+ * `adding`: on "Add a brand to this file" every replacement asks, because the page says it adds.
+ */
+export const replaceAsks = (current: BrandInput, p: Provenance, saved: BrandInput | null = null, adding = false): boolean =>
+  needsOverwriteConfirm(current, p) || (p.origin.kind !== 'none'
+    && (adding || p.origin.kind === 'file' || p.origin.kind === 'import' || isSaved(current, saved)));
+
+/** Whether the file holds this brand: the working brand is the one it was last given (`main.ts`'s `lastApplied`). */
+export const isSaved = (current: BrandInput, saved: BrandInput | null): boolean =>
+  saved !== null && canonical(current) === canonical(saved);
+
 // ===========================================================================================
 // The three seed outcomes (#721)
 // ===========================================================================================

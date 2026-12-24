@@ -38,7 +38,7 @@
  * every type, and its padding and its CORNER are keyed on the type (`size.{size}.{type}.pad-x`, `size.{size}.{type}.pad-y`,
  * `{type}.radius`). The status label's corner is `radius.sm` (owner decision, 2026-09-28: a smaller radius
  * that scales per brand, so a status label never reads as Tag's pill); the count and dot keep `radius.round`:
- *   · status — the `label` part, the status label, at `space.150` × `space.100`, as before.
+ *   · status — the `label` part, the status label, at `space.150` × `space.050` (22px tall, owner decision 3 A on #5483).
  *   · count  — the `count` part, a number, at `space.075` × `space.025`. A single digit reads as a circle
  *     and more digits grow it into a pill, because the surface hugs its text under `radius.round`. Figma
  *     has no width-equals-height floor, so one digit is a near-circle whose exact width depends on the
@@ -153,6 +153,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { LONG_WORDS_BREAK } from '../shared-rules';
 
 export const badge: ComponentDef = {
   id: 'badge',
@@ -171,7 +172,7 @@ export const badge: ComponentDef = {
   props: [
     { name: 'type', type: "enum: 'status' | 'count' | 'dot'", values: ['status', 'count', 'dot'], default: 'status', required: false, description: 'Which kind of badge. status = a short label in flow that announces its own text. count = a number over a host, hidden from assistive technology. dot = a contentless mark over a host, also hidden. For a count or dot, the host carries the meaning in its accessible name.' },
     { name: 'style', type: "enum: 'contained' | 'inline'", values: ['contained', 'inline'], default: 'contained', required: false, description: 'How a status label is drawn. contained = a filled label with padding, in the chosen emphasis. inline = a dot and plain text with no fill or edge, a quieter status label at the same text size. A count and a dot are always contained.' },
-    { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'The status label\'s size, the same text size in both styles. medium = 12px text, about 30px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only.' },
+    { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'The status label\'s size, the same text size in both styles. medium = 12px text, about 22px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only.' },
     { name: 'emphasis', type: "enum: 'subtle' | 'bold' | 'surface'", values: ['subtle', 'bold', 'surface'], default: 'subtle', required: false, description: 'How a status label reads. subtle = the tone\'s tint with a 1px edge in the tone\'s border color, for a state that sits beside other content. bold = the solid tone fill, for a state that needs to stand out. surface = the page color with the tone\'s text and no edge, for a label on a photo or any busy ground, where it brings its own background. A count and a dot are always bold.' },
     { name: 'tone', type: "enum: 'neutral' | 'info' | 'success' | 'warning' | 'danger'", values: ['neutral', 'info', 'success', 'warning', 'danger'], default: 'neutral', required: false, description: 'Which semantic role the badge paints from. The text carries the meaning, so a tone never stands in for it.' },
     { name: 'label', type: 'string', required: false, description: 'The status text, for type status. One or two words when contained; inline, it can name the whole state. Consistent casing across the product.' },
@@ -244,7 +245,8 @@ export const badge: ComponentDef = {
     // give: one step down would leave the small label nothing above or below its text.
     // Keyed on the size too (#2983). The count and dot exist at medium only.
     'size.medium.contained.status.pad-x': 'space.150',
-    'size.medium.contained.status.pad-y': 'space.100',
+    // 4px above and below, so 22px around 12px text (owner decision 3 A on #5483; it was 8px and 30px).
+    'size.medium.contained.status.pad-y': 'space.050',
     'size.small.contained.status.pad-x': 'space.100',
     'size.small.contained.status.pad-y': 'space.025',
     'size.medium.contained.count.pad-x': 'space.075',
@@ -418,7 +420,7 @@ export const badge: ComponentDef = {
         // Medium and contained only: the count has no small or inline member (#2983, #3199), so its type is not keyed on either.
         type: 'size.medium.contained.type',
         presentWhen: { type: ['count'] },
-        note: 'The number, in the ink paired with the bold tone fill. Capped as the maximum followed by a plus sign, as in "99+".',
+        note: 'The number, in the text color paired with the bold tone fill. Capped as the maximum followed by a plus sign, as in "99+".',
       },
       dot: {
         kind: 'box',
@@ -505,7 +507,7 @@ export const badge: ComponentDef = {
     role: 'none. A status label is plain text and announces itself; a count or dot is `aria-hidden` and its meaning is in the host\'s accessible name.',
     wcag: [
       '1.4.1 Use of Color, as intent (the text carries the meaning, so a tone or a dot is not the only signal)',
-      '1.4.3 Contrast (the label ink clears 4.5:1 on its own fill, measured in every mode of the example brands. The bold neutral label, `color.inverse.text.primary` on `color.inverse.foreground.tertiary`, is also a mode contract at 4.5:1, so the engine checks it for every brand in every mode and names any shortfall. An inline label clears 4.5:1 against the page and card surfaces)',
+      '1.4.3 Contrast (the label text clears 4.5:1 on its own fill, measured in every mode of the example brands. The bold neutral label, `color.inverse.text.primary` on `color.inverse.foreground.tertiary`, is also a mode contract at 4.5:1, so the engine checks it for every brand in every mode and names any shortfall. An inline label clears 4.5:1 against the page and card surfaces)',
       '1.4.11 Non-text Contrast (applies to the dot, which has no text, so the colored circle is the information. The neutral dot\'s fill, `color.inverse.foreground.tertiary`, is a mode contract against the page at the non-text bar, 3:1 and 4.5:1 in high contrast, so the engine checks it for every brand in every mode. The tone dots\' bold fills clear 3:1 against the page as measured in every mode of the example brands; that is a measurement, not a contract. For a status label or count the text carries the meaning, and the separation from the page is design intent rather than a 1.4.11 requirement. The subtle label\'s 1px neutral edge, `color.border.tertiary`, is a mode contract at the same bar on every page and surface tier, and the bold neutral fill is contracted as above. The bold tone fills clear 3:1 against the page in the same measurement, not by contract. The same holds for the inline style\'s dot: its label says the same thing, so 1.4.11 does not require 3:1, and the dot clears 3:1 against the page and card surfaces as design intent)',
       '4.1.2 Name, Role, Value (a count or dot joins its host\'s accessible name, so the host says what it means)',
       '4.1.3 Status Messages (a count that changes after render reaches assistive technology through a polite live region)',
@@ -527,7 +529,7 @@ export const badge: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a status label to show a state or attribute next to what it describes, such as a lifecycle state beside a title or a keyword on a card. Use a count over a host for an accumulation the user can act on, such as unread messages. Use a dot when the exact number is unknown or does not matter, such as presence on an avatar. A status label is subtle by default; use bold when the state has to stand out from the content around it, such as a failure in a list of passing builds. Use surface for a label on a photo or any busy ground, such as "Selling fast" on a product image. Use small where space is tight, such as on a product card. Keep it static. If it needs to be clicked, toggled or removed, it is a tag. Use the inline style where a status should be quieter than a filled label, such as in a list or table row or the details of a store or product card. It has the same text size as a contained label of the same size, with a dot in place of the fill. Use a contained style when the label has to read as an object of its own: on a card header, a media tile or beside a page title. On a photo or busy ground use the contained surface emphasis, since the inline style has no ground of its own.',
+    usage: 'Use a status label beside what it describes, a count for something the user can act on, and a dot when the number doesn\'t matter. Use inline for a quiet status in a row or table, and contained when the label stands alone. Keep it static — if it\'s clicked or removed, it\'s a Tag.',
     do: [
       'Put the meaning of a count or dot in the host\'s accessible name',
       'Cap a count, as in "99+", and hide it at zero unless zero matters',
@@ -536,6 +538,10 @@ export const badge: ComponentDef = {
       'Use the inline style for a quieter status in a list row, a table cell or a store card',
       'Write the whole state in the label ("Out of stock at this location"). It wraps, and the dot stays on the first line',
       'Keep one style per list, so rows scan as a column',
+    ],
+    implementation: [
+      LONG_WORDS_BREAK,
+      'Give a bold badge or a dot a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes fills, and draws that line in a visible color',
     ],
     dont: [
       'Make a badge clickable, selectable or removable. That is a tag.',
@@ -551,7 +557,7 @@ export const badge: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Mark a status, count or presence with a small static badge that nobody clicks.',
-    whenToUse: 'A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card\'s details, where a filled label would draw too much attention.',
+    whenToUse: 'A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card\'s details, where a filled label would draw too much attention. Count and dot come only in bold, so set emphasis to bold first, then type.',
     avoidWhen: 'The user can click, toggle or remove it (use Tag), the message is feedback about an action (use Toast or Banner), or the color would be the only signal.',
     // `tab` moved here from `planned` when it was built (#2416): a tab nests a count badge.
     commonPartners: ['icon-button', 'button', 'tab-item', 'avatar', 'nav-item'],
@@ -587,6 +593,7 @@ export const badge: ComponentDef = {
       'The count member\'s circle at one digit is an approximation: `space.075` inline padding around one digit against `space.025` block padding around the label line. It is about 1px off square in the example brands\' fonts by arithmetic, and has not been measured on a live Figma host.',
     ],
     evolution: [
+      'Medium is 22px tall (owner decision 3 A on #5483, 2026-12-23): 4px above and below the 12px label, in place of 8px and 30px, so it fits a line of text.',
       'Owner decision A (2026-12-22, #4015): the padding stays fixed at every density, while Tag\'s follows it. A badge pins to another component\'s corner or sits in a line of text, so its size should not move with density, and at compact a small label would have no space above or below its text.',
       'The `genre` variant axis (owner-approved, 2026-09-27): the count and dot project to Figma beside the status label, fifteen members at the time. Before it, the count and dot existed in code only.',
       'The axis is renamed `genre` → `type` (owner, 2026-09-28), so Badge and Tag use one name for which kind of the component a member is. The values (`status | count | dot`) are unchanged; the prop, the paint keys, the padding and corner keys and the Figma variant property move with it.',

@@ -1,8 +1,0 @@
-{
-  "date": "2026-09-16",
-  "issue": 1443,
-  "title": "an interactive control's hit target clears 44px at comfortable and spacious, with the small button and compact density as named exceptions",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.7",
-  "summary": "an interactive control's hit target clears 44px at comfortable and spacious, with the small button, tag, field and Select, and compact density, as named exceptions"
-}

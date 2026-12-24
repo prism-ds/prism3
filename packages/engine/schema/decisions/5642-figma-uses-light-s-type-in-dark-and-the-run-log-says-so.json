@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-21",
-  "issue": 5642,
-  "title": "Figma uses Light's type in Dark, and the run log says so",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "4.8",
-  "summary": "Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; built in #5677 (#5642 Q3 A)"
-}

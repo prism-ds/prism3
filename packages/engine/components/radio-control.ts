@@ -56,7 +56,7 @@
  * 3.91–10.03:1 on `background.primary`, 3.61–10.03:1 on `.secondary` and 3.22–10.03:1 on `.tertiary`
  * across the corpus and prism3, so it clears SC 1.4.11's 3:1 non-text floor on every page tier AS A DOT the
  * same way it did as a disc. Its disabled ink is
- * the page form `disabled.indicator` (`color.disabled.fill`), which the projector reaches on its own:
+ * the page form `disabled.indicator` (`color.disabled.on-fill`, the disabled mark's ink, #5483), which the projector reaches on its own:
  * `paintOf`'s disabled branch asks for the `on-fill` form only when a fill is bound at rest (`restKey('fill')`),
  * and this atom binds no fill, so the plain `disabled.indicator` is what resolves.
  *
@@ -112,6 +112,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CHECKED_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const radioControl: ComponentDef = {
   id: 'radio-control',
@@ -128,7 +129,7 @@ export const radioControl: ComponentDef = {
   // Row's and the Group's. What it exposes is the visual state a host drives through the nest.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The selected appearance — the inner dot present. Driven by the host row from the group\'s scalar value — a bare Radio.Control is styled by the coordinate, not wired to state here, and never holds a boolean of its own (selection is group.value === option.value).' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a rung with brand density; icon.size.* would resolve and measure the wrong thing (the glyph artboard ladder). The host row passes its own size through by follow, so the nested control tracks the row.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a step with brand density; icon.size.* would resolve and measure the wrong thing (the icon sizes). The host row passes its own size through by follow, so the nested control tracks the row.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled skin — a contrast-exempt border/dot treatment. Set on the host, followed here.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751), projected as the `status` axis, its first two values only.
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The validation status, set by the Radio group and never by one radio alone: the group passes it to every option, so error draws the danger ring on all of them at once. default is neutral.' },
@@ -219,9 +220,11 @@ export const radioControl: ComponentDef = {
 
     // ── DISABLED SKIN (contrast-exempt). No `disabled.fill`: the ring has no fill to disable. The dot
     // takes the PAGE form `disabled.indicator` (not `disabled.indicator.on-fill`), because with no fill
-    // bound the projector's disabled branch reaches the plain key — the dot sits on the page now.
+    // bound the projector's disabled branch reaches the plain key — the dot sits on the page now. Its COLOR is
+    // `color.disabled.on-fill`, the ink a disabled mark takes in Checkbox, Switch and Slider (owner, #5564 D4).
+    // `color.disabled.fill`, a surface color, left the dot under 2:1 on the page in every brand and mode (#5483).
     'disabled.border': 'color.disabled.border',
-    'disabled.indicator': 'color.disabled.fill',
+    'disabled.indicator': 'color.disabled.on-fill',
 
     // ── GEOMETRY. `radius.round` gives the round disc (and the round dot). Resolving to `dimension.128`,
     // the token switch's pill and radio's circle share — a circle and a pill are both "round as the
@@ -370,13 +373,13 @@ export const radioControl: ComponentDef = {
   },
 
   accessibility: {
-    role: 'The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.',
+    role: 'The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and keyboard model to Radio.Group. A standalone use must supply role and name itself.',
     wcag: [
       '1.4.11 Non-text Contrast (the ring border, and the inner dot against the page)',
       '2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host, as intent)',
       '4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)',
     ],
-    keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-select and the group\'s roving tabindex / arrow navigation belong to the host input and Radio.Group; the ring here renders the host\'s :focus-visible state.',
+    keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-select and the group\'s single Tab stop and arrow keys belong to the host input and Radio.Group; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the circle on :focus-visible, offset so an unbroken sliver of background separates the ring from the control\'s own border (WCAG 1.4.11). Circular, because the host is full-round. Keyboard traversal only.',
     aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is radio; a lone radio announces "radio button, 1 of N" with no indication of what is being chosen, which is why the group label is mandatory and lives on Radio.Group, not here. The danger ring at status=error comes from the group and is never the only signal: aria-invalid and the error message belong to the group, announced once.',
   },
@@ -387,13 +390,14 @@ export const radioControl: ComponentDef = {
   },
 
   docs: {
-    usage: 'Do not place this on its own. It is the circle Radio.Row nests, so a fix to its border weight or its dot geometry reaches the row without being copied. Build it before the row that nests it (the nest resolves by name against the live file). A standalone use is only for a control with an external label and its own aria wiring.',
+    usage: 'Do not place this on its own. It is the circle Radio.Row nests, so a fix to its border weight or its dot geometry reaches the row without being copied. A standalone use is only for a control with an external label and its own aria wiring.',
     do: [
       'Supply an external `aria-label` only when using the control genuinely alone',
     ],
     implementation: [
       'Nest this from Radio.Row rather than redrawing the circle per host',
       'Let the host row expose selection and state and follow its size, so the nested control tracks the row',
+      CHECKED_IN_CONTRAST_THEMES,
       'Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select',
     ],
     dont: [

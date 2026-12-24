@@ -1,9 +1,0 @@
-{
-  "date": "2026-09-30",
-  "issue": 259,
-  "title": "the Pixels toggle removed, and REM for a text style's letter spacing and paragraph spacing",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "tableSection": "2",
-  "summary": "a style guide has no Pixels option: the base value always prints, and an older agent-link caller's `pixels` is accepted and ignored, named in the run's notes; a text style's letter spacing and paragraph spacing each get a REM column beside them, a length in px converting and a letter spacing stored as a percentage reading \"—\""
-}

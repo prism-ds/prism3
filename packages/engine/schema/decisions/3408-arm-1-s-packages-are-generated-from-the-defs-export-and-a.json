@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-07",
-  "issue": 3408,
-  "title": "arm 1's packages are generated from the defs export, and a parity gate checks them",
-  "doc": "docs/19-code-library-and-dx.md",
-  "section": "10.1",
-  "summary": "arm 1's packages are generated from the defs export, and a parity gate checks them (Q96 A)"
-}

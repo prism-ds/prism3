@@ -1,9 +1,0 @@
-{
-  "date": "2026-08-25",
-  "issue": 1032,
-  "title": "a materialization rename is recorded as a RULE, and the emission diff is what forces the rule to exist",
-  "doc": "docs/44-materialization-renames.md",
-  "section": null,
-  "tableSection": "5",
-  "summary": "A materialization rename is recorded as a rule; the emission diff forces the rule to exist"
-}

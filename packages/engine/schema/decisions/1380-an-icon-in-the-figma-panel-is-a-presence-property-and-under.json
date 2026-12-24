@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-09",
-  "issue": 1380,
-  "title": "an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.4"
-}

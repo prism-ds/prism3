@@ -1,7 +1,0 @@
-{
-  "date": "2026-11-03",
-  "issue": 3383,
-  "title": "a component gets a variant only when its layout or structure changes (Q3 A)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.27"
-}

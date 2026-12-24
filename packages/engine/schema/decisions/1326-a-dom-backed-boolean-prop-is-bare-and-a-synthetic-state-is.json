@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-07",
-  "issue": 1326,
-  "title": "a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is`",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.2"
-}

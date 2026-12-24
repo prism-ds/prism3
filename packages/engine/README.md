@@ -62,16 +62,16 @@ npx tsx packages/engine/token-contract.ts --check   # has the guaranteed token-N
 Token *values* are not versioned — a brand changing its colors is the engine working. Token *names*
 are, because a consumer that hard-codes `prism.color.text.primary` breaks silently when that path
 stops existing. `schema/token-contract.json` pins the paths every corpus brand emits (the count: `token-contract.ts --check`); removing
-or retyping one is a breaking change and `token-contract.ts --accept` refuses to record it until
-`CONTRACT_VERSION` has been raised to match. It stays out of `regen.ts` on purpose: a baseline that
+or retyping one is a breaking change: `token-contract.ts --accept` records it, the change note declares
+`token-contract: breaking`, and the fold raises `CONTRACT_VERSION`. It stays out of `regen.ts` on purpose: a baseline that
 regenerates itself would rewrite itself to agree with the deletion it exists to catch. See
 `docs/30-versioning-and-compatibility.md`.
 
 Note: `buildTree` (the DTCG generator) lives in the **pure** `tree.ts` (no `node:*`), re-exported by
 `emit-dtcg.ts`; the browser hosts and `emit-figma.ts` import it directly. See `docs/09`/`docs/10`.
 
-Node ≥ 20. No `npm install` needed — the color math is self-contained
-(`color.ts`), so the engine runs without a network.
+Node ≥ 20. The CLI and the MCP server run in a clone with nothing installed: the engine has no
+dependencies, and `npx` fetches `tsx` the first time. The tests and `regen.ts` need `npm ci` from the repo root.
 
 ## Import it from a surface
 
@@ -101,17 +101,20 @@ ready line on stderr naming its tools and skills, then waits for JSON-RPC on std
 
 | Tool | What it does |
 |---|---|
-| `list_levers` | Lists what a brand input can set, with labels, types, options and defaults. Call it first. |
+| `list_levers` | Lists what a brand input can set, with labels, types, options and defaults. Call it before you author a brand. |
 | `validate_brand` | Checks a brand input against the schema without generating anything. It takes `{ brand }`, as `theme_brand` does. |
 | `theme_brand` | Generates a token system from a brand input and verifies it. By default it returns the contrast results and the decisions log. `include` replaces that default: pass `["notes", "tokens"]` to get the token tree and keep the log. |
 | `theme_from_brief` | Does the same from a design.md brief (YAML frontmatter), and reports the brand input it derived. |
+| `list_components` | Lists every component, with a one-line summary. |
+| `get_component` | One component's contract: its props, its accessibility rules, and the token each part takes at each size and state. Pass `brand` for that brand's names and values, and `variant` (`{ "size": "large", "state": "hover" }`) for one variant alone, in about a tenth of the length. |
+| `get_tokens` | Looks tokens up by name for a brand. A token returns its value in every mode, its CSS name, when to use it and its contrast. A group (`radius`, `color.text`) returns each token in it. |
 | `score_consumption` | Scores generated output against a brand's tokens: invented tokens, primitive leaks, and contrast for the pairs you give it. |
 | `export_theme` | Writes the files the CLI writes, under the same names (`<id>.tokens.json`, the `<id>.base.tokens.json` + overlay set, `<id>.ai.json`), and a `figma/` folder, and returns a list of what it wrote. `include: ["componentSpecs"]` writes the component contracts (`<id>.component-contracts.json`). `include` replaces the default, so pass `["tokens", "aiMetadata", "figma", "componentSpecs"]` for everything. For one release it also writes the old unprefixed names (`tokens.json`, `ai-metadata.json`). |
 
 `export_theme` writes relative to the directory the client starts the server in; in Claude Code
 that is the directory you launched `claude` from. Some desktop clients start servers in `/`, where
 the write fails; set the server's working directory in the client's config if it offers one. It
-refuses absolute paths and `..`. Use it instead of `theme_brand` with `include: ["tokens"]` when you
+refuses absolute paths and `..`, and answers with the absolute `directory` it wrote to. Use it instead of `theme_brand` with `include: ["tokens"]` when you
 want the files: a four-mode token tree is roughly 440,000 characters in a tool result.
 
 It also serves the shipped skills (`skills/`) over MCP, so an agent connected to it doesn't need them uploaded
@@ -119,9 +122,8 @@ It also serves the shipped skills (`skills/`) over MCP, so an agent connected to
 `skill://<skill>/<path>`. Each is read from its committed `SKILL.md` when the server starts, so restart the server
 after you pull.
 
-On connect it tells a client which call to make first: `initialize` and `server/discover` both carry `instructions`
-("Start with `list_levers`, then `theme_from_brief`. Read `skill://prism3-build-ui/SKILL.md` before writing UI."), and
-a `start-here` prompt (`prompts/list`, `prompts/get`) returns the same text (#5170).
+On connect it tells a client which calls to make, first to build UI for a brand and then to author one: `initialize`
+and `server/discover` both carry `instructions` (`INSTRUCTIONS` in `mcp.ts`), and a `start-here` prompt (`prompts/list`, `prompts/get`) returns the same text (#5170).
 
 What it doesn't do:
 - It doesn't write to Figma. That goes through the Figma plugin's agent link (`apps/plugin/README.md`).
@@ -164,7 +166,7 @@ palette* nearest its anchor that clears AA on this surface" — both resolve
 correctly in any mode for free. The action palette is whatever
 `roleToPalette.action` points at (Ref Legacy: `red`, decoupled-by-default but here same as
 brand; aurora: `accent`, a different palette from the violet brand). The run
-verifies every mode's contrast contracts (currently 488/488).
+verifies every mode's contrast contracts and prints the count for each brand.
 
 **Semantic vocabulary — the surface & content model** (see `docs/06`). Decided
 against a nine-system field survey + the practice KB, refined by a UI-designer

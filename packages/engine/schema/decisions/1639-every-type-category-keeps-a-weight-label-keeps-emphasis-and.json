@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-26",
-  "issue": 1639,
-  "title": "every type category keeps a weight, label keeps `emphasis`, and eyebrow and code may swap theirs",
-  "doc": "docs/30-versioning-and-compatibility.md",
-  "section": null
-}

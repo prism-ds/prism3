@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-14",
-  "issue": 2649,
-  "title": "repeating children sit in a native slot named `items`, never behind a boolean per child (Q307)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.13"
-}

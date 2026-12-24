@@ -1,7 +1,0 @@
-{
-  "date": "2026-12-21",
-  "issue": 1758,
-  "title": "a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.36"
-}

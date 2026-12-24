@@ -1,5 +1,11 @@
 /**
- * Compare's baseline (#4571, the motion editor's PR 4; proposal §3.4, owner decision Q-ME5 A): Prism3's default motion at
+ * Compare's two baselines (#5484, Q-MO5 A, which replaces Q-ME5 A).
+ *
+ * BEFORE (`motionBeforeInput`), the first choice: the brand with its motion as it was when Motion opened, so a change of
+ * tempo, the commonest change, shows. Every other lever is the brand's as it is now, so the two sides differ in their
+ * motion alone.
+ *
+ * PRISM3'S DEFAULT (`motionDefaultInput`, #4571 PR 4), the second: Prism3's default motion at
  * this brand's tempo. The brand input with every motion lever dropped except tempo, so the stage's "Default" side
  * shows what the editor changed beyond tempo.
  *
@@ -25,5 +31,25 @@ export const motionDefaultInput = (input: BrandInput): BrandInput => {
       return [m, rest];
     })) as BrandInput['modeLevers'];
   }
+  return out;
+};
+
+/** A mode's two motion levers, `modeLevers.<mode>`. */
+const MODE_MOTION = ['tempo', 'easings'] as const;
+
+/** `now` with the motion `opened` had: `motionPersonality`, and each mode's tempo and easings. A mode `now` doesn't hold
+ *  levers for takes only those. */
+export const motionBeforeInput = (now: BrandInput, opened: BrandInput): BrandInput => {
+  const out = { ...now } as BrandInput;
+  if (opened.motionPersonality) out.motionPersonality = opened.motionPersonality; else delete out.motionPersonality;
+  type Levers = Record<string, Record<string, unknown> | undefined>;
+  const was = (opened.modeLevers ?? {}) as Levers, is = (now.modeLevers ?? {}) as Levers;
+  const levers: Levers = {};
+  for (const m of new Set([...Object.keys(is), ...Object.keys(was)])) {
+    const lev: Record<string, unknown> = { ...is[m] };
+    for (const k of MODE_MOTION) { if (was[m]?.[k] === undefined) delete lev[k]; else lev[k] = was[m]![k]; }
+    if (Object.keys(lev).length) levers[m] = lev;
+  }
+  if (Object.keys(levers).length) out.modeLevers = levers as BrandInput['modeLevers']; else delete out.modeLevers;
   return out;
 };

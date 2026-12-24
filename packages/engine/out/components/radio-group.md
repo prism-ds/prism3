@@ -1,6 +1,6 @@
 # Radio.Group
 
-> Labeled stack of Radio rows. Owns the shared name, one value and validation. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> Labeled stack of Radio rows. Owns the shared name, one value and validation.
 
 - **ID:** `radio-group`
 - **Category:** form
@@ -20,11 +20,13 @@ A labeled set for choosing exactly one from a small set of mutually exclusive, a
 Shown on the default member: size `medium`, status `default`.
 
 1. **Label** — The group heading and accessible name, composed rather than re-declared. Starts primary and bold; its label text, required marker, emphasis and weight surface on the group. Its size follows the group; a fix to FieldLabel reaches here without a copy. Fills the group's width; a long heading wraps at FieldLabel's max width. It is MANDATORY: an unlabeled radio group announces "radio button, 1 of 3" with no idea what the choice is.
-2. **Items** — The items: a native slot holding the Radio.Row instances, three by default. A designer adds, removes and reorders rows in place.
-3. **Row1** — The first option, always present; it fills the group's width and is selected when its value is the group's value.
-4. **Row2** — The second default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
-5. **Row3** — The third default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
-6. **Message** — The group's validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group's, so it shows the error glyph and ink. Fills the group's width, so a long message wraps.
+2. **Description cell** (optional) — Holds the optional description and the space around it, so both hide together. Hidden by default.
+3. **Description** — The optional description under the label, in the secondary text color, one type step smaller. Fills the group's width, so a long one wraps.
+4. **Items** — The items: a native slot holding the Radio.Row instances, three by default. A designer adds, removes and reorders rows in place.
+5. **Row1** — The first option, always present; it fills the group's width and is selected when its value is the group's value.
+6. **Row2** — The second default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
+7. **Row3** — The third default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
+8. **Message** — The group's validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group's, so it shows the error icon and text color. Fills the group's width, so a long message wraps.
 
 ## Styles
 
@@ -41,24 +43,24 @@ Use to choose exactly one of 2 to 7 mutually exclusive, all-visible options wher
 
 ### Do
 
-- Give the group a label that names the decision, so its rows can read the short abstracted-up remainder
+- Give the group a label that names the decision, so each row can be short: "Express", not "Ship it by express"
 - Give an optional group an explicit "None" option — a radio cannot be deselected, so a stray click is otherwise permanent
 
 ### Don't
 
 - Set checked, onChange or name on an individual option — all three belong to the group, and an option setting its own name breaks exclusivity outright
-- Make each option its own tab stop — the group is one stop with arrow navigation, and getting this wrong is the most common radio accessibility failure
+- Make each option its own tab stop — the group is one stop with arrow navigation, so a keyboard user would have to tab through every option to get past it
 - Model an any-number choice as a radio group — that is Checkbox.Group
 - Reach for a radio group past 7 options or in tight vertical space — that is a Select
 - Override Enter to select — Enter submits the form, and that expectation is universal
 
 ## Accessibility
 
-- **Keyboard:** The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native \<input type="radio"> behavior and the APG default). Implement with roving tabindex — one radio at tabindex="0" (the checked one, or the first if none), siblings at -1, arrow handling moving focus and calling .focus() — not aria-activedescendant. Making each option its own tab stop is the most common radio accessibility failure. Never override Enter (it submits the enclosing form).
+- **Keyboard:** The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native \<input type="radio"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex="0" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).
 - **Focus:** Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).
 - **Screen readers:** radiogroup (role="radiogroup" on the container, or a native \<fieldset>) with aria-labelledby pointing at the FieldLabel; each row is a native \<input type="radio"> sharing the group's name
 
-  Prefer role="radiogroup" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Native inputs sharing a name give the grouping, the exclusivity and the single-tab-stop arrow-key model for free; native radios do not handle Home/End, so that jump is added in script. Do not double-label: the rows carry their short labels, the group carries the decision.
+  Prefer role="radiogroup" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.
 
 ### WCAG
 
@@ -89,6 +91,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
+| `description` | `text` | — | `wrap`: wraps onto more lines |
 | `items` | `items`: `radio-row`, 1 or more | — | — |
 
 ## Related components
@@ -112,7 +115,8 @@ Write to the length given; past it, the last column says what the component does
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `label` | string \| node | — | yes | The group heading, rendered as the nested FieldLabel and the group's accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), letting its rows read the abstracted-up short labels ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen. |
+| `label` | string \| node | — | yes | The group heading, rendered as the nested FieldLabel and the group's accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), so each row can be short ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen. |
+| `description` | node | — | no | Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option. |
 | `items` | slot of `radio-row`, 1 or more | — | yes | The options, each a Radio.Row, in order. Three by default; a designer adds, removes and reorders them in place. |
 | `value` | string | — | no | The controlled scalar selected option value — exactly one, where Checkbox.Group owns an array. The group owns it; each row's checked appearance is derived (checked = (value === row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form. |
 | `defaultValue` | string | — | no | Uncontrolled initial selection — a single option value. Start empty (unset) to force a deliberate choice; pre-select only where a genuinely safe recommended default exists, and never pre-select a consent-shaped option. |
@@ -121,12 +125,14 @@ Write to the length given; past it, the last column says what the component does
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the group — the label's type and every row (control circle, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form. |
 | `name` | string | — | yes | The shared control name — load-bearing here, not a submission convenience: it is what enforces browser-level exclusivity across the set, so every group sets one. An individual option never sets its own, which would break exclusivity outright. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error passes to every option, which draws the danger ring on each, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. A radio is never invalid on its own, so this is the only place to set it. |
-| `validationMessage` | string \| node | — | no | The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select a shipping method", never "Invalid". |
-| `disabled` | boolean | `false` | no | Disables the whole set — every row and the label dim, driven by the group's context (the native disabled is the source of truth). The group has no disabled treatment of its own. |
+| `validationMessage` | string \| node | — | no | The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): "Select a shipping method", never "Invalid". |
+| `disabled` | boolean | `false` | no | Disables the whole set — every row's input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -134,6 +140,8 @@ Generated from the plan that builds the design-file component: 6 members. Values
 | --- | --- | --- |
 | `container` | frame | every member |
 | `container/label` | instance | every member |
+| `container/descriptionCell` | frame | every member |
+| `container/descriptionCell/description` | text | every member |
 | `container/items` | slot | every member |
 | `container/items/row1` | instance | every member |
 | `container/items/row2` | instance | every member |
@@ -150,26 +158,51 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container/descriptionCell` | `space.050` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=small**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container/descriptionCell` | `space.050` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=large**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container/descriptionCell` | `space.050` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.0` | — | — | — | — |
+
+### Type
+
+Keyed by `size`.
+
+| Members | Part | Text style |
+| --- | --- | --- |
+| size=medium | `container/descriptionCell/description` | `type.body.xs.default` |
+| size=small | `container/descriptionCell/description` | `type.body.xs.default` |
+| size=large | `container/descriptionCell/description` | `type.body.sm.default` |
 
 ### Color
 
 Keyed by `status`.
+
+**status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
 
 ### Nesting and properties
 
@@ -182,6 +215,8 @@ Keyed by `status`.
 
 | Property | Type | Default |
 | --- | --- | --- |
+| `description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
 | `items` | slot | — |
 
 ---

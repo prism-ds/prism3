@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-23",
-  "issue": 956,
-  "title": "a ground is DECLARED, not overridden",
-  "doc": "docs/20-interactive-color-system.md",
-  "section": "9.5",
-  "summary": "A ground is declared, not overridden"
-}

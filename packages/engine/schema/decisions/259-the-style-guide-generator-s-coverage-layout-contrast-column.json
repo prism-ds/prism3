@@ -1,8 +1,0 @@
-{
-  "date": "2026-09-28",
-  "issue": 259,
-  "title": "the style-guide generator's coverage, layout, contrast column, rerun and cell components",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": "2.",
-  "summary": "the style guide documents every color collection — primitives on Primitive tokens, roles on Semantic tokens — with modes side by side, a bound swatch drawn on its ground, a contrast column from the engine's contract, in-place reruns that delete a superseded table only when it is unedited, and cell components built or adopted on File Components"
-}

@@ -83,6 +83,14 @@ Page titles in sentence case, matching each page heading.
 
 - **Labels:** Each item is its page's own title, short and in sentence case: "Log in", "Create account", "Orders". The landmark's label names the area, such as "Account".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `nav-item`, 2 to 6 | — | `wrap`: the items wrap onto more rows |
+
 ## Related components
 
 - **Built from:** `nav-item`
@@ -107,6 +115,8 @@ Page titles in sentence case, matching each page heading.
 ## Specs
 
 Generated from the plan that builds the design-file component: 1 member. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

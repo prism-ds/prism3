@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-26",
-  "issue": 1681,
-  "title": "body and caption keep `default`, the same way label keeps `emphasis`",
-  "doc": "docs/30-versioning-and-compatibility.md",
-  "section": null
-}

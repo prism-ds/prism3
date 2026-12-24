@@ -44,6 +44,9 @@
  *        component authoring decision in that index is cited by a rule (#4443).
  *   15.  FIGMA NAME check — a variable or style name written the way Figma shows it (`prism/space/200`, `shadow-dark/*`)
  *        is one the engine writes to a file (#2677).
+ *   16.  SIDECAR KEY check — a field of the emitted `<brand>.ai.json` that a skill names is one the engine writes, whether
+ *        as a path from the file's root (`icons.map`), as a field with its value (`consume: "…"`), or as a bare word in
+ *        the paragraph or list item that names the file (#5573). Expected: the keys walked off `buildAiMetadata`.
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -65,6 +68,7 @@ import { toolDefs } from './mcp';
 import { leverManifest } from './levers';
 import { figmaArtifacts } from './emit-figma';
 import { componentDefs } from './components/index';
+import { ICON_NAMES } from './icon-glyphs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -195,6 +199,52 @@ const AI_FIELDS = (() => {
 })();
 
 /**
+ * 16. THE SIDECAR'S OWN KEYS (#5573), as dotted paths from the file's root. A skill tells an agent to read `icons.map`, and
+ * until this check no gate read that name: a dotted one failed as a dead token path even when it was real, so the skill
+ * wrote its keys bare, and a bare word was read by nothing.
+ *
+ * EXPECTED is walked off an EMISSION (docs/34), a probe brand with an `icons` block, never a list copied from a skill.
+ * The published JSON Schema is read for one thing: which objects are keyed by DATA (a token path, a preset name, an icon
+ * name). Those keys are not vocabulary, so their entries' fields attach to the block itself (`motion_patterns.tracks`). A
+ * key the emission stops writing leaves this set even while the schema still lists it.
+ *
+ * A segment that also starts a token path or a lever key (`motion`, `color`, `typography`) keeps meaning the token: those
+ * names resolve through scans 1 and 1b first, and fail there.
+ *
+ * WHAT IT CANNOT SEE: a bare key in a paragraph that does not name the file. A bare word is English there.
+ */
+const SIDECAR = ((): { paths: Set<string>; keys: Set<string>; roots: Set<string>; prose: [string, string][] } => {
+  const t = brandTheme({ id: 'lint-icons', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, icons: { map: { plus: 'add' }, glyphs: { add: { path: 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z' } } } } as never);
+  const built = buildTree(t).tree as Record<string, unknown>;
+  const ai = buildAiMetadata(t, built);
+  type Schema = { $ref?: string; properties?: Record<string, Schema>; patternProperties?: Record<string, Schema>; additionalProperties?: boolean | Schema; items?: Schema };
+  const doc = JSON.parse(readFileSync(resolve(here, 'schema/ai-metadata.schema.json'), 'utf8')) as Schema & { $defs: Record<string, Schema> };
+  const follow = (s: Schema | undefined): Schema => (s?.$ref ? follow(doc.$defs[s.$ref.replace('#/$defs/', '')]) : s ?? {});
+  const paths = new Set<string>(), keys = new Set<string>(), prose = new Map<string, [string, string]>();
+  const walk = (v: unknown, s: Schema, at: string): void => {
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, follow(s.items), at)); return; }
+    if (!v || typeof v !== 'object') return;
+    for (const [k, x] of Object.entries(v)) {
+      const data = s.properties?.[k] ? undefined : typeof s.additionalProperties === 'object' ? s.additionalProperties
+        : Object.entries(s.patternProperties ?? {}).find(([re]) => new RegExp(re).test(k))?.[1];
+      if (data) { walk(x, follow(data), at); continue; }
+      const path = at ? `${at}.${k}` : k;
+      paths.add(path); keys.add(k);
+      if (typeof x === 'string') prose.set(`${k} ${x}`, [k, x.replace(/`/g, '')]);
+      walk(x, follow(s.properties?.[k]), path);
+    }
+  };
+  walk(ai, doc, '');
+  const taken = new Set([...Object.keys(built[Object.keys(built).find((k) => !k.startsWith('$'))!] as object), ...[...LEVER_KEYS].map((k) => k.split('.')[0])]);
+  return { paths, keys, roots: new Set(Object.keys(ai).filter((k) => !taken.has(k))), prose: [...prose.values()] };
+})();
+/** A path from the sidecar's root. Its own shape, wider than `DOTTED`: the file's keys carry underscores and capitals. */
+const SIDECAR_PATH = /^[a-z][a-z_]*(?:\.[A-Za-z][A-Za-z0-9_-]*)+$/;
+/** The bare words a paragraph about the sidecar may also quote: an icon's name, an MCP tool or one of its inputs, and the
+ *  guidance fields of a component entry (`whenToUse`). */
+const BESIDE_SIDECAR = new Set<string>([...ICON_NAMES, ...toolDefs({}).flatMap((d) => [d.name, ...Object.keys((d.inputSchema as { properties?: object }).properties ?? {})]), ...componentDefs.flatMap((d) => Object.keys(d.ai))]);
+
+/**
  * 5. WHERE EVERY ALL-CAPS IDENTIFIER IS DECLARED (#1725). `prism3-build-component` teaches an author which
  * hand-kept lists to join, by the lists' names (`INTERACTIVE`, `NO_SIZE_AXIS`, `COMPOSED_GLYPH`, …). A gate
  * that renames one leaves the skill pointing at nothing, and scans 1-3 never read the name: it is not dotted,
@@ -313,10 +363,12 @@ const FILE_EXT = /\.(md|json|ts|js|html|css|png|svg)$/;
 const SNAKE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/;
 
 type Finding = { file: string; kind: string; detail: string };
+/** The words before a name that is quoted as a counter-example ("not `x`"). */
+const COUNTER = /\b(?:not|never|rather than|instead of)\s+$/i;
 
 /** How many times each scan actually RAN. See the wiring floor at the bottom of this file — the
  *  self-check can prove a scan works without proving anything still calls it. */
-const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0, rules: 0 };
+const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0, rules: 0, sidecar: 0 };
 
 /**
  * Scan one skill's TEXT. Split out from `scanSkill` so the self-check can drive **this** function
@@ -345,6 +397,22 @@ const LIVE: IdentCtx = { declared: DECLARED, notDeclared: NOT_DECLARED };
 
 export const scanText = (text: string, rel: string, findings: Finding[], ctx: IdentCtx = LIVE): void => {
   ran.text++;
+  // 16, the two spellings that need their surroundings: a field with its value, and a bare word beside the file's name.
+  for (const block of text.split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)|\n(?=\|)/)) {
+    if (!block.includes('`<brand>.ai.json`')) continue;
+    for (const m of block.matchAll(/`([^`\n]+)`/g)) {
+      if (!/^[a-z][A-Za-z_]*$/.test(m[1]) || COUNTER.test(block.slice(Math.max(0, m.index - 16), m.index))) continue;
+      if (SIDECAR.keys.has(m[1])) ran.sidecar++;
+      else if (!BESIDE_SIDECAR.has(m[1])) findings.push({ file: rel, kind: 'dead sidecar key', detail: `\`${m[1]}\` stands beside \`<brand>.ai.json\`, and the engine writes no such key there` });
+    }
+  }
+  // A field quoted with its sentence: the words say it is the sidecar's (some entry's text opens with them), so the field has
+  // to be the one that holds them. Sentences only (a capital first): `kind: "text"` is another file's.
+  for (const m of text.matchAll(/`([a-z][a-z_]*): "([A-Z][^`"]*?)\s*…?"`/g)) {
+    const at = SIDECAR.prose.filter(([, t]) => t.startsWith(m[2])).map(([k]) => k);
+    if (at.includes(m[1])) ran.sidecar++;
+    else if (at.length) findings.push({ file: rel, kind: 'dead sidecar key', detail: `\`${m[1]}: "${m[2]}…"\` quotes a sentence the engine writes in \`${at[0]}\`` });
+  }
   for (const m of text.matchAll(/`([^`\n]+)`/g)) {
     const raw = m[1].trim();
     if (!raw || FILE_EXT.test(raw) || raw.startsWith('.') || /[\s/:<>{}|[\]()]/.test(raw)) continue;
@@ -353,13 +421,20 @@ export const scanText = (text: string, rel: string, findings: Finding[], ctx: Id
     // "it's `color.foreground.success-subtle` …, not `color.feedback.success.surface`" — flagging
     // that would punish the file for doing the most useful thing in it. Found on the first run
     // against real skills, which is the argument for running a new gate before trusting its design.
-    if (/\b(?:not|never|rather than|instead of)\s+$/i.test(text.slice(Math.max(0, m.index - 16), m.index))) continue;
+    if (COUNTER.test(text.slice(Math.max(0, m.index - 16), m.index))) continue;
 
     // 6. a retired lever is named as retired (#2677), on the line that names it
     if (RETIRED_LEVERS.has(raw)) {
       const lineStart = text.lastIndexOf('\n', m.index) + 1, lineEnd = text.indexOf('\n', m.index);
       const line = text.slice(lineStart, lineEnd < 0 ? undefined : lineEnd);
       if (!/\b(?:retired|deprecated)\b/i.test(line)) findings.push({ file: rel, kind: 'retired lever', detail: `\`${raw}\` is retired (deprecated in levers.ts: it changes nothing), and this line names it as a live setting. Say it is retired, or name the lever that replaced it` });
+    }
+
+    // 16. a path from the sidecar's root must be one the engine writes (#5573)
+    if (SIDECAR_PATH.test(raw) && SIDECAR.roots.has(raw.split('.')[0])) {
+      if (SIDECAR.paths.has(raw)) ran.sidecar++;
+      else findings.push({ file: rel, kind: 'dead sidecar path', detail: `\`${raw}\` is not a key the engine writes in \`<brand>.ai.json\`` });
+      continue;
     }
 
     // 1. token-path claims must still resolve (wildcards resolve as a family prefix)
@@ -689,7 +764,7 @@ const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f
  * WHAT IT CANNOT SEE: how much an agent reads after the entry. An entry that sends every task to every file passes.
  */
 const ENTRY_CAP = { lines: 120, bytes: 10_000 } as const;
-const NOT_SPLIT: readonly string[] = ['prism3-build-screens', 'prism3-motion', 'prism3-rebind', 'prism3-theme'];
+const NOT_SPLIT: readonly string[] = ['prism3-rebind', 'prism3-theme'];
 export const entryCapFindings = (entry: string, dir: string, notSplit: readonly string[]): Finding[] => {
   ran.cap++;
   const lines = entry.replace(/\n$/, '').split('\n').length, bytes = Buffer.byteLength(entry, 'utf8');
@@ -714,7 +789,7 @@ export const entryCapFindings = (entry: string, dir: string, notSplit: readonly 
  * where the index holds more than one decision on it: it would count as citing them all, and then one rule covers for
  * another that was deleted. That rule cites its question, or its decision's section.
  *
- * Independence (docs/34). The rules files are the subject. The oracle is `schema/decisions/`, an authored
+ * Independence (docs/34). The rules files are the subject. The oracle is `schema/decisions-index.json` and `schema/decisions/`, an authored
  * baseline that `lint-decisions-index.ts` holds to the `Decided` headings in `docs/`, so neither side here is read off the
  * other. Both directions are checked: a rule citing a decision the index lacks fails, and so does an indexed decision in
  * docs/28 §5.7 (component authoring decisions) that no rule cites, so a rule can't be deleted quietly. The six concerns
@@ -789,7 +864,8 @@ const scanSkill = (dir: string, findings: Finding[]): void => {
   findings.push(...entryCapFindings(text, dir, NOT_SPLIT));
   if (dir === RULES_SKILL) findings.push(...settledRuleFindings(
     Object.fromEntries(packs.map((p) => [p, readFileSync(join(skillsDir, dir, p), 'utf8')])),
-    readdirSync(resolve(repo, 'packages/engine/schema/decisions')).map((f) => JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions', f), 'utf8'))),
+    [...JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions-index.json'), 'utf8')).decisions,
+      ...readdirSync(resolve(repo, 'packages/engine/schema/decisions')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions', f), 'utf8')))],
   ));
   const whole = wholeSkill(dir);
   const wholeRel = packs.length ? `skills/${dir}/ (SKILL.md and its packs ${packs.join(', ')})` : rel;
@@ -900,6 +976,18 @@ const selfCheck = (): string[] => {
   if (!sampleScan('| `lint-no-such-gate` | a def in `MUST_PROJECT` |').length) bad.push('a table row naming a gate with no source file passes — an unresolvable location fell back to "anywhere"');
   if (sampleScan('`VARIANT_AXES` in\n`packages/engine/component-schema.ts` closes them').length) bad.push('a prose "`X` in `file.ts`" placement that is correct is now falsely flagged');
   if (!sampleScan('`VARIANT_AXES` in `packages/engine/version.ts` closes them').length) bad.push('a prose "`X` in `file.ts`" placement naming the WRONG file passes — the placement is not being read');
+  // Check 16 (#5573), both ways on each spelling. The names are literals, so a key the engine renames fails here too.
+  const sidecar = (body: string): string[] => sampleScan(body).map((f) => f.kind);
+  for (const p of ['icons.map', 'icons.names', 'icons.coverage.optionalEmpty', 'motion_presets.exit', 'motion_patterns.tracks'])
+    if (sidecar(`read \`${p}\` first`).length) bad.push(`a REAL sidecar path (${p}) is now falsely flagged (#5573)`);
+  for (const p of ['icons.mapping', 'icons.coverage.optional', 'icons.map.plus', 'motion_patterns.trackz'])
+    if (!sidecar(`read \`${p}\` first`).includes('dead sidecar path')) bad.push(`a sidecar path the engine never writes (${p}) passes (#5573)`);
+  if (sidecar('use `motion.duration.fast` here').length) bad.push('a token path under `motion` is now read as a sidecar path (#5573)');
+  if (sidecar('In `<brand>.ai.json`, `tracks` names companions, and `clear` is an icon').length) bad.push('a real bare sidecar key, or an icon name beside it, is now falsely flagged (#5573)');
+  if (!sidecar('In `<brand>.ai.json`, `companions` names companions').includes('dead sidecar key')) bad.push('a bare key beside `<brand>.ai.json` that the engine never writes passes (#5573)');
+  if (sidecar('the `companions` list').length) bad.push('a bare word away from `<brand>.ai.json` is now read as a sidecar key (#5573)');
+  if (sidecar('marks them `consume: "Consumable …"`').length) bad.push('a real field quoted with its value is now falsely flagged (#5573)');
+  if (!sidecar('marks them `consumes: "Consumable …"`').includes('dead sidecar key')) bad.push('a field quoted with its value that the engine never writes passes (#5573)');
   // A missing engine file is check 3, and it runs over the same text — sampled so deleting that loop
   // is not silent either.
   if (!sampleScan('run packages/engine/does-not-exist.ts now').length) bad.push('a missing engine-file reference is no longer detected');
@@ -2192,6 +2280,30 @@ export const standInFindings = (text: string, ids: ReadonlySet<string>): Finding
   if (existsSync(screens)) findings.push(...standInFindings(readFileSync(screens, 'utf8'), ids));
 }
 
+// ---- 8e. HOW A SKILL INSTALLS A PRISM3 PACKAGE -----------------------------------------------------------------------
+// No Prism3 package is on a registry, so a skill gives the tarball: `npm pack -w <name>` in a checkout, then an install of
+// the file. Two shapes fail: an install of an `@prism3/` package by its name, in a command or in prose, and an
+// `npm pack -w` of a name no workspace package has. The oracle is each workspace's `package.json`, read here.
+// MUTATIONS, each failing here by name: "install the `@prism3/tokens` tarball" → "install `@prism3/tokens`" in
+// `prism3-build-screens`; `npm pack -w @prism3/tokens` → `… @prism3/token`.
+const packageInstallFindings = (text: string, file: string, packages: ReadonlySet<string>): Finding[] => [
+  ...[...text.matchAll(/\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\s[^\n`]*?(@prism3\/[\w-]+)|\binstall(?:s|ing)?\s+(?:the\s+)?(?:package\s+)?`(@prism3\/[\w-]+)`(?!\s+tarball)/gi)]
+    .map((m) => ({ file, kind: 'package install', detail: `installs ${m[1] ?? m[2]} by name; it isn't on a registry, so give the tarball steps in packages/tokens/README.md` })),
+  ...[...text.matchAll(/\bnpm pack -w ([\w@/.-]+)/g)].filter((m) => !packages.has(m[1]))
+    .map((m) => ({ file, kind: 'package install', detail: `packs ${m[1]}, which no workspace package is named` })),
+];
+{
+  const packages = new Set(['packages', 'apps'].flatMap((d) => readdirSync(join(repo, d)).map((n) => join(repo, d, n, 'package.json')).filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8')).name as string)));
+  // Self-check, both directions, before the real skills.
+  const bad = ['Install `@prism3/tokens` first.', 'install\n   `@prism3/tokens`', 'run npm install --save @prism3/tokens', 'npm pack -w @prism3/none'];
+  const good = 'Install the\n   `@prism3/tokens` tarball: `npm pack -w @prism3/tokens`, then `npm install ./prism3-tokens-<version>.tgz`. Import `@prism3/tokens`.';
+  if (!packages.has('@prism3/tokens') || bad.some((t) => packageInstallFindings(t, 'self-check', packages).length !== 1) || packageInstallFindings(good, 'self-check', packages).length) {
+    console.error('\n❌ the package-install check is broken: its own samples no longer read as expected');
+    process.exit(1);
+  }
+  for (const d of dirs) findings.push(...packageInstallFindings(wholeSkill(d), `skills/${d}`, packages));
+}
+
 // ---- 9. RETIRED SKILL NAMES (#3412) --------------------------------------------------------------
 // A renamed skill leaves its old name in every README, doc, test and served URI that pointed at it, and none
 // of checks 1-8 reads those: they read the skills. So this one reads every file git knows about (tracked, plus
@@ -2442,6 +2554,13 @@ const PLACED_FLOOR = 31;
 if (ran.placed - before.placed < PLACED_FLOOR) {
   wiring.push(`only ${ran.placed - before.placed} quoted identifier(s) in the real skills carry a placement, below the floor of ${PLACED_FLOOR}. A table row or an "\`X\` in \`file\`" sentence stopped reading as one, so its names fell back to the unplaced rule`);
 }
+// SIDECAR FLOOR (#5573). A literal, counted by hand off prism3-build-ui when this was written: the eight fields its layer
+// list names, the block name and five `icons.*` paths in `controls.md`, and two quoted `consume` sentences. A key respelled
+// in a form no scan reads, or a paragraph that stops naming the file, drops the count and fails here.
+const SIDECAR_FLOOR = 16;
+if (ran.sidecar - before.sidecar < SIDECAR_FLOOR) {
+  wiring.push(`only ${ran.sidecar - before.sidecar} sidecar key(s) in the real skills are read, below the floor of ${SIDECAR_FLOOR} (#5573). A skill respelled one so that no scan reads it, or the scan stopped running`);
+}
 // The enum-row scan reads table rows inside the coverage scan; a theme skill with no row read means the row
 // shape stopped matching, and every row would then pass by never being looked at.
 if (optedIn.length && enumRowsRead === 0) {
@@ -2493,4 +2612,5 @@ if (findings.length) {
   console.error('\n  A skill describing a stale API is worse than no skill — an agent trusts it.');
   process.exit(1);
 }
+console.log(`  ✓ ${ran.sidecar - before.sidecar} name(s) of a \`<brand>.ai.json\` key read, each one the engine writes (#5573)`);
 console.log('  ✓ clean — every name a skill quotes resolves, every documented surface is covered, and every skill is linked from `.claude/skills/`.');

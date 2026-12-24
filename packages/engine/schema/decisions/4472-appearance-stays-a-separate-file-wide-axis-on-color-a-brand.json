@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-09",
-  "issue": 4472,
-  "title": "appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast is always generated",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.17",
-  "summary": "appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast always generated"
-}

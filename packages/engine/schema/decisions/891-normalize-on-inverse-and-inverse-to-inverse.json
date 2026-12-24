@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-21",
-  "issue": 891,
-  "title": "normalize `on-inverse` and `-inverse` to `.inverse.`",
-  "doc": "docs/20-interactive-color-system.md",
-  "section": "9.2",
-  "summary": "Normalize `on-inverse` and `-inverse` to `.inverse.` *(superseded by §9.9 — one segment, but it left the marker at three depths)*"
-}

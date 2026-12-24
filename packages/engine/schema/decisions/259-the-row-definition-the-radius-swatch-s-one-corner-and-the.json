@@ -1,9 +1,0 @@
-{
-  "date": "2026-09-29",
-  "issue": 259,
-  "title": "the row definition, the radius swatch's one corner, and the later-phase kind names",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "tableSection": "2",
-  "summary": "a style-guide row is one token type drawn (the font kinds together), 160px apart; the radius swatch shows one rounded corner through a clip, all four of its inner shape's corners bound; the later-phase note names \"shadow and effect\" and \"other number or string\"; a palette swatch fills its cell with an 80px floor"
-}

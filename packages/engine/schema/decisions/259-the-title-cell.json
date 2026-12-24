@@ -1,9 +1,0 @@
-{
-  "date": "2026-09-29",
-  "issue": 259,
-  "title": "the title cell",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "tableSection": "2",
-  "summary": "a style-guide table can lead with an editable Name column on every table type, its default the token's path humanized (\"Text Primary\"), a designer's edit kept on rerun and never counted as an edit to the table"
-}

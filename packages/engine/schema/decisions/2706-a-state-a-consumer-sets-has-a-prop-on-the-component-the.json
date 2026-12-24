@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-15",
-  "issue": 2706,
-  "title": "a state a consumer sets has a prop on the component the consumer places (Q351)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.19"
-}

@@ -1,0 +1,1046 @@
+{
+  "$comment": "AUTHORED BASELINE for docs/42-current-decisions.md (#886). Not a regen artifact: regenerated from a scan of the docs, it would classify its own membership and report that as a pass, the same argument that keeps payload-manifest.json and token-contract.json out of regen.ts. A 'Decided (date, #issue): title' heading anywhere in docs/ that has no row here fails lint-decisions-index.ts's converse arm. Add nothing here (#6149): `npx tsx packages/engine/lint-decisions-index.ts --accept` writes a new decision to its own file in decisions/, and refuses to rewrite an existing row. A conflict in this file: keep both sides' rows — a superseding decision is a hand edit, same posture as lint-shape-index.ts.",
+  "policy": "append-only",
+  "document": "docs/42-current-decisions.md",
+  "decisions": [
+    {
+      "date": "2026-08-13",
+      "issue": 758,
+      "title": "paint keys are declared by the def, as templates",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.1"
+    },
+    {
+      "date": "2026-08-14",
+      "issue": 756,
+      "title": "the engine's rung names are the API, and the default is `md`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.2"
+    },
+    {
+      "date": "2026-08-20",
+      "issue": 871,
+      "title": "cascade to publish, surface as its own Figma collection",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.1"
+    },
+    {
+      "date": "2026-08-21",
+      "issue": 891,
+      "title": "normalize `on-inverse` and `-inverse` to `.inverse.`",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.2"
+    },
+    {
+      "date": "2026-08-21",
+      "issue": 894,
+      "title": "case-by-case ranges, not one universal rule",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.3"
+    },
+    {
+      "date": "2026-08-22",
+      "issue": 922,
+      "title": "`docs/34` holds the diagnosis; `CLAUDE.md` holds a countermeasure only when it's unhookable and statable in one clause",
+      "doc": "docs/43-agent-instruction-surface.md",
+      "section": null
+    },
+    {
+      "date": "2026-08-23",
+      "issue": 895,
+      "title": "the inverse surface-context is not optional — the `inverse` lever is removed",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.4"
+    },
+    {
+      "date": "2026-08-23",
+      "issue": 956,
+      "title": "a ground is DECLARED, not overridden",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.5"
+    },
+    {
+      "date": "2026-08-23",
+      "issue": 963,
+      "title": "`against` means one thing; a wash declares that it is one",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.6"
+    },
+    {
+      "date": "2026-08-23",
+      "issue": 964,
+      "title": "overriding a ground re-derives its dependents' ratios; their values stay, and say so",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.7"
+    },
+    {
+      "date": "2026-08-25",
+      "issue": 1032,
+      "title": "a materialization rename is recorded as a RULE, and the emission diff is what forces the rule to exist",
+      "doc": "docs/44-materialization-renames.md",
+      "section": null
+    },
+    {
+      "date": "2026-08-25",
+      "issue": 1030,
+      "title": "the media veil is its own family, `color.veil.*`, and it is appearance-invariant",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "8.1"
+    },
+    {
+      "date": "2026-08-28",
+      "issue": 1133,
+      "title": "inverse is name-encoded and bounded — the `inverse` mode comes off the pointer collection",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.8"
+    },
+    {
+      "date": "2026-08-28",
+      "issue": 1140,
+      "title": "one top-level `inverse.` group — `inverse(X) = inverse.` + X, and `on-` takes a ground",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.9"
+    },
+    {
+      "date": "2026-08-29",
+      "issues": [
+        1148,
+        1150
+      ],
+      "title": "ONE `color` collection, and the roles are written in reading order with `inverse` last",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.10"
+    },
+    {
+      "date": "2026-08-29",
+      "issue": 1134,
+      "title": "the inverse-context axis is `surface`, everywhere, and its paint is the projector's",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "9.11"
+    },
+    {
+      "date": "2026-09-02",
+      "issue": 1252,
+      "title": "the ENGINE surface is everything a consumer can observe — emitted trees AND the projected component surface; `out/` movement is one trigger, not the definition",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-07",
+      "issue": 1317,
+      "title": "the rungs are named for intensity, not for the floor they clear",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "8.2"
+    },
+    {
+      "date": "2026-08-27",
+      "issue": 957,
+      "title": "`outlineInteraction` keeps its `none` and `solid-tint` settings, and `interactive.*.overlay.*` is brand-dependent",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-08-27",
+      "issue": 957,
+      "title": "`typography.displayCeiling` keeps capping the display ramp, and the rungs above the lowest are brand-dependent",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-24",
+      "issue": 1623,
+      "title": "Prism 2 is an input, not an authority — shipped component metadata is written for machine readers and cites no provenance",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.3"
+    },
+    {
+      "date": "2026-09-24",
+      "issue": 1632,
+      "title": "a brand that narrows `typography.weights` drops the styles for the weights it doesn't use, and those paths are brand-dependent",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-26",
+      "issue": 1639,
+      "title": "every type category keeps a weight, label keeps `emphasis`, and eyebrow and code may swap theirs",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-26",
+      "issue": 1681,
+      "title": "body and caption keep `default`, the same way label keeps `emphasis`",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-28",
+      "issue": 259,
+      "title": "the style-guide generator's coverage, layout, contrast column, rerun and cell components",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": "2."
+    },
+    {
+      "date": "2026-09-29",
+      "issue": 259,
+      "title": "each table's header spans its table, and its grid hugs and reflows like the owner's examples",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-29",
+      "issue": 259,
+      "title": "the title cell",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-29",
+      "issue": 259,
+      "title": "tables flow left to right, a row per category",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-29",
+      "issue": 259,
+      "title": "the row definition, the radius swatch's one corner, and the later-phase kind names",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-29",
+      "issue": 259,
+      "title": "one spacing style per run, and REM in its own column",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-29",
+      "issue": null,
+      "title": "size is for size, space is for space — a component states its own spacing, and density moves it one step",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.4"
+    },
+    {
+      "date": "2026-09-29",
+      "issue": null,
+      "title": "no gap goes below 4px at any density",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.4.1"
+    },
+    {
+      "date": "2026-09-29",
+      "issue": null,
+      "title": "the density step rule stands as written",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.4.2"
+    },
+    {
+      "date": "2026-09-29",
+      "issue": null,
+      "title": "per-mode density changes heights only",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.4.3"
+    },
+    {
+      "date": "2026-09-29",
+      "issue": null,
+      "title": "a dismissible tag's label row takes a fixed 4px inset, and the gap floor holds the distance the eye reads",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.4.4"
+    },
+    {
+      "date": "2026-09-30",
+      "issue": 259,
+      "title": "the Pixels toggle removed, and REM for a text style's letter spacing and paragraph spacing",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-30",
+      "issue": 259,
+      "title": "a spacing specimen rests at 0 wide, a zero draws nothing, and every bind shrinks",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-30",
+      "issue": 1807,
+      "title": "a PR declares the engine bump in a change note, and a fold assigns one version per batch",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-30",
+      "issue": 1762,
+      "title": "the field label's name hugs its text and wraps at a max width, so the required marker follows it",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.5"
+    },
+    {
+      "date": "2026-10-06",
+      "issue": 2259,
+      "title": "never detach a Prism3 component to match a design; place it attached and file the differences",
+      "doc": "docs/46-never-detach.md",
+      "section": null
+    },
+    {
+      "date": "2026-08-07",
+      "issue": 609,
+      "title": "emit a conforming DTCG projection beside the canonical tree",
+      "doc": "docs/19-code-library-and-dx.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-19",
+      "issue": null,
+      "title": "Inverse colors is its own group, never clipped, never overlapping",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-27",
+      "issue": 3073,
+      "title": "a brand's own glass roles are brand-dependent",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-27",
+      "issue": 3071,
+      "title": "the opaque outline hover fill is brand-dependent",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-28",
+      "issue": 3135,
+      "title": "Effect styles and Gradient styles each in a group frame",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-31",
+      "issue": 3221,
+      "title": "the reference brand's secondary text is fitted on the page",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-11-07",
+      "issue": 3408,
+      "title": "arm 1's packages are generated from the defs export, and a parity gate checks them",
+      "doc": "docs/19-code-library-and-dx.md",
+      "section": "10.1"
+    },
+    {
+      "date": "2026-11-07",
+      "issue": 3408,
+      "title": "`password-field` is in the POC as a third top-level component",
+      "doc": "docs/19-code-library-and-dx.md",
+      "section": "10.2"
+    },
+    {
+      "date": "2026-11-07",
+      "issue": 3408,
+      "title": "arm 1 ships `@prism3/web-components` and `@prism3/css`",
+      "doc": "docs/35-naming-and-packaging.md",
+      "section": "9.1"
+    },
+    {
+      "date": "2026-11-07",
+      "issue": 3408,
+      "title": "the class and custom-element prefix is `p3-`",
+      "doc": "docs/35-naming-and-packaging.md",
+      "section": "9.2"
+    },
+    {
+      "date": "2026-11-07",
+      "issue": 3408,
+      "title": "`packages/tokens` also builds a shippable token output",
+      "doc": "docs/35-naming-and-packaging.md",
+      "section": "9.3"
+    },
+    {
+      "date": "2026-11-07",
+      "issue": 3408,
+      "title": "the code POC's behavior is native HTML plus a small script",
+      "doc": "docs/41-internal-and-ejected.md",
+      "section": "7.1"
+    },
+    {
+      "date": "2026-11-07",
+      "issue": 3408,
+      "title": "CSS custom properties keep the `--pds3-` prefix",
+      "doc": "docs/35-naming-and-packaging.md",
+      "section": "9.4"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 1040,
+      "title": "Prism3 never renames a mode in a built file, custom modes included",
+      "doc": "docs/44-materialization-renames.md",
+      "section": "9.1"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 1040,
+      "title": "text, effect and gradient styles carry a rename record, and the plugin renames the existing style in place",
+      "doc": "docs/44-materialization-renames.md",
+      "section": "10.1"
+    },
+    {
+      "date": "2026-11-18",
+      "issue": 2454,
+      "title": "plain HTML/CSS ships a behavior contract, web components carry their own",
+      "doc": "docs/41-internal-and-ejected.md",
+      "section": "7.2"
+    },
+    {
+      "date": "2026-11-18",
+      "issue": 1043,
+      "title": "the scrim's steps are declared taste, not a derivation",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": "8.3"
+    },
+    {
+      "date": "2026-11-19",
+      "issue": 2425,
+      "title": "the export package — no Style Dictionary preset, no value-shape options, a ZIP, CSS from the Style Dictionary build",
+      "doc": "docs/12-token-press-monorepo-eval.md",
+      "section": "12."
+    },
+    {
+      "date": "2026-11-19",
+      "issue": 4163,
+      "title": "no rename; the primitive placement is recorded, not changed",
+      "doc": "docs/35-naming-and-packaging.md",
+      "section": "10.1"
+    },
+    {
+      "date": "2026-11-25",
+      "issue": 4472,
+      "title": "brands as modes — a new mode can start from a design.md and take its colors, type, shape and motion",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.1"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "a brand axis next to the appearance axis, with a new `brand` collection, and components not rebound",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.2"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "each brand gets every appearance the file has on, high contrast included",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.3"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "colors, type, corners, shadow, density and motion vary per brand; spacing and breakpoints stay shared",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.4"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "component style choices stay one per file until each is brought to the owner",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.5"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "a field a brand can't hold is imported anyway, the file's value is kept, and the report names it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.6"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "a collection named `brand` whose modes are brand names, and color modes named like \"B · dark\"",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.7"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "Studio shows one brand at a time with a switcher",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.8"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "the file's original brand stays the default brand",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.9"
+    },
+    {
+      "date": "2026-11-26",
+      "issue": 4472,
+      "title": "the contract version is settled by docs/30's policy when the build reaches it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.10"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "the default brand's modes keep today's names; only an added brand's modes carry its name",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.11"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "converting a custom mode used as a brand follows docs/44 §9.1, with new modes added beside it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.12"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "an added brand's modes are named `<brand>-<appearance>`",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.13"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "an added brand may add new color and font primitives; its sizes, radius, spacing and motion come from the shared scales",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.14"
+    },
+    {
+      "date": "2026-11-29",
+      "issue": 4472,
+      "title": "a re-import of the same brand updates it in place; a different brand whose names collide is refused",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.15"
+    },
+    {
+      "date": "2026-12-09",
+      "issue": 4472,
+      "title": "a `brand` layer under today's collections, with one mode per brand, named after the brand",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.16"
+    },
+    {
+      "date": "2026-12-09",
+      "issue": 4472,
+      "title": "appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast is always generated",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.17"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the brand layer's variables are hidden from publishing, with empty scopes",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "2.18"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the variable paths inside `brand` put appearance first, then mirror the variable they feed",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.1"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "`brand` holds each brand's font family name, and `core/font/family/*` aliases it",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.2"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "an added brand's durations snap to the nearest step the file already has, and the import report names each snap",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.3"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "designers don't get Add a brand until each brand's high contrast is generated",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.4"
+    },
+    {
+      "date": "2026-12-11",
+      "issue": 4472,
+      "title": "the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.5"
+    },
+    {
+      "date": "2026-12-02",
+      "issue": 618,
+      "title": "no jargon in labels or descriptions",
+      "doc": "docs/29-tone-of-voice.md",
+      "section": "6."
+    },
+    {
+      "date": "2026-08-12",
+      "issue": 739,
+      "title": "`anatomy` nests inside `ComponentDef`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.6"
+    },
+    {
+      "date": "2026-12-03",
+      "issue": 4886,
+      "title": "a component set's Figma description carries its guidance",
+      "doc": "docs/29-tone-of-voice.md",
+      "section": "4.2"
+    },
+    {
+      "date": "2026-12-10",
+      "issue": 5254,
+      "title": "the owner's answers to Q-SA1 to Q-SA13",
+      "doc": "docs/49-studio-app-and-repo-sync.md",
+      "section": "10.1"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5202,
+      "title": "shipped CSS durations are in seconds, and alphas aren't rounded",
+      "doc": "docs/35-naming-and-packaging.md",
+      "section": "9.5"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "every added mode is a brand",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.6"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "a font family is a token in the one `core` set",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.7"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "Figma uses Light's type in Dark, and the run log says so",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.8"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "an extra `core` mode in a file is never removed without a confirm, and the run log names every one",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.9"
+    },
+    {
+      "date": "2026-11-12",
+      "issue": 3698,
+      "title": "the fold runs from a bot, and live output carries a build identity (R1)",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-08",
+      "issue": 5185,
+      "title": "`statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B)",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2801,
+      "title": "guides grouped into titled sections, inverse under its default (Q378)",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-18",
+      "issue": 2816,
+      "title": "the inverse row inside a group you made, and a confirmable cleanup (Q412 A)",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-30",
+      "issue": 3171,
+      "title": "the Grids & layouts page (Q3171.1–7, all A)",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-09-07",
+      "issue": 1326,
+      "title": "a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.1"
+    },
+    {
+      "date": "2026-09-07",
+      "issue": 1326,
+      "title": "a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.2"
+    },
+    {
+      "date": "2026-09-08",
+      "issue": 1330,
+      "title": "a composed component exposes its nested component's properties instead of multiplying them into its own set",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.3"
+    },
+    {
+      "date": "2026-09-09",
+      "issue": 1380,
+      "title": "an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.4"
+    },
+    {
+      "date": "2026-09-13",
+      "issue": 1339,
+      "title": "a disabled field's label dims with it, through one mechanism",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.5"
+    },
+    {
+      "date": "2026-09-14",
+      "issue": 1331,
+      "title": "a part's presence is a Figma boolean that shows or hides the node",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.6"
+    },
+    {
+      "date": "2026-09-16",
+      "issue": 1443,
+      "title": "an interactive control's hit target clears 44px at comfortable and spacious, with the small button and compact density as named exceptions",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.7"
+    },
+    {
+      "date": "2026-09-17",
+      "issue": 1471,
+      "title": "glyph ink binds an icon role, never the `text` role",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.8"
+    },
+    {
+      "date": "2026-09-18",
+      "issue": 1517,
+      "title": "warning and success swap a field's border, as error does",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.9"
+    },
+    {
+      "date": "2026-09-28",
+      "issue": 1743,
+      "title": "a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.10"
+    },
+    {
+      "date": "2026-10-08",
+      "issue": 2350,
+      "title": "flush alignment is for text buttons only (Q143)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.11"
+    },
+    {
+      "date": "2026-10-10",
+      "issue": 2501,
+      "title": "axis values take one order in every component (Q213)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.12"
+    },
+    {
+      "date": "2026-10-14",
+      "issue": 2649,
+      "title": "repeating children sit in a native slot named `items`, never behind a boolean per child (Q307)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.13"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "Figma property names are lowercase everywhere (Q345)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.14"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a border never binds an icon or text color role, and every disabled border binds `color.disabled.border` (Q346)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.15"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a group exposes its label's emphasis and weight, as a field does, with bold as the default (Q348)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.16"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a part that shouldn't be used outside its parent takes the `_` prefix (Q349)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.17"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "part names follow one naming table, kept in the build-component skill (Q350)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.18"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a state a consumer sets has a prop on the component the consumer places (Q351)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.19"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "every control that can be invalid uses the fields' `status` axis, never an `error` state (Q354)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.20"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2752,
+      "title": "the member Figma inserts carries the code default on every axis (Q347)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.21"
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2752,
+      "title": "every size axis leads with medium, and Button's icon axes lead with `false` (Q1 B, Q2 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.22"
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2759,
+      "title": "the main text is `label`, a glyph layer ends in `Glyph`, and root names come from a closed list (Q365)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.23"
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2665,
+      "title": "Pagination's current page is marked, not filled (Q381)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.24"
+    },
+    {
+      "date": "2026-10-17",
+      "issue": 2783,
+      "title": "a slot's preferred item never takes the `_` prefix (Q394)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.25"
+    },
+    {
+      "date": "2026-11-03",
+      "issue": 3346,
+      "title": "a selection mark binds its own shape role, `interactive.<c>.indicator.*`, and no shape binds a text role (Q1 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.26"
+    },
+    {
+      "date": "2026-11-03",
+      "issue": 3383,
+      "title": "a component gets a variant only when its layout or structure changes (Q3 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.27"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "Pagination's current-page underline is a selection mark and binds the indicator role (Q-CC12 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.28"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "the indicator role is for a mark on the page; a mark on a fill takes the fill's side (Q-CC13 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.29"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "a current page in a row may take the bold label, with its width reserved (Q-CC14 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.30"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "a glyph an axis picks is named for the axis value, and a fixed glyph for its shape (Q-CC27 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.31"
+    },
+    {
+      "date": "2026-11-15",
+      "issue": 3765,
+      "title": "Counter doesn't follow Control shape (Q-CS4 B)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.32"
+    },
+    {
+      "date": "2026-12-06",
+      "issue": 4981,
+      "title": "a navigation item's current page takes the indicator role Tabs uses, with a bold label whose width is reserved (Q1, Q4)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.33"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 1758,
+      "title": "in code, a control's height is a minimum that grows with its text (A1)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.34"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 1758,
+      "title": "text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.35"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 1758,
+      "title": "a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.36"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5564,
+      "title": "the text cursor binds its own role, `color.field.caret` (D3)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.37"
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 3103,
+      "title": "white is the default Dialog surface",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5510,
+      "title": "a brand's Arabic type is a mode, one size step up with taller lines",
+      "doc": "docs/10-figma-materialization.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5510,
+      "title": "right-to-left components are sets of their own, made from the left-to-right ones",
+      "doc": "docs/10-figma-materialization.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5792,
+      "title": "the dark page starts at neutral 900, and main text on it is neutral 050",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5792,
+      "title": "raised surfaces in high contrast dark are neutral 850, and dark shadows are black at 2.5 times light's strength",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5792,
+      "title": "in dark, a solid button's hover and pressed fills move away from its label",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 4159,
+      "title": "a pressed label clears its minimum on the wash under it",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5577,
+      "title": "a field the user types into always shows its label; the other value controls can hide it",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.38"
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5510,
+      "title": "a brand's heaviest weight limits its Arabic too",
+      "doc": "docs/10-figma-materialization.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "hover and pressed go the same way when a ramp runs out",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a hero with no hue takes the strong end of gray for the main button",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "on a gray light page, quiet status backgrounds are the status color at 10%",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a light button takes a white label where one shade darker fits it, and its label never fades",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a PR declares the class of a contract change, and the fold assigns one number per release",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a black dark page lifts its menus and dialogs one step above the card",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    }
+  ]
+}

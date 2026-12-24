@@ -1,9 +1,0 @@
-{
-  "date": "2026-09-30",
-  "issue": 259,
-  "title": "a spacing specimen rests at 0 wide, a zero draws nothing, and every bind shrinks",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "tableSection": "2",
-  "summary": "a style-guide spacing specimen's example frame rests 0.01 wide with no padding, since an instance's layer never hugs narrower than its main; a zero value's specimen is hidden and counts as drawn; every padding bind is followed by FIXED, then HUG, so a value smaller than the frame's last width still takes it"
-}

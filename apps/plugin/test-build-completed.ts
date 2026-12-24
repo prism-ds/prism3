@@ -34,6 +34,8 @@
  * two results; the actual side is what `main.ts` posted. The refusal is reached by editing the HOST's file
  * (the member names, which are what a set's axes are), never by stubbing the executor.
  *
+ * #5984: the build's `recordLateLinks` call dropped → `#5984/recorded`.
+ *
  * Mutation this fails by name: `completed: true` hard-coded on `main.ts`'s success-path post →
  * `C1: a build the executor refused (#1780) posts completed: false`. The template line dropped from the build's post
  * (`main.ts`, `furnitureItems(furniture, 'build')`) → `templates/build verdict`; from the Update's
@@ -101,6 +103,7 @@ import { materializeForBrand, materializerFor } from './src/brand-def';
 import { entryFor } from './src/as-built-ledger';
 import { PANEL_FORMAT } from './src/doc-panel';
 import { readSpecTag } from './src/spec-tag';
+import { baselineOf, readBaseline, snapshotMember, writeBaseline } from './src/member-baseline';
 
 let failed = 0;
 let executed = 0;
@@ -177,6 +180,8 @@ const instanceable = (comp: Node): Node => {
     const inst = (shim.createFrame as () => Node)();
     inst.type = 'INSTANCE';
     inst._main = comp;
+    // A provider logo's instance holds its outline, as Figma's does, so a button can paint it (#6186).
+    if (String(comp.name).startsWith('provider-logo/')) { const v = (shim.createFrame as () => Node)(); v.type = 'VECTOR'; (inst.appendChild as (c: Node) => void)(v); }
     Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: comp });
     return inst;
   } });
@@ -1373,6 +1378,125 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
     `#3386 dep misses/cause: Tag, built first, is named as built with problems, its misses counted in one line (${JSON.stringify(dep)})`);
 }
 
+// 10. #4953: A SET WITH NO FURNITURE. Popover has none, and its build drew no panel, so the read after it listed Popover as
+// missing one. Built, it has its panel and the read does not list it; built again it still has one; and with its set
+// deleted, a new build leaves one, the new set's. Mutations: the panel drawn only beside furniture again (`main.ts`
+// `beside` = `drawn`) → every `q4953` arm; the orphan clear only for a set with furniture again (its `|| leadsPanel`
+// dropped) → `q4953/set deleted`.
+{
+  panelsOn();
+  const popovers = (type: string): any[] => pages.flatMap((p) => p.children).filter((n: any) => n.type === type && !n.removed
+    && (type === 'COMPONENT_SET' ? n.name === 'popover' : (() => { try { const t = JSON.parse(n.getSharedPluginData?.('prism3', 'docPanel') || 'null'); return t?.def === 'popover' && t.state === 'live'; } catch { return false; } })()));
+  const tagSet = (n: any): string => JSON.parse(n.getSharedPluginData('prism3', 'docPanel')).set;
+  await build('popover');
+  const set = popovers('COMPONENT_SET')[0], drawn = popovers('FRAME');
+  const read = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
+  ok(drawn.length === 1 && tagSet(drawn[0]) === set?.id && Array.isArray(read?.unpaneled) && !read.unpaneled.includes('popover'),
+    `q4953/built: Popover's build draws its usage panel, and the read does not list it (${drawn.length} panels; ${JSON.stringify(read?.unpaneled)})`);
+  await build('popover');
+  const again = popovers('FRAME');
+  ok(again.length === 1 && tagSet(again[0]) === set?.id, `q4953/built again: Popover still has one panel (${again.length})`);
+  // The page holds only the set and its panel (its header is wider than both, and would hide where the new set goes).
+  const page = set.parent;
+  for (const n of [...page.children]) if (n !== set && n !== again[0]) n.remove();
+  set.remove();
+  await build('popover');
+  const anew = popovers('COMPONENT_SET')[0], left = popovers('FRAME');
+  ok(!!anew && anew.id !== set?.id && left.length === 1 && tagSet(left[0]) === anew.id && anew.x === 0,
+    `q4953/set deleted: with its set deleted, a new build starts the page's row, not past the old panel, and leaves one panel, the new set's (${left.length}; new set ${anew?.id} at x ${anew?.x}; tagged ${left.map(tagSet).join(', ')})`);
+}
+
+// #6186: Sign-in button on a Figma without Google Sans. Its 36 Google labels (3 styles × 3 sizes × 4 states) each fail
+// one font load and take Roboto Medium, as the def allows. That is one line, never "36 bindings Prism3 couldn't make".
+// The labels are read off the host's own nodes. Mutation: `splitFontFallbacks` not called in `buildOne` →
+// `#6186 fallback/clean`; its notLanded rule bypassed → `#6186 fallback/refused`.
+{
+  const loadFont = shim.loadFontAsync, variables = shim.variables, styles = shim.getLocalTextStylesAsync, effects = shim.getLocalEffectStylesAsync;
+  // The file for this arm: no stored brand, and every variable and style the set and the sets it nests bind, so only a
+  // font can miss. Another host lists them, and the nodes are this one's.
+  const plans = ['sign-in-button', 'provider-logo', 'focus-ring'].flatMap((id) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }));
+  const themed = makeShim({ vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
+    effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))] }) as Record<string, any>;
+  shim.variables = themed.variables; shim.getLocalTextStylesAsync = themed.getLocalTextStylesAsync; shim.getLocalEffectStylesAsync = themed.getLocalEffectStylesAsync;
+  const stored = sharedData.get('prism3:brandInput');
+  sharedData.delete('prism3:brandInput');
+  panelsOff();
+  const missing = new Set<string>();
+  // Figma's own refusal of a face this computer doesn't have.
+  shim.loadFontAsync = async (f: { family: string; style: string }) => {
+    if (missing.has(f.family)) throw new Error(`The font "${f.family} ${f.style}" could not be loaded`);
+    return loadFont(f);
+  };
+  const setOf = (): Node | undefined => pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && n.name === 'sign-in-button');
+  const textsIn = (n: Node): Node[] => (n.type === 'TEXT' ? [n] : ((n.children ?? []) as Node[]).flatMap(textsIn));
+  missing.add('Google Sans');
+  const v = await build('sign-in-button');
+  const faces = setOf() ? textsIn(setOf()!).map((t) => `${(t.fontName as any)?.family} ${(t.fontName as any)?.style}`) : [];
+  ok(faces.filter((f) => f === 'Roboto Medium').length === 36, `#6186 fallback/premise: 36 labels on the host hold Roboto Medium (${faces.filter((f) => f === 'Roboto Medium').length} of ${faces.length})`);
+  ok(v?.ok === true && !/couldn't make/.test(v.summary) && v.headline === '✓ built 96 variants',
+    `#6186 fallback/clean: a fallback the component allows is no failed binding (${v?.headline}; ${v?.summary}; ${JSON.stringify(v?.causes)})`);
+  ok(v?.lines?.includes("sign-in-button: Google Sans Medium isn't installed, so 36 labels use Roboto Medium, as the component allows."),
+    `#6186 fallback/line: the build says what each label uses, as Update file does (${JSON.stringify(v?.lines)})`);
+  // Neither face installed: nothing took the fallback, so every miss still counts and no line claims Roboto.
+  setOf()?.remove?.();
+  missing.add('Roboto');
+  const none = await build('sign-in-button');
+  ok(none?.ok === false && /couldn't make/.test(none.summary) && !none.lines.some((l: string) => l.includes("isn't installed")),
+    `#6186 fallback/refused: with the fallback missing too, the bindings still count (${none?.headline}; ${none?.summary})`);
+  Object.assign(shim, { loadFontAsync: loadFont, variables, getLocalTextStylesAsync: styles, getLocalEffectStylesAsync: effects });
+  if (stored !== undefined) sharedData.set('prism3:brandInput', stored);
+  panelsOn();
+}
+
+// #6128: WHAT EACH BUILD OF ADD ALL WAITS FOR. Sixty pages, each loaded before the build, so loading one again costs
+// nothing. The build's hand-backs are counted as the 0 ms timers it sets, and its searches of the whole file as the calls
+// made for components and sets once its verdict has posted.
+// Mutations: `hand.every` given to the page loads again → `add all/pauses`; the set just built not asked for → `add
+// all/no search`; its node not checked → `add all/set
+// gone`; its name not checked → `add all/set renamed`.
+{
+  let zeroWaits = 0, searches = 0, afterVerdict = false;
+  const timeout = globalThis.setTimeout, find = root.findAllWithCriteria as (c?: { types?: string[] }) => unknown[];
+  const extra = Array.from({ length: 60 }, () => mkPage(false));
+  extra.forEach((p, i) => { p.name = `Loaded ${i + 1}`; Object.assign(p, { loadAsync: async () => undefined }); });
+  root.findAllWithCriteria = (c?: { types?: string[] }) => { if (afterVerdict && c?.types?.includes('COMPONENT') && c.types.includes('COMPONENT_SET')) searches++; return find(c); };
+  const dividers = () => pages.flatMap((p) => p.children).filter((n) => n.type === 'COMPONENT_SET' && (n.name === 'divider' || n.name === 'my divider'));
+  const run = async (gone = false, renamed = false): Promise<{ waits: number; searches: number; told: any[] }> => {
+    zeroWaits = 0; searches = 0; afterVerdict = false; posted.length = 0;
+    const byId = shim.getNodeByIdAsync;
+    globalThis.setTimeout = ((fn: () => void, ms?: number, ...r: unknown[]) => { if (!ms) zeroWaits++; return timeout(fn, ms, ...r); }) as typeof setTimeout;
+    let waits = 0;
+    await ACTIONS.buildComponents('divider', { post: (m: any) => { if (m?.type === 'component-result') { waits = zeroWaits; afterVerdict = true; if (gone) shim.getNodeByIdAsync = async () => null; if (renamed) for (const n of dividers()) n.name = 'my divider'; } }, data: () => undefined } as never);
+    globalThis.setTimeout = timeout; shim.getNodeByIdAsync = byId; afterVerdict = false;
+    return { waits, searches, told: posted.filter((m) => m?.type === 'set-in-file') };
+  };
+  await settled();
+  const r = await run();
+  ok(r.waits < 30, `add all/pauses: a build in a file of 60 loaded pages does not wait once a page (${r.waits} hand-backs before its verdict)`);
+  ok(r.searches === 0 && JSON.stringify(r.told) === '[{"type":"set-in-file","def":"divider","inFile":true}]', `add all/no search: a build that landed tells the panel its set is there with no search of the file (${r.searches} searches; ${JSON.stringify(r.told)})`);
+  const g2 = await run(true);
+  ok(g2.searches > 0 && g2.told.length === 1 && g2.told[0].inFile === true, `add all/set gone: when the node it built is not there, the file is searched, as before (${g2.searches} searches; ${JSON.stringify(g2.told)})`);
+  // Renamed by hand as the build ends: it is no longer the set the panel asks about, so the search answers, and finds none.
+  const g3 = await run(false, true);
+  for (const n of dividers()) n.name = 'divider';
+  ok(g3.searches > 0 && g3.told.length === 1 && g3.told[0].inFile === false, `add all/set renamed: a set renamed as its build ends is not taken for it (${g3.searches} searches; ${JSON.stringify(g3.told)})`);
+  for (const p of extra) pages.splice(pages.indexOf(p), 1);
+  root.findAllWithCriteria = find;
+}
+
+// #6121: a build through `main.ts` asks for each font once. Mutation: `buildOne` handed the host's own → `fonts/once`.
+{
+  await settled();
+  const asked: string[] = [], load = shim.loadFontAsync;
+  shim.loadFontAsync = async (f: { family: string; style: string }) => { asked.push(`${f.family} ${f.style}`); return load.call(shim, f); };
+  for (const n of pages.flatMap((p) => p.children).filter((n) => n.type === 'COMPONENT_SET' && n.name === 'badge')) (n as { remove(): void }).remove();
+  let made: any = null;
+  await ACTIONS.buildComponents('badge', { post: (m: any) => { if (m?.type === 'component-result') made = m; }, data: () => undefined } as never);
+  shim.loadFontAsync = load;
+  const most = Math.max(...[...new Set(asked)].map((f) => asked.filter((x) => x === f).length));
+  ok(made?.completed === true && asked.length > 0 && most === 1, `fonts/once: a build asks for each font once, not once a text (${asked.length} loads of ${new Set(asked).size}, ${most} at most)`);
+}
+
 // #3326 PR 1 review S2: THE INVARIANT, over every verdict this suite's runs posted. A verdict that is not ok says why: at
 // least one cause, each subject an engine def id, or null for the run's own cause. Mutations: any of the build's or the
 // Update's causes dropped → `causes/every verdict`.
@@ -1383,6 +1507,23 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   const bad = notOk.filter((v) => !Array.isArray(v.causes) || !v.causes.length || v.causes.some((c: any) => c.subject !== null && !ids.has(c.subject)));
   ok(notOk.length > 0 && !bad.length,
     `causes/every verdict: each of the ${notOk.length} verdicts not ok names a cause, each subject a def id (${JSON.stringify(bad.slice(0, 3).map((v) => ({ headline: v.headline, causes: v.causes })))})`);
+}
+
+// 10. #5984: a Switch row's member, recorded without its links, as a build Figma refused them on leaves it. The next build
+//     adds the links, and the record holds them.
+{
+  const linkedIn = (n: any): any[] => (n.children ?? []).flatMap((c: any) => [...(Object.keys(c.componentPropertyReferences ?? {}).length ? [c] : []), ...linkedIn(c)]);
+  await build(LEVER_DEF);
+  const late = (pages.flatMap((p) => p.children).find((c) => c.type === 'COMPONENT_SET' && c.name === LEVER_DEF)!.children as any[]).find((m) => linkedIn(m).length)!;
+  const layers = linkedIn(late), had = layers.map((n) => JSON.stringify(n.componentPropertyReferences));
+  for (const n of layers) n.componentPropertyReferences = {};
+  await writeBaseline(late);
+  const without = JSON.stringify(readBaseline(late)?.nodes);
+  await build(LEVER_DEF);
+  const now = JSON.stringify(baselineOf(await snapshotMember(late)).nodes);
+  ok(layers.length > 0 && JSON.stringify(layers.map((n) => JSON.stringify(n.componentPropertyReferences))) === JSON.stringify(had) && now !== without,
+    `#5984 premise: a second build adds the ${layers.length} linked layer(s)' links back`);
+  ok(JSON.stringify(readBaseline(late)?.nodes) === now, '#5984/recorded: the build that adds a missing link records it on the member, so it is no hand edit');
 }
 
 console.log(`\n${executed - failed}/${executed} build-completed assertions passed.`);

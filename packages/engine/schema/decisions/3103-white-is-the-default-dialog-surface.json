@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-22",
-  "issue": 3103,
-  "title": "white is the default Dialog surface",
-  "doc": "docs/06-surface-and-content-color-model.md",
-  "section": null,
-  "summary": "white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049), and so does the shadcn and Tailwind themes' `popover` (#5812)"
-}

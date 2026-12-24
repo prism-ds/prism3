@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-26",
-  "issue": 4472,
-  "title": "component style choices stay one per file until each is brought to the owner",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.5",
-  "summary": "component style choices stay one per file until each is brought to the owner (Q4)"
-}

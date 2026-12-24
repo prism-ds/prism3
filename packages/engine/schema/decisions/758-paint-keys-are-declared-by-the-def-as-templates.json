@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-13",
-  "issue": 758,
-  "title": "paint keys are declared by the def, as templates",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.1",
-  "summary": "Paint keys are declared by the def, as templates"
-}

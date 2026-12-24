@@ -1,7 +1,0 @@
-{
-  "date": "2026-12-21",
-  "issue": 5564,
-  "title": "the text cursor binds its own role, `color.field.caret` (D3)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.37"
-}

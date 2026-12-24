@@ -1,8 +1,0 @@
-{
-  "date": "2026-10-28",
-  "issue": 3135,
-  "title": "Effect styles and Gradient styles each in a group frame",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "summary": "the effect-style and gradient-style tables each sit in a group frame of their own, Effect styles and Gradient styles, stacked last on the semantic page; an effect specimen sits at its header's x in every row, its shadow overflowing the cell"
-}

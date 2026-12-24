@@ -1,13 +1,9 @@
-## (2026-12-23) — One file per decision, and docs/42's table is written from them (#6149)
+## (2026-12-24) — A new decision is a file of its own (#6149)
 
-**What changed.** Each row of `decisions-index.json` is a file in `packages/engine/schema/decisions/`, named by its issue and title. `docs/42-current-decisions.md`'s table is generated from them. `lint-decisions-index.ts --accept` adds a new decision's file and its table row in one step; `--write` writes the table again after a hand edit. All 138 rows read as before, but for one "colour" the US-English gate can now see, and are ordered by doc, then issue, so two new decisions seldom land on one line.
+**What changed.** `lint-decisions-index.ts --accept` writes a new decision to its own file in `packages/engine/schema/decisions/`, and adds its row to `docs/42-current-decisions.md` after the last row of the same doc. Before, every decision was appended at the end of one array, and its table row was typed by hand, usually at the end too.
 
-**Two things only the table knew** moved into the files. `summary` holds the words of 78 rows that say more than the heading's title. `tableSection` holds the § of 13 rows whose heading carries no number.
+**The old rows stay, on purpose.** The first version moved all of `decisions-index.json` into files and generated the whole table in a new order. Every open PR that records a decision would have conflicted once. The gate reads the rows and the files together instead, so a PR that still appends a row passes as before. A decision in both places fails by name.
 
-**The gate keeps its independence.** The files are still written by a person or by `--accept` and never read off the docs by the check. The two-way check between table and files stays, because it names the decision; an exact comparison was added after it.
+**The gate's checks are the same three.** Every indexed decision has its heading, every heading is indexed, and the table matches both ways. The file is written by `--accept` or by hand and never read off the docs by the check.
 
-**Checked on the seven past conflicts**, 2026-12-20 to 12-23: none of the seven has a decision file in conflict. Six tables merge as text too. The seventh recorded two decisions at the same spot; take either side and run `--write`.
-
-**Trap: several decisions can share a doc, a date and an issue.** Matching the old table to the old index by order alone gave one open PR's new row to the wrong decision. The move script pairs them by the words they share.
-
-**For an open branch.** `tools/open-branch-moves/6149.mjs` carries its decisions over (that directory's README). Tried on all nine open PRs that touched either file.
+**What still conflicts.** Two decisions owned by one doc meet in the table: keep both rows. Two PRs that both append to the old array still meet there, and its first line says what to do.

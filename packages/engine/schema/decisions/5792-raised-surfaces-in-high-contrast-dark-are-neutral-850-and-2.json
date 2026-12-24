@@ -1,9 +1,0 @@
-{
-  "date": "2026-12-22",
-  "issue": 5792,
-  "title": "raised surfaces in high contrast dark are neutral 850, and dark shadows are black at 2.5 times light's strength",
-  "doc": "docs/06-surface-and-content-color-model.md",
-  "section": null,
-  "tableSection": "6b",
-  "summary": "raised surfaces in high contrast dark are neutral 850, off a black page and card, and every dark shadow is black at 2.5 times light's strength (Q5792.6 B and F; changes #4131's \"reduced\" model, not its rule that high contrast dark takes dark's shadow)"
-}

@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-30",
-  "issue": 1807,
-  "title": "a PR declares the engine bump in a change note, and a fold assigns one version per batch",
-  "doc": "docs/30-versioning-and-compatibility.md",
-  "section": null
-}

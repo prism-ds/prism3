@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-15",
-  "issue": 2706,
-  "title": "a part that shouldn't be used outside its parent takes the `_` prefix (Q349)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.17"
-}

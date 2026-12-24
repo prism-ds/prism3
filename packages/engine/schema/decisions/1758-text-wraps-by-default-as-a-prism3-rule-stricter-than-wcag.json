@@ -1,7 +1,0 @@
-{
-  "date": "2026-12-21",
-  "issue": 1758,
-  "title": "text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.35"
-}

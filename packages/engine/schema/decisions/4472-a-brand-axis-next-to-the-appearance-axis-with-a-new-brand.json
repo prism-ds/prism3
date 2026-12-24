@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-26",
-  "issue": 4472,
-  "title": "a brand axis next to the appearance axis, with a new `brand` collection, and components not rebound",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.2",
-  "summary": "a brand axis next to the appearance axis: color varies by brand × appearance, type, shape and motion by brand, in a new `brand` collection, and components are not rebound (Q1 A) *(superseded in part by §2.16 and §2.17: `color` keeps its appearances, and the brand is picked on the `brand` layer)*"
-}

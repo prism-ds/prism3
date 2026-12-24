@@ -1,7 +1,0 @@
-{
-  "date": "2026-11-03",
-  "issue": 3346,
-  "title": "a selection mark binds its own shape role, `interactive.<c>.indicator.*`, and no shape binds a text role (Q1 A)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.26"
-}

@@ -1,7 +1,0 @@
-{
-  "date": "2026-12-21",
-  "issue": 1758,
-  "title": "in code, a control's height is a minimum that grows with its text (A1)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.34"
-}

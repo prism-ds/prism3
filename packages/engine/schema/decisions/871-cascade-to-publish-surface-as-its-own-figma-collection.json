@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-20",
-  "issue": 871,
-  "title": "cascade to publish, surface as its own Figma collection",
-  "doc": "docs/20-interactive-color-system.md",
-  "section": "9.1",
-  "summary": "Inverse surface-context: cascade to publish, surface as its own Figma collection *(superseded in part by §9.8 — the collection stays, the axis goes)*"
-}

@@ -12,7 +12,7 @@
 One step in a Steps indicator. Its disc shows the step number, filled for the current step and outlined for a step not started yet. A complete step shows a check in a filled disc, and its name can be a link back to that step. A step with an error shows an error glyph in the danger color and keeps its name. A line runs to the next step. Items live inside Steps and are never placed on their own.
 
 - **Purpose:** Show one step of a Steps indicator: its number or a check, its name, and the line to the next step.
-- **Use when:** Only as a child of Steps. Generate Steps, which places each step and sets the orientation and size for all of them.
+- **Use when:** Only inside Steps. Use Steps, which adds each step and sets the orientation and size for all of them.
 - **Avoid when:** You need the whole sequence (use Steps, which holds the items), the progress of a task over time (use Progress) or a path up a site hierarchy (use Breadcrumbs).
 
 ## Anatomy
@@ -47,7 +47,7 @@ Steps make up a Steps indicator and are set inside it: complete steps first, the
 
 ### Do
 
-- Mark exactly one step as current
+- Mark exactly one step as current, and leave it current when it has an error; show that error on the page
 - Link a complete step only when going back to it keeps the person's work
 - Keep the name visible on a step with an error
 
@@ -87,6 +87,15 @@ Short noun phrases, sentence case, the same words the step's page heading uses.
 
 - **Labels:** Each step is a short noun phrase in sentence case, such as Shipping or Payment. No numbers in the name, which the disc shows, and no trailing punctuation.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `link`
@@ -96,6 +105,8 @@ Short noun phrases, sentence case, the same words the step's page heading uses.
   - a step not reached yet rendered as a link
 
 ## Building it in code
+
+- Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started
 
 ### Props
 
@@ -111,6 +122,8 @@ Short noun phrases, sentence case, the same words the step's page heading uses.
 ## Specs
 
 Generated from the plan that builds the design-file component: 16 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

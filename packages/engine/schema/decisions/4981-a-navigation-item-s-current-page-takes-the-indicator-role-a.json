@@ -1,7 +1,0 @@
-{
-  "date": "2026-12-06",
-  "issue": 4981,
-  "title": "a navigation item's current page takes the indicator role Tabs uses, with a bold label whose width is reserved (Q1, Q4)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.33"
-}

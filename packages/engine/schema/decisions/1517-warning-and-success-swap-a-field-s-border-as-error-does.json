@@ -1,7 +1,0 @@
-{
-  "date": "2026-09-18",
-  "issue": 1517,
-  "title": "warning and success swap a field's border, as error does",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.9"
-}

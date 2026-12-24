@@ -1,8 +1,0 @@
-{
-  "date": "2026-11-25",
-  "issue": 4472,
-  "title": "brands as modes — a new mode can start from a design.md and take its colors, type, shape and motion",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "2.1",
-  "summary": "brands as modes: one file holds several brands, and a new brand takes its colors, type, shape and motion from its design.md (B)"
-}

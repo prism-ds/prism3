@@ -1,7 +1,0 @@
-{
-  "date": "2026-11-11",
-  "issue": 3554,
-  "title": "Pagination's current-page underline is a selection mark and binds the indicator role (Q-CC12 A)",
-  "doc": "docs/28-component-anatomy-schema.md",
-  "section": "5.7.28"
-}

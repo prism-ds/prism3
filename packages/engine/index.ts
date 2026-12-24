@@ -50,8 +50,8 @@ export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
-export { BUILTIN_MODES, GROUND_INPUT, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
-export type { ModeResult, PrimitiveRef } from './modes';
+export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
+export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
 export {
@@ -80,15 +80,16 @@ export { motionRefusal } from './motion-editor';
 export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
 export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
-// #5729: a stored brand's old icon names, moved to their successors at load. New input never passes through it.
-export { migrateIconNames } from './icon-map';
-export { raiseMinViewport } from './min-viewport';
+// #5985: a stored brand in an older shape, repaired at load by every surface that reads one. New input never passes through it.
+export { repairStoredBrand } from './stored-brand';
+export type { StoredRepair } from './stored-brand';
 // Q-HC2: a stored brand's custom mode moved off a generated high-contrast name, at load. New input never passes through it.
 export { renameClashingModes } from './mode-clash';
 export type { ModeRename } from './mode-clash';
 export { parseDesignMd, toDesignMd } from './design-md';
 export { idFromName, isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 export { resolveHexAnchors } from './hex-anchors';
+export { withoutBlanks } from './brand-shape';
 export {
   PERSIST_VERSION, UnrecognizedPersistedInputError, deserializeBrandInput, serializeBrandInput,
 } from './persist-input';
@@ -96,17 +97,17 @@ export { resolvePreview } from './resolve-preview';
 export type { ResolvedPreview } from './resolve-preview';
 export { autoPlaceStep } from './ramp';
 export { isInverseRole } from './inverse-roles';
-export { TRAITS, TRAIT_OPPOSITES } from './vocabulary';
+export { TRAITS, TRAIT_OPPOSITES, resolveVocabulary } from './vocabulary';
 export { colorVariablesOutOfOrder } from './color-order';
-export { buildBase, buildOverlaySet, stripExtensions } from './emit-dtcg-overlay';
+export { buildBase, buildOverlaySet, mediaOverlayFiles, stripExtensions } from './emit-dtcg-overlay';
 // The shadcn/ui and Tailwind themes for a brand in view: one pure projector, the one regen runs too (`web-themes.ts`).
-export { webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from './web-themes';
+export { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote, brandSlug, type WebThemeFile } from './web-themes';
 export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
   COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
-  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf,
+  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.
@@ -126,3 +127,5 @@ export type { Band, DraftCheck, EvidenceLine, PickClass, PickKey, PickState, Rev
 // draws. Data with no imports, so the web-safe entry carries it; each def's own tile comes through the catalog.
 export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-draw';
 export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-draw';
+export { MATCH_SETTINGS, matchPlaces, matchValue } from './remap-match';
+export type { Candidate, EffectSetting, FoundValue, Match, MatchSettings, MatchTargets, MatchUse, Modes, Split, TargetCollection, TargetEffectStyle, TargetTextStyle, TargetVariable, TextSetting } from './remap-match';

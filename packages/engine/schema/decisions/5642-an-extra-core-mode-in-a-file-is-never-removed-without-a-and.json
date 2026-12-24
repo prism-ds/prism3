@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-21",
-  "issue": 5642,
-  "title": "an extra `core` mode in a file is never removed without a confirm, and the run log names every one",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "4.9",
-  "summary": "an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A)"
-}

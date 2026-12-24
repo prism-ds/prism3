@@ -1,9 +1,0 @@
-{
-  "date": "2026-12-22",
-  "issue": 5510,
-  "title": "right-to-left components are sets of their own, made from the left-to-right ones",
-  "doc": "docs/10-figma-materialization.md",
-  "section": null,
-  "tableSection": "3",
-  "summary": "a brand's right-to-left components are sets of their own, `rtl/<component>`, made from the left-to-right ones and listed in `rtlComponents` (Q2 A, Q-RC1 A)"
-}

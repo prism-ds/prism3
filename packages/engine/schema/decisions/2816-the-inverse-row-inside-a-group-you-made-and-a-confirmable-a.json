@@ -1,8 +1,0 @@
-{
-  "date": "2026-10-18",
-  "issue": 2816,
-  "title": "the inverse row inside a group you made, and a confirmable cleanup (Q412 A)",
-  "doc": "docs/45-style-guide-generator.md",
-  "section": null,
-  "summary": "inverse guides are paired inside a group the designer made, and a table the generator no longer draws is offered for removal, never removed silently (Q412 A; the inverse pairing was superseded on 2026-10-19, below)"
-}

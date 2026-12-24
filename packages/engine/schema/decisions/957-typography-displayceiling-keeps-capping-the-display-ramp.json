@@ -1,7 +1,0 @@
-{
-  "date": "2026-08-27",
-  "issue": 957,
-  "title": "`typography.displayCeiling` keeps capping the display ramp, and the rungs above the lowest are brand-dependent",
-  "doc": "docs/30-versioning-and-compatibility.md",
-  "section": null
-}

@@ -1,8 +1,0 @@
-{
-  "date": "2026-08-23",
-  "issue": 964,
-  "title": "overriding a ground re-derives its dependents' ratios; their values stay, and say so",
-  "doc": "docs/20-interactive-color-system.md",
-  "section": "9.7",
-  "summary": "Overriding a ground re-derives its dependents' ratios; their values stay, and say so"
-}

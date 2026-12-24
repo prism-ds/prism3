@@ -137,7 +137,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | accordion | leadingGlyph | nest | _accordion-indicator | nest-fixed | indicator=chevron, expansion=collapsed, size=medium | indicator, expansion, size | — |
 | accordion | trailingGlyph | nest | _accordion-indicator | nest-fixed | indicator=chevron, expansion=collapsed, size=medium | indicator, expansion, size | — |
 | avatar | presenceDot | nest | badge | nest-exposed | type=dot, style=contained, size=medium, emphasis=bold, tone=success | — | tone |
-| banner | action | nest | button | nest-fixed | appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false | — | — |
+| banner | action | nest | button | nest-fixed | appearance=text, size=small, surface=default, inset=flush, state=rest, leading icon=false, trailing icon=false | — | — |
 | banner | close | nest | flush-icon-button-neutral | nest-fixed | shape=flush, size=small, surface=default, state=rest | — | — |
 | banner | link | nest | link | nest-fixed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | — | — |
 | breadcrumb-item | crumb | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | size | state |
@@ -251,9 +251,9 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | select | message | nest | field-message | nest-fixed | status=default | status | — |
 | sign-in-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | sign-in-button | mark | nest | provider-logo | nest-fixed | name=provider/apple | — | — |
-| slider | inputMax | nest | text-field | nest-fixed | size=medium, status=default, state=filled | — | — |
-| slider | inputMin | nest | text-field | nest-fixed | size=medium, status=default, state=filled | — | — |
-| slider | inputSingle | nest | text-field | nest-fixed | size=medium, status=default, state=filled | — | — |
+| slider | inputMax | nest | text-field | nest-fixed | size=medium, status=default, state=filled | size | — |
+| slider | inputMin | nest | text-field | nest-fixed | size=medium, status=default, state=filled | size | — |
+| slider | inputSingle | nest | text-field | nest-fixed | size=medium, status=default, state=filled | size | — |
 | slider | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
 | slider | message | nest | field-message | nest-fixed | status=default | — | — |
 | slider | thumb | nest | _slider-thumb | nest-fixed | size=medium, state=rest | size | — |

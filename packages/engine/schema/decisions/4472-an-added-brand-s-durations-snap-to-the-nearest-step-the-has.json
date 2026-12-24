@@ -1,8 +1,0 @@
-{
-  "date": "2026-12-11",
-  "issue": 4472,
-  "title": "an added brand's durations snap to the nearest step the file already has, and the import report names each snap",
-  "doc": "docs/47-brands-as-modes.md",
-  "section": "4.3",
-  "summary": "an added brand's durations snap to the nearest step the file has, and the import report names each snap (Q-BL3 A)"
-}
