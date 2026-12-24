@@ -1,5 +1,5 @@
 /**
- * BreadcrumbItem — one step in a Breadcrumbs trail: a link to an ancestor page, the current page, or the collapsed
+ * Breadcrumb.Item — one step in a Breadcrumbs trail: a link to an ancestor page, the current page, or the collapsed
  * steps, held in the Breadcrumbs `items` slot and never placed on its own (#2666).
  *
  * KB brief: `components/breadcrumbs.md`
@@ -48,7 +48,7 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const breadcrumbItem: ComponentDef = {
   id: 'breadcrumb-item',
-  name: 'BreadcrumbItem',
+  name: 'Breadcrumb.Item',
   aliases: ['crumb', 'breadcrumb-step'],
   category: 'navigation',
   status: 'draft',
@@ -283,6 +283,7 @@ export const breadcrumbItem: ComponentDef = {
       '2026-11-11 (#3554 Q-CC17 A): the current page\'s text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.',
       '2026-12-17 (#3054, owner 2026-11-20): the item\'s Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.',
       '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail.',
+      '2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Item`, the dotted form other child components use. The id is unchanged.',
     ],
   },
 };

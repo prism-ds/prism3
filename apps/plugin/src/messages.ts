@@ -571,6 +571,8 @@ export type MainToUi =
    *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
    *  and the capture; the panel's Update file › Due sends `update-sets`, whose verdict this kind carries too. */
   | { type: 'component-update-result'; ok: boolean; headline: string; summary: string;
+    /** #5866: the applied update left something to look at (edits kept over changes, changes that reach other files). */
+    look?: true;
     /** The summary's items, one per line (#2177; see `apply-result`): one per set, then each closing line. */
     lines: string[];
     /** #3326: why the update is not clean, as data (`Cause`). Sent by the applied update's verdict and by each `✗` that

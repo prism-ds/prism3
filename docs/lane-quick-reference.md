@@ -99,7 +99,8 @@ Formats: `docs/progress/pending/README.md`, `packages/engine/changes/README.md`.
 cd apps/plugin && npx tsx test-agent-link-kept.ts
 ```
 
-`npm run test -w @prism3/plugin` runs every suite in `apps/plugin/suites.json`.
+`npm run test -w @prism3/plugin` runs every suite in `apps/plugin/suites.json` and `apps/plugin/suites/`. A new suite, or a raised floor, goes in
+its own file there (`apps/plugin/suites/README.md`).
 
 ## A mutation counts only if it fails by name
 
