@@ -2109,7 +2109,8 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
 // aren't held: they are the owner's (#5484, Q-AX3).
 //
 // MUTATIONS, each failing here by name: `mark(true)` dropped (`domains/motion.ts`) → `#6335 a refused curve name …`; `mark`
-// left on after a name is taken → `#6335 a name that is taken …`; `min-height` dropped (`styles.css`) → `#6334 …`.
+// left on after a name is taken → `#6335 a name that is taken …`; `min-height` dropped (`styles.css`) → `#6334 …`; `z-index`
+// dropped there → `#6423 at 830, …` and `#6423 at 380, …`.
 console.log('\n10a. Motion: the curve name field and the timeline targets (#6335, #6334)');
 {
   const { page, errors } = await openPanel();
@@ -2139,6 +2140,27 @@ console.log('\n10a. Motion: the curve name field and the timeline targets (#6335
   const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-timeline-edit"]')].map((n) => n.getBoundingClientRect()).filter((b) => b.height).map((b) => ({ top: b.top, bottom: b.bottom, h: b.height })));
   const overlap = boxes.some((b, i) => i > 0 && b.top < boxes[i - 1].bottom - 0.5);
   ok(boxes.length >= 2 && boxes.every((b) => b.h >= 24) && !overlap, `#6334 each name on the timeline is a target at least 24px high, and none overlap — ${JSON.stringify(boxes.map((b) => [b.top.toFixed(1), b.h.toFixed(1)]))}`);
+  // #6423: how much of each name a press reaches, read as the browser hits it: in a narrow window the bar under a name lay
+  // over its last pixels (3.5 of 24 at 830, where the preview stands beside the settings). Every half pixel down the button's
+  // middle, with the name scrolled into view. The names touch, so where one starts between two pixels the next takes up to one.
+  for (const w of [1280, 830, 760, 380]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const preview = page.locator('[data-p3="pane-toggle-preview"]');
+    if (await preview.isVisible()) await hooks.click(preview);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const reach = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-timeline-edit"]')].filter((n) => n.getClientRects().length).map((n) => {
+      n.scrollIntoView({ block: 'center' });
+      const b = n.getBoundingClientRect();
+      let hit = 0, next = 0, covered = 0;
+      for (let y = b.top + 0.25; y < b.bottom; y += 0.5) {
+        const e = document.elementFromPoint(b.left + b.width / 2, y);
+        if (n.contains(e)) hit += 0.5; else if (e?.closest('[data-p3="motion-timeline-edit"]')) next += 0.5; else covered += 0.5;
+      }
+      return { h: Math.round(b.height * 10) / 10, hit, next, covered };
+    }));
+    ok(reach.length >= 2 && reach.every((r) => r.h >= 24 && r.covered === 0 && r.next <= 1), `#6423 at ${w}, each name on the timeline is 24px high or more, and no bar covers any of it — ${JSON.stringify(reach)}`);
+  }
   ok(errors.length === 0, `#6335: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
