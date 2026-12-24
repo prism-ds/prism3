@@ -241,8 +241,13 @@ export const standardToBrandInput = (std: StandardDesignMd, id?: string): Standa
   const classification = classifyColors(std.colors);
   // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. DRAFT wording,
   // for the owner. Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
-  for (const [name, tok] of Object.entries(std.typography))
+  // #5822: a style that names no font takes the default; one whose name is blank is refused, in the words the brand's own
+  // `typography.families` uses (#4543).
+  for (const [name, tok] of Object.entries(std.typography)) {
     if (tok == null) throw new Error(`typography.${name}: the type style is empty; it takes a type style, such as { fontFamily: Inter, fontSize: 16px }`);
+    if (Object.hasOwn(Object(tok), 'fontFamily') && !String(tok.fontFamily ?? '').trim())
+      throw new Error(`typography.${name}.fontFamily: the font name is blank. Name a font, such as Inter, or leave fontFamily out to use the default.`);
+  }
   const input: BrandInput = {
     id: id ?? idFromName(std.name),
     // #2892: the brief's name is the display name the library cover shows, not only the slug's source.
