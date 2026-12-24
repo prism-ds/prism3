@@ -38,7 +38,7 @@
     { "file": "test-token-value.ts", "floor": 27 },
     { "file": "test-used-by.ts", "floor": 19 },
     { "file": "test-button-input.ts", "floor": 39 },
-    { "file": "test-component-catalog.ts", "floor": 591 },
+    { "file": "test-component-catalog.ts", "floor": 593 },
     { "file": "test-component-groups.ts", "floor": 97 },
     { "file": "test-verdict-count.ts", "floor": 22 },
     { "file": "test-contrast-pairs.ts", "floor": 50 },

@@ -2437,7 +2437,7 @@ Type: dimension. Bound by 6 component(s).
 |---|---|---|---|
 | card-number-field | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: large · state: focus-visible-filled (4 of 84) |
-| list-item | `size.large.line-box` | markerBox | size: large (3 of 12) |
+| list-item | `size.large.line-box` | markerBox | size: large · type: ordered, unordered (2 of 12) |
 | password-field | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: large · state: focus-visible-filled (4 of 84) |
 | search-field | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
@@ -2509,7 +2509,7 @@ Type: dimension. Bound by 6 component(s).
 |---|---|---|---|
 | card-number-field | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: medium · state: focus-visible-filled (4 of 84) |
-| list-item | `size.medium.line-box` | markerBox | size: medium (3 of 12) |
+| list-item | `size.medium.line-box` | markerBox | size: medium · type: ordered, unordered (2 of 12) |
 | password-field | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: medium · state: focus-visible-filled (4 of 84) |
 | search-field | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
@@ -2599,7 +2599,7 @@ Type: dimension. Bound by 6 component(s).
 |---|---|---|---|
 | card-number-field | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: small · state: focus-visible-filled (4 of 84) |
-| list-item | `size.small.line-box` | markerBox | size: small (3 of 12) |
+| list-item | `size.small.line-box` | markerBox | size: small · type: ordered, unordered (2 of 12) |
 | password-field | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: small · state: focus-visible-filled (4 of 84) |
 | search-field | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
@@ -4071,7 +4071,7 @@ Type: dimension. Bound by 4 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | checkbox-row | `size.small.control-box` | controlCell | size: small (2 of 6) |
-| list-item | `size.x-small.line-box` | markerBox | size: x-small (3 of 12) |
+| list-item | `size.x-small.line-box` | markerBox | size: x-small · type: ordered, unordered (2 of 12) |
 | radio-row | `size.small.control-box` | controlCell | size: small (2 of 6) |
 | switch-row | `size.small.control-box` | controlCell | size: small (2 of 4) |
 
