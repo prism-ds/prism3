@@ -11,7 +11,7 @@
  *    luminance their contrast role requires, not wherever even spacing lands
  *    them. The Mid-Tone 500 is the dual-side AA pivot (4.5:1 on white & black).
  */
-import { OKLCH, RGB, maxChroma, oklchToRgb, hex, luminance, dualContrastWindow, inGamut, lstar, contrast, deltaE2000 } from './color';
+import { OKLCH, RGB, maxChroma, oklchToRgb, rgbToOklch, storedOklch, hex, hexToRgb, luminance, dualContrastWindow, inGamut, lstar, contrast, deltaE2000 } from './color';
 
 /** The 20-step scale (Univers/Ref Legacy density), excluding pure white(000)/black(999). */
 export const STEP_NUMS = [
@@ -62,6 +62,9 @@ export type RampOpts = {
   pins?: OKLCH[];
   /** The palette's name, for pin refusal messages only (`primary: …`). */
   palette?: string;
+  /** A brand palette holds its anchor's color strength away from the anchor (#5976, Q-BL1 C). Read only with
+   *  `anchor`. Unset, the ramp is exactly what it was before: gray, status and reference ramps never set it. */
+  hold?: boolean;
 };
 
 /** Where an even-L engine would auto-place a color of lightness `l`. */
@@ -162,8 +165,26 @@ const shapeOf = (opts: RampOpts) => {
   const { hue, chroma, chromaCeiling = 0.4, lMax = 0.975, lMin = 0.16, anchor } = opts;
   const arc = !!anchor || opts.peakL != null; // arc for brand/status, bell for neutral
   const peakL = anchor ? anchor.oklch.l : (opts.peakL ?? 0.5);
-  const cFor = (L: number) => chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
-  return { hue, lMax, lMin, cFor };
+  // ---- held color strength (#5976, owner Q-BL1 C, 2026-12-23) ----
+  // The arc above peaks at the anchor and falls away from it, so the step a button needs is dull: a pastel's dark
+  // step is gray, a navy's mid step is slate. A held ramp keeps the anchor's chroma through the middle of the ramp and
+  // lifts it halfway (the square root) toward the share of the sRGB range the anchor uses at its own lightness. The
+  // target is blended in by lightness, so the lightest and darkest steps stay the arc's, and it is never below the arc.
+  const held = !!(opts.hold && anchor);
+  /** Smoothstep from 0 at `a` to 1 at `b`. */
+  const fade = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const most = (L: number): number => maxChroma(L, hue, chromaCeiling);
+  const top = most(peakL) || 1e-6;   // the most chroma sRGB shows at the anchor's lightness
+  const cFor = (L: number) => {
+    const c = chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
+    if (!held) return c;
+    // How much of the held target applies at L: 1 through the middle, fading out toward white between OKLCH L 0.60
+    // and 0.93 and toward black between 0.32 and 0.16. The lift is capped at three times the anchor's chroma.
+    const weight = Math.min(1 - fade(0.60, 0.93, L), fade(0.16, 0.32, L));
+    // The held target: the anchor's chroma, lifted by the square root of the gamut ratio, at most three times.
+    return Math.min(c + weight * Math.max(0, chroma * Math.min(Math.sqrt(Math.max(1, most(L) / top)), 3) - c), most(L));
+  };
+  return { hue, lMax, lMin, cFor, held };
 };
 
 /** The L-curve knots: endpoints + brand anchor + extra pins + role anchors, sorted by step index. */
@@ -248,7 +269,8 @@ export const placePins = (opts: RampOpts): { placed: Anchor[]; refusals: PinRefu
   const refusals: PinRefusal[] = [];
   if (extras.length === 0) return { placed: [], refusals };
   const palette = opts.palette ?? 'palette';
-  const { hue, cFor } = shapeOf(opts);
+  // The off-family check measures a pin against the ramp's arc, held or not (#5976), so the hold moves no refusal.
+  const { hue, cFor } = shapeOf({ ...opts, hold: false });
   const refuse = (code: PinCode, pin: string, message: string) => refusals.push({ code, pin, message: `${palette}: ${message}` });
 
   if (extras.length > PIN_CAP) {
@@ -316,7 +338,7 @@ export const generateRamp = (opts: RampOpts): Step[] => {
   const { anchor } = opts;
   const n = STEP_NUMS.length;
   const ai = anchor ? STEP_NUMS.indexOf(anchor.stepNum) : -1;
-  const { hue, cFor } = shapeOf(opts);
+  const { hue, cFor, held } = shapeOf(opts);
   const { placed, refusals } = placePins(opts);
   if (refusals.length) throw new PinRefusalError(refusals);
   const extraAt = new Map(placed.map((x) => [STEP_NUMS.indexOf(x.stepNum), x.oklch]));
@@ -326,12 +348,42 @@ export const generateRamp = (opts: RampOpts): Step[] => {
   clampKnots(sorted);
   const Ls = lCurve(sorted, n);
 
+  // A held ramp keeps each step's LUMINANCE where the unheld ramp has it (#5976): contrast reads luminance, so every
+  // ratio a mode measures on this ramp holds, and the modes pick the steps they pick today. More chroma at one OKLCH
+  // L is a different luminance, so each unpinned step's L is solved back to the unheld step's.
+  /** The held step for the unheld step `was` (#5976), from the lightness `L` the luminance solve gave it. Rounding
+   *  to 8 bits can move a contrast ratio by a few hundredths, enough to cross a floor a pair cleared by a hair. So the
+   *  step is the hex within one unit a channel of the solved color whose luminance is closest to the unheld HEX's; a
+   *  tie keeps the one nearest the solved color. One unit of blue moves luminance by about a twentieth of a percent.
+   *  What is left over goes the safe way: a step lighter than 500 is read against something darker than itself (a dark
+   *  page, a dark label), so it is never darker than the unheld step; a step darker than 500 is read against something
+   *  lighter, so it is never lighter. `side` is +1, -1 or 0 for those; 500, the pivot, takes the closest either way. */
+  const matchStep = (was: Step, L: number, side: number): Step => {
+    const y = luminance(hexToRgb(was.hex));
+    const at = hexToRgb(hex(oklchToRgb({ l: L, c: cFor(L), h: hue })));
+    const ch = (v: number) => Math.min(255, Math.max(0, v));
+    const D = [0, 1, -1];
+    let best: RGB | null = null, err = Infinity;
+    // Candidates run nearest first (0 before ±1 in each channel), so a strict `<` keeps the nearer on a tie.
+    for (const dr of D) for (const dg of D) for (const db of D) {
+      const rgb: RGB = { r: ch(at.r + dr), g: ch(at.g + dg), b: ch(at.b + db) };
+      const dy = luminance(rgb) - y;
+      if (dy * side >= 0 && Math.abs(dy) < err - 1e-12) { best = rgb; err = Math.abs(dy); }
+    }
+    // No neighbor on the safe side (a channel at 0 or 255): the unheld step itself, which is on both sides.
+    return best ? { ...was, oklch: storedOklch(rgbToOklch(best)), rgb: best, hex: hex(best) } : was;
+  };
+  const unheld = held ? generateRamp({ ...opts, hold: false }) : null;
   const steps = STEP_NUMS.map((num, i) => {
     let L = must(Ls[i], `curve L at step ${i}`), C: number, H: number;
     const pin = i === ai ? anchor!.oklch : extraAt.get(i);
     if (pin) {
       L = pin.l; C = pin.c; H = pin.h; // anchor and pins exact
     } else {
+      // A step the hold does not raise is the unheld step itself, not a re-solved copy of it: a color already at the
+      // edge of sRGB has no strength left to hold, and solving it again would only move its hex by rounding.
+      const was = unheld?.[i];
+      if (was) return cFor(was.oklch.l) - was.oklch.c < 1e-4 ? was : matchStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), Math.sign(500 - num));
       H = hue; C = cFor(L);
     }
     const o: OKLCH = { l: L, c: C, h: H };
