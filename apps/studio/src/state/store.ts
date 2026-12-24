@@ -196,16 +196,17 @@ export const releasePersist = (): void => {
  *  and view its first mode. The input must already resolve — the entry validates a restored brand
  *  before booting on it, and falls back to an example if it does not. `baseline`, when given, is what
  *  the input is measured against: a web reload restores the one it persisted (#3880). Without it, the
- *  input is its own baseline, as every other boot is. */
-export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandInput): void => {
+ *  input is its own baseline, as every other boot is. `made` is this same `input` already resolved, by the check a reload
+ *  makes first (#6132). */
+export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandInput, made?: { readonly theme: Theme; readonly rp: ResolvedPreview }): void => {
   brandState = input;
   provenance = provenanceOf(origin, baseline ?? brandState);
   bootProvenance = provenance;
-  theme = brandTheme(brandState);
+  theme = made?.theme ?? brandTheme(brandState);
   lastGoodInput = structuredClone(brandState);
   seenWords = [];
   noteBrandWords(lastGoodInput);
-  rp = resolvePreview(theme, undefined, resolvedModes(theme));
+  rp = made?.rp ?? resolvePreview(theme, undefined, resolvedModes(theme));
   currentMode = rp.modes[0];
   lastError = null;
   took = true;
