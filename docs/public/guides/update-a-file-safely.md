@@ -220,7 +220,7 @@ A mode that started from Dark, in a file with Dark off, is different. Its `brand
 
 ### When a brand is renamed or removed
 
-Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#36d17832 -->
+Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#48f883d1 -->
 
 - **You removed the only added brand.** Frames set to it change to the main brand.
 - **You removed one of several.** Frames set to it keep its colors and fonts, but can take the main brand's weights, corners and motion. Its mode stays in the `brand` collection, and the run log names it.
