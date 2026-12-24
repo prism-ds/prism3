@@ -82,7 +82,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
-| `label` | `text` | 1 words, at most 2 | `wrap`: wraps onto more lines |
+| `label` | `text` | 1 word, at most 2 | `wrap`: wraps onto more lines |
 
 ## Related components
 
