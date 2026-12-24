@@ -26,7 +26,7 @@ import { brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as M from './src/state/motion-input';
-import { motionDefaultInput } from './src/state/motion-default';
+import { motionBeforeInput, motionDefaultInput } from './src/state/motion-default';
 import * as T from './src/state/track-input';
 import * as C from './src/state/curve-input';
 import { readFileSync } from 'node:fs';
@@ -106,6 +106,24 @@ console.log("\n#4571 4. Compare's default: every motion lever dropped but tempo 
   bare.motionPersonality = { tempo: 'relaxed' } as BrandInput['motionPersonality'];
   ok(JSON.stringify(brandTheme(motionDefaultInput(h)).motion) === JSON.stringify(brandTheme(bare).motion),
     "#4571 Compare's default resolves to the motion of a brand that set only its tempo");
+}
+
+console.log("\n#5484 4b. Compare's Before: the brand as it is, with the motion it opened with (Q-MO5 A)");
+{
+  // Typed by hand: each side's motion, and a shadow and a mode lever that are not motion and must stay as they are now.
+  const opened = { name: 'Before fixture', shadow: { softness: 0.4 }, motionPersonality: { tempo: 'relaxed', presets: { pop: { delay: 'delay.show' } } },
+    modeLevers: { dark: { tempo: 'snappy', easings: { enter: 'calm' }, shadow: { softness: 0.1 } }, contrast: { tempo: 'relaxed' } } } as unknown as BrandInput;
+  const now = { name: 'Before fixture', shadow: { softness: 0.9 }, motionPersonality: { tempo: 'snappy', easingRoles: { enter: 'expressive' } },
+    modeLevers: { dark: { easings: { enter: 'standard', exit: 'calm' }, shadow: { softness: 0.2 } }, dim: { tempo: 'snappy' } } } as unknown as BrandInput;
+  const was = JSON.stringify([opened, now]);
+  const b = motionBeforeInput(now, opened);
+  ok(canon(b) === canon({ name: 'Before fixture', shadow: { softness: 0.9 }, motionPersonality: { tempo: 'relaxed', presets: { pop: { delay: 'delay.show' } } },
+    modeLevers: { dark: { tempo: 'snappy', easings: { enter: 'calm' }, shadow: { softness: 0.2 } }, contrast: { tempo: 'relaxed' } } }),
+    `#5484 Before takes the tempo, roles, presets and each mode's tempo and easings the brand opened with, and nothing else (${JSON.stringify(b)})`);
+  ok(JSON.stringify([opened, now]) === was, '#5484 Before never changes either brand it is given');
+  const plain = motionBeforeInput(now, { name: 'Before fixture' } as unknown as BrandInput);
+  ok(!('motionPersonality' in plain) && JSON.stringify(plain.modeLevers) === '{"dark":{"shadow":{"softness":0.2}}}',
+    `#5484 a brand that opened with no motion levers has a Before with none (${JSON.stringify(plain)})`);
 }
 
 console.log('\n#4571 5. Track overrides, one element of one pattern (PR 5, §4.3)');

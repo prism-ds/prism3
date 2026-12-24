@@ -689,7 +689,7 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  *   · with no `left`, the build was writing this member when it closed, and its changed layers can't be told from an edit.
  *     A layer that neither the record nor the plan has is still nobody's but a designer's. The rest is named (`partWay`).
  */
-const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>): { changed: string[]; added: string[]; removed: string[] } | null => {
+export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
   if (!m.updating) return edit;
@@ -724,6 +724,31 @@ const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan
   const baseline = withLateLinks(m.baseline, now, m.snap, linksOf);
   const left = m.left && withLateLinks(m.left, now, m.snap, linksOf);
   return baseline === m.baseline && left === m.left ? m : { ...m, baseline, ...(left ? { left } : {}) };
+};
+
+/**
+ * WHAT ON ONE MEMBER IS SOMEBODY'S EDIT, and what is damage: the one reading, for the check (`dryRunSet`) and for a component's
+ * status (`component-records.ts`), so the two can't disagree. `m` is the member with the links Prism3 added late.
+ *
+ * A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
+ * record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
+ * them; a hand edit anywhere else on it is still kept and reported.
+ *
+ * ITS REACTIONS (#2466). A DANGLING destination (a sibling replaced since they were written) is damage, as a drawn
+ * fault is: never a hand edit, never current, and the update writes them again from the plan.
+ */
+export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, plannedRx: ReadonlyMap<string, PlannedReaction[]>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES) => {
+  const m = linkedLate(def, stored, now, plan, layers, ledger), damaged = m.drawn ?? [];
+  let edit = editsOn(m, now, plan, layers);
+  if (damaged.length && edit) {
+    const parts = damaged.map((f) => f.part);
+    const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
+    edit = { ...edit, changed: edit.changed.filter((p) => !hit(p)) };
+  }
+  const rx = plan ? memberReactions(plannedRx, plan, m) : null;
+  const rxv = rx ? reactionVerdict(rx.planned, rx.read) : { differs: false, dangling: false };
+  if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
+  return { m, edit, damaged, rx, rxv };
 };
 
 /** STORED, WHERE THE LINKS ARE ADDED (#5984): each member of `set` whose own record misses links Prism3 has added since
@@ -924,25 +949,10 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(l.m.snap);
-    const m = linkedLate(defId, l.m, now, plan, layerMap, ledger);
+    const { m, edit, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger);
     if (m !== l.m) lateLinks = true;
-    let edit = editsOn(m, now, plan, layerMap);
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
     if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
-    // A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
-    // record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
-    // them; a hand edit anywhere else on it is still kept and reported.
-    const damaged = m.drawn ?? [];
-    if (damaged.length && edit) {
-      const parts = damaged.map((f) => f.part);
-      const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
-      edit = { ...edit, changed: edit.changed.filter((p) => !hit(p)) };
-    }
-    // ITS REACTIONS (#2466). A DANGLING destination (a sibling replaced since they were written) is damage, as a drawn
-    // fault is: never a hand edit, never current, and the update writes them again from the plan.
-    const rx = memberReactions(plannedRx, plan, m);
-    const rxv = rx ? reactionVerdict(rx.planned, rx.read) : { differs: false, dangling: false };
-    if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
     const edited = !!edit && (edit.changed.length + edit.added.length + edit.removed.length > 0);
     // A LAYER ADDED OR REMOVED BY HAND outranks the damage (#2413): the apply skips such a member whatever else it
     // reads (its paths can no longer be trusted node by node, §5), so the dry run counts it with the members edited by
@@ -1338,7 +1348,7 @@ const theirsOn = (c: { description?: unknown; documentationLinks?: readonly unkn
 };
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
-const readMember = async (raw: unknown, name: string, nodeName?: string, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostMember> => {
+export const readMember = async (raw: unknown, name: string, nodeName?: string, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostMember> => {
   const c = raw as { id?: unknown; description?: unknown; documentationLinks?: readonly unknown[]; getSharedPluginData?: (ns: string, k: string) => string };
   let stamp = '';
   try { stamp = c.getSharedPluginData?.(NS, STAMP_KEY) ?? ''; } catch { stamp = ''; }
@@ -1354,13 +1364,20 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   // #5389: an earlier record is read upgraded where it is proven as recorded. In memory only: the check writes nothing.
   const up = stored ? upgradeRecord(stored, snap) : null;
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
-    ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
+    ...(drawVars ? { drawn: drawnFaults(c, drawVars, undefined, snap) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
     theirs: () => theirsOn(c),
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}) };
 };
 
+/** THE MODES A SET STOOD IN AS IT WAS READ (the review of #6238), by the view read from it. Figma reports no change on the set
+ *  when a page or section above it is switched to another mode, yet every bound color and size in it moves, and a kept read
+ *  holds what they were. So a read is used again only while the set stands in the same modes. Taken as the read starts, so
+ *  a switch partway through it is one too. */
+const readIn = new WeakMap<HostSetView, string>();
+const modesOf = (set: LiveSet): string => { try { return JSON.stringify((set as { resolvedVariableModes?: unknown }).resolvedVariableModes ?? null); } catch { return ''; } };
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
+  const modes = modesOf(set);
   const members: HostMember[] = [];
   const others: string[] = [];
   let n = 0;
@@ -1382,7 +1399,9 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
   const publish = await publishOf(set);
   const updatesOff = readUpdatesOff(set);
   const made = madeOn(set);
-  return { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  const view: HostSetView = { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  readIn.set(view, modes);
+  return view;
 };
 
 /** The reason a member is left out when its node moved between the read and the write (#2301). DRAFT. */
@@ -1716,7 +1735,7 @@ export const freshView = async (view: HostSetView, set: LiveSet, drawVars?: Read
     if (!drawVars) return m;
     const { earlierRecord, drawn: _drawn, ...head } = m;
     const node = byId.get(m.id);
-    return { ...head, drawn: node ? drawnFaults(node, drawVars) : [], ...(earlierRecord ? { earlierRecord } : {}) };
+    return { ...head, drawn: node ? drawnFaults(node, drawVars, undefined, m.snap) : [], ...(earlierRecord ? { earlierRecord } : {}) };
   });
   const { publish: _publish, ...rest } = view;
   const publish = await publishOf(set);
@@ -1746,7 +1765,7 @@ const locateSpot = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Pro
 const viewOf = async (s: Spot, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, kept?: KeptView): Promise<Viewed> => {
   if (s.kind !== 'found' || s.view) return s as Viewed;
   const before = kept?.(String((s.set as { id?: unknown }).id ?? ''));
-  const view = before ? await freshView(before, s.set, drawVars) : await readSetView(s.set, breathe, drawVars);
+  const view = before && readIn.get(before) === modesOf(s.set) ? await freshView(before, s.set, drawVars) : await readSetView(s.set, breathe, drawVars);
   return { ...s, view };
 };
 const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, kept?: KeptView): Promise<Viewed> =>

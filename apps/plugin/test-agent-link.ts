@@ -850,6 +850,20 @@ for (const r of results) {
   ok(r.ok === (r.result?.verdict as { ok?: boolean } | null)?.ok, `envelope/${r.cmd}: ok is the verdict's own ok (${r.ok})`);
 }
 
+/* ── a brand with a value of the wrong type ─── */
+section('brand types — a wrong-typed brand is refused, and the file keeps its own');
+{
+  const at = k('prism3', 'brandInput');
+  const bad = { ...(brand as object), name: 2026 };
+  const had = store.get(at);
+  const good = serializeBrandInput(brand as BrandInput);
+  store.set(at, good);
+  const refused = (await read((await send('apply-theme', { input: bad }).then(async (s) => { await tick(); return s; })).id)) as AgentResult;
+  const text = JSON.stringify(refused);
+  ok(refused.ok === false && text.includes('name: 2026 is invalid') && store.get(at) === good, `brand types/refused: apply-theme says which field is wrong, and the file keeps its brand (${text.slice(0, 220)})`);
+  if (had === undefined) store.delete(at); else store.set(at, had);
+}
+
 /* ── foreign file ───────────────────────────────────────────────────────────────────────────────────── */
 section('foreign — apply-theme refuses the whole write on content Prism3 did not make, from either caller (#1884)');
 {
@@ -2769,7 +2783,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
   // 988 since #5196: the control track `track.fill` is two pairs a mode, its surface and the slider ink on it (980 + 2 × 4).
   // 996 since #5564: the text caret and its inverse twin, one pair each a mode (988 + 2 × 4).
-  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 996 of 996 pairs at or above their minimum.',
+  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 1020 of 1020 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');

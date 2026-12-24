@@ -644,8 +644,8 @@ const describeField = (u) => `${u.cls} ${u.text} at ${u.ratio}:1, caret ${u.care
  *    studio's `paint()` — so the check is independent of the painting it checks;
  *  - CONTRACTED — the fill is the ink's own `against` — holds the node to that role's emitted `min`;
  *  - EXEMPT — the fill is a pressed / selected state of the ink's own fill family — holds it to what the
- *    exemption leaves owed: the pressed contract `preview-spec.json` declares (0 today, so the smoke floor
- *    governs), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
+ *    exemption leaves owed: the pressed contract `preview-spec.json` declares (4.5 since #5792, Q5792.9 B; it was 0,
+ *    so the smoke floor governed), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
  *    pressed, that number is read here and the node is held to it; nothing in this file has to move;
  *  - hover is held to its declared hover min (#1281 keeps hover a UI contract; #1694 net); anything else stays
  *    on `CONTRAST_FLOOR`, #779's open decision (#1774).
@@ -845,9 +845,9 @@ const classifyPair = (p, emission, mode) => {
   }
   const restOf = ink.against?.replace(/\.rest$/, '');
   if (restOf && fillKey.startsWith(`${restOf}.`) && fillState === 'hover' && HOVER_MIN !== null)
-    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover keeps UI (#1281), declared min ${HOVER_MIN}` };
+    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover's declared min ${HOVER_MIN} (#5792)` };
   if (restOf && fillKey.startsWith(`${restOf}.`) && EXEMPT_STATES.has(fillState) && PRESSED_MIN !== null)
-    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState} exempt (#1281/#1456), declared min ${PRESSED_MIN}` };
+    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState}'s declared min ${PRESSED_MIN} (#5792; it was exempt, #1281 and #1456)` };
   return { cls: 'unmapped', bar: CONTRAST_FLOOR, contract: 'unmapped (#779)' };
 };
 
@@ -1745,7 +1745,7 @@ ok(specimensMeasured > 0 && nodesMeasured - specimensMeasured > 0,
 ok(PRESSED_MIN !== null, `preview-spec.json declares the button's pressed ink-on-fill contract — the exemption's source (#1281); read ${PRESSED_MIN}`);
 ok(pairedByClass.contracted > 0 && pairedByClass.exempt > 0,
   `the sweep held paired specimens in both mapped classes — ${pairedByClass.contracted} contracted, ${pairedByClass.exempt} exempt, ${pairedByClass.unmapped} unmapped (#1652)`);
-ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#1281, hover keeps UI); read ${HOVER_MIN}`);
+ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#5792); read ${HOVER_MIN}`);
 // PER BRAND, not only in total (#1694 net): a brand whose Preview stopped emitting markers would otherwise drop
 // out of \`modeCells\` silently while the other brand kept the sweep-wide counts green.
 ok(BRANDS.every((b) => [...modeCells].some((k) => k.startsWith(`${b}/`))),
@@ -2299,7 +2299,8 @@ for (const brand of BRANDS) {
       const washDrawn = wash && top ? `${hexOf(top)}${Math.round(top.a * 255).toString(16).padStart(2, '0')}` : null;
       if (wash && washDrawn !== wash) { offDrawn.push(`${fillRole}: renders ${washDrawn}, the emission says ${wash}`); continue; }
       if (wash) washCards++;
-      const fillHex = wash ? hexOf(over(top, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
+      // At the byte alpha the page paints: the browser prints 1a (light's 10%, #5976) as 0.102, a digit short of 26/255.
+      const fillHex = wash ? hexOf(over({ ...top, a: Math.round(top.a * 255) / 255 }, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
       const wantFill = wash ? fillHex : emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
       if (fillHex !== wantFill || inkHex !== wantInk) { offDrawn.push(`${inkRole} on ${fillRole}: renders ${inkHex} on ${fillHex}, the emission says ${wantInk} on ${wantFill}`); continue; }
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));
@@ -3731,10 +3732,9 @@ for (const brand of BRANDS) {
     await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
-    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
-      await hooks.click(page.locator(`[data-p3="${role}"]`));
-      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
-    }
+    await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-reduced-view"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'default');
     await hooks.need(page, '[data-p3="motion-compare"]');
     await settle(page, where);
     const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]
@@ -6870,6 +6870,13 @@ const REFUSED_CASES = [
   { label: 'modes bogus', mention: "'bogus'", edit: { modes: ['light', 'bogus'] } },
   // #5734: an added brand saved with settings that differ between its modes. It opens as any refused brand does, unchanged.
   { label: "#5734 an added brand's modes disagree", mention: "'brand-b-light'", edit: { modeLevers: { 'brand-b-light': { tempo: 'snappy' }, 'brand-b-dark': { tempo: 'relaxed' } } } },
+  // A value of the wrong type, which the engine names. MUTATION: `assertBrandTypes` not called → each `… the notice says`.
+  { label: 'a name that is a number', mention: 'name: 2026', edit: { name: 2026 } },
+  { label: 'a mode whose brand is a number', mention: 'customModes[0].brand: 7', kept: 'brand: 7', edit: { customModes: [{ name: 'night', base: 'dark', brand: 7 }] } },
+  { label: 'pins that are not a list', mention: 'primaryPins: 7', edit: { primaryPins: 7 } },
+  // A brand the engine takes and the first render stops on: `stops` makes the render throw once, while that brand is saved.
+  // MUTATION: `build()` in `entry.ts` outside its guard → `… boots with no uncaught error` and every line after it.
+  { label: 'a brand the first render stops on', mention: 'stops-the-render', edit: { id: 'stops-the-render' }, stops: true },
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
@@ -6877,6 +6884,25 @@ const readNotice = (page) => page.evaluate(() => {
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
 await hooks.arm('smoke arm 40 of 42', async () => {
+// A saved brand with settings left blank is not refused: a blank setting is one not set. MUTATION: `withoutBlanks` not
+// called in `brandTheme` and `repairStoredBrand` → this line.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await hooks.click(page.locator('[data-p3="start-example"]').first());
+  await hooks.need(page, '[data-p3="frame"]');
+  await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); Object.assign(o.input, { linkPalette: null, primaryPins: null, icons: null, roleColors: null, modes: null }); localStorage.setItem('prism3:brandInput', JSON.stringify(o)); });
+  drain();
+  await page.reload({ waitUntil: 'networkidle' });
+  const said = await readNotice(page);
+  const start = await page.locator('[data-p3="start-example"]').count(), errors = drain();
+  ok(!said.inDom && start === 0 && errors.length === 0, `a saved brand with settings left blank opens as it did — notice ${said.inDom}, on Start ${start > 0}, errors ${errors.slice(0, 2).join(' | ') || 'none'}`);
+  await ctx.close();
+}
 for (const c of REFUSED_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -6897,6 +6923,11 @@ for (const c of REFUSED_CASES) {
   }, c.edit);
   ok(!!seededRaw, `#1989 ${c.label}: the studio persisted a brand this test could edit`);
   drain();
+  if (c.stops) await page.addInitScript((id) => {
+    if (!(localStorage.getItem('prism3:brandInput') ?? '').includes(id)) return;
+    const set = Element.prototype.setAttribute; let once = true;
+    Element.prototype.setAttribute = function (k, v) { if (once && v === 'frame') { once = false; throw new Error(`test: ${id}`); } return set.call(this, k, v); };
+  }, c.mention);
   await page.reload({ waitUntil: 'networkidle' });
 
   // ── boot, before any click ──
@@ -6917,7 +6948,7 @@ for (const c of REFUSED_CASES) {
     hooks.click(page.locator('[data-p3="refused-brand-export"]'), { timeout: 4000 }).catch(() => {}),
   ]);
   const md = dl ? await readFile(await dl.path(), 'utf8').catch(() => '') : '';
-  const kept = c.mention.replace(/'/g, '');
+  const kept = c.kept ?? c.mention.replace(/'/g, '');
   ok(!!dl && dl.suggestedFilename().endsWith('.design.md') && md.includes(kept),
     `#1989 ${c.label}: Export saved brand downloads a design.md that keeps what was refused — file ${JSON.stringify(dl?.suggestedFilename() ?? null)}, mentions ${kept}: ${md.includes(kept)}`);
 

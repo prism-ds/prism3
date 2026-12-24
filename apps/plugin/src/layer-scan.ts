@@ -8,7 +8,8 @@
  * a remap would leave alone. The two share their readers (`colorHex`, `boundIn`, `nameRole`, …), and
  * `test-layer-scan.ts` holds their counts equal over one file, so they can't come to disagree about what a layer holds.
  *
- * WHAT IT READS. A list of page and layer ids, the selection (the current page when nothing is selected), or every page.
+ * WHAT IT READS. A list of page and layer ids, the selection (the current page when nothing is selected), the current
+ * page, or every page.
  * A layer inside another chosen one, or on a chosen page, is read once.
  *
  * NOTHING IS LEFT OUT WITHOUT A WORD. Every layer is walked. One that a remap may have to leave alone carries its marks:
@@ -191,7 +192,7 @@ const valuesOf = (n: Node, role: { icon: boolean; button: boolean }): Found[] =>
 /** The roots to walk, a page or some layers of one, with what each inherits from the layers around it. */
 type Job = { page: Node; roots: { n: Node; ctx: Ctx }[] | null };
 const jobsOf = async (host: LayerScanHost, choice: ScopeChoice): Promise<{ jobs: Job[]; scope: LayerScan['scope'] }> => {
-  const picked = choice.from === 'selection' ? host.currentPage.selection.map((n) => n.id) : null;
+  const picked = choice.from === 'selection' ? host.currentPage.selection.map((n) => n.id) : choice.from === 'current-page' ? [] : null;
   if (choice.from === 'whole-file') return { jobs: host.root.children.map((page) => ({ page: page as Node, roots: null })), scope: { from: 'whole-file', ids: [] } };
   const from = picked ? (picked.length ? 'selection' : 'current-page') : 'ids';
   const ids = [...new Set(choice.from === 'ids' ? choice.ids : picked!.length ? picked! : [host.currentPage.id])];
