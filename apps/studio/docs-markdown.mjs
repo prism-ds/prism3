@@ -41,8 +41,9 @@ const inline = (s) => {
   s = s.replace(/`([^`]+)`/g, (_, c) => `\0${code.push(`<code>${esc(c)}</code>`) - 1}\0`);
   return esc(s)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${href(u)}">${t}</a>`)
-    // Bold may hold an italic span, `**Build *Name***`, so the closing `**` is the one after it, not inside `***`.
-    .replace(/\*\*((?:[^*]|\*[^*\s][^*]*\*)+?)\*\*/g, '<strong>$1</strong>')
+    // Bold may hold an italic span, `**Build *Name***`, so the closing `**` is the one after it, not inside `***`. It may
+    // also hold a star that means "any name", as in `**role peers: *.Row**`.
+    .replace(/\*\*((?:[^*]|\*(?=\.)|\*[^*\s][^*]*\*)+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^\w*])\*([^*\s][^*]*?)\*(?![\w*])/g, '$1<em>$2</em>')
     .replace(/\0(\d+)\0/g, (_, i) => code[+i]);
 };
