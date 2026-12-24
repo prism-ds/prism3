@@ -179,7 +179,11 @@ export const specMaterialize = (def: ComponentDef): ComponentDef => {
 
 // ---- per-member facts -------------------------------------------------------------------------
 
-type Member = { coord: Record<string, string>; nodes: Map<string, FigmaNodePlan> };
+/** One member: its coordinate, and its nodes by path. Generic over the node since #4365: the plugin's component reader keys
+ *  and rows what it read off the canvas with the same three functions below, so its tables group as this model's do. */
+export type SpecMember<N> = { coord: Record<string, string>; nodes: Map<string, N> };
+type Member = SpecMember<FigmaNodePlan>;
+type Facts<N> = (n: N, path: string) => Map<string, string>;
 
 /** A plan's full coordinate under CODE axis names: grid axes and state off `coord`, then size, then each slot axis. */
 const coordOf = (p: AnatomyPlan): Record<string, string> => ({
@@ -259,7 +263,7 @@ const colorsOf = (n: FigmaNodePlan): Map<string, string> => {
 const keyOf = (coord: Record<string, string>, axes: readonly string[]): string => axes.map((a) => `${a}=${coord[a] ?? ''}`).join(', ');
 
 /** How many `part.prop` facts take more than one value within one key. Zero when every value is a function of the key. */
-const conflicts = (members: Member[], facts: (n: FigmaNodePlan, path: string) => Map<string, string>, allProps: Map<string, Set<string>>, axes: readonly string[]): number => {
+const conflicts = <N>(members: SpecMember<N>[], facts: Facts<N>, allProps: Map<string, Set<string>>, axes: readonly string[]): number => {
   const seen = new Map<string, string>();
   const bad = new Set<string>();
   for (const m of members) {
@@ -279,7 +283,7 @@ const conflicts = (members: Member[], facts: (n: FigmaNodePlan, path: string) =>
 };
 
 /** The smallest key, grown greedily from `base`, under which every fact is a function of the key (see the header). */
-const keyAxes = (members: Member[], facts: (n: FigmaNodePlan, path: string) => Map<string, string>, base: readonly string[], candidates: readonly string[]): string[] => {
+export const keyAxes = <N>(members: SpecMember<N>[], facts: Facts<N>, base: readonly string[], candidates: readonly string[]): string[] => {
   // Every property a path carries on any member, so `conflicts` sees an absence.
   const allProps = new Map<string, Set<string>>();
   for (const m of members) for (const [path, n] of m.nodes) for (const k of facts(n, path).keys()) allProps.set(path, new Set([...allProps.get(path) ?? [], k]));
@@ -297,7 +301,7 @@ const keyAxes = (members: Member[], facts: (n: FigmaNodePlan, path: string) => M
 };
 
 /** Rows in member order: one per distinct key coordinate, holding every fact any of its members holds. */
-const rowsOf = <P>(members: Member[], axes: readonly string[], facts: (n: FigmaNodePlan, path: string) => Map<string, string>, build: (path: string, f: Map<string, string>) => P | undefined): { where: SpecWhere; parts: P[] }[] => {
+export const rowsOf = <P, N = FigmaNodePlan>(members: SpecMember<N>[], axes: readonly string[], facts: Facts<N>, build: (path: string, f: Map<string, string>) => P | undefined): { where: SpecWhere; parts: P[] }[] => {
   const rows = new Map<string, { where: SpecWhere; byPath: Map<string, Map<string, string>> }>();
   for (const m of members) {
     const key = keyOf(m.coord, axes);

@@ -370,13 +370,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.400}",
-              "$description": "primary interactive fill — hover, clears 3:1 on `background.secondary`"
+              "$value": "{refds.core.palette.red.550}",
+              "$description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.300}",
-              "$description": "primary interactive fill — pressed, clears 3:1 on `background.secondary`"
+              "$value": "{refds.core.palette.red.600}",
+              "$description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
@@ -512,13 +512,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.400}",
-              "$description": "destructive interactive fill — hover, clears 3:1 on `background.secondary`"
+              "$value": "{refds.core.palette.red.550}",
+              "$description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.red.300}",
-              "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`"
+              "$value": "{refds.core.palette.red.600}",
+              "$description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
