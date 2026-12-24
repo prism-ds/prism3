@@ -966,15 +966,15 @@ export type ContrastCheck = { readonly role: string; readonly pair: 'own' | 'sec
  * EVERY CONTRAST CHECK OF A MODE (#6057), the one list of what a mode is held to. `tree.ts` counts it into `modeChecks`
  * and `modePass`, and Studio's verdict and Contrast page draw it, so a screen cannot count fewer checks than the engine.
  * A second pair has no stored ratio (`AlsoAgainst`), so it is measured here from the final colors, as the sweep that ends
- * `resolveMode` does; a partner missing from the mode reads 0, a failure rather than a skip. `format` is the brand's, for
+ * `resolveMode` does; a partner missing from the mode reads 0, a failure rather than a skip, and so does a ratio that isn't a number (#5805). `format` is the brand's, for
  * a see-through partner (#5792).
  */
-export const contrastChecks = (m: Pick<ModeResult, 'roles' | 'tierChecks'>, format: Theme['colorFormat'] = 'hex'): ContrastCheck[] => [
+export const contrastChecks = (m: Pick<ModeResult, 'roles' | 'tierChecks'>, format: Theme['colorFormat'] = 'hex'): ContrastCheck[] => ([
   ...Object.entries(m.roles).filter(([, r]) => r.min > 0).map(([role, r]) => ({ role, pair: 'own' as const, against: r.against, ratio: r.ratio, min: r.min })),
   ...Object.entries(m.roles).flatMap(([role, r]) => (r.alsoAgainst ? [{ role, pair: 'second' as const, against: r.alsoAgainst.against,
     ratio: m.roles[r.alsoAgainst.against] ? contrastOnSurface(hexToRgb(r.hex), m.roles, r.alsoAgainst.against, format) : 0, min: r.alsoAgainst.min }] : [])),
   ...(m.tierChecks ?? []).map((c) => ({ role: c.role, pair: 'tier' as const, against: c.against, ratio: c.ratio, min: c.min })),
-];
+] satisfies ContrastCheck[]).map((c) => (Number.isNaN(c.ratio) ? { ...c, ratio: 0 } : c));
 
 const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<string, Step[]>): ModeResult => {
   const ns = theme.namespace;
@@ -3411,8 +3411,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   //
   // No corpus brand gains a warning — every one clears every bar at its declared surfaces — so this
   // moves no committed artifact. It fires exactly when someone picks a ground the ramp cannot serve.
+  // `!(ratio >= min)`, here and in every check below, never `ratio < min`: a ratio that isn't a number is a miss (#5805).
   for (const [rolePath, r] of Object.entries(roles))
-    if (r.min > 0 && r.ratio < r.min) warnings.push({ role: rolePath, ratio: r.ratio, min: r.min });
+    if (r.min > 0 && !(r.ratio >= r.min)) warnings.push({ role: rolePath, ratio: r.ratio, min: r.min });
   // A role's SECOND pair (#1745), measured here from the final colours rather than read off a number
   // written earlier — see `AlsoAgainst`. A partner that does not resolve is a wiring error, not a
   // shortfall, so it throws rather than warning.
@@ -3421,7 +3422,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const me = rgbByRole.get(rolePath), partner = rgbByRole.get(r.alsoAgainst.against);
     if (!me || !partner) throw new Error(`${mode}: '${rolePath}' names alsoAgainst '${r.alsoAgainst.against}', which is not a role in this mode`);
     const ratio = contrastOnSurface(me, roles, r.alsoAgainst.against, theme.colorFormat);
-    if (ratio < r.alsoAgainst.min) warnings.push({ role: rolePath, ratio, min: r.alsoAgainst.min, against: r.alsoAgainst.against });
+    if (!(ratio >= r.alsoAgainst.min)) warnings.push({ role: rolePath, ratio, min: r.alsoAgainst.min, against: r.alsoAgainst.against });
   }
 
   // ---- the tier check (#1773, review) ----
@@ -3443,7 +3444,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     if (!r || !rgb || !(r.min > 0)) continue;
     const ratio = contrast(rgb, fillTierRgb);
     tierChecks.push({ role, against: 'background.tertiary', ratio, min: r.min });
-    if (ratio < r.min) warnings.push({ role, ratio, min: r.min, against: 'background.tertiary' });
+    if (!(ratio >= r.min)) warnings.push({ role, ratio, min: r.min, against: 'background.tertiary' });
   }
 
   // THE GRAY WASH'S STRENGTH DOES NOT MOVE WITH DARK'S GRAY (#5792). The wash is one opacity step for every mode, picked so it
@@ -3473,6 +3474,9 @@ export const withModePalettes = (theme: Theme, mode: ModeName): Theme => {
 };
 
 export const resolveAllModes = (theme: Theme): ModeResult[] => {
+  // Every role's color comes from a palette step, so a step that isn't a color is refused here by name, before a contrast is read of it (#5805).
+  for (const p of theme.palettes) for (const s of p.steps)
+    if (!/^#[0-9a-f]{6}$/i.test(s.hex)) throw new Error(`modes: palette '${p.palette}' step ${s.key} is not a color (${s.hex})`);
   const ramps = new Map(theme.palettes.map((p) => [p.palette, p.steps] as const));
   const neutral = ramps.get(theme.roleToPalette.neutral)!;
   // Custom modes (C1) — each declared custom mode clones its base built-in DESCRIPTOR (same
@@ -3775,7 +3779,7 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   }
   // The contrast sweep `resolveMode` ends with, for the roles this pass added.
   for (const m of results) {
-    const failing = Object.entries(m.roles).filter(([k, r]) => r.tint && r.min > 0 && r.ratio < r.min).map(([role, r]) => ({ role, ratio: r.ratio, min: r.min }));
+    const failing = Object.entries(m.roles).filter(([k, r]) => r.tint && r.min > 0 && !(r.ratio >= r.min)).map(([role, r]) => ({ role, ratio: r.ratio, min: r.min }));
     if (failing.length) m.warnings = [...(m.warnings ?? []), ...failing];
   }
 };
