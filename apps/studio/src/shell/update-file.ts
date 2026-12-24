@@ -358,6 +358,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5198 slice 4: Clean up's rows held in this opening, by key (`CleanItem.key`); and the collection whose slide-over
    *  shows, with where the list was scrolled for the way back. */
   const cleanHeld = new Set<string>();
+  /** #6140: the rows with a reason already started unticked in this opening, so a tick on one stays. */
+  const cleanAsked = new Set<string>();
   let cleanSlide: string | null = null;
   let cleanScroll = 0;
   /** #5198 slice 4: what Remove's removals leave, as its press read the rows: the prune's held rows, the usage panels'
@@ -491,7 +493,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     sizesFor = null;
     unchangedOpen = false;
     offOpen = false;
-    cleanHeld.clear();
+    cleanHeld.clear(); cleanAsked.clear();
     cleanSlide = null;
     readAfresh();
     paint();
@@ -1869,6 +1871,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const p = r.prune;
     const pc = r.panelsClean;
     const items = cleanItemsNow();
+    for (const x of items) if (x.why && !cleanAsked.has(x.key)) { cleanAsked.add(x.key); cleanHeld.add(x.key); }
     // #5198 slice 4: a collection's slide-over takes the list's place, under the same tabs and over the same foot.
     const at = cleanSlide === null ? null : items.find((x) => x.key === `col=${cleanSlide}`) ?? null;
     if (cleanSlide !== null && !at) cleanSlide = null;
@@ -1887,7 +1890,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sum.append(...marked(p.preview.summary));
       body.push(card(sum));
     }
-    else if (p.verdict && !(failures.length && p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied)) {
+    // #6176: "Nothing stale" speaks of the whole file, so it stays out while anything is listed.
+    else if (p.verdict && !(p.verdict.ok && !p.verdict.applied && p.verdict.count === 0 && items.length) && !(failures.length && p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied)) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
       // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
       // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
@@ -1902,14 +1906,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (items.length) {
       // #5198 slice 4 (the q5-cleanup board): the master, "Remove (18 of 20)", over every row: checked while none is held,
       // mixed while some are, clear while all are. A press holds every row, or, any held, puts every one back.
-      const state = masterOf(k, n);
+      // #6140: it stands for the rows with no reason to ask. The others are ticked one at a time.
+      const plain = items.filter((x) => !x.why), mc = cleanCountsOf(plain, cleanHeld);
+      const state = masterOf(mc.k, mc.n);
       const text = hook(h('span', 'p3-upd-mastertext', UPDATE_COPY.cleanMaster), 'clean-master-text');
       withCount(text, UPDATE_COPY.countOf(k, n));
       const { m, row: mrow } = masterBox('clean-master', 'clean-master', state, text);
-      m.disabled = running;
+      m.disabled = running || !plain.length;
       m.onclick = () => {
-        if (state === 'on') for (const x of items) cleanHeld.add(x.key);
-        else cleanHeld.clear();
+        for (const x of plain) if (state === 'on') cleanHeld.add(x.key); else cleanHeld.delete(x.key);
         refocus = 'clean-master';
         paint();
       };
@@ -1932,13 +1937,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
             chev.append(glyph('chevr'));
           }
           const row = listRow(r.catalog, { role: `clean-row-${g}`, id: x.key, tile: cleanTileOf(x.tile), name: x.name,
-            line: hook(h('p', 'p3-sub p3-upd-setline', x.line), 'clean-row-line'), word: hook(h('span', 'p3-upd-word', x.word), 'clean-row-word'), box,
-            held: !on, heldLine: UPDATE_COPY.cleanHeld, end: chev });
+            line: hook(h('p', 'p3-sub p3-upd-setline', x.line), 'clean-row-line'), word: x.why ? null : hook(h('span', 'p3-upd-word', x.word), 'clean-row-word'), box,
+            badge: x.why ? hook(h('span', 'p3-upd-handbadge', UPDATE_COPY.cleanWhy[x.why]), 'clean-row-why') : null,
+            held: !on && !x.why, heldLine: UPDATE_COPY.cleanHeld, end: chev });
           list.append(row);
         }
-        // #1577: a style admitted by its description alone is named under Styles, as the preview named it before the rows.
-        const renamed = g === 'styles' ? (p.preview?.groups?.styles ?? []).flatMap((s) => s.renamed) : [];
-        if (renamed.length) grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanRenamed(renamed)), 'clean-renamed'));
         // The board's footnote under Usage panels.
         if (g === 'panels') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanPanelsKeep), 'clean-panels-keep'));
         if (g === 'specs') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanSpecsKeep), 'clean-specs-keep'));
@@ -1969,7 +1972,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (r.off) del.title = r.off;
       const cancel = btn('p3-btn p3-btn-page p3-upd-cancel', 'clean-cancel', 'clean-cancel', UPDATE_COPY.cancel, close);
       // The line counts as the Queue's does ("Updating 12 of 15 changes"), on the foot's message row.
-      foot.push(...footOf([hook(h('p', 'p3-sub p3-upd-summaryline', UPDATE_COPY.cleanFoot(k, n)), 'clean-count-line')], [cancel, del]));
+      foot.push(...footOf([hook(h('p', 'p3-sub p3-upd-summaryline', `${UPDATE_COPY.cleanFoot(k, n)}. ${UPDATE_COPY.saves}`), 'clean-count-line')], [cancel, del]));
     }
     // #4992 S1: with nothing to remove there is no foot: the drawer's collapse control replaced Close.
     return { body: at ? cleanSlideBody(at) : body, foot };

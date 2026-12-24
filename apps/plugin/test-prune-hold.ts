@@ -74,13 +74,17 @@ console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].starts
 await import('./src/main');
 
 const realTimeout = globalThis.setTimeout;
-const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promise<any> => {
+/** #6140: a person who ticks every row Clean up asks about, which is what the removals below are about: the preview's `why`
+ *  keys, sent back as `also`. A message that sends its own `also` ticks only those. */
+let asks: string[] = [];
+const send = async (raw: any, kinds: readonly string[], ms = 120_000): Promise<any> => {
+  const msg = raw?.type === 'prune' && raw.confirm && !raw.hold?.also ? { ...raw, hold: { ...raw.hold, also: asks } } : raw;
   posted.length = 0;
   (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage(msg);
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
     const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));
-    if (r) return r;
+    if (r) { if (raw?.type === 'prune' && !raw.confirm) asks = Object.keys(r.groups?.why ?? {}); return r; }
     await new Promise((res) => realTimeout(res, 2));
   }
   return null;
@@ -146,7 +150,25 @@ const plant = (tag: string): Record<string, () => boolean> => {
     `#5198 s4 hold/the rest goes: the grid style, the other collection's stale variables, the stranded collection, the mode and the set's labels not held are removed (${JSON.stringify({ gone, summary: String(r?.summary ?? '').slice(0, 200) })})`);
 }
 
-// ── Nothing held: a delete with no hold removes everything the preview listed, as it always has. ──
+// ── #6140, #6415 (Q-HE7 A): NOBODY TICKED ANYTHING, which is what an agent's confirm says. Whatever may be somebody's stays:
+// here every style, variable and mode, since the host can't say whether they're published and nothing marks a variable as
+// Prism3's. The labels go: Prism3 tags each one it draws. EXPECTED is typed; ACTUAL is the file. Mutations: `holdWith` returning
+// the hold it was given → `#6140 asks/kept`; `why` left out of the preview → `#6140 asks/said`.
+{
+  const at = plant('a');
+  const pv = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
+  const why = pv?.groups?.why ?? {};
+  const name = (k: string): string => (at[k] as unknown as () => string)();
+  ok(!!why['style=grid/xl'] && [`col=${name('colorName')}`, `col=${name('strandedAName')}`, 'mode=layout/xl'].every((k) => why[k]?.w === 'unchecked'), `#6140 asks/said: the preview gives a reason for each (${JSON.stringify(why).slice(0, 300)})`);
+  const r = await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv?.previewHash, hold: { also: [] } }, ['prune-result']);
+  const alive2 = { styleXl: at.styleXl(), colorVars: at.colorVars(), otherVars: at.otherVars(), strandedA: at.strandedA(), strandedB: at.strandedB(), modeXl: at.modeXl() };
+  ok(r?.applied === true && Object.values(alive2).every(Boolean) && !at.furnButton() && !at.furnTag(), `#6140 asks/kept: a confirm that ticks none removes only what is Prism3's for sure (${JSON.stringify({ alive2, furn: [at.furnButton(), at.furnTag()], summary: r?.summary })})`);
+  const pv2 = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
+  await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv2?.previewHash, hold: { also: ['style=grid/xl'] } }, ['prune-result']);
+  ok(!at.styleXl() && at.modeXl() && at.colorVars(), '#6140 asks/ticked: ticking one removes that one, and nothing else that may be somebody\'s');
+}
+
+// ── Nothing held and everything ticked: a delete removes everything the preview listed. ──
 {
   const at = plant('n');
   const pv = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
@@ -154,6 +176,20 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const left = Object.entries({ styleXl: at.styleXl(), colorVars: at.colorVars(), otherVars: at.otherVars(), strandedA: at.strandedA(), strandedB: at.strandedB(),
     modeXl: at.modeXl(), furnButton: at.furnButton(), furnTag: at.furnTag() }).filter(([, v]) => v).map(([k]) => k);
   ok(r?.applied === true && left.length === 0, `#5198 s4 hold/no hold removes all: a delete without a hold leaves nothing the preview listed (left ${JSON.stringify(left)})`);
+}
+
+// ── #6421: CLEAN UP'S STYLE-GUIDE TABLES SAVE A VERSION FIRST, and remove nothing where Figma won't save one. Mutation:
+// `saveVersion` dropped from `styleGuideCleanup` → both arms.
+{
+  const f = file as any, was = f.saveVersionHistoryAsync;
+  const titles: string[] = [];
+  f.saveVersionHistoryAsync = async (t: string) => { titles.push(t); return { id: 'v' }; };
+  await send({ type: 'style-guide-cleanup', ids: ['9:9'] }, ['style-guide-cleanup-result']);
+  ok(JSON.stringify(titles) === '["Saved before Prism3 removed style guides"]', `#6421 tables/version: one is saved, named for what goes (${JSON.stringify(titles)})`);
+  f.saveVersionHistoryAsync = async () => { throw new Error('no history'); };
+  const no = await send({ type: 'style-guide-cleanup', ids: ['9:9'] }, ['style-guide-cleanup-result']);
+  ok(no?.ok === false && no.removed.length === 0 && String(no.summary).includes('no history'), `#6421 tables/refused: with no version, nothing goes and the reason is said (${JSON.stringify(no)})`);
+  f.saveVersionHistoryAsync = was;
 }
 
 // ── A held Usage panels row: Clean up's `panels-clean` carries the held set, and that set's panel stays (#5198 slice 4). ──

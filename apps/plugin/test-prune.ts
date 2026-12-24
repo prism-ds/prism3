@@ -31,7 +31,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { applyFloatPlan } from './src/write-figma';
 import { applyGridStylePlan } from './src/write-grid-styles';
 import {
-  computePrunePlan, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, STYLE_KINDS,
+  computePrunePlan, pruneWhy, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, STYLE_KINDS,
   isEngineDescription, orphanStyles, unlessRenamedPlanned, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY,
   collectionValueKinds,
 } from './src/prune-figma';
@@ -1048,6 +1048,30 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
     `#3869 computePrunePlan spares a renamed variable: \`…/white (Prism3)\` is the plan's; \`…/zz (Prism3)\` is still offered (${JSON.stringify(plan.variables)})`);
   ok(JSON.stringify(unlessRenamedPlanned(['a (Prism3)', 'b', 'a (Prism3)x'], ['a', 'b'])) === JSON.stringify(['b', 'a (Prism3)x']),
     '#3869 unlessRenamedPlanned strips trailing suffixes only, and leaves an unsuffixed name to the caller');
+}
+
+// ---- #6140, #6415 (Q-HE7 A): WHAT STARTS UNTICKED, AND WHY -----------------------------------------------------------
+// Typed from the owner's rule. A style Prism3 made, unpublished and with its own description, starts ticked, as does an
+// unpublished mode Prism3 recorded. MUTATIONS: the `twin` test dropped → `#6140 why/copied shadow`; `shared` always false → `#6140 why/published`;
+// a null status read as unpublished → `#6140 why/unknown`; the variables' line dropped → `#6415 why/variables`.
+{
+  const T = (name: string, words = name.split('/').join(' ')) => ({ name, owned: true, description: `${words} — 16px Inter, normal line-height, for body text.` });
+  const styles = { text: [T('body/lg/default'), T('body/lg/legal', 'body lg default'), T('body/lg/old'), T('body/lg/new', 'body lg gone'), T('body/lg/shared'), T('body/lg/dark')], effect: [{ name: 'shadow/md', owned: true, description: 'Elevation 3 of 6 — light mode' }, { name: 'shadow/promo', owned: true, description: 'Elevation 3 of 6 — light mode' }], paint: [], grid: [] };
+  const plan = { styles: [{ kind: 'text' as const, names: ['body/lg/legal', 'body/lg/old', 'body/lg/new', 'body/lg/shared', 'body/lg/dark'], byProvenance: [] }, { kind: 'effect' as const, names: ['shadow/promo'], byProvenance: [] }],
+    variables: [{ collection: 'color', names: ['ads/color/brand/campaign'] }], collections: ['old'], modes: [{ collection: 'color', modes: [{ modeId: '1', name: 'dim' }] }, { collection: 'space', modes: [{ modeId: '2', name: 'xs' }] }] };
+  const cols = [{ name: 'color', variableNames: [], modes: [], ownedModeIds: ['1'] }, { name: 'space', variableNames: [], modes: [] }, { name: 'old', variableNames: ['ads/x'], modes: [] }];
+  const why = await pruneWhy(plan, styles, cols, async (of, name) => (name === 'body/lg/shared' || name === 'old' ? 'CURRENT' : name === 'body/lg/dark' ? null : 'UNPUBLISHED'));
+  const is = (k: string, want: unknown, label: string): void => ok(JSON.stringify(why[k]) === JSON.stringify(want), `${label} (${k}: ${JSON.stringify(why[k])})`);
+  is('style=text/body/lg/legal', { w: 'edited', of: 'body/lg/default' }, '#6140 why/copy: a copy under a new name is edited, and says what it copies');
+  is('style=effect/shadow/promo', { w: 'edited', of: 'shadow/md' }, '#6140 why/copied shadow: its words name no style, so sharing them is what says it is a copy');
+  is('style=text/body/lg/new', { w: 'edited' }, '#6140 why/renamed: a style renamed since Prism3 made it is edited');
+  is('style=text/body/lg/old', undefined, '#6140 why/ours: an unpublished style as Prism3 left it starts ticked');
+  is('style=text/body/lg/shared', { w: 'published' }, '#6140 why/published: a published style may be used in other files');
+  is('style=text/body/lg/dark', { w: 'unchecked' }, '#6140 why/unknown: one whose publish status Figma won\'t say is not checked');
+  is('col=color', { w: 'unchecked' }, '#6415 why/variables: a variable\'s name is no proof Prism3 made it');
+  is('col=old', { w: 'published' }, '#6140 why/collection: a published collection may be used in other files');
+  is('mode=color/dim', undefined, '#6140 why/mode: a mode Prism3 recorded, in a collection nobody published, starts ticked');
+  is('mode=space/xs', { w: 'unchecked' }, '#6140 why/unrecorded mode: one in a collection with no mode record is not checked');
 }
 
 // ---- #5381: WHAT EACH COLLECTION HOLDS, for Clean up's row tiles (owner Q5381.3 B, 2026-12-15) ----------------------

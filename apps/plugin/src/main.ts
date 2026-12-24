@@ -37,7 +37,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import { isMarkedOwned } from './provenance';
 import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
@@ -908,6 +908,15 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       return t ? ` ${t}` : '';
     };
 
+    // #6140, #6415: what may be somebody's, read again for the delete, so an item published or copied since is kept too.
+    const liveStyles: Record<string, () => Promise<BaseStyle[]>> = { text: () => figma.getLocalTextStylesAsync(), effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync() };
+    const why = await pruneWhy(plan, styles, snapshot.collections, async (of, name, kind) => {
+      try {
+        const l: readonly { getPublishStatusAsync(): Promise<string> }[] = of === 'style' ? (await liveStyles[kind!]()).filter((s) => s.name === name) : cols.filter((c) => c.name === name);
+        const got = await Promise.all(l.map((x) => x.getPublishStatusAsync()));
+        return got.find((s) => s !== 'UNPUBLISHED') ?? got[0] ?? null;
+      } catch { return null; }
+    });
     const hash = prunePreviewHashOf(plan, [...staleFurn.map((f) => f.node.id), ...emptyPages.map((p) => `page:${p}`)]);
     sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), emptyPages, previewHash: hash });
     if (!confirm) {
@@ -928,7 +937,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
         // color, for the row's tile. #5381: and which hold only strings or only booleans, for theirs.
         collectionVars: plan.collections.map((c) => ({ collection: c, names: snapshot.collections.find((x) => x.name === c)?.variableNames ?? [] })),
         colorCollections: kinds.color, stringCollections: kinds.string, booleanCollections: kinds.boolean,
-        pages: emptyPages,
+        pages: emptyPages, why,
         // #6010: what was kept because layers use it, one line each: the tab lists rows, not the summary.
         ...(kept.length ? { kept } : {}),
       };
@@ -937,6 +946,9 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     }
     const refusal = pruneConfirmRefusal({ previewHash: previewHash ?? '', currentHash: hash });
     if (refusal) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: refusal }); return; }
+    // An agent's confirm sends no hold, and so ticks none of them: a person does, in the panel.
+    const asked = holdWith(hold, plan, why);
+    const keptNow = asked.kept.length ? ` ${PRUNE_COPY.keptAsks(asked.kept)}` : '';
     try { await saveVersion(figma, { run: 'prune' }); }
     catch (e) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.noVersion(failureDetail(e)) }); return; }
     removing = true;
@@ -951,7 +963,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     };
     // #5198 slice 4: the rows Clean up held stay. The hash above is the whole preview's, so a hold never reads as a moved
     // file; what is held is taken out of the plan after it, and the held sets' furniture out of the nodes offered.
-    const res = await applyPrunePlan(holdPrunePlan(plan, hold), pruneApi, counts);
+    const res = await applyPrunePlan(holdPrunePlan(plan, asked.hold), pruneApi, counts);
     const heldFurn = new Set(hold.furniture ?? []);
     const furnRemoved = pruneFurniture(tagged.filter((t) => !heldFurn.has(t.tag.def)).map((t) => t.node as unknown as XNode), setParent, counts.failed);
     // #5392: last, each page read again as it goes; the page open in Figma stays, named.
@@ -966,7 +978,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const pageText = [formerPagesPruneText(pages.removed, true), formerPageOpenText(pages.open), pages.failed.length ? PRUNE_COPY.failed(pages.failed.length) : '']
       .filter(Boolean).join(' ');
     // #5356: an old brand mode kept because a layer pins it is said after the removal too, so the run log holds it.
-    const summary = [lead, pageText].filter(Boolean).join(' ') + keptNote(plan);
+    const summary = [lead, pageText].filter(Boolean).join(' ') + keptNote(plan) + (sink === uiSink ? '' : keptNow);
     sink.post({ type: 'prune-result', ok: res.misses.length === 0 && res.failed.length === 0 && pages.failed.length === 0, applied: true, count: removed + furnRemoved + pages.removed.length, summary });
   } catch (e) {
     // A thrown prune reports rather than crashing the UI — same posture as `applyTheme`'s catch. Once removals began,
@@ -3182,6 +3194,8 @@ const styleGuideCleanup = async (ids: string[], sink: ActionSink): Promise<void>
   try {
     // Pages first, one per turn (#3110): `removeRetiredTables`' own `loadAllPagesAsync` then has nothing left to load.
     await loadPagesYielding();
+    // #6421: refused, nothing is removed.
+    if (ids.length) await saveVersion(figma, { run: 'tables' });
     const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids, guidesNone());
     const n = removed.length;
     const summary = n ? `${n} table${n === 1 ? '' : 's'} removed: ${removed.join(', ')}` : 'No table removed';

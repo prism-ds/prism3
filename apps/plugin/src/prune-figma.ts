@@ -89,6 +89,7 @@ import { orphansOf, strandedCollections, claimModes, plannedModeNames, stampPlan
 import type { VarMode } from './write-figma';
 import { rootOf } from '@prism3/engine/figma';
 import type { Theme } from '@prism3/engine';
+import type { PruneHold, PruneWhy } from './messages';
 
 /** The four Figma style surfaces the engine writes, each its own API and its own namespace. `text` is
  *  `figma.getLocalTextStylesAsync`, `effect`/`paint` are `write-styles.ts`'s pair, `grid` is #1480's
@@ -622,6 +623,52 @@ export const holdPrunePlan = (p: PrunePlan, hold: { styles?: readonly { kind: st
   };
 };
 
+/** What says whether other files may use an item: its publish status, or null where Figma could not say. */
+export type StatusOf = (of: 'style' | 'collection', name: string, kind?: string) => Promise<string | null>;
+/**
+ * #6140, #6415 (owner decision Q-HE7 A, 2026-12-24): THE STALE ITEMS THAT MAY BE SOMEBODY'S, by row, each with why. They are
+ * listed, start unticked, and stay unless a person ticks them.
+ *   · edited: a style renamed since Prism3 made it, or a copy of one. A copy carries the description, and may carry the mark,
+ *     of the style it was made from, so neither says whose it is; Prism3 writes each description once.
+ *   · published: other files may use it, and Figma counts only this file's layers.
+ *   · unchecked: a variable, or a mode of a collection with no mode record. Its name alone says nothing: a designer names a new
+ *     token like its neighbors.
+ */
+export const pruneWhy = async (plan: PrunePlan, styles: FileStyles, cols: readonly FileCollection[], statusOf: StatusOf): Promise<Record<string, PruneWhy>> => {
+  const out: Record<string, PruneWhy> = {};
+  const shared = (s: string | null): boolean => s !== 'UNPUBLISHED';
+  for (const g of plan.styles) {
+    const live = styles[g.kind].map(asFileStyle);
+    for (const name of g.names) {
+      const mine = live.filter((s) => s.name === name);
+      const twin = live.find((s) => s.name !== name && !!s.description && mine.some((m) => m.description === s.description));
+      const status = await statusOf('style', name, g.kind);
+      if (twin || g.byProvenance.includes(name) || (g.kind === 'text' && !mine.every((s) => describesOwnName('text', s)))) out[`style=${g.kind}/${name}`] = { w: 'edited', ...(twin ? { of: twin.name } : {}) };
+      else if (shared(status)) out[`style=${g.kind}/${name}`] = { w: status === null ? 'unchecked' : 'published' };
+    }
+  }
+  for (const c of [...plan.variables.map((g) => g.collection), ...plan.collections]) {
+    const status = await statusOf('collection', c);
+    out[`col=${c}`] = { w: status !== null && shared(status) ? 'published' : 'unchecked' };
+  }
+  for (const g of plan.modes) {
+    const status = await statusOf('collection', g.collection);
+    const stamped = !!cols.find((c) => c.name === g.collection)?.ownedModeIds?.length;
+    if (!stamped || shared(status)) for (const m of g.modes) out[`mode=${g.collection}/${m.name}`] = { w: stamped && status !== null ? 'published' : 'unchecked' };
+  }
+  return out;
+};
+/** The hold a delete runs with: what the person held, and each item with a `why` nobody ticked (`also`). */
+export const holdWith = (hold: PruneHold, plan: PrunePlan, why: Readonly<Record<string, PruneWhy>>): { hold: PruneHold; kept: string[] } => {
+  const also = new Set(hold.also ?? []);
+  const left = (k: string): boolean => k in why && !also.has(k);
+  const styles = plan.styles.flatMap((g) => g.names.filter((n) => left(`style=${g.kind}/${n}`)).map((name) => ({ kind: g.kind as string, name })));
+  const collections = [...plan.variables.map((g) => g.collection), ...plan.collections].filter((c) => left(`col=${c}`));
+  const modes = plan.modes.flatMap((g) => g.modes.filter((m) => left(`mode=${g.collection}/${m.name}`)).map((m) => ({ collection: g.collection, mode: m.name })));
+  return { hold: { ...hold, styles: [...(hold.styles ?? []), ...styles], collections: [...(hold.collections ?? []), ...collections], modes: [...(hold.modes ?? []), ...modes] },
+    kept: [...styles.map((s) => s.name), ...collections, ...modes.map((m) => m.mode)] };
+};
+
 /** Total items a prune plan would remove — the count shown to the designer before they confirm. */
 export const prunePlanCount = (p: PrunePlan): number =>
   p.variables.reduce((n, g) => n + g.names.length, 0) +
@@ -968,6 +1015,8 @@ export const pruneAppliedSummary = (r: PruneResult): string => {
  * (D3709.1, as drafted, 2026-11-12): the decision named the behavior, and the owner approved these words on R6's PR.
  */
 export const PRUNE_COPY = {
+  /** #6140, DRAFT: what a confirm kept because it may be somebody's. */
+  keptAsks: (names: readonly string[]): string => `Kept, as Prism3 can't be sure ${names.length === 1 ? 'it is' : 'they are'} only its own: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}. Tick ${names.length === 1 ? 'it' : 'them'} in Update file › Clean up to remove ${names.length === 1 ? 'it' : 'them'}.`,
   /** #5262 (owner decision (b), 2026-12-11): Clean up judges against the brand the file holds, and this file holds none,
    *  so there is nothing to judge against. Approved by the owner (2026-12-11). */
   noBrand: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.',
