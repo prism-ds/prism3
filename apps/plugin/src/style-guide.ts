@@ -2488,6 +2488,21 @@ const recordOf = (n: SgNode): { x: number; y: number } | null => {
   const [x, y] = s.split(',').map(Number);
   return s && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 };
+/** Whether a table holds something a person adds and its print doesn't read (#4994, #6316, #5961): an annotation, a prototype
+ *  link, an export setting, a dev status, a lock, a web link, a dashed stroke, a mask, a turned layer, or an underline or
+ *  strikethrough on text with no style (the print reads one set over a style). Prism3 writes none of them on a table, so one is
+ *  proof enough, on a table drawn before this too. A turn inside an instance is its component's own: `_Docs-` parts draw one.
+ *  What can't be read counts as one. */
+const carriesNotes = (f: SgNode): boolean => {
+  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+  const has = (n: SgNode, inside: boolean): boolean => {
+    const x = n as unknown as Record<string, unknown>;
+    return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true || !!x.hyperlink || some(x.dashPattern) || x.isMask === true
+      || (!inside && !!x.rotation) || (n.type === 'TEXT' && !x.textStyleId && x.textDecoration !== undefined && x.textDecoration !== 'NONE')
+      || ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE'));
+  };
+  try { return has(f, false); } catch { return true; }
+};
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
  *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
 const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
@@ -2508,7 +2523,7 @@ const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' 
     const at = recordOf(f);
     if (!onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y)) return 'moved';
   }
-  return (await tablePrintMatches(f, print)) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -2542,13 +2557,6 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
     await tick();
   }
   return out;
-};
-/** #4994: whether a table carries something a person adds that its print doesn't read: an annotation, a prototype link, an
- *  export setting, a dev status, a lock, or a turn of the whole table. An agent leaves such a table to a person. */
-export const carriesNotes = (f: SgNode): boolean => {
-  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
-  const has = (n: SgNode): boolean => { const x = n as unknown as Record<string, unknown>; return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true; };
-  try { return has(f) || !!(f as unknown as { rotation?: unknown }).rotation || !!f.findOne?.((n) => has(n as SgNode)); } catch { return true; }
 };
 /** #4994: how many tables Prism3 drew are in the file, changed since or not. */
 export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);

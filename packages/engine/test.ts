@@ -14660,7 +14660,8 @@ arm: {
 // #6001, #6002, #6003 — THE THREE PLACES TWO SURFACES DISAGREED (review 13 on #5976). Read from the COMMITTED files. Colors
 // are resolved off each brand's `tokens.json` with this block's own math, and the surfaces a tint is held over are typed here,
 // never read from the generator or from `QUIET_STATUS_GROUNDS` (docs/34).
-//   MUTATIONS: drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
+//   MUTATIONS: measure a tint's ratio from the two hexes alone → `#6001 printed ratio`;
+//   drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
 //   it measures short on → `#6001 falls short`; drop RAISED from `surfaces` → `#6002 dialog panel`; drop the back-link loop →
 //   `#6002 carries lists back`; put "The inverse of `sits_on`" back in the schema → `#6002 one meaning`; drop
 //   `DEFAULT_SETTINGS_NOTE` from `renderSpecsMarkdown` → `#6003 default settings`.
@@ -14677,7 +14678,7 @@ arm: {
   const ticks = (t: string): string[] => [...t.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   const HELD_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
   const NOT_HELD = ['background.tertiary', 'foreground.secondary', 'foreground.tertiary'];
-  const backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
+  const printed: string[] = [], backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
   let tints = 0, shortSaid = 0, onPanel = 0, carried = 0;
   const trees = new Map<string, any>();
   for (const b of BRANDS) {
@@ -14698,6 +14699,9 @@ arm: {
         const cw = (ai.color[r].contrast_with ?? []).find((x: any) => x.token === t);
         const said = ticks(String(cw?.requirement ?? '').split(' composited over ')[1] ?? '');
         if (JSON.stringify(cw?.composited_over) !== JSON.stringify(HELD_OVER) || JSON.stringify(said) !== JSON.stringify(HELD_OVER)) backdrop.push(`${b} ${r} with ${t}: composited_over ${JSON.stringify(cw?.composited_over)}, the sentence names ${said.join(', ') || 'none'}`);
+        // #6413: the printed light ratio is the tint as it shows, over the worst of those surfaces, never against its full color.
+        const ink = r === tint ? t : r, worst = Math.min(...HELD_OVER.map((g) => ratio(role(ink, 'light'), seen(role(tint, 'light'), role(g, 'light')))));
+        if (!(Math.abs((cw?.ratio ?? 0) - worst) < 0.02)) printed.push(`${b} ${r} with ${t}: prints ${cw?.ratio}, measures ${worst.toFixed(2)}`);
       }
       for (const ink of [`text.${st}`, `icon.${st}`]) for (const m of modes) for (const g of HELD_OVER) {
         const x = ratio(role(ink, m), seen(role(tint, m), role(g, m)));
@@ -14727,6 +14731,7 @@ arm: {
   const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8')).$defs.colorEntry.properties.carries.description as string;
   if (/\binverse of\b/i.test(schema) || !/not every one/.test(schema)) meaning.push(`the schema's carries: "${schema}"`);
   ok(backdrop.length === 0 && tints === 25, `#6001 backdrops: each see-through tint's contrast promise names the four surfaces it is measured over, from both ends, and holds over each in every mode (${tints} tints)${backdrop.length ? ` — ${backdrop.length}: ${backdrop.slice(0, 3).join(' | ')}` : ''}`);
+  ok(printed.length === 0, `#6001 printed ratio: each status tint's ratio in the sidecar is the one its text shows at, over the worst surface it is held over, from both ends${printed.length ? ` — ${printed.length}: ${printed.slice(0, 3).join(' | ')}` : ''}`);
   ok(short.length === 0 && shortSaid >= 24, `#6001 falls short: each tint says which other surfaces its text falls below the minimum on, in the modes measured (${shortSaid} surface-modes)${short.length ? ` — ${short.length}: ${short.slice(0, 3).join(' | ')}` : ''}`);
   ok(panel.length === 0 && onPanel >= 5 * 15, `#6002 dialog panel: every text and icon role lists foreground.raised exactly where it clears its minimum there in every mode (${onPanel} roles)${panel.length ? ` — ${panel.length}: ${panel.slice(0, 3).join(' | ')}` : ''}`);
   ok(back.length === 0 && carried > 150, `#6002 carries lists back: every ink a surface carries lists that surface in its sits_on (${carried})${back.length ? ` — ${back.length}: ${back.slice(0, 3).join(' | ')}` : ''}`);
@@ -14734,17 +14739,21 @@ arm: {
 
   // #6003: a page whose Specs name a token some example brand doesn't emit says its names are the default settings' and where a
   // brand's own are. The sentence is typed here; which pages owe it is read off the pages and the brands' trees.
-  const pagesDir = resolve(HERE, 'out/components'), unsaid: string[] = [], absent = new Set<string>();
-  let owing = 0;
+  const pagesDir = resolve(HERE, 'out/components'), unsaid: string[] = [], absent = new Set<string>(), unsaidPx: string[] = [];
+  let owing = 0, derived = 0;
   for (const f of readdirSync(pagesDir).filter((x) => x.endsWith('.md'))) {
     const md = readFileSync(resolve(pagesDir, f), 'utf8'), specs = md.split('\n## Specs\n')[1] ?? '';
     const names = new Set([...specs.matchAll(/`((?:color|space|radius|size|type|icon|border-width|control)\.[a-z0-9.-]+)`/g)].map((m) => m[1]));
+    // #6301: so does a page with a px value worked out from a setting, which another brand's setting changes.
+    if (/\(derived: /.test(specs)) { derived++; if (!/token names and px values here are the ones the default brand settings give/.test(specs.split('\n### ')[0]!)) unsaidPx.push(f); }
     const gone = [...names].filter((n) => [...trees.values()].some((t) => n.split('.').reduce((o: any, k) => o?.[k], t) === undefined));
     if (!gone.length) continue;
     owing++; for (const n of gone) absent.add(n);
     const top = specs.split('\n### ')[0];
-    if (!/the default brand settings bind/.test(top) || !top.includes('`<brand>.component-contracts.json`') || !top.includes('`get_component`')) unsaid.push(`${f} names ${gone[0]}, which a brand doesn't emit`);
+    if (!/the default brand settings give/.test(top) || !top.includes('`<brand>.component-contracts.json`') || !top.includes('`get_component`')) unsaid.push(`${f} names ${gone[0]}, which a brand doesn't emit`);
   }
+  ok(unsaidPx.length === 0 && derived >= 4,
+    `#6301 default sizes: every component page that prints a px value worked out from a setting says before its first table that it is the default brand's (${derived} pages)${unsaidPx.length ? ` — not: ${unsaidPx.join(', ')}` : ''}`);
   ok(unsaid.length === 0 && owing >= 15 && absent.has('color.interactive.primary.overlay.hover'),
     `#6003 default settings: every component page that names a token some example brand doesn't emit says so before its first table (${owing} pages, ${absent.size} names)${unsaid.length ? ` — ${unsaid.length}: ${unsaid.slice(0, 3).join(' | ')}` : ''}`);
 }
@@ -55296,6 +55305,7 @@ import { seedFromFacts, seedDesignMd } from './file-seed';
 import { BAND_LABEL, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, checkDraft, confirmPick, confirmedInput, openPicks, reviewDesignMd, reviewFromSeed, reviewSidecar } from './file-review';
 import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 import { assertBrandSettings } from './brand-shape';
+import { assertOverrideNames, overrideNameErrors } from './override-names';
 import { resolveHexAnchors } from './hex-anchors';
 // ── #2075 part 2: the engine-only seed from a file facts report (file-seed.ts) ─────────────────────────────────
 // Every report below is written by hand, and every expected pick is stated here from the rule in file-seed.ts's
@@ -56945,6 +56955,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const BESIDE: Record<string, Record<string, unknown>> = { 'glassRoles.zz': { palette: 'neutral.600' } };   // needed, and not in the schema's `required`
   const VALID: Record<string, unknown> = { name: 'zz', base: 'light', l: 0.5, c: 0.1, h: 200, chroma: 0.1, palette: 'primary', step: 600, position: 0, alpha: 50, family: 'Inter', style: 'Regular', font: 'Noto Sans Arabic',
     path: 'M4 4H20V20H4Z', hover: 'neutral.100', damping: 1, stiffness: 1, baseMs: 1, msPerPx: 1, oklch: { l: 0.5, c: 0.1, h: 200 }, stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 350, position: 1 }], hue: 200 };
+  /** A step is a number in most fields, and text under `overrides`. */
+  const validAt = (k: string, n: Node): unknown => (n.type === 'string' && typeof VALID[k] === 'number' ? String(VALID[k]) : VALID[k]);
   const put = (path: Path, v: unknown): BrandInput => {
     const b = structuredClone(base); let c: any = b;
     path.slice(0, -1).forEach((k, i) => {
@@ -56990,12 +57002,12 @@ import { resolveHexAnchors } from './hex-anchors';
   };
   // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
   // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
-  const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
+  const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', overrides: 'dark', 'overrides.dark': 'text.primary', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
     'motionPersonality.patterns.dialog/enter': 'panel.transform' };
   const walk = (raw: Node, path: Path): void => {
     const s = at$(raw);
     // Set, not added to: each branch of a field that takes several shapes fills in its own.
-    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => [k, at$(s.properties?.[k] ?? {}).const ?? VALID[k]])) };
+    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => { const n = at$(s.properties?.[k] ?? {}); return [k, n.const ?? validAt(k, n)]; })) };
     for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) walk(b, path);
     for (const [k, sub] of Object.entries((s.properties ?? {}) as Node)) { probe([...path, k], typesOf(sub), !(s.required ?? []).includes(k)); walk(sub, [...path, k]); }
     if (s.additionalProperties && typeof s.additionalProperties === 'object') { const k = KEYS[path.join('.')] ?? s.propertyNames?.enum?.[0] ?? 'zz'; probe([...path, k], typesOf(s.additionalProperties), true); walk(s.additionalProperties, [...path, k]); }
@@ -57055,7 +57067,7 @@ import { resolveHexAnchors } from './hex-anchors';
   };
   const settings = (raw: Node, path: Path): void => {
     const s = at$(raw);
-    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => { const n = at$(s.properties?.[k] ?? {}); return [k, n.const ?? n.enum?.[0] ?? VALID[k]]; })) };
+    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => { const n = at$(s.properties?.[k] ?? {}); return [k, n.const ?? n.enum?.[0] ?? validAt(k, n)]; })) };
     for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) settings(b, path);
     if (s.enum && path.length) out$(path, typeof s.enum[0] === 'string' ? `${s.enum[0]}x` : 987654);
     if (s.minimum !== undefined) out$(path, s.minimum - 1);
@@ -57090,6 +57102,37 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(offWords.length === 0, `brand settings/words: each refusal says what is wrong and what to write (off: ${offWords.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);
   const good = ['prism3', 'aurora', 'harbor'].map((id) => [id, strict(readExampleBrand(`./examples/${id}.design.md`))]).filter(([, said]) => said);
   ok(good.length === 0, `brand settings/taken: the shipped brands pass (refused: ${good.join('; ') || 'none'})`);
+
+  // #6376: A COLOR'S NAME under `overrides`, on each route a brief is read. The names expected here are typed, and the words.
+  // MUTATIONS, each failing here by name: `overrideNameErrors` not asked in `validateBrandInput` → `override names/routes`;
+  // `hostColumns` not asked in `addBrandAsModes` → `override names/second brand`; every name let through → `override names/words`; `refusedElsewhere` always false → `override names/sooner`; a mode's own
+  // names read off `light` alone changes nothing today, since every mode has the same names.
+  const ref = { palette: 'neutral', step: '900' };
+  const named = (overrides: object, edit: object = {}): BrandInput => ({ ...base, ...edit, overrides } as unknown as BrandInput);
+  const NAMES: Array<[BrandInput, string[]]> = [
+    [named({ light: { 'text.primry': ref } }), ['overrides.light.text.primry: this brand has no color by this name. Did you mean text.primary?']],
+    [named({ light: { 'text.primary': ref }, dark: { 'text.primary': ref, glow: ref } }), ['overrides.dark.glow: this brand has no color by this name.']],
+    [named({ light: { 'text.primary': ref, 'inverse.text.primary': ref, 'field.border.rest': ref, 'interactive.primary.fill.rest': ref } }), []],
+    [named({ light: { 'interactive.promo.fill.rest': ref } }), ['overrides.light.interactive.promo.fill.rest: this brand has no color by this name.']],
+    [named({ light: { 'interactive.promo.fill.rest': ref } }, { interactivePalettes: [{ name: 'promo', palette: 'danger' }] }), []],
+    [named({}), []],
+  ];
+  const offNames = NAMES.map(([b, want]) => [overrideNameErrors(b).join(' | '), want.join(' | ')]).filter(([got, want]) => got !== want);
+  ok(offNames.length === 0, `#6376 override names/words: an override on a name the brand has no color for is refused, with the one it may have meant (off: ${offNames.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);
+  const typo = named({ light: { 'text.primry': ref } });
+  const says = (f: () => unknown): string => { try { return JSON.stringify(f()) ?? ''; } catch (e) { return (e as Error).message; } };
+  const routes: Array<[string, string]> = [['CLI and schema check', says(() => validateBrandInput(typo))], ['MCP', says(() => mcpCallTool('theme_brand', { brand: typo }))], ['MCP check', says(() => mcpCallTool('validate_brand', { brand: typo }))], ['import', says(() => assertOverrideNames(typo))]];
+  const silent = routes.filter(([, said]) => !said.includes('Did you mean text.primary?')).map(([r]) => r);
+  ok(silent.length === 0, `#6376 override names/routes: the CLI, the MCP and an import each refuse it (not: ${silent.join(', ') || 'none'})`);
+  ok(!says(() => brandTheme(typo)).includes('no color by this name'), '#6376 override names/stored: a stored brand still opens, since brandTheme leaves the name alone');
+  // A second brand's color for a button set the file doesn't have is named in the report, not written where nothing reads it.
+  const second = { ...structuredClone(base), id: 'second', interactivePalettes: [{ name: 'promo', palette: 'danger' }], overrides: { light: { 'interactive.promo.fill.rest': ref, 'interactive.neutral.fill.rest': ref } } } as unknown as BrandInput;
+  const both = addBrandAsModes(readExampleBrand('./examples/prism3.design.md'), second);
+  ok(both.dropped.some((d) => d.field === 'overrides.light.interactive.promo.fill.rest') && !both.dropped.some((d) => d.field.includes('neutral.fill')) && overrideNameErrors(both.input).length === 0,
+    `#6376 override names/second brand: a color of a button set the file lacks is dropped by name, and the merged brand imports (left: ${overrideNameErrors(both.input).join('; ') || 'none'})`);
+  // A name the engine refuses in words that say why keeps those words.
+  const sooner = ['text.danger-subtle', 'interactive.primary.hover-fill.hover', 'interactive.neutral.subtle-fill.hover'].filter((k) => overrideNameErrors(named({ light: { [k]: ref } })).length || !/subtle inks are off|outline hover fill|subtle fill/.test(says(() => resolveAllModes(brandTheme(named({ light: { [k]: ref } }))))));
+  ok(sooner.length === 0, `#6376 override names/sooner: a color a setting leaves out keeps the refusal that says so (not: ${sooner.join(', ') || 'none'})`);
 }
 
 // #4200 A, B, C (batch #5034) — every schema refusal names a next step, the CLI and the MCP tools share one header over
@@ -58460,6 +58503,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'divider.label': 'the lines shorten first, then the label wraps in code; the design file hugs the one word (codeOnly: text expansion)',
     'link.label': 'the link wraps across lines in code; the design file shows one line (codeOnly: text expansion)',
     'nav-item.label': 'a vertical label wraps to two lines in code, and a horizontal one when it is wider than its row; the design file holds one line of placeholder text (codeOnly: text expansion)',
+    'pagination-item.previousLabel': 'a long word wraps in code; the design file holds one line (owner decision 2026-12-24)',
+    'pagination-item.nextLabel': 'as pagination-item.previousLabel',
+    'progress.valueText': 'a long value wraps in code (owner decision 2026-12-24); the design file holds one line until its drawing changes, which makes this admission stale',
     'step-item.label': 'a step name wraps onto a second line in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'tooltip.label': 'the text wraps at 240px in code; the design file draws the bubble hugging one line (codeOnly: the maximum width)',
   };
@@ -58542,14 +58588,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(budgetChecked >= 4 && overBudget.length === 0 && measure('Save changes', 'words') === 2 && measure('One. Two.', 'sentences') === 2 && measure('Supporting text', 'sentences') === 1,
     `#822 content model: every Figma placeholder fits its prop's budget (${budgetChecked} placeholders checked; over: ${overBudget.join('; ') || 'none'})`);
 
-  // ---- Arm 4: completeness, as a ratchet. A def needs a model when it has a TEXT property with a code prop, a slot prop
+  // ---- Arm 4: completeness. A def needs a model when it has a TEXT property with a code prop, a slot prop
   // with `anyOf`, or a native slot box. Each needing prop has an entry; each slot box is named by a region, or holds the
-  // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
-  // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
-  // The last two wait for one owner answer each on #5072: what a long Progress value does, and a long Menu item shortcut.
-  const NOT_YET_MODELED = ['progress', 'menu-item'];
-  /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 2;
+  // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The list of defs not modeled yet reached zero
+  // and is gone (#5072), so there is nowhere to defer one: a def with content props and no model fails here.
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -58587,12 +58629,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     // A def whose only content is an admitted box (Code input's cells) needs no model of its own.
     if (!cm) for (const [box] of boxes) if (BOXES_WITHOUT_ENTRY[`${d.id}.${box}`] && !slots.length) boxAdmitted.add(`${d.id}.${box}`);
     const needs = texts.length + slots.length + boxes.filter(([box]) => !!cm || !boxAdmitted.has(`${d.id}.${box}`)).length > 0;
-    const listed = NOT_YET_MODELED.includes(d.id);
-    if (listed) {
-      if (cm) incomplete.push(`${d.id} has a content model and is still listed as not modeled: remove it from NOT_YET_MODELED`);
-      else if (!needs) incomplete.push(`${d.id} is listed as not modeled and needs no model: remove it from NOT_YET_MODELED`);
-      continue;
-    }
     if (!needs) continue;
     if (!cm) { incomplete.push(`${d.id} has content props (${[...texts, ...slots.map((p) => p.name)].join(', ') || boxes.map(([k]) => k).join(', ')}) and no content model`); continue; }
     for (const p of [...texts, ...slots.map((s) => s.name)]) { neededChecked++; if (!cm[p]) incomplete.push(`${d.id}.${p} has no content model entry`); }
@@ -58604,16 +58640,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       if (!byRegion && !byItems) incomplete.push(`${d.id}: the native slot box '${box}' is named by no region entry and holds no items entry's items`);
     }
   }
-  const unknownListed = NOT_YET_MODELED.filter((id) => !componentDefs.some((d) => d.id === id));
-  ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size
+  ok(neededChecked >= 90 && incomplete.length === 0
     && Object.keys(MARKER_TEXTS).every((k) => markerUsed.has(k)),
-    `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
+    `#822 content model: every def with content props is modeled (${neededChecked} entries checked; off: ${[...incomplete, ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
   ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
   const staleTexts = Object.keys(TEXTS_WITHOUT_KIND).filter((k) => !textAdmitted.has(k));
   ok(staleTexts.length === 0, `#5072 every TEXT property admitted because no kind fits its prop still needs its admission (stale: ${staleTexts.join(', ') || 'none'})`);
-  ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
-    `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
   // ---- #5072 batch 2, the stacked rows and the lists that hold them. The words are typed here from the defs' prose, not
   // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
@@ -58676,7 +58709,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // line, and a navigation label, a step name and a tooltip wrap.
   // Mutation: any one of these entries changed -> its own `def.prop` is named.
   const BATCH5: Record<string, Record<string, unknown>> = {
-    'pagination-item': { label: { kind: 'text', overflow: 'grow' }, page: { kind: 'number' }, href: { kind: 'url' }, previousLabel: { kind: 'text', overflow: 'grow' }, nextLabel: { kind: 'text', overflow: 'grow' } },
+    'pagination-item': { label: { kind: 'text', overflow: 'grow' }, page: { kind: 'number' }, href: { kind: 'url' }, previousLabel: { kind: 'text', overflow: 'wrap' }, nextLabel: { kind: 'text', overflow: 'wrap' } },
     pagination: { count: { kind: 'number' }, page: { kind: 'number' } },
     slider: { value: { kind: 'number' }, defaultValue: { kind: 'number' }, min: { kind: 'number' }, max: { kind: 'number' } },
     'nav-item': { label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' }, href: { kind: 'url' }, count: { kind: 'number' } },
@@ -58689,6 +58722,18 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch5Off.length === 0, `#5072 batch 5, the paging, slider, navigation, step and tooltip defs state what their props hold (${Object.keys(BATCH5).length} defs; off: ${batch5Off.join('; ') || 'none'})`);
+
+  // ---- #5072, the last two, typed here from the owner's decisions of 2026-12-24: a long Progress value wraps; a long shortcut
+  // keeps one line and the label wraps beside it. Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const LAST_TWO: Record<string, Record<string, unknown>> = {
+    progress: { value: { kind: 'number' }, label: { kind: 'text', overflow: 'wrap' }, valueText: { kind: 'text', overflow: 'wrap' } },
+    'menu-item': { label: { kind: 'text', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' }, shortcut: { kind: 'text', overflow: 'grow' }, href: { kind: 'url' } },
+  };
+  const lastTwoOff = Object.entries(LAST_TWO).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(lastTwoOff.length === 0, `#5072 the last two, Progress and Menu item, state what their props hold (${Object.keys(LAST_TWO).length} defs; off: ${lastTwoOff.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.

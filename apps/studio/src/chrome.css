@@ -2232,6 +2232,22 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-remap-will { display: flex; align-items: center; gap: var(--p3-space-100); padding: var(--p3-space-075) var(--p3-space-200); }
 .p3-remap-pair { display: flex; flex: none; }
 .p3-remap-pair > .p3-remap-chip + .p3-remap-chip { margin-left: calc(-1 * var(--p3-space-050)); }
+/* The run and its result (`shell/remap.ts` `applying`, `result`): what changed and the second scan in one column, what didn't and
+   why in the other; one column under 960px. */
+/* As a found page does, a result fills the window over the bar at its foot; it scrolls as one. */
+.p3-remap[data-phase="result"] { box-sizing: border-box; flex: 1 1 0; align-content: start; width: 100%; max-width: none; min-height: 0; overflow-y: auto; }
+.p3-remap-safe { padding: var(--p3-space-150) var(--p3-space-200); }
+.p3-remap-done { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-200); align-items: start; }
+.p3-remap[data-cols="three"] .p3-remap-done { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.p3-remap[data-cols="three"] .p3-remap-why { grid-column: 2; grid-row: 1 / span 2; }
+.p3-remap-done .p3-review-tile { flex: 1 1 0; align-content: start; }
+.p3-remap-now { color: var(--p3-text); }
+.p3-remap-why { gap: 0; padding: 0; }
+.p3-remap-miss { display: flex; align-items: center; gap: var(--p3-space-150); padding: var(--p3-space-100) var(--p3-space-200); }
+.p3-remap-miss + .p3-remap-miss { border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-remap-miss > .p3-ico { flex: none; color: var(--p3-warn-icon); }
+.p3-remap-miss > .p3-remap-words { flex: 1 1 0; overflow-wrap: anywhere; }
+.p3-remap-miss > .p3-review-hint { flex: none; }
 .p3-remap-finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--p3-space-100); }
 .p3-remap-says { flex: 1 1 0; }
 /* The narrow tier: a role under its value, and the bar's buttons across it. */

@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { brandTheme, parseDesignMd, resolveAllModes } from '@prism3/engine';
 import { DocsHost, brandFile } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { catalogFor, fingerprintOf, readCatalog, carriesNotes, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { catalogFor, fingerprintOf, readCatalog, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -268,8 +268,11 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   renamed.setSharedPluginData('prism3', 'prism3-style-guide-in-group', ''); renamed.setSharedPluginData('prism3', 'prism3-style-guide-at', `${renamed.x},${renamed.y}`);
   const plain = await oldTable(n, KEY('icon'), 'Icon', n.sem, n.sem);
   plain.setSharedPluginData('prism3', 'prism3-style-guide-in-group', ''); plain.setSharedPluginData('prism3', 'prism3-style-guide-at', `${plain.x},${plain.y}`);
-  const r3 = await run(n, { tables: ['Text', 'Icon'] });
-  eq([r3.swapped, renamed.removed ?? false], [{ removed: 1, kept: ['Style guide — Text'] }, false], '4: a table where only a row was renamed is kept too');
+  // Nor does it cover a note on the table (#6316).
+  const annotated = await oldTable(n, KEY('border'), 'Border', n.sem, n.sem, (t) => { t.children[0].annotations = [{ label: 'Check with legal' }]; });
+  annotated.setSharedPluginData('prism3', 'prism3-style-guide-in-group', ''); annotated.setSharedPluginData('prism3', 'prism3-style-guide-at', `${annotated.x},${annotated.y}`);
+  const r3 = await run(n, { tables: ['Text', 'Icon', 'Border'] });
+  eq([r3.swapped?.removed, [...(r3.swapped?.kept ?? [])].sort(), renamed.removed ?? false, annotated.removed ?? false], [1, ['Style guide — Border', 'Style guide — Text'], false, false], '4: a table where only a row was renamed, or with a note on it, is kept too');
 
   // A copy a designer made of an old table, and a frame of their own around old tables.
   const g = file(), mine = g.host.api.createFrame();
@@ -350,9 +353,8 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const offered = async (): Promise<string[]> => (await untouchedTables(f.host.pages)).map((t) => t.name.replace('Style guide — ', ''));
   eq(await offered(), ['Text', 'Border', 'Interactive'], '7b: untouched, each section reads as Prism3\'s own');
   const noted = named(f.sem, 'Style guide — Border'), row0 = noted.children[0].children[3];
-  const plain = carriesNotes(noted);
   row0.annotations = [{ label: 'Check with legal' }];
-  eq([plain, carriesNotes(noted)], [false, true], '7b: an annotation on a row is found, so an agent leaves its section');
+  eq(await offered(), ['Text', 'Interactive'], '7b: a note on a row: its section is not offered');
   row0.annotations = [];
   await run(f, { tables: ['Border'] });
   f.host.vars.find((v) => v.name === 'hds/color/text/primary')!.valuesByMode['color:0'] = { r: 1, g: 0, b: 0, a: 1 };
