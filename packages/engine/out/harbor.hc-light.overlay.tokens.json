@@ -299,6 +299,18 @@
               "$description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{hds.core.palette.primary.800}",
+              "$description": "primary interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{hds.core.palette.primary.900}",
+              "$description": "primary interactive fill of a selected control — pressed"
+            }
+          },
           "subtle-fill": {
             "selected": {
               "$type": "color",
@@ -342,6 +354,18 @@
               "$type": "color",
               "$value": "{hds.core.palette.danger.700}",
               "$description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
+            }
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{hds.core.palette.danger.800}",
+              "$description": "destructive interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{hds.core.palette.danger.900}",
+              "$description": "destructive interactive fill of a selected control — pressed"
             }
           }
         },
@@ -730,6 +754,11 @@
               "$value": "{hds.core.palette.black}",
               "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
             },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{hds.core.palette.black}",
+              "$description": "Mark on the primary selected fill (a check, a thumb)"
+            },
             "text": {
               "rest": {
                 "$type": "color",
@@ -804,6 +833,11 @@
               "$type": "color",
               "$value": "{hds.core.palette.black}",
               "$description": "Label, icon or mark on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{hds.core.palette.black}",
+              "$description": "Mark on the destructive selected fill (a check, a thumb)"
             },
             "text": {
               "rest": {

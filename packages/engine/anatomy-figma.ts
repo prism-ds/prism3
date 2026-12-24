@@ -1578,6 +1578,11 @@ export const figmaAnatomyPlan = (
     return ref;
   };
 
+  // THE APPEARANCE'S OWN EDGE WEIGHT (#5976, owner Q-P4.11 B): a filled button draws a 2px edge where its frame's `border-width` is
+  // 1px. The key is the appearance's, `filled.border-width`; the frame's own key still sets what the border takes in layout, so
+  // the heavier edge draws inside and the button keeps its size, as a focused field's does (#4599, below).
+  const drawnWeight = (key: string): string => (paintCoord.appearance && def.tokens[`${paintCoord.appearance}.${key}`] ? `${paintCoord.appearance}.${key}` : key);
+
   // binding key (possibly axis-templated) → Figma variable name, via def.tokens.
   const varOf = (key: string): string => figmaVarName(resolveKey(key, 'binding'));
 
@@ -2081,7 +2086,7 @@ export const figmaAnatomyPlan = (
       // is the whole of what a `strokeWidth` key can reach. Both executors' `if (!node.strokeWeight) … = 1`
       // fallback now stands down when this binding wrote — unconditional it would UNBIND what Figma just
       // accepted, which is the same last-write-wins silence the aspect-ratio unlock exists for.
-      if (p.strokeWidth) bound.strokeWeight = varOf(p.strokeWidth);
+      if (p.strokeWidth) bound.strokeWeight = varOf(drawnWeight(p.strokeWidth));
       // THE FOUR SIDES APART (#2695, `PartDef.strokeEdges`): the underline field binds each side's weight on its own
       // per-side key, the keys a scalar `strokeWeight` binding lands on anyway (#1332). Both executors' 1px fallback
       // stands down when any of them wrote, for the reason it stands down for `strokeWeight`.
@@ -2430,7 +2435,7 @@ export const figmaAnatomyPlan = (
         return k !== undefined && def.tokens[k] ? def.tokens[k]! : resolveKey(key, 'strokeWidth');
       };
       // The refs first: a member at its rest weights needs no px (and a synthetic def's own token names have none).
-      const atRefs = keys.map((k) => resolveKey(k, 'strokeWidth'));
+      const atRefs = keys.map((k) => resolveKey(drawnWeight(k), 'strokeWidth'));
       const restRefs = keys.map(restRef);
       const rest = atRefs.every((r, i) => r === restRefs[i]) ? undefined : restRefs.map(strokeWeightPx);
       if (!rest || atRefs.map(strokeWeightPx).every((w, i) => w === rest[i])) strokeInLayout = true;
@@ -3627,22 +3632,15 @@ export const applyOutlineInteraction = (def: ComponentDef, method: Theme['outlin
 };
 
 /**
- * A def resolved against `exactBrandColor` (#5976, owner Q-P4.1 A, .5 A): `sets` are the button sets whose light fill keeps the
- * brand color as entered (`exactColorSets`). A filled button on one draws the fill's edge. The keys name each state and none is
- * bare, so the disabled treatment, which restyles only what a control has at rest, finds no edge to draw. A selected control
- * on one keeps the fill, hover, press and mark it has without the setting, which the button's roles no longer hold. Identity
- * for an empty list, which is every brand with the setting off.
+ * A def resolved against the edges a brand's filled buttons draw (#5976, `fillEdges`): 1px in light under `exactBrandColor`, 2px
+ * in high contrast dark. The keys name each state and none is bare, so the disabled treatment, which restyles only what a
+ * button has at rest, finds no edge to draw. The heavier edge draws inside, at the frame's own size (`drawnWeight`). Identity for a
+ * def with no filled button on one of these sets.
  */
-export const applyExactColor = (def: ComponentDef, sets: readonly string[]): ComponentDef => {
-  const set = sets.find((s) => Object.values(def.tokens).some((ref) => ref === `color.interactive.${s}.fill.rest` || ref === `color.interactive.${s}.fill.selected`));
+export const applyFillEdges = (def: ComponentDef, edges: Readonly<Record<string, 'hairline' | 'thick'>>): ComponentDef => {
+  const set = Object.keys(edges).find((s) => def.tokens['filled.fill'] === `color.interactive.${s}.fill.rest`);
   if (!set) return def;
-  const at = `color.interactive.${set}`;
-  if (Object.values(def.tokens).includes(`${at}.fill.selected`)) {
-    const own: Record<string, string> = { [`${at}.fill.hover`]: `${at}.selected-fill.hover`, [`${at}.fill.pressed`]: `${at}.selected-fill.pressed`, [`${at}.on-fill`]: `${at}.on-selected-fill` };
-    return { ...def, tokens: Object.fromEntries(Object.entries(def.tokens).map(([k, ref]) => [k, own[ref] ?? ref])) };
-  }
-  if (def.tokens['filled.fill'] !== `${at}.fill.rest`) return def;
-  return { ...def, tokens: { ...def.tokens, ...Object.fromEntries(def.states.map((s) => [`filled.border.${s}`, `${at}.fill-edge`])) } };
+  return { ...def, tokens: { ...def.tokens, 'filled.border-width': `border-width.${edges[set]}`, ...Object.fromEntries(def.states.map((s) => [`filled.border.${s}`, `color.interactive.${set}.fill-edge`])) } };
 };
 
 /**

@@ -218,28 +218,28 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `track` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track` | `color.interactive.primary.selected-fill.hover` | `color.border.transparent` | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track` | `color.interactive.primary.selected-fill.pressed` | `color.border.transparent` | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `track` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=default, state=disabled**
 
@@ -253,28 +253,28 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `track` | `color.interactive.primary.fill.selected` | `color.border.danger` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.hover` | `color.border.danger` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track` | `color.interactive.primary.selected-fill.hover` | `color.border.danger` | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.pressed` | `color.border.danger` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track` | `color.interactive.primary.selected-fill.pressed` | `color.border.danger` | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `track` | `color.interactive.primary.fill.selected` | `color.border.danger` | — | — |
-| `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
+| `track/thumb` | `color.interactive.primary.on-selected-fill` | — | — | — |
 
 **selection=on, status=error, state=disabled**
 

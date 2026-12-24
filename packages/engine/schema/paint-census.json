@@ -245,12 +245,12 @@
       "set": {
         "members": 90,
         "assignments": 210,
-        "sha256": "4534d1ca3753b4b5d889c0dfa26e52662175e67ed312ede4c09d808e5728b45f"
+        "sha256": "6ee193d27055c094f5f122cc958d0bff72dcc576a0faba1a2767cf1b457b5269"
       },
       "grid": {
         "members": 90,
         "assignments": 210,
-        "sha256": "a6d2759eb3eb687212b78a0b5211457ec80858d95815b1ed5da38556301331ff"
+        "sha256": "db2b2ad9a07fbafccf2ff7c8e16cbf55a990b169c6c5f9dae45d94d849842a05"
       }
     },
     "checkbox-row": {
@@ -317,12 +317,12 @@
       "set": {
         "members": 40,
         "assignments": 120,
-        "sha256": "3f014c93c724fece3db46e2da272c05cc32eba566b0b57e90e6192e215ecc7a8"
+        "sha256": "e40749f1d5fa7923e01c4b8b7feada57c68395bef67a6af5d06b328557b07f50"
       },
       "grid": {
         "members": 40,
         "assignments": 120,
-        "sha256": "0aa34bd90b4fbb29ede6367cc1fbfdd89de2855868099226cf94a26baaa9564c"
+        "sha256": "70fcf86956ed7d891759866945df1c9ab6421be0caece09d552683a8343ccc89"
       }
     },
     "switch-row": {

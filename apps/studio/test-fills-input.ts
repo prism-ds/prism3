@@ -983,10 +983,13 @@ const FLOOR_EXPECTED: Record<string, { label: string; roles: string[] }> = {
   secondary: { label: 'Secondary and tertiary text, placeholder', roles: ['text.secondary', 'text.tertiary', 'icon.secondary', 'icon.tertiary', 'field.placeholder'] },
   disabled: { label: 'Disabled text, icon and border', roles: ['disabled.text', 'disabled.icon', 'disabled.border'] },  // the border since #2750
   bold: { label: 'Bold fills', roles: ['foreground.brand', 'foreground.success', 'foreground.warning', 'foreground.info', 'foreground.danger'] },
-  buttons: { label: 'Button fills', roles: ['primary', 'destructive', 'neutral'].flatMap((c) => ['rest', 'hover', 'pressed', 'focused', 'selected'].map((st) => `interactive.${c}.fill.${st}`)) },
+  buttons: { label: 'Button fills', roles: ['primary', 'destructive', 'neutral'].flatMap((c) => ['rest', 'hover', 'pressed', 'focused', 'selected'].map((st) => `interactive.${c}.fill.${st}`))
+    .concat(['primary', 'destructive'].flatMap((c) => ['hover', 'pressed'].map((st) => `interactive.${c}.selected-fill.${st}`))) },   // a selected control's (#5976)
 };
 const FLOOR_ORDER = ['links', 'status', 'secondary', 'disabled', 'bold', 'buttons'];
-const FLOOR_TOTAL = 48;  // 47 until #2750 measured disabled.border on the floor
+const FLOOR_TOTAL = 52;  // 47 until #2750 measured disabled.border on the floor, 48 until #5976 gave a selected control its own hover and pressed
+/** #5976: in high contrast dark a filled button's edge is measured on the floor too. */
+const HC_EDGES = ['interactive.primary.fill-edge', 'interactive.destructive.fill-edge'];
 const sortJ = (xs: readonly string[]): string => JSON.stringify([...xs].sort());
 let floorModes = 0;
 // #5185 B: no example brand opts in to the subtle inks, so one opted-in fixture joins the sweep, or the "not checked"
@@ -1003,12 +1006,13 @@ for (const [brand, input] of FLOOR_BRANDS) {
     const g = F.floorGroups(md.roles as Record<string, F.FillRole | undefined>);
     ok(JSON.stringify(g.groups.map((x) => x.id)) === JSON.stringify(FLOOR_ORDER), `${at}: the floor's groups are the six, in order — read ${JSON.stringify(g.groups.map((x) => x.id))}`);
     for (const id of FLOOR_ORDER) {
-      const want = FLOOR_EXPECTED[id];
+      const want = id === 'buttons' && /hc-dark$/.test(md.mode) ? { ...FLOOR_EXPECTED[id], roles: [...FLOOR_EXPECTED[id].roles, ...HC_EDGES] } : FLOOR_EXPECTED[id];
       const got = g.groups.find((x) => x.id === id);
       ok(!!got && got.label === want.label && sortJ(got.roles) === sortJ(want.roles) && want.roles.includes(got.sample),
         `${at}: the "${id}" group (${want.label}) holds exactly its ${want.roles.length} roles — read ${JSON.stringify(got ? { label: got.label, roles: got.roles, sample: got.sample } : null)}`);
     }
-    ok(g.other.length === 0 && g.total === FLOOR_TOTAL, `${at}: every role measured on the floor is in a group, ${FLOOR_TOTAL} in all — read total ${g.total}, ungrouped ${JSON.stringify(g.other)}`);
+    const total = FLOOR_TOTAL + (/hc-dark$/.test(md.mode) ? HC_EDGES.length : 0);
+    ok(g.other.length === 0 && g.total === total, `${at}: every role measured on the floor is in a group, ${total} in all — read total ${g.total}, ungrouped ${JSON.stringify(g.other)}`);
     // #5185: the "not checked" line (`FLOOR_COPY.notChecked`, DRAFT) says primary and subtle text and icons, button text
     // and every border are measured on a page background, and text and icons on a fill on that fill. Each claim is held
     // here against the engine's own grounds, by role name, and each class is required to be present, so an empty

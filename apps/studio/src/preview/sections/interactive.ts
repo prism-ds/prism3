@@ -15,7 +15,7 @@
  *  Inverse row's band all switch on whether that ground is itself the inverse band. */
 import { isInverseRole, type ButtonTextHover, type Theme } from '@prism3/engine';
 import { outlineStateRoles } from '../../outline-roles';
-import { el, hook, legibleInkOn, palSection, specimen, specimenPair, type SgCtx } from './kit';
+import { el, filledEdge, hook, legibleInkOn, palSection, specimen, specimenPair, type SgCtx } from './kit';
 import { applyUnderline } from './weights-by-face';
 import { must } from '../../must';
 
@@ -100,10 +100,10 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
   const paletteBlock = (nm: string, c: string): HTMLElement => {
     const block = hook(el('div', 'sg-pblock'), 'style-guide-palette');
     const hd = el('div', 'sg-phd'); hd.append(el('span', 'sg-rn', nm), ...tag(`interactive.${c}.fill.rest`, `color.interactive.${c}`)); block.append(hd);
-    // The exact brand color's edge (#5976), where the fill has one; elsewhere the role is absent or transparent.
-    const edge = ctx.role(cur, `interactive.${c}.fill-edge`)?.min ? `interactive.${c}.fill-edge` : null;
-    const filled = STATES.map((s) => bcol(paint(cur, `interactive.${c}.fill.${s}`), paint(cur, `interactive.${c}.on-fill`), edge && paint(cur, edge), s, `interactive.${c}.fill.${s}`, `fill.${s}`,
-      [`interactive.${c}.on-fill`, `interactive.${c}.fill.${s}`], { fill: `interactive.${c}.fill.${s}`, ink: `interactive.${c}.on-fill`, ...(edge ? { edge } : {}) }));
+    const edge = filledEdge(ctx, cur, c);
+    const filled = STATES.map((s) => bcol(paint(cur, `interactive.${c}.fill.${s}`), paint(cur, `interactive.${c}.on-fill`), edge && edge.color, s, `interactive.${c}.fill.${s}`, `fill.${s}`,
+      [`interactive.${c}.on-fill`, `interactive.${c}.fill.${s}`], { fill: `interactive.${c}.fill.${s}`, ink: `interactive.${c}.on-fill`, ...(edge ? { edge: edge.role } : {}) }));
+    if (edge) for (const col of filled) col.querySelector<HTMLElement>('[data-p3="style-guide-button"]')!.style.borderWidth = `${edge.px}px`;
     // Each state's hover fill comes from whichever family the METHOD emits — `outlineFillRole`, the
     // same helper the emitter branches on, not a second copy of the mapping. Reading `overlay.*`
     // unconditionally is #288, and it was still here: under `solid-tint` the overlay role does not

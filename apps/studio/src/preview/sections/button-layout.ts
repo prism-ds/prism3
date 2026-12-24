@@ -26,15 +26,13 @@
  *  mode in view and the brand's roles), the brand's Control shape and the label copy. Nothing here reads the session. */
 import { type Theme, buttonMinWidth, ICON_SIZES, sizeRefPx, densitySpacingStep, type ControlShape, BUTTON_SPACING } from '@prism3/engine';
 import type { ButtonLayoutView } from '../../state/button-input';
-import { el, specimen, type SgCtx } from './kit';
+import { el, filledEdge, specimen, type SgCtx } from './kit';
 import { radiusIn, shapeRef } from './radius';
 import { must } from '../../must';
 
 /** The roles a button is drawn in (G7 A): the primary action's resting fill and the ink on it. */
 export const BUTTON_FILL = 'interactive.primary.fill.rest';
 export const BUTTON_INK = 'interactive.primary.on-fill';
-/** The edge a fill that keeps a bright brand color carries (#5976); most brands have none. */
-const BUTTON_EDGE = 'interactive.primary.fill-edge';
 
 /** The corner a button of `heightPx` takes, in px: the radius size the brand's Control shape binds (`shapeRef`), at
  *  its value in `mode` (`radiusIn`), clamped to half the height (see the header). */
@@ -57,7 +55,7 @@ export const BUTTON_SIZES: { size: string; step: string; icon: string; label: st
 export const buttonLayoutSection = (layout: ButtonLayoutView, theme: Theme, c: SgCtx, o: { shape: ControlShape; modes: readonly string[]; copy: ButtonLayoutCopy }): HTMLElement => {
   const { edges, smaller, mult, labelRole } = layout;
   const mode = c.cur;
-  const fill = c.paint(mode, BUTTON_FILL), ink = c.paint(mode, BUTTON_INK), edge = c.role(mode, BUTTON_EDGE)?.min ? c.paint(mode, BUTTON_EDGE) : null;
+  const fill = c.paint(mode, BUTTON_FILL), ink = c.paint(mode, BUTTON_INK), edge = filledEdge(c, mode, 'primary');
   // #1752 — the label's weight is the brand's number for the role "Control label weight" picks, in the mode in view.
   // Both lists carry every weight role (the engine maps `WEIGHT_ROLE_ORDER`), so the role is always found.
   const labelWeight = (theme.typography.weightRolesByMode?.[mode] ?? theme.typography.weightRoles).find((w) => w.role === labelRole)!.value;
@@ -89,7 +87,7 @@ export const buttonLayoutSection = (layout: ButtonLayoutView, theme: Theme, c: S
       btn.dataset.corner = String(corner);
       btn.dataset.step = b.step;
       btn.style.background = fill;
-      if (edge) btn.style.boxShadow = `inset 0 0 0 1px ${edge}`;
+      if (edge) btn.style.boxShadow = `inset 0 0 0 ${edge.px}px ${edge.color}`;
       btn.style.color = ink;
       btn.style.gap = `${z.gap}px`;
       const reserve = z.padXVisual + iconPx + z.gap;

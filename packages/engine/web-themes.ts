@@ -240,15 +240,19 @@ export const motionThemeValue = (h: Handoff, key: string, role: string): string 
 export const motionDurationVars = (h: Handoff, reduced: boolean): Array<[string, string]> =>
   Object.entries(TAILWIND_MOTION_DURATION_VARS).map(([k, [full, low]]): [string, string] => [k, motionValue(h, reduced ? low : full)]);
 
-/** One mode's shadcn variables, in map order: every color row, and `radius` in light only, as shadcn writes it. */
-/** Whether the brand's filled button keeps the brand color as entered (#5976): its primary set carries an edge. */
-const exactPrimary = (h: Handoff): boolean => at(h.base, `${SHADCN_EXACT_COLOR_VARS['primary-fill-edge']}`) !== undefined;
+/** Whether the brand's filled button keeps the brand color as entered (#5976): its edge shows in light. Every brand has the
+ *  edge's name, and it is transparent there for the rest. */
+const exactPrimary = (h: Handoff): boolean => {
+  const edge = SHADCN_EXACT_COLOR_VARS['primary-fill-edge'];
+  return at(h.base, edge) !== undefined && parseEmittedColor(resolveRole(h, edge, 'light').value).alpha > 0;
+};
 /** The color rows of a brand's theme. With the brand color kept as entered, `primary` stays the dark step: shadcn also draws
  *  it as link text, a checked box and a progress bar, where a bright color can't be read. The button takes the exact color
  *  through its own variables and one rule (`SHADCN_EXACT_BUTTON_CSS`). */
 export const shadcnColorVars = (h: Handoff): Readonly<Record<string, string>> =>
   exactPrimary(h) ? { ...SHADCN_COLOR_VARS, ...SHADCN_EXACT_COLOR_VARS } : SHADCN_COLOR_VARS;
 
+/** One mode's shadcn variables, in map order: every color row, and `radius` in light only, as shadcn writes it. */
 export const shadcnModeVars = (h: Handoff, mode: ShadcnMode): Array<[string, string]> => [
   ...Object.entries(shadcnColorVars(h)).map(([k, role]): [string, string] => [k, colorValue(h, role, mode)]),
   ...(mode === 'light' ? Object.entries(SHADCN_DIMENSION_VARS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]) : []),

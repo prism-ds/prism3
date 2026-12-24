@@ -83,8 +83,14 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The focused fill of each intent (primary, neutral, destructive). Kept for consumers; Prism3 controls show focus with the ring (Q-TC2 A).' },
   { match: 'color.interactive.destructive.indicator.*', count: 3,
     reason: 'The destructive selection mark at rest, hover and pressed. The matrix is kept whole: every role carries every state, for consumers. No Prism3 control selects in the destructive intent (Q-TC3 A).' },
-  { match: 'color.interactive.*.fill.selected', count: 2,
-    reason: 'The selected fill of the neutral and destructive intents (primary\'s is read). The matrix is kept whole: every role carries every state, for consumers (Q-TC3 A).' },
+  { match: 'color.interactive.*.fill.selected', count: 1,
+    reason: 'The selected fill of the neutral intent. Primary\'s is read, and destructive\'s holds the color of a brand\'s tinted hover since #5976. The matrix is kept whole: every role carries every state, for consumers (Q-TC3 A).' },
+  { match: 'color.interactive.*.fill-edge', count: 2,
+    reason: 'The edge of the filled Button and Delete button (#5976). `applyFillEdges` binds it for each brand whose buttons draw one, so the shared defs, which this gate reads, do not.' },
+  { match: 'color.interactive.destructive.selected-fill.*', count: 2,
+    reason: 'A selected destructive control\'s hover and press (#5976), beside its `fill.selected` above. Prism3 selects only in primary; a consumer\'s own selected control needs the set whole (Q-TC3 A).' },
+  { match: 'color.interactive.destructive.on-selected-fill', count: 1,
+    reason: 'The mark on that selected destructive control (#5976), kept for the same reason: high contrast dark\'s button label is white there, and this mark is black.' },
   { match: 'color.*.tertiary', count: 2,
     reason: '`color.text.tertiary` and `color.foreground.tertiary`, the third step of the text and fill ladders. Kept for consumers; Prism3\'s muted parts stay on secondary (Q-TC4 A).' },
   { match: 'control.size.lg.*', count: 3,
@@ -93,8 +99,8 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The extra-small control height. Rungs kept for consumers\' own controls; no Prism3 control adds an extra-small size (Q-TC5 A).' },
 
   // ── BY DESIGN: a family emitted whole, so a consumer finds every member of it. ──
-  { match: 'color.inverse.**', count: 108,
-    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface; 108 since #5564 added the caret\'s inverse twin.)' },
+  { match: 'color.inverse.**', count: 116,
+    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (108 until #5976 gave each button set an edge and its selected controls their own fills and mark.) (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface; 108 since #5564 added the caret\'s inverse twin.)' },
   // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
   // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 4,

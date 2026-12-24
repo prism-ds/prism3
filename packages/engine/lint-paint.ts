@@ -1378,6 +1378,8 @@ const ROLE_PAINTS: Record<string, readonly PaintKind[]> = {
   background: ['fill'], foreground: ['fill'], scrim: ['fill'], glass: ['fill'], veil: ['fill'], track: ['fill'],
   text: ['text'], icon: ['icon'], border: ['stroke'],
   'interactive.fill': ['fill'], 'interactive.subtle-fill': ['fill'], 'interactive.hover-fill': ['fill'], 'interactive.overlay': ['fill'],
+  // A filled button's edge, and the selected controls' own fills and mark (#5976).
+  'interactive.fill-edge': ['stroke'], 'interactive.selected-fill': ['fill'], 'interactive.on-selected-fill': ['text', 'icon'],
   'interactive.on-fill': ['text', 'icon'], 'interactive.text': ['text'], 'interactive.icon': ['icon'], 'interactive.border': ['stroke'],
   // The selection mark (#3346): a bar, thumb or disc fills, a ring or outline strokes.
   'interactive.indicator': ['fill', 'stroke'],
@@ -1440,9 +1442,9 @@ const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
     ],
   },
   {
-    why: 'The Switch thumb is a mark on the on track: `on-fill` was widened to "label, icon or mark" (owner D8 on #5564, 2026-12-21)',
-    widened: /\bmark\b/,
-    rows: ['switch-control/track/thumb | fill | interactive.primary.on-fill'],
+    why: 'The Switch thumb is a mark on the on track: `on-fill` was widened to "label, icon or mark" (owner D8 on #5564, 2026-12-21), and the mark on a selected control is its own role since #5976',
+    widened: /\bmark\b/i,
+    rows: ['switch-control/track/thumb | fill | interactive.primary.on-selected-fill'],
   },
   {
     why: 'The text caret is a filled bar in its own role, `field.caret` (owner D3 on #5564, 2026-12-21)',
@@ -1558,7 +1560,7 @@ const PLANTED_CROSSINGS: readonly (readonly [string, PaintKind])[] = [
   ['icon.secondary', 'fill'], ['icon.primary', 'text'], ['icon.primary', 'stroke'],
   ['border.primary', 'fill'], ['border.secondary', 'icon'], ['inverse.border.secondary', 'text'],
   ['interactive.primary.fill.rest', 'icon'], ['interactive.primary.subtle-fill.selected', 'stroke'], ['interactive.primary.hover-fill', 'text'], ['interactive.neutral.overlay.hover', 'icon'],
-  ['interactive.primary.on-fill', 'fill'], ['interactive.primary.on-fill', 'stroke'], ['interactive.neutral.text.rest', 'icon'], ['interactive.neutral.icon.rest', 'text'], ['interactive.primary.border.rest', 'fill'],
+  ['interactive.primary.on-fill', 'fill'], ['interactive.primary.on-fill', 'stroke'], ['interactive.primary.fill-edge', 'fill'], ['interactive.primary.selected-fill.hover', 'text'], ['interactive.primary.on-selected-fill', 'fill'], ['interactive.neutral.text.rest', 'icon'], ['interactive.neutral.icon.rest', 'text'], ['interactive.primary.border.rest', 'fill'],
   ['interactive.primary.indicator.rest', 'text'], ['interactive.primary.indicator.rest', 'icon'],
   ['disabled.fill', 'icon'], ['disabled.on-fill', 'fill'], ['disabled.text', 'icon'], ['disabled.icon', 'fill'], ['disabled.border', 'fill'],
   ['field.fill', 'stroke'], ['field.border.rest', 'fill'], ['field.placeholder', 'fill'], ['field.caret', 'text'], ['field.caret', 'fill'],

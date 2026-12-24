@@ -307,7 +307,21 @@
               "$value": "{pds3.core.palette.primary.450}"
             }
           },
-          "on-fill": {
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{pds3.core.palette.transparent}"
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.primary.550}"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.primary.650}"
+            }
+          },
+          "on-selected-fill": {
             "$type": "color",
             "$value": "{pds3.core.palette.white}"
           },
@@ -432,7 +446,21 @@
               "$value": "{pds3.core.palette.danger.500}"
             }
           },
-          "on-fill": {
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{pds3.core.palette.transparent}"
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.danger.600}"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.danger.700}"
+            }
+          },
+          "on-selected-fill": {
             "$type": "color",
             "$value": "{pds3.core.palette.white}"
           },
@@ -995,6 +1023,20 @@
               "$type": "color",
               "$value": "{pds3.core.palette.primary.650}"
             },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.100}"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.200}"
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.primary.650}"
+            },
             "text": {
               "rest": {
                 "$type": "color",
@@ -1117,6 +1159,20 @@
               }
             },
             "on-fill": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.danger.650}"
+            },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.100}"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.200}"
+              }
+            },
+            "on-selected-fill": {
               "$type": "color",
               "$value": "{pds3.core.palette.danger.650}"
             },

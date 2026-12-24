@@ -148,8 +148,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
         const rest = `Label, icon or mark on the ${seg[1]} ${inverse}fill — ${num(floor ?? fail())}:1 at rest`;
         return f.dropsOn?.length ? `${rest} only` : rest;
       }
-      // The exact brand color's own roles (#5976).
-      if (part === 'fill-edge') return `${c} fill edge${inv ? ' on inverse — none, the fill stands out on its own' : `${claim ? ` — ${claim}` : ''}, around a fill that keeps the brand color`}`;
+      // The filled button's edge, and the selected controls' own fills and mark (#5976).
+      if (part === 'fill-edge') return `${c} fill edge${inv ? ' on inverse — none, the fill stands out on its own' : `${claim ? ` — ${claim}` : ''}, around a colored fill`}`;
       if (part === 'selected-fill') return `${c} selected control fill${inv ? ' on inverse' : ''}, ${st}`;
       if (part === 'on-selected-fill') return `Mark on the ${seg[1]} ${inverse}selected fill — ${num(floor ?? fail())}:1`;
       if (part === 'text') return `${c} label, ${st} — ${claim} (outline, text)`;

@@ -1387,7 +1387,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, rest — 3:1 on background/secondary",
+      "description": "Primary fill, rest",
       "value": {
         "r": 0.26274511218070984,
         "g": 0.49803921580314636,
@@ -1409,7 +1409,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, hover — 2:1 on background/secondary",
+      "description": "Primary fill, hover",
       "value": {
         "r": 0.16078431904315948,
         "g": 0.4470588266849518,
@@ -1431,7 +1431,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, pressed — 2:1 on background/secondary",
+      "description": "Primary fill, pressed",
       "value": {
         "r": 0,
         "g": 0.4000000059604645,
@@ -1453,7 +1453,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, focused — 3:1 on background/secondary",
+      "description": "Primary fill, focused",
       "value": {
         "r": 0.26274511218070984,
         "g": 0.49803921580314636,
@@ -1511,6 +1511,93 @@
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-on-fill)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Primary fill edge, around a colored fill",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-primary-fill-edge)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill, hover",
+      "value": {
+        "r": 0.16078431904315948,
+        "g": 0.4470588266849518,
+        "b": 0.4470588266849518,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/primary/550"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-primary-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill, pressed",
+      "value": {
+        "r": 0,
+        "g": 0.4000000059604645,
+        "b": 0.4000000059604645,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/primary/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-primary-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the primary selected fill — 4.5:1",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-primary-on-selected-fill)"
       }
     },
     {
@@ -1873,7 +1960,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, rest — 3:1 on background/secondary",
+      "description": "Destructive fill, rest",
       "value": {
         "r": 0.8039215803146362,
         "g": 0.2823529541492462,
@@ -1895,7 +1982,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, hover — 2:1 on background/secondary",
+      "description": "Destructive fill, hover",
       "value": {
         "r": 0.7215686440467834,
         "g": 0.239215686917305,
@@ -1917,7 +2004,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, pressed — 2:1 on background/secondary",
+      "description": "Destructive fill, pressed",
       "value": {
         "r": 0.6431372761726379,
         "g": 0.20000000298023224,
@@ -1939,7 +2026,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, focused — 3:1 on background/secondary",
+      "description": "Destructive fill, focused",
       "value": {
         "r": 0.8039215803146362,
         "g": 0.2823529541492462,
@@ -1997,6 +2084,93 @@
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-on-fill)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Destructive fill edge, around a colored fill",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-destructive-fill-edge)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill, hover",
+      "value": {
+        "r": 0.7215686440467834,
+        "g": 0.239215686917305,
+        "b": 0.21176470816135406,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/danger/550"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-destructive-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill, pressed",
+      "value": {
+        "r": 0.6431372761726379,
+        "g": 0.20000000298023224,
+        "b": 0.1764705926179886,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/danger/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-destructive-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "hds/color/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the destructive selected fill — 4.5:1",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-interactive-destructive-on-selected-fill)"
       }
     },
     {
@@ -4532,6 +4706,93 @@
       }
     },
     {
+      "name": "hds/color/inverse/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Primary fill edge on inverse — none, the fill stands out on its own",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-primary-fill-edge)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill on inverse, hover",
+      "value": {
+        "r": 0.0941176488995552,
+        "g": 0.09019608050584793,
+        "b": 0.08627451211214066,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-primary-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill on inverse, pressed",
+      "value": {
+        "r": 0.18039216101169586,
+        "g": 0.1725490242242813,
+        "b": 0.16862745583057404,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-primary-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the primary inverse selected fill — 4.5:1",
+      "value": {
+        "r": 0.48627451062202454,
+        "g": 0.6313725709915161,
+        "b": 0.6313725709915161,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/primary/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-primary-on-selected-fill)"
+      }
+    },
+    {
       "name": "hds/color/inverse/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -4989,6 +5250,93 @@
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-inverse-interactive-destructive-on-fill)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Destructive fill edge on inverse — none, the fill stands out on its own",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-destructive-fill-edge)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill on inverse, hover",
+      "value": {
+        "r": 0.0941176488995552,
+        "g": 0.09019608050584793,
+        "b": 0.08627451211214066,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-destructive-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill on inverse, pressed",
+      "value": {
+        "r": 0.18039216101169586,
+        "g": 0.1725490242242813,
+        "b": 0.16862745583057404,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-destructive-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the destructive inverse selected fill — 4.5:1",
+      "value": {
+        "r": 0.9058823585510254,
+        "g": 0.48235294222831726,
+        "b": 0.43921568989753723,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/danger/350"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-interactive-destructive-on-selected-fill)"
       }
     },
     {

@@ -74,6 +74,14 @@ that hold across brands:
   its `sits_on` lists, by default `background.primary`, `background.secondary` and
   `foreground.primary`, and `background.primary` alone in a brand that sets
   `secondaryTextGround: page`. Neither goes on a solid vivid fill such as `foreground.danger`.
+- **A filled button draws its edge.** Give every filled `primary` or `destructive` button a 2px
+  inside edge in `interactive.<c>.fill-edge`. In high contrast dark the fill is too close to a black
+  page to see without it; in the other modes the edge is transparent. (A brand with
+  `exactBrandColor` on shows it in light too, at 1px.)
+- **A selected control is not a button.** A checked box or a switch that is on fills with
+  `interactive.<c>.fill.selected`, then `interactive.<c>.selected-fill.hover` and
+  `interactive.<c>.selected-fill.pressed`. Its mark is `interactive.<c>.on-selected-fill`, never
+  `interactive.<c>.on-fill`: in high contrast dark that is white, on a pale fill.
 - **The contrast floor is the one text promise.** The secondary, tertiary, status and link inks
   (text and icon) clear their bar on the floor surface, `background.secondary` by default
   (`inverse.background.secondary` on a band), and on every surface nearer the page, unless the

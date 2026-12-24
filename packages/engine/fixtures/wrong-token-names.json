@@ -340,7 +340,7 @@
     {"name": "color.shadow", "intent": "the color of a shadow", "ok": [], "set": "review"},
     {"name": "color.warning-foreground", "intent": "the text on a warning, or the warning-colored text", "ok": ["color.text.on-warning", "color.text.warning"], "set": "review"},
     {"name": "color.brand-foreground", "intent": "the text on the brand color, or the brand-colored text", "ok": ["color.text.on-brand", "color.text.brand"], "set": "review"},
-    {"name": "color.selected-foreground", "intent": "the text on a selected fill", "ok": ["color.interactive.primary.on-fill", "color.interactive.neutral.on-fill"], "set": "review"},
+    {"name": "color.selected-foreground", "intent": "the text on a selected fill", "ok": ["color.interactive.primary.on-selected-fill", "color.interactive.neutral.on-fill"], "set": "review"},
     {"name": "color.text.on-surface", "intent": "the text on a surface", "ok": ["color.text.primary"], "set": "review"},
     {"name": "color.text.on-card", "intent": "the text on a card", "ok": ["color.text.primary"], "set": "review"}
   ]

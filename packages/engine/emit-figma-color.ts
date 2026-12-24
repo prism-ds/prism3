@@ -136,7 +136,7 @@ const COLOR_SCOPES: Record<string, string[]> = {
 const INTERACTIVE_SLOT_SCOPES: Record<string, string[]> = {
   fill: ['FRAME_FILL', 'SHAPE_FILL'],
   'on-fill': ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL'],
-  'fill-edge': ['STROKE_COLOR'],   // a filled button's edge under the exact brand color (#5976)
+  'fill-edge': ['STROKE_COLOR'],   // a filled button's edge (#5976)
   'selected-fill': ['FRAME_FILL', 'SHAPE_FILL'],
   'on-selected-fill': ['FRAME_FILL', 'SHAPE_FILL'],
   text: ['TEXT_FILL'],
@@ -398,7 +398,8 @@ const colorRoleDescription = (tree: any, root: string, dotted: string, leaf: any
   }
   return figmaColorDescription({
     role,
-    mins: modes.map((m) => modeOf(m).min),
+    // A mode's own entry that states no minimum has none (#5976: a fill whose edge holds it), so light's is not read for it.
+    mins: modes.map((m) => (m === 'light' ? ext : ext.modes?.[m] ?? ext).min),
     alphas: modes.map((m) => [m, Math.round((valueIn(dotted, m)?.a ?? 1) * 100)] as [string, number]),
     ground,
     dropsOn,

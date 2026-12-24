@@ -1048,6 +1048,13 @@
       "title": "a black dark page lifts its menus and dialogs one step above the card",
       "doc": "docs/06-surface-and-content-color-model.md",
       "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "in high contrast dark a button is a dark color with a white label and a light edge",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
     }
   ]
 }

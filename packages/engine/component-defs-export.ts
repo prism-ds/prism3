@@ -35,7 +35,7 @@
  */
 import type { ComponentDef } from './component-schema';
 import {
-  applyBannerStyle, applyButtonLayout, applyControlShape, applyCurrentIndicator, applyDialogTitleSize, applyExactColor, applyFieldStyle, applyMinWidthRatio, applyOutlineInteraction,
+  applyBannerStyle, applyButtonLayout, applyControlShape, applyCurrentIndicator, applyDialogTitleSize, applyFillEdges, applyFieldStyle, applyMinWidthRatio, applyOutlineInteraction,
   applySpacingDensity, applyTagStyle, applyWeightIntent, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, fieldStyleFor,
 } from './anatomy-figma';
 import type { ButtonLayout, WeightAvailability } from './anatomy-figma';
@@ -47,7 +47,7 @@ import { componentSizes, RADIO_DOT_DEFAULT, sizeRefPx, SPACE_BASE } from './scal
 import type { Density, RadioDotShare, SizeStep } from './scale';
 import { brandTheme, RAISED_SURFACE_DEFAULT, weightAvailability } from './theme';
 import type { BrandInput, Theme } from './theme';
-import { exactColorSets } from './modes';
+import { fillEdges } from './modes';
 import { at, buildTree, pxOf } from './tree';
 import { CONTRACT_VERSION, ENGINE_VERSION } from './version';
 import { localeFreeCompare } from './locale-free-order';
@@ -83,7 +83,7 @@ export type ComponentSettings = {
   density: Density;
   outlineInteraction: Theme['outlineInteraction'];
   weightAvailability: WeightAvailability;
-  /** The button sets whose filled button draws an edge, each with its weight (#5976, `applyExactColor`): present only where there is one. */
+  /** The button sets whose filled button draws an edge, each with its weight (#5976, `applyFillEdges`): present only where there is one. */
   fillEdges?: Readonly<Record<string, 'hairline' | 'thick'>>;
   button: ButtonLayout;
   /** The two component settings that move token VALUES, not a def's bindings (Radio's dot share, Dialog's raised
@@ -121,7 +121,7 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
       density: theme ? theme.dims.density : 'comfortable',
       outlineInteraction: theme ? theme.outlineInteraction : 'overlay-neutral',
       weightAvailability: theme ? weightAvailability(theme.typography) : DEFAULT_WEIGHT_AVAILABILITY,
-      ...(exactColorSets(theme).length ? { fillEdges: Object.fromEntries(exactColorSets(theme).map((x) => [x, 'hairline' as const])) } : {}),
+      ...(Object.keys(fillEdges(theme)).length ? { fillEdges: fillEdges(theme) } : {}),
       button: {
         icons: input?.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
         content: input?.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,
@@ -151,7 +151,7 @@ export const brandMaterializer = (input: BrandInput | null, theme?: Theme): ((de
   // The Sizes setting (#5556), first, as `materializerFor` applies it: every later step sees the narrowed def.
   const plan = sizePlanOf(input);
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyExactColor(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), Object.keys(s.fillEdges ?? {})), s.density),
+    applySpacingDensity(applyFillEdges(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.fillEdges ?? {}), s.density),
     s.button, px), px);
 };
 

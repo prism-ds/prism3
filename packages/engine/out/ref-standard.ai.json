@@ -1124,7 +1124,7 @@
     "interactive.primary.fill.selected": {
       "$description": "primary interactive fill — selected, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled primary interactive element that is selected. It is the same color as the rest fill, so selection has to show by other means: a check or mark, a thumb position, or an outline. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only.",
+      "when_to_use": "The fill of a filled primary interactive element that is selected. It is the same color as the rest fill, so selection has to show by other means: a check or mark, a thumb position, or an outline. The mark on it is `interactive.primary.on-selected-fill`.",
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.primary.500}",
@@ -1511,7 +1511,7 @@
         "light": "{rsds.core.palette.danger.500}",
         "dark": "{rsds.core.palette.danger.500}",
         "hc-light": "{rsds.core.palette.danger.700}",
-        "hc-dark": "{rsds.core.palette.danger.250}"
+        "hc-dark": "{rsds.core.palette.danger.650}"
       },
       "carries": [
         "interactive.destructive.on-fill"
@@ -1521,7 +1521,7 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 3.78,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light mode."
         }
       ]
     },
@@ -1534,14 +1534,14 @@
         "light": "{rsds.core.palette.danger.600}",
         "dark": "{rsds.core.palette.danger.550}",
         "hc-light": "{rsds.core.palette.danger.800}",
-        "hc-dark": "{rsds.core.palette.danger.150}"
+        "hc-dark": "{rsds.core.palette.danger.700}"
       },
       "contrast_with": [
         {
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 5.57,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light mode."
         },
         {
           "token": "interactive.destructive.on-fill",
@@ -1560,14 +1560,14 @@
         "light": "{rsds.core.palette.danger.700}",
         "dark": "{rsds.core.palette.danger.600}",
         "hc-light": "{rsds.core.palette.danger.900}",
-        "hc-dark": "{rsds.core.palette.danger.050}"
+        "hc-dark": "{rsds.core.palette.danger.750}"
       },
       "contrast_with": [
         {
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 8.22,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light mode."
         },
         {
           "token": "interactive.destructive.on-fill",
@@ -1586,21 +1586,21 @@
         "light": "{rsds.core.palette.danger.500}",
         "dark": "{rsds.core.palette.danger.500}",
         "hc-light": "{rsds.core.palette.danger.700}",
-        "hc-dark": "{rsds.core.palette.danger.250}"
+        "hc-dark": "{rsds.core.palette.danger.650}"
       },
       "contrast_with": [
         {
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 3.78,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light mode."
         }
       ]
     },
     "interactive.destructive.fill.selected": {
       "$description": "destructive interactive fill — selected, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled destructive interactive element that is selected. It is the same color as the rest fill, so selection has to show by other means: a check or mark, a thumb position, or an outline. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only.",
+      "when_to_use": "The fill of a filled destructive interactive element that is selected. It is the same color as the rest fill, so selection has to show by other means: a check or mark, a thumb position, or an outline. The mark on it is `interactive.destructive.on-selected-fill`. In hc-dark mode the rest fill is darker than this one.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.danger.500}",
@@ -1626,7 +1626,7 @@
         "light": "{rsds.core.palette.white}",
         "dark": "{rsds.core.palette.white}",
         "hc-light": "{rsds.core.palette.white}",
-        "hc-dark": "{rsds.core.palette.black}"
+        "hc-dark": "{rsds.core.palette.white}"
       },
       "sits_on": [
         "interactive.destructive.fill.rest"
@@ -7021,6 +7021,354 @@
         "interactive.primary.text.pressed"
       ]
     },
+    "interactive.primary.fill-edge": {
+      "$description": "Edge of the primary interactive fill — none here, since the fill stands out on its own",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The edge of a filled primary button. It shows where the fill is too close to the page to be seen on its own: in high contrast dark, and in light for a brand that keeps a very bright color as entered. Everywhere else it is transparent.",
+      "avoid_when": "Do not leave it off a filled primary button, and do not use it on an outline control (use `interactive.primary.border.*`).",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.transparent}",
+        "dark": "{rsds.core.palette.transparent}",
+        "hc-light": "{rsds.core.palette.transparent}",
+        "hc-dark": "{rsds.core.palette.transparent}"
+      }
+    },
+    "interactive.primary.selected-fill.hover": {
+      "$description": "primary interactive fill of a selected control — hover",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The fill of a selected primary control — a checked box, a radio dot, a switch that is on on pointer hover. At rest it is `interactive.primary.fill.selected`.",
+      "avoid_when": "Do not use on a button — use `interactive.primary.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.primary.600}",
+        "dark": "{rsds.core.palette.primary.300}",
+        "hc-light": "{rsds.core.palette.primary.750}",
+        "hc-dark": "{rsds.core.palette.primary.100}"
+      },
+      "contrast_with": [
+        {
+          "token": "background.secondary",
+          "min": "3:1",
+          "ratio": 6.81,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.primary.on-selected-fill",
+          "min": "4.5:1",
+          "ratio": 8.27,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.on-selected-fill` in every mode."
+        }
+      ]
+    },
+    "interactive.primary.selected-fill.pressed": {
+      "$description": "primary interactive fill of a selected control — pressed",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The fill of a selected primary control — a checked box, a radio dot, a switch that is on while pressed. At rest it is `interactive.primary.fill.selected`.",
+      "avoid_when": "Do not use on a button — use `interactive.primary.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.primary.700}",
+        "dark": "{rsds.core.palette.primary.200}",
+        "hc-light": "{rsds.core.palette.primary.850}",
+        "hc-dark": "{rsds.core.palette.primary.025}"
+      },
+      "contrast_with": [
+        {
+          "token": "background.secondary",
+          "min": "3:1",
+          "ratio": 9.4,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.primary.on-selected-fill",
+          "min": "4.5:1",
+          "ratio": 11.41,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.on-selected-fill` in every mode."
+        }
+      ]
+    },
+    "interactive.primary.on-selected-fill": {
+      "$description": "Mark on the primary selected fill (a check, a thumb)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The mark on a selected primary control — a check, a dash or a switch's thumb.",
+      "avoid_when": "Do not use on a filled button — use `interactive.primary.on-fill`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.white}",
+        "dark": "{rsds.core.palette.neutral.950}",
+        "hc-light": "{rsds.core.palette.white}",
+        "hc-dark": "{rsds.core.palette.black}"
+      },
+      "sits_on": [
+        "interactive.primary.fill.selected"
+      ],
+      "contrast_with": [
+        {
+          "token": "interactive.primary.fill.selected",
+          "min": "4.5:1",
+          "ratio": 5.88,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.selected` in every mode."
+        },
+        {
+          "token": "interactive.primary.selected-fill.hover",
+          "min": "4.5:1",
+          "ratio": 8.27,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.selected-fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.primary.selected-fill.pressed",
+          "min": "4.5:1",
+          "ratio": 11.41,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.selected-fill.pressed` in every mode."
+        }
+      ]
+    },
+    "inverse.interactive.primary.fill-edge": {
+      "$description": "Edge of the primary interactive fill — none here, since the fill stands out on its own",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The edge of a filled primary button. It shows where the fill is too close to the page to be seen on its own: in high contrast dark, and in light for a brand that keeps a very bright color as entered. Everywhere else it is transparent. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.primary.fill-edge`. Do not leave it off a filled primary button, and do not use it on an outline control (use `interactive.primary.border.*`).",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.transparent}",
+        "dark": "{rsds.core.palette.transparent}",
+        "hc-light": "{rsds.core.palette.transparent}",
+        "hc-dark": "{rsds.core.palette.transparent}"
+      }
+    },
+    "inverse.interactive.primary.selected-fill.hover": {
+      "$description": "primary interactive fill of a selected control — hover",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The fill of a selected primary control — a checked box, a radio dot, a switch that is on on pointer hover. At rest it is `inverse.interactive.primary.fill.selected`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.primary.selected-fill.hover`. Do not use on a button — use `interactive.primary.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.neutral.100}",
+        "dark": "{rsds.core.palette.neutral.900}",
+        "hc-light": "{rsds.core.palette.neutral.100}",
+        "hc-dark": "{rsds.core.palette.neutral.900}"
+      },
+      "contrast_with": [
+        {
+          "token": "inverse.background.primary",
+          "min": "3:1",
+          "ratio": 14.04,
+          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
+    "inverse.interactive.primary.selected-fill.pressed": {
+      "$description": "primary interactive fill of a selected control — pressed",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The fill of a selected primary control — a checked box, a radio dot, a switch that is on while pressed. At rest it is `inverse.interactive.primary.fill.selected`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.primary.selected-fill.pressed`. Do not use on a button — use `interactive.primary.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.neutral.200}",
+        "dark": "{rsds.core.palette.neutral.800}",
+        "hc-light": "{rsds.core.palette.neutral.200}",
+        "hc-dark": "{rsds.core.palette.neutral.800}"
+      },
+      "contrast_with": [
+        {
+          "token": "inverse.background.primary",
+          "min": "3:1",
+          "ratio": 10.77,
+          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
+    "inverse.interactive.primary.on-selected-fill": {
+      "$description": "Mark on the primary selected fill (a check, a thumb)",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The mark on a selected primary control — a check, a dash or a switch's thumb. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.primary.on-selected-fill`. Do not use on a filled button — use `inverse.interactive.primary.on-fill`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.primary.600}",
+        "dark": "{rsds.core.palette.primary.300}",
+        "hc-light": "{rsds.core.palette.black}",
+        "hc-dark": "{rsds.core.palette.white}"
+      },
+      "sits_on": [
+        "inverse.interactive.primary.fill.selected"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.interactive.primary.fill.selected",
+          "min": "4.5:1",
+          "ratio": 4.59,
+          "requirement": "MUST clear 4.5:1 against `inverse.interactive.primary.fill.selected` in every mode."
+        }
+      ]
+    },
+    "interactive.destructive.fill-edge": {
+      "$description": "Edge of the destructive interactive fill — none here, since the fill stands out on its own",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The edge of a filled destructive button. It shows where the fill is too close to the page to be seen on its own: in high contrast dark, and in light for a brand that keeps a very bright color as entered. Everywhere else it is transparent.",
+      "avoid_when": "Do not leave it off a filled destructive button, and do not use it on an outline control (use `interactive.destructive.border.*`).",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.transparent}",
+        "dark": "{rsds.core.palette.transparent}",
+        "hc-light": "{rsds.core.palette.transparent}",
+        "hc-dark": "{rsds.core.palette.danger.250}"
+      }
+    },
+    "interactive.destructive.selected-fill.hover": {
+      "$description": "destructive interactive fill of a selected control — hover",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The fill of a selected destructive control — a checked box, a radio dot, a switch that is on on pointer hover. At rest it is `interactive.destructive.fill.selected`.",
+      "avoid_when": "Do not use on a button — use `interactive.destructive.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.danger.600}",
+        "dark": "{rsds.core.palette.danger.550}",
+        "hc-light": "{rsds.core.palette.danger.800}",
+        "hc-dark": "{rsds.core.palette.danger.150}"
+      },
+      "contrast_with": [
+        {
+          "token": "background.secondary",
+          "min": "3:1",
+          "ratio": 5.57,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.destructive.on-selected-fill",
+          "min": "4.5:1",
+          "ratio": 6.76,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.on-selected-fill` in every mode."
+        }
+      ]
+    },
+    "interactive.destructive.selected-fill.pressed": {
+      "$description": "destructive interactive fill of a selected control — pressed",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The fill of a selected destructive control — a checked box, a radio dot, a switch that is on while pressed. At rest it is `interactive.destructive.fill.selected`.",
+      "avoid_when": "Do not use on a button — use `interactive.destructive.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.danger.700}",
+        "dark": "{rsds.core.palette.danger.600}",
+        "hc-light": "{rsds.core.palette.danger.900}",
+        "hc-dark": "{rsds.core.palette.danger.050}"
+      },
+      "contrast_with": [
+        {
+          "token": "background.secondary",
+          "min": "3:1",
+          "ratio": 8.22,
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.destructive.on-selected-fill",
+          "min": "4.5:1",
+          "ratio": 9.98,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.on-selected-fill` in every mode."
+        }
+      ]
+    },
+    "interactive.destructive.on-selected-fill": {
+      "$description": "Mark on the destructive selected fill (a check, a thumb)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "The mark on a selected destructive control — a check, a dash or a switch's thumb.",
+      "avoid_when": "Do not use on a filled button — use `interactive.destructive.on-fill`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.white}",
+        "dark": "{rsds.core.palette.white}",
+        "hc-light": "{rsds.core.palette.white}",
+        "hc-dark": "{rsds.core.palette.black}"
+      },
+      "sits_on": [
+        "interactive.destructive.fill.selected"
+      ],
+      "contrast_with": [
+        {
+          "token": "interactive.destructive.fill.selected",
+          "min": "4.5:1",
+          "ratio": 4.59,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.selected` in every mode."
+        },
+        {
+          "token": "interactive.destructive.selected-fill.hover",
+          "min": "4.5:1",
+          "ratio": 6.76,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.selected-fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.destructive.selected-fill.pressed",
+          "min": "4.5:1",
+          "ratio": 9.98,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.selected-fill.pressed` in every mode."
+        }
+      ]
+    },
+    "inverse.interactive.destructive.fill-edge": {
+      "$description": "Edge of the destructive interactive fill — none here, since the fill stands out on its own",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The edge of a filled destructive button. It shows where the fill is too close to the page to be seen on its own: in high contrast dark, and in light for a brand that keeps a very bright color as entered. Everywhere else it is transparent. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.destructive.fill-edge`. Do not leave it off a filled destructive button, and do not use it on an outline control (use `interactive.destructive.border.*`).",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.transparent}",
+        "dark": "{rsds.core.palette.transparent}",
+        "hc-light": "{rsds.core.palette.transparent}",
+        "hc-dark": "{rsds.core.palette.transparent}"
+      }
+    },
+    "inverse.interactive.destructive.selected-fill.hover": {
+      "$description": "destructive interactive fill of a selected control — hover",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The fill of a selected destructive control — a checked box, a radio dot, a switch that is on on pointer hover. At rest it is `inverse.interactive.destructive.fill.selected`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.destructive.selected-fill.hover`. Do not use on a button — use `interactive.destructive.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.neutral.100}",
+        "dark": "{rsds.core.palette.neutral.900}",
+        "hc-light": "{rsds.core.palette.neutral.100}",
+        "hc-dark": "{rsds.core.palette.neutral.900}"
+      },
+      "contrast_with": [
+        {
+          "token": "inverse.background.primary",
+          "min": "3:1",
+          "ratio": 14.04,
+          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
+    "inverse.interactive.destructive.selected-fill.pressed": {
+      "$description": "destructive interactive fill of a selected control — pressed",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The fill of a selected destructive control — a checked box, a radio dot, a switch that is on while pressed. At rest it is `inverse.interactive.destructive.fill.selected`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.destructive.selected-fill.pressed`. Do not use on a button — use `interactive.destructive.fill.*`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.neutral.200}",
+        "dark": "{rsds.core.palette.neutral.800}",
+        "hc-light": "{rsds.core.palette.neutral.200}",
+        "hc-dark": "{rsds.core.palette.neutral.800}"
+      },
+      "contrast_with": [
+        {
+          "token": "inverse.background.primary",
+          "min": "3:1",
+          "ratio": 10.77,
+          "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
+    "inverse.interactive.destructive.on-selected-fill": {
+      "$description": "Mark on the destructive selected fill (a check, a thumb)",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "The mark on a selected destructive control — a check, a dash or a switch's thumb. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.destructive.on-selected-fill`. Do not use on a filled button — use `inverse.interactive.destructive.on-fill`.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.danger.650}",
+        "dark": "{rsds.core.palette.danger.350}",
+        "hc-light": "{rsds.core.palette.black}",
+        "hc-dark": "{rsds.core.palette.white}"
+      },
+      "sits_on": [
+        "inverse.interactive.destructive.fill.selected"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.interactive.destructive.fill.selected",
+          "min": "4.5:1",
+          "ratio": 4.55,
+          "requirement": "MUST clear 4.5:1 against `inverse.interactive.destructive.fill.selected` in every mode."
+        }
+      ]
+    },
     "interactive.neutral.indicator.halo.hover": {
       "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)",
       "meaning": "Interactivity / actions",
@@ -10132,12 +10480,14 @@
         "color.icon.on-warning",
         "color.icon.primary",
         "color.interactive.destructive.on-fill",
+        "color.interactive.destructive.on-selected-fill",
         "color.interactive.neutral.border.rest",
         "color.interactive.neutral.icon.rest",
         "color.interactive.neutral.indicator.rest",
         "color.interactive.neutral.on-fill",
         "color.interactive.neutral.text.rest",
         "color.interactive.primary.on-fill",
+        "color.interactive.primary.on-selected-fill",
         "color.inverse.background.primary",
         "color.inverse.background.secondary",
         "color.inverse.background.tertiary",
@@ -10148,6 +10498,7 @@
         "color.inverse.icon.primary",
         "color.inverse.interactive.destructive.fill.rest",
         "color.inverse.interactive.destructive.on-fill",
+        "color.inverse.interactive.destructive.on-selected-fill",
         "color.inverse.interactive.neutral.border.rest",
         "color.inverse.interactive.neutral.fill.rest",
         "color.inverse.interactive.neutral.icon.rest",
@@ -10156,6 +10507,7 @@
         "color.inverse.interactive.neutral.text.rest",
         "color.inverse.interactive.primary.fill.rest",
         "color.inverse.interactive.primary.on-fill",
+        "color.inverse.interactive.primary.on-selected-fill",
         "color.inverse.text.primary",
         "color.text.on-brand",
         "color.text.on-danger",
@@ -10185,13 +10537,14 @@
         "color.icon.on-success",
         "color.icon.on-warning",
         "color.icon.primary",
-        "color.interactive.destructive.on-fill",
+        "color.interactive.destructive.on-selected-fill",
         "color.interactive.neutral.border.rest",
         "color.interactive.neutral.icon.rest",
         "color.interactive.neutral.indicator.rest",
         "color.interactive.neutral.on-fill",
         "color.interactive.neutral.text.rest",
         "color.interactive.primary.on-fill",
+        "color.interactive.primary.on-selected-fill",
         "color.inverse.background.primary",
         "color.inverse.background.secondary",
         "color.inverse.background.tertiary",
@@ -10202,6 +10555,7 @@
         "color.inverse.icon.primary",
         "color.inverse.interactive.destructive.fill.rest",
         "color.inverse.interactive.destructive.on-fill",
+        "color.inverse.interactive.destructive.on-selected-fill",
         "color.inverse.interactive.neutral.border.rest",
         "color.inverse.interactive.neutral.fill.rest",
         "color.inverse.interactive.neutral.icon.rest",
@@ -10210,6 +10564,7 @@
         "color.inverse.interactive.neutral.text.rest",
         "color.inverse.interactive.primary.fill.rest",
         "color.inverse.interactive.primary.on-fill",
+        "color.inverse.interactive.primary.on-selected-fill",
         "color.inverse.text.primary",
         "color.text.on-brand",
         "color.text.on-danger",
@@ -10227,7 +10582,11 @@
       "aliased_by": [
         "color.border.transparent",
         "color.field.fill",
+        "color.interactive.destructive.fill-edge",
+        "color.interactive.primary.fill-edge",
         "color.inverse.field.fill",
+        "color.inverse.interactive.destructive.fill-edge",
+        "color.inverse.interactive.primary.fill-edge",
         "color.veil.dark.clear"
       ]
     },
@@ -10246,6 +10605,7 @@
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.pressed",
+        "color.interactive.primary.selected-fill.hover",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
         "color.inverse.foreground.brand-subtle",
@@ -10293,6 +10653,7 @@
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.rest",
+        "color.interactive.primary.selected-fill.pressed",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.rest",
         "color.inverse.icon.link.hover",
@@ -10339,6 +10700,7 @@
         "color.interactive.primary.fill.hover",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
+        "color.interactive.primary.selected-fill.hover",
         "color.interactive.primary.text.rest",
         "color.inverse.foreground.brand",
         "color.inverse.icon.link.default",
@@ -10351,6 +10713,7 @@
         "color.inverse.interactive.primary.indicator.hover",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.on-fill",
+        "color.inverse.interactive.primary.on-selected-fill",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.link.default",
@@ -10463,6 +10826,7 @@
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.rest",
+        "color.interactive.primary.selected-fill.hover",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.rest",
         "color.inverse.foreground.brand",
@@ -10476,6 +10840,7 @@
         "color.inverse.interactive.primary.indicator.hover",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.on-fill",
+        "color.inverse.interactive.primary.on-selected-fill",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.link.default",
@@ -10518,6 +10883,7 @@
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.pressed",
+        "color.interactive.primary.selected-fill.pressed",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
         "color.inverse.icon.brand",
@@ -10546,6 +10912,7 @@
       "aliased_by": [
         "color.icon.link.hover",
         "color.interactive.primary.fill.hover",
+        "color.interactive.primary.selected-fill.hover",
         "color.text.link.hover"
       ]
     },
@@ -10582,6 +10949,7 @@
         "color.foreground.brand-subtle",
         "color.icon.link.pressed",
         "color.interactive.primary.fill.pressed",
+        "color.interactive.primary.selected-fill.pressed",
         "color.text.link.pressed"
       ]
     },
@@ -10621,6 +10989,7 @@
         "color.interactive.primary.fill.pressed",
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.pressed",
+        "color.interactive.primary.selected-fill.pressed",
         "color.interactive.primary.text.pressed",
         "color.inverse.icon.link.visited",
         "color.inverse.text.link.visited",
@@ -10656,6 +11025,7 @@
         "color.inverse.foreground.secondary",
         "color.inverse.interactive.destructive.fill.focused",
         "color.inverse.interactive.destructive.fill.hover",
+        "color.inverse.interactive.destructive.selected-fill.hover",
         "color.inverse.interactive.neutral.border.hover",
         "color.inverse.interactive.neutral.fill.focused",
         "color.inverse.interactive.neutral.fill.hover",
@@ -10663,7 +11033,8 @@
         "color.inverse.interactive.neutral.indicator.hover",
         "color.inverse.interactive.neutral.text.hover",
         "color.inverse.interactive.primary.fill.focused",
-        "color.inverse.interactive.primary.fill.hover"
+        "color.inverse.interactive.primary.fill.hover",
+        "color.inverse.interactive.primary.selected-fill.hover"
       ]
     },
     "core.palette.neutral.150": {
@@ -10699,6 +11070,7 @@
         "color.inverse.border.primary",
         "color.inverse.interactive.destructive.fill.pressed",
         "color.inverse.interactive.destructive.fill.selected",
+        "color.inverse.interactive.destructive.selected-fill.pressed",
         "color.inverse.interactive.neutral.border.pressed",
         "color.inverse.interactive.neutral.fill.pressed",
         "color.inverse.interactive.neutral.fill.selected",
@@ -10706,7 +11078,8 @@
         "color.inverse.interactive.neutral.indicator.pressed",
         "color.inverse.interactive.neutral.text.pressed",
         "color.inverse.interactive.primary.fill.pressed",
-        "color.inverse.interactive.primary.fill.selected"
+        "color.inverse.interactive.primary.fill.selected",
+        "color.inverse.interactive.primary.selected-fill.pressed"
       ]
     },
     "core.palette.neutral.250": {
@@ -10936,10 +11309,12 @@
         "color.inverse.foreground.tertiary",
         "color.inverse.interactive.destructive.fill.pressed",
         "color.inverse.interactive.destructive.fill.selected",
+        "color.inverse.interactive.destructive.selected-fill.pressed",
         "color.inverse.interactive.neutral.fill.pressed",
         "color.inverse.interactive.neutral.fill.selected",
         "color.inverse.interactive.primary.fill.pressed",
-        "color.inverse.interactive.primary.fill.selected"
+        "color.inverse.interactive.primary.fill.selected",
+        "color.inverse.interactive.primary.selected-fill.pressed"
       ]
     },
     "core.palette.neutral.850": {
@@ -10976,10 +11351,12 @@
         "color.inverse.foreground.primary",
         "color.inverse.interactive.destructive.fill.focused",
         "color.inverse.interactive.destructive.fill.hover",
+        "color.inverse.interactive.destructive.selected-fill.hover",
         "color.inverse.interactive.neutral.fill.focused",
         "color.inverse.interactive.neutral.fill.hover",
         "color.inverse.interactive.primary.fill.focused",
-        "color.inverse.interactive.primary.fill.hover"
+        "color.inverse.interactive.primary.fill.hover",
+        "color.inverse.interactive.primary.selected-fill.hover"
       ]
     },
     "core.palette.neutral.950": {
@@ -10998,6 +11375,7 @@
         "color.interactive.neutral.on-fill",
         "color.interactive.neutral.text.rest",
         "color.interactive.primary.on-fill",
+        "color.interactive.primary.on-selected-fill",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
         "color.inverse.field.caret",
@@ -11957,11 +12335,11 @@
       "aliased_by": [
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.border.pressed",
-        "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.indicator.hover",
         "color.interactive.destructive.indicator.pressed",
+        "color.interactive.destructive.selected-fill.hover",
         "color.interactive.destructive.text.hover",
         "color.interactive.destructive.text.pressed",
         "color.inverse.interactive.destructive.border.pressed",
@@ -11994,8 +12372,7 @@
         "color.icon.danger",
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.border.rest",
-        "color.interactive.destructive.fill.focused",
-        "color.interactive.destructive.fill.rest",
+        "color.interactive.destructive.fill-edge",
         "color.interactive.destructive.fill.selected",
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.icon.rest",
@@ -12043,6 +12420,7 @@
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.on-fill",
+        "color.inverse.interactive.destructive.on-selected-fill",
         "color.inverse.interactive.destructive.text.rest"
       ]
     },
@@ -12098,6 +12476,7 @@
         "color.border.danger",
         "color.icon.danger",
         "color.interactive.destructive.fill.hover",
+        "color.interactive.destructive.selected-fill.hover",
         "color.text.danger"
       ]
     },
@@ -12113,6 +12492,8 @@
         "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
+        "color.interactive.destructive.selected-fill.hover",
+        "color.interactive.destructive.selected-fill.pressed",
         "color.interactive.destructive.text.rest",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.rest",
@@ -12130,6 +12511,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.interactive.destructive.border.rest",
+        "color.interactive.destructive.fill.focused",
+        "color.interactive.destructive.fill.rest",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
         "color.interactive.destructive.text.rest",
@@ -12138,6 +12521,7 @@
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.on-fill",
+        "color.inverse.interactive.destructive.on-selected-fill",
         "color.inverse.interactive.destructive.text.rest"
       ]
     },
@@ -12152,11 +12536,13 @@
         "color.icon.danger",
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.fill.focused",
+        "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.fill.rest",
         "color.interactive.destructive.fill.selected",
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.indicator.hover",
+        "color.interactive.destructive.selected-fill.pressed",
         "color.interactive.destructive.text.hover",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.hover",
@@ -12175,6 +12561,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.interactive.destructive.border.hover",
+        "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.indicator.hover",
         "color.interactive.destructive.text.hover",
@@ -12195,6 +12582,7 @@
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.indicator.pressed",
+        "color.interactive.destructive.selected-fill.hover",
         "color.interactive.destructive.text.pressed",
         "color.inverse.interactive.destructive.border.pressed",
         "color.inverse.interactive.destructive.icon.pressed",
@@ -12228,6 +12616,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.interactive.destructive.fill.pressed",
+        "color.interactive.destructive.selected-fill.pressed",
         "color.inverse.foreground.danger-subtle"
       ]
     },
@@ -12256,9 +12645,9 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.interactive.destructive.border.pressed",
-        "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.indicator.pressed",
+        "color.interactive.destructive.selected-fill.pressed",
         "color.interactive.destructive.text.pressed"
       ]
     },

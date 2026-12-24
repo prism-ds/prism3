@@ -200,11 +200,11 @@ export const switchControl: ComponentDef = {
     // same-family border beside it can only agree invisibly or disagree visibly — the asymmetry with the
     // off track that `switch.ts`'s contested note documents as the trap not to "fix for consistency".
     'on.fill': 'color.interactive.primary.fill.selected',
-    'on.fill.hover': 'color.interactive.primary.fill.hover',
-    'on.fill.pressed': 'color.interactive.primary.fill.pressed',
+    'on.fill.hover': 'color.interactive.primary.selected-fill.hover',
+    'on.fill.pressed': 'color.interactive.primary.selected-fill.pressed',
     // The ON thumb — `primary.on-fill` on the on track, 4.56–19.36:1 in every mode (#1763: 2.32–2.62:1 in
     // dark before `fill.selected` took the rest step).
-    'on.indicator': 'color.interactive.primary.on-fill',
+    'on.indicator': 'color.interactive.primary.on-selected-fill',
 
     // ── THE ERROR EDGE (owner Q354, #2751) — `status=error`, the look the old `error` state had: the danger
     // border on the track, off and on. Bound per selection and per non-disabled state, so it holds while

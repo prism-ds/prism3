@@ -330,23 +330,23 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.250}",
-              "$description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.primary.650}",
+              "$description": "primary interactive fill — rest, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.150}",
-              "$description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.primary.700}",
+              "$description": "primary interactive fill — hover, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.050}",
-              "$description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.primary.750}",
+              "$description": "primary interactive fill — pressed, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
             },
             "focused": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.250}",
-              "$description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.primary.650}",
+              "$description": "primary interactive fill — focused, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
             },
             "selected": {
               "$type": "color",
@@ -354,10 +354,27 @@
               "$description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
-          "on-fill": {
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{hds.core.palette.primary.250}",
+            "$description": "Edge of the primary interactive fill, where the fill keeps dark mode's color, darkened for its white label — clears 7:1 on `background.secondary`"
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{hds.core.palette.primary.150}",
+              "$description": "primary interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{hds.core.palette.primary.050}",
+              "$description": "primary interactive fill of a selected control — pressed"
+            }
+          },
+          "on-selected-fill": {
             "$type": "color",
             "$value": "{hds.core.palette.black}",
-            "$description": "Label, icon or mark on the primary interactive fill"
+            "$description": "Mark on the primary selected fill (a check, a thumb)"
           },
           "text": {
             "rest": {
@@ -465,23 +482,23 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.250}",
-              "$description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.danger.650}",
+              "$description": "destructive interactive fill — rest, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.150}",
-              "$description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.danger.700}",
+              "$description": "destructive interactive fill — hover, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.050}",
-              "$description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.danger.750}",
+              "$description": "destructive interactive fill — pressed, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
             },
             "focused": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.250}",
-              "$description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
+              "$value": "{hds.core.palette.danger.650}",
+              "$description": "destructive interactive fill — focused, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
             },
             "selected": {
               "$type": "color",
@@ -489,10 +506,27 @@
               "$description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
-          "on-fill": {
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{hds.core.palette.danger.250}",
+            "$description": "Edge of the destructive interactive fill, where the fill keeps dark mode's color, darkened for its white label — clears 7:1 on `background.secondary`"
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{hds.core.palette.danger.150}",
+              "$description": "destructive interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{hds.core.palette.danger.050}",
+              "$description": "destructive interactive fill of a selected control — pressed"
+            }
+          },
+          "on-selected-fill": {
             "$type": "color",
             "$value": "{hds.core.palette.black}",
-            "$description": "Label, icon or mark on the destructive interactive fill"
+            "$description": "Mark on the destructive selected fill (a check, a thumb)"
           },
           "text": {
             "rest": {
@@ -1106,6 +1140,23 @@
               "$value": "{hds.core.palette.white}",
               "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
             },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.900}",
+                "$description": "primary interactive fill of a selected control — hover"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.800}",
+                "$description": "primary interactive fill of a selected control — pressed"
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{hds.core.palette.white}",
+              "$description": "Mark on the primary selected fill (a check, a thumb)"
+            },
             "text": {
               "rest": {
                 "$type": "color",
@@ -1224,6 +1275,23 @@
               "$type": "color",
               "$value": "{hds.core.palette.white}",
               "$description": "Label, icon or mark on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
+            },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.900}",
+                "$description": "destructive interactive fill of a selected control — hover"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.800}",
+                "$description": "destructive interactive fill of a selected control — pressed"
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{hds.core.palette.white}",
+              "$description": "Mark on the destructive selected fill (a check, a thumb)"
             },
             "text": {
               "rest": {

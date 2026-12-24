@@ -23,7 +23,7 @@ import { knownCutsOf, nearestCut, nearestWeight } from './face-weights';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { shadowColorIn } from './theme-shadow';
 import { refLegacyTheme } from './ref-legacy-fixture';
-import { resolveAllModes, exactColorSets, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
+import { resolveAllModes, exactColorSets, fillEdges, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
 import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
@@ -88,7 +88,7 @@ import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
 import { titleRow } from './title-row';
-import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, applyExactColor, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, applyFillEdges, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import { shadcnModeVars, shadcnRegistryItem, webThemeHandoff } from './web-themes';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
@@ -3284,9 +3284,10 @@ it03: {
       for (const mode of MODES)
         for (const ground of ['inverse.', ''] as const) {
           for (const fam of fams) {
-            const inkHex = hexAt(tree, `color.${ground}interactive.${fam}.on-fill`, mode);
             for (const st of STATES) {
               const fillHex = hexAt(tree, `color.${ground}interactive.${fam}.fill.${st}`, mode);
+              // A selected control's mark is its own ink (#5976); every set but neutral has one.
+              const inkHex = hexAt(tree, `color.${ground}interactive.${fam}.${st === 'selected' && fam !== 'neutral' ? 'on-selected-fill' : 'on-fill'}`, mode);
               if (!inkHex || !fillHex) { strictDips.push(`${id}/${mode}/${ground || 'page.'}${fam}/${st}: MISSING`); continue; }
               strictCells++; strictSeen.add(`${ground || 'page.'}${fam}`);
               const r = contrast(rgb255(inkHex), rgb255(fillHex));
@@ -3794,13 +3795,15 @@ it03: {
             const want = expectedSteps(t, modes, prefix, c, groundKey);
             for (const st of ['hover', 'pressed', 'selected']) for (const m of modes) {
               const tint = m.roles[`${prefix}interactive.${c}.subtle-fill.${st}`];
-              const fill = m.roles[`${prefix}interactive.${c}.fill.rest`];
+              // In a mode where the set draws a fill edge, the page's tint comes from the pale step the edge took (#5976), which is `fill.selected`.
+              const tintOf = !prefix && (m.roles[`interactive.${c}.fill-edge`]?.min ?? 0) > 0 ? 'selected' : 'rest';
+              const fill = m.roles[`${prefix}interactive.${c}.fill.${tintOf}`];
               judged++;
               const where = `${id}/${m.mode}/${prefix}interactive.${c}.subtle-fill.${st}`;
               if (!tint) { wrong.push(`${where} absent`); continue; }
               // The EXISTING fill: same primitive, same color — nothing minted.
               if (tint.path !== fill.path || tint.hex !== fill.hex) wrong.push(`${where} is ${tint.path} ${tint.hex}, not the fill ${fill.path} ${fill.hex}`);
-              if (tint.tint?.fill !== `${prefix}interactive.${c}.fill.rest`) wrong.push(`${where} tint.fill=${tint.tint?.fill}`);
+              if (tint.tint?.fill !== `${prefix}interactive.${c}.fill.${tintOf}`) wrong.push(`${where} tint.fill=${tint.tint?.fill}`);
               // The EXISTING opacity step the rule lands on, carried as the alpha.
               if (tint.tint?.opacity !== want[st] || Math.abs((tint.alpha ?? 1) - want[st] / 100) > 1e-9) wrong.push(`${where} opacity.${tint.tint?.opacity} (alpha ${tint.alpha}) ≠ opacity.${want[st]}`);
               if (tint.model !== 'ink-on-composite') wrong.push(`${where} model ${tint.model} — a tint is translucent`);
@@ -3883,12 +3886,13 @@ it03: {
           for (const [mode, v] of perMode) {
             refs++;
             const where = `${mode}/${prefix}${c}.${st}`;
-            if (v.tint?.color !== `{${root}.color.${prefix}interactive.${c}.fill.rest}`) { bad.push(`${where} color ref ${v.tint?.color}`); continue; }
+            const from = mode === 'hc-dark' && !prefix && c !== 'neutral' ? 'selected' : 'rest';   // aurora's primary and Delete draw a fill edge there alone (#5976)
+            if (v.tint?.color !== `{${root}.color.${prefix}interactive.${c}.fill.${from}}`) { bad.push(`${where} color ref ${v.tint?.color}`); continue; }
             const op = /^\{(.+)\}$/.exec(String(v.tint?.opacity));
             const opLeaf = op ? at(tintTree, op[1]) : undefined;
             if (!op || !op[1].startsWith(`${root}.opacity.`) || typeof opLeaf?.$value !== 'number') { bad.push(`${where} opacity ref ${v.tint?.opacity} does not resolve to an opacity token`); continue; }
             // The `$value` is the fill role's value in this mode at that token's alpha.
-            const fillLeaf = at(tintTree[root].color, `${prefix}interactive.${c}.fill.rest`);
+            const fillLeaf = at(tintTree[root].color, `${prefix}interactive.${c}.fill.${from}`);
             const fillRef = mode === 'light' ? fillLeaf.$value : fillLeaf.$extensions.prism3.modes[mode].$value;
             const fillHex = String(at(tintTree, String(fillRef).slice(1, -1)).$value).toLowerCase();
             const want = `${fillHex}${Math.round(opLeaf.$value * 255).toString(16).padStart(2, '0')}`;
@@ -3916,7 +3920,7 @@ it03: {
           const leaf = at(tintTree[root].color, `${pre ? 'inverse.' : ''}interactive.${c}.subtle-fill.${st}`);
           const tintRef = String((f.$mode === 'light' ? leaf.$extensions.prism3.tint : leaf.$extensions.prism3.modes[f.$mode].tint).opacity).slice(1, -1);
           const wantOp = Math.round(at(tintTree, tintRef).$value * 100);
-          const wantFill = `${root}/color/${pre ?? ''}interactive/${c}/fill/rest`;
+          const wantFill = `${root}/color/${pre ?? ''}interactive/${c}/fill/${f.$mode === 'hc-dark' && !pre && c !== 'neutral' ? 'selected' : 'rest'}`;   // #5976, as above
           if (v.alias?.name !== wantFill || v.aliasOpacity?.name !== tintRef.replace(/\./g, '/') || v.aliasOpacity?.value !== wantOp)
             washBad.push(`${f.$mode}/${v.name}: ${v.alias?.name} @ ${v.aliasOpacity?.name}=${v.aliasOpacity?.value} (want ${wantFill} @ ${tintRef}=${wantOp})`);
         }
@@ -5513,10 +5517,10 @@ arm: {
   for (const pre of ['', 'inverse.']) for (const c of ['primary', 'neutral', 'destructive']) for (const st of ['hover', 'pressed', 'selected']) {
     const p = pre ? 'inverse/' : '';
     const wash = byName.get(`${root}/color/${p}interactive/${c}/subtle-fill/${st}`);
-    const fill = byName.get(`${root}/color/${p}interactive/${c}/fill/rest`);
     const op = byName.get(`${root}/opacity/${STEP[`${pre}${c}.${st}`]}`);
     for (const m of plan.color.modes) {
       cells++;
+      const fill = byName.get(`${root}/color/${p}interactive/${c}/fill/${m === 'hc-dark' && !pre && c !== 'neutral' ? 'selected' : 'rest'}`);   // #5976: a drawn fill edge
       const got = JSON.stringify(wash?.values[`M:${m}`]);
       const want = JSON.stringify({ color: { type: 'VARIABLE_ALIAS', id: fill?.id }, opacity: { type: 'VARIABLE_ALIAS', id: op?.id } });
       if (!wash || !fill || !op || got !== want) bad.push(`${m}/${pre}${c}.${st}: ${got}`);
@@ -8105,7 +8109,8 @@ arm: {
     const threeIn = addBrandAsModes(phIn, aurora).input, haIn = addBrandAsModes(harbor, aurora).input;
     // j1. The button fill, as each brand's own high contrast has it (the plan's table, #4472; HC dark's a step lighter for the added brands since #5792, to clear 7:1 on the raised surface).
     const FILL: Array<[string, string, string]> = [['hc-light', 'hc-dark', 'prism3'], ['brand-b-hc-light', 'brand-b-hc-dark', 'brand-b'], ['harbor-hc-light', 'harbor-hc-dark', 'harbor']];
-    const WANT: Record<string, string> = { prism3: '#003d97 #84b0f7', 'brand-b': '#47379b #b1b0de', harbor: '#004b4b #9fb9b8' };
+    // HC dark's is dark mode's color under a white label since #5976.
+    const WANT: Record<string, string> = { prism3: '#003d97 #0049af', 'brand-b': '#47379b #5241af', harbor: '#004b4b #005858' };
     const fills = Object.fromEntries(FILL.map(([l, d, b]) => [b, [l, d].map((m) => rolesIn(threeIn, m)?.roles['interactive.primary.fill.rest']?.hex).join(' ')]));
     ok(JSON.stringify(fills) === JSON.stringify(WANT), `#4472 j1 each brand's button is its own color in HC light and HC dark (${JSON.stringify(fills)})`);
     // j2. Every role with a floor passes in every added brand's high contrast, its second grounds included.
@@ -8138,7 +8143,7 @@ arm: {
     const lightOnly = { ...prism3, modes: ['light', 'hc-light', 'hc-dark'] } as BrandInput;
     const noDark = addBrandAsModes(lightOnly, harbor).input;
     const hd = rolesIn(noDark, 'harbor-hc-dark');
-    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#9fb9b8'
+    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#005858'
       && JSON.stringify(brandTheme(noDark).modePalettes?.['harbor-hc-dark']?.swaps) === JSON.stringify(noDark.modePalettes?.['harbor-light' as never]),
       `#4472 j4 a brand with no dark gets HC dark from its light (${hd?.roles['interactive.primary.fill.rest']?.hex})`);
     // j5. HC dark has shadows of its own: a file whose dark is softened keeps HC dark's, and only dark's twins move.
@@ -14341,10 +14346,16 @@ arm: {
         cwChecked++;
         // `min` is light's. In dark a hovered or pressed page fill is held to 2:1 on its ground (#5792, Q5792.8 B), and the
         // entry's own sentence has to say so.
-        const darkState = /^interactive\.(?!neutral)[a-z-]+\.fill\.(hover|pressed)$/.test(k) && !/\.on-fill$/.test(cw.token) && /\b2:1 in dark\b/.test(cw.requirement);
+        const darkState = /^interactive\.(?!neutral)[a-z-]+\.(selected-)?fill\.(hover|pressed)$/.test(k) && !/\.on-(selected-)?fill$/.test(cw.token) && /\b2:1 in dark\b/.test(cw.requirement);
         const atTwo = darkState ? failingModes(k, cw.token, 2) : [];
         const f = (behind.length && !QUIET.test(cw.token) ? failingModes(cw.token, k, minOf(cw.min), behind[0]) : failingModes(k, cw.token, minOf(cw.min)))
           .filter((m) => !darkState || !/^(?!.*hc).*dark$/.test(m) || atTwo.includes(m));
+        // A fill whose edge holds its contrast in a mode (#5976) promises it in the others, and the edge is measured there.
+        const EDGED = /^interactive\.(\w[\w-]*)\.fill\.(rest|hover|pressed|focused)$/.exec(k);
+        if (EDGED && !/\.on-fill$/.test(cw.token) && isRole(`interactive.${EDGED[1]}.fill-edge`)) { const edge = `interactive.${EDGED[1]}.fill-edge`, drawn = modesOf(edge).filter((m) => roleIn(edge, m).a > 0);
+          const bare = f.filter((m) => !drawn.includes(m)), under = drawn.filter((m) => ratio(roleIn(edge, m), roleIn(cw.token, m)) < minOf(cw.min));
+          if (bare.length || under.length || drawn.some((m) => new RegExp(`\\b${m}\\b`).test(cw.requirement) || /every mode/.test(cw.requirement))) pairBad.push(`${b} ${k} contrast_with ${cw.token} < ${cw.min} in ${[...bare, ...under].join(', ') || 'a mode its edge holds, which the sentence claims'}`);
+          continue; }
         if (f.length) pairBad.push(`${b} ${k} contrast_with ${cw.token}${cw.composited_over ? ` over ${cw.composited_over}` : ''} < ${cw.min} in ${f.join(', ')}`);
       }
       // AI/D-3: `sits_on` (ink → ground) and `carries` (ground → ink) are legibility claims, so each
@@ -14947,6 +14958,7 @@ arm: {
   const expected = new Set<string>(['interactive.neutral.indicator.halo.hover', 'interactive.neutral.indicator.halo.pressed']); // the slider halo (#5185): neutral only
   for (const [g, vs] of Object.entries(PAGE_ROLES)) for (const v of vs) expected.add(`${g}.${v}`);
   for (const c of INTERACTIVE_COLORS) for (const [s, sts] of Object.entries(INTERACTIVE_SLOTS)) for (const st of sts) expected.add(`interactive.${c}.${s}${st ? `.${st}` : ''}`);
+  for (const c of ['destructive', 'primary']) for (const s of ['fill-edge', 'selected-fill.hover', 'selected-fill.pressed', 'on-selected-fill']) expected.add(`interactive.${c}.${s}`);   // #5976: neutral has none
   // The fallback's own shape, spelled here (not imported): both strings are a role-name template with nothing else in them.
   const GENERIC = (d: any) => /^Use as the \S+ \S+ role\.$/.test(d.when_to_use ?? '') || /^Do not use outside the \S+ role\.$/.test(d.avoid_when ?? '');
   const generic: string[] = [], unlisted: string[] = [];
@@ -17050,8 +17062,8 @@ arm: {
   // #5976 (owner Q-P4.1 to .6 A, 2026-12-23): THE EXACT BRAND COLOR. The hexes in (a) are entered colors, typed here; the bars are
   // typed here; ratios are measured from resolved hexes. MUTATIONS, each failing here by name: the fill left on the walked step →
   // (a); hover and pressed always darker → (b); the edge or the selected fill taken from the exact color → (b); a selected hover held to the button's label → (b); the setting
-  // acting in dark → (c); the tint read off the bright fill → (c); a pin ignored, one at a time → (d); the edge's keys left
-  // off, or keyed without a state → (e); shadcn's `primary` left on the bright fill → (f).
+  // acting in dark → (c); the tint read off the bright fill → (c); a pin ignored, one at a time → (d); the edge left at 2px,
+  // or keyed without a state → (e); shadcn's `primary` left on the bright fill → (f).
   {
     const P = 'interactive.primary.';
     const of = (hexIn: string, on: boolean, more: object = {}) => brandTheme({ id: 'exact5976', primary: rgbToOklch(hexToRgb(hexIn)), neutral: { hue: 262, chroma: 0.004 }, ...(on ? { exactBrandColor: true } : {}), ...more } as unknown as BrandInput);
@@ -17073,7 +17085,7 @@ arm: {
         const also = m.roles[`${P}${k}.${st}`]?.alsoAgainst;
         if (also ? also.against !== `${P}${on}` : m.mode === 'light' && k === 'fill') low.push(`${h} ${m.mode} ${k}.${st} answers to ${also?.against ?? 'nothing'}`);
       }
-      const OWN = /^interactive\.primary\.(fill\.(rest|hover|pressed|focused)|on-fill)$/;
+      const OWN = /^interactive\.primary\.(fill\.(rest|hover|pressed|focused)|on-fill|fill-edge)$/;
       for (const m of B) for (const [k, r] of Object.entries(m.roles)) if (!(m.mode === 'light' && OWN.test(k)) && A.find((a) => a.mode === m.mode)!.roles[k]!.hex !== r.hex) moved.push(`${h} ${m.mode} ${k}`);
       for (const [now, was] of [['fill.selected', 'fill.selected'], ['selected-fill.hover', 'fill.hover'], ['selected-fill.pressed', 'fill.pressed'], ['on-selected-fill', 'on-fill']]) for (const m of A) for (const band of ['', 'inverse.'])
         if ((m.roles[`${band}${P}${now}`] ?? NONE).hex !== B.find((b) => b.mode === m.mode)!.roles[`${band}${P}${was}`]!.hex) moved.push(`${h} ${m.mode} ${band}${now}`);
@@ -17082,40 +17094,115 @@ arm: {
     ok(low.length === 0, `#5976 exact brand color (b): the label clears 4.5:1 at rest, hover and pressed, the edge 3:1 on every surface, and a selected mark 4.5:1, each hover and press held to its own (under: ${low.slice(0, 4).join('; ') || 'none'})`);
     ok(moved.length === 0, `#5976 exact brand color (c): nothing else moves in any mode: outline and text buttons, links, tints, Delete, dark, and a selected control at rest, hover and pressed (moved: ${moved.slice(0, 4).join('; ') || 'none'})`);
 
-    // A step the brand sets itself wins, each way it can set one; and off, or on a color that already clears, nothing is added.
+    // A step the brand sets itself wins, each way it can set one; and off, or on a color that already clears, no edge shows.
     const steps = (more: object) => light(of('#fff516', true, more)), same = (more: object) => JSON.stringify(steps(more)) === JSON.stringify(light(of('#fff516', false, more)));
     const accent = { brandColors: [{ name: 'deep', oklch: { l: 0.4, c: 0.12, h: 262 } }] };
     const PINS: [string, object][] = [['actionAnchorStep', { actionAnchorStep: 700 }], ['modeAnchors', { modeAnchors: { light: { primary: 700 } } }], ['a fill override', { overrides: { light: { 'interactive.primary.fill.rest': { palette: 'primary', step: '700' } } } }],
       ['actionPalette', { ...accent, actionPalette: 'deep' }], ['roleColors.action', { ...accent, roleColors: { action: 'deep' } }]];
     const lost = PINS.filter(([, more]) => !same(more)).map(([k]) => k);
-    const names = (t: Theme) => Object.keys(light(t)).filter((k) => /fill-edge|selected-fill|on-selected-fill/.test(k)).length;
+    const edges = (t: Theme) => Object.entries(light(t)).filter(([k, r]) => k.endsWith('.fill-edge') && r.alpha !== 0).map(([k]) => k).join();
     const quiet = Object.entries(exampleBrands()).filter(([, b]) => { const at = (on: boolean) => { const { $extensions: _, ...tree } = buildTree(brandTheme({ ...structuredClone(b), exactBrandColor: on } as BrandInput)).tree as Record<string, unknown>; return JSON.stringify(tree); }; return at(true) !== at(false); }).map(([id]) => id);
     // One that reaches 3:1 as entered isn't too bright. It takes a shade for its white label (Q-R10.9 B) either way. MUTATION: that check dropped → here.
     const reaches = ['#008b52', '#0079d8'].filter((h) => JSON.stringify(light(of(h, true))) !== JSON.stringify(light(of(h, false))) || light(of(h, true))[`${P}fill.rest`]!.hex === h);
     const hoverPin = steps({ overrides: { light: { 'interactive.primary.fill.hover': { palette: 'primary', step: '700' } } } })[`${P}fill.hover`]!.path;
-    ok(lost.length === 0 && hoverPin.endsWith('primary.700') && names(of('#fff516', false)) === 0 && names(of('#fff516', true)) === 8 && quiet.length === 0 && reaches.length === 0,
-      `#5976 exact brand color (d): a pinned step, a mode's anchor, an override and a chosen action color win, and it adds nothing when off or for the example brands (lost: ${lost.join(', ') || 'none'}; hover ${hoverPin}; names ${names(of('#fff516', false))}, ${names(of('#fff516', true))}; examples moved: ${quiet.join(', ') || 'none'}; already at 3:1 but moved: ${reaches.join(', ') || 'none'})`);
+    ok(lost.length === 0 && hoverPin.endsWith('primary.700') && edges(of('#fff516', false)) === '' && edges(of('#fff516', true)) === `${P}fill-edge` && quiet.length === 0 && reaches.length === 0,
+      `#5976 exact brand color (d): a pinned step, a mode's anchor, an override and a chosen action color win, and it adds nothing when off or for the example brands (lost: ${lost.join(', ') || 'none'}; hover ${hoverPin}; edges off: ${edges(of('#fff516', false)) || 'none'}, on: ${edges(of('#fff516', true))}; examples moved: ${quiet.join(', ') || 'none'}; already at 3:1 but moved: ${reaches.join(', ') || 'none'})`);
 
-    // The components: the filled button and icon button draw the edge, disabled aside; a checked box and a switch keep their own.
-    const sets = exactColorSets(of('#fff516', true)), def = (id: string) => componentDefs.find((d) => d.id === id)!;
-    const strokes = (id: string) => { const bare = figmaAnatomySet(def(id), {}); return figmaAnatomySet(applyExactColor(def(id), sets), {}).map((p, i) => [p.coord.appearance, String(p.coord.state ?? 'rest'), String(p.root.paints?.strokes), String(bare[i]?.root.paints?.strokes)] as const).filter(([ap]) => ap === 'filled'); };
-    const wrongEdge = ['button', 'icon-button'].flatMap((id) => strokes(id).filter(([, st, v, was]) => (st === 'disabled' ? v !== was : !/interactive\/primary\/fill-edge$/.test(v))).map(([, st, v]) => `${id} ${st} ${v}`));
-    const refs = (id: string) => Object.values(applyExactColor(def(id), sets).tokens).filter((r) => /interactive\.primary\.(fill\.(rest|hover|pressed)|on-fill)$/.test(r));
-    const still = ['button', 'icon-button', 'checkbox-control', 'switch-control', 'radio-control'].filter((id) => applyExactColor(def(id), []) !== def(id)), others = componentDefs.filter((d) => applyExactColor(d, sets) !== d).map((d) => d.id).sort();
-    ok(sets.join() === 'primary' && strokes('button').length > 100 && wrongEdge.length === 0 && refs('checkbox-control').length + refs('switch-control').length === 0 && still.length === 0
-      && others.filter((id) => !/^(rtl\/)?(button|icon-button|checkbox-control|switch-control|radio-control)$/.test(id)).length === 0,
-      `#5976 exact brand color (e): a filled button and icon button draw the edge in every state but disabled, selected controls bind their own fills and mark, and no other component moves (wrong: ${wrongEdge.slice(0, 3).join('; ') || 'none'}; moved: ${others.join(', ')})`);
+    // The components: the filled button and icon button draw the edge at 1px, disabled aside, and nothing else moves.
+    const sets = exactColorSets(of('#fff516', true)), edgesOn = fillEdges(of('#fff516', true)), def = (id: string) => componentDefs.find((d) => d.id === id)!;
+    const strokes = (id: string) => figmaAnatomySet(applyFillEdges(def(id), edgesOn), {}).filter((p) => p.coord.appearance === 'filled').map((p) => [String(p.coord.state ?? 'rest'), String(p.root.paints?.strokes), String(p.root.bound?.strokeWeight)] as const);
+    const wrongEdge = ['button', 'icon-button'].flatMap((id) => strokes(id).filter(([st, v, w]) => /interactive\/primary\/fill-edge$/.test(v) === (st === 'disabled') || w !== 'border-width/hairline').map(([st, v, w]) => `${id} ${st} ${v} ${w}`));
+    const others = componentDefs.filter((d) => applyFillEdges(d, { primary: 'hairline' }) !== d).map((d) => d.id).sort(), still = componentDefs.filter((d) => applyFillEdges(d, {}) !== d).length;
+    ok(sets.join() === 'primary' && strokes('button').length > 100 && wrongEdge.length === 0 && still === 0 && others.join() === 'button,icon-button',
+      `#5976 exact brand color (e): a filled button and icon button draw the edge at 1px in every state but disabled, and no other component moves (wrong: ${wrongEdge.slice(0, 3).join('; ') || 'none'}; moved: ${others.join(', ')})`);
 
     // The component export names the sets and their weight, and the schema takes it (it refused the key at first).
     const exported = JSON.parse(JSON.stringify(exportComponentDefs(componentDefs, { brand: { id: 'exact5976', primary: rgbToOklch(hexToRgb('#fff516')), neutral: { hue: 262, chroma: 0.004 }, exactBrandColor: true } as unknown as BrandInput })));
     const invalid = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), exported);
-    ok(JSON.stringify(exported.brand?.settings?.fillEdges) === '{"primary":"hairline"}' && invalid.length === 0, `#5976 exact brand color (g): the component export says primary's filled button draws a 1px edge, in the schema's shape (${JSON.stringify(exported.brand?.settings?.fillEdges)}; ${invalid.slice(0, 2).join('; ') || 'valid'})`);
+    ok(JSON.stringify(exported.brand?.settings?.fillEdges) === '{"primary":"hairline","destructive":"thick"}' && invalid.length === 0, `#5976 exact brand color (g): the component export says primary's filled button draws a 1px edge and Delete's a 2px one, for high contrast dark, in the schema's shape (${JSON.stringify(exported.brand?.settings?.fillEdges)}; ${invalid.slice(0, 2).join('; ') || 'valid'})`);
 
     const web = webThemeHandoff(buildTree(of('#fff516', true)).tree, 'exact5976'), plain = webThemeHandoff(buildTree(of('#fff516', false)).tree, 'exact5976');
     const vars = Object.fromEntries(shadcnModeVars(web, 'light')), was = Object.fromEntries(shadcnModeVars(plain, 'light')), rules = JSON.stringify(shadcnRegistryItem(web).css);
     ok(vars['primary'] === was['primary'] && vars['primary-foreground'] === was['primary-foreground'] && /^oklch\(0\.94/.test(vars['primary-fill'] ?? '') && vars['primary-fill-edge'] === was['primary'] && !('primary-fill' in was)
       && rules.includes('var(--primary-fill-edge)') && !JSON.stringify(shadcnRegistryItem(plain).css).includes('primary-fill'),
       `#5976 exact brand color (f): shadcn's primary, which is also link text and a checked box, keeps the dark step, and its default button takes the exact color and the edge (${vars['primary']}, ${vars['primary-fill']}, ${vars['primary-fill-edge']})`);
+  }
+  // #5976 (owner Q-P4.11 B, .12 A, 2026-12-23): HIGH CONTRAST DARK'S COLORED FILLS. (a)'s hexes are the approved picture's, typed here; the
+  // bars are typed here; ratios are measured from resolved hexes. MUTATIONS, each failing here by name: the fill left on the pale step →
+  // (a); dark's fill taken as it is, or one step short → (a), (b); hover or pressed on the rest step → (a), (b); the edge taken
+  // from the fill → (b); a dark-labeled button darkened → (c); the pale fill, press or mark of a selected control taken from the
+  // button → (d); the tint read off the dark fill → (d); a pin ignored, one at a time → (e); the exact set's guard dropped → (e);
+  // the edge at 1px, laid out at 2px, or on neutral → (f).
+  {
+    const HC: [string, string, [string, string, string, string]][] = [   // brand, set, [rest, hover, pressed, edge]
+      ['prism3', 'primary', ['#0049af', '#003d97', '#00327f', '#84b0f7']], ['prism3', 'destructive', ['#8e2d27', '#7b231f', '#691916', '#e9a299']],
+      ['aurora', 'primary', ['#005476', '#004766', '#003b55', '#89b9d6']], ['aurora', 'destructive', ['#8e2d27', '#7b231f', '#691916', '#e9a299']],
+      ['harbor', 'primary', ['#005858', '#004b4b', '#003f3f', '#9fb9b8']], ['harbor', 'destructive', ['#912924', '#7e1f1b', '#6b1513', '#eca198']]];
+    const NONE = { hex: '#000000', min: -1, ratio: 1, alpha: undefined as number | undefined, path: 'missing', tint: undefined as { fill: string } | undefined };
+    const modesOf = (t: Theme) => Object.fromEntries(resolveAllModes(t).map((m) => [m.mode, m.roles])) as Record<string, Record<string, typeof NONE>>;
+    const at = (roles: Record<string, typeof NONE> | undefined, k: string) => roles?.[k] ?? NONE, x = (a: { hex: string }, b: { hex: string }) => contrast(hexToRgb(a.hex), hexToRgb(b.hex));
+    const ex = exampleBrands(), hc = Object.fromEntries(['prism3', 'aurora', 'harbor'].map((id) => [id, modesOf(brandTheme(structuredClone(ex[id]) as BrandInput))]));
+    const off = HC.flatMap(([id, set, want]) => ['fill.rest', 'fill.hover', 'fill.pressed', 'fill-edge'].flatMap((k, i) => { const got = at(hc[id]!['hc-dark'], `interactive.${set}.${k}`).hex; return got === want[i] ? [] : [`${id} ${set} ${k} ${got}, not ${want[i]}`]; }));
+    ok(off.length === 0, `#5976 high contrast dark (a): the buttons are the approved dark fills, with the old pale fill as their edge (off: ${off.slice(0, 3).join('; ') || 'none'})`);
+
+    // Colors that are white-labeled in dark (they take the new fill) and ones that are bright there (they don't), typed by hand.
+    // A pure gray has no hue, and a brand has to give one (#6115).
+    const of = (h: string, more: object = {}) => modesOf(brandTheme({ id: 'hc5976', primary: { ...rgbToOklch(hexToRgb(h)), h: rgbToOklch(hexToRgb(h)).h ?? 0 }, neutral: { hue: 262, chroma: 0.004 }, ...more } as unknown as BrandInput));
+    const low: string[] = [], kept: string[] = [];
+    for (const h of ['#0b2a4a', '#026dfd', '#5b2d8e', '#005f60', '#7a1f3d']) { const R = of(h)['hc-dark']; for (const set of ['primary', 'destructive']) {
+      const r = (k: string) => at(R, `interactive.${set}.${k}`), hold = (what: string, v: number, bar: number) => { if (v < bar) low.push(`${h} ${set} ${what} ${v.toFixed(2)} (bar ${bar})`); };
+      if (r('on-fill').hex !== '#ffffff') low.push(`${h} ${set} label ${r('on-fill').hex}`);
+      for (const st of ['rest', 'hover', 'pressed']) { hold(`label on ${st}`, x(r('on-fill'), r(`fill.${st}`)), 7); hold(`edge on the ${st} fill`, x(r('fill-edge'), r(`fill.${st}`)), 3); }
+      for (const g of ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.raised']) hold(`edge on ${g}`, x(r('fill-edge'), at(R, g)), 7);
+      if (new Set(['rest', 'hover', 'pressed'].map((st) => r(`fill.${st}`).hex)).size !== 3) low.push(`${h} ${set} two states share a color`);
+      if (r('fill-edge').min !== 7) low.push(`${h} ${set} the 7:1 is not the edge's`);
+    } }
+    // A gray brand's main button is white in dark (Q-R10.4 B), so it is bright already.
+    for (const h of ['#fff516', '#a6f236', '#00fdfe', '#ffffff', '#555555']) { const R = of(h)['hc-dark'], r = (k: string) => at(R, `interactive.primary.${k}`);
+      if (r('on-fill').hex !== '#000000' || r('fill-edge').alpha !== 0 || x(r('fill.rest'), at(R, 'background.primary')) < 7) kept.push(`${h} ${r('fill.rest').hex} ${r('on-fill').hex}`); }
+    ok(low.length === 0, `#5976 high contrast dark (b): a white label clears 7:1 at rest, hover and pressed, and the edge 7:1 on the page, a card and a dialog (under: ${low.slice(0, 4).join('; ') || 'none'})`);
+    ok(kept.length === 0, `#5976 high contrast dark (c): a button bright enough for a dark label in dark stays bright, with no edge (moved: ${kept.join('; ') || 'none'})`);
+
+    // The selected controls and the tint, typed from the picture: Prism3's blue, still pale, with a black mark.
+    const P = hc.prism3!['hc-dark'], sel = ['fill.selected', 'selected-fill.hover', 'selected-fill.pressed', 'on-selected-fill', 'text.rest', 'border.rest', 'indicator.rest'].map((k) => at(P, `interactive.primary.${k}`).hex).join();
+    const edged = Object.entries(hc).flatMap(([id, ms]) => Object.entries(ms).flatMap(([m, R]) => Object.entries(R).filter(([k, r]) => k.endsWith('.fill-edge') && (r.alpha !== 0) !== (/hc-dark$/.test(m) && !k.startsWith('inverse.'))).map(([k]) => `${id} ${m} ${k}`)));
+    ok(sel === '#84b0f7,#b3cdf6,#dfe9f9,#000000,#84b0f7,#84b0f7,#84b0f7' && at(P, 'interactive.primary.subtle-fill.selected').hex === '#84b0f7' && edged.length === 0,
+      `#5976 high contrast dark (d): a selected control, an outline button and the tint keep the pale color, and no other mode or band draws the edge (got ${sel}, tint ${at(P, 'interactive.primary.subtle-fill.selected').hex}; edges ${edged.slice(0, 3).join('; ') || 'none'})`);
+
+    // What the brand sets itself wins: a step for every mode, and a fill or a label for this one. Dark's own step is followed.
+    const blue = '#026dfd', fill = (more: object, set = 'primary', h = blue) => { const R = of(h, more)['hc-dark']; return `${at(R, `interactive.${set}.fill.rest`).path.replace(/^.*palette\./, '')} ${at(R, `interactive.${set}.fill-edge`).alpha === 0 ? 'no edge' : 'edge'}`; };
+    const lime = { brandColors: [{ name: 'teal', oklch: { l: 0.45, c: 0.08, h: 195 } }] };
+    const WINS: [string, string, string][] = [
+      ['no pin', fill({}), 'primary.650 edge'],
+      ['actionAnchorStep', fill({ actionAnchorStep: 700 }), 'primary.700 no edge'],
+      ['destructiveAnchorStep', fill({ destructiveAnchorStep: 700 }, 'destructive'), 'danger.700 no edge'],
+      ['an added set', fill({ ...lime, interactivePalettes: [{ name: 'teal', palette: 'teal' }] }, 'teal'), 'teal.600 edge'],
+      ['an added set\'s step', fill({ ...lime, interactivePalettes: [{ name: 'teal', palette: 'teal', anchorStep: 700 }] }, 'teal'), 'teal.700 no edge'],
+      ['dark\'s own step', fill({ modeAnchors: { dark: { primary: 750 } } }), 'primary.750 edge'],
+      ['dark\'s own fill', fill({ overrides: { dark: { 'interactive.primary.fill.rest': { palette: 'primary', step: '750' } } } }), 'primary.750 edge'],
+      ['an exact set darkened for dark', fill({ exactBrandColor: true, modeAnchors: { dark: { primary: 750 } } }, 'primary', '#fff516').replace(/^\S+ /, ''), 'no edge']];
+    const lost = WINS.filter(([, got, want]) => got !== want).map(([k, got, want]) => `${k}: ${got}, not ${want}`);
+    ok(lost.length === 0, `#5976 high contrast dark (e): a step the brand pins wins, dark's own step is followed, and a set that keeps its exact color in light is left alone (lost: ${lost.join('; ') || 'none'})`);
+
+    // The components, as Prism3's brand draws them: 2px on the filled button and icon button, and the same room for the label as the
+    // outline button beside it. A brand with no high contrast dark draws none.
+    const drawn = brandMaterializer(structuredClone(ex.prism3) as BrandInput), none = fillEdges(brandTheme({ ...MINIMAL_BRAND, modes: ['light', 'dark'] } as unknown as BrandInput));
+    const PX: Record<string, number> = { 'border-width/hairline': 1, 'border-width/thick': 2, 'space/050': 4, 'space/075': 6, 'space/100': 8, 'space/150': 12, 'space/200': 16, 'space/250': 20, 'space/300': 24 };
+    const wrong: string[] = []; let seen = 0;
+    for (const id of ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']) {
+      const set = figmaAnatomySet(drawn(componentDefs.find((d) => d.id === id)!), {}), neutral = id.endsWith('neutral');
+      const key = (p: (typeof set)[number], ap: string) => JSON.stringify({ ...p.coord, appearance: ap }), mates = new Map<string, (typeof set)[number][]>();
+      for (const p of set) if (p.coord.appearance === 'outline') mates.set(key(p, 'outline'), [...(mates.get(key(p, 'outline')) ?? []), p]);   // one key holds the with-icon and without-icon members, in one order
+      const room = (p: (typeof set)[number]) => ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'].map((s) => ((p.root.paddingPx as Record<string, number> | undefined)?.[s] ?? PX[p.root.bound?.[s] ?? ''] ?? 0) + (p.root.strokeInLayout ? PX[p.root.bound?.strokeWeight ?? ''] ?? 99 : 0)).join();
+      for (const p of set.filter((q) => q.coord.appearance === 'filled')) { seen++;
+        const mate = mates.get(key(p, 'outline'))?.shift(), w = p.root.bound?.strokeWeight, paint = String(p.root.paints?.strokes), st = String(p.coord.state ?? 'rest');
+        if (w !== (neutral ? 'border-width/hairline' : 'border-width/thick')) wrong.push(`${id} ${st} weight ${w}`);
+        if (/fill-edge$/.test(paint) !== (!neutral && st !== 'disabled')) wrong.push(`${id} ${st} edge ${paint}`);
+        if (!mate || room(p) !== room(mate)) wrong.push(`${id} ${st} room ${room(p)}, outline ${mate && room(mate)}`);
+      } }
+    const refs = (id: string) => Object.values(componentDefs.find((d) => d.id === id)!.tokens).filter((r) => /interactive\.primary\.(fill\.(rest|hover|pressed)|on-fill)$/.test(r));
+    ok(seen > 400 && wrong.length === 0 && Object.keys(none).length === 0 && refs('checkbox-control').length + refs('switch-control').length + refs('radio-control').length === 0,
+      `#5976 high contrast dark (f): filled buttons draw a 2px edge inside, as large as the outline button beside them, neutral and disabled ones none, and selected controls bind their own colors (${seen} members; wrong: ${[...new Set(wrong)].slice(0, 4).join('; ') || 'none'})`);
   }
   const BORDER: [string, string, string, string][] = [
     // (9a) the floor, non-field
@@ -20336,7 +20423,7 @@ arm: {
     const colorNames = new Set(color.flatMap((c) => c.variables.map((v) => v.name)));
     for (const c of color) for (const v of c.variables) {
       // The slider halo (#5185 Option A) is the other tint shape: the disc's ink, `indicator/rest`, at an opacity.
-      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill\/rest$/.test(v.alias.name) || (c.$mode === 'dark' && v.name.replace(/-subtle$/, '') === v.alias.name && /\/color\/foreground\/(brand|success|warning|danger|info)-subtle$/.test(v.name)) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
+      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill\/(rest|selected)$/.test(v.alias.name) || (c.$mode === 'dark' && v.name.replace(/-subtle$/, '') === v.alias.name && /\/color\/foreground\/(brand|success|warning|danger|info)-subtle$/.test(v.name)) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
       if (!tintOk && (!v.alias || !paletteNames.has(v.alias.name))) colorAliasBad.push(`${c.$mode}:${v.name} → ${v.alias?.name ?? '<none>'}`);
     }
     ok(colorAliasBad.length === 0, `figma generalise (${id}): every colour alias resolves to a real palette variable within THIS brand` + (colorAliasBad.length ? ` — ${colorAliasBad.slice(0, 3).join(', ')}` : ''));
@@ -21204,7 +21291,7 @@ arm: {
     const OF = ['', 'primary', 'secondary', 'accent', 'brand', 'muted', 'subtle', 'success', 'error', 'info', 'neutral', 'destructive', 'inverse', 'card', 'popover', 'page', 'button', 'input', 'selected', 'disabled', 'overlay', 'link', 'row'];
     const HOW = ['', 'subtle', 'container', 'strong', 'hover', 'active', 'outline', 'ghost'];
     const SPELLED: [string, (p: string) => boolean, string[]][] = [
-      ['text or an icon', (p) => /\.(text|icon)\.|\.(text|icon|on-fill|on-[a-z]+|placeholder|caret)$/.test(p), ['on ?', '? foreground', '? fg', 'text ?', '? text', 'text on ?', 'icon on ?', '? icon']],
+      ['text or an icon', (p) => /\.(text|icon)\.|\.(text|icon|on-fill|on-[a-z-]+|placeholder|caret)$/.test(p), ['on ?', '? foreground', '? fg', 'text ?', '? text', 'text on ?', 'icon on ?', '? icon']],
       ['a surface', (p) => /^color\.(inverse\.)?(background|foreground)\.|\.(subtle-)?fill(\.|$)|^color\.(scrim|glass|track)\./.test(p), ['bg ?', '? background', '? bg']],
       ['an edge', (p) => /\.border(\.|$)/.test(p), ['border ?', '? border']],
     ];
@@ -44179,6 +44266,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   const WANT: Record<string, string> = {
     'interactive.primary.fill.rest': '950 #0e0d0d', 'interactive.primary.fill.focused': '950 #0e0d0d', 'interactive.primary.fill.selected': '950 #0e0d0d',
     'interactive.primary.fill.hover': '800 #2d2c2c', 'interactive.primary.fill.pressed': '700 #444343',
+    'interactive.primary.selected-fill.hover': '800 #2d2c2c', 'interactive.primary.selected-fill.pressed': '700 #444343',   // a selected control's, which match here (#5976)
     'interactive.primary.text.rest': '950 #0e0d0d', 'interactive.primary.icon.rest': '950 #0e0d0d',
     'interactive.primary.text.hover': '800 #2d2c2c', 'interactive.primary.icon.hover': '800 #2d2c2c',
     'interactive.primary.text.pressed': '700 #444343', 'interactive.primary.icon.pressed': '700 #444343',
@@ -44223,7 +44311,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 217 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 217: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, #5196 adds the control track, and #5564 adds the caret and its inverse twin)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 229 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 229: #5976 adds a selected control's hover, pressed and mark to two sets on both bands, #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, #5196 adds the control track, and #5564 adds the caret and its inverse twin)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -44556,7 +44644,7 @@ arm: {
     ['off.indicator.hover', 'color.interactive.neutral.indicator.hover'],
     ['off.indicator.pressed', 'color.interactive.neutral.indicator.pressed'],
     ['on.fill', 'color.interactive.primary.fill.selected'],
-    ['on.indicator', 'color.interactive.primary.on-fill'],
+    ['on.indicator', 'color.interactive.primary.on-selected-fill'],   // the mark's own role since #5976
     ['border-width', 'border-width.hairline'],
   ] as const;
   const off5472 = five72.filter(([k, want]) => sc.tokens[k] !== want).map(([k, want]) => `${k}: ${sc.tokens[k] ?? 'unbound'} (want ${want})`);
@@ -44847,6 +44935,8 @@ arm: {
             if (!ONFILL_STATES.includes(st)) unmeasured.push(`${id} ${m.mode} ${r}`);
           }
           for (const st of ONFILL_STATES) {
+            // #5976: a selected control's mark is its own role; neutral has none and keeps `on-fill`.
+            const ink = (st === 'selected' && m.roles[`${base}on-selected-fill`]) || m.roles[k];
             const fill = m.roles[`${base}fill.${st}`];
             if (!fill) { unmeasured.push(`${id} ${m.mode} ${base}fill.${st} MISSING`); continue; }
             perState[st] = (perState[st] ?? 0) + 1;
@@ -47033,7 +47123,7 @@ arm: {
     const inkParts = def.filter((k) => k.startsWith('interactive.primary.')).map((k) => k.split('.')[2]).filter((p, i, a) => a.indexOf(p) === i);
     // #3071: an opaque-fill brand's `hover-fill` sits beside the wash it replaces.
     // #4604: a `none` brand emits neither wash family. #5185: a `solid-tint` brand emits `subtle-fill` alone.
-    const wantParts = ['fill', 'on-fill', 'text', 'icon', 'border', 'indicator', ...(BRAND_NO_WASH.has(brand) || BRAND_SOLID_TINT.has(brand) ? [] : ['overlay']),   // `indicator` beside the edge (#3346)
+    const wantParts = ['fill', 'on-fill', 'fill-edge', 'selected-fill', 'on-selected-fill', 'text', 'icon', 'border', 'indicator', ...(BRAND_NO_WASH.has(brand) || BRAND_SOLID_TINT.has(brand) ? [] : ['overlay']),   // `indicator` beside the edge (#3346)
       ...(BRAND_OPAQUE_FILL[brand] ? ['hover-fill'] : []), ...(BRAND_NO_WASH.has(brand) ? [] : ['subtle-fill'])];
     ok(inkParts.join() === wantParts.join(),
       `#2860 ${brand}: interactive runs ${wantParts.join(', ')} (got ${inkParts.join(', ')})`);
@@ -48579,13 +48669,14 @@ arm: {
     `#4171 a pale (l 0.92) and a deep (l 0.15) primary both hold every mode contract (${pale.pass}/${pale.of}, ${deep.pass}/${deep.of})`);
   ok(tint.pass < tint.of, `#4171 a page tinted to step 300 fails a mode contract (${tint.pass}/${tint.of})`);
   // Dark runs the other way (#4273 review): a dark page tinted UP the ramp fails, and the fix is toward black (a higher
-  // step), not toward white. Measured: base 600 fails, 500 fails more, 900 holds every contract. It was 800 until the
+  // step), not toward white. Measured: base 700 fails, 500 fails far more, 900 holds every contract. (500 against 600 was one
+  // check apart, and #5976's button edge moved it.) It was 800 until the
   // control track (#5196): on a page at 800 no neutral step clears 3:1 on `background.tertiary` and under the rest ink
   // both (400 is 2.98 on tertiary, 350 is 2.62 under the ink), so the track warns there; one step darker it holds.
   const dark = (step: number) => contracts({ id: `dark${step}4171`, primary: { l: 0.5, c: 0.18, h: 285 }, ...base, surfaces: { dark: { base: step } } });
-  const d500 = dark(500), d600 = dark(600), d900 = dark(900);
-  ok(d600.pass < d600.of && d500.pass < d600.pass && d900.pass === d900.of,
-    `#4171 a dark page tinted toward white fails more the further it goes, and toward black holds (500: ${d500.pass}/${d500.of}, 600: ${d600.pass}/${d600.of}, 900: ${d900.pass}/${d900.of})`);
+  const d500 = dark(500), d600 = dark(600), d700 = dark(700), d900 = dark(900);
+  ok(d700.pass < d700.of && d500.pass < d700.pass && d600.pass < d700.pass && d900.pass === d900.of,
+    `#4171 a dark page tinted toward white fails more the further it goes, and toward black holds (500: ${d500.pass}/${d500.of}, 600: ${d600.pass}/${d600.of}, 700: ${d700.pass}/${d700.of}, 900: ${d900.pass}/${d900.of})`);
   const theme = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
   const exit1 = theme.slice(theme.indexOf('**Exit 1**'), theme.indexOf('\n\n', theme.indexOf('**Exit 1**')));
   ok(exit1.length > 0 && /`surfaces`/.test(exit1) && /`floorStep`/.test(exit1),
@@ -52406,7 +52497,7 @@ arm: {
     ['text.primary', 4.5], ['text.secondary', 4.5],
     ['interactive.neutral.icon.rest', 3], ['interactive.neutral.icon.hover', 3], ['interactive.neutral.icon.pressed', 3],
     ['field.border.rest', 3], ['field.border.hover', 3], ['field.placeholder', 4.5],
-    ['interactive.primary.fill.rest', 3], ['interactive.primary.border.rest', 3], ['interactive.primary.text.rest', 4.5],
+    ['interactive.primary.fill.selected', 3], ['interactive.primary.border.rest', 3], ['interactive.primary.text.rest', 4.5],   // the filled button is read below: its edge or its fill
     ['interactive.neutral.border.rest', 3], ['interactive.neutral.text.rest', 4.5],
     ['border.focus', 3],
   ];
@@ -52439,7 +52530,9 @@ arm: {
         if (v === 'page' && !same(raised, page)) lightBad.push(`${at}: ${raised.path} ≠ page ${page.path}`);
         if (v === 'white' && !isWhite) lightBad.push(`${at}: ${raised.path} ${raised.hex} is not white`);
       }
-      // 3. EVERY DIALOG INK CLEARS ITS FLOOR ON THE PANEL.
+      // 3. EVERY DIALOG INK CLEARS ITS FLOOR ON THE PANEL. A filled button is its fill, or its edge where it draws one (#5976).
+      const edge = R['interactive.primary.fill-edge'] as { hex: string; alpha?: number } | undefined, button = edge && edge.alpha !== 0 ? edge : R['interactive.primary.fill.rest']!;
+      if (contrast(hexToRgb(button.hex), hexToRgb(raised.hex)) < 3) inkBad.push(`${at}: the filled button ${button.hex} < 3`);
       for (const [ink, floor] of INKS) {
         const i = R[ink];
         if (!i) { inkBad.push(`${at}: ${ink} UNRESOLVED`); continue; }
@@ -59948,7 +60041,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const BARS: Array<[RegExp, number]> = [[/^text\.primary$/, 15], [/^text\.(secondary|brand|success|warning|danger|info|link\.[a-z]+)$/, 7], [/^text\.tertiary$/, 4.5],
       [/^icon\.(secondary|brand|success|warning|danger|info|link\.[a-z]+)$/, icon], [/^interactive\.[a-z-]+\.text\.[a-z]+$/, 7], [/^field\.placeholder$/, 7],
       [/^interactive\.[a-z-]+\.(border|indicator)\.[a-z]+$/, 4.5], [/^field\.border\.(rest|hover)$/, 4.5], [/^border\.(tertiary|brand|success|warning|danger|info|focus)$/, 4.5], [/^track\.fill$/, 3],
-      [/^foreground\.(brand|success|warning|danger|info)$/, 7], [/^interactive\.(primary|destructive)\.fill\.rest$/, 7], [/^disabled\.(text|icon|border)$/, 4.5]];
+      [/^foreground\.(brand|success|warning|danger|info)$/, 7], [/^interactive\.(primary|destructive)\.fill\.selected$/, 7], [/^disabled\.(text|icon|border)$/, 4.5]];
+    // A filled button is its fill, or the edge round it (#5976).
+    for (const set of ['primary', 'destructive']) { const e = R[`interactive.${set}.fill-edge`]!, b = e.alpha === 0 ? R[`interactive.${set}.fill.rest`]! : e, x = contrast(hexToRgb(b.hex), panel); pairs++; if (x < 7) short.push(`${short0} the ${set} button ${x.toFixed(2)} (bar 7)`); }
     for (const [k, r] of Object.entries(R)) for (const [re, bar] of BARS) if (re.test(k)) { pairs++; const x = contrast(hexToRgb(r.hex), panel); if (x < bar) short.push(`${short0} ${k} ${x.toFixed(2)} (bar ${bar})`); }
   }
   ok(brands.length >= 12 && hard.length === 8 && wrong.length === 0, `#5792 raised in high contrast dark (a): the panel is neutral 850 over a black page and card, with its gray fills 800 and 700 and its quiet tints 850, in ${brands.length + hard.length - 1} brands (off: ${wrong.slice(0, 5).join('; ') || 'none'})`);

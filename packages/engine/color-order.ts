@@ -47,7 +47,7 @@ const INK_ROLES = [
   'link', 'focus',
 ];
 const LINK_STATES = ['default', 'hover', 'visited', 'focused', 'pressed'];
-// `fill-edge`, `selected-fill` and `on-selected-fill` (#5976) come with the exact brand color, beside the fill and label they go with.
+// `fill-edge`, `selected-fill` and `on-selected-fill` (#5976) sit beside the fill and label they go with.
 const INTERACTIVE_PARTS = ['fill', 'on-fill', 'fill-edge', 'selected-fill', 'on-selected-fill', 'text', 'icon', 'border', 'indicator', 'overlay', 'hover-fill', 'subtle-fill'];   // `hover-fill` beside the wash it replaces (#3071); `indicator`, the selection mark, beside the edge it sits next to (#3346)
 const INTERACTIVE_STATES = ['rest', 'hover', 'pressed', 'focused', 'selected'];
 

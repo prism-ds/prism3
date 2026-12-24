@@ -7472,12 +7472,11 @@
                       "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 7.74,
+                      "$value": "{refds.core.palette.red.650}",
+                      "aliasOf": "refds.core.palette.red.650",
+                      "contrast": 1.93,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
+                      "description": "primary interactive fill — rest, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -7521,12 +7520,11 @@
                       "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.150}",
-                      "aliasOf": "refds.core.palette.red.150",
-                      "contrast": 10.23,
+                      "$value": "{refds.core.palette.red.700}",
+                      "aliasOf": "refds.core.palette.red.700",
+                      "contrast": 1.59,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
+                      "description": "primary interactive fill — hover, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -7570,12 +7568,11 @@
                       "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.050}",
-                      "aliasOf": "refds.core.palette.red.050",
-                      "contrast": 13.16,
+                      "$value": "{refds.core.palette.red.750}",
+                      "aliasOf": "refds.core.palette.red.750",
+                      "contrast": 1.32,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
+                      "description": "primary interactive fill — pressed, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -7618,12 +7615,11 @@
                       "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 7.74,
+                      "$value": "{refds.core.palette.red.650}",
+                      "aliasOf": "refds.core.palette.red.650",
+                      "contrast": 1.93,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
+                      "description": "primary interactive fill — focused, dark mode's color, darkened for its white label; its edge (`interactive.primary.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -7714,10 +7710,194 @@
                     "min": 4.5
                   },
                   "hc-dark": {
+                    "$value": "{refds.core.palette.white}",
+                    "aliasOf": "refds.core.palette.white",
+                    "contrast": 8.28,
+                    "against": "interactive.primary.fill.rest",
+                    "min": 4.5
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
+          },
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{refds.core.palette.transparent}",
+            "$description": "Edge of the primary interactive fill — none here, since the fill stands out on its own",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "refds.core.palette.transparent",
+                "contrast": 1,
+                "against": "self",
+                "modes": {
+                  "dark": {
+                    "$value": "{refds.core.palette.transparent}",
+                    "aliasOf": "refds.core.palette.transparent",
+                    "contrast": 1,
+                    "against": "self"
+                  },
+                  "hc-light": {
+                    "$value": "{refds.core.palette.transparent}",
+                    "aliasOf": "refds.core.palette.transparent",
+                    "contrast": 1,
+                    "against": "self"
+                  },
+                  "hc-dark": {
+                    "$value": "{refds.core.palette.red.250}",
+                    "aliasOf": "refds.core.palette.red.250",
+                    "contrast": 7.74,
+                    "against": "neutral.850",
+                    "min": 7,
+                    "description": "Edge of the primary interactive fill, where the fill keeps dark mode's color, darkened for its white label — clears 7:1 on `background.secondary`"
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{refds.core.palette.red.650}",
+              "$description": "primary interactive fill of a selected control — hover",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.red.650",
+                  "contrast": 6.81,
+                  "against": "neutral.050",
+                  "min": 3,
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.red.550}",
+                      "aliasOf": "refds.core.palette.red.550",
+                      "contrast": 2.84,
+                      "against": "neutral.850",
+                      "min": 2
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.red.800}",
+                      "aliasOf": "refds.core.palette.red.800",
+                      "contrast": 11.65,
+                      "against": "neutral.050",
+                      "min": 7
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 10.23,
+                      "against": "neutral.850",
+                      "min": 7
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{refds.core.palette.red.750}",
+              "$description": "primary interactive fill of a selected control — pressed",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.red.750",
+                  "contrast": 9.93,
+                  "against": "neutral.050",
+                  "min": 3,
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.red.600}",
+                      "aliasOf": "refds.core.palette.red.600",
+                      "contrast": 2.33,
+                      "against": "neutral.850",
+                      "min": 2
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.red.900}",
+                      "aliasOf": "refds.core.palette.red.900",
+                      "contrast": 14.98,
+                      "against": "neutral.050",
+                      "min": 7
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.red.050}",
+                      "aliasOf": "refds.core.palette.red.050",
+                      "contrast": 13.16,
+                      "against": "neutral.850",
+                      "min": 7
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "on-selected-fill": {
+            "$type": "color",
+            "$value": "{refds.core.palette.white}",
+            "$description": "Mark on the primary selected fill (a check, a thumb)",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "refds.core.palette.white",
+                "contrast": 5.61,
+                "against": "interactive.primary.fill.selected",
+                "min": 4.5,
+                "modes": {
+                  "dark": {
+                    "$value": "{refds.core.palette.white}",
+                    "aliasOf": "refds.core.palette.white",
+                    "contrast": 4.58,
+                    "against": "interactive.primary.fill.selected",
+                    "min": 4.5
+                  },
+                  "hc-light": {
+                    "$value": "{refds.core.palette.white}",
+                    "aliasOf": "refds.core.palette.white",
+                    "contrast": 10.02,
+                    "against": "interactive.primary.fill.selected",
+                    "min": 4.5
+                  },
+                  "hc-dark": {
                     "$value": "{refds.core.palette.black}",
                     "aliasOf": "refds.core.palette.black",
                     "contrast": 10.17,
-                    "against": "interactive.primary.fill.rest",
+                    "against": "interactive.primary.fill.selected",
                     "min": 4.5
                   }
                 },
@@ -8590,7 +8770,7 @@
                     "hc-dark": {
                       "$value": "rgba(232, 163, 159, 0.1)",
                       "tint": {
-                        "color": "{refds.color.interactive.primary.fill.rest}",
+                        "color": "{refds.color.interactive.primary.fill.selected}",
                         "opacity": "{refds.opacity.10}"
                       },
                       "contrast": 15.42,
@@ -8643,12 +8823,11 @@
                       "description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 7.74,
+                      "$value": "{refds.core.palette.red.650}",
+                      "aliasOf": "refds.core.palette.red.650",
+                      "contrast": 1.93,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
+                      "description": "destructive interactive fill — rest, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -8692,12 +8871,11 @@
                       "description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.150}",
-                      "aliasOf": "refds.core.palette.red.150",
-                      "contrast": 10.23,
+                      "$value": "{refds.core.palette.red.700}",
+                      "aliasOf": "refds.core.palette.red.700",
+                      "contrast": 1.59,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
+                      "description": "destructive interactive fill — hover, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -8741,12 +8919,11 @@
                       "description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.050}",
-                      "aliasOf": "refds.core.palette.red.050",
-                      "contrast": 13.16,
+                      "$value": "{refds.core.palette.red.750}",
+                      "aliasOf": "refds.core.palette.red.750",
+                      "contrast": 1.32,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
+                      "description": "destructive interactive fill — pressed, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -8789,12 +8966,11 @@
                       "description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 7.74,
+                      "$value": "{refds.core.palette.red.650}",
+                      "aliasOf": "refds.core.palette.red.650",
+                      "contrast": 1.93,
                       "against": "neutral.850",
-                      "min": 7,
-                      "description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
+                      "description": "destructive interactive fill — focused, dark mode's color, darkened for its white label; its edge (`interactive.destructive.fill-edge`) carries its contrast with the page"
                     }
                   },
                   "figma": {
@@ -8885,10 +9061,194 @@
                     "min": 4.5
                   },
                   "hc-dark": {
+                    "$value": "{refds.core.palette.white}",
+                    "aliasOf": "refds.core.palette.white",
+                    "contrast": 8.28,
+                    "against": "interactive.destructive.fill.rest",
+                    "min": 4.5
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
+          },
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{refds.core.palette.transparent}",
+            "$description": "Edge of the destructive interactive fill — none here, since the fill stands out on its own",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "refds.core.palette.transparent",
+                "contrast": 1,
+                "against": "self",
+                "modes": {
+                  "dark": {
+                    "$value": "{refds.core.palette.transparent}",
+                    "aliasOf": "refds.core.palette.transparent",
+                    "contrast": 1,
+                    "against": "self"
+                  },
+                  "hc-light": {
+                    "$value": "{refds.core.palette.transparent}",
+                    "aliasOf": "refds.core.palette.transparent",
+                    "contrast": 1,
+                    "against": "self"
+                  },
+                  "hc-dark": {
+                    "$value": "{refds.core.palette.red.250}",
+                    "aliasOf": "refds.core.palette.red.250",
+                    "contrast": 7.74,
+                    "against": "neutral.850",
+                    "min": 7,
+                    "description": "Edge of the destructive interactive fill, where the fill keeps dark mode's color, darkened for its white label — clears 7:1 on `background.secondary`"
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{refds.core.palette.red.650}",
+              "$description": "destructive interactive fill of a selected control — hover",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.red.650",
+                  "contrast": 6.81,
+                  "against": "neutral.050",
+                  "min": 3,
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.red.550}",
+                      "aliasOf": "refds.core.palette.red.550",
+                      "contrast": 2.84,
+                      "against": "neutral.850",
+                      "min": 2
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.red.800}",
+                      "aliasOf": "refds.core.palette.red.800",
+                      "contrast": 11.65,
+                      "against": "neutral.050",
+                      "min": 7
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 10.23,
+                      "against": "neutral.850",
+                      "min": 7
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{refds.core.palette.red.750}",
+              "$description": "destructive interactive fill of a selected control — pressed",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.red.750",
+                  "contrast": 9.93,
+                  "against": "neutral.050",
+                  "min": 3,
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.red.600}",
+                      "aliasOf": "refds.core.palette.red.600",
+                      "contrast": 2.33,
+                      "against": "neutral.850",
+                      "min": 2
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.red.900}",
+                      "aliasOf": "refds.core.palette.red.900",
+                      "contrast": 14.98,
+                      "against": "neutral.050",
+                      "min": 7
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.red.050}",
+                      "aliasOf": "refds.core.palette.red.050",
+                      "contrast": 13.16,
+                      "against": "neutral.850",
+                      "min": 7
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "on-selected-fill": {
+            "$type": "color",
+            "$value": "{refds.core.palette.white}",
+            "$description": "Mark on the destructive selected fill (a check, a thumb)",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "refds.core.palette.white",
+                "contrast": 5.61,
+                "against": "interactive.destructive.fill.selected",
+                "min": 4.5,
+                "modes": {
+                  "dark": {
+                    "$value": "{refds.core.palette.white}",
+                    "aliasOf": "refds.core.palette.white",
+                    "contrast": 4.58,
+                    "against": "interactive.destructive.fill.selected",
+                    "min": 4.5
+                  },
+                  "hc-light": {
+                    "$value": "{refds.core.palette.white}",
+                    "aliasOf": "refds.core.palette.white",
+                    "contrast": 10.02,
+                    "against": "interactive.destructive.fill.selected",
+                    "min": 4.5
+                  },
+                  "hc-dark": {
                     "$value": "{refds.core.palette.black}",
                     "aliasOf": "refds.core.palette.black",
                     "contrast": 10.17,
-                    "against": "interactive.destructive.fill.rest",
+                    "against": "interactive.destructive.fill.selected",
                     "min": 4.5
                   }
                 },
@@ -15063,6 +15423,188 @@
                 }
               }
             },
+            "fill-edge": {
+              "$type": "color",
+              "$value": "{refds.core.palette.transparent}",
+              "$description": "Edge of the primary interactive fill — none here, since the fill stands out on its own",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self",
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.transparent}",
+                      "aliasOf": "refds.core.palette.transparent",
+                      "contrast": 1,
+                      "against": "self"
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.transparent}",
+                      "aliasOf": "refds.core.palette.transparent",
+                      "contrast": 1,
+                      "against": "self"
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.transparent}",
+                      "aliasOf": "refds.core.palette.transparent",
+                      "contrast": 1,
+                      "against": "self"
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.100}",
+                "$description": "primary interactive fill of a selected control — hover",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "aliasOf": "refds.core.palette.neutral.100",
+                    "contrast": 14.13,
+                    "against": "inverse.background.primary",
+                    "min": 3,
+                    "modes": {
+                      "dark": {
+                        "$value": "{refds.core.palette.neutral.900}",
+                        "aliasOf": "refds.core.palette.neutral.900",
+                        "contrast": 16.74,
+                        "against": "inverse.background.primary",
+                        "min": 3
+                      },
+                      "hc-light": {
+                        "$value": "{refds.core.palette.neutral.100}",
+                        "aliasOf": "refds.core.palette.neutral.100",
+                        "contrast": 15.26,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      },
+                      "hc-dark": {
+                        "$value": "{refds.core.palette.neutral.900}",
+                        "aliasOf": "refds.core.palette.neutral.900",
+                        "contrast": 17.97,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.200}",
+                "$description": "primary interactive fill of a selected control — pressed",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "aliasOf": "refds.core.palette.neutral.200",
+                    "contrast": 10.75,
+                    "against": "inverse.background.primary",
+                    "min": 3,
+                    "modes": {
+                      "dark": {
+                        "$value": "{refds.core.palette.neutral.800}",
+                        "aliasOf": "refds.core.palette.neutral.800",
+                        "contrast": 12.93,
+                        "against": "inverse.background.primary",
+                        "min": 3
+                      },
+                      "hc-light": {
+                        "$value": "{refds.core.palette.neutral.200}",
+                        "aliasOf": "refds.core.palette.neutral.200",
+                        "contrast": 11.61,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      },
+                      "hc-dark": {
+                        "$value": "{refds.core.palette.neutral.800}",
+                        "aliasOf": "refds.core.palette.neutral.800",
+                        "contrast": 13.88,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{refds.core.palette.red.650}",
+              "$description": "Mark on the primary selected fill (a check, a thumb)",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.red.650",
+                  "contrast": 4.58,
+                  "against": "inverse.interactive.primary.fill.selected",
+                  "min": 4.5,
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 4.97,
+                      "against": "inverse.interactive.primary.fill.selected",
+                      "min": 4.5
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.black}",
+                      "aliasOf": "refds.core.palette.black",
+                      "contrast": 11.61,
+                      "against": "inverse.interactive.primary.fill.selected",
+                      "min": 4.5
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.white}",
+                      "aliasOf": "refds.core.palette.white",
+                      "contrast": 13.88,
+                      "against": "inverse.interactive.primary.fill.selected",
+                      "min": 4.5
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
             "text": {
               "rest": {
                 "$type": "color",
@@ -16144,6 +16686,188 @@
                       "aliasOf": "refds.core.palette.white",
                       "contrast": 21,
                       "against": "inverse.interactive.destructive.fill.rest",
+                      "min": 4.5
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
+            "fill-edge": {
+              "$type": "color",
+              "$value": "{refds.core.palette.transparent}",
+              "$description": "Edge of the destructive interactive fill — none here, since the fill stands out on its own",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self",
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.transparent}",
+                      "aliasOf": "refds.core.palette.transparent",
+                      "contrast": 1,
+                      "against": "self"
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.transparent}",
+                      "aliasOf": "refds.core.palette.transparent",
+                      "contrast": 1,
+                      "against": "self"
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.transparent}",
+                      "aliasOf": "refds.core.palette.transparent",
+                      "contrast": 1,
+                      "against": "self"
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.100}",
+                "$description": "destructive interactive fill of a selected control — hover",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "aliasOf": "refds.core.palette.neutral.100",
+                    "contrast": 14.13,
+                    "against": "inverse.background.primary",
+                    "min": 3,
+                    "modes": {
+                      "dark": {
+                        "$value": "{refds.core.palette.neutral.900}",
+                        "aliasOf": "refds.core.palette.neutral.900",
+                        "contrast": 16.74,
+                        "against": "inverse.background.primary",
+                        "min": 3
+                      },
+                      "hc-light": {
+                        "$value": "{refds.core.palette.neutral.100}",
+                        "aliasOf": "refds.core.palette.neutral.100",
+                        "contrast": 15.26,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      },
+                      "hc-dark": {
+                        "$value": "{refds.core.palette.neutral.900}",
+                        "aliasOf": "refds.core.palette.neutral.900",
+                        "contrast": 17.97,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.200}",
+                "$description": "destructive interactive fill of a selected control — pressed",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "aliasOf": "refds.core.palette.neutral.200",
+                    "contrast": 10.75,
+                    "against": "inverse.background.primary",
+                    "min": 3,
+                    "modes": {
+                      "dark": {
+                        "$value": "{refds.core.palette.neutral.800}",
+                        "aliasOf": "refds.core.palette.neutral.800",
+                        "contrast": 12.93,
+                        "against": "inverse.background.primary",
+                        "min": 3
+                      },
+                      "hc-light": {
+                        "$value": "{refds.core.palette.neutral.200}",
+                        "aliasOf": "refds.core.palette.neutral.200",
+                        "contrast": 11.61,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      },
+                      "hc-dark": {
+                        "$value": "{refds.core.palette.neutral.800}",
+                        "aliasOf": "refds.core.palette.neutral.800",
+                        "contrast": 13.88,
+                        "against": "inverse.background.primary",
+                        "min": 4.5
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{refds.core.palette.red.650}",
+              "$description": "Mark on the destructive selected fill (a check, a thumb)",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "refds.core.palette.red.650",
+                  "contrast": 4.58,
+                  "against": "inverse.interactive.destructive.fill.selected",
+                  "min": 4.5,
+                  "modes": {
+                    "dark": {
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 4.97,
+                      "against": "inverse.interactive.destructive.fill.selected",
+                      "min": 4.5
+                    },
+                    "hc-light": {
+                      "$value": "{refds.core.palette.black}",
+                      "aliasOf": "refds.core.palette.black",
+                      "contrast": 11.61,
+                      "against": "inverse.interactive.destructive.fill.selected",
+                      "min": 4.5
+                    },
+                    "hc-dark": {
+                      "$value": "{refds.core.palette.white}",
+                      "aliasOf": "refds.core.palette.white",
+                      "contrast": 13.88,
+                      "against": "inverse.interactive.destructive.fill.selected",
                       "min": 4.5
                     }
                   },

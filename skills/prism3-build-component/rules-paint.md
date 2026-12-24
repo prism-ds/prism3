@@ -75,7 +75,7 @@ toggle unless the component reserves that width (Tag does not, by owner decision
 That covers the selected outline above, a selected tab's bar, a checked radio's ring, a switch's off thumb, a slider's
 disc and its selected bar, Pagination.Item's current-page underline, and NavItem's current-page bar and vertical start
 edge. A mark that sits on a fill takes the fill's side instead: a switch's on thumb, on the filled track, binds
-`interactive.<c>.on-fill`, and a checked radio's dot is fill-colored (`interactive.<c>.fill.selected`).
+`interactive.<c>.on-selected-fill`, and a checked radio's dot is fill-colored (`interactive.<c>.fill.selected`).
 
 ### bold-label-for-peers-in-a-row
 

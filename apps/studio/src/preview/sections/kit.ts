@@ -107,6 +107,12 @@ export const scrollBox = (name: string): HTMLElement => {
 /** A sub-heading inside a section. */
 export const subHead = (title: string): HTMLElement => { const s = el('div', 'sub-lab'); s.append(el('h4', 'sub-t', title)); return s; };
 
+/** The edge a filled button draws in a mode (#5976), or null where it is transparent: 1px around a brand color kept as entered in a
+ *  light mode (a 3:1 role), 2px around the darkened fill of high contrast dark (a 7:1 role). */
+export const filledEdge = (ctx: Pick<SgCtx, 'role' | 'paint'>, mode: string, set: string): { role: string; px: number; color: string } | null => {
+  const role = `interactive.${set}.fill-edge`, min = ctx.role(mode, role)?.min;
+  return min ? { role, px: min >= 7 ? 2 : 1, color: ctx.paint(mode, role) } : null;
+};
 /** The resolvable DTCG path for a color role. #1148 collapsed the pointer and value tiers into one `color`,
  *  so every role has the short name (the history is in `main.ts`'s git log, #1013 → #1148). */
 export const colorPath = (role: string): string => `color.${role}`;

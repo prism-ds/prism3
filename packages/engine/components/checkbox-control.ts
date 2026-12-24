@@ -161,17 +161,17 @@ export const checkboxControl: ComponentDef = {
     // and a same-family border can only agree invisibly or disagree visibly. The status=error edge below
     // still draws on it — a cross-family danger edge is signaling, not bounding.
     'checked.fill': 'color.interactive.primary.fill.selected',
-    'checked.fill.hover': 'color.interactive.primary.fill.hover',
-    'checked.fill.pressed': 'color.interactive.primary.fill.pressed',
-    'checked.icon': 'color.interactive.primary.on-fill',
+    'checked.fill.hover': 'color.interactive.primary.selected-fill.hover',
+    'checked.fill.pressed': 'color.interactive.primary.selected-fill.pressed',
+    'checked.icon': 'color.interactive.primary.on-selected-fill',
 
     // ── THE INDETERMINATE BOX — identical to checked at every coordinate; only the GLYPH differs (dash,
     // not check). Bound explicitly rather than folded into a fallback, so an indeterminate coordinate
     // never falls through to the unbound bare `{slot}` and draws a dash on a box with no fill.
     'indeterminate.fill': 'color.interactive.primary.fill.selected',
-    'indeterminate.fill.hover': 'color.interactive.primary.fill.hover',
-    'indeterminate.fill.pressed': 'color.interactive.primary.fill.pressed',
-    'indeterminate.icon': 'color.interactive.primary.on-fill',
+    'indeterminate.fill.hover': 'color.interactive.primary.selected-fill.hover',
+    'indeterminate.fill.pressed': 'color.interactive.primary.selected-fill.pressed',
+    'indeterminate.icon': 'color.interactive.primary.on-selected-fill',
 
     // ── THE ERROR EDGE (owner Q354, #2751) — `status=error`, the look the old `error` state had: the danger
     // border on the box, at every selection. Bound per selection and per non-disabled state so it holds

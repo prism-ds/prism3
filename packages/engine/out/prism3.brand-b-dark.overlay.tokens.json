@@ -352,6 +352,18 @@
               "$description": "primary interactive fill — selected, clears 3:1 on `background.secondary`"
             }
           },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.brand-b-primary.550}",
+              "$description": "primary interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.brand-b-primary.600}",
+              "$description": "primary interactive fill of a selected control — pressed"
+            }
+          },
           "text": {
             "rest": {
               "$type": "color",
@@ -476,6 +488,18 @@
               "$type": "color",
               "$value": "{pds3.core.palette.danger.600}",
               "$description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
+            }
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.danger.550}",
+              "$description": "destructive interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.danger.600}",
+              "$description": "destructive interactive fill of a selected control — pressed"
             }
           },
           "text": {
@@ -1053,6 +1077,23 @@
               "$value": "{pds3.core.palette.brand-b-primary.350}",
               "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
             },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.900}",
+                "$description": "primary interactive fill of a selected control — hover"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.800}",
+                "$description": "primary interactive fill of a selected control — pressed"
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.brand-b-primary.350}",
+              "$description": "Mark on the primary selected fill (a check, a thumb)"
+            },
             "text": {
               "rest": {
                 "$type": "color",
@@ -1198,6 +1239,23 @@
               "$type": "color",
               "$value": "{pds3.core.palette.danger.350}",
               "$description": "Label, icon or mark on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
+            },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.900}",
+                "$description": "destructive interactive fill of a selected control — hover"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.neutral.800}",
+                "$description": "destructive interactive fill of a selected control — pressed"
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.danger.350}",
+              "$description": "Mark on the destructive selected fill (a check, a thumb)"
             },
             "text": {
               "rest": {

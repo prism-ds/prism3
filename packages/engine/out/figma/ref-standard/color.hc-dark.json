@@ -1494,6 +1494,93 @@
       }
     },
     {
+      "name": "rsds/color/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Primary fill edge, around a colored fill",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-primary-fill-edge)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill, hover",
+      "value": {
+        "r": 0.9411764740943909,
+        "g": 0.8196078538894653,
+        "b": 0.8117647171020508,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/primary/100"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-primary-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill, pressed",
+      "value": {
+        "r": 0.9960784316062927,
+        "g": 0.95686274766922,
+        "b": 0.95686274766922,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/primary/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-primary-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the primary selected fill — 4.5:1",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-primary-on-selected-fill)"
+      }
+    },
+    {
       "name": "rsds/color/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -1853,16 +1940,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, rest — 3:1 on background/secondary",
+      "description": "Destructive fill, rest",
       "value": {
-        "r": 0.9176470637321472,
-        "g": 0.6313725709915161,
-        "b": 0.6196078658103943,
+        "r": 0.5607843399047852,
+        "g": 0.16862745583057404,
+        "b": 0.18431372940540314,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/250"
+        "name": "rsds/core/palette/danger/650"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-destructive-fill-rest)"
@@ -1875,16 +1962,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, hover — 2:1 on background/secondary",
+      "description": "Destructive fill, hover",
       "value": {
-        "r": 0.9372549057006836,
-        "g": 0.7686274647712708,
-        "b": 0.7607843279838562,
+        "r": 0.48627451062202454,
+        "g": 0.12941177189350128,
+        "b": 0.14901961386203766,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/150"
+        "name": "rsds/core/palette/danger/700"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-destructive-fill-hover)"
@@ -1897,16 +1984,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, pressed — 2:1 on background/secondary",
+      "description": "Destructive fill, pressed",
       "value": {
-        "r": 0.9647058844566345,
-        "g": 0.8980392217636108,
-        "b": 0.8941176533699036,
+        "r": 0.4156862795352936,
+        "g": 0.09019608050584793,
+        "b": 0.11372549086809158,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/050"
+        "name": "rsds/core/palette/danger/750"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-destructive-fill-pressed)"
@@ -1919,16 +2006,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, focused — 3:1 on background/secondary",
+      "description": "Destructive fill, focused",
       "value": {
-        "r": 0.9176470637321472,
-        "g": 0.6313725709915161,
-        "b": 0.6196078658103943,
+        "r": 0.5607843399047852,
+        "g": 0.16862745583057404,
+        "b": 0.18431372940540314,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/250"
+        "name": "rsds/core/palette/danger/650"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-destructive-fill-focused)"
@@ -1966,6 +2053,93 @@
       ],
       "description": "Label, icon or mark on the destructive fill — 4.5:1 at rest",
       "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-destructive-on-fill)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Destructive fill edge, around a colored fill",
+      "value": {
+        "r": 0.9176470637321472,
+        "g": 0.6313725709915161,
+        "b": 0.6196078658103943,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/danger/250"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-destructive-fill-edge)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill, hover",
+      "value": {
+        "r": 0.9372549057006836,
+        "g": 0.7686274647712708,
+        "b": 0.7607843279838562,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/danger/150"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-destructive-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill, pressed",
+      "value": {
+        "r": 0.9647058844566345,
+        "g": 0.8980392217636108,
+        "b": 0.8941176533699036,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/danger/050"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-interactive-destructive-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "rsds/color/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the destructive selected fill — 4.5:1",
+      "value": {
         "r": 0,
         "g": 0,
         "b": 0,
@@ -1976,7 +2150,7 @@
         "name": "rsds/core/palette/black"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-interactive-destructive-on-fill)"
+        "WEB": "var(--rsds-color-interactive-destructive-on-selected-fill)"
       }
     },
     {
@@ -4512,6 +4686,93 @@
       }
     },
     {
+      "name": "rsds/color/inverse/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Primary fill edge on inverse — none, the fill stands out on its own",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-primary-fill-edge)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill on inverse, hover",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.09019608050584793,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-primary-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Primary selected control fill on inverse, pressed",
+      "value": {
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.1764705926179886,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-primary-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the primary inverse selected fill — 4.5:1",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-primary-on-selected-fill)"
+      }
+    },
+    {
       "name": "rsds/color/inverse/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [
@@ -4969,6 +5230,93 @@
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-inverse-interactive-destructive-on-fill)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Destructive fill edge on inverse — none, the fill stands out on its own",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-destructive-fill-edge)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill on inverse, hover",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.09019608050584793,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/neutral/900"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-destructive-selected-fill-hover)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Destructive selected control fill on inverse, pressed",
+      "value": {
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.1764705926179886,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/neutral/800"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-destructive-selected-fill-pressed)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Mark on the destructive inverse selected fill — 4.5:1",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-interactive-destructive-on-selected-fill)"
       }
     },
     {

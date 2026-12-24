@@ -213,6 +213,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; its track grays and field edges step up with them; every other dark page keeps them on the card (Q-BL3.3 A, Q-BL3.6 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | a bright brand color can stay exact on its light buttons, off by default: a dark label, and a 1px edge in the step it would have darkened to, which carries the 3:1; selected controls keep that step (Q-P4.1 A to .6 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
+| in high contrast dark a filled button keeps dark mode's color, darkened until a white label clears 7:1, with a 2px edge in the pale step it used to be; selected controls keep the pale step (Q-P4.11 B, .12 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 
 ## Known gaps, named rather than silent
 

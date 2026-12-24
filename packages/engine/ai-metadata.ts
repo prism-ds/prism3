@@ -455,9 +455,10 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
     const onFill = `interactive.${c}.on-fill`, min = ctx.min(onFill);
     const rest = !state || state === 'rest';
     const fails = rest ? [] : ctx.failing(onFill, `interactive.${c}.fill.${state}`, min || 4.5);
+    // A selected control's mark is its own role (#5976), and where a button's fill is darker than this one the sentence above needs the exception.
     // Page hover and pressed fills carry the label's minimum too (#5792, owner Q5792.9 B); the inverse band's keep the exemption.
     const held = !inverse && (state === 'hover' || state === 'pressed');
-    const note = rest ? '' : held && !fails.length ? ` The label stays ${q(onFill)}, which clears ${min || 4.5}:1 on this fill too.` : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
+    const note = rest ? '' : !inverse && state === 'selected' && c !== 'neutral' ? ` The mark on it is ${q(`interactive.${c}.on-selected-fill`)}.${fails.length ? ` In ${modeList(fails)} the rest fill is darker than this one.` : ''}` : held && !fails.length ? ` The label stays ${q(onFill)}, which clears ${min || 4.5}:1 on this fill too.` : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
     // PAGE `fill.selected` IS THE REST FILL (#1626, owner, 2026-09-29), so the color cannot mark selection on its
     // own; the owner's wording (#1773) says so. Page only: the inverse band's selected fill still steps (#1456),
     // and the shared `STATE_WHEN.selected` keeps serving every other role unchanged.
@@ -466,8 +467,8 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
       : `The fill of a filled ${c} interactive element — buttons, controls, selectable rows${sc(state)}.`;
     return { when_to_use: `${lead}${note}`, avoid_when: `Do not use for ${other}, or for outline/text appearances (use ${q(`interactive.${c}.text.*`)} or ${q(`interactive.${c}.border.*`)}).`, ...(rest ? { carries: [onFill] } : {}) };
   }
-  // The exact brand color's own roles (#5976): only a brand whose light fill keeps its color as entered has them.
-  if (slot === 'fill-edge') return { when_to_use: `The edge of a filled ${c} button. In light the fill keeps the brand color as entered, which can be too bright to see on the page, so this edge marks its shape. It is transparent where the fill stands out on its own.`, avoid_when: `Do not leave it off a filled ${c} button, and do not use it on an outline control (use ${q(`interactive.${c}.border.*`)}).` };
+  // The filled button's edge, and the selected controls' own fills and mark (#5976).
+  if (slot === 'fill-edge') return { when_to_use: `The edge of a filled ${c} button. It shows where the fill is too close to the page to be seen on its own: in high contrast dark, and in light for a brand that keeps a very bright color as entered. Everywhere else it is transparent.`, avoid_when: `Do not leave it off a filled ${c} button, and do not use it on an outline control (use ${q(`interactive.${c}.border.*`)}).` };
   if (slot === 'selected-fill') return { when_to_use: `The fill of a selected ${c} control — a checked box, a radio dot, a switch that is on${sc(state)}. At rest it is ${q(`interactive.${c}.fill.selected`)}.`, avoid_when: `Do not use on a button — use ${q(`interactive.${c}.fill.*`)}.` };
   if (slot === 'on-selected-fill') return { when_to_use: `The mark on a selected ${c} control — a check, a dash or a switch's thumb.`, avoid_when: `Do not use on a filled button — use ${q(`interactive.${c}.on-fill`)}.`, sits_on: [`interactive.${c}.fill.selected`] };
   if (slot === 'on-fill') return { when_to_use: `The label, icon or mark placed on a filled ${c} interactive element.`, avoid_when: `Do not use on the page or on outline controls — use ${q(`interactive.${c}.text.*`)}.`, sits_on: [`interactive.${c}.fill.rest`] };

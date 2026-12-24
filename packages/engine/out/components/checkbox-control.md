@@ -223,28 +223,28 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.hover` | `color.border.transparent` | — | — |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.pressed` | `color.border.transparent` | — | — |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=default, state=disabled**
 
@@ -258,28 +258,28 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.danger` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | `color.border.danger` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.hover` | `color.border.danger` | — | — |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | `color.border.danger` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.pressed` | `color.border.danger` | — | — |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.danger` | — | — |
-| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=checked, status=error, state=disabled**
 
@@ -293,28 +293,28 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.hover` | `color.border.transparent` | — | — |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.pressed` | `color.border.transparent` | — | — |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=default, state=disabled**
 
@@ -328,28 +328,28 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.danger` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | `color.border.danger` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.hover` | `color.border.danger` | — | — |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | `color.border.danger` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control` | `color.interactive.primary.selected-fill.pressed` | `color.border.danger` | — | — |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | `color.interactive.primary.fill.selected` | `color.border.danger` | — | — |
-| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
+| `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-selected-fill` |
 
 **selection=indeterminate, status=error, state=disabled**
 

@@ -3102,6 +3102,28 @@
             "$value": "{hds.core.palette.white}",
             "$description": "Label, icon or mark on the primary interactive fill"
           },
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{hds.core.palette.transparent}",
+            "$description": "Edge of the primary interactive fill — none here, since the fill stands out on its own"
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{hds.core.palette.primary.700}",
+              "$description": "primary interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{hds.core.palette.primary.800}",
+              "$description": "primary interactive fill of a selected control — pressed"
+            }
+          },
+          "on-selected-fill": {
+            "$type": "color",
+            "$value": "{hds.core.palette.white}",
+            "$description": "Mark on the primary selected fill (a check, a thumb)"
+          },
           "text": {
             "rest": {
               "$type": "color",
@@ -3236,6 +3258,28 @@
             "$type": "color",
             "$value": "{hds.core.palette.white}",
             "$description": "Label, icon or mark on the destructive interactive fill"
+          },
+          "fill-edge": {
+            "$type": "color",
+            "$value": "{hds.core.palette.transparent}",
+            "$description": "Edge of the destructive interactive fill — none here, since the fill stands out on its own"
+          },
+          "selected-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "{hds.core.palette.danger.650}",
+              "$description": "destructive interactive fill of a selected control — hover"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{hds.core.palette.danger.750}",
+              "$description": "destructive interactive fill of a selected control — pressed"
+            }
+          },
+          "on-selected-fill": {
+            "$type": "color",
+            "$value": "{hds.core.palette.white}",
+            "$description": "Mark on the destructive selected fill (a check, a thumb)"
           },
           "text": {
             "rest": {
@@ -3900,6 +3944,28 @@
               "$value": "{hds.core.palette.primary.650}",
               "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
             },
+            "fill-edge": {
+              "$type": "color",
+              "$value": "{hds.core.palette.transparent}",
+              "$description": "Edge of the primary interactive fill — none here, since the fill stands out on its own"
+            },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.100}",
+                "$description": "primary interactive fill of a selected control — hover"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.200}",
+                "$description": "primary interactive fill of a selected control — pressed"
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{hds.core.palette.primary.650}",
+              "$description": "Mark on the primary selected fill (a check, a thumb)"
+            },
             "text": {
               "rest": {
                 "$type": "color",
@@ -4018,6 +4084,28 @@
               "$type": "color",
               "$value": "{hds.core.palette.danger.650}",
               "$description": "Label, icon or mark on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
+            },
+            "fill-edge": {
+              "$type": "color",
+              "$value": "{hds.core.palette.transparent}",
+              "$description": "Edge of the destructive interactive fill — none here, since the fill stands out on its own"
+            },
+            "selected-fill": {
+              "hover": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.100}",
+                "$description": "destructive interactive fill of a selected control — hover"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{hds.core.palette.neutral.200}",
+                "$description": "destructive interactive fill of a selected control — pressed"
+              }
+            },
+            "on-selected-fill": {
+              "$type": "color",
+              "$value": "{hds.core.palette.danger.650}",
+              "$description": "Mark on the destructive selected fill (a check, a thumb)"
             },
             "text": {
               "rest": {

@@ -1176,6 +1176,74 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/fill-edge in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/hover in light",
+      "value": {
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/550"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/pressed in light",
+      "value": {
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/650"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/on-selected-fill in light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -1469,6 +1537,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/on-fill in light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/fill-edge in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/hover in light",
+      "value": {
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/600"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/pressed in light",
+      "value": {
+        "r": 0.48235294222831726,
+        "g": 0.13725490868091583,
+        "b": 0.12156862765550613,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/700"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/on-selected-fill in light",
       "value": {
         "r": 1,
         "g": 1,
@@ -3318,6 +3454,74 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/inverse/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/fill-edge in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/hover in light",
+      "value": {
+        "r": 0.8588235378265381,
+        "g": 0.8588235378265381,
+        "b": 0.8627451062202454,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/100"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/pressed in light",
+      "value": {
+        "r": 0.7529411911964417,
+        "g": 0.7568627595901489,
+        "b": 0.7607843279838562,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/200"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/on-selected-fill in light",
+      "value": {
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/650"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/inverse/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -3611,6 +3815,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/destructive/on-fill in light",
+      "value": {
+        "r": 0.5568627715110779,
+        "g": 0.1764705926179886,
+        "b": 0.15294118225574493,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/650"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/fill-edge in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/hover in light",
+      "value": {
+        "r": 0.8588235378265381,
+        "g": 0.8588235378265381,
+        "b": 0.8627451062202454,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/100"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/pressed in light",
+      "value": {
+        "r": 0.7529411911964417,
+        "g": 0.7568627595901489,
+        "b": 0.7607843279838562,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/200"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/on-selected-fill in light",
       "value": {
         "r": 0.5568627715110779,
         "g": 0.1764705926179886,
@@ -5392,6 +5664,74 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/dark/color/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/fill-edge in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/hover in dark",
+      "value": {
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/550"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/pressed in dark",
+      "value": {
+        "r": 0,
+        "g": 0.3294117748737335,
+        "b": 0.7843137383460999,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/600"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/on-selected-fill in dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/dark/color/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -5685,6 +6025,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/on-fill in dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/fill-edge in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/hover in dark",
+      "value": {
+        "r": 0.7098039388656616,
+        "g": 0.2549019753932953,
+        "b": 0.22745098173618317,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/550"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/pressed in dark",
+      "value": {
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/600"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/on-selected-fill in dark",
       "value": {
         "r": 1,
         "g": 1,
@@ -7534,6 +7942,74 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/dark/color/inverse/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/fill-edge in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/hover in dark",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.09019608050584793,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/900"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/pressed in dark",
+      "value": {
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/800"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/on-selected-fill in dark",
+      "value": {
+        "r": 0.41960784792900085,
+        "g": 0.6313725709915161,
+        "b": 0.9725490212440491,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/300"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/dark/color/inverse/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -7827,6 +8303,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/destructive/on-fill in dark",
+      "value": {
+        "r": 0.8901960849761963,
+        "g": 0.4901960790157318,
+        "b": 0.4470588266849518,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/350"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/fill-edge in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/hover in dark",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.09019608050584793,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/900"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/pressed in dark",
+      "value": {
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/800"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/on-selected-fill in dark",
       "value": {
         "r": 0.8901960849761963,
         "g": 0.4901960790157318,
@@ -9693,6 +10237,74 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/hc-light/color/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/fill-edge in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/hover in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0.1568627506494522,
+        "b": 0.40784314274787903,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/800"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/pressed in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0.0784313753247261,
+        "b": 0.239215686917305,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/900"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/on-selected-fill in hc-light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/hc-light/color/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -9986,6 +10598,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/on-fill in hc-light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/fill-edge in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/hover in hc-light",
+      "value": {
+        "r": 0.34117648005485535,
+        "g": 0.05882352963089943,
+        "b": 0.05098039284348488,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/800"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/pressed in hc-light",
+      "value": {
+        "r": 0.2078431397676468,
+        "g": 0,
+        "b": 0.003921568859368563,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/900"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/on-selected-fill in hc-light",
       "value": {
         "r": 1,
         "g": 1,
@@ -11835,6 +12515,74 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/fill-edge in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/hover in hc-light",
+      "value": {
+        "r": 0.8588235378265381,
+        "g": 0.8588235378265381,
+        "b": 0.8627451062202454,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/100"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/pressed in hc-light",
+      "value": {
+        "r": 0.7529411911964417,
+        "g": 0.7568627595901489,
+        "b": 0.7607843279838562,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/200"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/on-selected-fill in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/hc-light/color/inverse/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -12128,6 +12876,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/destructive/on-fill in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/fill-edge in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/hover in hc-light",
+      "value": {
+        "r": 0.8588235378265381,
+        "g": 0.8588235378265381,
+        "b": 0.8627451062202454,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/100"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/pressed in hc-light",
+      "value": {
+        "r": 0.7529411911964417,
+        "g": 0.7568627595901489,
+        "b": 0.7607843279838562,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/200"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/on-selected-fill in hc-light",
       "value": {
         "r": 0,
         "g": 0,
@@ -13897,14 +14713,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/rest in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
-        "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/650"
       },
       "hiddenFromPublishing": true
     },
@@ -13914,14 +14730,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/hover in hc-dark",
       "value": {
-        "r": 0.7019608020782471,
-        "g": 0.8039215803146362,
-        "b": 0.9647058844566345,
+        "r": 0,
+        "g": 0.239215686917305,
+        "b": 0.5921568870544434,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/150"
+        "name": "pds3/core/palette/primary/700"
       },
       "hiddenFromPublishing": true
     },
@@ -13931,14 +14747,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/pressed in hc-dark",
       "value": {
-        "r": 0.8745098114013672,
-        "g": 0.9137254953384399,
-        "b": 0.9764705896377563,
+        "r": 0,
+        "g": 0.19607843458652496,
+        "b": 0.49803921580314636,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/050"
+        "name": "pds3/core/palette/primary/750"
       },
       "hiddenFromPublishing": true
     },
@@ -13948,14 +14764,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/focused in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
-        "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "r": 0,
+        "g": 0.2862745225429535,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/650"
       },
       "hiddenFromPublishing": true
     },
@@ -13981,6 +14797,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/on-fill in hc-dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/fill-edge in hc-dark",
+      "value": {
+        "r": 0.5176470875740051,
+        "g": 0.6901960968971252,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/250"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/hover in hc-dark",
+      "value": {
+        "r": 0.7019608020782471,
+        "g": 0.8039215803146362,
+        "b": 0.9647058844566345,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/150"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/selected-fill/pressed in hc-dark",
+      "value": {
+        "r": 0.8745098114013672,
+        "g": 0.9137254953384399,
+        "b": 0.9764705896377563,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/primary/050"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/primary/on-selected-fill in hc-dark",
       "value": {
         "r": 0,
         "g": 0,
@@ -14203,14 +15087,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/rest in hc-dark",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.6352941393852234,
-        "b": 0.6000000238418579,
+        "r": 0.5568627715110779,
+        "g": 0.1764705926179886,
+        "b": 0.15294118225574493,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/250"
+        "name": "pds3/core/palette/danger/650"
       },
       "hiddenFromPublishing": true
     },
@@ -14220,14 +15104,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/hover in hc-dark",
       "value": {
-        "r": 0.9333333373069763,
-        "g": 0.772549033164978,
-        "b": 0.7490196228027344,
+        "r": 0.48235294222831726,
+        "g": 0.13725490868091583,
+        "b": 0.12156862765550613,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/150"
+        "name": "pds3/core/palette/danger/700"
       },
       "hiddenFromPublishing": true
     },
@@ -14237,14 +15121,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/pressed in hc-dark",
       "value": {
-        "r": 0.9647058844566345,
-        "g": 0.9019607901573181,
-        "b": 0.8901960849761963,
+        "r": 0.4117647111415863,
+        "g": 0.09803921729326248,
+        "b": 0.08627451211214066,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/050"
+        "name": "pds3/core/palette/danger/750"
       },
       "hiddenFromPublishing": true
     },
@@ -14254,14 +15138,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/focused in hc-dark",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.6352941393852234,
-        "b": 0.6000000238418579,
+        "r": 0.5568627715110779,
+        "g": 0.1764705926179886,
+        "b": 0.15294118225574493,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/250"
+        "name": "pds3/core/palette/danger/650"
       },
       "hiddenFromPublishing": true
     },
@@ -14287,6 +15171,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/on-fill in hc-dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/fill-edge in hc-dark",
+      "value": {
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/250"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/hover in hc-dark",
+      "value": {
+        "r": 0.9333333373069763,
+        "g": 0.772549033164978,
+        "b": 0.7490196228027344,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/150"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/selected-fill/pressed in hc-dark",
+      "value": {
+        "r": 0.9647058844566345,
+        "g": 0.9019607901573181,
+        "b": 0.8901960849761963,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/050"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/on-selected-fill in hc-dark",
       "value": {
         "r": 0,
         "g": 0,
@@ -16136,6 +17088,74 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/primary/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/fill-edge in hc-dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/primary/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/hover in hc-dark",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.09019608050584793,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/900"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/primary/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/selected-fill/pressed in hc-dark",
+      "value": {
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/800"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/primary/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/primary/on-selected-fill in hc-dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/hc-dark/color/inverse/interactive/primary/text/rest",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -16429,6 +17449,74 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/destructive/on-fill in hc-dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/destructive/fill-edge",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/fill-edge in hc-dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/destructive/selected-fill/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/hover in hc-dark",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.09019608050584793,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/900"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/destructive/selected-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/selected-fill/pressed in hc-dark",
+      "value": {
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/800"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/destructive/on-selected-fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/destructive/on-selected-fill in hc-dark",
       "value": {
         "r": 1,
         "g": 1,

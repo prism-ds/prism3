@@ -271,7 +271,7 @@ export type OverrideWarning = { role: string; ratio: number; min: number; agains
 // A contract a role carries beyond its own `against` (#1773): the page interactive fill's second ground,
 // `background.tertiary`. `tree.ts` counts each into `modeChecks` / `modePass` beside the per-role checks.
 export type TierCheck = { role: string; against: string; ratio: number; min: number };
-export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[]; grayGuard?: { fill: RGB; ground: RGB } };
+export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[]; grayGuard?: { fill: RGB; ground: RGB }; exactFills?: string[] };
 
 /**
  * Which role family carries an outline/text control's hover fill, for the selected method — and
@@ -965,7 +965,7 @@ export const contrastChecks = (m: Pick<ModeResult, 'roles' | 'tierChecks'>, form
   ...(m.tierChecks ?? []).map((c) => ({ role: c.role, pair: 'tier' as const, against: c.against, ratio: c.ratio, min: c.min })),
 ];
 
-const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<string, Step[]>): ModeResult => {
+const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<string, Step[]>, darkFills?: (set: string) => ResolvedRole | undefined): ModeResult => {
   const ns = theme.namespace;
   const r2p = theme.roleToPalette;
   const neutral = ramps.get(r2p.neutral)!;
@@ -1880,6 +1880,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // that already clears, a step the brand pinned or set itself, and every other mode are as they are without it. Hover and pressed are one and two steps darker; where
   // that would take the label under its bar they both step lighter, so the two never go opposite ways. The selected controls
   // keep the walked step, with a mark color of their own, because the button's label is no longer their white.
+  const exactFills: string[] = [];
   /** A fill whose EDGE holds the page contrast, over the one `iFill` just wrote: that fill becomes the edge, and stays the
    *  selected controls' own. */
   const edgedFill = (name: string, palette: string, [rest, hover, pressed]: [Step, Step, Step], what: string): void => {
@@ -1909,6 +1910,20 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const three = (d: number): [Step, Step, Step] => [entered, nearest(steps, entered.num + d * 50), nearest(steps, entered.num + d * 100)];
     const reads = (p: Step[]): boolean => p.every((s) => contrast(label.rgb, s.rgb) >= onMin) && new Set(p).size === 3;
     edgedFill(name, palette, [three(+1), three(-1)].find(reads) ?? three(-1), 'the brand color as entered');
+    exactFills.push(name);
+  };
+  // THE COLORED FILL OF HIGH CONTRAST DARK (#5976, owner Q-P4.11 B, .12 A). A fill has to stand 7:1 off a black page, which walks it to
+  // a pale step under black. Where dark mode's own fill carries a white label, this mode keeps that look: dark's fill, taken
+  // down its ramp until white reads at 7:1 on it, then one and two steps darker for hover and pressed. The pale step becomes its
+  // edge, which holds the 7:1. A dark-labeled button is bright already and stays as it is, and so does a set the brand pinned a
+  // step for. (An override can't name this mode: `brandTheme` refuses it.)
+  const coloredFill = (name: string, pinned: boolean): void => {
+    const from = pinned ? undefined : darkFills?.(name);
+    for (const [pal, steps] of from ? ramps : []) {
+      const start = steps.find((s) => `${ns}.${pal}.${s.key}` === from!.path);
+      const rest = start && steps.find((s) => s.num >= start.num && contrast(WHITE, s.rgb) >= cfg.actionMin);
+      if (rest) edgedFill(name, pal, [rest, nearest(steps, rest.num + 50), nearest(steps, rest.num + 100)], "dark mode's color, darkened for its white label");
+    }
   };
   // IN DARK, A SOLID FILL MOVES AWAY FROM ITS LABEL (#5792, owner Q5792.7 B, .8 B, .10 A). Under a lighter label the fill
   // gets darker: hover is the next step a person can see (`FILL_STATE_DE`, since a pinned ramp can hold two near-identical
@@ -2168,6 +2183,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // primary — the action palette, contrast-verified.
   iFill('primary', actionRest, r2p.action, fillFloorMin);
   exactFill('primary', r2p.action, theme.roleAnchorStep.action, actionRest, paAnchor !== undefined);
+  coloredFill('primary', paAnchor !== undefined);
   const primaryInk = chromatic(r2p.action, actionStep, baseRgb, cfg.secondaryMin, false, inkSurfaceRgbs(), [], inkSurfaceMin(cfg.secondaryMin));
   iBorder('primary', iText('primary', primaryInk, r2p.action, true), baseRgb, '', 'background.primary', '', r2p.action);
 
@@ -2178,6 +2194,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     ? restFill('destructive', r2p.danger, daAnchor, true)
     : restFill('destructive', r2p.danger, theme.roleAnchorStep.danger, false);
   iFill('destructive', iDestructiveRest, r2p.danger, fillFloorMin);
+  coloredFill('destructive', daAnchor !== undefined);
   // The destructive OUTLINE / TEXT ink (the button label + icon) is gated against the WORST-CASE page
   // tier — `background.tertiary`, the darkest emitted page surface — not merely `background.primary`.
   // Gating on white alone landed the light interactive red (~danger 500, e.g. #c94c44) at 4.56:1 on
@@ -2238,6 +2255,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const rest = restFill(entry.name, entry.palette, anchor, pinned);
     iFill(entry.name, rest, entry.palette, fillFloorMin);
     exactFill(entry.name, entry.palette, anchor, rest, pinned);
+    coloredFill(entry.name, pinned);
     iBorder(entry.name, iText(entry.name, chromatic(entry.palette, anchor, baseRgb, cfg.secondaryMin, false, panel), entry.palette, true), baseRgb, '', 'background.primary', '', entry.palette);
   }
 
@@ -3479,7 +3497,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const grayGuard = cfg.family === 'dark' && !neutralStrong && darkGrayButton !== 850
     ? { fill: pStep(r2p.neutral, 850).rgb, ground: cfg.kind === 'standard' && !cfg.pageDeclared ? pStep(r2p.neutral, 950).rgb : baseRgb } : undefined;
 
-  return { mode, surface: baseRgb, roles, ...(grayGuard ? { grayGuard } : {}), ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };
+  return { mode, surface: baseRgb, roles, ...(grayGuard ? { grayGuard } : {}), ...(exactFills.length ? { exactFills } : {}), ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };
 };
 
 /** How many genome rungs past `rest` a given interactive state sits: hover/focused 2, pressed/selected 4.
@@ -3522,7 +3540,24 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // Only the modes the brand opted into (light always; dark/HC opt-in — docs/11 Pillar 1; customs
   // appended last). Canonical order preserved (Object.keys order: built-ins first, then customs),
   // so `rp.modes` is stable regardless of input order.
-  const results = (Object.keys(cfgs) as ModeName[]).filter((m) => theme.modes.includes(m)).map((m) => resolveMode(m, must(cfgs[m], `mode config '${m}'`), withModePalettes(theme, m), ramps));
+  const cfgOf = (m: string): ModeCfg => must(cfgs[m], `mode config '${m}'`);
+  const shipped = (Object.keys(cfgs) as ModeName[]).filter((m) => theme.modes.includes(m));
+  const first = new Map(shipped.filter((m) => !(cfgOf(m).kind === 'hc' && cfgOf(m).family === 'dark')).map((m) => [m, resolveMode(m, cfgOf(m), withModePalettes(theme, m), ramps)] as const));
+  // High contrast dark reads dark's fills (#5976): the brand's own dark mode, or for an added brand its dark mode, resolved here
+  // when the brand doesn't ship one. A set that keeps its exact color in light is left out: its edge is 1px, and a button's edge has
+  // one width in every mode. Its dark label leaves it out already, unless the brand set that color darker for dark mode.
+  const exact = new Set([...first.values()].flatMap((r) => r.exactFills ?? []));
+  const darkFillsOf = (m: ModeName): ((set: string) => ResolvedRole | undefined) => {
+    const own = theme.customModes?.find((c) => c.name === m), dark = own ? theme.customModes?.find((c) => c.brand === own.brand && c.base === 'dark')?.name : 'dark';
+    // Read as the default interactive ground has it: that setting never moves high contrast (#3339).
+    const read = theme.interactiveGround === 'page' ? { ...theme, interactiveGround: 'floor' as const } : theme;
+    const roles = ((dark && read === theme ? first.get(dark) : undefined) ?? resolveMode(dark ?? m, dark ? cfgOf(dark) : cfgOf('dark'), withModePalettes(read, dark ?? m), ramps)).roles;
+    return (set) => {
+      const fill = roles[`interactive.${set}.fill.rest`], label = roles[`interactive.${set}.on-fill`];
+      return fill && label && !exact.has(set) && contrast(hexToRgb(label.hex), BLACK) > contrast(hexToRgb(fill.hex), BLACK) ? fill : undefined;
+    };
+  };
+  const results = shipped.map((m) => first.get(m) ?? resolveMode(m, cfgOf(m), withModePalettes(theme, m), ramps, darkFillsOf(m)));
   // Tests the lever directly, for the reason spelled out at the `overlay-neutral` branch in `resolveMode`.
   if (theme.outlineInteraction === 'solid-tint') settleSolidTint(theme, results);
   // THE SELECTED TINT FOR EVERY BRAND THAT HAS AN OUTLINE FILL (owner, 2026-09-29). A selectable control (Tag's
@@ -3531,7 +3566,7 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // the same step choice, so a solid-tint brand's value does not move. `none` carries nothing: that lever omits
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
-  settleExactFill(theme, results);
+  settleFillEdges(theme, results);
   settlePressedLabels(theme, results.filter((m) => { const c = must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`); return c.family === 'dark' || c.kind === 'hc'; }), ramps);
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
@@ -3539,12 +3574,11 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   return results;
 };
 
-/** The roles the exact brand color adds to a button set (#5976), in the modes and on the band where it doesn't act: no edge, and
- *  the selected controls' own fills and mark as they are without it. A name has to hold a value in every mode. A brand it
- *  changes nothing for gets none of them. */
-const settleExactFill = (theme: Theme, results: ModeResult[]): void => {
-  const sets = new Set(results.flatMap((m) => Object.keys(m.roles)).flatMap((k) => /^interactive\.([^.]+)\.fill-edge$/.exec(k)?.[1] ?? []));
-  for (const name of sets) for (const m of results) for (const band of ['', 'inverse.']) {
+/** The edge and the selected controls' own roles (#5976) in the modes and on the band where a fill needs no edge: a transparent one, and
+ *  the fills and mark the button has. A name has to hold a value in every mode, and every brand has the names, so a component can
+ *  bind them. */
+const settleFillEdges = (theme: Theme, results: ModeResult[]): void => {
+  for (const name of ['primary', 'destructive', ...theme.interactivePalettes.map((p) => p.name)]) for (const m of results) for (const band of ['', 'inverse.']) {
     const at = `${band}interactive.${name}`;
     if (m.roles[`${at}.fill-edge`]) continue;
     const copy = (to: string, from: string, description: string): void => {
@@ -3573,15 +3607,23 @@ const settleExactFill = (theme: Theme, results: ModeResult[]): void => {
   }
 };
 
-/** The button sets whose fill keeps the brand color as entered, so whose components draw its edge (`applyExactColor`). Empty
- *  for a brand with the setting off, and for one it changes nothing for. */
-const exactSetsOf = new WeakMap<Theme, readonly string[]>();
-export const exactColorSets = (theme: Theme | null | undefined): readonly string[] => {
-  if (!theme?.exactBrandColor) return [];
-  let sets = exactSetsOf.get(theme);
-  if (!sets) exactSetsOf.set(theme, sets = Object.keys(resolveAllModes(theme)[0]?.roles ?? {}).flatMap((k) => /^interactive\.([^.]+)\.fill-edge$/.exec(k)?.[1] ?? []));
-  return sets;
+/** The button sets whose filled button draws an edge in some mode, each with its weight (`applyFillEdges`): 1px where a light fill
+ *  keeps the brand color as entered (owner Q-P4.4 A), 2px in high contrast dark (owner Q-P4.11 B). No set needs both
+ *  (`resolveAllModes`). */
+type FillEdges = Readonly<Record<string, 'hairline' | 'thick'>>;
+const fillEdgesOf = new WeakMap<Theme, FillEdges>();
+export const fillEdges = (theme: Theme | null | undefined): FillEdges => {
+  if (!theme) return {};
+  let edges = fillEdgesOf.get(theme);
+  if (!edges) {
+    const modes = resolveAllModes(theme), exact = new Set(modes.flatMap((m) => m.exactFills ?? []));
+    const drawn = modes.flatMap((m) => Object.entries(m.roles)).flatMap(([k, r]) => (r.alpha === 0 ? [] : /^interactive\.([^.]+)\.fill-edge$/.exec(k)?.[1] ?? []));
+    fillEdgesOf.set(theme, edges = Object.fromEntries([...new Set(drawn)].map((s) => [s, exact.has(s) ? 'hairline' : 'thick'])));
+  }
+  return edges;
 };
+/** The button sets whose light fill keeps the brand color as entered. */
+export const exactColorSets = (theme: Theme | null | undefined): readonly string[] => Object.entries(fillEdges(theme)).filter(([, w]) => w === 'hairline').map(([s]) => s);
 
 /**
  * A PRESSED LABEL CLEARS ITS MINIMUM ON THE WASH UNDER IT (#4159, owner A on both, 2026-12-22): an outline or text control's
@@ -3784,7 +3826,7 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const nominalOf = (st: string): number => (st === 'hover' ? start.hover : st === 'selected' ? TINT_NOMINAL.selected : start.pressed);
   for (const [prefix, groundKey, groundName] of only ? grounds.slice(0, 1) : grounds) {
     for (const color of columns) {
-      // A button that keeps the brand color as entered (#5976) leaves the tint where it was: on the step it would have taken.
+      // A button whose edge holds the page contrast (#5976) leaves the tint where it was: on the step it would have taken.
       const fillKeyIn = (m: ModeResult): string => `${prefix}interactive.${color}.fill.${prefix === '' && m.roles[`interactive.${color}.fill-edge`] ? 'selected' : 'rest'}`;
       // Every mode must carry the fill and the ground, or there is no single step to choose.
       if (!results.every((m) => m.roles[fillKeyIn(m)] && m.roles[groundKey])) continue;

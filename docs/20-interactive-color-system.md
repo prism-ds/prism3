@@ -484,14 +484,31 @@ neon yellow became olive. With `exactBrandColor` on ("Exact brand color", off by
 - **The fill** is the color as entered. Its label is dark and clears 4.5:1 at rest, hover and pressed. Hover and pressed are
   one and two steps darker, or both lighter where darker would take the label under its bar.
 - **The edge,** `interactive.<c>.fill-edge`, is the step the fill would have taken. It carries the 3:1 the fill gives up, on
-  every page tier. It is 1px, on the stroke a filled button already had for contrast themes (#5637), and is transparent in
-  every other mode and on the inverse band.
+  every page tier. It is 1px, on the stroke a filled button already had for contrast themes (#5637). High contrast dark has
+  an edge of its own (next section); in the other modes, and on the inverse band, it is transparent.
 - **Selected controls don't change.** They keep `fill.selected`, with hover, pressed and mark roles of their own:
   `selected-fill.hover`, `selected-fill.pressed` and `on-selected-fill`. The button's roles no longer hold those values.
 - **Where it acts.** Light, on a color set whose entered color misses 3:1 on a page tier. A step the brand pins, or sets with
-  an override, wins. A brand it changes nothing for gets none of the names, so off is today's output exactly.
+  an override, wins. Off changes no value.
 - **shadcn/ui and Tailwind.** `--primary` keeps the dark step, because shadcn also uses it as link text, a checked box and a
   progress bar. The default Button takes the exact color through `--primary-fill` and three variables beside it.
+
+### Decided (2026-12-23, #5976): in high contrast dark a button is a dark color with a white label and a light edge
+
+Owner decisions Q-P4.11 B and .12 A. A fill has to stand 7:1 off a black page, so high contrast dark drew every button in a pale
+step under a black label, and dark mode's blue or red button turned pastel. Now:
+
+- **The fill** is dark mode's own, taken down its ramp until white clears 7:1 on it. Hover and pressed are one and two steps
+  darker. It follows a step the brand set for dark.
+- **The edge,** `interactive.<c>.fill-edge`, is the pale step the fill used to be. It carries the 7:1 the fill gives up, on
+  the page and on a dialog. It is 2px, drawn inside, so the button keeps its size.
+- **Where it acts.** Primary, destructive and added button sets, where dark's button has a white label. A bright or pale button
+  with a dark label is already clear on black and stays as it was, and so does neutral. A brand's pinned step wins. A set that keeps its exact color in light is left as it was too, because a
+  button's edge has one width in every mode.
+- **Selected controls don't change.** A checked box, a switch that is on and a radio dot keep the pale fill and the black mark, so
+  they bind `selected-fill.hover`, `selected-fill.pressed` and `on-selected-fill` in place of the button's roles. Outline
+  and text buttons, links, tints and the focus ring keep their colors.
+- **Every brand has the names,** transparent or equal to the fill's where nothing needs an edge, so a component can bind them.
 
 ---
 
