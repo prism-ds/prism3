@@ -527,7 +527,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
-  if (update) { root.append(update.layer); bar.append(update.status); }
+  if (update) { root.append(update.layer, update.toast); bar.append(update.status); }
   if (report) root.append(report.layer);
   // #1909: over Update file's, since a refused theme step can open it while that run ends.
   if (collisions) root.append(collisions.layer);
