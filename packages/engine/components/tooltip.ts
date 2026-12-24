@@ -263,6 +263,12 @@ export const tooltip: ComponentDef = {
     labelPattern: 'A few words in sentence case, with no period: "Add to favorites", "Copy link". On an icon-only control, name the action as a verb, never the icon\'s shape ("Close", not "X").',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The text wraps at the maximum width and never truncates. "A few
+  // words" is not a number, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a Tooltip to name an icon-only control or to add a short description to a control, shown on hover and keyboard focus. Touch has no hover, so the tooltip never holds the only copy of what it says. Anything interactive, or content that opens on a press, is a Popover; a status after an action is a Toast; help under a field is a field message.',
     do: [

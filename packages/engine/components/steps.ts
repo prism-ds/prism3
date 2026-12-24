@@ -177,6 +177,12 @@ export const steps: ComponentDef = {
     labelPattern: 'Each step is a short noun phrase in sentence case, such as Shipping, Payment, Review. The landmark label names the flow, such as Checkout steps.',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). Where the row does not fit, the vertical list replaces it
+  // (the `responsive` prop; owner decision 2026-12-23, #6036), which is `stack`.
+  contentModel: {
+    items: { kind: 'items', overflow: 'stack' },
+  },
+
   docs: {
     usage: 'Use Steps for a fixed sequence a person moves through in order, such as a checkout or a sign-up, to show where they are and how much is left. Keep it to a few steps. For the progress of one task over time, use Progress. For a path up a site hierarchy, use Breadcrumbs. To switch between peers in any order, use Tabs.',
     do: [

@@ -102,6 +102,15 @@ Use Pagination below a long list, a grid of results or a table, to move between 
 
 - **Labels:** Previous and next are named "Previous page" and "Next page"; simple shows "Previous" and "Next", never "Prev", "Back" or "Forward". The compact text is "Page 5 of 10". Pages are numbers only.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `count` | `number` | — | — |
+| `page` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `pagination-item`

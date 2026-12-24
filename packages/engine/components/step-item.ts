@@ -295,6 +295,13 @@ export const stepItem: ComponentDef = {
     labelPattern: 'Each step is a short noun phrase in sentence case, such as Shipping or Payment. No numbers in the name, which the disc shows, and no trailing punctuation.',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The name wraps onto a second line (codeOnly: text expansion). "A
+  // short noun phrase" is not a number, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+    href: { kind: 'url' },
+  },
+
   docs: {
     usage: 'Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step\'s status in the indicator; never place a step on its own. Turn the line off on the last step.',
     do: [

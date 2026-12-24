@@ -106,6 +106,17 @@ The label names the dimension. The value text shows the value with its unit; a r
 - **Labels:** Name the dimension, in sentence case: "Price", "Volume", "Text size". The value text carries the unit, currency or percent, formatted for the locale ("$40 – $120", "120%").
 - **Errors:** Say what is wrong and how to fix it, in the field message: "Enter a maximum of 200 or less."
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `number` | — | — |
+| `defaultValue` | `number` | — | — |
+| `min` | `number` | — | — |
+| `max` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `field-label`, `_slider-thumb`, `text-field`, `field-message`
