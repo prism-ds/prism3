@@ -55305,6 +55305,7 @@ import { seedFromFacts, seedDesignMd } from './file-seed';
 import { BAND_LABEL, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, checkDraft, confirmPick, confirmedInput, openPicks, reviewDesignMd, reviewFromSeed, reviewSidecar } from './file-review';
 import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 import { assertBrandSettings } from './brand-shape';
+import { assertOverrideNames, overrideNameErrors } from './override-names';
 import { resolveHexAnchors } from './hex-anchors';
 // ── #2075 part 2: the engine-only seed from a file facts report (file-seed.ts) ─────────────────────────────────
 // Every report below is written by hand, and every expected pick is stated here from the rule in file-seed.ts's
@@ -56954,6 +56955,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const BESIDE: Record<string, Record<string, unknown>> = { 'glassRoles.zz': { palette: 'neutral.600' } };   // needed, and not in the schema's `required`
   const VALID: Record<string, unknown> = { name: 'zz', base: 'light', l: 0.5, c: 0.1, h: 200, chroma: 0.1, palette: 'primary', step: 600, position: 0, alpha: 50, family: 'Inter', style: 'Regular', font: 'Noto Sans Arabic',
     path: 'M4 4H20V20H4Z', hover: 'neutral.100', damping: 1, stiffness: 1, baseMs: 1, msPerPx: 1, oklch: { l: 0.5, c: 0.1, h: 200 }, stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 350, position: 1 }], hue: 200 };
+  /** A step is a number in most fields, and text under `overrides`. */
+  const validAt = (k: string, n: Node): unknown => (n.type === 'string' && typeof VALID[k] === 'number' ? String(VALID[k]) : VALID[k]);
   const put = (path: Path, v: unknown): BrandInput => {
     const b = structuredClone(base); let c: any = b;
     path.slice(0, -1).forEach((k, i) => {
@@ -56999,12 +57002,12 @@ import { resolveHexAnchors } from './hex-anchors';
   };
   // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
   // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
-  const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
+  const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', overrides: 'dark', 'overrides.dark': 'text.primary', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
     'motionPersonality.patterns.dialog/enter': 'panel.transform' };
   const walk = (raw: Node, path: Path): void => {
     const s = at$(raw);
     // Set, not added to: each branch of a field that takes several shapes fills in its own.
-    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => [k, at$(s.properties?.[k] ?? {}).const ?? VALID[k]])) };
+    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => { const n = at$(s.properties?.[k] ?? {}); return [k, n.const ?? validAt(k, n)]; })) };
     for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) walk(b, path);
     for (const [k, sub] of Object.entries((s.properties ?? {}) as Node)) { probe([...path, k], typesOf(sub), !(s.required ?? []).includes(k)); walk(sub, [...path, k]); }
     if (s.additionalProperties && typeof s.additionalProperties === 'object') { const k = KEYS[path.join('.')] ?? s.propertyNames?.enum?.[0] ?? 'zz'; probe([...path, k], typesOf(s.additionalProperties), true); walk(s.additionalProperties, [...path, k]); }
@@ -57064,7 +57067,7 @@ import { resolveHexAnchors } from './hex-anchors';
   };
   const settings = (raw: Node, path: Path): void => {
     const s = at$(raw);
-    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => { const n = at$(s.properties?.[k] ?? {}); return [k, n.const ?? n.enum?.[0] ?? VALID[k]]; })) };
+    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => { const n = at$(s.properties?.[k] ?? {}); return [k, n.const ?? n.enum?.[0] ?? validAt(k, n)]; })) };
     for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) settings(b, path);
     if (s.enum && path.length) out$(path, typeof s.enum[0] === 'string' ? `${s.enum[0]}x` : 987654);
     if (s.minimum !== undefined) out$(path, s.minimum - 1);
@@ -57099,6 +57102,37 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(offWords.length === 0, `brand settings/words: each refusal says what is wrong and what to write (off: ${offWords.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);
   const good = ['prism3', 'aurora', 'harbor'].map((id) => [id, strict(readExampleBrand(`./examples/${id}.design.md`))]).filter(([, said]) => said);
   ok(good.length === 0, `brand settings/taken: the shipped brands pass (refused: ${good.join('; ') || 'none'})`);
+
+  // #6376: A COLOR'S NAME under `overrides`, on each route a brief is read. The names expected here are typed, and the words.
+  // MUTATIONS, each failing here by name: `overrideNameErrors` not asked in `validateBrandInput` → `override names/routes`;
+  // `hostColumns` not asked in `addBrandAsModes` → `override names/second brand`; every name let through → `override names/words`; `refusedElsewhere` always false → `override names/sooner`; a mode's own
+  // names read off `light` alone changes nothing today, since every mode has the same names.
+  const ref = { palette: 'neutral', step: '900' };
+  const named = (overrides: object, edit: object = {}): BrandInput => ({ ...base, ...edit, overrides } as unknown as BrandInput);
+  const NAMES: Array<[BrandInput, string[]]> = [
+    [named({ light: { 'text.primry': ref } }), ['overrides.light.text.primry: this brand has no color by this name. Did you mean text.primary?']],
+    [named({ light: { 'text.primary': ref }, dark: { 'text.primary': ref, glow: ref } }), ['overrides.dark.glow: this brand has no color by this name.']],
+    [named({ light: { 'text.primary': ref, 'inverse.text.primary': ref, 'field.border.rest': ref, 'interactive.primary.fill.rest': ref } }), []],
+    [named({ light: { 'interactive.promo.fill.rest': ref } }), ['overrides.light.interactive.promo.fill.rest: this brand has no color by this name.']],
+    [named({ light: { 'interactive.promo.fill.rest': ref } }, { interactivePalettes: [{ name: 'promo', palette: 'danger' }] }), []],
+    [named({}), []],
+  ];
+  const offNames = NAMES.map(([b, want]) => [overrideNameErrors(b).join(' | '), want.join(' | ')]).filter(([got, want]) => got !== want);
+  ok(offNames.length === 0, `#6376 override names/words: an override on a name the brand has no color for is refused, with the one it may have meant (off: ${offNames.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);
+  const typo = named({ light: { 'text.primry': ref } });
+  const says = (f: () => unknown): string => { try { return JSON.stringify(f()) ?? ''; } catch (e) { return (e as Error).message; } };
+  const routes: Array<[string, string]> = [['CLI and schema check', says(() => validateBrandInput(typo))], ['MCP', says(() => mcpCallTool('theme_brand', { brand: typo }))], ['MCP check', says(() => mcpCallTool('validate_brand', { brand: typo }))], ['import', says(() => assertOverrideNames(typo))]];
+  const silent = routes.filter(([, said]) => !said.includes('Did you mean text.primary?')).map(([r]) => r);
+  ok(silent.length === 0, `#6376 override names/routes: the CLI, the MCP and an import each refuse it (not: ${silent.join(', ') || 'none'})`);
+  ok(!says(() => brandTheme(typo)).includes('no color by this name'), '#6376 override names/stored: a stored brand still opens, since brandTheme leaves the name alone');
+  // A second brand's color for a button set the file doesn't have is named in the report, not written where nothing reads it.
+  const second = { ...structuredClone(base), id: 'second', interactivePalettes: [{ name: 'promo', palette: 'danger' }], overrides: { light: { 'interactive.promo.fill.rest': ref, 'interactive.neutral.fill.rest': ref } } } as unknown as BrandInput;
+  const both = addBrandAsModes(readExampleBrand('./examples/prism3.design.md'), second);
+  ok(both.dropped.some((d) => d.field === 'overrides.light.interactive.promo.fill.rest') && !both.dropped.some((d) => d.field.includes('neutral.fill')) && overrideNameErrors(both.input).length === 0,
+    `#6376 override names/second brand: a color of a button set the file lacks is dropped by name, and the merged brand imports (left: ${overrideNameErrors(both.input).join('; ') || 'none'})`);
+  // A name the engine refuses in words that say why keeps those words.
+  const sooner = ['text.danger-subtle', 'interactive.primary.hover-fill.hover', 'interactive.neutral.subtle-fill.hover'].filter((k) => overrideNameErrors(named({ light: { [k]: ref } })).length || !/subtle inks are off|outline hover fill|subtle fill/.test(says(() => resolveAllModes(brandTheme(named({ light: { [k]: ref } }))))));
+  ok(sooner.length === 0, `#6376 override names/sooner: a color a setting leaves out keeps the refusal that says so (not: ${sooner.join(', ') || 'none'})`);
 }
 
 // #4200 A, B, C (batch #5034) — every schema refusal names a next step, the CLI and the MCP tools share one header over
