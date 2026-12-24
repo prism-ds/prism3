@@ -30,6 +30,15 @@ import type { StepKey } from './update-file';
 
 /** How long the panel waits, hearing nothing from the run, before it says it is still working (Q3170.5 A). */
 export const SILENCE_MS = 3000;
+/** #5621 (owner decision A, 2026-12-23): how long a run says nothing before it says how long ago it last moved. A run pauses
+ *  while the screen is locked, and nothing else on screen tells that from one still working. */
+export const STALL_MS = 60_000;
+/** #5621: a run's own words for that, whole minutes, then hours; null under `STALL_MS`. DRAFT for the owner. */
+export const lastMoved = (ms: number): string | null => {
+  if (ms < STALL_MS) return null;
+  const m = Math.floor(ms / 60_000), h = Math.floor(m / 60);
+  return STRIP_COPY.lastMoved(h ? `${h} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+};
 
 /** One reading of the run, as `run-progress` carries it (`write-adapter.ts`). */
 export type RunReading = {
@@ -158,6 +167,8 @@ export const STRIP_COPY = {
   theCheck: 'the check',
   of: (n: number, of: number): string => `${n} of ${of}`,
   still: (what: string): string => `Still working on ${what}`,
+  /** #5621, DRAFT: after either line above or below it. */
+  lastMoved: (ago: string): string => `Last moved ${ago} ago`,
   /** #4476 DRAFT (OWNER DECISION pending): a run's progress line once the host throttles its hand-backs, because Figma's
    *  window is hidden. The Build set and Style guides lines carry it too (`withThrottleNote`). */
   throttled: 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.',
@@ -249,7 +260,10 @@ export const stripView = (x: {
       fill = step.queue.of ? (step.queue.at - 1) / step.queue.of : null;
     }
     // #4476: a throttled run says why it is slow, in place of "Still working on…", which it explains.
-    const still = run.throttled ? STRIP_COPY.throttled : x.now - run.heardAt >= SILENCE_MS ? STRIP_COPY.still(on) : null;
+    // #5621: and once it has said nothing for a minute, how long ago it last moved.
+    const quiet = x.now - run.heardAt, moved = lastMoved(quiet);
+    const said = run.throttled ? STRIP_COPY.throttled : quiet >= SILENCE_MS ? STRIP_COPY.still(on) : null;
+    const still = said && moved ? `${said}${said.endsWith('.') ? ' ' : ' · '}${moved}` : said;
     return { kind: 'running', what, n: count ? `${count} · ${clock}` : clock, fill, still,
       stop: { label: step.stopping ? STRIP_COPY.stopping(stopOn) : STRIP_COPY.stopAfter(stopOn), disabled: step.stopping } };
   }

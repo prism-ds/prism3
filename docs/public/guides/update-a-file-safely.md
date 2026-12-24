@@ -62,6 +62,7 @@ If the update writes every set and some still differ from the plan, the run goes
 - **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#069ba664 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 - **Prism3 changes only what Prism3 made.** Each collection, style and component Prism3 creates carries a mark saying so, and later runs read that mark before changing anything. <!-- src: apps/plugin/src/provenance.ts@"/**\n * The OWNERSHIP MARK — what says \"Prism3 wrote this style\" in the file itself (#1884, #506 case c).".."} catch { /* best-effort: see the module header */ }\n};"#5b120f29 --> <!-- src: apps/plugin/src/preflight.ts@"* Each item is judged"#f83b8069 -->
 - **Nothing is deleted unless you ask.** The **Queue** tab deletes a font weight variable the brand no longer uses, and the result names it (see [Write the theme to a Figma file](apply-a-theme.md#writing-it-again)); and, only when you check **Remove unused icons**, the icons that row names (see [Unused icons](#unused-icons)). Removing anything else the brand no longer uses is the **Clean up** tab, and it shows what it will delete before it deletes. <!-- src: apps/studio/src/state/update-file.ts@"tabQueue: 'Queue',".."tabClean: 'Clean up'" -->
+- **A locked screen pauses a run.** If your computer sleeps, or its screen is locked, a run can stop moving. It carries on when you're back. A run that has said nothing for a minute tells you how long ago it last moved. For a long run, keep the screen on. <!-- src: apps/studio/src/state/status-strip.ts@"/** #5621 (owner decision A".."export const STALL_MS"#02dded8d -->
 - **One write at a time.** While any write runs, every other write is refused, whether the panel or an agent asked. <!-- src: apps/plugin/src/run-guard.ts@"/**\n * ONE WRITE AT A TIME, FILE-WIDE (#3697 R7, owner decision 2026-11-12; was one run per operation, #1957).".."*/"#9c0a254d -->
 
 ## Update sets in place
@@ -99,7 +100,7 @@ Open **Updates** again to check afresh. <!-- src: apps/studio/src/state/update-f
 
 One undo reverts the whole update. If a run stops partway, the finished sets are current and the rest are still due; running Update file again finishes them. <!-- src: apps/plugin/src/update-apply.ts@"* two axis lists at ".."* it. One undo reverts"#04be1a16 -->
 
-To bring variants Prism3 did not build under its updates, an agent can claim them once with `adopt-members`, through the [agent link](agent-link.md). That command writes plugin data only, no design changes, and the panel has no control for it. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS" -->
+To bring variants Prism3 did not build under its updates, an agent can claim them once with `adopt-members`, through the [agent link](agent-link.md). That command writes plugin data only, no design changes, and the panel has no control for it. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS".."] as const" -->
 
 ### Updates off
 

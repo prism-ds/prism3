@@ -52,9 +52,45 @@ import { misplacedArg, unknownArgs } from './agent-args';
 /** The protocol revision. See the header for when it moves. */
 export const AGENT_PROTOCOL_VERSION = 1;
 
-/** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
- *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'] as const;
+/** Every command this plugin answers, one a line and sorted, so two PRs that each add one seldom touch the same line (#6150).
+ *  On a conflict here, keep every command from both sides, in order. Stable ids: renaming one is a breaking change for
+ *  every agent that sends it, so it is a version bump, not an edit. */
+export const AGENT_COMMANDS = [
+  'activity',
+  'add-queue',
+  'adopt-members',
+  'annotate',
+  'apply-theme',
+  'audit-frames',
+  'build-components',
+  'capture-baseline',
+  'component-keys',
+  'context',
+  'docs-select',
+  'draw-specs',
+  'file-setup',
+  'inspect',
+  'panels-add',
+  'panels-clean',
+  'prune',
+  'readback',
+  'rename-layers',
+  'restyle-text',
+  'set-layout',
+  'set-override',
+  'set-properties',
+  'set-text',
+  'size-usage',
+  'snapshot',
+  'status',
+  'stop-run',
+  'style-guide',
+  'style-guide-select',
+  'swap-instances',
+  'update-components',
+  'update-file',
+  'updates-off',
+] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage'] as const;

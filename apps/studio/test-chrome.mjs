@@ -3707,6 +3707,14 @@ const historyOpen = async (page, op = null) => {
   if (await back.count()) await hooks.click(back.first(), WAIT);
   await hooks.click(page.locator(`[data-p3="activity-op"]${op === '*' ? '' : `[data-op="${op}"]`} [data-p3="op-head"]`).first(), WAIT);
 };
+/** #5621: how many elements the open Updates drawer adds in `ms` with nothing pressed: 0 unless it rebuilds itself. A press
+ *  held across a rebuild is lost. */
+const drawerRebuilt = (page, ms) => page.evaluate((t) => new Promise((done) => {
+  let n = 0;
+  const mo = new MutationObserver((rs) => { for (const r of rs) for (const a of r.addedNodes) if (a.nodeType === 1) n++; });
+  mo.observe(document.querySelector('[data-p3="update-drawer"]').parentElement, { childList: true, subtree: true });
+  setTimeout(() => { mo.disconnect(); done(n); }, t);
+}), ms);
 const queueItems = (page) => page.evaluate((rows) => Object.entries(rows).flatMap(([k, row]) => (document.querySelector(row) ? [[`update-check-${k}`, 'true']]
   : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? [[`update-check-${k}`, 'false']] : [])), ITEM_ROW);
 const postMsg = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
@@ -11981,7 +11989,7 @@ const DEPTH_COPY = {
 /** Each lever, by hook, drawn once (represented, not counted); since #4812 Shadow tint's too, with no Show advanced. */
 const DEPTH_LEVERS = ['lever-shadow-softness'];
 /** #4571: Motion's levers, each drawn once. */
-const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
+const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-feel', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
 const EASING_ROLES = ['default', 'enter', 'exit', 'emphasized'];
 const CURVES = ['linear', 'standard', 'decelerate', 'accelerate', 'expressive', 'calm'];
 /** #4812: Depth's levers and preview are on Shape & depth's page. */
@@ -13094,6 +13102,54 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where} wall: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+/** #5484 (Q-MO2 A): Speed and Feel. What each feel writes is a literal typed here, as the owner approved it, read back from the
+ *  persisted brand (web) or the posts (figma holds none until a press). Mutations this fails by name: Custom always offered →
+ *  `#5484 <host>: Feel offers three sets …`; the mix not kept → `#5484 web: Custom puts the brand's own mix back …`; Feel live
+ *  in Dark → `#5484 <host>: previewing Dark, Feel is held …`. */
+const FEELS_5484 = { lively: { easingRoles: { default: 'expressive' }, presets: { move: { easing: 'spring.bouncy' } } }, calm: { easingRoles: { default: 'calm', emphasized: 'standard' } } };
+const feelNow5484 = (page) => page.evaluate(() => { const g = document.querySelector('[data-p3="feel"]'); return { label: g.getAttribute('aria-label'), offers: [...g.querySelectorAll('[role="radio"]')].map((b) => b.textContent), on: g.querySelector('[aria-checked="true"]')?.textContent ?? null, live: g.querySelectorAll('[role="radio"]:not(:disabled)').length }; });
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  try {
+    await openMotion(page);
+    const at = await feelNow5484(page);
+    ok(JSON.stringify(at) === JSON.stringify({ label: 'Feel', offers: ['Calm', 'Balanced', 'Lively'], on: 'Balanced', live: 3 }), `#5484 ${host}: Feel offers three sets, on Balanced, with no Custom for a brand with no mix (${JSON.stringify(at)})`);
+    const speed = await page.evaluate(() => { const l = document.querySelector('[data-p3="lever-motion-personality-tempo"]'); return [l.querySelector('[role="radiogroup"]').getAttribute('aria-label'), [...l.querySelectorAll('[role="radio"]')].map((b) => b.textContent)]; });
+    ok(JSON.stringify(speed) === '["Speed, Light",["Snappy","Standard","Relaxed"]]', `#5484 ${host}: Speed keeps its three stops (${JSON.stringify(speed)})`);
+    if (host === 'web') {
+      const motion = async () => (await persisted(page))?.motionPersonality ?? null;
+      const b0 = await persisted(page);
+      const pick = async (role, want) => { await hooks.click(page.locator(`[data-p3="${role}"]`)); await waitPersisted(page, want); };
+      await pick('feel-lively', (b) => b.motionPersonality?.presets?.move?.easing === 'spring.bouncy');
+      const { tempo: _t, ...lively } = await motion();
+      const tile = await page.evaluate(() => ({ marks: document.querySelectorAll('[data-p3="motion-tile-custom"]').length, own: document.querySelectorAll('[data-p3="motion-own-values"]').length, focus: document.activeElement?.dataset.p3 }));
+      ok(JSON.stringify(lively) === JSON.stringify(FEELS_5484.lively) && JSON.stringify(tile) === '{"marks":0,"own":0,"focus":"feel-lively"}',
+        `#5484 web: Lively writes its set, marks no tile Custom and keeps focus (${JSON.stringify([lively, tile])})`);
+      await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.default === 'calm');
+      const { tempo: _u, ...calm } = await motion();
+      ok(JSON.stringify(calm) === JSON.stringify(FEELS_5484.calm), `#5484 web: two presses of the left arrow take it to Calm, which leaves nothing of Lively's (${JSON.stringify(calm)})`);
+      await pick('feel-balanced', (b) => !b.motionPersonality?.easingRoles);
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), '#5484 web: back on Balanced the brand is the one loaded');
+      // A mix: one role taken off its set by hand.
+      await hooks.click(page.locator('[data-p3="easing-pick"][data-role="exit"]'));
+      await hooks.click(page.locator('[data-p3="value-picker-value"]:has([data-curve="calm"])'));
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.exit === 'calm');
+      const mixed = await feelNow5484(page), mixLine = await page.locator('[data-p3="feel-mix"]').count(), b1 = await persisted(page);
+      ok(JSON.stringify([mixed.on, mixed.offers.at(-1), mixLine]) === '["Custom","Custom",1]', `#5484 web: a role moved by hand reads as Custom, and says so (${JSON.stringify([mixed, mixLine])})`);
+      await pick('feel-lively', (b) => b.motionPersonality?.easingRoles?.exit === undefined && b.motionPersonality?.easingRoles?.default === 'expressive');
+      ok((await feelNow5484(page)).offers.at(-1) === 'Custom', '#5484 web: a feel over a mix keeps Custom one press away');
+      await pick('feel-custom', (b) => b.motionPersonality?.easingRoles?.exit === 'calm');
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b1), `#5484 web: Custom puts the brand's own mix back, byte for byte (${JSON.stringify(await motion())})`);
+    }
+    await chooseMode(page, 'dark');
+    const held = await feelNow5484(page), line = await page.locator('[data-p3="feel-brand-wide"]').count();
+    ok(held.live === 0 && held.on !== null && line === 1, `#5484 ${host}: previewing Dark, Feel is held, shows the brand's and says why (${JSON.stringify([held, line])})`);
+    ok(errors.length === 0, `#5484 ${host} Feel: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5484 ${host} Feel: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 
@@ -16888,7 +16944,7 @@ const EXPECT_HEADINGS = {
     L1: ['Motion', 'Presets'],
     // Each preset's name heads its row at L2, as a Type card's name does; its slot rows are name-and-token rows.
     // The owner's 2026-11-27 fix: the presets' lever is promoted into the Presets title (BG1 A), so "Motion presets" is no L2 here.
-    L2: ['Motion tempo', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
+    L2: ['Speed', 'Feel', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
   },
   layout: {
     L1: ['Breakpoints', 'Grid', 'Containers'],
@@ -24318,6 +24374,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForTimeout(3200);
     const s3 = await runView(page);
     ok(JSON.stringify(s3.lines) === '["Still working on Button"]', `${where}: Q3170.5 A: "Still working on Button" at the drawer's head after 3 s with no reading (${JSON.stringify(s3.lines)})`);
+    // #5621: on History the run's card isn't drawn, so its line rebuilds nothing.
+    await historyOpen(page);
+    await page.waitForTimeout(300);
+    const own = await drawerRebuilt(page, 2500);
+    ok(own === 0, `${where}: #5621 own run: a run that is still working never rebuilds History (${own} elements added in 2.5 s)`);
+    await updatesOpen(page);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     ok((await runView(page)).lines.length === 0, `${where}: Q3170.5 A: a reading from the run clears it`);
@@ -33027,6 +33089,51 @@ const r23Shown = (page) => page.waitForFunction(() => !!document.querySelector('
 const r23Beat = (page, ms) => page.evaluate((t) => new Promise((r) => setTimeout(r, t)), ms);
 const r23Start = (page, id, cmd, more = {}) => postMsg(page, { type: 'agent-started', id, cmd, busy: true, ...more });
 const r23Progress = (page, id, phase, done, total, item) => postMsg(page, { type: 'agent-progress', id, progress: { at: '2026-12-22T00:00:00.000Z', phase, done, total, chunkMs: 0 }, ...(item ? { item } : {}) });
+// #5621 (owner decision A, 2026-12-23): a run that has said nothing for a minute says how long ago it last moved. The page's
+// clock is moved on five minutes, as it reads when a locked screen is unlocked. (mutations: `lastMoved` always null, or the
+// tick never writing the line → `last moved`; a reading not starting it over → `moves again`; a run with no count given
+// the line → `no count`; the line wanted on a tab that doesn't draw the card → `history holds still`, `clean holds still`)
+for (const w of [1280, 380]) {
+  const where = `#5621 figma ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900 });
+  let step = 'the clock';
+  const moved = () => page.evaluate(() => document.querySelector('[data-p3="update-agent-moved"]')?.textContent ?? null);
+  const later = (min) => page.evaluate((m) => { const at = Date.now.bind(Date); Date.now = () => at() + m * 60_000; }, min);
+  try {
+    await r23Start(page, 'm1', 'update-file', { apply: true });
+    await r23Progress(page, 'm1', 'update', 1, 4, 'button');
+    await updatesOpen(page);
+    await r23Beat(page, 1200);
+    const before = await moved();
+    await later(5);
+    await r23Beat(page, 1300);
+    const stalled = await moved();
+    ok(before === null && stalled === 'Last moved 5 min ago', `${where}: last moved: an agent's update that has said nothing for five minutes says so in its card, and not before a minute (${JSON.stringify([before, stalled])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5621-agent-${w}.png`) });
+    step = 'the other tabs';
+    for (const [tab, sel] of [['history', '[data-p3="update-tab-history"]'], ['clean', '[data-p3="update-tab-clean"]']]) {
+      await hooks.click(page.locator(sel), WAIT);
+      await r23Beat(page, 300);
+      const n = await drawerRebuilt(page, 2500);
+      ok(n === 0 && (await page.locator(`${sel}[aria-selected="true"]`).count()) === 1, `${where}: ${tab} holds still: a stalled run never rebuilds the tab that doesn't draw it (${n} elements added in 2.5 s)`);
+    }
+    await updatesOpen(page);
+    ok((await moved()) === 'Last moved 5 min ago', `${where}: back on the Queue: the line is there again at once (${JSON.stringify(await moved())})`);
+    step = 'its next set';
+    await r23Progress(page, 'm1', 'update', 2, 4, 'tag');
+    await r23Beat(page, 1200);
+    ok((await moved()) === null, `${where}: moves again: its next set takes the line away (${JSON.stringify(await moved())})`);
+    await postMsg(page, { type: 'agent-finished', id: 'm1', cmd: 'update-file' });
+    step = 'no count';
+    await r23Start(page, 'm2', 'draw-specs');
+    await r23Beat(page, 1200);
+    await later(5);
+    await r23Beat(page, 1300);
+    ok((await page.evaluate(() => !!document.querySelector('[data-p3="update-agent-row"]'))) && (await moved()) === null, `${where}: no count: a run that counts nothing never claims to know when it last moved (${JSON.stringify(await moved())})`);
+    ok(errors.length === 0, `${where}: no page errors (${errors.slice(0, 2).join(' | ')})`);
+  } catch (e) { ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`); }
+  await ctx.close();
+}
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `#5823 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });

@@ -45,7 +45,7 @@ import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
 import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
-import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
+import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
 import { keeps } from '../../plugin/src/output-choice';
@@ -2616,17 +2616,25 @@ const ownWriteView = (): AgentRunView | null => {
   return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: run && currentOf(run) ? setName(currentOf(run)!) : null, stopsAfter: many ? 'set' : null });
 };
 /** #5823: how long the write out now has run, by its id: kept here, not in the drawer, so a drawer drawn mid-run says it. */
-let soloAt: { readonly id: string; readonly at: number } | null = null;
+let soloAt: { readonly id: string; readonly at: number; heard?: number; key?: string } | null = null;
 const soloClock = (id: string): string => {
   if (soloAt?.id !== id) soloAt = { id, at: Date.now() };
   return elapsed(Date.now() - soloAt.at);
+};
+/** #5621: with how long ago it last moved: since its count or the set it is on last changed. One that counts nothing never
+ *  says so, since nothing here could tell that it had stopped. */
+const movedView = (v: AgentRunView | null): AgentRunView | null => {
+  if (!v || !soloAt || !v.progress) return v;
+  const key = `${v.progress.done}/${v.progress.total} ${v.item ?? ''}`;
+  if (soloAt.key !== key) { soloAt.key = key; soloAt.heard = Date.now(); }
+  return { ...v, moved: lastMoved(Date.now() - soloAt.heard!) };
 };
 /** #5823: the write out now beside Update file's run, an agent's or a person's; with neither, the clock starts over. */
 const soloViews = (): { agent: AgentRunView | null; own: AgentRunView | null } => {
   const agent = agentWriteView();
   const own = agent ? null : ownWriteView();
   if (!agent && !own) soloAt = null;
-  return { agent, own };
+  return { agent: movedView(agent), own: movedView(own) };
 };
 /** #2956: whether Theme was ticked when Update file last turned a set's updates off or back on: the read that follows
  *  measures against the brand that tick picks, as the checklist's own reads do. */
