@@ -158,6 +158,10 @@ const boundTo = (p: any): string | null => p?.boundVariables?.color?.id ?? null;
   runs[0] = run(0, 7, RED); runs[1] = run(7, 11, BLUE);
   const got = await applyRemap(f.host, [match(s, 'color', '#0000ff', 'link')], ALL, { name: 'x' });
   eq([calls, got.misses.map((m) => m.why)], [[], ['changed']], '#5563 changed/text typed before a colored word moves the word, and it is left alone');
+  // The colored part grew on both sides, so the old place is still inside it.
+  runs[0] = run(0, 3, RED); runs[1] = run(3, 11, BLUE);
+  const grown = await applyRemap(f.host, [match(s, 'color', '#0000ff', 'link')], ALL, { name: 'x' });
+  eq([calls, grown.misses.map((m) => m.why)], [[], ['changed']], '#5563 changed/a colored part that has grown is not written halfway');
 }
 {
   const runs = (...xs: object[]) => ({ runs: xs.map((x, i) => ({ start: i * 5, end: i * 5 + 5, textCase: 'ORIGINAL', textDecoration: 'NONE', paragraphSpacing: 0, paragraphIndent: 0, listSpacing: 0, ...x })) });
