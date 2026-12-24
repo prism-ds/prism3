@@ -222,7 +222,7 @@
         },
         "focus": {
           "$type": "color",
-          "$value": "{ads.core.palette.accent.400}",
+          "$value": "{ads.core.palette.accent.450}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         }
       },

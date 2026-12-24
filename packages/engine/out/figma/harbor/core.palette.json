@@ -144,7 +144,7 @@
       "scopes": [],
       "description": "Brand (primary) 250 — Quarter-Tone band (light tints, steps 100–350)",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -178,9 +178,9 @@
       "scopes": [],
       "description": "Brand (primary) 350 — Quarter-Tone band (light tints, steps 100–350)",
       "value": {
-        "r": 0.48627451062202454,
+        "r": 0.4901960790157318,
         "g": 0.6313725709915161,
-        "b": 0.6313725709915161,
+        "b": 0.6274510025978088,
         "a": 1
       },
       "alias": null,
@@ -195,7 +195,7 @@
       "scopes": [],
       "description": "Brand (primary) 400 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
-        "r": 0.4156862795352936,
+        "r": 0.41960784792900085,
         "g": 0.5882353186607361,
         "b": 0.5843137502670288,
         "a": 1
@@ -212,7 +212,7 @@
       "scopes": [],
       "description": "Brand (primary) 450 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -229,9 +229,9 @@
       "scopes": [],
       "description": "Brand (primary) 500 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
-        "r": 0.26274511218070984,
+        "r": 0.2666666805744171,
         "g": 0.49803921580314636,
-        "b": 0.49803921580314636,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": null,
@@ -246,7 +246,7 @@
       "scopes": [],
       "description": "Brand (primary) 550 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
-        "r": 0.16078431904315948,
+        "r": 0.16862745583057404,
         "g": 0.4470588266849518,
         "b": 0.4470588266849518,
         "a": 1
@@ -281,8 +281,8 @@
       "description": "Brand (primary) 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": null,
@@ -298,8 +298,8 @@
       "description": "Brand (primary) 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.29411765933036804,
-        "b": 0.29411765933036804,
+        "g": 0.2980392277240753,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": null,
@@ -332,7 +332,7 @@
       "description": "Brand (primary) 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.19607843458652496,
+        "g": 0.20000000298023224,
         "b": 0.20000000298023224,
         "a": 1
       },
@@ -366,7 +366,7 @@
       "description": "Brand (primary) 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.10588235408067703,
+        "g": 0.10980392247438431,
         "b": 0.10980392247438431,
         "a": 1
       },

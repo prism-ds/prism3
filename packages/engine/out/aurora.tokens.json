@@ -846,38 +846,38 @@
         "accent": {
           "100": {
             "$type": "color",
-            "$value": "#ccdee9",
+            "$value": "#cfdee9",
             "$description": "Brand accent 100 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.89,
-                  "c": 0.0251,
-                  "h": 235
+                  "l": 0.8923,
+                  "c": 0.0222,
+                  "h": 241.74
                 },
-                "hex": "#ccdee9",
+                "hex": "#cfdee9",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.38
+                "contrastOnWhite": 1.37
               }
             }
           },
           "150": {
             "$type": "color",
-            "$value": "#b6d2e2",
+            "$value": "#bcd1e2",
             "$description": "Brand accent 150 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8475,
-                  "c": 0.0373,
-                  "h": 235
+                  "l": 0.8509,
+                  "c": 0.0329,
+                  "h": 241.74
                 },
-                "hex": "#b6d2e2",
+                "hex": "#bcd1e2",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.57
@@ -886,121 +886,121 @@
           },
           "200": {
             "$type": "color",
-            "$value": "#a0c5dc",
+            "$value": "#a8c5dc",
             "$description": "Brand accent 200 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.805,
-                  "c": 0.0508,
-                  "h": 235
+                  "l": 0.8096,
+                  "c": 0.0449,
+                  "h": 241.74
                 },
-                "hex": "#a0c5dc",
+                "hex": "#a8c5dc",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.82
+                "contrastOnWhite": 1.79
               }
             }
           },
           "250": {
             "$type": "color",
-            "$value": "#89b9d6",
+            "$value": "#94b9d6",
             "$description": "Brand accent 250 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7625,
-                  "c": 0.0654,
-                  "h": 235
+                  "l": 0.7682,
+                  "c": 0.0577,
+                  "h": 241.74
                 },
-                "hex": "#89b9d6",
+                "hex": "#94b9d6",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.1
+                "contrastOnWhite": 2.06
               }
             }
           },
           "300": {
             "$type": "color",
-            "$value": "#71add0",
+            "$value": "#7fadd0",
             "$description": "Brand accent 300 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.72,
-                  "c": 0.0809,
-                  "h": 235
+                  "l": 0.7268,
+                  "c": 0.0714,
+                  "h": 241.74
                 },
-                "hex": "#71add0",
+                "hex": "#7fadd0",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.44
+                "contrastOnWhite": 2.38
               }
             }
           },
           "350": {
             "$type": "color",
-            "$value": "#56a1cb",
+            "$value": "#68a1cb",
             "$description": "Brand accent 350 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6775,
-                  "c": 0.0971,
-                  "h": 235
+                  "l": 0.6855,
+                  "c": 0.0858,
+                  "h": 241.74
                 },
-                "hex": "#56a1cb",
+                "hex": "#68a1cb",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.85
+                "contrastOnWhite": 2.78
               }
             }
           },
           "400": {
             "$type": "color",
-            "$value": "#3595c6",
+            "$value": "#5195c5",
             "$description": "Brand accent 400 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.635,
-                  "c": 0.1141,
-                  "h": 235
+                  "l": 0.6441,
+                  "c": 0.1008,
+                  "h": 241.74
                 },
-                "hex": "#3595c6",
+                "hex": "#5195c5",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.35
+                "contrastOnWhite": 3.25
               }
             }
           },
           "450": {
             "$type": "color",
-            "$value": "#0088be",
+            "$value": "#3588c0",
             "$description": "Brand accent 450 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5925,
-                  "c": 0.1258,
-                  "h": 235
+                  "l": 0.6028,
+                  "c": 0.1164,
+                  "h": 241.74
                 },
-                "hex": "#0088be",
+                "hex": "#3588c0",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.98
+                "contrastOnWhite": 3.86
               }
             }
           },
@@ -1013,9 +1013,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.55,
-                  "c": 0.15,
-                  "h": 235
+                  "l": 0.5614,
+                  "c": 0.1325,
+                  "h": 241.74
                 },
                 "hex": "#007cbb",
                 "band": "Mid",
@@ -1026,167 +1026,167 @@
           },
           "550": {
             "$type": "color",
-            "$value": "#006e99",
+            "$value": "#006ea7",
             "$description": "Brand accent 550 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5067,
-                  "c": 0.1076,
-                  "h": 235
+                  "l": 0.5168,
+                  "c": 0.1222,
+                  "h": 241.74
                 },
-                "hex": "#006e99",
+                "hex": "#006ea7",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 5.69
+                "contrastOnWhite": 5.54
               }
             }
           },
           "600": {
             "$type": "color",
-            "$value": "#006188",
+            "$value": "#006194",
             "$description": "Brand accent 600 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.4633,
-                  "c": 0.0984,
-                  "h": 235
+                  "l": 0.4722,
+                  "c": 0.1116,
+                  "h": 241.74
                 },
-                "hex": "#006188",
+                "hex": "#006194",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 6.85
+                "contrastOnWhite": 6.69
               }
             }
           },
           "650": {
             "$type": "color",
-            "$value": "#005476",
+            "$value": "#005481",
             "$description": "Brand accent 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.42,
-                  "c": 0.0892,
-                  "h": 235
+                  "l": 0.4276,
+                  "c": 0.1011,
+                  "h": 241.74
                 },
-                "hex": "#005476",
+                "hex": "#005481",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 8.3
+                "contrastOnWhite": 8.12
               }
             }
           },
           "700": {
             "$type": "color",
-            "$value": "#004766",
+            "$value": "#00486f",
             "$description": "Brand accent 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3767,
-                  "c": 0.0801,
-                  "h": 235
+                  "l": 0.383,
+                  "c": 0.0906,
+                  "h": 241.74
                 },
-                "hex": "#004766",
+                "hex": "#00486f",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 10.03
+                "contrastOnWhite": 9.73
               }
             }
           },
           "750": {
             "$type": "color",
-            "$value": "#003b55",
+            "$value": "#003b5d",
             "$description": "Brand accent 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3333,
-                  "c": 0.0709,
-                  "h": 235
+                  "l": 0.3384,
+                  "c": 0.0802,
+                  "h": 241.74
                 },
-                "hex": "#003b55",
+                "hex": "#003b5d",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 11.95
+                "contrastOnWhite": 11.77
               }
             }
           },
           "800": {
             "$type": "color",
-            "$value": "#003045",
+            "$value": "#002f4c",
             "$description": "Brand accent 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.29,
-                  "c": 0.0618,
-                  "h": 235
+                  "l": 0.2938,
+                  "c": 0.0697,
+                  "h": 241.74
                 },
-                "hex": "#003045",
+                "hex": "#002f4c",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 13.91
+                "contrastOnWhite": 13.89
               }
             }
           },
           "850": {
             "$type": "color",
-            "$value": "#002436",
+            "$value": "#00243b",
             "$description": "Brand accent 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2467,
-                  "c": 0.0527,
-                  "h": 235
+                  "l": 0.2492,
+                  "c": 0.0593,
+                  "h": 241.74
                 },
-                "hex": "#002436",
+                "hex": "#00243b",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 16.08
+                "contrastOnWhite": 15.96
               }
             }
           },
           "900": {
             "$type": "color",
-            "$value": "#001928",
+            "$value": "#00192b",
             "$description": "Brand accent 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2033,
-                  "c": 0.0437,
-                  "h": 235
+                  "l": 0.2046,
+                  "c": 0.049,
+                  "h": 241.74
                 },
-                "hex": "#001928",
+                "hex": "#00192b",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 17.95
+                "contrastOnWhite": 17.88
               }
             }
           },
           "950": {
             "$type": "color",
-            "$value": "#000f1a",
+            "$value": "#000f1c",
             "$description": "Brand accent 950 — Shadow band (near-black shade, step 950)",
             "$extensions": {
               "prism3": {
@@ -1194,19 +1194,19 @@
                 "source": "oklch",
                 "oklch": {
                   "l": 0.16,
-                  "c": 0.0349,
-                  "h": 235
+                  "c": 0.0389,
+                  "h": 241.74
                 },
-                "hex": "#000f1a",
+                "hex": "#000f1c",
                 "band": "Shadows",
                 "anchor": false,
-                "contrastOnWhite": 19.38
+                "contrastOnWhite": 19.35
               }
             }
           },
           "025": {
             "$type": "color",
-            "$value": "#f2f8fb",
+            "$value": "#f3f7fb",
             "$description": "Brand accent 025 — Highlight band (near-white tints, steps 025–050)",
             "$extensions": {
               "prism3": {
@@ -1214,10 +1214,10 @@
                 "source": "oklch",
                 "oklch": {
                   "l": 0.975,
-                  "c": 0.0075,
-                  "h": 235
+                  "c": 0.0066,
+                  "h": 241.74
                 },
-                "hex": "#f2f8fb",
+                "hex": "#f3f7fb",
                 "band": "Highlights",
                 "anchor": false,
                 "contrastOnWhite": 1.07
@@ -1226,18 +1226,18 @@
           },
           "050": {
             "$type": "color",
-            "$value": "#e0ebf1",
+            "$value": "#e2eaf1",
             "$description": "Brand accent 050 — Highlight band (near-white tints, steps 025–050)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.9325,
-                  "c": 0.0146,
-                  "h": 235
+                  "l": 0.9336,
+                  "c": 0.0129,
+                  "h": 241.74
                 },
-                "hex": "#e0ebf1",
+                "hex": "#e2eaf1",
                 "band": "Highlights",
                 "anchor": false,
                 "contrastOnWhite": 1.21
@@ -6217,21 +6217,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.550",
-                "contrast": 4.69,
+                "contrast": 4.56,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.350}",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 5.62,
+                    "contrast": 5.77,
                     "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.700}",
                     "aliasOf": "ads.core.palette.accent.700",
-                    "contrast": 8.26,
+                    "contrast": 8.02,
                     "against": "neutral.050",
                     "min": 7,
                     "description": "Link text — default, 7:1 on `background.secondary`"
@@ -6239,7 +6239,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.250}",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 7.62,
+                    "contrast": 7.77,
                     "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — default, 7:1 on `background.secondary`"
@@ -6265,21 +6265,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.650",
-                "contrast": 6.84,
+                "contrast": 6.69,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.250}",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 7.62,
+                    "contrast": 7.77,
                     "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.800}",
                     "aliasOf": "ads.core.palette.accent.800",
-                    "contrast": 11.47,
+                    "contrast": 11.45,
                     "against": "neutral.050",
                     "min": 7,
                     "description": "Link text — hover, 7:1 on `background.secondary`"
@@ -6287,7 +6287,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.150}",
                     "aliasOf": "ads.core.palette.accent.150",
-                    "contrast": 10.17,
+                    "contrast": 10.21,
                     "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — hover, 7:1 on `background.secondary`"
@@ -6313,21 +6313,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.850",
-                "contrast": 13.25,
+                "contrast": 13.15,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.050}",
                     "aliasOf": "ads.core.palette.accent.050",
-                    "contrast": 13.24,
+                    "contrast": 13.2,
                     "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.950}",
                     "aliasOf": "ads.core.palette.accent.950",
-                    "contrast": 15.97,
+                    "contrast": 15.95,
                     "against": "neutral.050",
                     "min": 7,
                     "description": "Link text — visited, 7:1 on `background.secondary`"
@@ -6335,7 +6335,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.025}",
                     "aliasOf": "ads.core.palette.accent.025",
-                    "contrast": 14.98,
+                    "contrast": 14.91,
                     "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — visited, 7:1 on `background.secondary`"
@@ -6361,21 +6361,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.550",
-                "contrast": 4.69,
+                "contrast": 4.56,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.350}",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 5.62,
+                    "contrast": 5.77,
                     "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.700}",
                     "aliasOf": "ads.core.palette.accent.700",
-                    "contrast": 8.26,
+                    "contrast": 8.02,
                     "against": "neutral.050",
                     "min": 7,
                     "description": "Link text — focused, 7:1 on `background.secondary`"
@@ -6383,7 +6383,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.250}",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 7.62,
+                    "contrast": 7.77,
                     "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — focused, 7:1 on `background.secondary`"
@@ -6409,21 +6409,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.750",
-                "contrast": 9.85,
+                "contrast": 9.7,
                 "against": "neutral.050",
                 "min": 4.5,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.150}",
                     "aliasOf": "ads.core.palette.accent.150",
-                    "contrast": 10.17,
+                    "contrast": 10.21,
                     "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.900}",
                     "aliasOf": "ads.core.palette.accent.900",
-                    "contrast": 14.79,
+                    "contrast": 14.74,
                     "against": "neutral.050",
                     "min": 7,
                     "description": "Link text — pressed, 7:1 on `background.secondary`"
@@ -6431,7 +6431,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.050}",
                     "aliasOf": "ads.core.palette.accent.050",
-                    "contrast": 13.24,
+                    "contrast": 13.2,
                     "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — pressed, 7:1 on `background.secondary`"
@@ -6843,16 +6843,16 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{ads.core.palette.accent.400}",
-                  "aliasOf": "ads.core.palette.accent.400",
-                  "contrast": 5.34,
+                  "$value": "{ads.core.palette.accent.450}",
+                  "aliasOf": "ads.core.palette.accent.450",
+                  "contrast": 4.63,
                   "against": "background.primary",
                   "min": 3
                 },
                 "hc-light": {
                   "$value": "{ads.core.palette.accent.700}",
                   "aliasOf": "ads.core.palette.accent.700",
-                  "contrast": 10.03,
+                  "contrast": 9.73,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
@@ -6860,7 +6860,7 @@
                 "hc-dark": {
                   "$value": "{ads.core.palette.accent.250}",
                   "aliasOf": "ads.core.palette.accent.250",
-                  "contrast": 9.97,
+                  "contrast": 10.16,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
@@ -7550,14 +7550,14 @@
                   "dark": {
                     "$value": "{ads.core.palette.accent.450}",
                     "aliasOf": "ads.core.palette.accent.450",
-                    "contrast": 4.02,
+                    "contrast": 4.15,
                     "against": "neutral.850",
                     "min": 3
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.550}",
                     "aliasOf": "ads.core.palette.accent.550",
-                    "contrast": 4.69,
+                    "contrast": 4.56,
                     "against": "neutral.050",
                     "min": 4.5,
                     "description": "Link icon — default, 4.5:1 on `background.secondary`"
@@ -7565,7 +7565,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.400}",
                     "aliasOf": "ads.core.palette.accent.400",
-                    "contrast": 4.79,
+                    "contrast": 4.93,
                     "against": "neutral.850",
                     "min": 4.5,
                     "description": "Link icon — default, 4.5:1 on `background.secondary`"
@@ -7591,21 +7591,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.600",
-                "contrast": 5.64,
+                "contrast": 5.51,
                 "against": "neutral.050",
                 "min": 3,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.350}",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 5.62,
+                    "contrast": 5.77,
                     "against": "neutral.850",
                     "min": 3
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.650}",
                     "aliasOf": "ads.core.palette.accent.650",
-                    "contrast": 6.84,
+                    "contrast": 6.69,
                     "against": "neutral.050",
                     "min": 4.5,
                     "description": "Link icon — hover, 4.5:1 on `background.secondary`"
@@ -7613,7 +7613,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.300}",
                     "aliasOf": "ads.core.palette.accent.300",
-                    "contrast": 6.56,
+                    "contrast": 6.72,
                     "against": "neutral.850",
                     "min": 4.5,
                     "description": "Link icon — hover, 4.5:1 on `background.secondary`"
@@ -7639,21 +7639,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.800",
-                "contrast": 11.47,
+                "contrast": 11.45,
                 "against": "neutral.050",
                 "min": 3,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.150}",
                     "aliasOf": "ads.core.palette.accent.150",
-                    "contrast": 10.17,
+                    "contrast": 10.21,
                     "against": "neutral.850",
                     "min": 3
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.850}",
                     "aliasOf": "ads.core.palette.accent.850",
-                    "contrast": 13.25,
+                    "contrast": 13.15,
                     "against": "neutral.050",
                     "min": 4.5,
                     "description": "Link icon — visited, 4.5:1 on `background.secondary`"
@@ -7661,7 +7661,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.100}",
                     "aliasOf": "ads.core.palette.accent.100",
-                    "contrast": 11.61,
+                    "contrast": 11.68,
                     "against": "neutral.850",
                     "min": 4.5,
                     "description": "Link icon — visited, 4.5:1 on `background.secondary`"
@@ -7694,14 +7694,14 @@
                   "dark": {
                     "$value": "{ads.core.palette.accent.450}",
                     "aliasOf": "ads.core.palette.accent.450",
-                    "contrast": 4.02,
+                    "contrast": 4.15,
                     "against": "neutral.850",
                     "min": 3
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.550}",
                     "aliasOf": "ads.core.palette.accent.550",
-                    "contrast": 4.69,
+                    "contrast": 4.56,
                     "against": "neutral.050",
                     "min": 4.5,
                     "description": "Link icon — focused, 4.5:1 on `background.secondary`"
@@ -7709,7 +7709,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.400}",
                     "aliasOf": "ads.core.palette.accent.400",
-                    "contrast": 4.79,
+                    "contrast": 4.93,
                     "against": "neutral.850",
                     "min": 4.5,
                     "description": "Link icon — focused, 4.5:1 on `background.secondary`"
@@ -7735,21 +7735,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.700",
-                "contrast": 8.26,
+                "contrast": 8.02,
                 "against": "neutral.050",
                 "min": 3,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.250}",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 7.62,
+                    "contrast": 7.77,
                     "against": "neutral.850",
                     "min": 3
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.750}",
                     "aliasOf": "ads.core.palette.accent.750",
-                    "contrast": 9.85,
+                    "contrast": 9.7,
                     "against": "neutral.050",
                     "min": 4.5,
                     "description": "Link icon — pressed, 4.5:1 on `background.secondary`"
@@ -7757,7 +7757,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.200}",
                     "aliasOf": "ads.core.palette.accent.200",
-                    "contrast": 8.8,
+                    "contrast": 8.93,
                     "against": "neutral.850",
                     "min": 4.5,
                     "description": "Link icon — pressed, 4.5:1 on `background.secondary`"
@@ -7802,7 +7802,7 @@
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.700}",
                       "aliasOf": "ads.core.palette.accent.700",
-                      "contrast": 8.26,
+                      "contrast": 8.02,
                       "against": "neutral.050",
                       "min": 7,
                       "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
@@ -7810,7 +7810,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 7.62,
+                      "contrast": 7.77,
                       "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
@@ -7836,14 +7836,14 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.600",
-                  "contrast": 5.64,
+                  "contrast": 5.51,
                   "against": "neutral.050",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.550}",
                       "aliasOf": "ads.core.palette.accent.550",
-                      "contrast": 2.82,
+                      "contrast": 2.89,
                       "against": "neutral.850",
                       "min": 2,
                       "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
@@ -7851,7 +7851,7 @@
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.800}",
                       "aliasOf": "ads.core.palette.accent.800",
-                      "contrast": 11.47,
+                      "contrast": 11.45,
                       "against": "neutral.050",
                       "min": 7,
                       "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
@@ -7859,7 +7859,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 10.17,
+                      "contrast": 10.21,
                       "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
@@ -7885,14 +7885,14 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.700",
-                  "contrast": 8.26,
+                  "contrast": 8.02,
                   "against": "neutral.050",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.600}",
                       "aliasOf": "ads.core.palette.accent.600",
-                      "contrast": 2.34,
+                      "contrast": 2.39,
                       "against": "neutral.850",
                       "min": 2,
                       "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
@@ -7900,7 +7900,7 @@
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.900}",
                       "aliasOf": "ads.core.palette.accent.900",
-                      "contrast": 14.79,
+                      "contrast": 14.74,
                       "against": "neutral.050",
                       "min": 7,
                       "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
@@ -7908,7 +7908,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.050}",
                       "aliasOf": "ads.core.palette.accent.050",
-                      "contrast": 13.24,
+                      "contrast": 13.2,
                       "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
@@ -7948,7 +7948,7 @@
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.700}",
                       "aliasOf": "ads.core.palette.accent.700",
-                      "contrast": 8.26,
+                      "contrast": 8.02,
                       "against": "neutral.050",
                       "min": 7,
                       "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
@@ -7956,7 +7956,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 7.62,
+                      "contrast": 7.77,
                       "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
@@ -7996,7 +7996,7 @@
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.700}",
                       "aliasOf": "ads.core.palette.accent.700",
-                      "contrast": 8.26,
+                      "contrast": 8.02,
                       "against": "neutral.050",
                       "min": 7,
                       "description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
@@ -8004,7 +8004,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 7.62,
+                      "contrast": 7.77,
                       "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
@@ -8045,14 +8045,14 @@
                   "hc-light": {
                     "$value": "{ads.core.palette.white}",
                     "aliasOf": "ads.core.palette.white",
-                    "contrast": 10.03,
+                    "contrast": 9.73,
                     "against": "interactive.primary.fill.rest",
                     "min": 4.5
                   },
                   "hc-dark": {
                     "$value": "{ads.core.palette.black}",
                     "aliasOf": "ads.core.palette.black",
-                    "contrast": 9.97,
+                    "contrast": 10.16,
                     "against": "interactive.primary.fill.rest",
                     "min": 4.5
                   }
@@ -8078,28 +8078,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.550",
-                  "contrast": 5.69,
+                  "contrast": 5.54,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.350}",
                       "aliasOf": "ads.core.palette.accent.350",
-                      "contrast": 6.27,
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.650}",
                       "aliasOf": "ads.core.palette.accent.650",
-                      "contrast": 8.3,
+                      "contrast": 8.12,
                       "against": "background.primary",
                       "min": 7
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 9.97,
+                      "contrast": 10.16,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8124,28 +8124,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.650",
-                  "contrast": 8.3,
+                  "contrast": 8.12,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 8.5,
+                      "contrast": 8.66,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.750}",
                       "aliasOf": "ads.core.palette.accent.750",
-                      "contrast": 11.95,
+                      "contrast": 11.77,
                       "against": "background.primary",
                       "min": 7
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 13.3,
+                      "contrast": 13.35,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8170,28 +8170,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.750",
-                  "contrast": 11.95,
+                  "contrast": 11.77,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 11.34,
+                      "contrast": 11.38,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.850}",
                       "aliasOf": "ads.core.palette.accent.850",
-                      "contrast": 16.08,
+                      "contrast": 15.96,
                       "against": "background.primary",
                       "min": 7
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.050}",
                       "aliasOf": "ads.core.palette.accent.050",
-                      "contrast": 17.32,
+                      "contrast": 17.27,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8218,28 +8218,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.550",
-                  "contrast": 5.69,
+                  "contrast": 5.54,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.350}",
                       "aliasOf": "ads.core.palette.accent.350",
-                      "contrast": 6.27,
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.650}",
                       "aliasOf": "ads.core.palette.accent.650",
-                      "contrast": 8.3,
+                      "contrast": 8.12,
                       "against": "background.primary",
                       "min": 7
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 9.97,
+                      "contrast": 10.16,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8264,28 +8264,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.650",
-                  "contrast": 8.3,
+                  "contrast": 8.12,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 8.5,
+                      "contrast": 8.66,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.750}",
                       "aliasOf": "ads.core.palette.accent.750",
-                      "contrast": 11.95,
+                      "contrast": 11.77,
                       "against": "background.primary",
                       "min": 7
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 13.3,
+                      "contrast": 13.35,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8310,28 +8310,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.750",
-                  "contrast": 11.95,
+                  "contrast": 11.77,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 11.34,
+                      "contrast": 11.38,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.850}",
                       "aliasOf": "ads.core.palette.accent.850",
-                      "contrast": 16.08,
+                      "contrast": 15.96,
                       "against": "background.primary",
                       "min": 7
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.050}",
                       "aliasOf": "ads.core.palette.accent.050",
-                      "contrast": 17.32,
+                      "contrast": 17.27,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8358,28 +8358,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.550",
-                  "contrast": 5.69,
+                  "contrast": 5.54,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.350}",
                       "aliasOf": "ads.core.palette.accent.350",
-                      "contrast": 6.27,
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.650}",
                       "aliasOf": "ads.core.palette.accent.650",
-                      "contrast": 8.3,
+                      "contrast": 8.12,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 9.97,
+                      "contrast": 10.16,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8404,28 +8404,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.650",
-                  "contrast": 8.3,
+                  "contrast": 8.12,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 8.5,
+                      "contrast": 8.66,
                       "against": "background.primary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.750}",
                       "aliasOf": "ads.core.palette.accent.750",
-                      "contrast": 11.95,
+                      "contrast": 11.77,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 13.3,
+                      "contrast": 13.35,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8450,28 +8450,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.750",
-                  "contrast": 11.95,
+                  "contrast": 11.77,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 11.34,
+                      "contrast": 11.38,
                       "against": "background.primary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.850}",
                       "aliasOf": "ads.core.palette.accent.850",
-                      "contrast": 16.08,
+                      "contrast": 15.96,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.050}",
                       "aliasOf": "ads.core.palette.accent.050",
-                      "contrast": 17.32,
+                      "contrast": 17.27,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8498,28 +8498,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.550",
-                  "contrast": 5.69,
+                  "contrast": 5.54,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.350}",
                       "aliasOf": "ads.core.palette.accent.350",
-                      "contrast": 6.27,
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.650}",
                       "aliasOf": "ads.core.palette.accent.650",
-                      "contrast": 8.3,
+                      "contrast": 8.12,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 9.97,
+                      "contrast": 10.16,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8544,28 +8544,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.650",
-                  "contrast": 8.3,
+                  "contrast": 8.12,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 8.5,
+                      "contrast": 8.66,
                       "against": "background.primary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.750}",
                       "aliasOf": "ads.core.palette.accent.750",
-                      "contrast": 11.95,
+                      "contrast": 11.77,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 13.3,
+                      "contrast": 13.35,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8590,28 +8590,28 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.750",
-                  "contrast": 11.95,
+                  "contrast": 11.77,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 11.34,
+                      "contrast": 11.38,
                       "against": "background.primary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.850}",
                       "aliasOf": "ads.core.palette.accent.850",
-                      "contrast": 16.08,
+                      "contrast": 15.96,
                       "against": "background.primary",
                       "min": 4.5
                     },
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.050}",
                       "aliasOf": "ads.core.palette.accent.050",
-                      "contrast": 17.32,
+                      "contrast": 17.27,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8805,7 +8805,7 @@
                     "color": "{ads.color.interactive.primary.fill.rest}",
                     "opacity": "{ads.opacity.10}"
                   },
-                  "contrast": 10.44,
+                  "contrast": 10.28,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.primary.text.pressed",
@@ -8816,29 +8816,29 @@
                         "color": "{ads.color.interactive.primary.fill.rest}",
                         "opacity": "{ads.opacity.10}"
                       },
-                      "contrast": 10.35,
+                      "contrast": 10.39,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
                     },
                     "hc-light": {
-                      "$value": "#0047661a",
+                      "$value": "#00486f1a",
                       "tint": {
                         "color": "{ads.color.interactive.primary.fill.rest}",
                         "opacity": "{ads.opacity.10}"
                       },
-                      "contrast": 13.48,
+                      "contrast": 13.4,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#89b9d61a",
+                      "$value": "#94b9d61a",
                       "tint": {
                         "color": "{ads.color.interactive.primary.fill.rest}",
                         "opacity": "{ads.opacity.10}"
                       },
-                      "contrast": 15.43,
+                      "contrast": 15.36,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -13040,27 +13040,27 @@
           "link": {
             "default": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.400}",
+              "$value": "{ads.core.palette.accent.450}",
               "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "ads.core.palette.accent.400",
-                  "contrast": 5.34,
+                  "aliasOf": "ads.core.palette.accent.450",
+                  "contrast": 4.63,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.550}",
                       "aliasOf": "ads.core.palette.accent.550",
-                      "contrast": 4.69,
+                      "contrast": 4.56,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.350}",
                       "aliasOf": "ads.core.palette.accent.350",
-                      "contrast": 7.35,
+                      "contrast": 7.54,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
@@ -13068,7 +13068,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.650}",
                       "aliasOf": "ads.core.palette.accent.650",
-                      "contrast": 8.3,
+                      "contrast": 8.12,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
@@ -13088,27 +13088,27 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.300}",
+              "$value": "{ads.core.palette.accent.350}",
               "$description": "Link text on an inverse surface — hover, 4.5:1 on `inverse.background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "ads.core.palette.accent.300",
-                  "contrast": 7.32,
+                  "aliasOf": "ads.core.palette.accent.350",
+                  "contrast": 6.43,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.650}",
                       "aliasOf": "ads.core.palette.accent.650",
-                      "contrast": 6.84,
+                      "contrast": 6.69,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.250}",
                       "aliasOf": "ads.core.palette.accent.250",
-                      "contrast": 9.97,
+                      "contrast": 10.16,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — hover, 7:1 on `inverse.background.secondary`"
@@ -13116,7 +13116,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.750}",
                       "aliasOf": "ads.core.palette.accent.750",
-                      "contrast": 11.95,
+                      "contrast": 11.77,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — hover, 7:1 on `inverse.background.secondary`"
@@ -13136,27 +13136,27 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.100}",
+              "$value": "{ads.core.palette.accent.150}",
               "$description": "Link text on an inverse surface — visited, 4.5:1 on `inverse.background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "ads.core.palette.accent.100",
-                  "contrast": 12.95,
+                  "aliasOf": "ads.core.palette.accent.150",
+                  "contrast": 11.38,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.850}",
                       "aliasOf": "ads.core.palette.accent.850",
-                      "contrast": 13.25,
+                      "contrast": 13.15,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.050}",
                       "aliasOf": "ads.core.palette.accent.050",
-                      "contrast": 17.32,
+                      "contrast": 17.27,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
@@ -13164,7 +13164,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.950}",
                       "aliasOf": "ads.core.palette.accent.950",
-                      "contrast": 19.38,
+                      "contrast": 19.35,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
@@ -13184,27 +13184,27 @@
             },
             "focused": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.400}",
+              "$value": "{ads.core.palette.accent.450}",
               "$description": "Link text on an inverse surface — focused, 4.5:1 on `inverse.background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "ads.core.palette.accent.400",
-                  "contrast": 5.34,
+                  "aliasOf": "ads.core.palette.accent.450",
+                  "contrast": 4.63,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.550}",
                       "aliasOf": "ads.core.palette.accent.550",
-                      "contrast": 4.69,
+                      "contrast": 4.56,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.350}",
                       "aliasOf": "ads.core.palette.accent.350",
-                      "contrast": 7.35,
+                      "contrast": 7.54,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — focused, 7:1 on `inverse.background.secondary`"
@@ -13212,7 +13212,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.650}",
                       "aliasOf": "ads.core.palette.accent.650",
-                      "contrast": 8.3,
+                      "contrast": 8.12,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — focused, 7:1 on `inverse.background.secondary`"
@@ -13232,27 +13232,27 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.200}",
+              "$value": "{ads.core.palette.accent.250}",
               "$description": "Link text on an inverse surface — pressed, 4.5:1 on `inverse.background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "ads.core.palette.accent.200",
-                  "contrast": 9.81,
+                  "aliasOf": "ads.core.palette.accent.250",
+                  "contrast": 8.66,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.750}",
                       "aliasOf": "ads.core.palette.accent.750",
-                      "contrast": 9.85,
+                      "contrast": 9.7,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.150}",
                       "aliasOf": "ads.core.palette.accent.150",
-                      "contrast": 13.3,
+                      "contrast": 13.35,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — pressed, 7:1 on `inverse.background.secondary`"
@@ -13260,7 +13260,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.850}",
                       "aliasOf": "ads.core.palette.accent.850",
-                      "contrast": 16.08,
+                      "contrast": 15.96,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — pressed, 7:1 on `inverse.background.secondary`"
@@ -13658,21 +13658,21 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "ads.core.palette.accent.450",
-                "contrast": 4.87,
+                "contrast": 5.02,
                 "against": "inverse.background.primary",
                 "min": 3,
                 "modes": {
                   "dark": {
                     "$value": "{ads.core.palette.accent.550}",
                     "aliasOf": "ads.core.palette.accent.550",
-                    "contrast": 5.31,
+                    "contrast": 5.17,
                     "against": "inverse.background.primary",
                     "min": 3
                   },
                   "hc-light": {
                     "$value": "{ads.core.palette.accent.350}",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 7.35,
+                    "contrast": 7.54,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `inverse.background.primary`"
@@ -13680,7 +13680,7 @@
                   "hc-dark": {
                     "$value": "{ads.core.palette.accent.650}",
                     "aliasOf": "ads.core.palette.accent.650",
-                    "contrast": 8.3,
+                    "contrast": 8.12,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "description": "Focus ring color on inverse surfaces (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `inverse.background.primary`"
@@ -14139,21 +14139,21 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.400",
-                  "contrast": 5.34,
+                  "contrast": 5.5,
                   "against": "inverse.background.secondary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.600}",
                       "aliasOf": "ads.core.palette.accent.600",
-                      "contrast": 5.64,
+                      "contrast": 5.51,
                       "against": "inverse.background.secondary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.400}",
                       "aliasOf": "ads.core.palette.accent.400",
-                      "contrast": 6.26,
+                      "contrast": 6.45,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
                       "description": "Link icon on an inverse surface — hover, 4.5:1 on `inverse.background.secondary`"
@@ -14161,7 +14161,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.600}",
                       "aliasOf": "ads.core.palette.accent.600",
-                      "contrast": 6.85,
+                      "contrast": 6.69,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
                       "description": "Link icon on an inverse surface — hover, 4.5:1 on `inverse.background.secondary`"
@@ -14187,21 +14187,21 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.200",
-                  "contrast": 9.81,
+                  "contrast": 9.96,
                   "against": "inverse.background.secondary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.800}",
                       "aliasOf": "ads.core.palette.accent.800",
-                      "contrast": 11.47,
+                      "contrast": 11.45,
                       "against": "inverse.background.secondary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.200}",
                       "aliasOf": "ads.core.palette.accent.200",
-                      "contrast": 11.51,
+                      "contrast": 11.68,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
                       "description": "Link icon on an inverse surface — visited, 4.5:1 on `inverse.background.secondary`"
@@ -14209,7 +14209,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.800}",
                       "aliasOf": "ads.core.palette.accent.800",
-                      "contrast": 13.91,
+                      "contrast": 13.89,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
                       "description": "Link icon on an inverse surface — visited, 4.5:1 on `inverse.background.secondary`"
@@ -14283,21 +14283,21 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.300",
-                  "contrast": 7.32,
+                  "contrast": 7.49,
                   "against": "inverse.background.secondary",
                   "min": 3,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.700}",
                       "aliasOf": "ads.core.palette.accent.700",
-                      "contrast": 8.26,
+                      "contrast": 8.02,
                       "against": "inverse.background.secondary",
                       "min": 3
                     },
                     "hc-light": {
                       "$value": "{ads.core.palette.accent.300}",
                       "aliasOf": "ads.core.palette.accent.300",
-                      "contrast": 8.59,
+                      "contrast": 8.79,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
                       "description": "Link icon on an inverse surface — pressed, 4.5:1 on `inverse.background.secondary`"
@@ -14305,7 +14305,7 @@
                     "hc-dark": {
                       "$value": "{ads.core.palette.accent.700}",
                       "aliasOf": "ads.core.palette.accent.700",
-                      "contrast": 10.03,
+                      "contrast": 9.73,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
                       "description": "Link icon on an inverse surface — pressed, 4.5:1 on `inverse.background.secondary`"
@@ -14567,14 +14567,14 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "ads.core.palette.accent.650",
-                  "contrast": 8.3,
+                  "contrast": 8.12,
                   "against": "inverse.interactive.primary.fill.rest",
                   "min": 4.5,
                   "modes": {
                     "dark": {
                       "$value": "{ads.core.palette.accent.350}",
                       "aliasOf": "ads.core.palette.accent.350",
-                      "contrast": 7.35,
+                      "contrast": 7.54,
                       "against": "inverse.interactive.primary.fill.rest",
                       "min": 4.5
                     },
@@ -14614,28 +14614,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.450",
-                    "contrast": 4.87,
+                    "contrast": 5.02,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.550}",
                         "aliasOf": "ads.core.palette.accent.550",
-                        "contrast": 5.31,
+                        "contrast": 5.17,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.350}",
                         "aliasOf": "ads.core.palette.accent.350",
-                        "contrast": 7.35,
+                        "contrast": 7.54,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 8.3,
+                        "contrast": 8.12,
                         "against": "inverse.background.primary",
                         "min": 7
                       }
@@ -14660,28 +14660,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 6.8,
+                    "contrast": 6.98,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 7.74,
+                        "contrast": 7.58,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.250}",
                         "aliasOf": "ads.core.palette.accent.250",
-                        "contrast": 9.97,
+                        "contrast": 10.16,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.95,
+                        "contrast": 11.77,
                         "against": "inverse.background.primary",
                         "min": 7
                       }
@@ -14706,28 +14706,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 9.22,
+                    "contrast": 9.4,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.15,
+                        "contrast": 10.98,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.150}",
                         "aliasOf": "ads.core.palette.accent.150",
-                        "contrast": 13.3,
+                        "contrast": 13.35,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.850}",
                         "aliasOf": "ads.core.palette.accent.850",
-                        "contrast": 16.08,
+                        "contrast": 15.96,
                         "against": "inverse.background.primary",
                         "min": 7
                       }
@@ -14754,28 +14754,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.450",
-                    "contrast": 4.87,
+                    "contrast": 5.02,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.550}",
                         "aliasOf": "ads.core.palette.accent.550",
-                        "contrast": 5.31,
+                        "contrast": 5.17,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.350}",
                         "aliasOf": "ads.core.palette.accent.350",
-                        "contrast": 7.35,
+                        "contrast": 7.54,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 8.3,
+                        "contrast": 8.12,
                         "against": "inverse.background.primary",
                         "min": 7
                       }
@@ -14800,28 +14800,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 6.8,
+                    "contrast": 6.98,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 7.74,
+                        "contrast": 7.58,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.250}",
                         "aliasOf": "ads.core.palette.accent.250",
-                        "contrast": 9.97,
+                        "contrast": 10.16,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.95,
+                        "contrast": 11.77,
                         "against": "inverse.background.primary",
                         "min": 7
                       }
@@ -14846,28 +14846,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 9.22,
+                    "contrast": 9.4,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.15,
+                        "contrast": 10.98,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.150}",
                         "aliasOf": "ads.core.palette.accent.150",
-                        "contrast": 13.3,
+                        "contrast": 13.35,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.850}",
                         "aliasOf": "ads.core.palette.accent.850",
-                        "contrast": 16.08,
+                        "contrast": 15.96,
                         "against": "inverse.background.primary",
                         "min": 7
                       }
@@ -14894,28 +14894,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.450",
-                    "contrast": 4.87,
+                    "contrast": 5.02,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.550}",
                         "aliasOf": "ads.core.palette.accent.550",
-                        "contrast": 5.31,
+                        "contrast": 5.17,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.350}",
                         "aliasOf": "ads.core.palette.accent.350",
-                        "contrast": 7.35,
+                        "contrast": 7.54,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 8.3,
+                        "contrast": 8.12,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       }
@@ -14940,28 +14940,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 6.8,
+                    "contrast": 6.98,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 7.74,
+                        "contrast": 7.58,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.250}",
                         "aliasOf": "ads.core.palette.accent.250",
-                        "contrast": 9.97,
+                        "contrast": 10.16,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.95,
+                        "contrast": 11.77,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       }
@@ -14986,28 +14986,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 9.22,
+                    "contrast": 9.4,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.15,
+                        "contrast": 10.98,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.150}",
                         "aliasOf": "ads.core.palette.accent.150",
-                        "contrast": 13.3,
+                        "contrast": 13.35,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.850}",
                         "aliasOf": "ads.core.palette.accent.850",
-                        "contrast": 16.08,
+                        "contrast": 15.96,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       }
@@ -15034,28 +15034,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.450",
-                    "contrast": 4.87,
+                    "contrast": 5.02,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.550}",
                         "aliasOf": "ads.core.palette.accent.550",
-                        "contrast": 5.31,
+                        "contrast": 5.17,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.350}",
                         "aliasOf": "ads.core.palette.accent.350",
-                        "contrast": 7.35,
+                        "contrast": 7.54,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 8.3,
+                        "contrast": 8.12,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       }
@@ -15080,28 +15080,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.350",
-                    "contrast": 6.8,
+                    "contrast": 6.98,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.650}",
                         "aliasOf": "ads.core.palette.accent.650",
-                        "contrast": 7.74,
+                        "contrast": 7.58,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.250}",
                         "aliasOf": "ads.core.palette.accent.250",
-                        "contrast": 9.97,
+                        "contrast": 10.16,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.95,
+                        "contrast": 11.77,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       }
@@ -15126,28 +15126,28 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "ads.core.palette.accent.250",
-                    "contrast": 9.22,
+                    "contrast": 9.4,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
                       "dark": {
                         "$value": "{ads.core.palette.accent.750}",
                         "aliasOf": "ads.core.palette.accent.750",
-                        "contrast": 11.15,
+                        "contrast": 10.98,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
                       "hc-light": {
                         "$value": "{ads.core.palette.accent.150}",
                         "aliasOf": "ads.core.palette.accent.150",
-                        "contrast": 13.3,
+                        "contrast": 13.35,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
                       "hc-dark": {
                         "$value": "{ads.core.palette.accent.850}",
                         "aliasOf": "ads.core.palette.accent.850",
-                        "contrast": 16.08,
+                        "contrast": 15.96,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       }
@@ -22775,15 +22775,15 @@
                   "position": 0
                 },
                 {
-                  "hex": "#4150b8",
+                  "hex": "#4651b6",
                   "position": 0.25
                 },
                 {
-                  "hex": "#2760bd",
+                  "hex": "#3760bb",
                   "position": 0.5
                 },
                 {
-                  "hex": "#006ebe",
+                  "hex": "#226fbc",
                   "position": 0.75
                 },
                 {
@@ -22821,10 +22821,10 @@
             ],
             "shape": "circle",
             "interpolation": "oklch",
-            "css": "radial-gradient(circle at 50% 40% in oklch, #3595c6 0%, #004766 100%)",
+            "css": "radial-gradient(circle at 50% 40% in oklch, #5195c5 0%, #00486f 100%)",
             "a11y": {
-              "worstOnWhite": 3.35,
-              "worstOnBlack": 2.09,
+              "worstOnWhite": 3.25,
+              "worstOnBlack": 2.15,
               "floor": 4.5,
               "clears": {
                 "white": false,
@@ -22845,23 +22845,23 @@
               ],
               "sampledStops": [
                 {
-                  "hex": "#3595c6",
+                  "hex": "#5195c5",
                   "position": 0
                 },
                 {
-                  "hex": "#2881ad",
+                  "hex": "#3e81af",
                   "position": 0.25
                 },
                 {
-                  "hex": "#1b6d94",
+                  "hex": "#2c6d99",
                   "position": 0.5
                 },
                 {
-                  "hex": "#0d5a7c",
+                  "hex": "#185a84",
                   "position": 0.75
                 },
                 {
-                  "hex": "#004766",
+                  "hex": "#00486f",
                   "position": 1
                 }
               ],
@@ -24229,8 +24229,7 @@
       "decisions": [
         "namespace: tokens emit under 'ads.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 550 (hue 285) — the ramp is built around it.",
-        "anchor 'accent' (oklch 0.55 0.15 235) is outside the sRGB gamut — sRGB shows at most 0.117 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.117 ships exactly.",
-        "brand color: 'accent' added (hue 235).",
+        "brand color: 'accent' added (hue 241.74).",
         "success: default hue 145 — status.success is not set.",
         "warning: default hue 75 — status.warning is not set.",
         "info: default hue 245 — status.info is not set.",

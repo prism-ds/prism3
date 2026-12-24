@@ -165,7 +165,7 @@
       ],
       "description": "Bold brand fill — 3:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -447,7 +447,7 @@
       ],
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -657,7 +657,7 @@
       ],
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -720,7 +720,7 @@
       ],
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -825,7 +825,7 @@
       ],
       "description": "Brand border — 3:1 on background/primary",
       "value": {
-        "r": 0.4156862795352936,
+        "r": 0.41960784792900085,
         "g": 0.5882353186607361,
         "b": 0.5843137502670288,
         "a": 1
@@ -930,7 +930,7 @@
       ],
       "description": "Focus ring color — 3:1 on background/primary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1039,7 +1039,7 @@
       ],
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1259,7 +1259,7 @@
       ],
       "description": "Link icon, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1325,7 +1325,7 @@
       ],
       "description": "Link icon, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1369,7 +1369,7 @@
       ],
       "description": "Primary fill, rest — 3:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1435,7 +1435,7 @@
       ],
       "description": "Primary fill, focused — 3:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1457,7 +1457,7 @@
       ],
       "description": "Primary fill, selected — 3:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1501,7 +1501,7 @@
       ],
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1565,7 +1565,7 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1630,7 +1630,7 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1695,7 +1695,7 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -1829,7 +1829,7 @@
       ],
       "description": "Primary selected tinted wash — the primary fill at 10% over the page",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 0.10196078568696976
@@ -3420,8 +3420,8 @@
       "description": "Bold brand fill — 3:1 on inverse/background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -3702,8 +3702,8 @@
       "description": "Brand text — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
         "r": 0,
-        "g": 0.29411765933036804,
-        "b": 0.29411765933036804,
+        "g": 0.2980392277240753,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": {
@@ -3807,8 +3807,8 @@
       "description": "Link text, default — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -3870,8 +3870,8 @@
       "description": "Link text, focused — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -3974,9 +3974,9 @@
       ],
       "description": "Brand border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.26274511218070984,
+        "r": 0.2666666805744171,
         "g": 0.49803921580314636,
-        "b": 0.49803921580314636,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
@@ -4080,8 +4080,8 @@
       "description": "Focus ring color — 3:1 on inverse/background/primary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -4168,8 +4168,8 @@
       "description": "Brand icon — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
         "r": 0,
-        "g": 0.29411765933036804,
-        "b": 0.29411765933036804,
+        "g": 0.2980392277240753,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": {
@@ -4278,8 +4278,8 @@
       "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -4344,8 +4344,8 @@
       "description": "Link icon, focused — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -4520,8 +4520,8 @@
       "description": "Primary label, rest — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -4584,8 +4584,8 @@
       "description": "Primary icon, rest — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -4649,8 +4649,8 @@
       "description": "Primary outline edge, rest — 3:1 on inverse/background/primary, follows the label",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -4714,8 +4714,8 @@
       "description": "Primary selection mark, rest — 3:1 on inverse/background/primary, matches the label",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {

@@ -468,8 +468,8 @@
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -678,8 +678,8 @@
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -741,8 +741,8 @@
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -845,9 +845,9 @@
       ],
       "description": "Brand border — 3:1 on background/primary",
       "value": {
-        "r": 0.26274511218070984,
+        "r": 0.2666666805744171,
         "g": 0.49803921580314636,
-        "b": 0.49803921580314636,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
@@ -1060,8 +1060,8 @@
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -1280,8 +1280,8 @@
       "description": "Link icon, default — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -1346,8 +1346,8 @@
       "description": "Link icon, focused — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -1412,8 +1412,8 @@
       "description": "Primary fill, hover — 2:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.29411765933036804,
-        "b": 0.29411765933036804,
+        "g": 0.2980392277240753,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": {
@@ -1434,7 +1434,7 @@
       "description": "Primary fill, pressed — 2:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.19607843458652496,
+        "g": 0.20000000298023224,
         "b": 0.20000000298023224,
         "a": 1
       },
@@ -1522,8 +1522,8 @@
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -1586,8 +1586,8 @@
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -1651,8 +1651,8 @@
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -1716,8 +1716,8 @@
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -3439,7 +3439,7 @@
       ],
       "description": "Bold brand fill — 3:1 on inverse/background/secondary",
       "value": {
-        "r": 0.16078431904315948,
+        "r": 0.16862745583057404,
         "g": 0.4470588266849518,
         "b": 0.4470588266849518,
         "a": 1
@@ -3550,7 +3550,7 @@
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
         "r": 0,
-        "g": 0.10588235408067703,
+        "g": 0.10980392247438431,
         "b": 0.10980392247438431,
         "a": 1
       },
@@ -3721,7 +3721,7 @@
       ],
       "description": "Brand text — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -3826,7 +3826,7 @@
       ],
       "description": "Link text, default — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -3847,9 +3847,9 @@
       ],
       "description": "Link text, hover — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.48627451062202454,
+        "r": 0.4901960790157318,
         "g": 0.6313725709915161,
-        "b": 0.6313725709915161,
+        "b": 0.6274510025978088,
         "a": 1
       },
       "alias": {
@@ -3889,7 +3889,7 @@
       ],
       "description": "Link text, focused — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -3910,7 +3910,7 @@
       ],
       "description": "Link text, pressed — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -3994,9 +3994,9 @@
       ],
       "description": "Brand border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.26274511218070984,
+        "r": 0.2666666805744171,
         "g": 0.49803921580314636,
-        "b": 0.49803921580314636,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
@@ -4099,7 +4099,7 @@
       ],
       "description": "Focus ring color — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4187,7 +4187,7 @@
       ],
       "description": "Brand icon — 4.5:1 on inverse/background/secondary and on its own tint",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4297,7 +4297,7 @@
       ],
       "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4319,9 +4319,9 @@
       ],
       "description": "Link icon, hover — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.48627451062202454,
+        "r": 0.4901960790157318,
         "g": 0.6313725709915161,
-        "b": 0.6313725709915161,
+        "b": 0.6274510025978088,
         "a": 1
       },
       "alias": {
@@ -4363,7 +4363,7 @@
       ],
       "description": "Link icon, focused — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4385,7 +4385,7 @@
       ],
       "description": "Link icon, pressed — 4.5:1 on inverse/background/secondary",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -4519,8 +4519,8 @@
       "description": "Label, icon or mark on the primary inverse fill — 4.5:1 at rest",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3490196168422699,
+        "b": 0.3490196168422699,
         "a": 1
       },
       "alias": {
@@ -4539,7 +4539,7 @@
       ],
       "description": "Primary label, rest — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4560,9 +4560,9 @@
       ],
       "description": "Primary label, hover — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
-        "r": 0.48627451062202454,
+        "r": 0.4901960790157318,
         "g": 0.6313725709915161,
-        "b": 0.6313725709915161,
+        "b": 0.6274510025978088,
         "a": 1
       },
       "alias": {
@@ -4581,7 +4581,7 @@
       ],
       "description": "Primary label, pressed — 4.5:1 on inverse/background/primary (outline, text)",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -4603,7 +4603,7 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4625,9 +4625,9 @@
       ],
       "description": "Primary icon, hover — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.48627451062202454,
+        "r": 0.4901960790157318,
         "g": 0.6313725709915161,
-        "b": 0.6313725709915161,
+        "b": 0.6274510025978088,
         "a": 1
       },
       "alias": {
@@ -4647,7 +4647,7 @@
       ],
       "description": "Primary icon, pressed — 4.5:1 on inverse/background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -4668,7 +4668,7 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on inverse/background/primary, follows the label",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4689,9 +4689,9 @@
       ],
       "description": "Primary outline edge, hover — 3:1 on inverse/background/primary, follows the label",
       "value": {
-        "r": 0.48627451062202454,
+        "r": 0.4901960790157318,
         "g": 0.6313725709915161,
-        "b": 0.6313725709915161,
+        "b": 0.6274510025978088,
         "a": 1
       },
       "alias": {
@@ -4710,7 +4710,7 @@
       ],
       "description": "Primary outline edge, pressed — 3:1 on inverse/background/primary, follows the label",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1
@@ -4733,7 +4733,7 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on inverse/background/primary, matches the label",
       "value": {
-        "r": 0.34117648005485535,
+        "r": 0.3450980484485626,
         "g": 0.5411764979362488,
         "b": 0.5411764979362488,
         "a": 1
@@ -4756,9 +4756,9 @@
       ],
       "description": "Primary selection mark, hover — 3:1 on inverse/background/primary, matches the label",
       "value": {
-        "r": 0.48627451062202454,
+        "r": 0.4901960790157318,
         "g": 0.6313725709915161,
-        "b": 0.6313725709915161,
+        "b": 0.6274510025978088,
         "a": 1
       },
       "alias": {
@@ -4779,7 +4779,7 @@
       ],
       "description": "Primary selection mark, pressed — 3:1 on inverse/background/primary, matches the label",
       "value": {
-        "r": 0.6235294342041016,
+        "r": 0.6274510025978088,
         "g": 0.7254902124404907,
         "b": 0.7215686440467834,
         "a": 1

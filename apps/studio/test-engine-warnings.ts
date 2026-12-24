@@ -48,6 +48,16 @@ ok(gamutWarning(notes, 'neutral') === null, 'gamut: an anchor the brand did not 
 const inside = brandTheme({ ...planted, primary: { l: 0.55, c: 0.12, h: 250 }, brandColors: [] }).notes;
 ok(gamutWarning(inside, 'primary') === null, 'gamut: an anchor inside the gamut gets no line');
 
+// #6353: no brand Start offers opens with a warning. Each is loaded as shipped, and every color it states is asked for its
+// line, and the raw notes for the engine's words. MUTATION: Aurora's accent back to chroma 0.15 → `#6353 aurora …`.
+const examples = Object.entries(exampleBrands as Record<string, BrandInput>);
+ok(examples.length >= 3 && examples.some(([id]) => id === 'aurora'), `#6353 scope: the example brands are read (${examples.map(([id]) => id).join(', ')})`);
+for (const [id, brand] of examples) {
+  const said = brandTheme(brand).notes;
+  const warned = ['primary', ...(brand.brandColors ?? []).map((c) => c.name)].flatMap((n) => gamutWarning(said, n) ?? []);
+  ok(warned.length === 0 && !said.some((n) => /outside the sRGB gamut/.test(n)), `#6353 ${id}: every color it states can be shown, so it opens with no warning (${warned.join(' | ') || 'none'})`);
+}
+
 const d = dangerSubstitution(notes);
 ok(d.length >= 1 && d.every((x) => !x.startsWith('danger:')) && d.some((x) => /red/.test(x)), `danger: a primary that is not red gets the engine's substituted red, said under Danger (${d.join(' | ')})`);
 const own = brandTheme({ ...planted, status: { danger: { h: 20, chroma: 0.2 } } } as BrandInput).notes;

@@ -1650,38 +1650,38 @@
         "brand-b-accent": {
           "100": {
             "$type": "color",
-            "$value": "#ccdee9",
+            "$value": "#cfdee9",
             "$description": "Brand brand-b-accent 100 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.89,
-                  "c": 0.0251,
-                  "h": 235
+                  "l": 0.8923,
+                  "c": 0.0222,
+                  "h": 241.74
                 },
-                "hex": "#ccdee9",
+                "hex": "#cfdee9",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.38
+                "contrastOnWhite": 1.37
               }
             }
           },
           "150": {
             "$type": "color",
-            "$value": "#b6d2e2",
+            "$value": "#bcd1e2",
             "$description": "Brand brand-b-accent 150 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8475,
-                  "c": 0.0373,
-                  "h": 235
+                  "l": 0.8509,
+                  "c": 0.0329,
+                  "h": 241.74
                 },
-                "hex": "#b6d2e2",
+                "hex": "#bcd1e2",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.57
@@ -1690,121 +1690,121 @@
           },
           "200": {
             "$type": "color",
-            "$value": "#a0c5dc",
+            "$value": "#a8c5dc",
             "$description": "Brand brand-b-accent 200 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.805,
-                  "c": 0.0508,
-                  "h": 235
+                  "l": 0.8096,
+                  "c": 0.0449,
+                  "h": 241.74
                 },
-                "hex": "#a0c5dc",
+                "hex": "#a8c5dc",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.82
+                "contrastOnWhite": 1.79
               }
             }
           },
           "250": {
             "$type": "color",
-            "$value": "#89b9d6",
+            "$value": "#94b9d6",
             "$description": "Brand brand-b-accent 250 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7625,
-                  "c": 0.0654,
-                  "h": 235
+                  "l": 0.7682,
+                  "c": 0.0577,
+                  "h": 241.74
                 },
-                "hex": "#89b9d6",
+                "hex": "#94b9d6",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.1
+                "contrastOnWhite": 2.06
               }
             }
           },
           "300": {
             "$type": "color",
-            "$value": "#71add0",
+            "$value": "#7fadd0",
             "$description": "Brand brand-b-accent 300 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.72,
-                  "c": 0.0809,
-                  "h": 235
+                  "l": 0.7268,
+                  "c": 0.0714,
+                  "h": 241.74
                 },
-                "hex": "#71add0",
+                "hex": "#7fadd0",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.44
+                "contrastOnWhite": 2.38
               }
             }
           },
           "350": {
             "$type": "color",
-            "$value": "#56a1cb",
+            "$value": "#68a1cb",
             "$description": "Brand brand-b-accent 350 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6775,
-                  "c": 0.0971,
-                  "h": 235
+                  "l": 0.6855,
+                  "c": 0.0858,
+                  "h": 241.74
                 },
-                "hex": "#56a1cb",
+                "hex": "#68a1cb",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.85
+                "contrastOnWhite": 2.78
               }
             }
           },
           "400": {
             "$type": "color",
-            "$value": "#3595c6",
+            "$value": "#5195c5",
             "$description": "Brand brand-b-accent 400 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.635,
-                  "c": 0.1141,
-                  "h": 235
+                  "l": 0.6441,
+                  "c": 0.1008,
+                  "h": 241.74
                 },
-                "hex": "#3595c6",
+                "hex": "#5195c5",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.35
+                "contrastOnWhite": 3.25
               }
             }
           },
           "450": {
             "$type": "color",
-            "$value": "#0088be",
+            "$value": "#3588c0",
             "$description": "Brand brand-b-accent 450 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5925,
-                  "c": 0.1258,
-                  "h": 235
+                  "l": 0.6028,
+                  "c": 0.1164,
+                  "h": 241.74
                 },
-                "hex": "#0088be",
+                "hex": "#3588c0",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.98
+                "contrastOnWhite": 3.86
               }
             }
           },
@@ -1817,9 +1817,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.55,
-                  "c": 0.15,
-                  "h": 235
+                  "l": 0.5614,
+                  "c": 0.1325,
+                  "h": 241.74
                 },
                 "hex": "#007cbb",
                 "band": "Mid",
@@ -1830,167 +1830,167 @@
           },
           "550": {
             "$type": "color",
-            "$value": "#006e99",
+            "$value": "#006ea7",
             "$description": "Brand brand-b-accent 550 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5067,
-                  "c": 0.1076,
-                  "h": 235
+                  "l": 0.5168,
+                  "c": 0.1222,
+                  "h": 241.74
                 },
-                "hex": "#006e99",
+                "hex": "#006ea7",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 5.69
+                "contrastOnWhite": 5.54
               }
             }
           },
           "600": {
             "$type": "color",
-            "$value": "#006188",
+            "$value": "#006194",
             "$description": "Brand brand-b-accent 600 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.4633,
-                  "c": 0.0984,
-                  "h": 235
+                  "l": 0.4722,
+                  "c": 0.1116,
+                  "h": 241.74
                 },
-                "hex": "#006188",
+                "hex": "#006194",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 6.85
+                "contrastOnWhite": 6.69
               }
             }
           },
           "650": {
             "$type": "color",
-            "$value": "#005476",
+            "$value": "#005481",
             "$description": "Brand brand-b-accent 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.42,
-                  "c": 0.0892,
-                  "h": 235
+                  "l": 0.4276,
+                  "c": 0.1011,
+                  "h": 241.74
                 },
-                "hex": "#005476",
+                "hex": "#005481",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 8.3
+                "contrastOnWhite": 8.12
               }
             }
           },
           "700": {
             "$type": "color",
-            "$value": "#004766",
+            "$value": "#00486f",
             "$description": "Brand brand-b-accent 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3767,
-                  "c": 0.0801,
-                  "h": 235
+                  "l": 0.383,
+                  "c": 0.0906,
+                  "h": 241.74
                 },
-                "hex": "#004766",
+                "hex": "#00486f",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 10.03
+                "contrastOnWhite": 9.73
               }
             }
           },
           "750": {
             "$type": "color",
-            "$value": "#003b55",
+            "$value": "#003b5d",
             "$description": "Brand brand-b-accent 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3333,
-                  "c": 0.0709,
-                  "h": 235
+                  "l": 0.3384,
+                  "c": 0.0802,
+                  "h": 241.74
                 },
-                "hex": "#003b55",
+                "hex": "#003b5d",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 11.95
+                "contrastOnWhite": 11.77
               }
             }
           },
           "800": {
             "$type": "color",
-            "$value": "#003045",
+            "$value": "#002f4c",
             "$description": "Brand brand-b-accent 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.29,
-                  "c": 0.0618,
-                  "h": 235
+                  "l": 0.2938,
+                  "c": 0.0697,
+                  "h": 241.74
                 },
-                "hex": "#003045",
+                "hex": "#002f4c",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 13.91
+                "contrastOnWhite": 13.89
               }
             }
           },
           "850": {
             "$type": "color",
-            "$value": "#002436",
+            "$value": "#00243b",
             "$description": "Brand brand-b-accent 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2467,
-                  "c": 0.0527,
-                  "h": 235
+                  "l": 0.2492,
+                  "c": 0.0593,
+                  "h": 241.74
                 },
-                "hex": "#002436",
+                "hex": "#00243b",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 16.08
+                "contrastOnWhite": 15.96
               }
             }
           },
           "900": {
             "$type": "color",
-            "$value": "#001928",
+            "$value": "#00192b",
             "$description": "Brand brand-b-accent 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2033,
-                  "c": 0.0437,
-                  "h": 235
+                  "l": 0.2046,
+                  "c": 0.049,
+                  "h": 241.74
                 },
-                "hex": "#001928",
+                "hex": "#00192b",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 17.95
+                "contrastOnWhite": 17.88
               }
             }
           },
           "950": {
             "$type": "color",
-            "$value": "#000f1a",
+            "$value": "#000f1c",
             "$description": "Brand brand-b-accent 950 — Shadow band (near-black shade, step 950)",
             "$extensions": {
               "prism3": {
@@ -1998,19 +1998,19 @@
                 "source": "oklch",
                 "oklch": {
                   "l": 0.16,
-                  "c": 0.0349,
-                  "h": 235
+                  "c": 0.0389,
+                  "h": 241.74
                 },
-                "hex": "#000f1a",
+                "hex": "#000f1c",
                 "band": "Shadows",
                 "anchor": false,
-                "contrastOnWhite": 19.38
+                "contrastOnWhite": 19.35
               }
             }
           },
           "025": {
             "$type": "color",
-            "$value": "#f2f8fb",
+            "$value": "#f3f7fb",
             "$description": "Brand brand-b-accent 025 — Highlight band (near-white tints, steps 025–050)",
             "$extensions": {
               "prism3": {
@@ -2018,10 +2018,10 @@
                 "source": "oklch",
                 "oklch": {
                   "l": 0.975,
-                  "c": 0.0075,
-                  "h": 235
+                  "c": 0.0066,
+                  "h": 241.74
                 },
-                "hex": "#f2f8fb",
+                "hex": "#f3f7fb",
                 "band": "Highlights",
                 "anchor": false,
                 "contrastOnWhite": 1.07
@@ -2030,18 +2030,18 @@
           },
           "050": {
             "$type": "color",
-            "$value": "#e0ebf1",
+            "$value": "#e2eaf1",
             "$description": "Brand brand-b-accent 050 — Highlight band (near-white tints, steps 025–050)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.9325,
-                  "c": 0.0146,
-                  "h": 235
+                  "l": 0.9336,
+                  "c": 0.0129,
+                  "h": 241.74
                 },
-                "hex": "#e0ebf1",
+                "hex": "#e2eaf1",
                 "band": "Highlights",
                 "anchor": false,
                 "contrastOnWhite": 1.21
@@ -33427,9 +33427,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #3595c6 0%, #3d2d87 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #5195c5 0%, #3d2d87 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.35,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -33449,9 +33449,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #3595c6 0%, #3d2d87 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #5195c5 0%, #3d2d87 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.35,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -33471,9 +33471,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #3595c6 0%, #3d2d87 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #5195c5 0%, #3d2d87 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.35,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -33493,9 +33493,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #3595c6 0%, #3d2d87 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #5195c5 0%, #3d2d87 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.35,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -34873,10 +34873,9 @@
         "modeLevers: global levers overridden in brand-b-light, brand-b-dark (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.",
         "namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 450 (hue 259.73) — the ramp is built around it.",
-        "anchor 'brand-b-accent' (oklch 0.55 0.15 235) is outside the sRGB gamut — sRGB shows at most 0.117 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.117 ships exactly.",
         "brand color: 'accent' added (hue 231.97).",
         "brand color: 'brand-b-primary' added (hue 285).",
-        "brand color: 'brand-b-accent' added (hue 235).",
+        "brand color: 'brand-b-accent' added (hue 241.74).",
         "success: default hue 145 — status.success is not set.",
         "warning: default hue 75 — status.warning is not set.",
         "info: default hue 245 — status.info is not set.",
