@@ -36126,6 +36126,47 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
 }
 } // 6065
 
+if (runs('6236')) {
+console.log(`\n#6236 — a color measured on plain black is rated on black, in its row, its picker and its tooltip\n${'='.repeat(78)}`);
+// A brand whose dark second surface is plain black: the engine measures 48 dark roles on it. EXPECTED: ratios worked out here
+// from each step's painted color on #000000. MUTATIONS, each failing by name: `groundHexOf` answering null for `black` →
+// `… Interactive` and `… Fills`; kit.ts's `againstHex` doing the same → `… tooltip`.
+for (const host of ['web', 'figma']) {
+  const where = `6236 ${host} dark 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'dark', w: 1280, h: 900, query: '?p3-test-hooks' });
+  let step = 'the brand';
+  try {
+    const BLACK_6236 = { ...BOOT_INPUT, id: 'black-second', surfaces: { ...BOOT_INPUT.surfaces, dark: { ...BOOT_INPUT.surfaces?.dark, secondary: 'black' } } };
+    if (host === 'figma') await postMsg(page, { type: 'restore-input', input: BLACK_6236 });
+    else await page.evaluate((s) => window.__prism3TestEdit('surfaces', s), BLACK_6236.surfaces);
+    const steps = async (role, pick) => {
+      await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="${pick}"][data-role="${role}"]`));
+      await hooks.need(page, '[data-p3="step-picker-step"]', WAIT);
+      return page.evaluate(() => {
+        const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const all = [...document.querySelectorAll('[data-p3="step-picker-step"]')].map((b) => ({ step: b.dataset.step, said: parseFloat(b.querySelector('.p3-step-ratio').textContent), want: (lum(getComputedStyle(b.querySelector('.p3-step-chip')).backgroundColor) + 0.05) / 0.05 }));
+        return { n: all.length, off: all.filter((s) => Math.abs(s.said - s.want) > 0.02) };
+      });
+    };
+    step = 'Interactive';
+    await goPlace(page, 'color-interactive');
+    await pickMode(page, 'dark');
+    const fill = await steps('interactive.primary.fill.rest', 'int-pick');
+    ok(fill.n > 5 && fill.off.length === 0, `${where}: #6236 Interactive: every step of the primary button's picker is rated on black (${JSON.stringify(fill)})`);
+    step = 'Fills';
+    await goPlace(page, 'color-fills');
+    const good = await steps('foreground.success', 'fill-pick');
+    ok(good.n > 5 && good.off.length === 0, `${where}: #6236 Fills: every step of Success's picker is rated on black (${JSON.stringify(good)})`);
+    step = 'the tooltip';
+    const tips = await page.evaluate(() => [...document.querySelectorAll('[data-p3="ratio-badge"]')].map((b) => b.title).filter((t) => t.includes('against black')));
+    ok(tips.length > 0 && tips.every((t) => t.includes('against black (#000000)')), `${where}: #6236 tooltip: a badge measured on black names its color (${tips.length}; ${JSON.stringify(tips.slice(0, 2))})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6236 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6236
+
 if (runs('6313')) {
 console.log(`\n#6313 — a run's spinner keeps turning through its progress messages\n${'='.repeat(78)}`);
 // The plugin's panel with its motion live. A ring that starts over at each message is drawn, shown and turning at every
