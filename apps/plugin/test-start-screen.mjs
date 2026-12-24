@@ -945,6 +945,41 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await page.close();
 }
 
+// ── §4d, on Start — an agent writes a brand before anything is chosen (#6009, #6310) ───────────────────
+// The file was empty, so Start shows; the agent's `apply-theme` lands and the host sends its brand. These hold what the
+// panel does TODAY. What it should do, and what it should say, is Q-ST1 and Q-ST2 on #6310, the owner's; an answer moves
+// them. EXPECTED: typed brands and text.
+// Mutations that fail here BY NAME: `late` true on Start (`firstRun()`) → `#6310 nothing chosen`; `draft.paste` emptied as
+// Start opens → `#6310 something typed`; `late` asking `userActed()` after the boot read too → `#6310 an example picked`.
+console.log('\n4d, on Start. An agent writes a brand before anything is chosen (#6009, #6310)');
+{
+  const AGENT = { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 };
+  const onStart = async (act) => {
+    const { page, errors } = await openPanel();
+    await page.evaluate(() => { window.__p6310 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'brand-taken') window.__p6310.push(m.sent); }); });
+    await post(page, { type: 'restore-input-empty' });
+    const shown = await waitStart(page, true);
+    await act(page);
+    await post(page, AGENT);
+    await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+    const at = await page.evaluate(() => ({ start: !!document.querySelector('[data-p3="review-page"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent, place: document.querySelector('[data-p3="frame"]')?.dataset.place, taken: window.__p6310 }));
+    return { page, errors, at, opened: shown && !at.start && at.brand === 'agent-brand' && at.place === 'color-palettes' && JSON.stringify(at.taken) === '[1]' };
+  };
+  const a = await onStart(async () => {});
+  ok(a.opened, `#6310 nothing chosen: the agent's brand opens on Theme in place of Start, and the host is told (${JSON.stringify(a.at)})`);
+  ok(a.errors.length === 0, `no console errors (${a.errors[0] ?? 'none'})`);
+  await a.page.close();
+  const b = await onStart(async (p) => { await hooks.fill(p.locator('[data-p3="start-paste"]'), 'half a brief'); await hooks.fill(p.locator('[data-p3="start-hex"]'), '#12ab34'); });
+  await hooks.click(b.page.locator('[data-p3="rail-start"]'));
+  await waitStart(b.page, true);
+  const kept = [await b.page.locator('[data-p3="start-paste"]').inputValue(), await b.page.locator('[data-p3="start-hex"]').inputValue()];
+  ok(b.opened && JSON.stringify(kept) === '["half a brief","#12ab34"]', `#6310 something typed: the agent's brand opens too, and what was typed is still on Start (${JSON.stringify(b.at)}, ${JSON.stringify(kept)})`);
+  await b.page.close();
+  const c = await onStart(async (p) => { await hooks.click(p.locator('[data-p3="start-example"]').first()); await waitStart(p, false); });
+  ok(c.opened, `#6310 an example picked, with no edits: the agent's brand takes its place (${JSON.stringify(c.at)})`);
+  await c.page.close();
+}
+
 // ── §4e — a Theme edit in an added brand's mode, in the panel (#5734, owner option B) ─────────────
 // The panel bundles the Studio's own store and pages; this holds its copy. EXPECTED typed here: the two mode names, the
 // chosen tempo and its label's hook. What the panel would write is read from the `apply-theme` message Update file posts.
