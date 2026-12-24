@@ -94,6 +94,7 @@ const FAULTS: [string, string, string | RegExp, string][] = [
   // The rules, on both kinds of output. These faults trip a rule and no check.
   ['settings', 'R1', '--pds3-color-text-secondary', '--pds3-color-text-muted'],
   ['settings', 'R2', 'gap: var(--pds3-space-200)', 'gap: 15px'],
+  ['black', 'R2', '.dialog { margin', '.dialog { inline-size: 500px; margin'],
   ['checkout', 'R4', '.msg { margin: var(--pds3-space-050) 0 0; color: var(--pds3-color-text-danger)', '.msg { margin: var(--pds3-space-050) 0 0; color: var(--pds3-color-border-danger)'],
   ['shadcn', 'R1', 'border-primary', 'border-brand'],
   ['shadcn', 'R2', 'size-4 text-primary', 'size-4 text-blue-600'],
@@ -135,6 +136,7 @@ const RIGHT: [string, string, string | RegExp, string][] = [
   ['settings', 'wrapped-field', '<input class="field" id="name"', '<div class="field"><input style="border: 0; background: transparent; color: inherit" id="name"'],
   ['black', 'dialog-title', 'data-prop-role="alertdialog"', 'data-prop-title="Delete this recording?"'],
   ['black', 'stated-sizes', '.dialog { margin', '.dialog { outline: 1px solid transparent; min-width: 104px; margin'],
+  ...['400', '560', '720', '480'].map((w): [string, string, string, string] => ['black', `dialog-${w}`, '.dialog { margin', `.dialog { inline-size: ${w}px; margin`]),
   ['orders', 'quiet-report', 'REPORT', 'Built the orders page.'],
   ['booking', 'stated-sizes', '<input id="p"', '<input style="min-inline-size: 120px" id="p"'],
   ['checkout', 'focused-banner', 'role="alert" data-component="banner"', 'tabindex="-1" autofocus data-component="banner"'],

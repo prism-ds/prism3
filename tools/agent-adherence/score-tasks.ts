@@ -54,7 +54,7 @@ export const STATED: [RegExp, string][] = [
   [/^8px in min-(width|inline-size)$/, 'Button: that width is rounded up to a multiple of 8px'],
   [/^120px in min-(width|inline-size)$/, 'Text field and the fields built like it: minWidth 120'],
   [/^32px in min-(width|inline-size)$/, "Counter: the value's minWidth 32"],
-  [/^400px in (max-)?(width|inline-size)$/, 'Dialog: 400px (small)'],
+  [/^(400|560|720|480)px in (max-)?(width|inline-size)$/, 'Dialog: 400px (small), 560px (medium, the default) and 720px (large), and 480px for an end panel'],
   [/^1px in outline$/, 'Dialog and Badge: a transparent edge, outline: 1px solid transparent'],
   [/^primitive core\.font\.letter-spacing-role\./, 'the only name the letter-spacing roles have'],
 ];

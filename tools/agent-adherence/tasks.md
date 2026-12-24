@@ -39,7 +39,9 @@ The hook layer stays out: it needs a session with files, and these sessions have
   (`README.md`), counted in all four modes. Three things don't count, because each one marks down a page that follows Prism3:
   - **R1:** the text of a free-text prop that shares its name with a variant (Dialog's `title`).
   - **R2:** a size that a component's entry or contract states and no token holds, and the letter-spacing roles, whose only
-    name is under `core`. `STATED` in `score-tasks.ts` lists each by hand, with where Prism3 says it.
+    name is under `core`. `STATED` in `score-tasks.ts` lists each by hand, with where Prism3 says it. It
+    matches the number and the property, not the component, so 400px on a plain box doesn't count either. That is a little
+    generous.
   - **R4:** a field that draws no edge itself, inside a box that draws one at 3:1.
 - **The checks,** each met or not met.
 - **A run passes** when R1, R2 and R4 are 0, every check is met, and the page drew. One miss fails it.
@@ -83,6 +85,10 @@ commit that merged #6403.
 4. **Say what a gap means.** With one run a cell, a gap of one or two jobs between two layers is noise.
 
 ## Round 2's result
+
+`runs/round-2/` holds it. Start with its `README.md`. **Never edit a recorded file there.**
+
+## The result
 
 `runs/round-2/` holds it. Start with its `README.md`. **Never edit a recorded file there.**
 
