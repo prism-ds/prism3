@@ -174,7 +174,7 @@ const shapeOf = (opts: RampOpts) => {
   /** Smoothstep from 0 at `a` to 1 at `b`. */
   const fade = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const most = (L: number): number => maxChroma(L, hue, chromaCeiling);
-  const atAnchor = held ? Math.max(1e-6, most(peakL)) : 1;
+  const atAnchor = most(peakL) || 1e-6;
   const cFor = (L: number) => {
     const c = chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
     if (!held) return c;
@@ -358,17 +358,17 @@ export const generateRamp = (opts: RampOpts): Step[] => {
    *  What is left over goes the safe way: a step lighter than 500 is read against something darker than itself (a dark
    *  page, a dark label), so it is never darker than the unheld step; a step darker than 500 is read against something
    *  lighter, so it is never lighter. `side` is +1, -1 or 0 for those; 500, the pivot, takes the closest either way. */
-  const sameLuminanceStep = (was: Step, L: number, hue: number, cFor: (L: number) => number, side: -1 | 0 | 1): Step => {
-    const targetY = luminance(hexToRgb(was.hex));
+  const sameLuminanceStep = (was: Step, L: number, side: number): Step => {
+    const y = luminance(hexToRgb(was.hex));
     const at = hexToRgb(hex(oklchToRgb({ l: L, c: cFor(L), h: hue })));
     const ch = (v: number) => Math.min(255, Math.max(0, v));
     const D = [0, 1, -1];
-    let best: RGB | null = null, bestErr = Infinity;
+    let best: RGB | null = null, err = Infinity;
     // Candidates run nearest first (0 before ±1 in each channel), so a strict `<` keeps the nearer on a tie.
     for (const dr of D) for (const dg of D) for (const db of D) {
       const rgb: RGB = { r: ch(at.r + dr), g: ch(at.g + dg), b: ch(at.b + db) };
-      const dy = luminance(rgb) - targetY;
-      if (dy * side >= 0 && Math.abs(dy) < bestErr - 1e-12) { best = rgb; bestErr = Math.abs(dy); }
+      const dy = luminance(rgb) - y;
+      if (dy * side >= 0 && Math.abs(dy) < err - 1e-12) { best = rgb; err = Math.abs(dy); }
     }
     // No neighbor on the safe side (a channel at 0 or 255): the unheld step itself, which is on both sides.
     return best ? { ...was, oklch: storedOklch(rgbToOklch(best)), rgb: best, hex: hex(best) } : was;
@@ -383,8 +383,7 @@ export const generateRamp = (opts: RampOpts): Step[] => {
       // A step the hold does not raise is the unheld step itself, not a re-solved copy of it: a color already at the
       // edge of sRGB has no strength left to hold, and solving it again would only move its hex by rounding.
       const was = unheld?.[i];
-      if (was && cFor(was.oklch.l) - was.oklch.c < 1e-4) return was;
-      if (was) return sameLuminanceStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), hue, cFor, num < 500 ? 1 : num > 500 ? -1 : 0);
+      if (was) return cFor(was.oklch.l) - was.oklch.c < 1e-4 ? was : sameLuminanceStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), Math.sign(500 - num));
       H = hue; C = cFor(L);
     }
     const o: OKLCH = { l: L, c: C, h: H };

@@ -270,9 +270,8 @@ export type ScrimStrength = typeof SCRIM_STRENGTH_VALUES[number];
  *  value. DRAFT: the key and both values are held for the owner to name; the values are spelled here only. */
 export const RAMP_STRENGTH_VALUES = ['held', 'classic'] as const;
 export type RampStrength = typeof RAMP_STRENGTH_VALUES[number];
-export const RAMP_STRENGTH_DEFAULT: RampStrength = 'held';
-/** Does this brand's ramp hold its color strength? Unset reads as the default. */
-export const holdsStrength = (b: { rampStrength?: RampStrength }): boolean => (b.rampStrength ?? RAMP_STRENGTH_DEFAULT) === 'held';
+/** Does this brand's ramp hold its color strength? Unset reads as 'held', the default (`brand-mode.ts`'s `UNSET_AS` and the schema say the same). */
+export const holdsStrength = (b: { rampStrength?: RampStrength }): boolean => b.rampStrength !== 'classic';
 /** The `secondaryTextGround` setting's values (owner Q-TXT1 A): the ground `text.secondary` and `icon.secondary` are
  *  fitted against on the page. 'floor' (default) is the contrast floor, `background.secondary` unless `floorStep` moves
  *  it; 'page' is the page itself, `background.primary`, the lightest secondary ink that still clears its bar there. */

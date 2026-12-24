@@ -17,7 +17,7 @@
  * re-exports exactly the names `theme.ts` exported before the split, so no importer changes. It holds
  * nothing but re-exports; `lint-theme-split.ts` holds it to that.
  */
-export { ALL_MODES, VALID_MODES, RESERVED_ROOTS, CORE_TIER, RAISED_SURFACE_VALUES, RAISED_SURFACE_DEFAULT, SCRIM_STRENGTH_VALUES, RAMP_STRENGTH_VALUES, RAMP_STRENGTH_DEFAULT, holdsStrength, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, SHIPPED_GLASS_ROLE, GLASS_ROLE_NAME, validGlassRoles, OUTLINE_INTERACTION_VALUES, validOutlineHoverFill, OUTLINE_WASH_STEPS, OUTLINE_WASH_DEFAULTS, validOutlineWash, outlineWashSteps } from './theme-types';
+export { ALL_MODES, VALID_MODES, RESERVED_ROOTS, CORE_TIER, RAISED_SURFACE_VALUES, RAISED_SURFACE_DEFAULT, SCRIM_STRENGTH_VALUES, RAMP_STRENGTH_VALUES, holdsStrength, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, SHIPPED_GLASS_ROLE, GLASS_ROLE_NAME, validGlassRoles, OUTLINE_INTERACTION_VALUES, validOutlineHoverFill, OUTLINE_WASH_STEPS, OUTLINE_WASH_DEFAULTS, validOutlineWash, outlineWashSteps } from './theme-types';
 export type { RefLegacyMeasured, Role, OKLCH, PaletteBuild, ModeLevers, Dims, InteractivePalette, LinkStateRungs, RaisedSurface, ScrimStrength, RampStrength, SecondaryTextGround, InteractiveGround, InteractiveBorder, GlassRoleInput, OutlineInteraction, OutlineHoverPick, OutlineHoverFill, OutlineWash, Theme, SurfaceSpec, SurfaceStep, InverseSurfaceSpec, SurfaceMode, SurfacesConfig, BrandInput, BrandInputAuthored } from './theme-types';
 export { isReservedPalette, RED_CHROMA_FLOOR, inRedTerritory, DISABLED_FLOOR_MIN, DISABLED_FLOOR_MAX, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 export { buildDims } from './theme-dims';
