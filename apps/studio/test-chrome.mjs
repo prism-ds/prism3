@@ -18085,8 +18085,8 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
 // turn; after each pick the chips' rows (distinct tops) and each chip's own width are read. EXPECTED (literal rules,
 // typed here): one row count for every pick, one row at that width, and each chip the same width whichever chip is
 // pressed. Then the two checks the decision owed, measured as rendered:
-//   · the pressed chip's edge against an unpressed chip's edge, at least 3:1 (WCAG 1.4.11), read from computed style, so
-//     the edge alone tells them apart, and the label ink the same on both (the ink is not the cue);
+//   · the pressed chip's edge drawn twice as thick as an unpressed chip's, in a color at least 3:1 against its ground (WCAG
+//     1.4.11), read from computed style (#5484, Q-CT15 A; until then, a darker edge of the same thickness), and the label ink the same on both (the ink is not the cue);
 //   · under forced colors (CDP `forced-colors: active`), the pressed chip filled `Highlight` and its neighbor not, so the
 //     state is still drawn with no glyph (section 46 reads the Personality chip's label pixels under the same rule).
 // ACTUAL: the drawn chips.
@@ -18135,7 +18135,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           rows: new Set(chips.map((b) => Math.round(b.getBoundingClientRect().top))).size,
           widths: Object.fromEntries(chips.map((b) => [b.dataset.value, Math.round(b.getBoundingClientRect().width * 10) / 10])),
           glyphs: chips.filter((b) => [...b.querySelectorAll('.p3-ico')].some((i) => getComputedStyle(i).display !== 'none')).map((b) => b.dataset.value),
-          edgeOn: on && getComputedStyle(on).borderTopColor, edgeOff: off && getComputedStyle(off).borderTopColor,
+          edgeOn: on && getComputedStyle(on).borderTopColor, ground: on && getComputedStyle(on).backgroundColor,
+          ringOn: on && [getComputedStyle(on).outlineStyle, getComputedStyle(on).outlineWidth, getComputedStyle(on).outlineColor], ringOff: off && getComputedStyle(off).outlineStyle,
           inkOn: label(on) && getComputedStyle(label(on)).color, inkOff: label(off) && getComputedStyle(label(off)).color,
         };
       }, [GROUP_3117, held]);
@@ -18152,9 +18153,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
     ok(OPTIONS_3117.every((v) => reads[v]?.glyphs?.length === 0), `${where}: no chip draws a check, pressed or not — ${OPTIONS_3117.map((v) => `${v}: ${JSON.stringify(reads[v]?.glyphs)}`).join(', ')}`);
     // Contrast, read off the last pick (Italic only pressed, Upright not).
     const last = reads[OPTIONS_3117[OPTIONS_3117.length - 1]] ?? {};
-    const [eOn, eOff, iOn, iOff] = [last.edgeOn, last.edgeOff, last.inkOn, last.inkOff].map(hexOfRgb);
-    const edgeRatio = ratio3117(eOn, eOff);
-    ok(edgeRatio >= 3, `${where}: the pressed chip's edge reads at least 3:1 against an unpressed chip's — ${eOn} against ${eOff}, ${Number.isFinite(edgeRatio) ? `${(Math.floor(edgeRatio * 100) / 100).toFixed(2)}:1` : 'unreadable'}`);
+    const [eOn, eGround, iOn, iOff] = [last.edgeOn, last.ground, last.inkOn, last.inkOff].map(hexOfRgb);
+    const edgeRatio = ratio3117(eOn, eGround);
+    // #5484 (Q-CT15 A): the edge is the rail's blue, near a resting edge in lightness, so its thickness is what tells them apart.
+    ok(last.ringOn?.[0] === 'solid' && last.ringOn[1] === '1px' && last.ringOn[2] === last.edgeOn && last.ringOff === 'none', `${where}: the pressed chip's edge is twice as thick, and an unpressed chip's is not — ${JSON.stringify([last.ringOn, last.ringOff])}`);
+    ok(edgeRatio >= 3, `${where}: the pressed chip's edge reads at least 3:1 against its ground — ${eOn} against ${eGround}, ${Number.isFinite(edgeRatio) ? `${(Math.floor(edgeRatio * 100) / 100).toFixed(2)}:1` : 'unreadable'}`);
     ok(iOn && iOn === iOff, `${where}: the pressed and unpressed chips' labels share one ink, so the edge is the cue — ${iOn} and ${iOff}`);
     // Forced colors: the pressed chip filled Highlight, its neighbor not.
     const cdp = await ctx.newCDPSession(page);
@@ -34596,7 +34599,7 @@ console.log(`\n#5484 — one blue for the one choice picked among several\n${'='
 // Q-CT13 to Q-CT15 A: the edge and a filled check in the rail's blue, the name in bold; a checkbox, a switch and a slider in
 // ink. EXPECTED is typed: which controls each page draws, and the blue as the rail's own icon paints it, not its variable.
 // MUTATIONS → by name: the edge back in ink on `.p3-step[aria-pressed="true"]` (chrome.css) → `step: edge, check and name`;
-// `pickedMark()` dropped from `chipChoice` (lever-kit.ts) → `chip: edge, check and name`; the checked box in the blue is
+// `pickedMark()` dropped from the step picker (step-picker.ts) → the same; a chip has the edge alone (#3117, section 3117); the checked box in the blue is
 // refused by the build itself (`SCOPED_CANARIES`).
 const PICKED = { step: '[data-p3="step-picker-step"]', vpick: '.p3-vpick', chip: '.p3-chip', tile: '.p3-mo-tile' };
 for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
@@ -34609,8 +34612,8 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     const checks = (n) => [...n.querySelectorAll('.p3-picked')].filter((x) => x.checkVisibility());
     const on = all.filter((n) => n.getAttribute('aria-pressed') === 'true'), off = all.filter((n) => n.getAttribute('aria-pressed') !== 'true');
     return { on: on.length, off: off.length,
-      good: on.filter((n) => getComputedStyle(n).borderTopColor === blue && checks(n).length === 1 && getComputedStyle(checks(n)[0]).backgroundColor === blue
-        && Number(getComputedStyle(n.querySelector('.p3-mo-tile-name b, .p3-btn-label') ?? n).fontWeight) >= 500).length,
+      good: on.filter((n) => getComputedStyle(n).borderTopColor === blue && (n.matches('.p3-chip') ? !checks(n).length : checks(n).length === 1 && getComputedStyle(checks(n)[0]).backgroundColor === blue
+        && Number(getComputedStyle(n.querySelector('.p3-mo-tile-name b, .p3-btn-label') ?? n).fontWeight) >= 500)).length,
       stray: off.filter((n) => checks(n).length || getComputedStyle(n).borderTopColor === blue).length,
       ink: [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-check[aria-checked="true"] .p3-check-box, .p3-switch[aria-checked="true"], input[type="range"])')]
         .filter((n) => n.checkVisibility()).map((n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.accentColor].includes(blue); }) };

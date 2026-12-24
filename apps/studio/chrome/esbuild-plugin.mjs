@@ -280,8 +280,8 @@ const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], [
 export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 /** #5484 (Q-CT13 to Q-CT15 A, the owner, 2026-12-24): the blue on the one choice picked among several, its edge and its filled
- *  check. Not a checkbox, a switch or a slider. */
-const CHOICE_READS = [['.p3-btn.p3-chip[aria-pressed="true"]', 'border-color'], ['.p3-ico.p3-picked', 'background'],
+ *  check (a chip has the edge alone, twice as thick, #3117). Not a checkbox, a switch or a slider. */
+const CHOICE_READS = [['.p3-btn.p3-chip[aria-pressed="true"]', 'border-color'], ['.p3-btn.p3-chip[aria-pressed="true"]:not(:focus-visible)', 'outline'], ['.p3-ico.p3-picked', 'background'],
   ['.p3-step[aria-pressed="true"]', 'border'], ['.p3-vpick[aria-pressed="true"]', 'border'],
   ['.p3-mo-tile[aria-pressed="true"]', 'border-color'], ['.p3-mo-tile[aria-pressed="true"]', 'outline'],
   ['.p3-btn.p3-scope-opt[aria-checked="true"]', 'border'], ['.p3-scope-opt[aria-checked="true"] .p3-scope-dot', 'border'],
