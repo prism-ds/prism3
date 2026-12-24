@@ -96,7 +96,8 @@ console.log('an offer answered');
   s.full = true;
   const f = open(s, 'Shop', 'f1', 1500), k4 = (await reads(f))[0]!.key;
   const said = await f.keep('B', 1500, [k4]); s.full = false;
-  ok(said === 'none' && await seen(s, 'Shop', 'f1') === 'A', 'answer/not safe yet: an offer is not let go while the work that holds it can\'t be kept');
+  const big = await f.keep('x'.repeat(KEEP_BYTES), 1500, [k4]);
+  ok(said === 'none' && big === 'none' && await seen(s, 'Shop', 'f1') === 'A', 'answer/not safe yet: an offer is not let go while the work that holds it can\'t be kept');
 }
 console.log('limits, and a storage that refuses');
 {
