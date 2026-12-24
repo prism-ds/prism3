@@ -1,6 +1,6 @@
 ## (2026-12-24) — MCP tools/list compacts a third step, under the same ceiling (#6203)
 
-**What changed.** `compactSchema` in `mcp.ts` gives an optional top-level field no description inline. The required fields (`id`, `primary`, `neutral`) and the `$defs` they reach keep their summaries, and every other keyword is still the file's. `tools/list` went from 54,989 characters to 48,879. The alarm stays at 55,000 and the ceiling at 60,000 (owner Q-BL4 A on #6203, 2026-12-24: compress, not raise, a third time).
+**What changed.** `compactSchema` in `mcp.ts` gives an optional top-level field no description inline. The required fields (`id`, `primary`, `neutral`) and the `$defs` they reach keep their summaries, and every other keyword is still the file's. `tools/list` went from 54,880 characters to 48,770, measured with #6086 merged. The alarm stays at 55,000 and the ceiling at 60,000 (owner Q-BL4 A on #6203, 2026-12-24: compress, not raise, a third time).
 
 **Why now.** `main` was 61 characters under the alarm at `a4b240b`, and a new brand setting costs at least 91 before its summary: its name, type, enum and default. So no lane could add a setting. The comment beside the check still said there was room for about 20; it now says what was measured, and the count is out of the assertion's message.
 

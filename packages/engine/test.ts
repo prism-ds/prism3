@@ -20608,7 +20608,7 @@ arm: {
   //
   // It came closer (2026-12-23, #6203): 54,939, 61 under the alarm, where no brand setting could be added, since one
   // costs at least 91 characters before its summary. The owner chose to scale again (Q-BL4 A, 2026-12-24): an optional
-  // top-level field now carries no description inline, which took the list from 54,989 to 48,879. A new optional
+  // top-level field now carries no description inline, which took the list from 54,880 to 48,770. A new optional
   // setting costs its structure alone, about 60 to 120 characters, so the room is for some 50 more.
   const listChars = JSON.stringify(tools).length;
   ok(listChars <= 55_000,
@@ -20732,8 +20732,8 @@ arm: {
       // What a field keeps: its type, enum, default and range, read on one typed case of each.
       ok(JSON.stringify(inline?.properties?.scrimStrength) === '{"type":"string","enum":["standard","strong"],"default":"standard"}',
         `#6203 an optional enum keeps its type, values and default: scrimStrength (got ${JSON.stringify(inline?.properties?.scrimStrength)})`);
-      ok(inline?.properties?.radiusScale?.minimum === 0 && inline?.properties?.radiusScale?.maximum === 2,
-        `#6203 an optional number keeps its range: radiusScale 0 to 2 (got ${JSON.stringify(inline?.properties?.radiusScale)})`);
+      ok(JSON.stringify(inline?.properties?.radiusScale?.oneOf?.[0]) === '{"type":"number","minimum":0,"maximum":2,"default":1}',
+        `#6203 an optional number keeps its range and default: radiusScale 0 to 2, default 1 (got ${JSON.stringify(inline?.properties?.radiusScale)})`);
       // An agent that does not know a setting's name finds it in list_levers: the catalog describes every optional
       // field, as a lever or as a non-lever field, in words. MUTATION: `nonLeverFields` drops its descriptions → named.
       const cat = callTool('list_levers', {}, brandSchema).structuredContent as any;
