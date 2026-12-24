@@ -764,7 +764,7 @@ const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f
  * WHAT IT CANNOT SEE: how much an agent reads after the entry. An entry that sends every task to every file passes.
  */
 const ENTRY_CAP = { lines: 120, bytes: 10_000 } as const;
-const NOT_SPLIT: readonly string[] = ['prism3-build-screens', 'prism3-motion', 'prism3-rebind', 'prism3-theme'];
+const NOT_SPLIT: readonly string[] = ['prism3-build-screens', 'prism3-motion'];
 export const entryCapFindings = (entry: string, dir: string, notSplit: readonly string[]): Finding[] => {
   ran.cap++;
   const lines = entry.replace(/\n$/, '').split('\n').length, bytes = Buffer.byteLength(entry, 'utf8');

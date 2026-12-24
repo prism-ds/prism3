@@ -48073,7 +48073,7 @@ arm: {
   const d500 = dark(500), d600 = dark(600), d900 = dark(900);
   ok(d600.pass < d600.of && d500.pass < d600.pass && d900.pass === d900.of,
     `#4171 a dark page tinted toward white fails more the further it goes, and toward black holds (500: ${d500.pass}/${d500.of}, 600: ${d600.pass}/${d600.of}, 900: ${d900.pass}/${d900.of})`);
-  const theme = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
+  const theme = wholeSkill('prism3-theme');
   const exit1 = theme.slice(theme.indexOf('**Exit 1**'), theme.indexOf('\n\n', theme.indexOf('**Exit 1**')));
   ok(exit1.length > 0 && /`surfaces`/.test(exit1) && /`floorStep`/.test(exit1),
     '#4171 prism3-theme: the Exit 1 advice names `surfaces` and `floorStep` as what to move for a failed contrast contract');
@@ -56364,7 +56364,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     if (back !== h) drift.push(`${h}→${back}`);
   }
   ok(drift.length === 0, `#4176 every printed anchor converts back to its hex (drifted: ${drift.slice(0, 8).join(', ') || 'none'})`);
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-theme');
   ok(skill.includes('npx tsx packages/engine/oklch.ts'), '#4176 prism3-theme names the oklch.ts command in its authoring steps');
 }
 
@@ -56924,7 +56924,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // #1819 — the prism3-theme skill's `actionPalette` row lists every built-in palette the engine accepts there, as the
 // `linkPalette` row beside it does. ACTUAL: the engine compiles a brand with each value; the row is read as text.
 {
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-theme');
   const row = skill.split('\n').find((l) => l.startsWith('| `actionPalette` |')) ?? '';
   const values = row.split(/(?<!\\)\|/)[2] ?? ''; // a `\|` inside a cell is the table's escaped pipe, not a column break
   const base = { id: 'acme', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 }, modes: ['light'] };
