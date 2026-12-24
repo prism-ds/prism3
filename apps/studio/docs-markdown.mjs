@@ -20,6 +20,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { componentPages } from './docs-data/components.mjs';
 
 export const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -161,17 +162,21 @@ export const guideOrder = (guidesDir) => {
 /** A generated section's pages in its `index.md` table's order, `{ name, title }`: every release or report. */
 const tableOrder = (dir) => [...readFileSync(join(dir, 'index.md'), 'utf8').matchAll(/^\| \[([^\]]+)\]\(([\w.-]+)\.md\)/gm)].map((m) => ({ name: m[2], title: m[1] }));
 
-/** The engine version the footer names: the newest release. */
-const newestRelease = (docsDir) => JSON.parse(readFileSync(join(docsDir, 'releases/index.json'), 'utf8')).releases[0].version;
+/** The newest release: the footer names its version. */
+const newestRelease = (docsDir) => JSON.parse(readFileSync(join(docsDir, 'releases/index.json'), 'utf8')).releases[0];
+
+/** The guides the rail puts under Get started; the rest are under Guides (Q-DS6). Previous and Next follow `index.md` alone. */
+const GET_STARTED = ['start-here', 'theme-a-brand', 'use-tokens-in-an-app'];
 
 /** The shell around one page (`_page.html`). `at` is the page's address below `/docs/`, `root` the way back up from it, and
  *  `current` the rail link that stands for it where the page has none of its own. */
 export const shell = (docsDir, { at, root, current = at, slots }) => {
   const { page, part } = parts(readFileSync(join(docsDir, '_page.html'), 'utf8'));
   const { guides } = guideOrder(join(docsDir, 'guides'));
+  const rail = (list) => list.map((g) => part('guide', { root, name: g.name, text: esc(g.title) })).join('');
   const body = fill(page.replace(/<!--[\s\S]*?-->\n?/g, ''), {
-    root, version: newestRelease(docsDir),
-    guides: guides.map((g) => part('guide', { root, name: g.name, text: esc(g.title) })).join(''),
+    root, version: newestRelease(docsDir).version,
+    start: rail(GET_STARTED.map((n) => guides.find((g) => g.name === n)).filter(Boolean)), guides: rail(guides.filter((g) => !GET_STARTED.includes(g.name))),
     ...Object.fromEntries(Object.entries(slots(part)).map(([k, v]) => [k, v ?? ''])),
   });
   // The rail's link to this page, or to the section it sits in, is the current one.
@@ -182,7 +187,7 @@ export const shell = (docsDir, { at, root, current = at, slots }) => {
 /** The home page: `index.html`'s content in the shell. */
 export const renderHome = (docsDir) => shell(docsDir, {
   at: 'index.html', root: '',
-  slots: (part) => ({ title: part('title-home', {}), path: part('path-home', {}), article: readFileSync(join(docsDir, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '') }),
+  slots: (part) => ({ title: part('title-home', {}), path: part('path-home', {}), article: fill(readFileSync(join(docsDir, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, ''), { components: componentPages().length, ...newestRelease(docsDir) }) }),
 });
 
 /** The 404 page. It is served at whatever address was asked for, so it links by full path. */
