@@ -1175,11 +1175,22 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* #3337: the root every option block draws its rows into (`button-options.ts` and the eight others): a list of settings,
    so a grid at the row rhythm, as `.p3-lsec` and `.p3-icol` are. With no rule here its rows touched. */
 .p3-bopts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-rhythm-row); min-width: 0; }
-.p3-btn.p3-cp-name { flex: 0 1 auto; min-width: 0; justify-content: flex-start; padding-inline: var(--p3-space-075); font-weight: var(--p3-fw-default); }
-.p3-cp-name > .p3-btn-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* #6348: a row's name is never the part that gives way. Its count, page and tags sit at the row's end, or under the name,
+   from its start, when the two don't fit; the tags keep their room, and what doesn't fit beside them drops whole: the empty
+   first item of `.p3-cp-meta` holds its one line, so a count too wide for it goes to the line that isn't drawn. In a snug
+   pane the page goes, a nested row gives back its empty fold cell, and "Built just now" stands for the In file tag. */
+.p3-cp-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex: 1; min-width: 0; }
+.p3-cp-side { display: flex; align-items: center; max-width: 100%; }
+.p3-btn.p3-cp-name { flex: none; max-width: 100%; justify-content: flex-start; padding-inline: var(--p3-space-075); font-weight: var(--p3-fw-default); }
+.p3-cp-name > .p3-btn-label { min-width: 0; white-space: normal; text-align: left; }
 .p3-cp-family > .p3-cp-name { font-weight: var(--p3-fw-emphasis); }
 .p3-cp-name[aria-current="true"] { background: var(--p3-fill-1); }
-.p3-cp-meta { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 var(--p3-space-075); margin-left: auto; min-width: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); text-align: right; }
+.p3-cp-meta { display: flex; flex-wrap: wrap; gap: 0 var(--p3-space-075); min-width: 0; max-height: calc(var(--p3-fs-12) * var(--p3-lh-normal)); overflow: hidden; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: nowrap; }
+.p3-cp-meta::before { content: "\200b"; }
+.p3-levers[data-fit="snug"] :is(.p3-cp-rows, .p3-cp-sub) { gap: var(--p3-space-100); }
+.p3-levers[data-fit="snug"] .p3-cp-sub { padding-left: var(--p3-space-250); }
+.p3-levers[data-fit="snug"] :is(.p3-cp-where, .p3-cp-sub .p3-cp-fold-space, .p3-cp-row:has(.p3-cp-last) [data-status="infile"]) { display: none; }
+.p3-cp-row[data-off="true"] .p3-cp-meta { max-height: none; white-space: normal; }
 .p3-cp-where { color: var(--p3-text-2); }
 .p3-cp-row[data-off="true"] .p3-cp-name { color: var(--p3-text-2); }
 .p3-cp-reason { color: var(--p3-text-2); }
@@ -2221,6 +2232,22 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-remap-will { display: flex; align-items: center; gap: var(--p3-space-100); padding: var(--p3-space-075) var(--p3-space-200); }
 .p3-remap-pair { display: flex; flex: none; }
 .p3-remap-pair > .p3-remap-chip + .p3-remap-chip { margin-left: calc(-1 * var(--p3-space-050)); }
+/* The run and its result (`shell/remap.ts` `applying`, `result`): what changed and the second scan in one column, what didn't and
+   why in the other; one column under 960px. */
+/* As a found page does, a result fills the window over the bar at its foot; it scrolls as one. */
+.p3-remap[data-phase="result"] { box-sizing: border-box; flex: 1 1 0; align-content: start; width: 100%; max-width: none; min-height: 0; overflow-y: auto; }
+.p3-remap-safe { padding: var(--p3-space-150) var(--p3-space-200); }
+.p3-remap-done { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-200); align-items: start; }
+.p3-remap[data-cols="three"] .p3-remap-done { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.p3-remap[data-cols="three"] .p3-remap-why { grid-column: 2; grid-row: 1 / span 2; }
+.p3-remap-done .p3-review-tile { flex: 1 1 0; align-content: start; }
+.p3-remap-now { color: var(--p3-text); }
+.p3-remap-why { gap: 0; padding: 0; }
+.p3-remap-miss { display: flex; align-items: center; gap: var(--p3-space-150); padding: var(--p3-space-100) var(--p3-space-200); }
+.p3-remap-miss + .p3-remap-miss { border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-remap-miss > .p3-ico { flex: none; color: var(--p3-warn-icon); }
+.p3-remap-miss > .p3-remap-words { flex: 1 1 0; overflow-wrap: anywhere; }
+.p3-remap-miss > .p3-review-hint { flex: none; }
 .p3-remap-finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--p3-space-100); }
 .p3-remap-says { flex: 1 1 0; }
 /* The narrow tier: a role under its value, and the bar's buttons across it. */
@@ -2466,6 +2493,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--p3-space-300); height: var(--p3-space-300);
   border-radius: var(--p3-radius-md); background: var(--p3-fill-2); color: var(--p3-icon-2); }
 .p3-upd-pick > .p3-upd-qtext { gap: 0; padding-top: 0; }
+/* #6349: a run row's name and state. The name asks for its longest word and takes what is left; a state that doesn't fit
+   beside that goes under it, from the name's start. */
+.p3-upd-runmain { display: flex; flex: 1; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-100); min-width: 0; }
+.p3-upd-runmain > .p3-upd-qtext { flex: 1 1 min-content; gap: 0; padding-top: 0; }
+.p3-upd-runmain > .p3-upd-qtext > .p3-upd-setname { min-width: auto; overflow-wrap: break-word; }
 .p3-upd-pick[data-tall="true"] { align-items: flex-start; }
 .p3-upd-pick[data-tall="true"] > :is(.p3-upd-boxgap, .p3-upd-tile) { margin-block-start: var(--p3-space-075); }
 .p3-upd-pick[data-tall="true"] > :is(.p3-upd-box, .p3-upd-more, .p3-upd-keptsel) { margin-block-start: var(--p3-space-050); }
@@ -2686,7 +2718,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-liblist { display: grid; gap: var(--p3-space-050); max-height: calc(var(--p3-ctl-h) * 4); overflow-y: auto; overscroll-behavior: contain; }
 .p3-upd-liblist[hidden] { display: none; }
 /* #2909 Q2909.8 A: a set's statuses on Components' list, after its meta. */
-.p3-cp-status { display: inline-flex; flex-wrap: wrap; gap: var(--p3-space-025); flex: none; margin-left: var(--p3-space-050); }
+.p3-cp-status { display: inline-flex; flex-wrap: wrap; gap: var(--p3-space-025); flex: none; max-width: 100%; margin-left: var(--p3-space-050); }
+/* #6348: beside a preview in a snug pane the tags lead that line, so a count left out leaves no gap before them. */
+.p3-frame:not([data-w="narrow"]) .p3-levers[data-fit="snug"] .p3-cp-status { order: -1; margin-left: var(--p3-space-075); }
 
 /* The rail's narrow tier and dialogs (#2909): at 380 a dialog's columns stop scrolling (`.p3-bardlg-col` above,
    `overflow: visible`, the body scrolls there), so Update file's checklist scrolls inside itself, and its foot (the
