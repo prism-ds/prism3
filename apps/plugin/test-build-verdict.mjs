@@ -2644,9 +2644,9 @@ for (const w of [1280, 380]) {
   await hooks.click(page.locator('[data-p3="curve-add"]'));
   await hooks.need(page, '[data-p3="curve-row"]');
   // A track override, from the stage's timeline: toast enter's transform slides 32px.
+  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="fade"]'));
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-  await hooks.need(page, '[data-p3="motion-stage-preset"]');
-  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
+  await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="fade"]');
   if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
   else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
   await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));

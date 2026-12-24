@@ -115,7 +115,7 @@
  * a silently unmapped glyph is invisible in exactly the way `icon.name`'s own prop description says
  * a missing glyph must never be.
  *
- * Adding a name is a MINOR bump of the COMPONENT contract (`COMPONENT_CONTRACT_VERSION`); removing or renaming one is
+ * Adding a name is an `additive` change to the COMPONENT contract (`COMPONENT_CONTRACT_VERSION`); removing or renaming one is
  * MAJOR, and a rename also needs a `component-renames.ts` entry so Figma renames the component in place. The token
  * contract holds no glyph names and does not move. See `docs/30-versioning-and-compatibility.md`.
  */

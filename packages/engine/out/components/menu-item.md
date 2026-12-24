@@ -31,7 +31,7 @@ Shown on the default member: type `action`, intent `default`.
 10. **Shortcut** (optional) — The keyboard shortcut, as a hint, in secondary text.
 11. **Chevron cell** — The submenu arrow's cell, beside the label's first line.
 12. **Chevron glyph** — The arrow that marks a submenu. It points the other way in right-to-left text.
-13. **Focus ring** — The shared focus ring, around the item while it has keyboard focus, beside the highlight.
+13. **Focus ring** — The shared focus ring, drawn inside the item's edge while it has keyboard focus, on top of the highlight, so it never covers the item above or below.
 
 ## Styles
 

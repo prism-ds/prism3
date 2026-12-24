@@ -24,9 +24,10 @@
  * (`eval-run.ts`) and shipped over MCP (`mcp.ts`), not deferred.
  */
 
-import { contrastOnSurface, resolveAllModes } from './modes';
-import { contrast, floorRatio, hexToRgb } from './color';
+import { paintedOver, resolveAllModes, shownColors, type ModeResult } from './modes';
+import { contrast, floorRatio, hexToRgb, luminance, type RGB } from './color';
 import { DTCG_TYPES, CSS_ONLY_TYPES } from './emit-dtcg-overlay';
+import { cssNameOf } from './css-name';
 import { suggester, type Suggestion } from './suggest';
 
 /**
@@ -125,7 +126,7 @@ export const cssNames = (paths: Iterable<string>, root: string): Map<string, str
   const css = new Map<string, string>();
   const list = [...paths];
   for (const prefix of new Set([root, SHIPPED_CSS_PREFIX])) {
-    for (const p of list) { const name = `${prefix}-${p.replace(/\./g, '-')}`; if (!css.has(name)) css.set(name, p); }
+    for (const p of list) { const name = cssNameOf([prefix, ...p.split('.')]); if (!css.has(name)) css.set(name, p); }
   }
   return css;
 };
@@ -192,10 +193,10 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
         inventedSet.add(listed);
         // A CSS name is read without its prefix and answered with it. A name with neither prefix is read as a missing one,
         // and answered with the brand's.
-        const prefix = cssName === undefined ? undefined : [SHIPPED_CSS_PREFIX, root].find((x) => cssName.startsWith(`${x}-`));
+        const prefix = cssName === undefined ? undefined : [SHIPPED_CSS_PREFIX, cssNameOf([root])].find((x) => cssName.startsWith(`${x}-`));
         const hit = cssName === undefined ? (dotted ??= suggester(valid, pathNumbers(tree, root, valid)))(listed)
           : (inCssOnly ??= suggester(inCss, pathNumbers(tree, root, inCss)))(prefix ? cssName.slice(prefix.length + 1) : cssName);
-        const spell = (p: string): string => (cssName === undefined ? p : `--${prefix ?? root}-${p.replace(/\./g, '-')}`);
+        const spell = (p: string): string => (cssName === undefined ? p : `--${cssNameOf([prefix ?? root, ...p.split('.')])}`);
         if (hit.suggestion !== undefined) suggestions[listed] = spell(hit.suggestion);
         if (hit.alternatives) alternatives[listed] = hit.alternatives.map(spell);
       }
@@ -232,7 +233,9 @@ export type ContractCompliance = {
    *  exactly when `vacuous` is true. Additive. */
   coverage: number;
   failures: { pair: string; mode: string; ratio: number; min: number }[];
-  unresolved: string[];   // pairs naming a role that isn't a resolvable colour role (unique, sorted)
+  /** Pairs this cannot measure (unique, sorted): a side is not a color role, or (#5868) the background is a scrim, veil or
+   *  glass and the pair passes over some pictures and not others. The second kind says so after the pair. */
+  unresolved: string[];
   /** #4125 owner decision A, 2026-11-20: pairs with a side that names a raw palette primitive (`core.palette.*`) rather
    *  than a color role. The pair is measured like any other, so the UI that leaks a primitive still gets its contrast
    *  checked, and is listed here as a leak (unique, sorted). Additive. */
@@ -255,11 +258,39 @@ const primitiveHex = (path: string, theme: any): string | undefined => {
 };
 const minForKind = (kind?: string): number => (kind === 'ui' || kind === 'large-text' ? 3 : 4.5);
 
+/** Said after a pair whose background has no ground of its own (#5868). DRAFT wording. */
+const DEPENDS = ': see-through over content this check can\'t see, so measure it on the real content';
+
+/**
+ * A pair's lowest contrast as a person sees it in one mode (#5868), or `undefined` when no single answer exists.
+ *  - The background is every color it shows as: `shownColors`, which lays a see-through fill over each ground it sits on.
+ *  - A see-through foreground is laid over each of those, at the opacity that ships.
+ *  - A scrim, veil or glass sits over a picture nobody has named. Every blend with it falls between the blend with black and
+ *    the blend with white, so a pair whose worst picture passes always passes, and one whose best picture falls short always
+ *    fails. In between it depends on the picture, and saying "fails" would change a correct screen: no answer here.
+ */
+const seenContrast = (fg: string, bg: string, roles: ModeResult['roles'], fgPrim: string | undefined, bgPrim: string | undefined, format: 'rgb' | 'hex', min: number): number | undefined => {
+  const inkRole = fgPrim ? undefined : roles[fg];
+  const ink = hexToRgb(fgPrim ?? inkRole!.hex), inkAlpha = inkRole?.alpha;
+  const fill = bgPrim ? undefined : roles[bg];
+  const veil = fill?.alpha;
+  if (fill && veil !== undefined && !fill.tint && fill.model !== 'ink-on-composite') {
+    if (inkAlpha !== undefined) return undefined;
+    const onto = (v: number): RGB => paintedOver({ r: v, g: v, b: v }, hexToRgb(fill.hex), veil, format);
+    const dark = onto(0), light = onto(255);
+    const between = luminance(ink) > luminance(dark) && luminance(ink) < luminance(light);
+    const ends = [contrast(ink, dark), contrast(ink, light)], worst = between ? 1 : Math.min(...ends);
+    return worst >= min || Math.max(...ends) < min ? worst : undefined;
+  }
+  const over = (g: RGB): RGB => (inkAlpha === undefined ? ink : paintedOver(g, ink, inkAlpha, format));
+  return Math.min(...(bgPrim ? [hexToRgb(bgPrim)] : shownColors(roles, bg, format)).map((g) => contrast(over(g), g)));
+};
+
 /**
  * Score the contrast compliance of the fg/bg colour pairs an agent used, across every mode the
  * theme generates. A pair fails if, in any mode where both roles resolve, the RAW contrast is
- * below the kind's floor. A quiet status background that is see-through in dark is measured as the color it makes over
- * each surface it sits on, and the lowest ratio counts (`contrastOnSurface`, #5792). `theme` is a `brandTheme(...)` result (resolved via `resolveAllModes`).
+ * below the kind's floor. A see-through color is measured as it shows, at its lowest over the surfaces it sits on
+ * (`seenContrast`, #5792, #5868). `theme` is a `brandTheme(...)` result (resolved via `resolveAllModes`).
  */
 export const scoreContractCompliance = (pairs: UsedPair[], theme: any, tree?: any): ContractCompliance => {
   const modes = resolveAllModes(theme);
@@ -285,9 +316,11 @@ export const scoreContractCompliance = (pairs: UsedPair[], theme: any, tree?: an
       const fg = fgPrim ?? m.roles[fgK]?.hex, bg = bgPrim ?? m.roles[bgK]?.hex;
       if (!fg || !bg) continue;
       if (fgPrim || bgPrim) leaks.add(label);
-      anyResolved = true; checked++;
-      // CR-01: decide on the RAW ratio, floor only to display. A see-through status background is measured as it shows (#5792).
-      const raw = bgPrim ? contrast(hexToRgb(fg), hexToRgb(bgPrim)) : contrastOnSurface(hexToRgb(fg), m.roles, bgK, theme.colorFormat);
+      anyResolved = true;
+      // CR-01: decide on the RAW ratio, floor only to display.
+      const raw = seenContrast(fgK, bgK, m.roles, fgPrim, bgPrim, theme.colorFormat, min);
+      if (raw === undefined) { unresolved.add(label + DEPENDS); continue; }
+      checked++;
       if (raw >= min) pass++;
       else failures.push({ pair: label, mode: m.mode, ratio: floorRatio(raw), min });    // #3759: never rounds up onto `min`
     }

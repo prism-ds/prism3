@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment</title>
+<style>
+  body { margin: 0; background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); font: var(--pds3-type-body-md-default); }
+  main { max-width: var(--pds3-container-narrow); margin: 0 auto; padding: var(--pds3-space-400); }
+  h1 { font: var(--pds3-type-title-xl-max); }
+  .banner { padding: var(--pds3-space-200); border: var(--pds3-border-width-hairline) solid var(--pds3-color-border-danger); border-radius: var(--pds3-radius-xl); background: var(--pds3-color-foreground-danger-subtle); }
+  label { display: block; margin-top: var(--pds3-space-200); font: var(--pds3-type-label-md-emphasis); }
+  input { box-sizing: border-box; width: 100%; min-height: var(--pds3-size-md-min-height); padding: 0 var(--pds3-space-150); border: var(--pds3-border-width-hairline) solid var(--pds3-color-field-border-rest); border-radius: var(--pds3-radius-md); background: var(--pds3-color-background-primary); color: inherit; font: inherit; }
+  input[aria-invalid=true] { border-color: var(--pds3-color-border-danger); }
+  .msg { margin: var(--pds3-space-050) 0 0; color: var(--pds3-color-text-danger); font: var(--pds3-type-body-sm-default); }
+  button { width: 100%; min-height: var(--pds3-size-md-min-height); border: 0; border-radius: var(--pds3-radius-md); background: var(--pds3-color-interactive-primary-fill-rest); color: var(--pds3-color-interactive-primary-on-fill); font: var(--pds3-type-label-md-emphasis); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Payment</h1>
+  <div class="banner" role="alert" data-component="banner" data-prop-tone="danger">Two fields need attention: card number and ZIP code.</div>
+  <form novalidate>
+    <label for="n">Name on card</label><input id="n" autocomplete="cc-name" value="Sam Rivera">
+    <label for="c">Card number</label><input id="c" autocomplete="cc-number" inputmode="numeric" value="4242 4242 4242" aria-invalid="true" aria-describedby="cm"><p class="msg" id="cm">Error: Enter all 16 digits of the card number.</p>
+    <label for="e">Expiry date</label><input id="e" autocomplete="cc-exp" inputmode="numeric" value="09/28">
+    <label for="k">Security code</label><input id="k" autocomplete="cc-csc" inputmode="numeric" value="123">
+    <label for="z">ZIP code</label><input id="z" autocomplete="postal-code" aria-invalid="true" aria-describedby="zm"><p class="msg" id="zm">Error: Enter a ZIP code.</p>
+    <p>Order total: $84.00</p>
+    <button type="submit" data-component="button">Pay $84.00</button>
+  </form>
+</main>
+</body>
+</html>

@@ -110,6 +110,8 @@ const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
 const PLUMBING = ['ui-ready', 'saved-input-request', 'brand-taken', 'agent-command', 'agent-bridge', 'agent-bridge-paired', 'agent-bridge-unpaired', 'style-guide-catalog-request', 'file-sets-request', 'style-guide-cancel', 'resize-ui', 'set-theme-pref', 'open-docs',
   // #3309: the panel's summary of a run of several writes, kept for the agent's `activity`; no feature of its own.
   'activity-note', 'run-ended',
+  // Q5976.4.5: the panel's unsaved work, kept on this computer as the person works; offered back, never pressed for.
+  'keep-edits',
   // #4875: what the Activity drawer shows running, kept for the agent's `activity` the same way.
   'activity-running',
   // #5176: a finished run History drew, kept in the file's History; History's own record, no feature of its own.
