@@ -1227,7 +1227,10 @@
             "packages/engine/file-seed.ts"
           ],
           "messages": [
-            "scan-file"
+            "scan-file",
+            "scan-stop",
+            "scan-scope-watch",
+            "select-frame"
           ]
         },
         "agent": {

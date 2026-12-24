@@ -29,7 +29,8 @@ export const START_COPY = {
   area: 'Start',
   title: 'Start',
   fromFile: 'From this Figma file',
-  fromFileHint: 'Reads the selection, or this page when nothing is selected. Nothing in the file changes.',
+  // #5563, DRAFT: a scan somebody stopped, over the review of what it had read.
+  partial: 'You stopped this scan, so only what it had read is here.',
   openScan: 'Open a scan',
   openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).',
   saveScan: 'Save the scan',
@@ -117,9 +118,10 @@ export const RADIUS_STEPS = [0, 0.5, 1, 1.5, 2] as const;
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** DRAFT (Q-SR12 A): the scope line while the plugin scans. */
-export const scopeLine = (p: { from: 'selection' | 'current-page'; frames: number; layers: number }): string =>
-  `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
+/** DRAFT (Q-SR12 A): the scope line while the plugin scans. A whole file is read a page at a time, so it names the page (#5563). */
+export const scopeLine = (p: { from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }): string =>
+  p.from === 'whole-file' ? `Reading the whole file: ${p.pages ? `page ${p.page} of ${p.pages}, ` : ''}${plural(p.layers, 'layer', 'layers')}`
+  : `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
 
 /** The share of layers bound to a style or a variable, over every usage the report sums (`bindingSummary`), as a whole
  *  percent. Read from the report, never from the seed. */

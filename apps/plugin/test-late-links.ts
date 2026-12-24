@@ -26,6 +26,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { causeSink, handEditsOf, previewUpdate, recordLateLinks, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
+import { readRecords } from './src/component-records';
 import { BASELINE_KEY, baselineOf, readBaseline, snapshotMember, writeBaseline } from './src/member-baseline';
 import { makeShim, type Node, type Page } from './component-shim';
 
@@ -106,6 +107,8 @@ console.log('Links added after a member was recorded (#5984)');
   const w = await tabWorld();
   w.older();
   const t: UpdateTarget = { def: 'tab-item', plans: moved };
+  const r = await readRecords(w.set, () => moved);
+  ok(!r.edits.length && r.stamped === 30 && r.plan?.older === 30, `sheet/none #4365: a component's status reads the same three as Update file does, with no edit (${r.edits.length}, ${r.plan?.older} older)`);
   const c = await w.check(t);
   ok(!c.paths.length && c.status === 0 && c.counts.update === 30, `older/none #5984: a file an older build recorded reads 30 to update and none edited (${c.paths.length} path(s), ${JSON.stringify(c.counts)})`);
   const res = await applyUpdate(w.host, w.api, [t], previewHashOf(await previewUpdate(w.host, [t])), { yieldTo: w.yieldTo });
