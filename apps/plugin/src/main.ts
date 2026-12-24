@@ -1074,6 +1074,8 @@ const setsOf = (input: BrandInput | null): Catalog => {
   if (rtlSetsMemo?.key !== key) rtlSetsMemo = { key, cat: setsFor(input) };
   return rtlSetsMemo.cat;
 };
+/** Whether a catalog has a component right to left, for its usage panel's line (Q-RC10 A). */
+const hasRtl = (cat: Catalog) => (id: string): boolean => !!cat.find(`rtl/${id}`);
 const unknownSet = (id: string, cat: Catalog): string => `no component def with id '${id}' — this build knows ${cat.defs.map((d) => d.id).join(', ')}`;
 /** The owner's words (Q-RC11 A, 2026-12-24) for a right-to-left set in a file Theme has written no Arabic type to. */
 const WAITS_FOR_THEME = 'Waits for Theme: this file has no Arabic type yet.';
@@ -1286,7 +1288,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #4899: a def built as separate components (Icon, #1012) has no set node, so `id` is empty; it lands whole when
       // its components do (`emittedComponents`). The file's read counts it present (`readPresent`), so unrecorded here it
       // read "not checked yet: built before Prism3 kept a record" on a fresh file.
-      if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(cat.materialize(target), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
+      if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(cat.materialize(target), project(target)), ...panelFormatOf(usage, cat)(target.id) } }); } catch { /* read as unrecorded */ } }
       // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
       // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
       if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
@@ -1576,7 +1578,7 @@ const panelFor = async (set: XNode, defId: string, api: PanelApi = figma as unkn
   const def = componentDefs.find((d) => d.id === defId);
   if (!def) return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
   let o: PanelOutcome;
-  try { o = await drawDocPanel(api, set as unknown as PNode, def, { names: defName }); }
+  try { o = await drawDocPanel(api, set as unknown as PNode, def, { names: defName, rtl: hasRtl(setsOf(brandOf(undefined))) }); }
   catch (e) { o = { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
   // #5898: A PANEL STILL OWED. The census lists no panel missing, so the set's entry carries `panel: 0`, no panel format, and
   // Update file goes on listing it until a draw lands (`dueOf`). A set with no panel is the census's to list.
@@ -1940,7 +1942,7 @@ const brandOf = (panel: BrandInput | undefined): BrandInput | null => {
  *  brand's theme is built once for every def (`materializerFor`); a def the engine cannot plan has none, and reads
  *  unrecorded. */
 const ledgerNow = (input?: BrandInput, panels?: OutputChoice): ((def: string) => LedgerEntry | null) => {
-  const cat = setsOf(brandOf(input)), panel = panelFormatOf(panels); // #3205: on a lead set, today's panel format
+  const cat = setsOf(brandOf(input)), panel = panelFormatOf(panels, cat); // #3205: on a lead set, today's panel format
   // #3301: each def's entry worked out once per read (`needsPrint` and `dueOf` both ask for every set's).
   const memo = new Map<string, LedgerEntry | null>();
   return (id) => {
@@ -2565,7 +2567,7 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
       for (const p of cat.members(d)) { plans.push(p); await tick(); }
       // #5556: read against its component's own sizes for a right-to-left set (#5510).
       const sizes = await sizesLeftOut(componentDefs.find((x) => x.id === sourceIdOf(d.id))!, sizing, plans, tick);
-      targets.push({ def: d.id, plans: cat.whole(d, plans), ...(script ? { scriptMode: script } : {}), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName } } : {}) });
+      targets.push({ def: d.id, plans: cat.whole(d, plans), ...(script ? { scriptMode: script } : {}), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName, rtl: hasRtl(cat) } } : {}) });
     } catch (e) { refused.push({ def: d.id, reason: `the engine could not plan it (${failureDetail(e)})` }); }
     if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
@@ -4048,20 +4050,21 @@ onUiMessage((msg: UiToMain) => {
  *  usage panels on for this file, the sets whose update checks a panel (`updateTargets`' `doc`); nothing on any other.
  *  The file's switch is read once per call, unless the caller hands in the value its run already read (#3870). Defined
  *  here, at the end, so the lines public guides cite above stay put; it is called only once the module has loaded. */
-const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string; text?: string }) => {
+const panelFormatOf = (panels?: OutputChoice, cat: Catalog = setsOf(brandOf(undefined))): ((def: string) => { panel?: number; changed?: string; line?: string; text?: string }) => {
   const on = panels ?? usageOf(docSettingsNow());
   // #5250: and the first lines the template sets, read once a call, so a type change makes the lead sets due.
   let line: string | undefined;
   const lineNow = (): string => (line ??= firstLineKey(figma as unknown as PanelApi));
   // #5918: and the words it shows, so a def whose words moved makes the set due only when its panel would read differently.
   // #2889: and the text of its "Last changed in" block, so a fold that moves it makes the set due (owner decision A).
-  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow(), text: panelTextOf(id) } : {});
+  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow(), text: panelTextOf(id, cat) } : {});
 };
 /** #5918: the hash of what `id`'s usage panel says, as `updateTargets`' `doc` plans it. A def's words are fixed for the
- *  session, so each is worked out once. */
+ *  session but for the right-to-left sets they name (#5510), so each is worked out once per brand's list. */
 const panelTexts = new Map<string, string>();
-const panelTextOf = (id: string): string => {
-  let t = panelTexts.get(id);
-  if (t === undefined) { const d = componentDefs.find((x) => x.id === id); panelTexts.set(id, t = d ? planDocPanel(d, { names: defName }).hash : ''); }
+const panelTextOf = (id: string, cat: Catalog): string => {
+  const key = [id, ...cat.defs.slice(componentDefs.length).map((d) => d.id)].join();
+  let t = panelTexts.get(key);
+  if (t === undefined) { const d = componentDefs.find((x) => x.id === id); panelTexts.set(key, t = d ? planDocPanel(d, { names: defName, rtl: hasRtl(cat) }).hash : ''); }
   return t;
 };

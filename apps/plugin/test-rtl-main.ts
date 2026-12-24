@@ -19,6 +19,8 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/e
 import { catalogFor } from './src/catalog';
 import { persistInput } from './src/persist-figma';
 import { readLedger } from './src/as-built-ledger';
+import { BLOCK_COLORS } from './src/doc-block';
+import { themePlans } from './src/apply-theme';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -32,7 +34,10 @@ const withRtl = (rtlComponents: string[]): BrandInput => ({ ...base, typography:
 const brand = withRtl(['text-field', 'textarea', 'checkbox-group']);
 
 /* ── the host ── */
-type ShimPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
+type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
+const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+let root: any;
+type ShimPage = { readonly parent: unknown; findAllWithCriteria(c: Criteria): Node[]; id: string; name: string; type: 'PAGE'; isPageDivider: boolean; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
 const pages: ShimPage[] = [];
 let pageSeq = 0;
 const leave = (c: Node): void => { const kids = (c.parent as { children?: Node[] } | null | undefined)?.children; const i = kids ? kids.indexOf(c) : -1; if (kids && i >= 0) kids.splice(i, 1); };
@@ -42,6 +47,13 @@ const mkPage = (divider: boolean): ShimPage => {
     appendChild(c) { leave(c); this.children.push(c); c.parent = this as unknown as Node; },
     insertChild(at, c) { leave(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
     findOne(pred) { return this.children.find(pred) ?? null; },
+    // A page's own search and its parent, as Figma's (`test-update-renamed-main.ts`): without them an update can't find the set's page.
+    findAllWithCriteria(c) {
+      if (c.types?.includes('COMPONENT')) shim.root.findAllWithCriteria({ types: ['COMPONENT'] });
+      return below(this).filter((n) => (!c.types || c.types.includes(String(n.type)))
+        && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+    },
+    get parent() { return typeof root === 'undefined' ? null : root; },
   };
   pages.push(p);
   return p;
@@ -52,11 +64,12 @@ const cat = catalogFor(brand);
 const plans = cat.defs.filter((d) => d.figmaProperties).flatMap((d) => cat.project(d));
 const script = { collection: 'script', modes: { latin: {}, arabic: {} } };
 const shim = makeShim({
-  vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
-  styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
+  // The colors and text styles `_Doc-block` takes too, for section F.
+  vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.values(BLOCK_COLORS)])],
+  styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((x) => x.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
   page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true, scriptModes: script }) as Record<string, any>;
-const root = shim.root as Record<string, any>;
+root = shim.root as Record<string, any>;
 const pluginData = new Map<string, string>(), sharedData = new Map<string, string>(), posted: any[] = [];
 Object.defineProperty(root, 'children', { get: () => pages });
 Object.assign(root, {
@@ -179,6 +192,29 @@ console.log('\nE. taken off the list');
   ok(Object.values(rtlOn()).flat().length === kept && JSON.stringify(readLedger(root as never)) === before, 'E nothing was deleted, and no record moved');
   const r = await build('rtl/textarea');
   ok(r?.ok === false && r.completed === false, `E one it doesn't list isn't built (${r?.headline})`);
+}
+
+console.log('\nF. the usage panel that names a set');
+{
+  persistInput(root as never, brand);
+  // The run before may still hold the file, and a save is refused while one does.
+  for (let i = 0; i < 50 && (await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']))?.settings?.panels !== true; i++) await new Promise((res) => realTimeout(res, 20));
+  const parts = await send({ type: 'build-components', def: 'link', docBlock: true }, ['component-result']);
+  const id = String((setOf('textarea') as any).id);
+  ok(clean(parts) && !!pages.flatMap((p) => p.children).find((n) => n.name === '_Doc-block'), `F fixture: the file holds what a usage panel is drawn from (${said(parts)})`);
+  const hash = async (): Promise<string> => (await send({ type: 'update-check-request', defs: ['textarea'] }, ['update-check']))?.previewHash;
+  const run = async (): Promise<any> => send({ type: 'update-sets', defs: ['textarea'], previewHash: await hash(), handEdits: 'keep' }, ['component-update-result']);
+  const u = await run();
+  const due = async (): Promise<unknown> => (await send({ type: 'file-sets-request' }, ['file-sets']))?.due?.textarea;
+  const drawn = pages.flatMap((p) => p.children).some((n) => { try { return JSON.parse(data(n, 'docPanel') || '{}').set === id; } catch { return false; } });
+  const settled = await due();
+  ok(drawn && (settled as any)?.state === 'current', `F the update draws the panel, and the set reads current after (${drawn}, ${JSON.stringify(settled)}, ${said(u)})`);
+  persistInput(root as never, withRtl(['text-field', 'checkbox-group']));
+  const moved = await due();
+  ok(JSON.stringify(moved) === '{"state":"due","reason":"panel"}', `F with Textarea off the list its panel is due, since it would no longer name the set (${JSON.stringify(moved)})`);
+  await run();
+  const after = await due();
+  ok((after as any)?.state === 'current', `F and current once updated (${JSON.stringify(after)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

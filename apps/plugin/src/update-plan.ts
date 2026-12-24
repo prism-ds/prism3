@@ -61,7 +61,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode, type HasRtl } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -1573,7 +1573,7 @@ export type UpdateTarget = {
   single?: boolean;
   /** #846 — the def itself, for its usage panel (`docPanelDue`), and each component's display name for its chips.
    *  Absent, the dry run reads no panel: given only for a family's lead (#2927), whose set carries the family's. */
-  doc?: { def: ComponentDef; names?: (id: string) => string };
+  doc?: { def: ComponentDef; names?: (id: string) => string; rtl?: HasRtl };
   /** #5510 — the script mode a right-to-left set is measured in and left in. Absent for every other set. */
   scriptMode?: ScriptModeRef;
   /** #5556 — what the brand's Sizes setting leaves out of the def (`sizesLeftOut`). Absent when nothing. */
@@ -2080,7 +2080,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       // THE USAGE PANEL (#846): due when missing, drawn from another plan, or not where the set puts it, unless its last
       // draw was blocked by what still sits there. Then it is due only if this update moves every blocker (below).
       if (t.doc) {
-        const plan = planDocPanel(t.doc.def, { modes: (await modes()).modes, names: t.doc.names });
+        const plan = planDocPanel(t.doc.def, { modes: (await modes()).modes, names: t.doc.names, rtl: t.doc.rtl });
         const panels = docPanelDue(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, true), v.set as unknown as PNode, plan);
         if (panels) due.panels = panels;
         else {

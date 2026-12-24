@@ -15,6 +15,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/e
 import { catalogFor } from './src/catalog';
 import { SWAP_TARGET, missingDependencies, setNameOf, sourceIdOf } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
+import { planDocPanel } from './src/doc-panel';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -55,6 +56,17 @@ ok(!order('rtl/checkbox-group', ['rtl/checkbox-row', '_rtl/field-label', '_rtl/f
 console.log('\nD. what a blocker line tells somebody to build');
 const named = ['icon/close', 'checkbox-control', 'rtl/text-field', '_rtl/field-label', '_rtl/icon/resize-grip'].map(setNameOf).join();
 ok(named === 'icon,checkbox-control,rtl/text-field,_rtl/field-label,_rtl/icon', `D the whole set name, never "rtl" alone (${named})`);
+
+console.log('\nE. what the usage panel says (owner decision Q-RC10 A)');
+const line = (id: string, b: BrandInput | null): string | undefined => {
+  const cat = catalogFor(b);
+  const texts = planDocPanel(componentDefs.find((d) => d.id === id)!, { rtl: (x) => !!cat.find(`rtl/${x}`) }).sections.find((x) => x.id === 'usage')!.blocks.flatMap((x) => (x.type === 'Paragraph' ? [x.text] : []));
+  return texts.find((t) => t.startsWith('In RTL') || t.startsWith('Use `rtl/'));
+};
+const [off, on, family] = [line('textarea', base), line('textarea', withRtl(['textarea'])), line('checkbox-row', withRtl(['checkbox-group']))];
+ok(!!off?.startsWith('In RTL: ') && !off.includes('rtl/') && line('textarea', null) === off, 'E a brand without it: the panel says what it said');
+ok(on === `${off} Use \`rtl/textarea\` on right-to-left pages.`, `E a brand with it: one sentence more, naming the set (${on?.slice(-60)})`);
+ok(!!family?.endsWith('Use `rtl/checkbox-row` and `rtl/checkbox-group` on right-to-left pages.'), `E a family's one panel names both (${family?.slice(-90)})`);
 
 console.log(failed ? `\nright-to-left catalog: ${failed} FAILED — ${executed} assertions executed` : `\nright-to-left catalog: ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
