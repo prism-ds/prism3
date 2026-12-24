@@ -14622,7 +14622,7 @@ arm: {
   // that draws a layer in a design can't ship under a sentence that says none does.
   const OWN_PARTS = ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'draw-specs', 'panels-clean', 'set-override'];
   const NO_LAYERS = ['status', 'readback', 'capture-baseline', 'adopt-members', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select',
-    'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'scan-facts'];
+    'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run', 'scan-facts'];
   const DEV_ONLY = ['run-code'];
   const cmds: string[] = JSON.parse(text('docs/public/reference/commands.json')).agentLink.commands.map((c: { cmd?: string; name?: string }) => c.cmd ?? c.name);
   const sorted = new Set([...OWN_PARTS, ...NO_LAYERS, ...DEV_ONLY]);

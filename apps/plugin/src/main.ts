@@ -3499,7 +3499,17 @@ const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) 
  *  (Q-SA11 A). Read at call time, like every `PRISM3_DEV` branch. The link publishes
  *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
 const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
+/** #4992 S5 (B9), #4994: a Stop on the agent's run out now, by its id, from a person in the drawer or an agent's `stop-run`.
+ *  Null when the run was told; else why not. A style guide reads its own flag after each table; an applied update reads
+ *  `agentStop` at each set boundary. DRAFT (#4994): the words. */
+const askAgentStop = (id: string, by: 'person' | 'agent'): string | null => {
+  if (agentCmd !== null && !STOPPABLE.has(agentCmd) && agentStop.running() === id) return `${agentCmd} has no safe place to stop, so it runs to its end`;
+  if (agentCmd === null || !agentStop.ask(id, new Date().toISOString(), by)) return 'no agent run with that id is going now. A run a person started is stopped from the panel';
+  if (agentCmd === 'style-guide') styleGuideStop = true;
+  return null;
+};
 const dispatch = createDispatcher({
+  stopRun: (id) => askAgentStop(id, 'agent'),
   actions: ACTIONS,
   fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
@@ -3860,7 +3870,7 @@ onUiMessage((msg: UiToMain) => {
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style
       // guide reads its own flag after each table; an applied update reads `agentStop` at each set boundary.
-      if (agentCmd !== null && STOPPABLE.has(agentCmd) && agentStop.ask(msg.id, new Date().toISOString()) && agentCmd === 'style-guide') styleGuideStop = true;
+      askAgentStop(msg.id, 'person');
       return;
     case 'style-guide-cancel':
       // S11.2 (P7) — read by the running style guide after its current table; nothing running, nothing to stop.
