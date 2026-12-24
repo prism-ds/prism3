@@ -55,6 +55,10 @@ export const planTargets = (plans: readonly AnatomyPlan[]): string[] => {
 export const defForTarget = (name: string, defs: readonly ComponentDef[]): ComponentDef | undefined =>
   defs.find((d) => d.id === name || (!!d.figmaProperties?.emitAsComponents && name.startsWith(`${d.id}/`)));
 
+/** The set that supplies a component name, as a blocker line names it: the part before the `/` (`icon/close` → `icon`). A
+ *  right-to-left set's own name has one (#5510: `rtl/text-field`, `_rtl/field-label`), so there it's the first two parts. */
+export const setNameOf = (name: string): string => /^(?:_?rtl\/)?[^/]*/.exec(name)![0];
+
 /** A snapshot of every COMPONENT and COMPONENT_SET name in the file — one document-wide search. */
 export const presentNames = (host: DepHost): Set<string> =>
   new Set(host.root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }).map((n) => n.name ?? ''));
