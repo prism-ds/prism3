@@ -951,8 +951,8 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   for (const [mode, steps] of Object.entries(sizesByMode)) {
     const mz = steps.find((s) => s.name === 'md');
     if (!mz) continue;
+    if (mz.height === mdStep.height) continue;   // the note names md's height, so a mode with another one says its own (#6112)
     const px = Math.max(mz.height, AAA_TARGET_PX);
-    if (px === targetPx) continue;
     minHeightMods[mode] = gridStepOverride(px, floorSays(px, mz.height).description);
   }
   if (Object.keys(minHeightMods).length) minHeightLeaf.$extensions.prism3.modes = minHeightMods;
