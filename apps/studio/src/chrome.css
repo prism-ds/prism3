@@ -2114,14 +2114,41 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 }
 .p3-docs-cardrow { display: flex; align-items: center; justify-content: space-between; gap: var(--p3-space-200); }
 .p3-docs-cardtitle { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snug); line-height: var(--p3-lh-compact); }
+.p3-docs-cardtitle:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 .p3-docs-card > p { margin: 0; }
 .p3-docs-card > [hidden] { display: none; }
 .p3-docs-card > .p3-btn { justify-self: start; }
 /* #5410: the components' list under Docs' choice, shown under Chosen alone. */
 .p3-docs-card > .p3-sg-chips[hidden] { display: none; }
 
+/* ── The scope control (#5563, plugin only): what a scan will read. Three cards, one chosen, drawn as the pickers' chosen
+   value is (a thick edge, no fill); then the page's frames, where the one selected on the canvas has a gray fill and a bold name. ── */
+.p3-scope { display: grid; gap: var(--p3-space-150); }
+.p3-scope-list { display: grid; gap: var(--p3-space-100); }
+.p3-btn.p3-scope-opt {
+  justify-content: flex-start; align-items: flex-start; gap: var(--p3-space-150); width: 100%; min-height: 0; padding: var(--p3-space-100) var(--p3-space-150);
+  border-color: var(--p3-field-edge); background-color: var(--p3-bg-page); white-space: normal; text-align: left; font-weight: var(--p3-fw-default);
+}
+.p3-btn.p3-scope-opt[aria-checked="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding: calc(var(--p3-space-100) - var(--p3-bw-hairline)) calc(var(--p3-space-150) - var(--p3-bw-hairline)); }
+.p3-scope-dot { flex: none; box-sizing: border-box; width: var(--p3-space-200); height: var(--p3-space-200); margin-top: var(--p3-space-025); border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-pill); }
+.p3-scope-opt[aria-checked="true"] .p3-scope-dot { border: var(--p3-space-050) solid var(--p3-text); }
+.p3-scope-opt[aria-disabled="true"] .p3-scope-dot { border-color: var(--p3-disabled-edge); }
+.p3-scope-text { display: grid; gap: var(--p3-space-025); min-width: 0; overflow-wrap: anywhere; }
+/* The line under a name stays readable when its choice is off: it is what says why. */
+.p3-scope-detail { color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
+.p3-btn.p3-scope-opt[aria-disabled="true"]:not([aria-busy="true"]) .p3-scope-detail { color: var(--p3-text-2); }
+.p3-scope-frames { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-025); max-height: calc(var(--p3-ctl-h) * 6); overflow-y: auto; }
+.p3-btn.p3-scope-frame { justify-content: flex-start; width: 100%; min-height: var(--p3-ctl-h-sm); padding: var(--p3-space-050) var(--p3-space-100); border-color: transparent; background-color: transparent; text-align: left; font-weight: var(--p3-fw-default); }
+.p3-btn.p3-scope-frame:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+.p3-btn.p3-scope-frame[aria-current="true"] { background-color: var(--p3-fill-2); font-weight: var(--p3-fw-strong); }
+.p3-scope-frame[aria-current="true"] > .p3-review-hint { color: var(--p3-text); }
+.p3-scope-fname { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p3-scope-frame > .p3-review-hint { flex: none; }
+
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */
+/* A question scrolled into view (`guardCard`) stops short of the window's edge. */
+.p3-review .p3-docs-card { scroll-margin-block: var(--p3-space-200); }
 .p3-review-line { margin: 0; }
 .p3-review-hint { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-review-link { min-height: 0; padding: 0; vertical-align: baseline; text-decoration: underline; }
@@ -2619,6 +2646,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box { background-color: Highlight; border-color: Highlight; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box > .p3-ico { color: HighlightText; }
   .p3-switch-knob { background-color: CanvasText; }
+  /* #5563: the frame selected on the canvas, whose tint is dropped, keeps an edge. */
+  .p3-btn.p3-scope-frame[aria-current="true"] { border-color: Highlight; }
   /* #5866: the Agent toggle on, the system's own selected pair, so on and off differ by more than a fill that is dropped. */
   .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark { background-color: Highlight; border-color: Highlight; forced-color-adjust: none; }
   .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark > .p3-ico { color: HighlightText; }
@@ -2663,11 +2692,18 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-knob { background-color: GrayText; }
   /* The brand's color specimens keep their colors: the brand switcher's swatch, Palettes' squares, heroes and role
      dots, each fill row's swatch (the scrim's checkerboard with it), the step picker's chips, the start window's
-     example dots, Build style guides' swatches, Layout's samples, and the previews' specimen grounds. */
+     example dots, Build style guides' swatches, Layout's samples, Motion's tile scenes, and the previews' specimen grounds. */
   .p3-swatch > span, .p3-sg-swatch > span, .p3-hero, .p3-rolechip-dot, .p3-sqs, .p3-fill-sw, .p3-floor-sw, .p3-step-chip, .p3-start-dot,
-  .p3-lsamp-bar, .p3-lsamp-gap, .p3-legacy-card .sg-ground {
+  .p3-lsamp-bar, .p3-lsamp-gap, .p3-mo-tile-scene, .p3-legacy-card .sg-ground {
     forced-color-adjust: none;
   }
+  /* #5484: a tile's time bar is the chrome's, drawn in fills alone, so it takes the system's colors: its length outlined, its time filled. */
+  .p3-mo-tile-bar { background-color: Canvas; outline: var(--p3-bw-hairline) solid CanvasText; forced-color-adjust: none; }
+  .p3-mo-tile-bar > i { background-color: CanvasText; }
+  /* The stage's own controls sit on the brand's page, which keeps its colors, and are the chrome's, so they take the system's as every
+     other control does. Left with the page, a menu's caret and a switch's knob were the system's ink on the page's white. */
+  .mo-stage-wrap :is(.p3-btn, .p3-select, .p3-switch, .p3-selwrap > .p3-ico) { forced-color-adjust: auto; }
+  .mo-stage-wrap .p3-btn[aria-pressed="true"] { background-color: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
 /* ── chrome motion (#3150, the owner's Q3150.1–11 A, 2026-10-31) ─────────────────────────────────────────────────── */

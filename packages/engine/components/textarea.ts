@@ -300,6 +300,8 @@ export const textarea: ComponentDef = {
     // LINE HEIGHT is what the reserved rows multiply (the text part's `lines`), so the height tracks the type
     // rather than a pixel. The caret is one line of that type tall.
     'size.small.pad-x': 'space.200',
+    // 6px, where the other small fields bind 4 (#5483): they center their line in a fixed minimum height, which this
+    // control doesn't have, and 6 puts the two first lines within 1px of each other.
     'size.small.pad-y': 'space.075',
     'size.small.type': 'type.body.sm.default',
     'size.small.caret-height': 'control.size.sm.line-box',
@@ -406,7 +408,7 @@ export const textarea: ComponentDef = {
         verticalAlign: 'top',
         lines: 'rows',
         presentWhen: { state: ['rest', 'hover', 'focus-visible', 'disabled', 'empty'] },
-        note: 'The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.',
+        note: 'The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.',
       },
       value: {
         kind: 'text',
@@ -415,7 +417,7 @@ export const textarea: ComponentDef = {
         verticalAlign: 'top',
         lines: 'rows',
         presentWhen: { state: ['filled', 'focus-visible-filled', 'read-only', 'pending'] },
-        note: 'The entered value, in the value ink. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.',
+        note: 'The entered value, in the value\'s text color. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.',
       },
       // THE RESIZE GRIP (owner decision (c)) — pinned into the control's bottom-right corner, out of the flow,
       // so it takes no cell: the value text keeps the control's whole width with the grip drawn or not, and
@@ -587,7 +589,7 @@ export const textarea: ComponentDef = {
     wcag: [
       '4.1.3 Status Messages (the counter and over-limit live region — the most Textarea-specific SC)',
       '1.4.4 Resize Text / 1.4.10 Reflow (the field, counter and resize handle must survive 200% zoom and 320px without colliding or clipping)',
-      '3.3.2 Labels or Instructions (the "Shift+Enter for a new line" hint whenever Enter submits)',
+      '3.3.2 Labels or Instructions (the "Shift+Enter for a new line" instruction whenever Enter submits)',
       '1.3.5 Identify Input Purpose / 1.3.1 Info and Relationships (inherited substrate wiring)',
       '3.3.1 Error Identification / 3.3.3 Error Suggestion (over-limit states the overage and how to fix it)',
       '1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent) / 4.1.2 Name, Role, Value',
@@ -626,7 +628,7 @@ export const textarea: ComponentDef = {
     dont: [
       'Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports',
       'Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback',
-      'Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint',
+      'Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible line saying Enter submits',
       'Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet',
       'Drop in a one-row Textarea as a "bigger input" — the semantics and the Enter behavior differ from TextField',
     ],

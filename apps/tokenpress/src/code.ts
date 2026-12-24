@@ -39,6 +39,8 @@ const DEFAULT_OPTIONS: ExportOptions = {
 };
 
 // Message handler
+// Figma ignores the promise. The body catches every error, and the tests await it.
+// eslint-disable-next-line @typescript-eslint/no-misused-promises
 figma.ui.onmessage = async (message: PluginMessage) => {
   try {
     switch (message.type) {
