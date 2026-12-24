@@ -2872,6 +2872,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
      other control does. Left with the page, a menu's caret and a switch's knob were the system's ink on the page's white. */
   .mo-stage-wrap :is(.p3-btn, .p3-select, .p3-switch, .p3-selwrap > .p3-ico) { forced-color-adjust: auto; }
   .mo-stage-wrap .p3-btn[aria-pressed="true"] { background-color: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+  /* #6332: Contrast's samples too, each an ink on the ground it is measured on: the ground and the sample keep their colors,
+     and the tile between them, a control, takes the system's, as every control does. */
+  .p3-legacy-card :is(.cv-ground, .cv-rowsw, .cv-sw) { forced-color-adjust: none; }
+  .p3-legacy-card .cv-tile { forced-color-adjust: auto; }
 }
 
 /* ── chrome motion (#3150, the owner's Q3150.1–11 A, 2026-10-31) ─────────────────────────────────────────────────── */
