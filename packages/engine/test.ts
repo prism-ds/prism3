@@ -1042,10 +1042,14 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   ok(briefs.length >= 4, `#2227 floor sweep: examples/ holds the committed briefs, not an empty glob (found ${briefs.length})`);
   const TIERS = ['secondary', 'primary', 'tertiary'] as const;
   type Roles = Record<string, { hex: string; path: string; description?: string; alpha?: number }>;
-  for (const file of briefs) {
-    const text = readFileSync(resolve(HERE, `./examples/${file}`), 'utf8');
+  // Harbor's page is on a palette of its own (#5976), so every light floor, a gray step, is refused there. A gray page of its own keeps
+  // the sweep on a page at 050.
+  for (const file of [...briefs, 'harbor.design.md, page at 50']) {
+    const text = readFileSync(resolve(HERE, `./examples/${file.split(',')[0]}`), 'utf8');
     const std = parseStandardDesignMd(text);
-    const input: BrandInput = isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input;
+    const read: BrandInput = isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input;
+    const input: BrandInput = file.endsWith('page at 50') ? { ...read, surfaces: { ...read.surfaces, light: { base: 50 } } } : read;
+    const ownPage = file === 'harbor.design.md';
     const plain = exampleTheme(file.replace(/\.design\.md$/, ''), () => brandTheme(input)); // #1889
     if (!plain) continue;
     const neutralPal = plain.palettes.find((p) => p.role === 'neutral')!;
@@ -1090,9 +1094,10 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
           if (ratio < Number(g[1]) - 1e-9) misses.push(`${step} ${m.mode} ${k}: ${ratio.toFixed(2)}:1 on ${g[2]}, claims ${g[1]}:1`);
         }
       }
-      ok(wrong.length === 0 && built > 0 && refused > 0,
+      const none = ownPage && mode === 'light';
+      ok(wrong.length === 0 && (none ? built === 0 && refused === 20 : built > 0 && refused > 0),
         `#2227 floor sweep: ${file} ${mode}.floorStep builds on a page ground's step and is refused by sentence elsewhere (built ${built}, refused ${refused}; wrong: ${wrong.slice(0, 4).join('; ') || 'none'}${wrong.length > 4 ? ` … ${wrong.length} in all` : ''})`);
-      ok(misses.length === 0 && measured > 0,
+      if (!none) ok(misses.length === 0 && measured > 0,
         `#2239 floor sweep: ${file} ${mode}.floorStep — every fill that ships clears its claimed ratio on the ground its description names (measured ${measured}; misses: ${misses.slice(0, 3).join('; ') || 'none'}${misses.length > 3 ? ` … ${misses.length} in all` : ''})`);
     }
   }
@@ -1206,8 +1211,9 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
     const t = ['background.secondary', 'background.primary', 'background.tertiary'].find((k) => roles[k]?.path.endsWith(`.${pal}.${step}`));
     return t ? roles[t].hex : null;
   };
-  const brands = [...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme })), { id: 'prism3', theme: brandTheme(exampleBrands()['prism3'] as BrandInput) }];
-  ok(brands.length >= 11, `Q689 floor promise: the corpus and the default example are all swept (found ${brands.length})`);
+  const brands = [...corpus().map(({ id, theme }) => ({ id: id.split(' ')[0], theme })), { id: 'prism3', theme: brandTheme(exampleBrands()['prism3'] as BrandInput) },
+    { id: 'harbor, page at 50', theme: brandTheme({ ...exampleBrands()['harbor'], surfaces: { light: { base: 50 } } } as BrandInput) }];
+  ok(brands.length >= 12, `Q689 floor promise: the corpus and the default example are all swept (found ${brands.length})`);
   for (const { id, theme } of brands) {
     const modes = resolveAllModes(theme).map((m) => m.mode);
     const { misses, cells } = missesOf(theme, leverFloor(theme), modes);
@@ -1221,6 +1227,7 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
       if (!std) continue;
       const before = std.roles as Roles;
       const step = new RegExp(`\\.${pal}\\.(\\d+)$`).exec(before['background.tertiary'].path)?.[1];
+      if (id.startsWith('harbor') && !id.endsWith('page at 50') && fam === 'light') continue; // on a palette of its own (#5976): no gray step to move the floor to
       if (!step) { ok(false, `Q689 deeper floor: ${id} ${fam} — background.tertiary sits on no neutral step (${before['background.tertiary'].path})`); continue; }
       const famModes = modes.filter((m) => MODE_OF[m]?.family === fam);
       // A custom mode reads its own `surfaces.<name>` since #1946 (a snapshot, not its base's live surfaces), so the
@@ -2146,7 +2153,7 @@ for (const b of brands) {
   const HARBOR = () => structuredClone(exampleBrands()['harbor']) as BrandInput;
   const ARMS: Array<{ label: string; input: () => BrandInput; mode: 'light' | 'dark'; role: string; step: string; floorRef: string; floor: string; page: string; file: string; path: string }> = [
     { label: 'prism3/dark (neutral.850 floor)', input: PRISM3, mode: 'dark', role: 'foreground.brand', step: '400', floorRef: 'neutral.850', floor: '#212223', page: '#171718', file: 'prism3.tokens.json', path: 'pds3.core.palette.neutral.850' },
-    { label: 'harbor/light (neutral.100 floor)', input: HARBOR, mode: 'light', role: 'foreground.brand', step: '500', floorRef: 'neutral.100', floor: '#dcdbdb', page: '#e9e9e8', file: 'harbor.tokens.json', path: 'hds.core.palette.neutral.100' },
+    { label: 'harbor/light (sand.050 floor)', input: HARBOR, mode: 'light', role: 'foreground.brand', step: '500', floorRef: 'sand.050', floor: '#f3f0ec', page: '#fbf7f4', file: 'harbor.tokens.json', path: 'hds.core.palette.sand.050' },
     // One of the roles #2032's change note did not name (#2034 item 3): 6.69 on the page before, 5.51 on the floor now.
     { label: 'prism3/light text.brand', input: PRISM3, mode: 'light', role: 'text.brand', step: '600', floorRef: 'neutral.050', floor: '#e9e9e9', page: '#ffffff', file: 'prism3.tokens.json', path: 'pds3.core.palette.neutral.050' },
   ];
@@ -16562,7 +16569,7 @@ arm: {
     // Brand B (#1729, a brand since #4472) swaps only brand colors, so its neutral inks are prism3's in each appearance.
     prism3: { light: '#67696b #67696b #808284', dark: '#a6a7a9 #a6a7a9 #67696b', 'hc-light': '#424346 #424346 #999a9c', 'hc-dark': '#b3b4b5 #b3b4b5 #4e5052', 'brand-b-light': '#67696b #67696b #808284', 'brand-b-dark': '#a6a7a9 #a6a7a9 #67696b', 'brand-b-hc-light': '#424346 #424346 #999a9c', 'brand-b-hc-dark': '#b3b4b5 #b3b4b5 #4e5052' },
     aurora: { light: '#68686d #818286 #818286', dark: '#a7a7aa #75767a #68686d', 'hc-light': '#434347 #68686d #9a9a9e', 'hc-dark': '#b4b4b6 #8e8e92 #4f4f54' },
-    harbor: { light: '#5e5b58 #5e5b58 #83817e', dark: '#a8a6a5 #a8a6a5 #6b6865', 'hc-light': '#454341 #454341 #9c9a98', 'hc-dark': '#b5b3b2 #b5b3b2 #514f4c' },
+    harbor: { light: '#6b6865 #6b6865 #83817e', dark: '#a8a6a5 #a8a6a5 #6b6865', 'hc-light': '#454341 #454341 #9c9a98', 'hc-dark': '#b5b3b2 #b5b3b2 #514f4c' },
     'ref-standard': { light: '#67696a #67696a #808283', dark: '#a6a7a8 #a6a7a8 #67696a', 'hc-light': '#424345 #424345 #999a9c', 'hc-dark': '#b3b4b5 #b3b4b5 #4e5051' },
     minimal: { light: '#66696d #66696d #7f8285', dark: '#a5a7aa #a5a7aa #66696d', 'hc-light': '#424347 #424347 #999a9d', 'hc-dark': '#b3b4b6 #b3b4b6 #4d5053' },
     'ref-legacy-redesign': { light: '#767576 #767576 #828282' },
@@ -16908,7 +16915,7 @@ arm: {
   const corpus5185: Record<string, Record<string, Record<string, { path: string } | undefined>>> = { 'ref-legacy': ex('ref-legacy'), prism3: p3 as any, aurora: ex('aurora'), harbor: ex('harbor') };
   const key = (b: string, m: string, r: string) => corpus5185[b]?.[m]?.[r]?.path.split('.').slice(-1)[0];
   const LADDER: [string, string, string][] = [['ref-legacy', 'light', '025/050/100'], ['aurora', 'light', '025/050/100'], ['prism3', 'light', '025/050/100'],
-    ['ref-legacy', 'dark', '850/800/750'], ['aurora', 'dark', '850/800/750'], ['harbor', 'light', '100/150/200'], ['harbor', 'dark', '850/800/750']];
+    ['ref-legacy', 'dark', '850/800/750'], ['aurora', 'dark', '850/800/750'], ['harbor', 'light', 'white/025/100'], ['harbor', 'dark', '850/800/750']];
   for (const [b, m, want] of LADDER) {
     const got = ['primary', 'secondary', 'tertiary'].map((t) => key(b, m, `foreground.${t}`)).join('/');
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
@@ -17045,17 +17052,91 @@ arm: {
     const lost = [400, 600, 700, 800, 900].flatMap((p) => { const R = lightOf(of(p)); return ['success', 'warning', 'danger', 'info'].map((st) => [p, st, contrast(hexToRgb(R[`text.${st}`]!.hex), hexToRgb(R['background.primary']!.hex))] as const); }).filter(([, , x]) => x < 4.5).map(([p, st, x]) => `${p} text.${st} ${x.toFixed(2)}`);
     ok(washed.length === 0 && dark.length === 0 && lost.length === 0, `#5976 quiet status in light (h): pages to 350 take the wash, and pages from 400 to 900 keep a solid background, where status text clears 4.5:1 on the page (not washed: ${washed.join(', ') || 'none'}; washed: ${dark.join(', ') || 'none'}; under: ${lost.slice(0, 4).join('; ') || 'none'})`);
   }
+  // #5976 (owner, 2026-12-24): A LIGHT PAGE CAN USE ANY PALETTE THE BRAND HAS. The hexes in (a) are pinned colors, typed here, Harbor's
+  // approved ones first; every bar is typed here too. Ratios are measured from the resolved hexes, a see-through background on the
+  // blend it shows. MUTATIONS, each failing here by name: the card taken from the ramp → (a); the divider's floor dropped → (b); high
+  // contrast light reading the page's own floor → (c); a declared tier ignored → (d); the dark, status or lightness refusal dropped
+  // → (e); the tiers taken as the next two steps whatever they look like → (f); an added brand's page color left behind → (g).
+  {
+    const pin = (h: string) => rgbToOklch(hexToRgb(h)), hue = (h: string) => ({ ...pin(h), h: pin(h).h ?? 0 });
+    const of = (light: object | undefined, more: object = {}) => brandTheme({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...(light ? { surfaces: { light } } : {}), ...more } as unknown as BrandInput);
+    const rolesOf = (t: Theme, mode = 'light') => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
+    const SAND = { palette: 'sand', step: 25 }, sand = (pins: string[] = [], oklch: object = { l: 0.6, c: 0.012, h: 65 }) => ({ brandColors: [{ name: 'sand', oklch, ...(pins.length ? { pins: pins.map(hue) } : {}) }] });
+    const TIERS = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'foreground.raised'];
+    const PINNED: [string, string, string][] = [['#fbf7f4', '#f3f0ec', '#ece8e5'], ['#fdf7e9', '#f6f0e2', '#efe9db'], ['#f3f9fd', '#ecf1f5', '#e5eaee'], ['#fff5f6', '#f8edee', '#f1e6e7'], ['#f8f8f8', '#f0f0f0', '#e9e9e9']];
+    const wrong = PINNED.flatMap(([a, b, c]) => { const R = rolesOf(of({ base: SAND }, sand([a, b, c]))), got = TIERS.map((k) => R[k]!.hex).join(); return got === [a, b, c, '#ffffff', a, c, '#ffffff'].join() ? [] : [`${a} ${got}`]; });
+    ok(wrong.length === 0, `#5976 page palette (a): the page and its two tiers are the palette's own colors, and the card and dialog on it are white (not: ${wrong.slice(0, 2).join('; ') || 'none'})`);
+
+    const low: string[] = [], missed: string[] = []; let pairs = 0;
+    for (const h of [0, 60, 120, 180, 240, 300]) for (const c of [0.004, 0.03, 0.1, 0.24]) for (const step of [25, 50]) for (const primary of [{ l: 0.46, c: 0.08, h: 195 }, { l: 0.97, c: 0.2, h: 108 }]) {
+      const t = of({ base: { palette: 'sand', step } }, { ...sand([], { l: 0.6, c, h }), primary }), R = rolesOf(t), at = `${h}/${c} step ${step} l${primary.l}`;
+      const { modeChecks, modePass } = buildTree(t).stats; if (modeChecks !== modePass) missed.push(`${at} ${modePass}/${modeChecks}`);
+      const hold = (k: string, x: number, bar: number, on: string) => { pairs++; if (x < bar) low.push(`${at} ${k} on ${on} ${x.toFixed(2)} (bar ${bar})`); };
+      for (const [k, on, bar] of [['border.primary', 'background.primary', 1.4], ['field.border.rest', 'background.primary', 3], ['field.border.rest', 'background.secondary', 3], ['text.secondary', 'background.secondary', 4.5], ['text.primary', 'background.tertiary', 7],
+        ['text.link.default', 'background.secondary', 4.5], ['foreground.tertiary', 'background.primary', 1.1], ['interactive.primary.fill.rest', 'background.tertiary', 3], ['interactive.destructive.fill.rest', 'background.tertiary', 3]] as const) hold(k, contrast(hexToRgb(R[k]!.hex), hexToRgb(R[on]!.hex)), bar, on);
+      for (const st of ['brand', 'success', 'warning', 'danger', 'info']) {
+        if (R[`foreground.${st}-subtle`]!.alpha !== 0.1) missed.push(`${at} ${st} background not the 10% wash`);
+        for (const [k, bar] of [[`text.${st}`, 4.5], [`icon.${st}`, 3], ['text.primary', 7], ['text.link.default', 4.5]] as const) hold(k, onSeen(R[k]!.hex, R, `foreground.${st}-subtle`), bar, `${st} background`);
+      }
+    }
+    ok(pairs >= 2700 && low.length === 0 && missed.length === 0, `#5976 page palette (b): status text, links, fields, buttons and the divider clear their bars on it, whatever its hue and strength, across ${pairs} pairs (under: ${[...missed, ...low].slice(0, 4).join('; ') || 'none'})`);
+
+    const roleHexes = (t: Theme, m: string) => JSON.stringify(rolesOf(t, m)), page = of({ base: SAND }, sand()), white = of({ base: 'white' }, sand());
+    const moved = ['dark', 'hc-light', 'hc-dark'].filter((m) => roleHexes(page, m) !== roleHexes(white, m));
+    ok(moved.length === 0 && rolesOf(page, 'hc-light')['background.primary']!.hex === '#ffffff', `#5976 page palette (c): high contrast light stays the white page's, and both dark modes stay as they were (moved: ${moved.join(', ') || 'none'})`);
+
+    // A color the brand sets itself wins over the page's own: each kind it can set.
+    const own = rolesOf(of({ base: SAND, secondary: { palette: 'sand', step: 100 }, tertiary: 150 }, { ...sand(), overrides: { light: { 'foreground.primary': { palette: 'neutral', step: '025' }, 'foreground.raised': { palette: 'neutral', step: '050' }, 'border.primary': { palette: 'neutral', step: '100' }, 'text.danger': { palette: 'danger', step: '800' }, 'foreground.info-subtle': { palette: 'info', step: '050' } } } }));
+    const OWN: [string, string][] = [['background.secondary', 'sand.100'], ['background.tertiary', 'neutral.150'], ['foreground.primary', 'neutral.025'], ['foreground.raised', 'neutral.050'], ['border.primary', 'neutral.100'], ['text.danger', 'danger.800'], ['foreground.info-subtle', 'info.050']];
+    const lost = OWN.filter(([k, to]) => !own[k]!.path.endsWith(`.${to}`)).map(([k, to]) => `${k} is ${own[k]!.path}, not ${to}`);
+    // The gray palette by its name is the plain step number, as it is for the inverse section.
+    const byName = (n: number) => JSON.stringify(resolveAllModes(of({ base: { palette: 'neutral', step: n } }))) === JSON.stringify(resolveAllModes(of({ base: n })));
+    ok(lost.length === 0 && byName(50) && byName(100), `#5976 page palette (d): the brand's own tiers, card, dialog, divider and status colors win, and the gray palette by name is its step number (${lost.join('; ') || 'all kept'}; ${byName(50)}, ${byName(100)})`);
+
+    const said = (surfaces: object, more: object = sand()): string => { try { of(undefined, { surfaces, ...more }); return 'accepted'; } catch (e) { return (e as Error).message; } };
+    const REFUSED: [string, RegExp][] = [
+      [said({ dark: { base: SAND } }), /^surfaces\.dark\.base: a dark page takes 'white', 'black' or a step number/], [said({ dark: { secondary: SAND } }), /^surfaces\.dark\.secondary: a dark page/],
+      [said({ dusk: { base: SAND } }, { ...sand(), customModes: [{ name: 'dusk', base: 'dark' }] }), /^surfaces\.dusk\.base: a dark page/],
+      [said({ light: { base: { palette: 'success', step: 25 } } }), /^surfaces\.light\.base: palette 'success' is a STATUS palette/], [said({ light: { base: { palette: 'sandy', step: 25 } } }), /^surfaces\.light\.base: palette 'sandy' is not a declared palette/],
+      [said({ light: { base: { palette: 'sand', step: 30 } } }), /not on the sand ramp; the nearest step is 25/],
+      [said({ light: { base: { palette: 'sand', step: 300 } } }), /^surfaces\.light\.base: sand\.300 is too dark for a light page: it is 72% light, and a page needs 90%.* The darkest step of sand that works is 50\.$/],
+      [said({ light: { base: 'sand' } }), /^surfaces\.light\.base/]];
+    const let_ = REFUSED.filter(([m, re]) => !re.test(m)).map(([m]) => m);
+    ok(let_.length === 0 && validateBrandInput({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...sand(), surfaces: { light: { base: SAND, secondary: SAND } } }).length === 0,
+      `#5976 page palette (e): a dark page, a status palette, a name or step the brand doesn't have, and a step too dark for a page are refused in words, and the schema takes the rest (let through or unclear: ${let_.join('; ') || 'none'})`);
+
+    // A BRAND'S OWN GRAYS (the owner's case): a neutral built from its black, and a second palette from its grays, four of them exact and
+    // cooler than the neutral, under the page. Then two pins a person can't tell apart: the second tier passes over the near copy.
+    const BLACK_IN = { neutral: { hue: 60, chroma: 0.004, anchor: hue('#1c1a19') } }, GRAYS = ['#f7f8fa', '#eef1f4', '#e4e8ec'];
+    const grays = of({ base: SAND }, { ...BLACK_IN, ...sand(GRAYS, hue('#868e96')) }), G = rolesOf(grays), ramp = grays.palettes.find((p) => p.palette === 'sand')!.steps.map((s) => s.hex), gs = buildTree(grays).stats;
+    const near = rolesOf(of({ base: SAND }, sand(['#f5f5f5', '#f4f4f4']))), seen = (R: typeof near) => [['background.primary', 'background.secondary'], ['background.secondary', 'background.tertiary']].map(([a, b]) => deltaE2000(hexToRgb(R[a!]!.hex), hexToRgb(R[b!]!.hex)));
+    ok([...GRAYS, '#868e96'].every((h) => ramp.includes(h)) && TIERS.slice(0, 3).map((k) => G[k]!.hex).join() === GRAYS.join() && G['foreground.primary']!.hex === '#ffffff' && gs.modePass === gs.modeChecks
+      && near['background.primary']!.hex === '#f5f5f5' && near['background.secondary']!.hex !== '#f4f4f4' && seen(near).every((d) => d >= 1) && seen(G).every((d) => d >= 1),
+      `#5976 page palette (f): a brand's four pinned grays, cooler than a neutral built from its black, are the page and its tiers exactly, and a tier skips a pin that looks like the one before (${TIERS.slice(0, 3).map((k) => G[k]!.hex).join(' ')}, ${gs.modePass}/${gs.modeChecks}; close pins ${TIERS.slice(0, 3).map((k) => near[k]!.hex).join(' ')})`);
+
+    // An added brand keeps its page, and a custom mode has its own. The color comes in though the file has none by its name.
+    const ex = exampleBrands() as Record<string, BrandInput>, joined = addBrandAsModes(ex.prism3!, ex.harbor!), both = brandTheme(joined.input), lone = rolesOf(brandTheme(ex.harbor!));
+    const band = addBrandAsModes(ex.prism3!, { ...structuredClone(ex.aurora!), brandColors: [...(ex.aurora!.brandColors ?? []), { name: 'ink', oklch: { l: 0.25, c: 0.05, h: 260 } }], surfaces: { light: { inverseBase: { palette: 'ink', step: 900 } } } } as BrandInput).input;
+    const custom = of({ base: 'white' }, { ...sand(), customModes: [{ name: 'promo', base: 'light' }], surfaces: { promo: { base: SAND } } });
+    ok(TIERS.every((k) => rolesOf(both, 'harbor-light')[k]!.hex === lone[k]!.hex) && rolesOf(both)['background.primary']!.hex === '#ffffff' && !joined.dropped.some((d) => /sand/.test(d.field))
+      && (band.surfaces as Record<string, { inverseBase?: { palette?: string } }>)['aurora-light']?.inverseBase?.palette === 'aurora-ink' && rolesOf(brandTheme(band), 'aurora-light')['inverse.background.primary']!.path.includes('aurora-ink')
+      && rolesOf(custom)['background.primary']!.hex === '#ffffff' && rolesOf(custom, 'promo')['background.primary']!.path.endsWith('sand.025'),
+      `#5976 page palette (g): an added brand's page and inverse section keep their color, and a custom mode has a page of its own (${rolesOf(both, 'harbor-light')['background.primary']!.path}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
+
+    const back = parseDesignMd(toDesignMd({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...sand(), surfaces: { light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } } } as unknown as BrandInput)).input;
+    ok(JSON.stringify(back.surfaces) === JSON.stringify({ light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } }), `#5976 page palette (h): design.md writes the page's palette and step and reads them back (${JSON.stringify(back.surfaces)})`);
+  }
   const BORDER: [string, string, string, string][] = [
     // (9a) the floor, non-field
     ['ref-legacy', 'light', 'info', '450'], ['ref-legacy', 'dark', 'info', '500'], ['aurora', 'light', 'info', '450'], ['aurora', 'dark', 'info', '500'],
-    ['harbor', 'light', 'info', '500'], ['harbor', 'dark', 'info', '500'], ['prism3', 'light', 'info', '450'], ['prism3', 'dark', 'info', '500'],
-    ['ref-legacy', 'hc-light', 'info', '550'], ['ref-legacy', 'hc-dark', 'info', '400'], ['harbor', 'hc-light', 'info', '600'], ['prism3', 'hc-dark', 'info', '400'],
+    ['harbor', 'light', 'info', '450'], ['harbor', 'dark', 'info', '500'], ['prism3', 'light', 'info', '450'], ['prism3', 'dark', 'info', '500'],
+    ['ref-legacy', 'hc-light', 'info', '550'], ['ref-legacy', 'hc-dark', 'info', '400'], ['harbor', 'hc-light', 'info', '550'], ['prism3', 'hc-dark', 'info', '400'],
     // (9b) no wash, the field statuses
     ['ref-legacy', 'light', 'success', '450'], ['ref-legacy', 'light', 'warning', '450'], ['ref-legacy', 'light', 'danger', '450'],
     ['ref-legacy', 'dark', 'success', '500'], ['ref-legacy', 'dark', 'warning', '500'], ['ref-legacy', 'dark', 'danger', '500'],
     ['aurora', 'light', 'success', '450'], ['aurora', 'light', 'warning', '450'], ['aurora', 'light', 'danger', '450'],
     ['aurora', 'dark', 'success', '500'], ['aurora', 'dark', 'warning', '500'], ['aurora', 'dark', 'danger', '500'],
-    ['harbor', 'light', 'success', '500'], ['harbor', 'light', 'warning', '500'], ['harbor', 'light', 'danger', '500'],
+    ['harbor', 'light', 'success', '450'], ['harbor', 'light', 'warning', '450'], ['harbor', 'light', 'danger', '450'],
     ['harbor', 'dark', 'success', '500'], ['harbor', 'dark', 'warning', '500'], ['harbor', 'dark', 'danger', '500'],
     ['prism3', 'light', 'success', '450'], ['prism3', 'light', 'warning', '450'], ['prism3', 'light', 'danger', '450'],
     ['prism3', 'dark', 'success', '500'], ['prism3', 'dark', 'warning', '500'], ['prism3', 'dark', 'danger', '500'],
@@ -20761,6 +20842,13 @@ arm: {
       }
       if (b && typeof b === 'object') {
         if (!a || typeof a !== 'object' || Array.isArray(a)) { drift.push(path); return; }
+        // A one-member `allOf` beside nothing but a dropped description becomes its member (#5976): the wrapper only let a
+        // `$ref` carry the description. The member is still compared, keyword for keyword.
+        if (!keep && Array.isArray(b.allOf) && b.allOf.length === 1 && Object.keys(b).every((k) => k === 'allOf' || k === 'description')) {
+          if (typeof b.description === 'string') dropped.push({ path: [...segs, 'description'], text: b.description });
+          walk(a, b.allOf[0], `${path}/allOf/0`, [...segs, 'allOf', '0'], keep);
+          return;
+        }
         const dropsHere = !keep && typeof b.description === 'string';
         const want = Object.keys(b).filter((k) => !(dropsHere && k === 'description')).sort().join(',');
         if (Object.keys(a).sort().join(',') !== want) drift.push(`${path} (keys)`);
@@ -21162,7 +21250,6 @@ arm: {
     const ALLOWED: [RegExp, RegExp, string][] = [
       [/(^|\.)background\.primary$/, /interactive\.primary\.on-fill$/, 'with a word for a background, "primary" is the page; alone, it is the action'],
       [/(^|\.)background\.tertiary$/, /(^|\.)text\.tertiary$/, 'the third text color promises no contrast on the third page color'],
-      [/(^|\.)foreground\.secondary$/, /(^|\.)text\.secondary$/, 'quieter text on a quieter surface: Material\'s own pair, 4.29 on one brand; the metadata says to use text.primary there'],
     ];
     const allowed = new Set<string>(), unread: string[] = [];
     let measured = 0;
@@ -25266,7 +25353,7 @@ arm: {
           'prism3/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/dark': ['#2c2c2d',  '#414142',  6.61,  13.37,  6.79], 'prism3/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06], 'prism3/brand-b-light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/brand-b-dark': ['#2c2c2d',  '#414142',  6.61,  13.37,  6.79], 'prism3/brand-b-hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/brand-b-hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'ref-legacy/light': ['#e7e7e7',  '#cecfcf',  5.01,  10.52,  5.53], 'ref-legacy/dark': ['#2a2c2e',  '#3f4143',  6.61,  13.37,  6.8], 'ref-legacy/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-legacy/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'aurora/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'aurora/dark': ['#2c2c2e',  '#414143',  6.61,  13.37,  6.79], 'aurora/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'aurora/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
-          'harbor/light': ['#d3d3d2',  '#bdbdbc',  4.95,  10.39,  5.46], 'harbor/dark': ['#2d2c2b',  '#424140',  6.6,  13.36,  6.79], 'harbor/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'harbor/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
+          'harbor/light': ['#e3e0dd',  '#ccc8c6',  4.99,  10.47,  5.5], 'harbor/dark': ['#2d2c2b',  '#424140',  6.6,  13.36,  6.79], 'harbor/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'harbor/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'ref-standard/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'ref-standard/dark': ['#2c2c2d',  '#414142',  6.61,  13.37,  6.79], 'ref-standard/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-standard/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
         };
         const METHODS = ['none', 'overlay-neutral', 'solid-tint', 'opaque-fill'] as const;
@@ -44670,7 +44757,7 @@ arm: {
   const TIER: Record<string, [number, number, number]> = {
     'ref-legacy light': [5.62, 4.62, 4.08], 'ref-legacy dark': [3.92, 3.49, 3.03], 'ref-legacy hc-light': [10.03, 10.03, 10.03], 'ref-legacy hc-dark': [10.17, 10.17, 10.17],
     'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [9.97, 9.97, 9.97],
-    'harbor light': [5.59, 4.91, 4.32], 'harbor dark': [3.91, 3.5, 3.03], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [10.11, 10.11, 10.11],
+    'harbor light': [6.37, 5.98, 5.58], 'harbor dark': [3.91, 3.5, 3.03], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [10.11, 10.11, 10.11],
     'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.56, 4.06, 3.55], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [10.86, 10.86, 10.86],
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [4.36, 3.88, 3.39], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [9.88, 9.88, 9.88],
     // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.

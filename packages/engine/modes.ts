@@ -411,7 +411,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // A LIGHT PAGE ON A PALETTE OF THE BRAND'S (#5976, owner 2026-12-24). The page is the step it names. Its two quieter tiers are the
   // next steps down that palette a person can tell apart: a brand's pinned grays can sit close together, and a tier the
   // color of the page would be no tier. A ramp has no such step past its end, so the last one repeats there.
-  const PAGE_TIER_DE = 1.5;
+  const PAGE_TIER_DE = 1;
   /** The neutral step nearest a color's lightness, or a number between white's and the first step's for one lighter than both. */
   const grayLike = (rgb: RGB): number => {
     const off = (s: Step): number => Math.abs(luminance(s.rgb) - luminance(rgb));
