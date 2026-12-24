@@ -451,9 +451,9 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
   },
   // #2668 (owner call 3 A): the Toast's success glyph, the same circled check FieldMessage draws; neutral draws none.
   'toast.successGlyph': {
-    glyph: 'status-success',
+    glyph: 'status-success-solid',
     at: { intent: ['success'] },
-    why: "the success mark, FieldMessage's circled check, so success reads the same in a field and in a toast. `glyph: '{intent}'` cannot express it: the vocabulary has no glyph named `success`, and neutral draws nothing (call 3 A)",
+    why: "the success mark, Banner's solid circled check (#5483, owner decision 6 A), so success reads the same in a banner and in a toast. `glyph: '{intent}'` cannot express it: the vocabulary has no glyph named `success`, and neutral draws nothing (call 3 A)",
   },
 };
 

@@ -2557,7 +2557,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const TF_CARET: Record<string, string> = { small: '49,7.5', medium: '51,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
-    textarea: { small: '25,7', medium: '25,9', large: '25,9' },
+    // #5483 (owner, 2026-12-23): a large Textarea's block padding went 8 → 12, so its caret sits 4px lower (9 → 13).
+    textarea: { small: '25,7', medium: '25,9', large: '25,13' },
   };
   const caretOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
     const off: string[] = [];

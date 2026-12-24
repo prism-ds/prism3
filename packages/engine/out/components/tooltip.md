@@ -44,7 +44,7 @@ Use a Tooltip to name an icon-only control or to add a short description to a co
 - Use label mode when an icon-only control has a tooltip
 - Keep it to a few words of plain text
 - Keep the words the same as the control's accessible name
-- Use `aria-disabled="true"` on an unavailable control that has a tooltip
+- Use `aria-disabled="true"` on an inactive control that has a tooltip
 
 ### Don't
 
@@ -60,7 +60,7 @@ Use a Tooltip to name an icon-only control or to add a short description to a co
 - **Focus:** Focus stays on the control. The tooltip never takes focus and holds nothing focusable.
 - **Screen readers:** `role="tooltip"`. It never takes focus. By default the control it belongs to points at it with `aria-describedby`; on an icon-only control the control points at it with `aria-labelledby` instead, and the tooltip is its name.
 
-  role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action. The text is translatable; start and end swap sides in right-to-left text.
+  role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action. The text is translatable; start and end swap sides in right-to-left text.
 
 ### WCAG
 
@@ -83,6 +83,14 @@ Use a Tooltip to name an icon-only control or to add a short description to a co
 Short and plain: the name of the action or one fact about it. No punctuation at the end, no formatting, nothing to click.
 
 - **Labels:** A few words in sentence case, with no period: "Add to favorites", "Copy link". On an icon-only control, name the action as a verb, never the icon's shape ("Close", not "X").
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
 
 ## Related components
 

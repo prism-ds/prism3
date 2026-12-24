@@ -49,7 +49,7 @@ export const tagGroup: ComponentDef = {
   category: 'foundations',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['tag-group'],
-  summary: 'A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal.',
   description:
     'A labeled set of tags in a row that wraps onto more lines, with the same space between tags across and down. Any number of select tags can be pressed at once, each a toggle button. A dismissible tag in the group is removed with its × or with Delete. The group owns the pressed values, one Tab stop with arrow keys between tags, and where focus goes after a removal. Not a form choice submitted with other fields (Checkbox.Group), not exactly one choice (SegmentedControl or Radio.Group), and not a single tag on its own (Tag).',
 

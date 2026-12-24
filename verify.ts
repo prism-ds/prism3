@@ -1076,6 +1076,12 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/tokenpress', 'test'),
   },
   {
+    // #6047 — an ESLint error fails; its warnings don't.
+    id: 'tokenpress-lint',
+    ciStep: 'Lint TokenPress',
+    cmd: ws('@prism3/tokenpress', 'lint'),
+  },
+  {
     id: 'tokenpress-build',
     ciStep: 'Build TokenPress',
     cmd: ws('@prism3/tokenpress', 'build'),

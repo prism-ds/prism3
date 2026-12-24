@@ -19,6 +19,7 @@
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
+import type { ScanScope, ScopeRead } from './state/scan-scope';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
@@ -69,9 +70,11 @@ export type HostMessage =
   | { kind: 'style-guide-catalog'; catalog: StyleGuideCatalog; error: string | null }
   // #2075 S2 — Start's file scan: how far it has got, the report it ended with, or why it could not finish. The report
   // is checked here only for its format (`requireFactsFormat` reads it again in the review); `null` when it is not one.
-  | { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
-  | { kind: 'scan-result'; report: unknown; fileName: string | null }
+  | { kind: 'scan-progress'; from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }
+  | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean }
   | { kind: 'scan-error'; message: string }
+  // #5563: what a scan could read now, for the scope control.
+  | { kind: 'scan-scope'; scope: ScanScope }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
   | { kind: 'component-progress'; phase: 'build' | 'wire' | 'retry'; done: number; total: number; chunkMs: number; throttled: boolean }
@@ -251,9 +254,15 @@ export interface HostCommit {
   /** Ask the host for what the Build style guides page shows (S11.2; Figma only, no-op on web). Answered with a
    *  `style-guide-catalog` host message. */
   requestStyleGuideCatalog(): void;
-  /** #2075 S2: Start's "From this Figma file": scan the selection, or the current page (Figma only; no-op on web, which
+  /** #2075 S2: Start's "From this Figma file": scan what the scope control says (#5563; Figma only; no-op on web, which
    *  imports a report instead, Q-SR2 A). Answered by `scan-progress`, then `scan-result` or `scan-error`. */
-  scanFile(): void;
+  scanFile(scope: ScopeRead): void;
+  /** #5563: stop the running scan; its result is what was read by then (Figma only). */
+  stopScan(): void;
+  /** #5563: follow the selection for the scope control, answered by `scan-scope`, or stop (Figma only). */
+  watchScope(on: boolean): void;
+  /** #5563: select a frame of the page in view (Figma only). */
+  selectFrame(id: string): void;
   /** Ask the host to stop the running style guide after its current table (S11.2, owner decision P7; Figma only). */
   cancelStyleGuide(): void;
   /** Remove the tables the designer confirmed from a style-guide run's offer (Q412 A, #2816; Figma only, no-op on web),
@@ -597,6 +606,19 @@ const kindsOf = (x: unknown, total: number): { kinds?: ChangeKinds } => {
   const [breaks, retired, leaves] = [count(c.breaks), count(c.retired), count(c.leaves)];
   return breaks !== null && retired !== null && leaves !== null && breaks + retired + leaves === total ? { kinds: { breaks, retired, leaves } } : {};
 };
+/** #5563: what a scan could read now, checked whole: a scope with a part missing or of the wrong type is `null`. A frame
+ *  that is not one is dropped from the list. */
+const scopeFacts = (v: unknown): ScanScope | null => {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const s = (o.selection ?? {}) as Record<string, unknown>;
+  const pages = count(o.pages), frameCount = count(o.frameCount), selected = count(s.count);
+  if (pages === null || frameCount === null || selected === null || !str(o.page) || !Array.isArray(o.frames) || !Array.isArray(s.ids)) return null;
+  const frames = (o.frames as unknown[]).flatMap((x) => {
+    const f = (x ?? {}) as Record<string, unknown>;
+    return str(f.id) && str(f.name) && typeof f.width === 'number' && typeof f.height === 'number' ? [{ id: f.id, name: f.name, width: f.width, height: f.height }] : [];
+  });
+  return { pages, page: o.page, frames, frameCount, selection: { count: selected, frames: s.frames === true, first: str(s.first) ? s.first : null, ids: (s.ids as unknown[]).filter(str) } };
+};
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
 /** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
 const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
@@ -679,9 +701,12 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // is dropped (the screen keeps "Reading …" rather than reviewing nothing), and its format is checked where it is read.
   'scan-progress': (m) => {
     const n = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-    return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
+    return (m.from === 'selection' || m.from === 'current-page' || m.from === 'whole-file') && n(m.frames) && n(m.layers)
+      ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers, ...(n(m.page) && n(m.pages) ? { page: m.page, pages: m.pages } : {}) } : null;
   },
-  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
+  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null, partial: m.partial === true } : null),
+  // #5563: a scope whose parts are not all there is dropped, and the control keeps what it knew.
+  'scan-scope': (m) => { const scope = scopeFacts(m.scope); return scope ? { kind: 'scan-scope', scope } : null; },
   // #5563: the layer scan has no screen yet, so nothing here reads it.
   'layer-scan-progress': null, 'layer-scan-result': null, 'layer-scan-error': null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
@@ -925,8 +950,17 @@ const figmaCommit = (): HostCommit => ({
   requestStyleGuideCatalog() {
     post({ type: 'style-guide-catalog-request' });
   },
-  scanFile() {
-    post({ type: 'scan-file' });
+  scanFile(scope) {
+    post({ type: 'scan-file', scope });
+  },
+  stopScan() {
+    post({ type: 'scan-stop' });
+  },
+  watchScope(on) {
+    post({ type: 'scan-scope-watch', on });
+  },
+  selectFrame(id) {
+    post({ type: 'select-frame', id });
   },
   cancelStyleGuide() {
     post({ type: 'style-guide-cancel' });
@@ -1025,6 +1059,9 @@ const webCommit = (): HostCommit => ({
   postStyleGuide() {/* no canvas on web — the style guide is drawn in Figma (#259) */},
   requestStyleGuideCatalog() {/* no file on web (S11.2) */},
   scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
+  stopScan() {/* no file on web (#5563) */},
+  watchScope() {/* no file on web (#5563) */},
+  selectFrame() {/* no canvas on web (#5563) */},
   cancelStyleGuide() {/* no style guide runs on web (S11.2) */},
   cleanUpStyleGuide() {/* no style guide runs on web (Q412 A) */},
   postPrune() {/* no figma.variables on web — CSS custom properties have no stale-item problem (#1521) */},
