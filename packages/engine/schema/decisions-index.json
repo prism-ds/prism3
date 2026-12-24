@@ -1013,6 +1013,13 @@
       "title": "on a gray light page, quiet status backgrounds are the status color at 10%",
       "doc": "docs/06-surface-and-content-color-model.md",
       "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a light button takes a white label where one shade darker fits it, and its label never fades",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
     }
   ]
 }
