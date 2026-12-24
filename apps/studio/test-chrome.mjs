@@ -21246,6 +21246,46 @@ console.log(`\nDrag and rebuild speed (#2487 PR 2)\n${'='.repeat(78)}`);
     ok(false, `${where} #2641: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6131: a held arrow key fires `input` and `change` on every repeat. The value waits for its frame like a drag's, and the
+// key's release stores it. Then the page closing first: with the key still down, and in the middle of a drag, what is on
+// screen is what a reload finds. EXPECTED is typed: at most two writes for thirteen steps (the browser's pause before the first repeat may
+// store once), and the stored value equal to the drawn one.
+// MUTATIONS: `change` releasing while a key is down → the writes arm; `pagehide` not releasing → both leaving arms.
+{
+  const where = '§46 web light 1280';
+  const sel = '[data-p3="neutral-hue-slider"]';   // a step of 1 over 360, so every repeat moves it
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  let step = 'install the counters';
+  try {
+    const shown = () => page.locator(sel).evaluate((n) => Number(n.value));
+    const storedNow = async () => (await persisted(page))?.neutral?.hue ?? null;
+    const leave = async () => { await page.goto('about:blank'); await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await goPlace(page, 'color-palettes'); await hooks.need(page, sel, BOUND); };
+    await goPlace(page, 'color-palettes');
+    await hooks.need(page, sel, BOUND);
+    await page.evaluate(COUNT);
+    step = 'hold ArrowRight for thirteen steps';
+    const v0 = await shown();
+    await page.locator(sel).focus();
+    for (let i = 0; i < 13; i++) await page.keyboard.down('ArrowRight');
+    await page.keyboard.up('ArrowRight');
+    const [v1, s1, w1] = [await shown(), await storedNow(), await writes(page)];
+    ok(v1 === v0 + 13 && s1 === v1 && w1 >= 1 && w1 <= 2, `${where} #6131: a held arrow key stores at most twice, and on release the value on screen (${w1} written; ${v0} → ${v1}, stored ${s1})`);
+    step = 'leave with the key still down';
+    for (let i = 0; i < 4; i++) await page.keyboard.down('ArrowLeft');
+    const v2 = await shown();
+    await leave();
+    const s2 = await storedNow();
+    ok(v2 < v1 && s2 === v2, `${where} #6131: a page left while the key is down keeps the value on screen (${v2}, stored ${s2})`);
+    await page.keyboard.up('ArrowLeft');
+    step = 'leave in the middle of a drag';
+    // The press, the move and the exit in one task, so no frame can store the value first.
+    const [v3, s3] = await page.evaluate((q) => { const n = document.querySelector(q); n.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); n.value = String(Number(n.value) + 3 * Number(n.step)); n.dispatchEvent(new Event('input', { bubbles: true })); const v = Number(n.value); window.dispatchEvent(new PageTransitionEvent('pagehide')); return [v, JSON.parse(localStorage.getItem('prism3:brandInput')).input.neutral.hue]; }, sel);
+    ok(v3 > v2 && s3 === v3, `${where} #6131: a page left mid-drag keeps the value on screen (${v3}, stored ${s3})`);
+    ok(errors.length === 0, `${where} #6131: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where} #6131: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 }
 } // 46
 // =============================================================================================
