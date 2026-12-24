@@ -5,6 +5,3 @@
 **Why / what a diff cannot show.** #5996 named the neutral hue. The same reading was wrong for every lever with named stops (neutral chroma, radius softness, shadow softness, the two container widths), so each goes through the one function. The handoff now requires the web base rather than falling back when it is absent: a silent fallback is the difference #5998 reported. For #5998's second half the issue recommends saying so in the guides (its option A), which closes nothing off; putting the web base in the download stays the owner's choice.
 
 **Left alone.** #5997 (captions follow the body font) would change what an existing brand gets, so it waits for the owner on the issue.
-
-`main` grew until this no longer fit the web page's ceiling, so the trim #6091 makes is here too, word for word: the page leaves out
-the Updates drawer's words (7 KB gzip, Q5565.3 A). Whichever lands first carries it.

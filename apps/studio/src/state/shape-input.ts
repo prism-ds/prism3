@@ -21,13 +21,14 @@
  */
 import { type Density, type ControlShape, type FieldStyle, type SearchFieldStyle, type TagStyle, type DialogTitleSize, type BannerStyle, type RadioDotShare, type CurrentIndicator, type RaisedSurface, leverManifest } from '@prism3/engine';
 import { brandState, getModeLever, getPath, setModeLever, setPath } from './store';
-import { stopNumber } from './named-stop';
+import { leverInUse } from './lever-in-use';
 
 const defaultOf = (key: string): unknown => leverManifest.find((l) => l.key === key)?.default;
 
-/** The brand (Light) value of a per-mode Shape lever: what every other mode follows while it is on Auto. */
-export const brandDensity = (): Density => (getPath(brandState, 'density') ?? defaultOf('density') ?? 'comfortable') as Density;
-export const brandRadiusScale = (): number => stopNumber('radiusScale', getPath(brandState, 'radiusScale') ?? defaultOf('radiusScale') ?? 1);
+/** The brand (Light) value of a per-mode Shape lever: what every other mode follows while it is on Auto. The one in use,
+ *  a personality word's included (#6062). */
+export const brandDensity = (): Density => (leverInUse('density').value ?? 'comfortable') as Density;
+export const brandRadiusScale = (): number => Number(leverInUse('radiusScale').value ?? 1);
 export const brandControlShape = (): ControlShape => (getPath(brandState, 'controlShape') ?? defaultOf('controlShape') ?? 'rounded') as ControlShape;
 export const brandFieldStyle = (): FieldStyle => (getPath(brandState, 'fieldStyle') ?? defaultOf('fieldStyle') ?? 'outline') as FieldStyle;
 export const brandSearchFieldStyle = (): SearchFieldStyle => (getPath(brandState, 'searchFieldStyle') ?? defaultOf('searchFieldStyle') ?? 'follow') as SearchFieldStyle;

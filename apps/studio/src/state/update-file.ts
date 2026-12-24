@@ -390,6 +390,16 @@ export const masterOf = (k: number, n: number): 'on' | 'mixed' | 'off' => (n > 0
 export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'specs', 'tables', 'pages'] as const;
 export type CleanGroup = typeof CLEAN_GROUPS[number];
 
+/** The words of the checklist that Components' tags and History draw on the web too. Each is a constant of its own, and
+ *  `UPDATE_COPY` names them, so the web build keeps these and drops the rest of the plugin's checklist (about 4 KB gzip). A
+ *  screen both hosts draw reads these, never `UPDATE_COPY`; `test-prod-bundle.ts` holds the web bundle to it. */
+export const SET_STATUS_WORD = { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>;
+export const ROW_STATE_WORD = { done: 'Done', running: 'Running', waiting: 'Waiting' } as Record<RowRunState, string>;
+export const ROW_TONE_WORD = { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>;
+export const backToWords = (level: string): string => `Back to ${level}`;
+export const TAB_HISTORY = 'History';
+export const receiptSubWords = (done: number, of: number, took: string | null): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}`;
+
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
   /** #4992 S1 (approved by the owner as built, 2026-12-06): the top bar's button that opens the Updates drawer, the drawer's title,
@@ -399,7 +409,7 @@ export const UPDATE_COPY = {
   collapse: 'Hide updates',
   tabQueue: 'Queue',
   tabClean: 'Clean up',
-  /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups, its rows and their Remove (✕) names, the left-out group and its Add. */
+  /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups and its rows. The `added`, `due` and `docs` groups are the run receipt's now (#5880). */
   groupFile: 'File',
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
@@ -408,11 +418,7 @@ export const UPDATE_COPY = {
   groupDue: 'Components · out of date',
   groupDocs: 'Docs · added',
   needs: (names: readonly string[]): string => `+ ${names.join(', ')}`,
-  removeName: (name: string): string => `Remove ${name}`,
   panelsCount: (n: number): string => plural(n),
-  leftOut: 'Not in this update',
-  addBack: 'Add',
-  addBackName: (name: string): string => `Add ${name}`,
   /** #4992 S1 (approved, 2026-12-06; board B6): the empty Queue, then the last check's result and Check again. */
   empty: 'Nothing queued',
   emptyLead: 'Sets chosen on Components, and usage panels, style guides or a cover added in Docs, are listed here.',
@@ -497,7 +503,7 @@ export const UPDATE_COPY = {
   unrecorded: (n: number): string => `${n} set${n === 1 ? '' : 's'} not checked yet: built before Prism3 kept a record.`,
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
   saves: 'Saves a version first.',
-  status: { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>,
+  status: SET_STATUS_WORD,
   /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, approved 2026-12-06: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
   badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
@@ -560,10 +566,10 @@ export const UPDATE_COPY = {
    *  a set the update reaches (Q3170.2 A's words); and the polite line as a row starts. */
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
-  rowState: { done: 'Done', running: 'Running', waiting: 'Waiting' } as Record<RowRunState, string>,
+  rowState: ROW_STATE_WORD,
   /** #4992 S2 (owner call 12, 2026-12-06: a set that failed, or was built with problems, gets its own mark, never the ok
    *  check, and still counts as finished). DRAFT for the owner: its word in place of "Done". */
-  rowTone: { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>,
+  rowTone: ROW_TONE_WORD,
   runSay: (name: string, at: number, of: number): string => `${name}, ${at} of ${of}`,
   /** #4992 S3 (boards B3, B11). Owner-approved 2026-12-07: the rail's Expand; the rail's line, the row running now (or
    *  what the step is doing) and the run's clock; and the minimized strip's line, the button's words and the row running
@@ -576,8 +582,8 @@ export const UPDATE_COPY = {
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,
    *  Q3170.2 A) or one that failed or had problems (S2 call 12), its link into History and its Done; and the top bar's
    *  button while a result is not yet seen, its word and its name. */
-  tabHistory: 'History',
-  receiptSub: (done: number, of: number, took: string | null): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}`,
+  tabHistory: TAB_HISTORY,
+  receiptSub: receiptSubWords,
   receiptWord: { added: 'Added', theme: 'Applied', setup: 'Set up', drawn: 'Drawn' } as Record<'added' | 'theme' | 'setup' | 'drawn', string>,
   receiptHistory: 'Show in History',
   receiptDone: 'Done',
@@ -644,7 +650,7 @@ export const UPDATE_COPY = {
   /** A style kind's head: DRAFT, in the collection head's form. */
   changedStyles: (n: number, total: number): string => `${n} changed ${n === 1 ? 'style' : 'styles'} · ${total} ${total === 1 ? 'style' : 'styles'}`,
   /** The slide-over's back control's accessible name (DRAFT). */
-  backTo: (level: string): string => `Back to ${level}`,
+  backTo: backToWords,
   /** A value pair's words for a screen reader, the mode it shows first (DRAFT). */
   pairName: (mode: string, from: string | null, to: string): string => (from === null ? `${mode}: ${to}` : `${mode}: ${from} → ${to}`),
   /** #5198 slice 1 (approved by the owner, 2026-12-09): a ⋯ button's accessible name, for its set or for Components. */
@@ -791,8 +797,7 @@ export const blockedReason = (reasons: readonly string[] | undefined, theme = fa
   reasonText(reasons, theme, nameOf, (why) => `${why.charAt(0).toUpperCase()}${why.slice(1)}`);
 
 /** Each step's name in the checklist and in the run line. */
-// Marked pure, as `HISTORY_COPY` is: a read of `UPDATE_COPY` at load would keep all of its words in the web page (#5565).
-export const STEP_TITLE: Readonly<Record<StepKey, string>> = /* @__PURE__ */ (() => ({ setup: UPDATE_COPY.setup, theme: UPDATE_COPY.theme, update: UPDATE_COPY.updateStep, sets: UPDATE_COPY.toAdd, guides: UPDATE_COPY.guides, specs: UPDATE_COPY.specs, cover: UPDATE_COPY.coverStep }))();
+export const STEP_TITLE: Readonly<Record<StepKey, string>> = /* @__PURE__ */ ((c) => ({ setup: c.setup, theme: c.theme, update: c.updateStep, sets: c.toAdd, guides: c.guides, specs: c.specs, cover: c.coverStep }))(UPDATE_COPY);
 
 /** #3711 (Q-UF2 A): the changes the update step would pass on to files that use the library, from the sets it runs
  *  (`updateDefsOf`), each named, and how many in all. The callout above the button lists the lines; the button carries

@@ -398,7 +398,7 @@ export const counter: ComponentDef = {
       'Use it for a count shown on another element, such as unread messages; use Badge',
       'Put the minus and plus buttons in the Tab order; the arrow keys already step the value',
       'Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology',
-      'Change the value on a mouse wheel or scroll',
+      'Change the value on a mouse wheel or scroll — scrolling the page past the counter would change the quantity',
     ],
     contentGuidelines: 'The label is a noun ("Quantity"). Button names are a verb with the object. A limit message states the limit and why ("Limit 5 per order").',
   },

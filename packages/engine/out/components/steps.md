@@ -1,6 +1,6 @@
 # Steps
 
-> A person's place in a fixed sequence of steps. Size and orientation apply to the items you haven't edited. After editing an item, select the items and set their size and orientation.
+> A person's place in a fixed sequence of steps.
 
 - **ID:** `steps`
 - **Category:** navigation
@@ -80,6 +80,14 @@ Use Steps for a fixed sequence a person moves through in order, such as a checko
 Step names are short noun phrases in sentence case, matching each step's page heading.
 
 - **Labels:** Each step is a short noun phrase in sentence case, such as Shipping, Payment, Review. The landmark label names the flow, such as Checkout steps.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `step-item`, 2 or more | — | `stack`: the items stack in a column |
 
 ## Related components
 

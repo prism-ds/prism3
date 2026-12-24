@@ -98,11 +98,16 @@ type FlushIconButtonSibling = {
   avoidWhen: string;
   /** #3555 C2: the sibling's own opening for `whenToUse`, before the shared shape guidance. The counter and card-close
    *  examples belong to the neutral sibling, which every other sibling's `avoidWhen` sends them to. */
-  whenToUse?: string;
+  whenToUse: string;
+  /** #4204 D2: the sibling's own `docs.usage` before the shared toolbar line. The counter and card-close examples are neutral actions. */
+  usage: string;
   generationPriority: number;
   /** Appended to the shared `docs.do`. */
   do: string[];
 };
+
+/** #4204 D2: the shape guidance the brand and destructive siblings share; the neutral one names the counter instead. */
+const SHAPE_USAGE = 'Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value.';
 
 const AVOID_WHEN = 'It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.';
 
@@ -127,7 +132,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     { name: 'type', type: "enum: 'button' | 'submit' | 'reset'", values: ['button', 'submit', 'reset'], default: 'button', required: false, description: "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it." },
     { name: 'shape', type: "enum: 'flush' | 'round'", values: ['flush', 'round'], default: 'flush', required: false, description: 'flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the button sits on, following IconButton. default for a normal page; inverse for ${INVERSE_BAND}; the glyph binds its color.inverse counterpart there, so it keeps contrast. ${NOT_ON_BRAND} Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives.` },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the button sits on, following IconButton. default for a normal page; inverse for ${INVERSE_BAND}; the glyph binds its color.inverse counterpart there, so it keeps contrast. ${NOT_ON_BRAND} Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives.` },
     // Owner decision Q-CC22 A (#3554): a code-only `isInactive`, as IconButton carries, so a host that blocks the
     // button at a limit has a prop for it instead of advice on `disabled`. Pending stays out.
     { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus.' },
@@ -293,7 +298,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
   },
 
   docs: {
-    usage: 'Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.',
+    usage: `${sibling.usage} For an icon action with its own padded box in a toolbar, use the IconButton of the same color.`,
     do: [
       'Always give it an accessible name (a verb)',
       'Space two flush icon buttons at least 44px apart, center to center, so their tap areas don\'t overlap',
@@ -313,7 +318,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
 
   ai: {
     primaryPurpose: `Trigger ${{ primary: 'a brand action', destructive: 'a destructive action', neutral: 'an action with no brand emphasis' }[family]} inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.`,
-    whenToUse: `${sibling.whenToUse ?? 'Any icon action inside a component.'} \`shape=flush\` where the glyph must line up with the content edge; \`shape=round\` where the buttons stand on their own beside a value.`,
+    whenToUse: `${sibling.whenToUse} \`shape=flush\` where the glyph must line up with the content edge; \`shape=round\` where the buttons stand on their own beside a value.`,
     avoidWhen: `${sibling.avoidWhen} ${AVOID_WHEN}`,
     commonPartners: ['icon', 'focus-ring', 'counter', 'dialog', 'toast', 'breadcrumb-item', 'banner', 'popover'],
     triggerKeywords: sibling.triggerKeywords,
@@ -367,6 +372,8 @@ export const flushIconButton: ComponentDef = makeFlushIconButton(
   {
     iconButton: 'icon-button',
     triggerKeywords: ['primary flush icon button', 'brand icon action in a component', 'inline add button', 'round brand icon button'],
+    whenToUse: 'An icon action inside a component that should draw the brand color, such as the add on a list row.',
+    usage: `Use inside another component where the icon is itself the control and the action carries the brand, such as the add on a list row. ${SHAPE_USAGE}`,
     avoidWhen: 'The action deletes or removes something (use FlushIconButton.Destructive). It carries no brand emphasis, such as the minus and plus of a counter or the close on a card (use FlushIconButton.Neutral). It stands on its own in a toolbar or a header (use IconButton, which has a visible box).',
     generationPriority: 5,
     do: [],
@@ -382,6 +389,8 @@ export const flushIconButtonDestructive: ComponentDef = makeFlushIconButton(
   {
     iconButton: 'icon-button-destructive',
     triggerKeywords: ['destructive flush icon button', 'danger icon in a component', 'inline remove button', 'row delete icon'],
+    whenToUse: 'An icon action inside a component that deletes or removes something, such as the remove on a list row.',
+    usage: `Use inside another component where the icon is itself the control and the action deletes or removes something, such as the remove on a list row. ${SHAPE_USAGE}`,
     avoidWhen: 'The action is not destructive (use FlushIconButton, or FlushIconButton.Neutral for one with no brand emphasis). It stands on its own in a toolbar or a header (use IconButton.Destructive, which has a visible box).',
     generationPriority: 5,
     do: [
@@ -400,6 +409,7 @@ export const flushIconButtonNeutral: ComponentDef = makeFlushIconButton(
     iconButton: 'icon-button-neutral',
     triggerKeywords: ['flush icon button', 'bare icon button', 'round icon button in a counter', 'counter plus minus', 'card close icon', 'stepper button'],
     avoidWhen: 'The action carries the brand (use FlushIconButton) or deletes something (use FlushIconButton.Destructive). It stands on its own in a toolbar or a header (use IconButton.Neutral, which has a visible box and a hover wash).',
+    usage: 'Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box.',
     whenToUse: 'The minus and plus of a counter, a card\'s close, or any icon action inside a component.',
     generationPriority: 4,
     do: [],

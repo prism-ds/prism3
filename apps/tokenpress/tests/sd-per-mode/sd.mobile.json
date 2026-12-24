@@ -1,0 +1,18 @@
+{
+  "source": [
+    "tokens/shared/**/*.json",
+    "tokens/mobile/**/*.json"
+  ],
+  "platforms": {
+    "css": {
+      "transformGroup": "css",
+      "buildPath": "build/mobile/",
+      "files": [
+        {
+          "destination": "variables.css",
+          "format": "css/variables"
+        }
+      ]
+    }
+  }
+}

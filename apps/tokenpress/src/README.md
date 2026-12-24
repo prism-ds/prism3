@@ -24,7 +24,7 @@ src/
 ### ❌ Legacy Files (DO NOT EDIT)
 
 ```
-src/
+src/legacy/
 ├── working-code.js        # OBSOLETE - Old monolithic version
 └── simple-code.js         # OBSOLETE - Test file only
 ```
@@ -33,7 +33,7 @@ src/
 
 ## Build Process
 
-1. TypeScript source files are compiled by Vite
+1. TypeScript source files are bundled by esbuild (`build.mjs`)
 2. Output goes to `dist/code.js`
 3. Plugin manifest points to `dist/code.js`
 
@@ -43,9 +43,3 @@ src/
 2. Run `npm run build`
 3. Reload plugin in Figma
 4. Test your changes
-
-## Why Are Legacy Files Still Here?
-
-They are kept temporarily for reference but should be moved to a `legacy/` folder or deleted.
-
-**Recommendation**: Move to `src/legacy/` to avoid confusion.

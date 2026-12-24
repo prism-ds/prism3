@@ -28,7 +28,7 @@ import { isDerived } from '../state/verdict';
 import { authoredTint, inheritedShadow, setShadow, shadowOverride, type ShadowKey } from '../state/depth-motion-input';
 import { modeLabel } from '../shell/preview';
 import { h, hook } from '../shell/dom';
-import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, type LeverBlock } from '../ui/lever-kit';
+import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, type LeverBlock, sayPersonality } from '../ui/lever-kit';
 
 /** The shadow levers' own copy. APPROVED (owner, 2026-10-04) unless marked DRAFT; the DRAFT strings are in the S9.2
  *  fragment's "Copy for owner approval" block. */
@@ -56,7 +56,9 @@ export type ShadowItem = { el: HTMLElement; said: string; key: string; block: Le
 /** A shadow slider drawn this render, synced in place on every brand change. */
 type ShadowCtl = { key: ShadowKey; set: (v: number) => void; readout: (t: string) => void; auto: HTMLElement; reset: HTMLButtonElement; fmt: (v: number) => string;
   /** The hue slider only: disabled, its readout and hint saying so, while the shadow has no hue (#2184 Q58 B). */
-  noHue?: (none: boolean) => void };
+  noHue?: (none: boolean) => void;
+  /** Softness only: says which personality word sets it (#6062). */
+  source?: () => void };
 
 /** The shadow's lever blocks. `edit` is the page's shared edit (`pageEdit`), wrapped so the brand repaint it causes
  *  syncs in place (`sync`) rather than redrawing the page under a drag. `reset` forgets the sliders before a redraw. */
@@ -125,7 +127,7 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
     }
     const pair = autoPair(role, () => edit(lever, () => { setShadow(currentMode, key, undefined, drawnBrand[key]); }));
     if (!light() && !derived()) wrap.append(pair.el);
-    shadows.push({ key, set: s.set, readout, auto: pair.auto, reset: pair.reset, fmt, noHue });
+    shadows.push({ key, set: s.set, readout, auto: pair.auto, reset: pair.reset, fmt, noHue, ...(part || !light() ? {} : { source: () => sayPersonality(b, lever) }) });
     return wrap;
   };
   const softness = (): ShadowItem => {
@@ -162,6 +164,7 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
       if (v !== null) c.set(v);
       c.noHue?.(v === null);
       c.readout(show(v));
+      c.source?.();
       const set = !light() && shadowOverride(currentMode, c.key) !== undefined;
       setText(c.auto, c.key === 'tint.amount' && unset === 0 ? DEPTH_COPY.autoBlack : DEPTH_COPY.autoLight(show(unset)));
       if (c.auto.hidden !== set) c.auto.hidden = set;
