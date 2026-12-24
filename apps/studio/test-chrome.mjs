@@ -23403,6 +23403,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(fr.rows === 0 && fr.under && fr.line === `Nothing chosen yet. This file holds none of the ${ENGINE_SETS.length} component sets.` && fr.all === `Add all ${ENGINE_SETS.length}`
       && JSON.stringify(fr.items) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
       `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components, and lists in Set up file and Theme, with no Style guides (#4762) (${JSON.stringify(fr)})`);
+    // #6297: the button names what the run does. Set up file unticked, with Theme alone left, it no longer offers a set up;
+    // ticked again, it does. The words are typed here (docs/34).
+    // MUTATION: `steps.includes('setup')` dropped from `go.textContent` (`update-file.ts`) → `#6297: … follows Set up file`.
+    const goNow = () => page.evaluate(() => { const b = document.querySelector('[data-p3="update-go"]'); return [b?.textContent ?? null, b?.disabled ?? null]; });
+    const goes = [await goNow()];
+    for (const _ of ['unticked', 'ticked again']) { await hooks.click(itemToggle(page, 'setup')); await settle(page); goes.push(await goNow()); }
+    ok(JSON.stringify(goes) === JSON.stringify([['Set up and update', false], ['Update file', false], ['Set up and update', false]]),
+      `${where}: #6297: on a fresh file the button follows Set up file, ticked, unticked with Theme left, and ticked again (${JSON.stringify(goes)})`);
     await hooks.click(page.locator('[data-p3="update-add-all"]'));
     await settle(page);
     const aa = { post: await lastQ(), rows: await page.evaluate(() => document.querySelectorAll('[data-p3="update-add-row"]').length) };
@@ -31729,6 +31737,25 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     ok(moved > g.v && dragged.all > 0 && dragged.inFrame === 0,
       `#4465: a slider drag under reduced motion reveals the preview as it writes (softness ${g.v} → ${moved}, ${dragged.all} scrolls) with no scroll inside a frame callback (${dragged.inFrame}${dragged.said.length ? `: ${dragged.said.join(' | ')}` : ''})`);
+    // The two links that open a page on one of its sections. Under reduced motion the landing is one jump; with the glide
+    // on, each step is already a task of its own, so only the jump can show a scroll left in the frame callback.
+    // MUTATIONS: `requestAnimationFrame` put back for `afterFrame` in `color-interactive.ts`, or in `brand.ts` → its arm.
+    for (const [what, from, link, section] of [
+      ["Contrast's link to the disabled colors", 'color-contrast', 'disabled-colors-link', '[data-section="disabled-colors"]'],
+      ["Type's link to Languages", 'type', 'type-arabic-link', '.p3-lsec:has([data-p3="lever-typography-scripts"])']]) {
+      step = `${what}, under reduced motion`;
+      await goPlace(page, from);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await tally();
+      await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="${link}"]`));
+      const arrived = await page.waitForFunction((q) => !!document.activeElement?.closest(`[data-p3="levers-pane"] ${q}`), section, { timeout: 5000 }).then(() => true, () => false);
+      await settle(page);
+      const landing = await tally();
+      const top = await page.evaluate(() => Math.round(document.querySelector('[data-p3="levers-pane"]').scrollTop));
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      ok(arrived && top > 0 && landing.all > 0 && landing.inFrame === 0,
+        `#4465: ${what} lands on its section under reduced motion (focused ${arrived}, at ${top}, ${landing.all} scrolls) with no scroll inside a frame callback (${landing.inFrame}${landing.said.length ? `: ${landing.said.join(' | ')}` : ''})`);
+    }
     step = "the token menu's target row (section 5095's path)";
     await goPlace(page, 'color-contrast');
     await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
