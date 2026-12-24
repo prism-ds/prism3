@@ -1082,8 +1082,7 @@ const LEVERS_CONTROLS = { 'color-palettes': PALETTES_LEVERS_CONTROLS, brand: BRA
  *  inner list is any-of). Section 17 holds which one shows and that no option is ever clipped. */
 const PREVIEW_HEAD_ALL = [['[data-p3="mode-option"]', '[data-p3="mode-select"]']];
 const PANE_TOGGLE = ['[data-p3="pane-toggle-settings"]', '[data-p3="pane-toggle-preview"]'];
-const expectFor = (column, place, state = 'page') => {
-  const narrow = column.endsWith('narrow');
+const expectFor = (column, place, state = 'page', one = column.endsWith('narrow')) => {
   // #2909: on the rail (both hosts since Q2909.9 A), Components has no tab and, at 380, no domain select (its tab row
   // keeps the page's title and the search, #3129 R3), and Contrast sits in the preview header of Theme's pages, never on Components.
   const base = EXPECT_CONTROLS[column].filter((h) => (place.startsWith('color-') || !COLOR_SUBS.includes(h)) && !(place === 'components' && (FIGMA_TABS.includes(h) || h === '[data-p3="tab-select"]')));
@@ -1092,9 +1091,9 @@ const expectFor = (column, place, state = 'page') => {
   const PREVIEW_HEAD = place !== 'components' ? [...PREVIEW_HEAD_ALL, '[data-p3="verdict"]'] : [];
   const levers = LEVERS_CONTROLS[place];
   if (!levers) return base;
-  // A moved place. Narrow, on the Preview pane (Inspect opens there), the tab row and the levers are hidden.
-  if (narrow && state !== 'page') return [...base.filter((x) => !['[data-p3="tab-select"]', '[data-p3="search-open"]', ...COLOR_SUBS].includes(x)), ...PANE_TOGGLE, ...(state === 'preview' ? PREVIEW_HEAD : [])];
-  if (narrow) return [...base, ...levers, ...PANE_TOGGLE];
+  // A moved place. Where one pane shows, on the Preview pane, the levers and Color's sub-pages are hidden; the title row stays (#5484).
+  if (one && state !== 'page') return [...base.filter((x) => !COLOR_SUBS.includes(x)), ...PANE_TOGGLE, ...(state === 'preview' ? PREVIEW_HEAD : [])];
+  if (one) return [...base, ...levers, ...PANE_TOGGLE];
   return [...base, ...levers, ...PREVIEW_HEAD];
 };
 /** Per column, the least each measurement must have seen on the opening page, so an empty read fails
@@ -1741,7 +1740,7 @@ const PROBE = (opt) => {
     leversPane: bg('[data-p3="levers-pane"]'), bar: bg('[data-p3="top-bar"]') };
   const L = (c) => (c ? lum(c) : NaN);
   return {
-    place, layout: frame?.dataset.layout, w: frame?.dataset.w, theme: document.documentElement.dataset.theme,
+    place, layout: frame?.dataset.layout, w: frame?.dataset.w, panes: frame?.dataset.panes, theme: document.documentElement.dataset.theme,
     inspectShown: [...document.querySelectorAll('.p3-inspect-body')].some(shown), panesShown: [...document.querySelectorAll('[data-p3="levers-pane"], [data-p3="preview-body"]')].some(shown),
     leversShown: [...document.querySelectorAll('[data-p3="levers-pane"]')].some(shown), previewShown: [...document.querySelectorAll('[data-p3="preview-body"]')].some(shown),
     text, fields, controls, unclassified, edges, glyphs, shadows, drawerShadow, inline, unparsed, boxes, switches,
@@ -1991,6 +1990,8 @@ const ringMisses = (r, mode) => {
 };
 const ringReport = (bad) => bad.slice(0, 4).map(({ r, miss }) => `${r.hook}: ${miss.join(', ')}`).join(' | ');
 
+/** Q5484.7 A: up to an 820px window one pane shows at a time, the switch between them in the title row. Typed from the decision. */
+const onePane = (w) => w <= 820;
 const columnOf = (host, w) => `${host} ${w <= 560 ? 'narrow' : 'wide'}`;
 /** A running write's "…" (`.p3-spin`, chrome.css) fades to transparent after a 300 ms delay, and PROBE measures
  *  text whatever its alpha: a "…" caught mid-fade scores 2.5 to 2.9:1 and a faded one 1:1. When the audit landed
@@ -2199,12 +2200,12 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   ok(moved, state === 'area' ? `${where}: a rail area drawn as a page (layout "${m.layout}", place "${m.place}")` : `${where}: place "${m.place}" is in NEW_PAGES`);
   const shows = `layout "${m.layout}", levers ${m.leversShown ? 'shown' : 'hidden'}, preview ${m.previewShown ? 'shown' : 'hidden'}, Inspect ${m.inspectShown ? 'shown' : 'hidden'}`;
   if (moved && state === 'page') {
-    // Wide: both panes. Narrow: one pane, the Settings one unless the state says otherwise.
-    const want = m.w === 'narrow' ? m.leversShown && !m.previewShown : m.leversShown && m.previewShown;
-    ok(m.layout === 'panes' && want && !m.inspectShown, `page ${m.place} is listed as moved and renders the two panes (${where}: ${shows})`);
+    // Past an 820px window: both panes. Up to it: one pane (Q5484.7 A), the Settings one unless the state says otherwise.
+    const want = m.panes === 'one' ? m.leversShown && !m.previewShown : m.leversShown && m.previewShown;
+    ok(m.layout === 'panes' && want && !m.inspectShown, `page ${m.place} is listed as moved and renders ${m.panes === 'one' ? 'its settings alone, one pane at a time' : 'the two panes'} (${where}: ${shows})`);
   }
   if (moved && state === 'preview') {
-    ok(m.layout === 'panes' && m.previewShown && !m.leversShown, `${where}: the narrow Preview pane shows the preview alone (${shows})`);
+    ok(m.layout === 'panes' && m.previewShown && !m.leversShown, `${where}: the Preview pane shows the preview alone (${shows})`);
   }
   if (state === 'sheet') {
     ok(!m.panesShown && !m.inspectShown, `${where}: the Activity sheet covers the page (${shows})`);
@@ -2219,7 +2220,7 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   ok(m.unclassified.length === 0, `${where}: every chrome control is classified${m.unclassified.length ? ` — unclassified control ${m.unclassified.slice(0, 4).join(', ')}` : ''}`);
   ok(m.controls.length >= floor.controls, `${where}: measured ${m.controls.length} chrome controls (floor ${floor.controls})`);
   const have = new Set(m.controls.map((c) => c.hook));
-  for (const want of folded([...(only ?? expectFor(column, m.place, state)), ...extra], String(column).split(' ')[0], m.vh ?? null)) {
+  for (const want of folded([...(only ?? expectFor(column, m.place, state, m.panes === 'one')), ...extra], String(column).split(' ')[0], m.vh ?? null)) {
     const alts = Array.isArray(want) ? want : [want];
     ok(alts.some((a) => have.has(hooks.role(a))), `${where}: the chrome renders ${alts.join(' or ')} and it was measured`);
   }
@@ -2511,7 +2512,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // (16px), wherever the row is drawn (wide; narrow it is a select). MUTATION: the gap back to `--p3-space-150` →
         // this arm, by name, at 1280 and 640 on both hosts.
         const tabGap = await page.evaluate(() => { const t = document.querySelector('[data-p3="frame"] .p3-nav .p3-tabs'); return t && t.getBoundingClientRect().width > 0 && getComputedStyle(t).display !== 'none' ? getComputedStyle(t).columnGap : null; });
-        if (w > 560) ok(tabGap === '16px', `rail ${where}: the Theme tab row's gap is 16px, one step up from 12px (read ${tabGap})`);
+        { const wantGap = onePane(w) ? '14px' : '16px'; if (w > 560) ok(tabGap === wantGap, `rail ${where}: the Theme tab row's gap is ${wantGap}, tighter only where the switch shares the row (read ${tabGap})`); }
         ok(rl.current === 'rail-theme', `rail ${where}: Theme is the current area (${rl.current})`);
         {
           // #5135 R1 (the owner, 2026-12-07): each tile state as drawn, against RAIL_R1's hand-typed hexes. Rest is Export,
@@ -2598,7 +2599,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       const rings = await focusRings(page, { max: 48 });
       console.log(`    focus: ${rings.length} controls reached by Tab (lowest ring ${rings.length ? Math.min(...rings.map((r) => r.r)) : NaN}:1)`);
       const reached = new Set(rings.map((r) => r.hook));
-      for (const want of FOCUS_STOPS[column]) ok(reached.has(hooks.role(want)), `${where}: Tab reaches ${want} and its ring was measured`);
+      // Where one pane shows, the Contrast button is on the preview's (section 29 reaches it there).
+      for (const want of FOCUS_STOPS[column].filter((x) => !(onePane(w) && x === '[data-p3="verdict"]'))) ok(reached.has(hooks.role(want)), `${where}: Tab reaches ${want} and its ring was measured`);
       ok(rings.length >= FLOORS[column].focus, `${where}: Tab reached ${rings.length} chrome controls (floor ${FLOORS[column].focus})`);
       const badRing = rings.filter((r) => r.width < FOCUS_WIDTH_MIN || r.r < NONTEXT_MIN);
       ok(badRing.length === 0, `${where}: every focused chrome control draws a ring at least ${FOCUS_WIDTH_MIN}px wide at ${NONTEXT_MIN}:1${badRing.length ? ` — ${badRing.slice(0, 4).map((r) => `focus ${r.hook} ${r.width}px ${r.r}:1`).join(' | ')}` : ''}`);
@@ -2625,7 +2627,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       ok(lightRow.row && !!lightNote && lightNote.r >= TEXT_MIN,
         `${where} / brand: the locked Light row says so in words ("${lightRow.note}") measured at ${TEXT_MIN}:1 (${lightNote ? `${lightNote.r}:1` : 'not measured'}) (#1770)`);
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `s3-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-brand.png`) });
-      if (w <= 560) {
+      if (onePane(w)) {
         await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
         const mp = await measure(page, `${where} / brand preview`, host, w);
         check(mp, `${where} / brand preview`, column, { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: 'preview' });
@@ -3297,7 +3299,7 @@ for (const host of ['web', 'figma']) {
         // shown (at 380 its pane), and focus on the first row: the pair with the lowest margin. MUTATION: `showAllPairs`
         // not called → the view stays By ground and this arm fails, by name.
         step = 'the verdict';
-        if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+        if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
         await hooks.click(page.locator('[data-p3="verdict"]'));
         await page.waitForFunction(() => document.activeElement?.getAttribute('data-p3') === 'contrast-row', null, { timeout: 8000 }).catch(() => {});
         const s1 = await where8(page);
@@ -3332,12 +3334,12 @@ for (const host of ['web', 'figma']) {
         const prim = await tokRow(TOK_PRIMITIVE.path);
         ok(!!prim && prim.slice(1).some((c) => c.includes(TOK_PRIMITIVE_HEX)), `${where}: the Tokens area opens on Primitives, with ${TOK_PRIMITIVE.path} at ${TOK_PRIMITIVE_HEX} — row ${JSON.stringify(prim)}`);
         ok(!(await tokRow(TOK_SEMANTIC.path)), `${where}: the Tokens area does not list the semantic ${TOK_SEMANTIC.path} before its Semantics control is chosen`);
-        const tiers = page.locator('[data-p3="token-list"] button').filter({ hasText: 'Semantics' });
+        const tiers = page.locator('[data-p3="token-tier-semantic"]');
         await hooks.click(tiers.first());
         const sem = await tokRow(TOK_SEMANTIC.path);
         const stillOn = await page.evaluate(() => !!document.querySelector('[data-p3="menu-page"] [data-p3="token-list"]'));
         ok(stillOn && !!sem && (sem[1] ?? '').includes(TOK_SEMANTIC_ALIAS) && !(await tokRow(TOK_PRIMITIVE.path)),
-          `${where}: a control inside the token list redraws it in place, on the Tokens page (Semantics: ${TOK_SEMANTIC.path} → ${TOK_SEMANTIC_ALIAS}; row ${JSON.stringify(sem)}, page ${stillOn ? 'kept' : 'left'})`);
+          `${where}: the page's Semantics tab redraws the list in place, on the Tokens page (Semantics: ${TOK_SEMANTIC.path} → ${TOK_SEMANTIC_ALIAS}; row ${JSON.stringify(sem)}, page ${stillOn ? 'kept' : 'left'})`);
         const mt = await measure(page, `${where} / Tokens`, host, w);
         // A full-width area, as Export is: the rail and the bar, no tab row; the list itself is a lent legacy view
         // (`INSPECT_LEGACY`), measured by its own arms above, so the chrome here is the rail, the bar and the heading.
@@ -3560,10 +3562,10 @@ for (const { w, h } of WIDTHS) {
   for (const host of ['web', 'figma']) {
     for (const theme of ['light', 'dark']) {
       const { ctx, page } = await open({ host, theme, w, h });
-      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const where = `${host} ${theme} ${w} / color-palettes`;
       const mp = await measure(page, `${where} / preview`, host, w);
-      check(mp, `${where} / preview`, columnOf(host, w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: w <= 560 ? 'preview' : 'page' });
+      check(mp, `${where} / preview`, columnOf(host, w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: onePane(w) ? 'preview' : 'page' });
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `s2-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-preview.png`) });
       await ctx.close();
     }
@@ -6220,14 +6222,14 @@ for (const { w, h } of WIDTHS) {
     const want = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'];
     // The default theme's eight modes first (four built-in and Brand B's four, #1729, #4472): none clipped at any width (at 640 they did not fit, and the old
     // scroll hid one; the select shows them all).
-    if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     // The control fits itself one frame after its header resizes (`modeControl`'s observer), and revealing the
     // preview pane is that resize. Read it once it has settled, or the radios are measured before they give way
     // to the select (web light 380 flaked on main at d61c9e23, #3033); a fixed two frames is not enough under a
     // slow frame. `settled` also stands in for #3028's bounded wait, which checked the same condition here.
     const c4 = await settled(page);
     ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 8 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
-    if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     // A new custom mode is numbered after the ones the brand has, so beside Brand B's two modes (#1729, #4472) the first is custom-3.
     for (const n of [3, 4]) {
       await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
@@ -6235,7 +6237,7 @@ for (const { w, h } of WIDTHS) {
       want.splice(6 + n - 3, 0, `custom-${n}`);
       want.push(...['dark', 'hc-light', 'hc-dark'].map((a) => `custom-${n}-${a}`));
       await page.waitForFunction((m) => !!document.querySelector(`[data-p3="mode-select"] option[value="${m}"]`), `custom-${n}`);
-      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const c = await settled(page);
       const where = `web light ${w} / brand, ${want.length} modes`;
       ok(c.clipped.length === 0 && JSON.stringify(c.modes) === JSON.stringify(want), `${where}: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c)}`);
@@ -6251,9 +6253,9 @@ for (const { w, h } of WIDTHS) {
         ok(now.selected === `custom-${n}`, `${where}: choosing custom-${n} in the select previews it (${now.selected})`);
       }
       const m = await measure(page, where, 'web', w);
-      check(m, where, columnOf('web', w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: w <= 560 ? 'preview' : 'page', only: [] });
+      check(m, where, columnOf('web', w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: onePane(w) ? 'preview' : 'page', only: [] });
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `s3-studio-light-${w}-brand-${want.length}-modes.png`) });
-      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     }
     ok(errors.length === 0, `mode control ${w}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -7587,9 +7589,9 @@ if (runs('18-s4f')) {
       ok(modes.length >= 2, `#2179 ${host} ${w} ${brand}: the mode control offers ${modes.length} modes (${modes.join(', ')})`);
       const setMode = async (mode) => {
         // At 380 the mode control is on the Preview pane, and the rows on the Settings pane.
-        if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+        if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
         await showMode(page, mode);
-        if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+        if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
       };
       // The oracle first: each mode's three tier rows, and their computed names, on Surfaces & fills.
       const tiers = {};
@@ -7938,12 +7940,14 @@ for (const { w, h } of WIDTHS) {
       const m = await measure(page, where, host, w);
       check(m, where, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `s4-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
-      if (narrow) {
+      if (onePane(w)) {
         await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
         const mp = await measure(page, `${where} / preview`, host, w);
         check(mp, `${where} / preview`, columnOf(host, w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: 'preview' });
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s4-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-preview.png`) });
-      } else {
+        if (!narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+      }
+      if (!narrow) {
         await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="fill-pick"]').first());
         await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
         const mk = await measure(page, `${where}, a picker open`, host, w);
@@ -9156,11 +9160,13 @@ for (const { w, h } of WIDTHS) {
         const m = await measure(page, where, host, w);
         check(m, where, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s5-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
-        if (narrow) {
+        if (onePane(w)) {
           await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
           const mp = await measure(page, `${where} / preview`, host, w);
           check(mp, `${where} / preview`, columnOf(host, w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: 'preview' });
-        } else {
+          if (!narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+        }
+        if (!narrow) {
           // By keyboard: at 640 the levers pane scrolls sideways, and a pointer click can land on the preview.
           await page.locator('[data-p3="levers-pane"] [data-p3="int-pick"]').first().focus();
           await page.keyboard.press('Enter');
@@ -10261,7 +10267,7 @@ for (const { w, h } of WIDTHS) {
         const m = await measure(page, where, host, w);
         check(m, where, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s6-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
-        if (narrow) {
+        if (onePane(w)) {
           await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
           const mp = await measure(page, `${where} / preview`, host, w);
           check(mp, `${where} / preview`, columnOf(host, w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: 'preview' });
@@ -12927,7 +12933,8 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 380]) {
+// 860 is two panes near their tightest, the preview under 480; up to 820 the preview has the whole width (Q5484.7 A).
+if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [860, 380]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 800 });
   const where = `#5484 figma ${theme} ${w}`;
   try {
@@ -13243,6 +13250,7 @@ if (runs('4693')) for (const host of ['web', 'figma']) {
     try {
       await openMotion(page);
       await hooks.need(page, '[data-p3="motion-loops"]', { state: 'attached' });
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const loopsNow = () => page.evaluate(() => {
         const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
         const row = document.querySelector('[data-p3="motion-loops"]');
@@ -14308,7 +14316,7 @@ for (const { w, h } of WIDTHS) {
           ok(n.bg === STYLE.fill[theme] && n.ink === STYLE.ink[theme], `QA-I12: ${where}: Continue is the filled primary button (${JSON.stringify(n)})`);
         }
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s7-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
-        if (narrow) {
+        if (onePane(w)) {
           await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
           const mp = await measure(page, `${where} / preview`, host, w);
           check(mp, `${where} / preview`, columnOf(host, w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4 }, { state: 'preview' });
@@ -15150,7 +15158,7 @@ for (const { w, h } of WIDTHS) {
         const m = await measure(page, where, host, w);
         check(m, where, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : { ...PLACE_FLOOR, edges: COMPONENTS_EDGES });
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s82-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
-        if (narrow) {
+        if (onePane(w)) {
           await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
           const mp = await measure(page, `${where} / preview`, host, w);
           check(mp, `${where} / preview`, columnOf(host, w), { ...PLACE_FLOOR, controls: 6, text: 4, fonts: 4, edges: COMPONENTS_EDGES }, { state: 'preview' });
@@ -15391,7 +15399,7 @@ for (const { w, h } of WIDTHS) {
         }
         // The tooltip, on hover: drawn under its tile, inside the window. #2909: Contrast sits in the Theme area's preview
         // header, which at 380 is the Preview pane's.
-        const viaPreview = narrow;
+        const viaPreview = onePane(w);
         if (viaPreview) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
         await hooks.hover(page.locator('[data-p3="verdict"]'));
         const tp = await page.evaluate(() => { const t = document.querySelector('[data-p3="verdict-tip"]'); const r = t.getBoundingClientRect(); const b = document.querySelector('[data-p3="verdict"]').getBoundingClientRect();
@@ -15435,7 +15443,7 @@ for (const { w, h } of WIDTHS) {
           await hooks.click(page.locator('[data-p3="rail-export"]'));
           await hooks.need(page, '[data-p3="export-page"]');
           const md = await measure(page, `${where} / Export area`, host, w);
-          check(md, `${where} / Export area`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { state: 'area', extra: EXPORT_HOOKS.filter((x) => !/dialog-(close|cancel)/.test(x)),
+          check(md, `${where} / Export area`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { state: 'area', extra: narrow ? EXPORT_HOOKS.map((x) => (x === '[data-p3="export-artifact"]' ? '[data-p3="export-select"]' : x)) : EXPORT_HOOKS,
             only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
           const ex = await page.evaluate(() => { const d = document.querySelector('[data-p3="export-page"]');
             return { cols: getComputedStyle(d.querySelector('.p3-bardlg-body')).gridTemplateColumns.split(' ').length, modal: d.getAttribute('aria-modal'), role: d.getAttribute('role'),
@@ -15994,7 +16002,7 @@ const FOCUS_SWEEP_SKIP = INSPECT_LEGACY.filter((h) => !SWEPT_LEGACY.includes(h))
 /** B2 (#2487): the legacy controls that drew the browser's 1px ring, each of which the sweep must now reach and measure:
  *  Brand's surface select, Depth & motion's replay and speed, and the token list's segments (Inspect › Token list, on
  *  Semantics, the one tier that draws the Alias path segment). */
-const B2_RING_NEEDS = ['[data-p3="style-guide-ground"]', '[data-p3="motion-play"]', '[data-p3="motion-slowmo"]', '[data-p3="token-tier-primitive"]',
+const B2_RING_NEEDS = ['[data-p3="style-guide-ground"]', '[data-p3="motion-play"]', '[data-p3="motion-slowmo"]',
   // #3911: the Alias path control is the shared radio group now, one Tab stop (its selected option, Full on opening);
   // Short is reached by the arrow keys, as every `choice` is, so it is no Tab stop to require here.
   '[data-p3="token-tier-semantic"]', '[data-p3="token-path-full"]'];
@@ -17146,7 +17154,7 @@ const HINT_PROBE = () => {
 const near = (a, b, tol = 0.5) => typeof a === 'number' && Math.abs(a - b) <= tol;
 const headingCounts = {};
 /** At the narrow tier the levers and the preview are one pane each, behind the pane toggle. */
-const showLevers = async (page, w) => { if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
+const showLevers = async (page, w) => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
 if (runs('30')) {
 for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {
@@ -17320,7 +17328,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
           // #3129 R4: Components shows no mode control, so the mode is chosen on Brand (Components itself previews Light,
           // Q3129.14 B, so the derived-mode line never shows there).
           if (place === 'components') await goPlace(page, 'brand');
-          if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+          if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
           await showMode(page, mode);
           if (place === 'components') { await showLevers(page, w); await goPlace(page, 'components'); }
           await showLevers(page, w);
@@ -17331,7 +17339,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
         }
         if (place !== 'color-palettes') {
           if (place === 'components') await goPlace(page, 'brand');
-          if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+          if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
           await showMode(page, 'light');
           if (place === 'components') { await showLevers(page, w); await goPlace(page, 'components'); }
         }
@@ -18624,8 +18632,8 @@ const RO_AX_CONTROLS = new Set(['button', 'checkbox', 'combobox', 'ComboBoxMenuB
   'menuitemradio', 'option', 'radio', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'searchbox', 'ToggleButton']);
 /** Show `mode` in the preview, through the mode control (the Preview pane first at 380, then back to Settings). */
 const roShowMode = async (page, mode) => {
-  const narrow = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow');
-  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+  const one = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.panes === 'one');
+  if (one) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
   // The control measures whether its radios fit once it is drawn (radios, or a select); read that after it settles.
   // #3700: by `settleModes`, not two frames, which can both land before a resize's fit.
   await settleModes(page);
@@ -18635,7 +18643,7 @@ const roShowMode = async (page, mode) => {
   if (radios) await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).first());
   else await hooks.selectOption(page.locator('[data-p3="mode-select"]'), mode);
   await page.waitForFunction((m) => [...document.querySelectorAll('[data-p3="mode-option"]')].some((b) => b.dataset.mode === m && b.getAttribute('aria-checked') === 'true'), mode, { timeout: 5000 }).catch(() => {});
-  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+  if (one) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
 };
 // =============================================================================================
 // #4859 — THE PLUGIN WINDOW'S RESIZE GRIP (the owner's decision on #4859, 2026-12-03: "a proper resize icon, from the
@@ -19273,8 +19281,8 @@ for (const host of ['web', 'figma']) {
       const where = `#2321 ${host} ${theme} ${w}`;
       const narrow = w <= 560;
       const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
-      const toPreview = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); };
-      const toSettings = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
+      const toPreview = async () => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); };
+      const toSettings = async () => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
       const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `2321-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-${name}.png`) }); };
       let cases = 0, step = 'open', heldSeen = 0;
       try {
@@ -19515,7 +19523,7 @@ for (const host of ['web', 'figma']) {
         await goPlace(page, place);
         seen.add(place);
         checkOutline(await outlineOf(page), `${where0} / ${place}${w <= 560 ? ' (Settings)' : ''}`, PAGE_H1[place]);
-        if (w <= 560) {
+        if (onePane(w)) {
           await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
           checkOutline(await outlineOf(page), `${where0} / ${place} (Preview)`, PAGE_H1[place]);
           await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
@@ -19639,7 +19647,7 @@ for (const host of ['web', 'figma']) {
           ok(JSON.stringify(subs.map((n) => `${n.role} ${n.name}`)) === JSON.stringify(CS_SUBS.map((s) => `tab ${s}`)), `${at}: Color's sub-row exposes every Color page as a tab, in order (read ${JSON.stringify(subs.map((n) => `${n.role} ${n.name}`))})`);
           ok(JSON.stringify(subCur) === JSON.stringify([sub]), `${at}: Color's sub-row reports ${sub} current, and only it (read ${JSON.stringify(subCur)})`);
         } else ok(subs.length === 0, `${at}: off Color, no sub-row is exposed (read ${JSON.stringify(subs.map((n) => n.name))})`);
-        if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+        if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
         await settle(page);
         const want = place === 'color-palettes' ? CS_PALETTES_LABEL : CS_MODE_LABEL;
         const modes = await csAx(page, CS_MODES);
@@ -19651,7 +19659,7 @@ for (const host of ['web', 'figma']) {
           ok(modes.length > 0, `${at}: the preview's mode control is exposed (read ${JSON.stringify(modes.map((n) => n.role))})`);
           ok(JSON.stringify(modeCur) === JSON.stringify([want]), `${at}: the mode control reports ${want} checked, and only it (read ${JSON.stringify(csCurrent(modes))})`);
         }
-        if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+        if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
         cases++;
       }
       const due = w === 640 ? CS_AT_640.length : Object.keys(CS_PLACES).length;
@@ -19861,7 +19869,7 @@ for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
         text: err?.textContent ?? '', scrolls: !!err && err.scrollHeight > err.clientHeight && getComputedStyle(err).overflowY === 'auto', rows: rows.size };
     });
     ok(!!g.err && g.text.includes("This file's saved brand didn't resolve"), `${where}: the refused brand opens the error line (${JSON.stringify(g.text.slice(0, 60))})`);
-    ok(g.rows >= 2, `${where}: the bar is on more than one row here, so the case is the one #2105 found (${g.rows} rows of buttons)`);
+    ok(g.rows === 1, `${where}: the bar is one row (Q5484.7 A: it was two while it held the switch, the case #2105 found; ${g.rows} rows of buttons)`);
     ok(!!g.bar && !!g.err && g.bar.bottom <= g.err.top + 0.5, `${where}: the bar ends at or above the error line, drawing no row over its words (the bar's lowest control ends at ${g.bar?.bottom}, line top ${g.err?.top})`);
     ok(!!g.err && g.scrolls, `${where}: the error line scrolls to show the rest of its words (${g.err?.h}px tall, scrolls ${g.scrolls})`);
     if (H === 420) ok(!!g.levers && g.levers.h >= LEVERS_MIN_2105, `${where}: the levers pane keeps ${LEVERS_MIN_2105}px or more under the error line (${g.levers?.h})`);
@@ -19900,7 +19908,8 @@ const MS_LABEL = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light (derived)
 /** The checked radio's name, when the radios are drawn. Literal. */
 const MS_RADIO = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark' };
 const MS_PLACES = { 'color-palettes': ['light'], 'color-interactive': Object.keys(MS_LABEL), 'color-fills': Object.keys(MS_LABEL) };
-const MS_WIDTHS = [640, 800, 380, 1280];
+/** 860 is two panes near their tightest, the preview about 460 wide; up to 820 the preview has the whole width (Q5484.7 A). */
+const MS_WIDTHS = [640, 860, 380, 1280];
 /** The preview header as drawn: which control shows, and every width the checks above compare. Runs in the page. */
 const MS_READ = () => {
   const head = document.querySelector('[data-p3="preview-head"]');
@@ -19944,8 +19953,8 @@ for (const host of ['web', 'figma']) {
       const where = `#2383 ${host} ${theme} ${w}`;
       const narrow = w <= 560;
       const { ctx, page, errors } = await open({ host, theme, w, h: 900, brand: 'aurora' });
-      const toPreview = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); };
-      const toSettings = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
+      const toPreview = async () => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); };
+      const toSettings = async () => { if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
       const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       let cases = 0, selects = 0, step = 'open';
       const want = Object.values(MS_PLACES).reduce((a, m) => a + m.length, 0);
@@ -19973,7 +19982,7 @@ for (const host of ['web', 'figma']) {
             }
             ok(r.headOver <= 0 && r.ctlIn && r.titleIn && r.verdictIn, `${at}: the preview header has no horizontal overflow and holds the title, the verdict and the mode control (#5095 S2: no Inspect) (overflow ${r.headOver}px; inside: title ${r.titleIn}, mode control ${r.ctlIn}, verdict ${r.verdictIn})`);
             ok(r.titleCut <= 0, `${at}: the preview title "${r.title}" is not cut (by ${r.titleCut}px)`);
-            if (SHOTS && (w === 640 || w === 800) && (place === 'color-palettes' || (place === 'color-interactive' && (mode === 'light' || mode === 'hc-light')))) {
+            if (SHOTS && (w === 640 || w === 860) && (place === 'color-palettes' || (place === 'color-interactive' && (mode === 'light' || mode === 'hc-light')))) {
               await page.evaluate(() => document.activeElement?.blur?.());
               const hb = await page.locator('[data-p3="preview-head"]').boundingBox();
               await page.screenshot({ path: join(SHOTS, `2383-${host === 'web' ? 'web' : 'plugin'}-${theme}-${w}-${place.slice('color-'.length)}-${mode}.png`),
@@ -19984,7 +19993,7 @@ for (const host of ['web', 'figma']) {
           }
         }
         ok(cases === want, `${where}: every case ran (${cases} of ${want})`);
-        if (w === 640) ok(selects === want, `${where}: at 640 the mode control is the select in every case, so its label is measured (${selects} of ${want})`);
+        if (w === 380) ok(selects === want, `${where}: at 380 the mode control is the select in every case, so its label is measured (${selects} of ${want})`);
         const loop = await page.evaluate(() => window.__p3RoLoop);
         ok(loop.length === 0, `${where}: no ResizeObserver loop error from the header (${loop.length}${loop.length ? ` — ${loop[0]}` : ''})`);
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -21263,6 +21272,8 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
 // Mutations, each failing here by name: the `aria-pressed` line removed (main.ts) → `#2492 … the selected tier is
 // pressed …`; the body's stop never set (frame.ts) → `#4223 … the preview body is a Tab stop exactly when …`.
 {
+  /** A tab's selected state (the token tiers are tabs since #5484). */
+  const selectedOf = (page, sel) => page.evaluate((q) => document.querySelector(q)?.getAttribute('aria-selected') ?? 'absent', sel);
   const pressedOf = async (page, sel) => {
     const cdp = await page.context().newCDPSession(page);
     try {
@@ -21290,12 +21301,12 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
       await hooks.click(page.locator('[data-p3="rail-tokens"]'), WAIT);
       await hooks.click(page.locator('[data-p3="token-tier-semantic"]'), WAIT);
       await hooks.need(page, '[data-p3="token-path-full"]');
-      const s = [await pressedOf(page, '[data-p3="token-tier-semantic"]'), await pressedOf(page, '[data-p3="token-tier-primitive"]')];
-      ok(s[0] === 'true' && s[1] === 'false', `${where}: the token list (Tokens area), the selected tier is pressed and the other is not, Semantics chosen (semantic ${s[0]}, primitive ${s[1]})`);
+      const s = [await selectedOf(page, '[data-p3="token-tier-semantic"]'), await selectedOf(page, '[data-p3="token-tier-primitive"]')];
+      ok(s[0] === 'true' && s[1] === 'false', `${where}: the token list (Tokens area), the chosen tier's tab is selected and the other is not, Semantics chosen (semantic ${s[0]}, primitive ${s[1]})`);
       await hooks.click(page.locator('[data-p3="token-tier-primitive"]'), WAIT);
       await page.waitForFunction(() => !document.querySelector('[data-p3="token-path-full"]'), null, { timeout: 5000 }).catch(() => {});
-      const p = [await pressedOf(page, '[data-p3="token-tier-semantic"]'), await pressedOf(page, '[data-p3="token-tier-primitive"]')];
-      ok(p[0] === 'false' && p[1] === 'true', `${where}: the token list (Tokens area), the selected tier is pressed and the other is not, Primitives chosen (semantic ${p[0]}, primitive ${p[1]})`);
+      const p = [await selectedOf(page, '[data-p3="token-tier-semantic"]'), await selectedOf(page, '[data-p3="token-tier-primitive"]')];
+      ok(p[0] === 'false' && p[1] === 'true', `${where}: the token list (Tokens area), the chosen tier's tab is selected and the other is not, Primitives chosen (semantic ${p[0]}, primitive ${p[1]})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -23041,8 +23052,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const bar = await pageBar(page);
     ok(bar.inNav && bar.text === 'Components' && bar.titleShown && Math.abs(bar.titleLeft) <= 1 && bar.sameRow,
       `${where}: R3: the title sits at the left of the levers header, on the search's row (${JSON.stringify({ inNav: bar.inNav, text: bar.text, left: bar.titleLeft, sameRow: bar.sameRow })})`);
-    ok(themeBar.searchRight > 0 && bar.searchRight === themeBar.searchRight && Math.abs(bar.searchRight - bar.navRight) <= 1,
-      `${where}: R3, Q835 A: Components keeps its search, flush right in the same row, where Theme's row keeps it (${bar.searchRight} against Theme's ${themeBar.searchRight}, row end ${bar.navRight})`);
+    ok(themeBar.searchRight > 0 && bar.searchRight === themeBar.searchRight && (onePane(w) ? bar.searchRight < bar.navRight : Math.abs(bar.searchRight - bar.navRight) <= 1),
+      `${where}: R3, Q835 A: Components keeps its search at the end of the same row, before the switch where one shows (Q5484.7 A), where Theme's row keeps it (${bar.searchRight} against Theme's ${themeBar.searchRight}, row end ${bar.navRight})`);
     hooks.absent(ok, { seen: themeBar.modes, state: 'Theme\'s mode control, shown' }, !bar.modes, `${where}: R4: Components shows no mode control`);
     // Q3129.14 B (the owner, 2026-10-29): Components always previews Light, as Palettes does (PM1 B), and the mode Theme
     // had comes back on the way out. Dark is chosen on Brand; Components' specimen grounds are read against the emission's
@@ -25248,18 +25259,18 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
     // The oracle: a Theme page (Brand) draws its preview header. At 380 that header is on the Preview pane. (Q3149.2 A's
     // Inspect on Theme pages and not on Components retired with Inspect, #5095 S2; section 8 holds its absence.)
     await goPlace(page, 'brand');
-    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await settle(page);
     const theme = await headNow(page);
     ok(theme.headShown, `${where}: a Theme page (Brand) draws its preview header (${JSON.stringify(theme)})`);
     // #4192 F2's oracle, read on this Theme page: the levers ground and the preview's page ground as drawn.
     const grounds = await page.evaluate(() => ({ levers: getComputedStyle(document.querySelector('[data-p3="levers-pane"]')).backgroundColor,
       preview: getComputedStyle(document.querySelector('[data-p3="preview-head"]')).backgroundColor }));
-    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     step = 'Components';
     await goPlace(page, 'components');
     await hooks.need(page, '[data-p3="components-levers"]');
-    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await settle(page);
     const comp = await headNow(page);
     if (!narrow) {
@@ -26129,7 +26140,7 @@ if (runs('2069')) {
 // get 4 files" and "A few tokens, shaped by these settings") is held, not just the first. Held on the plugin at 380 and 1280 and the web at
 // 1280, both themes: every switcher tab lies inside the column, and each caption's and the action's text starts where
 // the content it labels starts. MUTATIONS (each after a `wip:` commit): `.p3-export-seg` dropped from the wrap rule →
-// `#3553 M8 … every artifact tab lies inside its column`, at 380; the captions' `padding-inline: 0` dropped → `#3553 M9
+// `#3553 M8 … the artifact switcher lies inside the title row`, at 380; the captions' `padding-inline: 0` dropped → `#3553 M9
 // … "4 files" starts at the files' edge`; the caption rule narrowed to
 // `.p3-menu-cap:is(:has(+ .p3-export-files), :first-child)` → `#3553 M9 … "A few tokens, shaped by these settings"
 // starts at the files' edge`. Since #3553 Q-UI11 A the switcher is underline tabs (section 3553-export holds their form).
@@ -26146,16 +26157,18 @@ if (runs('3553-md')) {
     try {
       step = 'export';
       await hooks.click(page.locator('[data-p3="rail-export"]'));
-      await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]');
+      await hooks.need(page, '[data-p3="export-preview"]');
       await settle(page);
       const m = await page.evaluate(() => {
         const page = document.querySelector('[data-p3="export-page"]');
         const textLeft = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
         const contentBox = (n) => { const r = n.getBoundingClientRect(); const cs = getComputedStyle(n); return { l: r.left + parseFloat(cs.paddingLeft), r: r.right - parseFloat(cs.paddingRight) }; };
-        // #3553 Q-UI11 A: the switcher is underline tabs now (`.p3-export-tabs`), still held inside its column.
-        const seg = page.querySelector('.p3-export-tabs');
-        const col = contentBox(seg.closest('.p3-bardlg-col'));
-        const tabs = [...seg.querySelectorAll('[data-p3="export-artifact"]')].map((t) => { const r = t.getBoundingClientRect(); return { t: t.textContent, l: r.left, r: r.right }; });
+        // The switcher is in the page's title row since Q5484.4 A: underline tabs, or at 380 a menu, held inside the row.
+        const row = page.querySelector('[data-p3="page-head"]');
+        const col = contentBox(row);
+        const pick = page.querySelector('[data-p3="export-select"]');
+        const menu = pick.getClientRects().length ? [...pick.options].map((o) => o.textContent) : null;
+        const tabs = (menu ? [pick] : [...row.querySelectorAll('[data-p3="export-artifact"]')]).map((t) => { const r = t.getBoundingClientRect(); return { t: t.textContent, l: r.left, r: r.right }; });
         const out = page.querySelector('.p3-export-out');
         const files = out.querySelector('.p3-export-files');
         const caps = [...out.querySelectorAll(':scope > .p3-menu-cap')];
@@ -26167,13 +26180,13 @@ if (runs('3553-md')) {
           ...[...page.querySelectorAll('.p3-menu-cap')].filter((c) => /^import/i.test(c.textContent.trim())).map((c) => `caption "${c.textContent.trim()}"`),
         ];
         return {
-          col, tabs, importHere,
+          col, tabs, menu, importHere,
           files: files && caps.length ? { caps: caps.map((c) => ({ text: c.textContent, l: textLeft(c) })), edge: textLeft(files) } : null,
         };
       });
-      ok(m.tabs.length === 3, `${where}: premise, the switcher draws three artifact tabs (${m.tabs.map((t) => t.t).join(' | ')})`);
+      ok(w === 380 ? m.menu?.length === 3 : m.tabs.length === 3, `${where}: premise, the switcher offers three artifacts (${(m.menu ?? m.tabs.map((t) => t.t)).join(' | ')})`);
       const out = m.tabs.filter((t) => t.l < m.col.l - ALIGN_TOLERANCE || t.r > m.col.r + ALIGN_TOLERANCE);
-      ok(out.length === 0, `#3553 M8 ${where}: every artifact tab lies inside its column (${Math.round(m.col.l)}–${Math.round(m.col.r)}; outside ${JSON.stringify(out.map((t) => [t.t, Math.round(t.l), Math.round(t.r)]))})`);
+      ok(out.length === 0, `#3553 M8 ${where}: the artifact switcher lies inside the title row (${Math.round(m.col.l)}–${Math.round(m.col.r)}; outside ${JSON.stringify(out.map((t) => [t.t, Math.round(t.l), Math.round(t.r)]))})`);
       ok(!!m.files && m.files.caps.some((c) => /^\d+ files in one ZIP$/.test(c.text)) && m.files.caps.some((c) => c.text.startsWith('A few tokens')), `${where}: premise, Export shows its files list and both captions, "You get…" and "A few tokens…" (${JSON.stringify(m.files)})`);
       if (m.files) for (const c of m.files.caps) ok(Math.abs(c.l - m.files.edge) <= ALIGN_TOLERANCE, `#3553 M9 ${where}: "${c.text}" starts at the files' edge (caption ${c.l.toFixed(1)}, files ${m.files.edge.toFixed(1)})`);
       hooks.absent(ok, { seen: !!m.files, state: 'the Export page with its files list' }, m.importHere.length === 0,
@@ -26230,10 +26243,10 @@ if (runs('3553-me')) {
         const textLeft = (sel) => { const n = document.querySelector(sel); if (!n) return null; const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
         const tree = document.querySelector('[data-p3="sg-tree"]');
         const docs = document.querySelector('.p3-docs');
-        const title = docs?.querySelector('.p3-docs-head');
+        const title = docs && document.querySelector('[data-p3="docs-heading"]');
         return {
           tree: tree ? { rows: tree.children.length, drawn: tree.getClientRects().length > 0 && tree.getBoundingClientRect().height > 0 } : null,
-          title: title ? textLeft('.p3-docs-head') : null,
+          title: title ? textLeft('[data-p3="docs-heading"]') : null,
           intro: textLeft('.p3-docs-body > .p3-sg .p3-sg-intro'),
         };
       });
@@ -26707,7 +26720,7 @@ if (runs('3553-export')) {
       let docTab = null;
       if (host === 'figma') {
         await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-        await hooks.need(page, '[data-p3="docs-head"]');
+        await hooks.need(page, '[data-p3="docs-heading"]');
         if (w >= 600) docTab = await page.evaluate(() => {
           const t = document.querySelector('[data-p3="docs-tabs"] [role="tab"][aria-selected="true"]');
           const c = getComputedStyle(t);
@@ -26716,7 +26729,7 @@ if (runs('3553-export')) {
       }
       step = 'export';
       await hooks.click(page.locator('[data-p3="rail-export"]'));
-      await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]');
+      await hooks.need(page, '[data-p3="export-preview"]');
       await settle(page);
       const m = await page.evaluate(() => {
         const pg = document.querySelector('[data-p3="export-page"]');
@@ -26724,7 +26737,7 @@ if (runs('3553-export')) {
         const list = tabs[0]?.parentElement;
         const sel = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
         const c = sel ? getComputedStyle(sel) : null;
-        const col = list?.closest('.p3-bardlg-col')?.getBoundingClientRect();
+        const col = list?.closest('[data-p3="page-head"]')?.getBoundingClientRect();
         return {
           role: list?.getAttribute('role') ?? null, roles: tabs.map((t) => t.getAttribute('role')), selected: tabs.filter((t) => t.getAttribute('aria-selected') === 'true').length,
           rows: new Set(tabs.map((t) => Math.round(t.getBoundingClientRect().top))).size, cls: tabs.map((t) => t.className),
@@ -26738,7 +26751,7 @@ if (runs('3553-export')) {
       });
       ok(m.role === 'tablist' && m.roles.length === 3 && m.roles.every((r) => r === 'tab') && m.selected === 1 && m.cls.every((c) => /\bp3-tab\b/.test(c)),
         `#3553 Q-UI11 ${where}: the switcher is Documentation's underline tabs, a tablist of three tabs, one selected (${JSON.stringify({ role: m.role, roles: m.roles, selected: m.selected, cls: m.cls })})`);
-      ok(m.rows === 1 && m.inside, `#3553 Q-UI11 ${where}: the three tabs sit on one row, inside the column (rows ${m.rows}, inside ${m.inside})`);
+      if (w !== 380) ok(m.rows === 1 && m.inside, `#3553 Q-UI11 ${where}: the three tabs sit on one row, inside the title row (rows ${m.rows}, inside ${m.inside})`);
       if (docTab) ok(!!m.sel && m.sel.font === docTab.font && m.sel.size === docTab.size && m.sel.line === docTab.line,
         `#3553 Q-UI11 ${where}: a selected Export tab reads as Documentation's (${JSON.stringify({ export: m.sel, docs: docTab })})`);
       ok(m.opts.length >= 6 && m.mono !== m.ui, `${where}: premise, Export draws its option rows, and its code and body faces differ (${m.opts.length}; ${m.mono} / ${m.ui})`);
@@ -26757,6 +26770,15 @@ if (runs('3553-export')) {
       });
       const k0 = await kr();
       ok(k0.named, `#3553 Q-UI11 ${where}: the export panel is named by its selected tab (${k0.sel})`);
+      if (w === 380) {
+        // Q5484.4 A: the narrow window's tabs are a menu, which picks the same artifact.
+        await hooks.selectOption(page.locator('[data-p3="export-select"]'), { label: k0.labels[2] });
+        await settle(page);
+        const picked = await kr();
+        ok(picked.sel === k0.labels[2] && picked.named, `#5484 ${where}: the menu picks an artifact, and the panel's name follows (${JSON.stringify(picked)})`);
+        ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+        continue;
+      }
       await page.locator('[data-p3="export-artifact"][aria-selected="true"]').focus();
       const n = k0.labels.length, i0 = k0.labels.indexOf(k0.sel);
       const want = [['ArrowRight', (i0 + 1) % n], ['End', n - 1], ['Home', 0], ['ArrowLeft', n - 1]];
@@ -27895,8 +27917,8 @@ if (runs('3977')) {
 //   · the levers header's selected tab draws its underline in the accent, solid and at least 2px, and keeps it under
 //     keyboard focus, where the focus ring stays Prism3's focus color (#2144), so the two read apart;
 //   · the loaded brand does not move it: Aurora draws the same two values as Prism3;
-//   · the other tab rows do not take it ("top tab underline only"): Inspect's and Export's on both hosts, and
-//     Documentation's and Update file's in the plugin, each open with its selected tab underlined in its own text ink;
+//   · Docs' and Export's tabs are that same top row since Q5484.4 A, so they draw it too; the other tab rows do not take
+//     it ("top tab underline only"): Update file's in the plugin, open with its selected tab underlined in its text ink;
 //   · no other chrome rule reads it: in the stylesheets the page runs, every declaration whose value reads
 //     `var(--p3-tool-accent)` is one of those below, at the top level; and no chrome element outside brand content draws the
 //     accent anywhere but the top tab row's selected underline.
@@ -27909,22 +27931,21 @@ if (runs('3977')) {
 //     build's `[scoped] apps/studio/src/chrome.css:<line>: ".p3-seg-tab[aria-selected="true"]" reads --p3-tool-accent …`, and,
 //     with that check removed, here: `#4810 … no other chrome rule reads the tool accent …`;
 //   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with SCOPED_ALLOW widened to match)
-//     → `#4810 … Inspect's selected tab keeps its underline in its text ink, not the tool accent …` (and Export's, and in
-//     the plugin Documentation's and Update file's), and the rule's own arm by name.
+//     → `#4810 … Update file's selected tab keeps its underline in its text ink, not the tool accent …`, and the rule's own arm by name.
 // The values follow Prism3's accent (owner decision 7, 2026-12-09, #5205): violet #6028d0 / #a495f9 until #5185 slice E
 // moved the accent to sky; teal since, typed from the owner's accepted values.
 const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(62, 181, 234)' };   // #006387, #3eb5ea
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
 // The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
 // Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read. #5867: and the ring on the row an update is writing.
-const TOOL_ACCENT_RULES = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke'], ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
+const TOOL_ACCENT_RULES = [[':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke'], ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
-const TAB_ROW_DOCS = { name: 'Documentation', selected: '[data-p3^="docs-tab-"][aria-selected="true"]',
+const TAB_ROW_DOCS = { name: 'Documentation', top: true, selected: '[data-p3^="docs-tab-"][aria-selected="true"]',
   open: async (page) => { await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT); await hooks.need(page, '[data-p3^="docs-tab-"][aria-selected="true"]', WAIT); },
   close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
-const TAB_ROW_EXPORT = { name: 'Export', selected: '[data-p3="export-page"] [data-p3="export-artifact"][aria-selected="true"]',
+const TAB_ROW_EXPORT = { name: 'Export', top: true, selected: '[data-p3="export-page"] [data-p3="export-artifact"][aria-selected="true"]',
   open: async (page) => { await hooks.click(page.locator('[data-p3="rail-export"]'), WAIT); await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]', WAIT); },
   close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
 const TAB_ROW_UPDATE = { name: 'Update file', selected: '[data-p3="update-drawer"] [data-p3^="update-tab-"][aria-selected="true"]',
@@ -28005,7 +28026,7 @@ if (runs('4810')) {
       }, TOOL_ACCENT[theme]);
       ok(drawn.n > 100 && drawn.out.length === 0,
         `${where}: no chrome element outside brand content draws the tool accent but the top tab row's selected underline (${drawn.n} read${drawn.out.length ? `; also on ${drawn.out.slice(0, 6).join(', ')}` : ''})`);
-      // The other tab rows keep the text ink: each opened, its selected tab read, then closed again.
+      // Docs' and Export's rows draw it as Theme's does (Q5484.4 A), and the other tab rows keep the text ink: each opened, its selected tab read, then closed again.
       for (const row of OTHER_TAB_ROWS[host]) {
         step = `${row.name}'s tab row`;
         await row.open(page);
@@ -28014,9 +28035,10 @@ if (runs('4810')) {
           const tab = [...document.querySelectorAll(sel)].find((t) => t.checkVisibility());
           if (!tab) return null;
           const cs = getComputedStyle(tab);
-          return { hook: tab.dataset.p3 ?? null, inNav: !!tab.closest('.p3-nav'), under: cs.borderBottomColor, ink: cs.color, style: cs.borderBottomStyle };
+          return { hook: tab.dataset.p3 ?? null, top: !!tab.closest('.p3-pagehead'), under: cs.borderBottomColor, ink: cs.color, style: cs.borderBottomStyle };
         }, row.selected);
-        ok(!!got && !got.inNav && got.under !== TOOL_ACCENT[theme] && got.under === got.ink && got.style === 'solid',
+        if (row.top) ok(!!got && got.top && got.under === TOOL_ACCENT[theme] && got.style === 'solid', `${where}: ${row.name}'s selected tab, in its page's title row, draws the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
+        else ok(!!got && !got.top && got.under !== TOOL_ACCENT[theme] && got.under === got.ink && got.style === 'solid',
           `${where}: ${row.name}'s selected tab keeps its underline in its text ink, not the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
         await row.close(page);
         await settle(page);
@@ -31108,7 +31130,7 @@ for (const w of [1280, 380]) {
     const tok = await page.evaluate(() => {
       const r = document.querySelector('[data-p3="token-list"] [data-p3="token-row-target"]');
       return { area: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3') ?? null, row: r?.querySelector('td')?.textContent ?? null,
-        focus: document.activeElement === r, tier: document.querySelector('[data-p3="token-tier-semantic"]')?.getAttribute('aria-pressed') ?? null,
+        focus: document.activeElement === r, tier: document.querySelector('[data-p3="token-tier-semantic"]')?.getAttribute('aria-selected') ?? null,
         cat: document.querySelector('[data-p3="token-category"]')?.value ?? null };
     });
     ok(JSON.stringify(tok) === JSON.stringify({ area: 'rail-tokens', row: 'text.secondary', focus: true, tier: 'true', cat: 'color' }),
@@ -33240,8 +33262,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     // MUTATION: the head's `min-height: var(--p3-bar-h)` (chrome.css, #5134) dropped or set to another height token → this arm, by name.
     ok(headGap <= ALIGN_5134, `${where}: #5134 the drawer's head and the top bar end on one line (head ${fmt(g.head)}, bar ${fmt(g.bar)}; ${headGap}px apart, tolerance ${ALIGN_5134})`);
     if (w === 640) {
-      // Below COVER_BELOW the drawer lies over the page, and at 640 the modes bar sits wholly under it.
-      ok(g.modes && g.modes.left >= g.drawer.left, `${where}: #5134 the modes bar lies under the drawer (modes from ${g.modes?.left}, drawer from ${g.drawer.left}), so the tab row has no counterpart`);
+      // Below COVER_BELOW the drawer lies over the page, and at 640 the preview, whose modes bar it met, isn't drawn.
+      ok(!g.modes, `${where}: #5134 one pane shows, the settings (Q5484.7 A), so no modes bar is drawn and the tab row has no counterpart (modes ${JSON.stringify(g.modes)})`);
       continue;
     }
     // #5867 (owner decision Q5867.1 A, 2026-12-22): the tab row is 44px, as drawn. It no longer meets the modes bar's lower line,
@@ -33629,8 +33651,8 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.evaluate(() => { window.__r = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(layer-scan|scan-stop|select-frame|select-layers)$/.test(m.type)) window.__r.push(m.type === 'layer-scan' ? [m.type, m.scope.from, typeof m.input?.id] : m.type === 'select-layers' ? [m.type, m.ids] : [m.type]); }); });
     const sees = () => page.evaluate(() => { const t = (k) => { const n = document.querySelector(`[data-p3="${k}"]`); return n && n.getClientRects().length ? n.textContent : null; }; const p = document.querySelector('[data-p3="remap-page"]');
       return { place: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3'), none: t('remap-no-theme'), what: t('remap-what'), reading: t('remap-reading'), read: t('remap-read'), layers: t('remap-layers'), left: t('remap-left'), other: t('remap-tile-other'), own: t('remap-tile-own'), lib: t('remap-tile-libraries'),
-        colors: t('remap-group-color'), focus: document.activeElement?.getAttribute('data-p3'), about: ['[data-p3="remap-about"]', '[data-p3="remap-page"] .p3-remap-info'].map((s) => (document.querySelector(s)?.getClientRects().length ?? 0) > 0), wide: p ? p.scrollWidth <= p.clientWidth : null,
-        cut: p ? [...p.querySelectorAll('[data-p3="remap-stop"], [data-p3="remap-change"], .p3-review-tile, .p3-check, .p3-check-text')].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth || r.left < 0); }).map((n) => n.getAttribute('data-p3') ?? n.className) : null }; });
+        colors: t('remap-group-color'), focus: document.activeElement?.getAttribute('data-p3'), about: ['[data-p3="remap-about"]', '[data-p3="page-head"] .p3-remap-info'].map((s) => (document.querySelector(s)?.getClientRects().length ?? 0) > 0), wide: p ? p.scrollWidth <= p.clientWidth : null,
+        cut: p ? [...p.parentElement.querySelectorAll('[data-p3="remap-what"], [data-p3="remap-stop"], [data-p3="remap-change"], .p3-review-tile, .p3-check, .p3-check-text')].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth || r.left < 0); }).map((n) => n.getAttribute('data-p3') ?? n.className) : null }; });
     await postMsg(page, { type: 'restore-input-empty' });
     await hooks.click(page.locator('[data-p3="rail-remap"]'));
     await hooks.need(page, '[data-p3="remap-page"]', WAIT);
@@ -33681,7 +33703,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     ok(JSON.stringify([c.read, c.layers, c.other, c.own, c.lib, c.colors]) === JSON.stringify(['4 layers read · 17% already on this brand', '2 layers hold a value to match', '4To match', '1This brand', '1Other libraries', 'Colors2 values · 2 uses']) && c.wide && c.cut.length === 0,
       `${where}: the found list counts each layer once, never more than were read, all of it inside the window (${JSON.stringify(c)})`);
     // The words are the owner's (S4 C), typed here. MUTATION: `says` reading the phase or the height alone (`shell/remap.ts`) → these arms.
-    await hooks.click(page.locator('[data-p3="remap-page"] .p3-remap-info'));
+    await hooks.click(page.locator('[data-p3="page-head"] .p3-remap-info'));
     const tip = await page.evaluate(() => { const t = document.querySelector('#p3-remap-tip'), r = t.getBoundingClientRect(); return { open: t.matches(':popover-open'), says: t.querySelector('.p3-tip-text').textContent, fits: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, name: document.querySelector('.p3-remap-info').getAttribute('aria-label') }; });
     ok(JSON.stringify(c.about) === '[false,true]' && tip.open && tip.fits && tip.name === 'About Remap' && tip.says === "Swaps colors, sizes and text styles for your brand's. Nothing changes until you press Apply.", `${where}: after a scan the ⓘ beside the title says what Remap does (S3 A, S4 C) (${JSON.stringify([c.about, tip])})`);
     await page.keyboard.press('Escape');
@@ -33710,6 +33732,18 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     if (!side) { await page.locator('[data-p3="remap-next"]').focus(); await page.keyboard.press('Enter'); }
     const m1 = await at();
     if (!side) ok(JSON.stringify([m1.cards, m1.step, m1.focus]) === JSON.stringify([['remap-match'], 'Match, step 3 of 5', 'remap-title']) && m1.fits, `${where}: the next step is Match, and focus is at its title (${JSON.stringify([m1.cards, m1.step, m1.focus, m1.fits])})`);
+    // Q5484.4 A: the title, its steps and what was read share the page's title row. MUTATION: that row kept from wrapping (`chrome.css`) → this
+    // arm at 380px, by name.
+    const vp = page.viewportSize();
+    for (const at of side ? [w] : [w, 640]) {
+      await page.setViewportSize({ width: at, height: vp.height });
+      await page.waitForTimeout(200);
+      const t = await page.evaluate(() => { const box = (n) => n.getBoundingClientRect(), one = (s) => document.querySelector(`[data-p3="page-head"] ${s}`.trim()), name = one('.p3-scope-fname');
+        const kids = [one('[data-p3="remap-title"]'), one('.p3-remap-info'), one('[data-p3="remap-steps"]'), one('[data-p3="remap-what"]'), one('[data-p3="remap-change"]')], b = kids.map(box);
+        return { over: b.flatMap((x, i) => b.slice(i + 1).filter((y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1).map((y) => [i, b.indexOf(y)])), out: b.filter((x) => x.right > box(one('')).right + 1).length, name: name.scrollWidth <= name.clientWidth ? 'whole' : name.clientWidth, lines: new Set(b.map((x) => Math.round((x.top + x.bottom) / 20))).size }; });
+      ok(!t.over.length && !t.out && (t.name === 'whole' || t.name >= 48), `${where}: at ${at}px the title, its steps, what was read and Change are apart in the title row, and the name has room to read (${JSON.stringify(t)})`);
+    }
+    if (!side) { await page.setViewportSize(vp); await page.waitForTimeout(200); }
     const SKIP = 'Skip · leave as is';
     ok(JSON.stringify([m1.matched, m1.rows]) === JSON.stringify(['0 of 4 matched', [['#111111', '1 use', SKIP, '2 share it', false], ['#111111', '1 use', SKIP, 'Close · ΔE 0.2', false], ['16px', '2 uses', SKIP, 'Same value', false], ['8px', '1 use', SKIP, 'Closest is 8px', false]]]),
       `${where}: every value starts on Skip, and says what the brand has for it (${JSON.stringify([m1.matched, m1.rows])})`);
@@ -34390,6 +34424,112 @@ for (const w of [1280, 380]) {
 }
 } // 2075
 
+if (runs('5484-row')) {
+console.log(`\n#5484 — page titles and tabs in one row, and the Settings and Preview switch in it\n${'='.repeat(78)}`);
+// Q5484.4 A and Q5484.7 A. EXPECTED is typed here: up to an 820px window one pane shows and the switch ends the title row;
+// past it both show and there is no switch; the top bar is one row and never holds it; and every page's title row starts
+// where the top bar ends, its tabs beside the title or, at 380, in a menu.
+// MUTATIONS, each → its arm, by name: the switch back in the bar (`bar.append(paneToggle)`, frame.ts) → the top bar arm;
+// the title row hidden in the preview (`:is(.p3-levers, .p3-subnav, .p3-nav)`, chrome.css) → the stays-put arm; the icon
+// step dropped (`fitSwitch` never sets `data-icons`) → the no-tab-is-cut arm; `ONE_PANE_MAX` back to `NARROW_MAX` → the
+// one-pane arm; a page's title out of its row (`pageHead` without the title) → the page-row arm.
+const rowRead = (page) => page.evaluate(() => {
+  const q = (s) => document.querySelector(s), drawn = (n) => !!n && n.getClientRects().length > 0;
+  const box = (n) => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); };
+  const bar = q('.p3-bar'), sw = q('[data-p3="pane-toggle"]'), nav = q('.p3-nav'), sel = q('[data-p3="tab-select"]'), tabs = nav.querySelector('.p3-tabs');
+  const inBar = [...bar.querySelectorAll('button')].filter(drawn).map((b) => { const r = b.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+  const edge = drawn(tabs) ? tabs.getBoundingClientRect() : null;
+  return {
+    barRows: Math.round(Math.max(...inBar) - Math.min(...inBar)), barHolds: bar.contains(sw), barButtons: inBar.length,
+    drawn: drawn(sw), at: drawn(sw) ? box(sw) : null, row: box(nav), inRow: nav.contains(sw), icons: sw.dataset.icons === 'true',
+    says: [...sw.querySelectorAll('button')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed'), b.innerText.trim(), drawn(b.querySelector('.p3-ico'))]),
+    updates: drawn(q('[data-p3="update-file"]')) ? box(q('[data-p3="update-file"]'))[2] : null,
+    cut: edge ? [...tabs.querySelectorAll('[role="tab"]')].filter((t) => { const r = t.getBoundingClientRect(); return r.right > edge.right + 0.5 || r.left < edge.left - 0.5; }).map((t) => t.textContent) : [],
+    tabs: edge ? tabs.querySelectorAll('[role="tab"]').length : 0, menu: drawn(sel),
+    panes: [drawn(q('.p3-levers')), drawn(q('[data-p3="preview-body"]'))],
+  };
+});
+for (const [host, w, run] of [...[380, 640, 760, 820, 821].flatMap((x) => [['figma', x, false], ['figma', x, true]]), ['web', 380, false], ['web', 640, false], ['web', 820, false]]) {
+  const where = `5484-row ${host} ${w}${run ? ' during a run' : ''}`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 760 });
+  let step = 'Theme';
+  try {
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    if (run) {
+      step = 'the run';
+      const set = (state) => ({ state, reason: 'definition' });
+      const sets = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: set('due'), tag: set('due') } };
+      await postMsg(page, sets);
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      await postMsg(page, sets);
+      await postMsg(page, { type: 'update-check', previewHash: 'H-5484', missing: [], refused: [], sets: ['button', 'tag'].map((def) => (
+        { def, hash: def, members: 9, update: 9, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) });
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
+      await page.locator('[data-p3="update-collapse"]').focus();
+      await page.keyboard.press('Enter');
+      await hooks.need(page, '[data-p3="update-rail"]', WAIT);
+    }
+    await settle(page);
+    step = 'the row';
+    const a = await rowRead(page);
+    ok(a.barRows <= 1 && !a.barHolds && a.barButtons >= 2, `#5484 ${where}: the top bar is one row and holds no switch (${JSON.stringify([a.barRows, a.barHolds, a.barButtons])})`);
+    if (w > 820) {
+      ok(!a.drawn && a.panes[0] && a.panes[1], `#5484 ${where}: past 820 both panes show and there is no switch (${JSON.stringify([a.drawn, a.panes])})`);
+    } else {
+      ok(a.drawn && a.inRow && a.at[1] >= a.row[1] && a.at[3] <= a.row[3], `#5484 ${where}: the switch is in the page's title row (${JSON.stringify([a.at, a.row])})`);
+      ok(a.panes[0] && !a.panes[1], `#5484 ${where}: up to 820 one pane shows at a time, Settings first (${JSON.stringify(a.panes)})`);
+      if (a.updates !== null) ok(Math.abs(a.at[2] - a.updates) <= 1, `#5484 ${where}: the switch ends where Updates ends (${a.at[2]} against ${a.updates})`);
+      ok(a.cut.length === 0 && (w === 380 ? a.menu && a.tabs === 0 : !a.menu && a.tabs === 6), `#5484 ${where}: no tab is cut (${JSON.stringify([a.cut, a.tabs, a.menu])})`);
+      ok(JSON.stringify(a.says.map((x) => x.slice(0, 2))) === '[["Settings","true"],["Preview","false"]]' && a.says.every((x) => (a.icons ? x[2] === '' && x[3] : x[2] === x[0] && !x[3])),
+        `#5484 ${where}: the switch says Settings and Preview, in words or in icons that carry the names (${JSON.stringify([a.icons, a.says])})`);
+      if (w === 640) ok(a.icons === run, `#5484 ${where}: ${run ? 'the words give way to the icons' : 'the words fit'} (icons ${a.icons})`);
+      if (a.icons) {
+        step = 'the tooltip';
+        await page.keyboard.press('Tab');
+        await page.locator('[data-p3="pane-toggle-preview"]').focus();
+        const tip = await page.evaluate(() => { const t = document.querySelector('[data-p3="pane-toggle-preview-tip"]'); const r = t?.getBoundingClientRect(); return t && r.width > 0 && r.left >= 0 && r.right <= innerWidth ? t.textContent : null; });
+        ok(tip === 'Preview', `#5484 ${where}: an icon's tooltip names it, inside the window (${tip})`);
+      }
+      step = 'pressing it';
+      await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'), WAIT);
+      await settle(page);
+      const b = await rowRead(page);
+      ok(JSON.stringify(b.at) === JSON.stringify(a.at) && !b.panes[0] && b.panes[1], `#5484 ${where}: the switch stays where it was when pressed, and the preview shows (${JSON.stringify([a.at, b.at, b.panes])})`);
+      await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'), WAIT);
+      await settle(page);
+      const c = await rowRead(page);
+      ok(JSON.stringify(c.at) === JSON.stringify(a.at) && c.panes[0] && !c.panes[1], `#5484 ${where}: and back (${JSON.stringify([c.at, c.panes])})`);
+    }
+    // Every other page has the same row. The titles and the tabs are typed.
+    if (!run && (w === 380 || w === 820)) {
+      for (const [rail, title, tabs, menu] of [['[data-p3="rail-start"]', 'Start', [], null], ['[data-p3="rail-tokens"]', 'Tokens', ['Primitives', 'Semantics'], null], ['[data-p3="rail-export"]', 'Export', null, 'export-select'],
+        ...(host === 'figma' ? [['[data-p3="rail-documentation"]', 'Docs', ['Style guides', 'Usage panels', 'Cover', 'Specs'], 'docs-select'], ['[data-p3="rail-remap"]', 'Remap', [], null]] : [])]) {
+        step = `the ${title} page`;
+        await hooks.click(page.locator(rail), WAIT);
+        await hooks.need(page, '[data-p3="page-head"]', WAIT);
+        await settle(page);
+        const r = await page.evaluate(() => {
+          const heads = [...document.querySelectorAll('[data-p3="page-head"]')].filter((n) => n.getClientRects().length), n = heads[0], b = n.getBoundingClientRect();
+          const shown = (x) => x.getClientRects().length > 0;
+          return { rows: heads.length, gap: Math.round(b.top - document.querySelector('.p3-bar').getBoundingClientRect().bottom), tall: Math.round(b.height), title: n.querySelector('h1')?.textContent ?? null, h1s: [...document.querySelectorAll('h1')].filter(shown).length,
+            tabs: [...n.querySelectorAll('[role="tab"]')].filter(shown).map((t) => t.textContent), menu: [...n.querySelectorAll('select')].filter(shown).map((t) => t.dataset.p3), over: n.scrollWidth - n.clientWidth };
+        });
+        const menued = w === 380 && menu;
+        ok(r.rows === 1 && Math.abs(r.gap) <= 1 && r.title === title && r.h1s === 1 && r.over <= 0 && JSON.stringify(r.menu) === JSON.stringify(menued ? [menu] : [])
+          && (menued ? r.tabs.length === 0 : tabs ? JSON.stringify(r.tabs) === JSON.stringify(tabs) : r.tabs.length >= 2),
+          `#5484 ${where}: ${title}'s title and tabs are one row under the top bar (${JSON.stringify(r)})`);
+      }
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-row
+
 if (runs('5484')) {
 console.log(`\n#5484 — plain defects: Start's file review and Export's Download bar\n${'='.repeat(78)}`);
 // The plugin UI review on #5484, plain defects 1, 7 and 2. EXPECTED is typed here or read off the panel's own surfaces,
@@ -34734,7 +34874,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
   try {
     for (const place of PLACES_4186) {
       await goPlace(page, place);
-      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       await settle(page); await settle(page);
       const g = await page.evaluate(read4186);
       const at = `${where} ${place}`;
@@ -34794,7 +34934,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         if (w === 1280) ok(!!f && f.scrolls === false && g.specCut.length === 0, `${at}: #4186 the Font family table fits its card, and no specimen is cut (${JSON.stringify(f)}; cut ${JSON.stringify(g.specCut)})`);
         else ok(!!f && f.named === 'Font family for each text type' && f.right <= f.cardRight + 1, `${at}: #4186 the Font family table scrolls inside its named box, which ends inside its card (${JSON.stringify(f)})`);
       }
-      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -35660,7 +35800,7 @@ for (const host of ['web', 'figma']) {
       await hooks.need(page, sel);
       const c = page.locator(sel).first();
       await c.focus();
-      const read = () => page.evaluate((q) => { const n = document.querySelector(q); return n ? `${n.value ?? ''}|${n.getAttribute('aria-pressed') ?? ''}|${n.getAttribute('aria-checked') ?? ''}|${n.getAttribute('aria-expanded') ?? ''}` : 'gone'; }, sel);
+      const read = () => page.evaluate((q) => { const n = document.querySelector(q); return n ? `${n.value ?? ''}|${n.getAttribute('aria-pressed') ?? ''}|${n.getAttribute('aria-checked') ?? ''}|${n.getAttribute('aria-expanded') ?? ''}|${n.getAttribute('aria-selected') ?? ''}` : 'gone'; }, sel);
       const was = await read();
       await page.keyboard.press(key);
       await page.waitForTimeout(600);
@@ -35728,7 +35868,8 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
     await hooks.need(page, '[data-p3="export-page"]');
     const go = page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]');
     const again = page.locator('[data-p3="export-again"]');
-    const specsTab = page.locator('#p3-export-tab-component-specs');
+    // At 380 the page's tabs are a menu in its title row (Q5484.4 A).
+    const tab = (id) => (w === 380 ? hooks.selectOption(page.locator('[data-p3="export-select"]'), id) : hooks.click(page.locator(`#p3-export-tab-${id}`)));
     const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
     // Every wording the button has drawn in a frame, so the plugin's busy state, over in one go, is seen too.
     await page.evaluate(() => {
@@ -35738,7 +35879,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
     });
 
     step = 'busy';
-    await hooks.click(specsTab);
+    await tab('component-specs');
     await go.focus();
     await page.keyboard.press('Enter');
     if (host === 'web') {
@@ -35749,10 +35890,10 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
       await shot('busy');
       await page.keyboard.press('Enter');
       await hooks.click(go, { force: true });
-      await hooks.click(page.locator('#p3-export-tab-dtcg'));
+      await tab('dtcg');
       const other = await readRun(page);
       ok(other.go === 'Download tokens' && other.busy === null, `${where}: #5913 another download isn't busy with it (${JSON.stringify(other.go)})`);
-      await hooks.click(specsTab);
+      await tab('component-specs');
       mode = 'serve';
       release();
     }
@@ -35766,7 +35907,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
 
     step = 'a refused file';
     files.length = 0;
-    await hooks.click(page.locator('#p3-export-tab-dtcg'));
+    await tab('dtcg');
     await page.evaluate(() => { window.__p3Make = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('refused by the test'); }; });
     await go.focus();
     await page.keyboard.press('Enter');

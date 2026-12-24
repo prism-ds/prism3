@@ -8,8 +8,8 @@
  * modal over a scrim, a row per item with its name and a select, and the select that covers every row in the foot
  * beside Cancel and the primary action. The layout and every string are DRAFT (#1909: the owner's call).
  *
- * DIALOG: modal (`aria-modal`); focus goes into it as it opens; Escape and a click on the scrim cancel; Tab stays inside
- * (`trapTab`). A repaint keeps focus on the same control (`data-key`).
+ * DIALOG: modal (`aria-modal`); focus goes into it as it opens and back where it was as it closes (#6324); Escape and a
+ * click on the scrim cancel; Tab stays inside (`trapTab`). A repaint keeps focus on the same control (`data-key`).
  */
 import { subscribe } from '../state/store';
 import { allChosen, choicesToPost, pickAll, sharedPick, COLLISION_COPY, type CollisionChoice, type Picks } from '../state/collisions';
@@ -54,11 +54,27 @@ export const mountCollisions = (lend: CollisionsLend, cleanups: (() => void)[]):
   let shownFor: readonly CollisionView[] | null = null;
   let picks: Picks = {};
   let refocus: string | null = null;
+  /** #6324: what had focus as the list opened, and its key: the drawer under the list repaints, so the node itself may go. */
+  let opener: { readonly el: HTMLElement; readonly key: string | null } | null = null;
+  /** Focus back where the list took it from, once it closes: that control, the one that now carries its key, the open
+   *  drawer, or the Updates button. Only while focus is still in the list, so it is never taken from the page. */
+  const close = (): void => {
+    const held = layer.contains(document.activeElement);
+    layer.replaceChildren();
+    const from = opener;
+    opener = null;
+    if (!held) return;
+    const drawer = document.querySelector<HTMLElement>('[data-p3="update-drawer"]');
+    const same = from?.key ? drawer?.querySelector<HTMLElement>(`[data-key="${CSS.escape(from.key)}"]`) : null;
+    ((from?.el.isConnected ? from.el : null) ?? same ?? drawer ?? document.querySelector<HTMLElement>('[data-p3="update-file"]'))?.focus({ preventScroll: true });
+  };
 
   const paint = (): void => {
     const rows = lend.read();
-    if (!rows || !rows.length) { shownFor = null; picks = {}; layer.replaceChildren(); return; }
+    if (!rows || !rows.length) { shownFor = null; picks = {}; close(); return; }
     if (rows !== shownFor) { shownFor = rows; picks = {}; }
+    const was = document.activeElement;
+    if (!layer.firstChild && was instanceof HTMLElement && was !== document.body) opener = { el: was, key: was.dataset.key ?? null };
     const focused = refocus ?? (document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement.dataset.key ?? null : null);
     refocus = null;
     const set = (next: Picks, key: string): void => { picks = next; refocus = key; paint(); };

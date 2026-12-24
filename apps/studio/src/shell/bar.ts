@@ -30,7 +30,7 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, setBusy, tile, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, tabMenu, tile, unleave } from './dom';
 import { must } from '../must';
 import { afterFrame } from '../ui/next-task';
 
@@ -364,11 +364,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   const exportPage = (x: ExportView, v: BarView): HTMLElement => {
     const dlg = hook(h('section', 'p3-bardlg p3-export-page'), 'export-page');
     dlg.setAttribute('aria-labelledby', 'p3-export-page-h');
-    const head = h('div', 'p3-bardlg-head');
-    const h1 = h('h1', 'p3-bardlg-title', 'Export');
+    const h1 = h('h1', undefined, 'Export');
     h1.id = 'p3-export-page-h';
-    head.append(h1);
-    dlg.append(head);
     // Two columns: the settings on the left, what they produce on the right (#720's verify item: a preview you have
     // to scroll to is not a preview). One column at narrow widths, the preview after the settings.
     const body = h('div', 'p3-bardlg-body p3-export-body');
@@ -407,10 +404,10 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       // #4465: on the task after the frame, never inside its callback: focus() scrolls an off-screen control into view.
       afterFrame(() => document.querySelector<HTMLElement>('[data-p3="export-artifact"][aria-selected="true"]')?.focus());
     });
-    // The hairline is the head's, as Documentation's is, so it keeps to the column while the tabs keep their focus-ring room.
-    const tabHead = h('div', 'p3-export-tabhead');
-    tabHead.append(seg);
-    left.append(tabHead, h('p', 'p3-bardlg-desc', x.desc));
+    const menu = tabMenu('export-select', 'Export', x.artifacts, (id) => act.artifact(id as (typeof x.artifacts)[number]['id']));
+    if (on) menu.set(on.id);
+    dlg.append(pageHead(h1, seg, menu.el));
+    left.append(h('p', 'p3-bardlg-desc', x.desc));
     if (x.settings.length) {
       left.append(h('div', 'p3-menu-div'));
       // #3337: the settings are one list, a grid at the row rhythm (`.p3-export-sets`).
