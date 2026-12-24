@@ -7908,7 +7908,7 @@ for (const theme of ['light', 'dark']) {
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="700"]'));
   await page.waitForFunction(() => /Override/.test(document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const after = await page.evaluate(() => ({ label: document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent.trim(), focus: document.activeElement?.dataset.step ?? null, open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]') }));
-  ok(/^Override · primary 700/.test(after.label ?? '') && after.focus === '700' && after.open,
+  ok(/^Primary 700/.test(after.label ?? '') && after.focus === '700' && after.open,
     `fills: choosing primary 700 writes the override, keeps the picker open and its focus on 700 (${JSON.stringify(after)})`);
   ok(await card() === rgbOf(palHex('primary', '700')), `fills: the preview's brand fill repaints to the emission's primary 700 ${palHex('primary', '700')} (${await card()})`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
@@ -9298,7 +9298,7 @@ if (runs('19')) {
     }, [pick(col, 'hover'), pick(col, 'pressed'), group(col)]);
     const sel = await read('primary');
     ok(chip === 'Solid' && on?.outlineInteraction === 'opaque-fill' && !('outlineHoverFill' in (on ?? {}))
-      && /^Auto · [a-z-]+ \d{3}$/.test(sel.hover?.now ?? '') && sel.hover?.off === false && sel.pressed?.off === true && /hover, .* pressed/.test(sel.ratio ?? ''),
+      && sel.hover?.now === 'Automatic' && sel.hover?.off === false && sel.pressed?.off === true && /hover, .* pressed/.test(sel.ratio ?? ''),
       `#3071: "Solid" writes opaque-fill and draws Primary's Hover on Auto (the default step), Pressed locked, and its worst label ratio (${JSON.stringify({ chip, method: on?.outlineInteraction, sel })})`);
     const found = await page.evaluate(() => ({
       // Links' rows keep their own line, inside their section; the found defect was the button sets' line drawn twice.
@@ -9318,7 +9318,7 @@ if (runs('19')) {
     const after = await read('primary');
     const neutralSel = await read('neutral');
     ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
-      && /neutral 100/.test(after.hover?.now ?? '') && /^Auto · /.test(neutralSel.hover?.now ?? '') && neutralSel.pressed?.off === true,
+      && after.hover?.now === 'Neutral 100' && neutralSel.hover?.now === 'Automatic' && neutralSel.pressed?.off === true,
       `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
@@ -25838,7 +25838,7 @@ if (runs('3391')) {
         `${where}: premise, the page holds the override on ${BC} ${STEP} (${JSON.stringify(held ?? null)}, action palette ${p?.actionPalette ?? 'primary'})`);
       const btn = page.locator(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${ROLE}"]`);
       const label = (await btn.locator('.p3-btn-label').textContent())?.trim() ?? '';
-      const want = `Override · ${held?.palette} ${held?.step}`;
+      const want = `${(held?.palette ?? '').replace(/^./, (x) => x.toUpperCase())} ${held?.step}`;   // the shade's name since #5484
       ok(label === want, `#3391 ${where}: the button reads by the palette the override names, "${want}" (got "${label}")`);
       step = 'picker';
       await hooks.click(btn);
@@ -33614,12 +33614,12 @@ try {
   // first: another step on the same fill row does write an Override, so the no-op is not a picker that writes nothing.
   const raw5186 = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const label5186 = (sel) => page.evaluate((x) => document.querySelector(`${x} .p3-btn-label`)?.textContent ?? null, sel);
-  const AUTO_5186 = [['foreground.danger', '#p3-pick-foreground-danger', 'Auto · danger 500'], ['background.tertiary', '[data-p3="surface-tertiary-pick"]', 'Auto · neutral 100']];
+  const AUTO_5186 = [['foreground.danger', '#p3-pick-foreground-danger', 'Automatic'], ['background.tertiary', '[data-p3="surface-tertiary-pick"]', 'Automatic']];
   await hooks.click(page.locator('#p3-pick-foreground-danger'));
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="600"]'));
-  await page.waitForFunction(() => /^Override/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /^Danger/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const ctl5186 = await label5186('#p3-pick-foreground-danger');
-  ok(ctl5186 === 'Override · danger 600', `${where}: #5186 control: another step on foreground.danger writes an Override — read ${JSON.stringify(ctl5186)}`);
+  ok(ctl5186 === 'Danger 600', `${where}: #5186 control: another step on foreground.danger writes an Override — read ${JSON.stringify(ctl5186)}`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
   await page.waitForFunction(() => /^Auto/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   await page.keyboard.press('Escape');
@@ -34877,7 +34877,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     const rows = [...pane.querySelectorAll('.p3-pick[data-role], [data-p3="surface-row"] .p3-pick')].filter((x) => x.checkVisibility());
     return { text: lab?.textContent ?? null, title: b?.title ?? null, dot: lab ? getComputedStyle(lab, '::before').content !== 'none' : null, seen: b?.checkVisibility() ?? false,
       changed: num('[data-p3="changed-filter-changed"]'), below: num('[data-p3="changed-filter-below"]'),
-      count: b?.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null, section: b?.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.firstChild.textContent ?? null,
+      count: b?.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null, section: b?.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.firstChild.textContent.trim() ?? null,
       rows: rows.length, plain: rows.filter((x) => !x.dataset.changed && x.getAttribute('aria-expanded') !== 'true').length,
       titles: [...pane.querySelectorAll('.p3-lsec-title')].filter((x) => x.checkVisibility()).length, overhang: pane.scrollWidth > pane.clientWidth + 1 };
   }, role);

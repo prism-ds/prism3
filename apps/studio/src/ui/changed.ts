@@ -34,9 +34,14 @@ export const leverChanged = (key: string): boolean => {
   return v !== undefined && JSON.stringify(v) !== JSON.stringify(leverManifest.find((l) => l.key === key)?.default);
 };
 
-/** A section's count, beside its title; nothing while nothing in it is changed. */
+/** A section's count, beside its title and not in it, so the section keeps its name; nothing while nothing in it is changed. */
 export const drawCount = (title: Element | null, n: number): void => {
-  if (title && n) title.append(' ', hook(h('span', 'p3-changed-n', changedCount(n)), 'changed-count'));
+  if (!title || !n) return;
+  const count = hook(h('span', 'p3-changed-n', changedCount(n)), 'changed-count');
+  if (title.parentElement?.matches('.p3-lsec-titlerow, .p3-icard-line')) { title.after(count); return; }
+  const row = h('div', 'p3-lsec-titlerow');
+  title.replaceWith(row);
+  row.append(title, count);
 };
 
 /** The filters, and what to say when one keeps nothing. */

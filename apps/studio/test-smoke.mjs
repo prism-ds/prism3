@@ -3884,7 +3884,7 @@ const READ_OUTLINE = (name) => {
 /** A row's picker button, its swatch and its label, by role. */
 const readIRow = (page, role) => page.evaluate((r) => {
   const row = document.querySelector(`[data-p3="levers-pane"] .p3-fillrow[data-role="${r}"]`);
-  return row ? { label: row.querySelector('[data-p3="int-pick"] .p3-btn-label')?.textContent?.trim() ?? null, swatch: getComputedStyle(row.querySelector('.p3-fill-sw')).backgroundColor } : null;
+  return row ? { label: row.querySelector('[data-p3="int-pick"] .p3-btn-label')?.textContent?.trim() ?? null, title: row.querySelector('[data-p3="int-pick"]')?.title ?? null, swatch: getComputedStyle(row.querySelector('.p3-fill-sw')).backgroundColor } : null;
 }, role);
 /** Open `role`'s step picker, run `act` on it, and close it again with Escape. `at` names the arm and brand
  *  (`S5a <brand>`), so a failure here says which. Every input bounded (#2550), and `act` gives its own clicks
@@ -3912,7 +3912,7 @@ s5aArm: for (const brand of BRANDS) {
   // #330's repro: pick a step, then Auto again. The defect was that the Auto baseline came from the LIVE
   // resolved role — which already reflects the override — so Auto named the user's own pick and then landed
   // on a different value when chosen. On Color › Interactive (UI redesign S5.2) a row names its Auto only
-  // while it is on Auto (an override reads "Override · …"), so the claim is the round trip: Auto names a
+  // while it is on Auto (an override reads the shade it holds), so the claim is the round trip: Auto names a
   // step, a pick moves the color and says Override, and Return to Auto lands on exactly the color and the
   // words the row showed before.
   //
@@ -3921,7 +3921,7 @@ s5aArm: for (const brand of BRANDS) {
   const ROLE = 'interactive.primary.text.rest';
   const before = await readIRow(page, ROLE);
   ok(before !== null, `${brand}: the ${ROLE} row is present`);
-  ok(/^Auto · \S+ \S+/.test(before?.label ?? ''), `${brand}: the row starts on Auto and names its step ("${before?.label}")`);
+  ok(before?.label === 'Automatic' && /^Automatic, \S+ \S+/.test(before?.title ?? ''), `${brand}: the row starts on Automatic and names its step ("${before?.title}")`);
   // The step to pick has to be one that MOVES the resolved color — an override that happens to land on the
   // baseline would leave every reading below identical and pass this whole section on a defect.
   const stepsOffered = await (async () => {
@@ -3937,7 +3937,7 @@ s5aArm: for (const brand of BRANDS) {
     if (during?.swatch !== before?.swatch) { pick = step; break; }
   }
   ok(pick !== null, `${brand}: some step in the picker moves the resolved color (picked '${pick}')`);
-  ok(new RegExp(`^Override · \\S+ ${pick}\\b`).test(during?.label ?? ''), `${brand}: picking '${pick}' sets the override and says so ("${during?.label}")`);
+  ok(new RegExp(`^\\S+ ${pick}, changed by you$`).test(during?.title ?? ''), `${brand}: picking '${pick}' sets the override and says so ("${during?.title}")`);
   // THE #330 ASSERTION: Auto produces the value its own words promised.
   await withPicker(page, `S5a ${brand}`, ROLE, (pk) => hooks.click(pk.locator('[data-p3="step-picker-auto"]'), { timeout: INPUT_MS })); if (deadPages.has(page)) continue s5aArm;
   const after = await readIRow(page, ROLE);
