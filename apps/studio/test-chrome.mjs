@@ -34536,7 +34536,8 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
     await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
     await settle(page);
     const receipt = page.locator('[data-p3="history-receipt-sub"]');
-    if (!await receipt.count()) await hooks.click(page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').first(), WAIT);
+    await page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').first().focus();
+    await page.keyboard.press('Enter');
     await hooks.need(page, '[data-p3="history-receipt-sub"]', WAIT);
     const h = await receipt.first().textContent();
     ok(/^1 of 2 done/.test(h ?? ''), `${where}: History's receipt counts it the same (${JSON.stringify(h)})`);
