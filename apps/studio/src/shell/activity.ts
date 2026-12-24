@@ -50,6 +50,7 @@ import { ROW_STATE_WORD, ROW_TONE_WORD, TAB_HISTORY, backToWords, receiptSubWord
 import { armEnter, enterMark, glyph, h, hook, isGlyph, marked, nameMark, tileGlyph, unmarked, type Glyph } from './dom';
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
+import { toastLine } from '../state/messages';
 import { copyText } from '../ui/copy-text';
 
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
@@ -375,10 +376,8 @@ export const refusedLine = (r: Pick<Refusal, 'op' | 'held'> & Partial<Pick<Refus
 /** #533 (Q110 A): a run's short line, for the completion notice shown while the panel is minimized: the status line's
  *  words (`finishLine`) without the reason, which stays in Activity. DRAFT, listed in the PR for the owner. */
 export const noticeLine = (k: RowKey, kind: Kind): string =>
-  `${ROW_TITLE[k]} ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}.`;
+  (kind === 'ok' ? toastLine('write-finished', ROW_TITLE[k]) : `${ROW_TITLE[k]} ${kind === 'warn' ? 'finished with a warning' : 'failed'}.`);
 
-/** #5866 (Q5866.10 A), DRAFT: a run other than Update file's that the person stopped, in the toast. */
-export const stoppedLine = (k: RowKey): string => `${ROW_TITLE[k]} stopped, as you asked.`;
 /** Whether a verdict says the run was stopped as asked: the writers head it "⚠ stopped …", and Remap, whose stopped run is a
  *  result like any other, "Stopped · …" (#5563). */
 const isStop = (o: Pick<OpReading, 'state' | 'verdict'>): boolean => (o.state === 'bad' && /^⚠\s*stopped\b/iu.test(o.verdict ?? '')) || (o.state === 'ok' && (o.verdict ?? '').startsWith('Stopped · '));
@@ -1093,7 +1092,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         // #5563: Remap's page shows its own result, so the Updates button says nothing of it.
         if (k !== 'remap') landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
         // #5866: a stop is not a warning: it did what was asked.
-        const halted = isStop(n), say = n.agent || n.quiet ? null : halted ? stoppedLine(k) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
+        const halted = isStop(n), say = n.agent || n.quiet ? null : halted ? toastLine('write-stopped', ROW_TITLE[k]) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
         said.push(say ?? finishLine(k, n));
         if (!n.agent) pendingEnds.push({ k, say, kind: n.state === 'bad' && !halted ? kindOf(false, n.verdict, n.failed) : 'ok' });
         continue;
