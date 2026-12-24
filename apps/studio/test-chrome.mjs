@@ -4299,8 +4299,8 @@ for (const host of ['web', 'figma']) {
         }
         // F2's timed collapse, the 380 strip and the bar row's focus ring: RETIRED by #4992 S4 with the Activity drawer.
         const idleU2 = await updBtn();
-        // #4992 S4 (B12): the run ended with the drawer shut, so the button says so until the receipt is seen, in place of the count.
-        ok(!idleU2.busy && idleU2.text === 'Updates Done', `#4992 S4 ${where}: the run over, unseen, the Updates button reads "Updates Done", no count (${JSON.stringify(idleU2)})`);
+        // #5866 (Q5866.10 A): the run ended with the drawer shut: a toast says so (section 5866-ends), never the button.
+        ok(!idleU2.busy && /^Updates( \d+)?$/.test(idleU2.text ?? ''), `#5866 ${where}: the run over, the Updates button is left alone, its count or nothing beside its name (${JSON.stringify(idleU2)})`);
         // Clean up: Prune stale's dry run as the tab opens, then the confirmed prune from its Delete (Q668 A).
         await openUpdate(null);
         await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
@@ -22606,11 +22606,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await answer(ran.at(-1)?.seq ?? 0, false, CURRENT);
       await page.waitForFunction(() => document.querySelector('[data-p3="update-badge"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
       const dropped = await badgeNow();
-      // #4992 S4 (B12): the run ended with the drawer shut, so the name says its result is not seen yet, in place of a count;
-      // the Apply theme result planted above lands on a row of its own in History (the run's steps here are the update's
-      // alone), a new result there.
-      ok(ran.length >= 1 && ran.every((m) => canon(m.input) === canon(HAIRLINE)) && dropped.text === null && dropped.name === 'Updates Done, the update finished, not seen yet, new result',
-        `${where}: Q810 A: the badge drops after a run: the panel asks for the count after the run's verdicts, and the answer (the brand applied, the sets written) leaves no badge, the name "Updates Done, the update finished, not seen yet, new result" as the name (${ran.length} asked; ${JSON.stringify(dropped)})`);
+      // #5866 (Q5866.10 A): the clean run is the toast's, so with no count the button has no name of its own.
+      ok(ran.length >= 1 && ran.every((m) => canon(m.input) === canon(HAIRLINE)) && dropped.text === null && dropped.name === null,
+        `${where}: Q810 A: the badge drops after a run: the panel asks for the count after the run's verdicts, and the answer (the brand applied, the sets written) leaves no badge, and nothing but its label as the name (${ran.length} asked; ${JSON.stringify(dropped)})`);
       // #3421 (Q39 A): A SET ONLY THEME BLOCKS RIDES THE RUN. The check reads Select blocked only by variables Theme writes
       // (`themeBlocked`), so with Theme ticked the update step takes it, checks it again after Theme, and posts under the
       // new check's hash: the set's own hash moved, because Theme wrote what it binds (`recheckHolds`). What is read is
@@ -31610,16 +31608,16 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 //   · #5016: Tag is due and has no usage panel while Docs has panels on: its row says "+ usage panel"; Button's does not.
 //   · #5011: Popover has no panel and the check refuses it (two sets of its name): it is under Can't update yet with its
 //     reason, and the Usage panels row is not listed.
-//   · The run ends while the drawer is closed: the button reads "Updates Done", named "…, not seen yet". Opened, the
+//   · The run ends while the drawer is closed: the button only counts what waits (#5866). Opened, the
 //     Queue tab shows the receipt: "File updated", "3 of 3 done · took m:ss", Badge Added, Button and Tag Updated. Show in
 //     History opens the run's row in History; Done shows the Queue. Closing after the receipt was seen takes it away.
 //   · Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen; closing then keeps it:
-//     the button still reads "Updates Done", and the next opening shows the receipt on the Queue tab.
+//     the next opening shows the receipt on the Queue tab.
 //   · #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle's name says "Agent on" (#5866); the Updates
 //     button's name, the button that opens History, never does.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
-//   · B12 for History: a result that lands outside a run while History is not shown puts "Failed" or "Done" on the button and,
+//   · B12 for History: a result that lands outside a run while History is not shown puts "Failed" on the button if it failed and,
 //     since #5824, a mark on the History tab; the drawer opens on the Queue, and showing History clears both.
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
 // #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
@@ -32058,9 +32056,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: `keep('update', rec.result)` dropped from the run's end → this arm, by name.
     ok(JSON.stringify(ran.filter((x) => x.startsWith('keep:'))) === '["keep:update:ok"]',
       `${where}: #5176 the finished Update file run is sent to be kept in the file, once, its steps under it (${JSON.stringify(ran.filter((x) => x.startsWith('keep:')))})`);
-    // MUTATION: a receipt counted as seen from the start (`seen: true` in `receiptOf`) → this arm, by name.
-    ok(!u0.open && JSON.stringify(u0.unseen) === '["Done","check"]' && u0.idle === 'Updates Done' && u0.btnName === 'Updates Done, the update finished, not seen yet',
-      `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates Done" with the check, named "Updates Done, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
+    // MUTATION: a run a toast says kept on the button too (`!receipt.toast` dropped) → this arm, by name.
+    ok(!u0.open && u0.unseen === null && u0.idle === 'Updates 4' && u0.btnName === 'Updates, 1 to add, 2 due, usage panels',
+      `${where}: B12, #5866: the run ended while the drawer was closed, and a toast said so, so the button only counts what waits (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
     const switchName = () => page.evaluate(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
@@ -32073,9 +32071,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const sw1 = await switchName();
     // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
     // → this arm, by name; the toggle's name kept at "Agent off" while on → this arm, by name.
-    ok(l0.btnName === 'Updates Done, the update finished, not seen yet' && l1.btnName === 'Updates Done, the update finished, not seen yet'
+    ok(l0.btnName === 'Updates, 1 to add, 2 due, usage panels' && l1.btnName === 'Updates, 1 to add, 2 due, usage panels'
       && sw0 === 'Agent on' && sw1 === 'Agent off',
-      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates Done, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates, 1 to add, 2 due, usage panels" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -32195,20 +32193,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => !/updating|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''), null, WAIT).catch(() => {});
     await settle(page);
     const e0 = await s4Read(page);
-    ok(e0.open && e0.tab === 'History' && JSON.stringify(e0.unseen) === '["Done","check"]',
+    ok(e0.open && e0.tab === 'History' && e0.receipt === null && e0.unseen === null,
       `${where}: premise: the run ended with the drawer open on History, so its receipt is not seen yet (${JSON.stringify([e0.open, e0.tab, e0.unseen])})`);
     await page.locator('[data-p3="update-tab-history"]').focus();
     await page.keyboard.press('Escape');
     await settle(page);
     const e1 = await s4Read(page);
-    // MUTATION: a close drops an unseen receipt (`if (receipt?.seen) receipt = null` → `receipt = null`) → this arm, by name.
-    ok(!e1.open && JSON.stringify(e1.unseen) === '["Done","check"]' && e1.idle === 'Updates Done' && e1.btnName === 'Updates Done, the update finished, not seen yet',
-      `${where}: owner call 3: closed before its receipt was seen, the button still reads "Updates Done" with the check, named "Updates Done, the update finished, not seen yet" (${JSON.stringify([e1.open, e1.unseen, e1.idle, e1.btnName])})`);
+    ok(!e1.open && e1.unseen === null && e1.idle === 'Updates 3' && e1.btnName === 'Updates, 2 due, usage panels',
+      `${where}: owner call 3: closed before its receipt was seen, the button only counts what waits (#5866) (${JSON.stringify([e1.open, e1.unseen, e1.idle, e1.btnName])})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await settle(page);
     const e2 = await s4Read(page);
-    // MUTATION: the same → this arm, by name.
+    // MUTATION: a close drops an unseen receipt (`if (receipt?.seen) receipt = null` → `receipt = null`) → this arm, by name.
     ok(e2.tab === 'Queue' && e2.receipt?.[0] === 'ok' && e2.receipt?.[1] === '2 sets updated' && new RegExp(`^2 of 2 done · took ${S4_CLOCK}$`).test(e2.receipt?.[2] ?? '')
       && JSON.stringify(e2.receiptRows) === JSON.stringify([['button', 'Button', 'Updated', 'check'], ['tag', 'Tag', 'Updated', 'check']]),
       `${where}: owner call 3: opened again, the Queue tab shows the receipt the close kept: "2 sets updated", "2 of 2 done · took m:ss", Button and Tag Updated (${JSON.stringify([e2.tab, e2.receipt, e2.receiptRows])})`);
@@ -32245,8 +32242,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'the file took the write', lines: ['the file took the write'] });
     await settle(page);
     const y0 = await s4Read(page);
-    ok(JSON.stringify(y0.unseen) === '["Done","check"]' && y0.idle === 'Updates Done',
-      `${where}: #5866: a clean result nobody has seen says "Done" on the button, with the check (${JSON.stringify([y0.unseen, y0.idle])})`);
+    ok(y0.unseen === null && y0.idle === 'Updates 3',
+      `${where}: #5866: a clean result nobody has seen leaves the button alone (${JSON.stringify([y0.unseen, y0.idle])})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await settle(page);
@@ -32611,10 +32608,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     }
     step = 'the read-back at opening';
     await postMsg(page, { type: 'seed-info', ok: true, present: true, summary: 'Existing theme: 268 color vars, modes light', failed: 0 });
-    await page.waitForFunction(() => /new result/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''), null, WAIT).catch(() => {});
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="readback"]'), null, WAIT).catch(() => {});
+    await settle(page);
     const r0 = await page.evaluate(UPD_BUTTON);
     // MUTATION: the clean read-back counted (`wordNow` → `unseenNow`) → this arm, by name.
-    ok(r0?.text === 'Updates 11' && /new result/.test(r0.name ?? ''), `${where}: the clean read-back made as the plugin opens is no run: the button keeps its count (${JSON.stringify(r0)})`);
+    ok(r0?.text === 'Updates 11' && r0.name === 'Updates, 11 to add' && await page.evaluate(() => document.querySelector('[data-p3="run-toast"]')?.hidden === true), `${where}: the clean read-back made as the plugin opens is no run: the button keeps its count, and no toast comes (${JSON.stringify(r0)})`);
     step = "an agent's run";
     const still = await page.evaluate(BUTTON_DRAWN);
     await postMsg(page, { type: 'agent-started', id: 'u1', cmd: 'update-file', apply: true, busy: true });
@@ -32683,7 +32681,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       await settle(page);
       const b2 = await page.evaluate(UPD_BUTTON);
       // MUTATION: the hold for Update file's run and an agent's alone (`jobOf(r) === null` → `!(r.run || ag)`) → this arm, by name.
-      ok(b0?.text === 'Updates 11' && b1?.text === 'Updates 11' && b2?.text === 'Updates Done', `${where}: a recount during a person's Draw specs waits for its end: "Updates 11" throughout, then "Updates Done" (${JSON.stringify([b0, b1, b2])})`);
+      ok(b0?.text === 'Updates 11' && b1?.text === 'Updates 11' && b2?.text === 'Updates 3', `${where}: a recount during a person's Draw specs waits for its end: "Updates 11" throughout, then "Updates 3" (${JSON.stringify([b0, b1, b2])})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -35628,6 +35626,218 @@ const steady = async (page, sel, post) => {
   } finally { await agent.ctx.close(); }
 }
 } // 6313
+
+if (runs('5866-ends')) {
+console.log(`\n#5866 — a run that ends is said by a toast, and the Updates button only counts\n${'='.repeat(78)}`);
+// Owner decision Q5866.10 A (2026-12-24), on the built panel, the host's answers played in. EXPECTED, typed: the toast's
+// words, six seconds, and the button's words for each ending. A failure, and a run that left something to look at, keep
+// the button's state until the message card is drawn (#5484), so no ending goes quiet. Mutations, each failing here by
+// name: `toast.say(words)` dropped → `finished`, `stopped`, `Draw specs`; `!receipt.toast` dropped → `finished`;
+// `stops.has(k)` dropped → `an agent's stopped run`; the `look` of the update's result not kept (main.ts) → `edits kept`;
+// `halted ?` dropped → `stopped, with something to look at`; the toast's `focus` or `pointermove` listener dropped → `held`; `pointermove` →
+// `pointerenter` → `there after 5 seconds` at 380, where the pointer rests under it;
+// `data-strip` not read → `minimized`; `say ?? finishLine(…)` → `finishLine(…)` → `stopped` (the spoken words).
+const ENDS_FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } } };
+const endsSet = (def, members, update) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
+const ENDS_CHECK = { type: 'update-check', previewHash: 'H-5866', missing: [], refused: [], sets: [endsSet('button', 576, 24), endsSet('tag', 45, 12)] };
+const endsRead = (page) => page.evaluate(() => {
+  const t = document.querySelector('[data-p3="run-toast"]'), b = document.querySelector('[data-p3="update-file"]'), r = b.querySelector('[data-p3="update-unseen"]');
+  const box = (n) => { const x = n.getBoundingClientRect(); return [x.left, x.width, x.top, x.height].map((v) => Math.round(v * 10) / 10); };
+  const reset = document.querySelector('[data-p3="bar-reset"]');
+  return { toast: t && !t.hidden && t.checkVisibility() ? t.textContent : null, live: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
+    button: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent).join(' '), mark: r.hidden ? null : r.querySelector('svg')?.dataset.glyph ?? null,
+    name: b.getAttribute('aria-label'), at: box(b), reset: reset ? box(reset) : null, focusIn: !!t?.contains(document.activeElement) };
+});
+/** Update file pressed, Button under way, the drawer closed: the run is out. */
+const endsStart = async (page, stop = false) => {
+  await postMsg(page, ENDS_FILE);
+  await updatesOpen(page);
+  await postMsg(page, ENDS_FILE);
+  await postMsg(page, ENDS_CHECK);
+  await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+  await hooks.click(page.locator('[data-p3="update-go"]'));
+  await hooks.need(page, '[data-p3="update-run-head"]', WAIT);
+  await postMsg(page, ENDS_CHECK);
+  await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
+  await settle(page);
+  if (stop) await hooks.click(page.locator('[data-p3="update-stop"]'));
+  await updatesClosed(page);
+};
+/** The run's result: `done` of its two sets, and what the host says of it. */
+const endsEnd = async (page, done, result) => {
+  if (done !== null) await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done, total: 2 });
+  await postMsg(page, { type: 'component-update-result', summary: '', lines: [], ...result });
+  await page.waitForFunction(() => !/updating/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''), null, WAIT);
+  await settle(page);
+};
+const toastGone = (page, ms) => page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === true, null, { timeout: ms }).then(() => true, () => false);
+const END_OK = { ok: true, completed: true, headline: '✓ updated 36 in place', sets: 2 };
+const END_STOP = { ok: false, headline: '⚠ stopped after button: 1 of 2 sets updated' };
+for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
+  const where = `5866-ends figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
+  let step = 'finished';
+  try {
+    await page.evaluate(() => { window.__ends = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'run-ended') window.__ends.push(m.line); }); });
+    await postMsg(page, ENDS_FILE);
+    await settle(page);
+    const rest = await endsRead(page);
+    await endsStart(page);
+    const t0 = Date.now();
+    await endsEnd(page, 2, END_OK);
+    const f = await endsRead(page);
+    ok(/^File updated · 2 sets · \d+:\d\d$/.test(f.toast ?? '') && f.mark === null && /^Updates( \d+)?$/.test(f.button) && !/Done|finished|result/.test(f.name ?? ''),
+      `${where}: #5866 finished: a toast says "File updated · 2 sets · m:ss", and the button only counts (${JSON.stringify([f.toast, f.button, f.name])})`);
+    ok(f.live === f.toast && !f.focusIn, `${where}: #5866 finished: a screen reader hears the toast's words from the status line, and focus stays where it was (${JSON.stringify([f.live, f.focusIn])})`);
+    const place = await page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'), b = t.getBoundingClientRect(), m = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      const rail = document.querySelector('[data-p3="rail"]').getBoundingClientRect().right;
+      return { mid: Math.abs(b.left + b.width / 2 - (innerWidth + rail) / 2) <= 1, clear: b.left - rail >= 15.5, foot: Math.round(innerHeight - b.bottom), inside: b.left >= 0 && b.right <= innerWidth && t.scrollWidth <= t.clientWidth, top: t.contains(m) }; });
+    ok(place.mid && place.clear && place.foot === 16 && place.inside && place.top, `${where}: #5866 the toast sits at the middle of the foot, whole, over the page and clear of the left rail (${JSON.stringify(place)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-finished-${theme}-${w}.png`) });
+    // The rail leaves a second after a run (#5823), and gives the bar its width back.
+    await railGone(page);
+    await settle(page);
+    const g = await endsRead(page);
+    ok(g.toast !== null && !!g.reset && g.button === rest.button && JSON.stringify([g.at, g.reset]) === JSON.stringify([rest.at, rest.reset]), `${where}: #5866 finished: with the toast up, the button keeps its width and place, and Reset its place (${JSON.stringify([rest.at, g.at, rest.reset, g.reset])})`);
+    await page.waitForTimeout(Math.max(0, 5000 - (Date.now() - t0)));
+    const late = (await endsRead(page)).toast !== null;
+    const gone = await toastGone(page, 3000), stayed = Date.now() - t0;
+    ok(late && gone && stayed >= 5900, `${where}: #5866 the toast is there after 5 seconds and gone by itself at 6 (${JSON.stringify([late, gone, stayed])})`);
+    step = 'stopped';
+    await endsStart(page, true);
+    await endsEnd(page, 1, END_STOP);
+    const s = await endsRead(page);
+    ok(s.toast === 'Stopped after Button, as you asked · 1 of 2 updated' && s.live === s.toast && s.mark === null && s.button === rest.button && !/Done|warning/.test(`${s.button} ${s.name} ${s.live}`),
+      `${where}: #5866 stopped: the toast says "Stopped after Button, as you asked · 1 of 2 updated", spoken too, and nothing reads "Done" (${JSON.stringify([s.toast, s.live, s.button, s.name])})`);
+    const over = await page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'), r = document.querySelector('[data-p3="rail"]').getBoundingClientRect(), b = t.getBoundingClientRect(); return [Math.round(b.left - r.right), Math.round(innerWidth - b.right), t.scrollWidth <= t.clientWidth]; });
+    // MUTATION: `--p3-rail-w` dropped from `.p3-toast`'s place and width → this arm at 380, by name.
+    ok(over[0] >= 15 && over[1] >= 15 && over[2], `${where}: #5866 stopped: the longer words stay whole and clear of the left rail (${JSON.stringify(over)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-stopped-${theme}-${w}.png`) });
+    step = 'held';
+    const box = await page.locator('[data-p3="run-toast"]').boundingBox();
+    await page.mouse.move(box.x + 8, box.y + 8);
+    await page.waitForTimeout(6300);
+    const pointed = (await endsRead(page)).toast !== null;
+    await page.locator('[data-p3="run-toast"]').focus();
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(6300);
+    const focused = (await endsRead(page)).toast !== null;
+    // Measured while focus holds it: the measuring can take longer than the six seconds it stays (review of #6354).
+    check(await measure(page, `${where} / toast`, 'figma', w), `${where} / toast`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
+    ok((await endsRead(page)).toast !== null, `${where}: #5866 the toast was up for the whole of its measuring`);
+    await page.evaluate(() => document.activeElement.blur());
+    const left = await toastGone(page, 7000);
+    ok(pointed && focused && left, `${where}: #5866 held: the toast waits while it is pointed at and while it has focus, then goes (${JSON.stringify([pointed, focused, left])})`);
+    step = 'failed';
+    await endsStart(page);
+    await endsEnd(page, null, { ok: false, headline: '✗ update stopped at tag', summary: 'Figma refused the write', lines: ['Figma refused the write'] });
+    const x = await endsRead(page);
+    ok(x.toast === null && x.button === 'Updates Failed' && x.mark === 'error' && x.name === 'Updates Failed, the update failed, not seen yet',
+      `${where}: #5866 failed: no toast; the button reads "Updates Failed" with its glyph until it is seen (${JSON.stringify([x.toast, x.button, x.mark, x.name])})`);
+    step = 'stopped before writing';
+    await endsStart(page, true);
+    await endsEnd(page, null, { ok: false, headline: '⚠ stopped before writing: nothing updated' });
+    const e = await endsRead(page);
+    // MUTATION: `early` false (status-strip.ts) → this arm, by name.
+    ok(/^Stopped after the check, as you asked · \d+:\d\d$/.test(e.toast ?? '') && e.mark === null && !/Failed|Done/.test(`${e.button} ${e.name}`),
+      `${where}: #5866 stopped before writing: a stop heard before the first write is a toast too, never "Failed" (${JSON.stringify([e.toast, e.button, e.name])})`);
+    step = 'edits kept';
+    await endsStart(page);
+    await endsEnd(page, 2, { ...END_OK, headline: '✓ updated 36 in place · 1 set kept edits over changes', look: true });
+    const k = await endsRead(page);
+    ok(k.toast === null && k.button === 'Updates Done' && k.mark === 'check', `${where}: #5866 edits kept: a clean run that left something to look at keeps "Updates Done" on the button, with no toast (${JSON.stringify([k.toast, k.button, k.mark])})`);
+    step = 'problems';
+    await endsStart(page);
+    await endsEnd(page, 2, { ok: false, completed: true, headline: '⚠ Updated 2 sets · 1 to check', summary: 'tag: 1 to check.', lines: ['tag: 1 to check.'], sets: 2 });
+    const p = await endsRead(page);
+    ok(p.toast === null && p.button === 'Updates Done' && p.mark === 'warn', `${where}: #5866 problems: a run with something to check keeps the warning on the button, with no toast (${JSON.stringify([p.toast, p.button, p.mark])})`);
+    step = 'stopped, with something to look at';
+    await endsStart(page, true);
+    await endsEnd(page, 1, { ...END_STOP, look: true });
+    const l = await endsRead(page);
+    ok(l.toast === 'Stopped after Button, as you asked · 1 of 2 updated' && l.button === 'Updates Stopped' && l.name === 'Updates Stopped, the update was stopped, not seen yet',
+      `${where}: #5866 stopped, with something to look at: the toast says the stop, and the button reads "Updates Stopped", never "Done" (${JSON.stringify([l.toast, l.button, l.name])})`);
+    step = 'minimized';
+    await endsStart(page);
+    await page.evaluate(() => window.__ends.splice(0));
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
+    await endsEnd(page, 2, END_OK);
+    const said = await page.evaluate(() => window.__ends.splice(0));
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
+    await settle(page);
+    const m = await endsRead(page);
+    ok(said.length === 1 && /^File updated · 2 sets · \d+:\d\d$/.test(said[0]) && m.toast === null, `${where}: #5866 minimized: the same words go to Figma's own toast, once, and none waits in the panel (${JSON.stringify([said, m.toast])})`);
+    // A page with a foot of its own: the toast stands just above it, and its buttons can be pressed. EXPECTED, typed: 15px
+    // clear (16, less the foot's own 1px line), inside the page, both of a foot's buttons hit. MUTATION: `foot.append(node)` dropped (toast.ts) → both arms.
+    const overFoot = (buttons) => page.evaluate((ks) => {
+      const t = document.querySelector('[data-p3="run-toast"]'), r = t.getBoundingClientRect(), b = ks.map((k) => document.querySelector(`[data-p3="${k}"]`));
+      const f = b[0].closest('.p3-review-foot, .p3-bardlg-foot').getBoundingClientRect(), rail = document.querySelector('[data-p3="rail"]').getBoundingClientRect().right;
+      return { shown: !t.hidden && t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)), gap: Math.round(f.top - r.bottom), clear: r.left - rail >= 15 && r.right <= innerWidth,
+        hit: b.map((n) => { const x = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2)); }) };
+    }, buttons);
+    const footed = (o) => o.shown && o.gap === 15 && o.clear && o.hit.every(Boolean);
+    step = "Export's foot";
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"] [data-p3="dialog-confirm"]', WAIT);
+    await endsStart(page, true);
+    await endsEnd(page, 1, END_STOP);
+    await railGone(page);
+    const ex = await overFoot(['dialog-confirm']);
+    ok(footed(ex), `${where}: #5866 Export's foot: the toast sits just above it, and Download can be pressed (${JSON.stringify(ex)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-export-${theme}-${w}.png`) });
+    // The page it stands on goes, by the keyboard, with the pointer at rest on the toast: it stays up, at the foot of the next.
+    const on = await page.locator('[data-p3="run-toast"]').boundingBox();
+    await page.mouse.move(on.x + 8, on.y + 8);
+    // Chromium can fail to say the pointer left a node that was moved from under it: a bare page shows it every time, this
+    // panel only sometimes (review of #6354). It is withheld here, so the arm below does not turn on that.
+    await page.evaluate(() => { window.__deaf = new AbortController(); addEventListener('pointerleave', (e) => e.stopImmediatePropagation(), { capture: true, signal: window.__deaf.signal }); });
+    await page.locator('[data-p3="rail-theme"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const next = await page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'); return [!!t && t.checkVisibility(), t && Math.round(innerHeight - t.getBoundingClientRect().bottom)]; });
+    // MUTATION: `moved.observe(…)` dropped (toast.ts) → this arm, by name.
+    ok(next[0] && next[1] === 16, `${where}: #5866 the page changes under the toast: it stays up, at the next page's foot (${JSON.stringify(next)})`);
+    // MUTATION: `hold('pointer', false)` dropped from `place` (toast.ts) → this arm, by name.
+    ok(await toastGone(page, 7500), `${where}: #5866 the toast left from under the pointer: it still goes by itself`);
+    await page.evaluate(() => window.__deaf.abort());
+    step = "Start's foot";
+    const scan = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await hooks.click(page.locator('[data-p3="review-from-file"]'));
+    await postMsg(page, { type: 'scan-result', report: JSON.parse(scan.stdout), fileName: 'Checkout Redesign' });
+    await hooks.need(page, '[data-p3="review-foot"] [data-p3="review-use"]', WAIT);
+    await endsStart(page, true);
+    await endsEnd(page, 1, END_STOP);
+    await railGone(page);
+    const st = await overFoot(['review-accept-all', 'review-use']);
+    ok(footed(st), `${where}: #5866 Start's foot: the toast sits just above it, and Accept all and Use these can be pressed (${JSON.stringify(st)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-start-${theme}-${w}.png`) });
+    if (w === 1280) {
+      step = 'Draw specs';
+      await updatesClosed(page);
+      await drawSpecs(page);
+      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+      await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
+      const d = await endsRead(page);
+      ok(d.toast === 'Specs finished.' && d.live === 'Specs finished.' && d.mark === null, `${where}: #5866 Draw specs: its clean end is a toast too, "Specs finished." (${JSON.stringify([d.toast, d.live, d.button])})`);
+      step = "an agent's stopped run";
+      await toastGone(page, 8000);
+      await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+      await postMsg(page, { type: 'agent-started', id: 'e1', cmd: 'update-file', apply: true, busy: true });
+      await postMsg(page, { type: 'component-update-result', summary: '', lines: [], ...END_STOP });
+      await postMsg(page, { type: 'agent-finished', id: 'e1', cmd: 'update-file' });
+      await page.waitForFunction(() => !/the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''), null, WAIT);
+      await settle(page);
+      const a = await endsRead(page);
+      ok(a.mark === null && a.toast === null && !/Done|warning/.test(`${a.button} ${a.name}`), `${where}: #5866 an agent's stopped run leaves the button alone, since Figma's own toast says it (${JSON.stringify([a.toast, a.button, a.name])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5866 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866-ends
 if (runs('6064')) {
 console.log(`\n#6064, #6063 — a preview or Tokens control keeps focus when it is used, and Tokens prints every value\n${'='.repeat(78)}`);
 // Real key presses on each control the issue lists, on both hosts: after its key, focus is on the same control, never on
