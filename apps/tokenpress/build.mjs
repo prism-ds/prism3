@@ -69,7 +69,7 @@ const opts = {
   logLevel: 'info',
 };
 
-/** Assert the four properties above hold in what was actually written. */
+/** Assert the properties above hold in what was actually written. */
 const verify = async () => {
   const js = await readFile(opts.outfile, 'utf8');
   const fail = (msg) => {
@@ -98,6 +98,11 @@ const verify = async () => {
   }
   if (/\brequire\(["']node:/.test(js)) {
     fail('a node: builtin reached the output; nothing exists to resolve it inside Figma.');
+  }
+  // The target is a setting, and raising it breaks no build: at es2020 esbuild ships the source's `?.` and `??` as
+  // written, and the line below still said es2018 (prism3 #6155). `?.` before a digit is a ternary, not chaining.
+  if (/\?\.(?!\d)|\?\?/.test(js)) {
+    fail('`?.` or `??` reached the output; the Figma sandbox is held to es2018 (target must be es2018).');
   }
   console.log(`  dist/code.js   (iife, es2018, v${pkg.version} stamped, setImmediate shimmed)`);
 

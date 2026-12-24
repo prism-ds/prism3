@@ -79,6 +79,8 @@ Name an informative mark with the provider's own name, spelled the way the provi
 
 ## Building it in code
 
+- Give each copy of a mark with a gradient its own id for that gradient. Copies that share one lose their color when the first copy is hidden
+
 ### Props
 
 | Name | Type | Default | Required | Description |

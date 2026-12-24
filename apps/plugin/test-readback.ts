@@ -723,5 +723,49 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   }
 }
 
+// #6130: THE READ TAKES EACH VARIABLE'S FIELDS ONCE, however many axes there are, and reads what it always read. The panel
+// waits on this read just after it draws. The snapshot expected is typed by hand from the file below.
+// Mutations: an axis filtering the whole list by `v.variableCollectionId` again → `read once/fields`; a variable grouped
+// under the wrong collection, or an axis reading its whole collection → `read once/snapshot`.
+{
+  const asked = new Map<string, number>();
+  const link = (id: string) => ({ type: 'VARIABLE_ALIAS' as const, id });
+  const file: [id: string, name: string, col: string, values: Record<string, unknown>][] = [
+    ['p', 'r/core/palette/red/500', 'core', { c: { r: 1, g: 0, b: 0 } }],
+    ['d', 'r/core/dimension/4', 'core', { c: 4 }],
+    ['ink', 'r/color/text/primary', 'color', { l: link('p'), k: { r: 0, g: 0, b: 0, a: 0.5 } }],
+    ['gone', 'r/color/text/lost', 'color', { l: link('nowhere') }],
+    ['s', 'r/space/100', 'space', { s: link('d') }],
+    ['f', 'r/core/font/family/body', 'core', { c: 'Inter' }],
+    ['m', 'r/motion/fast', 'motion', { m: 120 }],
+    ['x', 'mine/one', 'mine', { x: 1 }],
+  ];
+  const vars = file.map(([id, name, col, valuesByMode]) => new Proxy({ id, name, variableCollectionId: col, valuesByMode, scopes: ['ALL_SCOPES'], hiddenFromPublishing: false } as Record<string, unknown>, {
+    get: (t, k) => { const key = `${id}.${String(k)}`; asked.set(key, (asked.get(key) ?? 0) + 1); return t[k as string]; },
+  }));
+  const cols = [['core', { c: 'Default' }], ['color', { l: 'light', k: 'dark' }], ['space', { s: 'comfortable' }], ['motion', { m: 'default' }], ['mine', { x: 'One' }]]
+    .map(([name, modes]) => ({ id: name, name, getSharedPluginData: () => '', modes: Object.entries(modes as Record<string, string>).map(([modeId, n]) => ({ modeId, name: n })) }));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const got = await readFigmaVariables({ getLocalVariableCollectionsAsync: async () => cols, getLocalVariablesAsync: async () => vars } as any);
+  const most = [...asked].sort((a, b) => b[1] - a[1])[0];
+  ok(asked.size > 0 && most[1] === 1, `read once/fields: no field of a variable is read twice (${most[0]} ${most[1]} times)`);
+  const scopes = ['ALL_SCOPES'], hidden = false;
+  const want = {
+    collections: [{ name: 'core', modes: ['Default'] }, { name: 'color', modes: ['light', 'dark'] }, { name: 'space', modes: ['comfortable'] }, { name: 'motion', modes: ['default'] }, { name: 'mine', modes: ['One'] }],
+    palette: [{ name: 'r/core/palette/red/500', scopes, hidden }],
+    color: [
+      { name: 'r/color/text/primary', scopes, valuesByMode: { light: { alias: 'r/core/palette/red/500' }, dark: { r: 0, g: 0, b: 0, a: 0.5 } } },
+      { name: 'r/color/text/lost', scopes, valuesByMode: { light: { alias: null } } },
+    ],
+    float: {
+      'core/dimension': [{ name: 'r/core/dimension/4', scopes, hidden, valuesByMode: { Default: 4 } }],
+      space: [{ name: 'r/space/100', scopes, hidden, valuesByMode: { comfortable: { alias: 'r/core/dimension/4' } } }],
+    },
+    font: { 'core/font': [{ name: 'r/core/font/family/body', scopes, hidden, valuesByMode: {} }] },
+    motion: [{ name: 'r/motion/fast', valuesByMode: { default: 120 } }],
+  };
+  ok(JSON.stringify(got) === JSON.stringify(want), `read once/snapshot: the read is the one typed here, field for field (${JSON.stringify(got) === JSON.stringify(want) ? 'the same' : JSON.stringify(got)})`);
+}
+
 console.log(`\nplugin read-back: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

@@ -8,9 +8,8 @@
  *
  * WHY DATA AND NOT AN IMPORT. The web bundle never imports the component definitions: one reference to
  * `componentDefs` puts their prose into `apps/studio/dist` (about 35 KB gzip). `gen-used-by.ts` is the studio's
- * precedent for the same need. The plugin bundles the definitions anyway and computes the same catalog live
- * (`apps/plugin/src/ui/component-catalog.ts`); this writes the web's copy with the same function
- * (`state/component-catalog.ts`'s `catalogOf`), and `test-component-catalog.ts` holds the copy to the
+ * precedent for the same need. The plugin reads this copy too, and adds each definition's Queue tile
+ * (`apps/plugin/src/ui/component-catalog.ts`, #6130). It is written with `state/component-catalog.ts`'s `catalogOf`, and `test-component-catalog.ts` holds the copy to the
  * definitions and to the projector, run independently.
  */
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -38,7 +37,7 @@ export const render = (c: readonly CatalogEntry[]): string => `/**
  * is stale.
  *
  * The component catalog as data, so the web bundle never imports the definitions themselves (UI redesign S8.1, T1;
- * the generator's header says why). The plugin computes the same catalog live.
+ * the generator's header says why). The plugin reads it too, and adds the Queue tiles.
  */
 import type { Catalog } from './component-catalog';
 

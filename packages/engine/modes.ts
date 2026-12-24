@@ -741,10 +741,8 @@ export function withIndicatorTwins(
  * black leads by at most 0.17. #1773 took white only on a tie of 0.05:1, and Prism3's #026DFD (white 4.557, black 4.608)
  * missed that by 0.001, so its dark button flipped to a black label.
  *
- * ON HOVER AND PRESSED IT COSTS MORE, and nothing bounds it. The label is picked on the rest fill, and in dark those
- * fills step lighter, so white loses contrast where black gained it. Prism3's dark main button went from 6.77 to 3.10:1
- * on hover (#5191F9) and from 9.53 to 2.20:1 while pressed (#84B0F7). Both states are exempt from the label floor
- * (#1456, #1626), and the dark buttons that already had a white label read the same way (#1773).
+ * ON HOVER AND PRESSED IT GAINS (#5792, owner Q5792.7 B): under a white label dark's fills get darker, so Prism3's main
+ * button goes from 4.56:1 at rest to 5.57 on hover and 6.77 pressed. They used to step lighter, down to 2.20:1.
  *
  * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse) and the semantic `text.on-<status>` /
  * `icon.on-<status>` inks on the solid status fills. Exported so `test.ts` can hold the rule on synthetic fills with
@@ -1722,8 +1720,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // mark) and 3.21–3.67:1 on `fill.focused`. No re-step fixes it — the steps that clear the fill's floor
     // AND keep that label at 4.5:1 are the rest step alone in most brands — so the persistent states take
     // the rest step itself, in every mode. `on-fill` is gated against that step, so the label clears there
-    // by construction. Hover and pressed still walk: they are transient and exempt from the label floor
-    // (owner, #1456 / #1626). The focus ring, not a fill shift, marks focus. The role NAMES stay.
+    // by construction. Hover and pressed still walk, in dark by `darkFillStates`, and carry the label floor too (#5792,
+    // Q5792.9 B). The focus ring, not a fill shift, marks focus. The role NAMES stay.
     return st === 'hover' || st === 'pressed' ? statePair(palette, rest.num, stateRungs, dir, g)[st] : rest;
   };
 
@@ -1819,9 +1817,47 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // via `interactivePalettes` (docs/20 §3). Slots: fill (+ its rest/hover/pressed/focused/selected states),
   // on-fill (ink), text (outline/text ink), border. Disabled is NOT per-colour here — it is
   // the cross-cutting disabled.* family below. This is what components bind (docs/20 §16.3).
+  // IN DARK, A SOLID FILL MOVES AWAY FROM ITS LABEL (#5792, owner Q5792.7 B, .8 B, .10 A). Under a lighter label the fill
+  // gets darker: hover is the next step a person can see (`FILL_STATE_DE`, since a pinned ramp can hold two near-identical
+  // steps), pressed the next after it, and both stay at 2:1 or more on the page, the control floor and a dialog. Under a
+  // darker label the fill keeps stepping lighter, by the fixed step. Read from the brand's own rest color and label where it overrides them,
+  // or a light rest color would take the generated one's states. Gray buttons, light and high contrast keep the fixed step.
+  const FILL_STATE_DE = 4;
+  const DARK_STATE_MIN = 2;
+  const darkFillStates = (name: string, rest: RatedNum, palette: string, fillMin: number): { hover: Cand; pressed: Cand; min: number } => {
+    const own = theme.overrides?.[mode]?.[`interactive.${name}.fill.rest`];
+    const pal = own ? own.palette : palOf(palette);
+    const ramp = must(ramps.get(pal), `palette '${pal}'`);
+    const ownStep = own && ramp.find((x) => x.key === own.step);
+    const from = ownStep ? { num: ownStep.num, rgb: ownStep.rgb } : rest;
+    const at = (st: Step): Cand => cand(`${ns}.${pal}.${st.key}`, st.rgb);
+    const label = asGround(`interactive.${name}.on-fill`, onColor(from.rgb).rgb);
+    const darker = luminance(label) > luminance(from.rgb);
+    const grounds = [baseRgb, ctlFloorRgb(), asGround('foreground.raised', rgbByRole.get('foreground.raised') ?? baseRgb)];
+    const stands = (c: RGB): boolean => grounds.every((g) => contrast(c, g) >= DARK_STATE_MIN);
+    // The steps away from the label, nearest first. A rest color already under 2:1 (a brand's own pin) has no room to keep,
+    // so its states step unguarded and are reported.
+    const away = ramp.filter((x) => (darker ? x.num > from.num : x.num < from.num) && (stands(x.rgb) || !stands(from.rgb))).sort((a, b) => Math.abs(a.num - from.num) - Math.abs(b.num - from.num));
+    const hover = away.find((x) => deltaE2000(x.rgb, from.rgb) >= FILL_STATE_DE);
+    const pressed = hover && away.find((x) => Math.abs(x.num - from.num) > Math.abs(hover.num - from.num) && deltaE2000(x.rgb, hover.rgb) >= FILL_STATE_DE);
+    if (darker) {
+      if (hover && pressed) return { hover: at(hover), pressed: at(pressed), min: DARK_STATE_MIN };
+      // Where the ramp runs out at 2:1, pressed takes the darkest step that still holds it and hover the one before, or rest.
+      const last = away[away.length - 1] ?? must(ramp.find((x) => x.num === from.num), `${pal} step ${from.num}`);
+      return { hover: at(away[away.length - 2] ?? last), pressed: at(last), min: DARK_STATE_MIN };
+    }
+    // Lighter keeps the fixed step. Near the light end that step runs out and turns pressed back toward the label, so there
+    // the states take the next two visible steps instead, where the ramp still has them.
+    if (from.num - 50 * stateRungs('pressed') < must(ramp[0], `${pal}: a first step`).num && hover && pressed) return { hover: at(hover), pressed: at(pressed), min: fillMin };
+    const g = guardFrom(contrast(from.rgb, ctlFloorRgb()), ctlFloorRgb(), fillMin);
+    return { ...statePair(pal, from.num, stateRungs, dir, g), min: fillMin };
+  };
   const iFill = (name: string, rest: RatedNum, palette: string, fillMin: number) => {
+    const inDark = standardDark && name !== 'neutral' ? darkFillStates(name, rest, palette, fillMin) : undefined;
     for (const st of FILL_STATES) {
-      const c = fillStateCand(rest, palette, st, fillMin);
+      const moved = st === 'hover' || st === 'pressed' ? inDark : undefined;
+      const c = moved ? moved[st as 'hover' | 'pressed'] : fillStateCand(rest, palette, st, fillMin);
+      const min = moved?.min ?? fillMin;
       // The interactive family leads with `rest` (docs/20 §2 — rest/hover/pressed);
       // the base-state key `default` is kept only on the non-interactive roles.
       const stKey = st === 'default' ? 'rest' : st;
@@ -1831,9 +1867,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       // rest then broke the Ref Legacy fixture and forced a banned ink; both are handled deliberately here,
       // so the split is degenerate and gone.
       put(`interactive.${name}.fill.${stKey}`, rated(c, ctlFloorRgb()),
-        `${name} interactive fill — ${stKey}, clears ${fillMin}:1 on ${ctlFloorLabel()}`, ctlFloorName(), fillMin);
+        `${name} interactive fill — ${stKey}, clears ${min}:1 on ${ctlFloorLabel()}`, ctlFloorName(), min);
     }
     put(`interactive.${name}.on-fill`, onColor(asGround(`interactive.${name}.fill.rest`, rest.rgb)), `Label, icon or mark on the ${name} interactive fill`, `interactive.${name}.fill.rest`, onMin);
+    // THE LABEL'S MINIMUM COVERS HOVER AND PRESSED (#5792, owner Q5792.9 B), which replaces their exemption (#1456, #1626) on
+    // the page. Carried as each fill's second pair, so the sweep below reports a miss; no value moves for it.
+    // Not under a colored fill's dark label in light: that fill still gets darker, toward its label, and light may not move
+    // under #5792, so the exemption stays until its own PR moves the fill the other way (Q5792.13 A, #5976).
+    const towardLabel = cfg.family === 'light' && cfg.kind === 'standard' && name !== 'neutral'
+      && luminance(rgbByRole.get(`interactive.${name}.on-fill`)!) < luminance(asGround(`interactive.${name}.fill.rest`, rest.rgb));
+    if (!towardLabel) for (const st of ['hover', 'pressed'] as const) roleAt(`interactive.${name}.fill.${st}`).alsoAgainst = { against: `interactive.${name}.on-fill`, min: onMin };
   };
   // Neutral fill anchor — a subtle grey by default (neutralEmphasis lever, later).
   // Returns a RatedNum so its states can walk the neutral ramp like any palette.
@@ -3360,10 +3403,64 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // the same step choice, so a solid-tint brand's value does not move. `none` carries nothing: that lever omits
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
+  settlePressedLabels(theme, results.filter((m) => { const c = must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`); return c.family === 'dark' || c.kind === 'hc'; }), ramps);
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
   refuseUnreadableWash(theme, results);
   return results;
+};
+
+/**
+ * A PRESSED LABEL CLEARS ITS MINIMUM ON THE WASH UNDER IT (#4159, owner A on both, 2026-12-22): an outline or text control's
+ * pressed label and icon, measured on the neutral or tinted wash over one background per mode, the page's or the inverse
+ * band's own. A miss moves the label along its own ramp to the nearest step that clears the wash and its page, never the
+ * wash (Q3105.2 A's rule for Solid fill); a border or mark drawn in the label's color goes with it. A brand's own pick
+ * stays and is reported, as is a ramp with no such step.
+ *
+ * Not in light, where the owner kept these labels exempt (#1387, #1281) and no value may move under #5792.
+ */
+const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<string, Step[]>): void => {
+  const ns = theme.namespace;
+  for (const m of results) for (const prefix of ['', 'inverse.'] as const) {
+    const page = m.roles[`${prefix}background.primary`];
+    if (!page) continue;
+    for (const inkKey of Object.keys(m.roles)) {
+      const at = /^(inverse\.)?interactive\.([^.]+)\.(text|icon)\.pressed$/.exec(inkKey);
+      if (!at || (at[1] ?? '') !== prefix) continue;
+      const column = `${prefix}interactive.${at[2]}`;
+      const washKey = [`${column}.overlay.pressed`, `${column}.subtle-fill.pressed`].find((k) => m.roles[k]);
+      if (!washKey) continue;
+      const wash = must(m.roles[washKey], washKey), ink = must(m.roles[inkKey], inkKey);
+      const shown = composite(hexToRgb(page.hex), hexToRgb(wash.hex), emittedAlpha(must(wash.alpha, `${washKey} alpha`), theme.colorFormat));
+      if (contrast(hexToRgb(ink.hex), shown) >= ink.min) continue;
+      const ground = hexToRgb((m.roles[ink.against] ?? page).hex);
+      const [pal = '', key] = ink.path.slice(ns.length + 1).split('.');
+      const ramp = ramps.get(pal), i = ramp?.findIndex((x) => x.key === key) ?? -1;
+      const own = theme.overrides?.[m.mode as ModeName];
+      const authored = own?.[inkKey] ?? own?.[`${column}.text.pressed`];
+      const clearing = !ramp || i < 0 || authored ? []
+        : ramp.map((x, j) => ({ x, off: Math.abs(j - i) })).sort((a, b) => a.off - b.off).map(({ x }) => x)
+          .filter((x) => contrast(x.rgb, shown) >= ink.min && contrast(x.rgb, ground) >= ink.min);
+      // Not hover's or rest's own color, where the ramp has another: pressed still has to read as its own state (#2324).
+      const taken = ['rest', 'hover'].map((st) => m.roles[`${column}.${at[3]}.${st}`]?.hex);
+      const to = clearing.find((x) => !taken.includes(hex(x.rgb))) ?? clearing[0];
+      if (!to) {
+        m.warnings = [...(m.warnings ?? []), { role: inkKey, ratio: contrast(hexToRgb(ink.hex), shown), min: ink.min, against: washKey }];
+        continue;
+      }
+      const was = ink.path, path = `${ns}.${pal}.${to.key}`;
+      const twins = at[3] === 'text' ? ['border', 'indicator'].map((x) => `${column}.${x}.pressed`).filter((k) => m.roles[k]?.path === was) : [];
+      for (const k of [inkKey, ...twins]) {
+        const r = must(m.roles[k], k), under = m.roles[r.against];
+        m.roles[k] = { ...r, path, hex: hex(to.rgb), ratio: under ? contrast(to.rgb, hexToRgb(under.hex)) : r.ratio };
+      }
+      // The tinted wash publishes this label's ratio on it, pressed and selected both.
+      for (const st of ['pressed', 'selected']) {
+        const k = `${column}.subtle-fill.${st}`, r = m.roles[k];
+        if (r?.legibleFor === inkKey) m.roles[k] = { ...r, ratio: contrast(to.rgb, composite(hexToRgb(page.hex), hexToRgb(r.hex), emittedAlpha(must(r.alpha, `${k} alpha`), theme.colorFormat))) };
+      }
+    }
+  }
 };
 
 /**

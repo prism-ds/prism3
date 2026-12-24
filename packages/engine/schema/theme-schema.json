@@ -710,7 +710,7 @@
         { "type": "boolean" },
         { "type": "array", "items": { "$ref": "#/$defs/gradient" } }
       ],
-      "description": "`true` ships one default brand gradient (primary.600→primary.350, linear); an array ships exactly the listed gradients. Stop colors alias the color ramp; OKLCH interpolation by default; materializes as a Figma Paint Style (only stop colors bind)."
+      "description": "`true` ships one default gradient, an array its own. The default is linear, primary.600 to primary.350, and an array ships exactly the gradients it lists. Stop colors alias the color ramp; OKLCH interpolation by default; materializes as a Figma Paint Style (only stop colors bind)."
     },
     "density": {
       "type": "string",
@@ -808,11 +808,11 @@
         "name": { "type": "string", "description": "Gradient name (e.g. 'brand', 'glow'). Emitted at gradient.<name>." },
         "kind": { "type": "string", "enum": ["linear", "radial"], "default": "linear", "description": "linear (with angle) or radial (with center + shape)." },
         "angle": { "type": "number", "default": 135, "description": "Linear angle (deg). Default 135 (a brand diagonal)." },
-        "center": { "type": "array", "items": { "type": "number" }, "description": "Radial center [x, y] in 0..1. Default [0.5, 0.5]." },
+        "center": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 2, "maxItems": 2, "description": "Radial center [x, y] in 0..1. Default [0.5, 0.5]." },
         "shape": { "type": "string", "enum": ["circle", "ellipse"], "default": "ellipse", "description": "Radial shape." },
         "interpolation": { "type": "string", "enum": ["oklch", "srgb"], "default": "oklch", "description": "Interpolation color space. OKLCH avoids the sRGB gray dead zone; Figma gets a pre-sampled sRGB approximation." },
-        "samples": { "type": "number", "minimum": 2, "default": 5, "description": "Number of sRGB stops to pre-sample for Figma (which interpolates in sRGB only)." },
-        "stops": { "type": "array", "items": { "$ref": "#/$defs/gradientStop" }, "description": "Two or more color stops, aliasing the ramp." }
+        "samples": { "type": "integer", "minimum": 2, "default": 5, "description": "Number of sRGB stops to pre-sample for Figma (which interpolates in sRGB only)." },
+        "stops": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/gradientStop" }, "description": "Two or more color stops, aliasing the ramp." }
       }
     },
     "gradientStop": {

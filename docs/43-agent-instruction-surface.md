@@ -105,6 +105,9 @@ makes most of the size reduction in §4 safe.
 
 ### Region 1 — `packages/engine/lint-doc-gates.ts`, principle 4
 
+> **Superseded (2026-12-14, #5397 L2).** `CLAUDE.md` no longer holds a gate list, so this region and its
+> boundary are gone. The gate now holds `CLAUDE.md` to two pointers (`POINTER_DOCS`).
+
 ```
 start: /^4\. \*\*Goal-driven execution/
 end:   /^5\. \*\*/
