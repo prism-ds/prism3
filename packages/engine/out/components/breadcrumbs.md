@@ -1,6 +1,6 @@
 # Breadcrumbs
 
-> The path to the current page as links, with the current page last and not a link. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> The path to the current page as links, with the current page last and not a link.
 
 - **ID:** `breadcrumbs`
 - **Category:** navigation
@@ -25,7 +25,7 @@ Shown on the default member: path `full`, separator `chevron`, size `medium`.
 4. **Item2** — A second step, a link to the parent page.
 5. **Item3** — The current page, last and not a link.
 6. **Back glyph** — The parent path: a 16px chevron pointing up the trail, in the link icon color, before the link.
-7. **Parent link** — The parent path: a Link to the parent page, inline and default weight, reading "Parent page". Its state is set on Breadcrumbs.
+7. **Parent link** — The parent path: a Link to the parent page, inline and default weight, reading "Parent page". In code it reads the parent page's own title, such as "Orders". Its state is set on Breadcrumbs.
 
 ## Styles
 
@@ -51,10 +51,10 @@ Use breadcrumbs on a site three or more levels deep, to show where a page sits a
 
 ### Don't
 
-- Show the visitor's click history
-- Make the current page a link
-- Truncate an ancestor's label
-- Use breadcrumbs as the only navigation
+- Show the visitor's click history — the trail shows where the page sits, and the browser's Back covers history
+- Make the current page a link — it would lead to the page already open
+- Truncate an ancestor's label — the label is how the user knows where the link leads
+- Use breadcrumbs as the only navigation — they reach only the pages above this one
 
 ## Accessibility
 

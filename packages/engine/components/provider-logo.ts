@@ -108,7 +108,7 @@ export const providerLogo: ComponentDef = {
         // Resolved against the mark vocabulary, by the member's own name.
         glyph: '{name}',
         tileEdge: { when: { name: TILE_MARKS }, radius: 'tile.radius', strokeWidth: 'tile.border-width', edgeWhen: { name: EDGED_TILES } },
-        note: 'The mark itself, on its kind\'s artboard, in the provider\'s colors. It takes no ink from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile\'s own fill does not stand apart from a white page.',
+        note: 'The mark itself, on its kind\'s artboard, in the provider\'s colors. It takes no color from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile\'s own fill does not stand apart from a white page.',
       },
     },
     codeOnly: [
@@ -176,6 +176,9 @@ export const providerLogo: ComponentDef = {
       'Use a one-color mark only where the provider publishes one, in the provider\'s black or white',
       'Keep the mark\'s proportion: set the height, and let the width follow',
       'Hide a mark from assistive tech when the text beside it names the provider',
+    ],
+    implementation: [
+      'Give each copy of a mark with a gradient its own id for that gradient. Copies that share one lose their color when the first copy is hidden',
     ],
     dont: [
       'Recolor a mark to match the brand palette or the theme',

@@ -78,6 +78,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CHECKED_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const checkboxControl: ComponentDef = {
   id: 'checkbox-control',
@@ -88,7 +89,7 @@ export const checkboxControl: ComponentDef = {
   tileGlyph: TILE_GLYPHS['checkbox-control'],
   summary: 'Checkbox box with check/dash glyph and focus ring. Nested by a checkbox row; no label.',
   description:
-    'The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, the per-rung clamped corner, and the 2px control border.',
+    'The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.',
 
   // The atom's surface, not the field's. It has no `label`, no `description`, no form wiring — those
   // are the Row's and the Group's. What it exposes is the visual state a host drives through the nest.
@@ -356,7 +357,7 @@ export const checkboxControl: ComponentDef = {
   },
 
   docs: {
-    usage: 'Do not place this on its own as a form control. It is the box Checkbox.Row nests, so a fix to its corner, its border weight or its fill grammar reaches the row and the group without being copied. Build it before the row that nests it (the nest resolves by name against the live file). It is also the unit a host nests when the label is decoupled — a select-all in a table\'s first column, a card-select where the card is the accessible name, a list or menu row. Nested that way, the host names the control through aria-labelledby, the host owns the hit target (the whole row toggles, unless the row has its own primary action — then the control is a secondary affordance with its own name, such as "Select <item>"), and the enclosing collection is the group: it owns the selected ids and select-all, so no Checkbox.Group goes inside a list. Resolve every nested case to one model — the whole row is one control, or the control is a named secondary affordance — never a control inside a row that is itself a button or link with no clear click target.',
+    usage: 'Do not place this on its own as a form control. It is the box Checkbox.Row nests, so a fix to its corner, its border weight or its fill grammar reaches the row and the group without being copied. It is also the unit a host nests when the label is decoupled — a select-all in a table\'s first column, a card-select where the card is the accessible name, a list or menu row. Nested that way, the host names the control through aria-labelledby, the host owns the hit target (the whole row toggles, unless the row has its own primary action — then the control is a secondary affordance with its own name, such as "Select <item>"), and the enclosing collection is the group: it owns the selected ids and select-all, so no Checkbox.Group goes inside a list. Resolve every nested case to one model — the whole row is one control, or the control is a named secondary affordance — never a control inside a row that is itself a button or link with no clear click target.',
     do: [
       'Supply an external `aria-label` only when using the control genuinely alone, with no labeled row to name it',
       'Nest it in a table cell, card or list row when the label is decoupled — the host row supplies the name and the collection owns the selection',
@@ -364,6 +365,7 @@ export const checkboxControl: ComponentDef = {
     implementation: [
       'Nest this from Checkbox.Row rather than redrawing the box per host',
       'Let the host row expose selection and state and follow its size, so the nested control tracks the row',
+      CHECKED_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Place a bare control square as the clickable element — it fails SC 2.5.8 in isolation; the labeled row is the hit target',

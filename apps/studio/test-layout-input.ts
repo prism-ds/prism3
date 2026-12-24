@@ -132,6 +132,32 @@ ok(r.refused === true && J(lay()?.breakpoints) === J([0, 768]) && J(lay()?.colum
 reset({ breakpoints: [0, 768, 1024] });
 r = L.editBreakpoint(2, 768);
 ok(!r.refused && J(lay()?.breakpoints) === J([0, 768]), `at three breakpoints the same merge is allowed and leaves two — ${J(lay()?.breakpoints)}`);
+
+console.log('\n3b. Q5976.4.7 A: a move onto another breakpoint\'s width names the one it removed, settings or not, and Reset and its Undo bring it back');
+reset();
+r = L.editBreakpoint(2, 768);
+ok(J(lay()?.breakpoints) === J([0, 768, 1440, 1920]) && J(r) === J({ dropped: [], merged: [{ name: 'lg', px: 1024 }] }),
+  `Q5976.4.7: lg moved onto md's 768px, with no settings, names lg and its 1024px — ${J(r)}`);
+reset();
+r = L.editBreakpoint(1, 1024);
+ok(J(lay()?.breakpoints) === J([0, 1024, 1440, 1920]) && J(r.merged) === J([{ name: 'lg', px: 1024 }]),
+  `Q5976.4.7: md moved onto lg's 1024px keeps md, the moved one, and names lg — ${J(r)}`);
+reset({ columnOverrides: { md: 6, lg: 8 } });
+r = L.editBreakpoint(2, 768);
+ok(J(r) === J({ dropped: ['lg'], merged: [{ name: 'lg', px: 1024 }] }), `Q5976.4.7: one with settings is in both lists — ${J(r)}`);
+reset();
+ok(J([L.editBreakpoint(1, 800), L.addBreakpoint(), L.removeBreakpoint(1)].map((x) => x.merged ?? null)) === J([null, null, null]),
+  'Q5976.4.7: a move to a free width, an add and a Remove name no merge');
+reset({ columnOverrides: { md: 6, lg: 8 } });
+L.editBreakpoint(2, 768);
+store.rebuild();
+const undo = store.resetToSaved(null, 'Test');
+ok(J(lay()?.columnOverrides) === J({ md: 6, lg: 8 }) && J(L.breakpointsOf()) === J([0, 768, 1024, 1440, 1920]) && gridAt(1024)?.columns === 8,
+  `Q5976.4.7: Reset to last save brings lg back at 1024px with its 8 columns — ${J(L.breakpointsOf())}, ${J(lay())}`);
+if (undo) store.restoreInput(undo.input, undo.provenance, undo.lastGood, true);
+ok(!!undo && J(L.breakpointsOf()) === J([0, 768, 1440, 1920]) && J(lay()?.columnOverrides) === J({ md: 6 }),
+  `Q5976.4.7: Undo reset puts the move back, lg gone again — ${J(L.breakpointsOf())}, ${J(lay())}`);
+
 reset();
 for (let i = 0; i < 2; i++) L.addBreakpoint();
 ok(J(lay()?.breakpoints) === J([0, 768, 1024, 1440, 1920, 2176, 2432]) && brandTheme(structuredClone(store.brandState)).layout.breakpoints.at(-1)?.name === '3xl',

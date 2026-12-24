@@ -247,7 +247,7 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
 //                                         $extensions["com.prism3"]
 //   spec.axes (not already a prop)      → props: EnumProp per axis, its kind under com.prism3; `state` is a prop too,
 //                                         with the code-only states under com.prism3.codeOnlyStates
-//   the default member                  → default: configuration (each axis at its first value) + elements + layout
+//   the default member                  → default: configuration (each axis at its prop's default, else its first value) + elements + layout
 //   spec.redlines/type/colors rows      → variants: one Variant per row coordinate (`where` → configuration) that is
 //                                         not the default's, its parts' styles under elements
 //   padding*/gap/height/width/min*/max* → styles.padding (Sides) / itemSpacing / height / width / minHeight /
@@ -356,7 +356,13 @@ export const toSpecsComponent = (entry: ComponentDefEntry, root: string | null):
   const layout = (childrenOf.get('') ?? []).map(layoutOf);
 
   // Every row, by its coordinate: styles merged per part across the three blocks.
-  const defaultCoord: SpecWhere = Object.fromEntries(spec.axes.map((a) => [a.name, a.values[0]]));
+  // The default is the PROP's, not the axis's first value (#6108): Spinner lists its sizes from the smallest, for Figma,
+  // and its default is medium.
+  const defaultOf = (a: { name: string; values: readonly string[] }): string => {
+    const own = String((props[a.name] as Json | undefined)?.default);
+    return a.values.includes(own) ? own : a.values[0]!;
+  };
+  const defaultCoord: SpecWhere = Object.fromEntries(spec.axes.map((a) => [a.name, defaultOf(a)]));
   const isDefault = (w: SpecWhere) => Object.entries(w).every(([k, v]) => defaultCoord[k] === v);
   const rows = new Map<string, { where: SpecWhere; elements: Map<string, Json> }>();
   const axisRank = (name: string) => { const i = spec.axes.findIndex((a) => a.name === name); return i < 0 ? spec.axes.length : i; };

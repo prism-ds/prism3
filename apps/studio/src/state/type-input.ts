@@ -31,6 +31,7 @@
  */
 import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
 import { brandState, theme, getPath, setPath, setModeLever } from './store';
+import { leverInUse } from './lever-in-use';
 import { must } from '../must';
 
 /** The seven text categories, in the order every Type table lists them. `as const` keeps the literal union
@@ -293,9 +294,11 @@ export const setFacePin = (cat: string, role: string, style: string, family: str
 
 // ── scale and limits (legacy `renderTypeSizes`, Layout's `renderResponsiveControls`) ──────────────────
 
-/** The heading shape: `'default'` UNSETS `typography.typeScale`. */
+/** The heading shape: `'default'` UNSETS `typography.typeScale`, unless a personality word would then fill it: it is
+ *  written there, or choosing Default would leave the word's shape in place (#6062). */
 export const setTypeScale = (key: string): void => {
   setPath(brandState, 'typography.typeScale', key === 'default' ? undefined : key);
+  if (key === 'default' && leverInUse('typography.typeScale').word) setPath(brandState, 'typography.typeScale', key);
 };
 /** Why the engine would refuse a switch to shape `key`, or null when it builds (#2194). `pinned`: a pinned size
  *  collides at the new shape (#353), told apart by the same switch building once every pin is released, so
@@ -306,7 +309,7 @@ export type ScaleRefusal = { kind: 'pinned' } | { kind: 'titleFloor' } | { kind:
 export const shapeBlocked = (key: string, cur: string): ScaleRefusal | null => {
   if (key === cur) return null;
   const refusal = (b: BrandInput): string | null => {
-    try { brandTheme({ ...b, typography: { ...(b.typography as any), typeScale: key === 'default' ? undefined : key } } as any); return null; }
+    try { brandTheme({ ...b, typography: { ...(b.typography as any), typeScale: key } } as any); return null; }
     catch (e) { return (e as Error).message; }
   };
   const why = refusal(brandState);
