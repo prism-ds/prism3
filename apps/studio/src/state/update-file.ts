@@ -793,7 +793,8 @@ export const blockedReason = (reasons: readonly string[] | undefined, theme = fa
   reasonText(reasons, theme, nameOf, (why) => `${why.charAt(0).toUpperCase()}${why.slice(1)}`);
 
 /** Each step's name in the checklist and in the run line. */
-export const STEP_TITLE: Readonly<Record<StepKey, string>> = { setup: UPDATE_COPY.setup, theme: UPDATE_COPY.theme, update: UPDATE_COPY.updateStep, sets: UPDATE_COPY.toAdd, guides: UPDATE_COPY.guides, specs: UPDATE_COPY.specs, cover: UPDATE_COPY.coverStep };
+// Marked pure, as `HISTORY_COPY` is: a read of `UPDATE_COPY` at load would keep all of its words in the web page (#5565).
+export const STEP_TITLE: Readonly<Record<StepKey, string>> = /* @__PURE__ */ (() => ({ setup: UPDATE_COPY.setup, theme: UPDATE_COPY.theme, update: UPDATE_COPY.updateStep, sets: UPDATE_COPY.toAdd, guides: UPDATE_COPY.guides, specs: UPDATE_COPY.specs, cover: UPDATE_COPY.coverStep }))();
 
 /** #3711 (Q-UF2 A): the changes the update step would pass on to files that use the library, from the sets it runs
  *  (`updateDefsOf`), each named, and how many in all. The callout above the button lists the lines; the button carries
