@@ -1223,24 +1223,25 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     return next && contrast(WHITE, next.rgb) >= onMin ? { path: `${ns}.${pal}.${next.key}`, rgb: next.rgb, num: next.num, ratio: contrast(next.rgb, ctlFloorRgb()) } : rest;
   };
   // DELETE STAYS APART FROM SAVE (#5976, owner Q-R10.5 B). A red brand's Delete is the standard red, and it steps darker until
-  // it is `DANGER_APART` ΔE (CIEDE2000) from the main button. On a dark page, where the ground stops it going darker, it steps
+  // it is `DANGER_APART` ΔE (CIEDE2000) from the main button. On a dark ground (`d` -1), where it can't go darker, it steps
   // lighter; where neither side reaches the distance, it takes the furthest color that still holds its minimum. It never
   // stops reading as red: no step under `RED_CHROMA_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
   // the brand places danger itself (`dangerPlaced`), so nothing moves there. Everything drawn in danger follows the step.
   const DANGER_APART = 15, DANGER_DARKEST = 750;
-  const apartFrom = (from: number, other: RGB, holds: (c: RGB) => boolean): number | undefined => {
+  const apartFrom = (from: number, other: RGB, holds: (c: RGB) => boolean, d = dir): number | undefined => {
     const ramp = must(ramps.get(r2p.danger), `palette '${r2p.danger}'`);
     const gap = (x: Step): number => deltaE2000(x.rgb, other);
     const now = ramp.find((x) => x.num === from);
     if (!now || gap(now) >= DANGER_APART) return undefined;
     const open = ramp.filter((x) => x.num <= DANGER_DARKEST && holds(x.rgb) && rgbToOklch(x.rgb).c >= RED_CHROMA_FLOOR);
-    const darker = open.filter((x) => x.num > from).sort((a, b) => a.num - b.num), lighter = open.filter((x) => dir < 0 && x.num < from).sort((a, b) => b.num - a.num);
+    const darker = open.filter((x) => x.num > from).sort((a, b) => a.num - b.num), lighter = open.filter((x) => d < 0 && x.num < from).sort((a, b) => b.num - a.num);
     const far = [...darker, ...lighter].find((x) => gap(x) >= DANGER_APART) ?? [...darker, ...lighter].sort((a, b) => gap(b) - gap(a))[0];
     return far && gap(far) > gap(now) ? far.num : undefined;
   };
+  // A mode an added brand owns can bring that brand's own danger color or Delete step, which stand too.
+  const dangerSet = !theme.dangerApart || cfg.kind === 'wireframe' || r2p.danger !== 'danger' || theme.modeAnchors?.[mode]?.destructive !== undefined;
   const dangerStep = ((): number | undefined => {
-    // A mode an added brand owns can bring that brand's own danger color or Delete step, which stand too.
-    if (!theme.dangerApart || cfg.kind === 'wireframe' || r2p.danger !== 'danger' || theme.modeAnchors?.[mode]?.destructive !== undefined) return undefined;
+    if (dangerSet) return undefined;
     const tiers = pageControls ? [] : [asGround('background.tertiary', cfg.bg.tertiary.rgb)];
     const main = chromatic(r2p.action, paAnchor ?? actionStep, ctlFloorRgb(), fillFloorMin, paAnchor !== undefined, tiers);
     const rest = whiteLabelStep(chromatic(r2p.danger, theme.roleAnchorStep.danger, ctlFloorRgb(), fillFloorMin, false, tiers));
@@ -1248,11 +1249,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       (c) => [ctlFloorRgb(), ...tiers].every((g) => contrast(c, g) >= fillFloorMin));
   })();
   const anchorOf = (r: Role): number => (r === 'danger' ? dangerStep : undefined) ?? theme.roleAnchorStep[r];
-  // The same for danger's words and icons, measured from the main color's own ink on that ground: a link and an outline button.
-  const dangerInk = (pick: RatedNum, ground: RGB, min: number, also: RGB[] = [], alsoMin = min): RatedNum => {
-    if (dangerStep === undefined) return pick;
-    const main = chromatic(r2p.action, theme.roleAnchorStep.action, ground, min);
-    const num = apartFrom(pick.num, main.rgb, (c) => contrast(c, ground) >= min && also.every((g) => contrast(c, g) >= alsoMin));
+  // The same for danger's words and icons, measured from the main color's ink on that ground. An outline or text Delete passes `save`,
+  // the ink its Save ends on: that one also clears danger's quiet background, which can take it a step past the plain pick. That pair is
+  // judged on its own, since two inks can be close where the two fills are not.
+  const dangerInk = (pick: RatedNum, ground: RGB, min: number, also: RGB[] = [], alsoMin = min, save?: RGB, d = dir): RatedNum => {
+    if (save ? dangerSet : dangerStep === undefined) return pick;
+    const num = apartFrom(pick.num, save ?? chromatic(r2p.action, theme.roleAnchorStep.action, ground, min).rgb, (c) => contrast(c, ground) >= min && also.every((g) => contrast(c, g) >= alsoMin), d);
     return num === undefined ? pick : chromatic(r2p.danger, num, ground, min, false, also, [], alsoMin);
   };
   // MAIN TEXT IN DARK IS NEUTRAL 050 (#5792, owner Q5792.2 B): one step softer than the ramp's lightest, which glows on a
@@ -1541,7 +1543,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // (`statusSubtleInks`) adds them and moves nothing else.
     const own = tintRgbs.length > 1 && ink.num === g.mutedStep
       ? chromatic(r2p[r], ink.num, g.floor, min, false, tintRgbs, [ink.rgb]) : ink;
-    return r === 'danger' ? dangerInk(own, g.floor, min, tintRgbs) : own;
+    return r === 'danger' ? dangerInk(own, g.floor, min, tintRgbs, min, undefined, g.dir) : own;
   };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
@@ -2186,7 +2188,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Under a 'page' interactive ground (#3339) the strictest page ground is the page itself.
   const dTextName = pageControls ? 'background.primary' : 'background.tertiary';
   const dTextGround = pageControls ? pageGroundRgb() : asGround('background.tertiary', cfg.bg.tertiary.rgb);
-  iBorder('destructive', iText('destructive', dangerInk(chromatic(r2p.danger, theme.roleAnchorStep.danger, dTextGround, cfg.secondaryMin, false, panel), dTextGround, cfg.secondaryMin, panel), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName, '', r2p.danger);
+  iBorder('destructive', iText('destructive', dangerInk(chromatic(r2p.danger, theme.roleAnchorStep.danger, dTextGround, cfg.secondaryMin, false, panel), dTextGround, cfg.secondaryMin, panel, undefined, asGround('interactive.primary.text.rest', primaryInk.rgb)), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName, '', r2p.danger);
 
   // neutral — the achromatic column that was the historical miss (docs/20 §12). The
   // `neutralEmphasis` lever picks the fill: 'subtle' (default) a light grey (min 0 — a
@@ -2260,7 +2262,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // The FILL below stays on `invRgb` regardless — a near-white CTA sits on the dark band itself.
   const invColumn = (name: string, palette: string | null, anchor: number, textGround: RGB = invRgb, textAgainst = 'inverse.background.primary'): void => {
     const own = palette ? chromatic(palette, anchor, textGround, cfg.secondaryMin) : undefined;
-    const textRest: Rated = own ? rated(name === 'destructive' ? dangerInk(own, textGround, cfg.secondaryMin) : own, textGround) : pickMostExtreme(textCands, textGround);
+    const textRest: Rated = own ? rated(name === 'destructive' ? dangerInk(own, textGround, cfg.secondaryMin, [], undefined, rgbByRole.get('inverse.interactive.primary.text.rest'), -dir) : own, textGround) : pickMostExtreme(textCands, textGround);
     // Neutral (no palette here) walks on the neutral ramp too since #2324, from its step number, as on the page.
     const walkPalette = palette ?? r2p.neutral;
     const textNum = palette ? (textRest as RatedNum).num : neutralStepNum(textRest);

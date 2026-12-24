@@ -84,7 +84,7 @@ A dark label is left where one step is not enough, where the brand set the rest 
 
 #### Decided (2026-12-23, #5976): a red brand's Delete steps away from its Save
 
-Q-R10.5 B and Q-R10.6 B. A red brand's danger used to copy its primary, so Save and Delete were one button. Every brand that places no danger of its own now gets the standard red, hue 27. In each mode, Delete steps darker until it is 15 ΔE (CIEDE2000) from the main button, no darker than 750 and never under the red chroma floor. On a dark page, where darker runs out, it steps lighter. Where no step reaches 15, it takes the furthest. Danger's fills, words and icons follow the step, and the focus ring also clears the danger message behind it in dark.
+Q-R10.5 B and Q-R10.6 B. A red brand's danger used to copy its primary, so Save and Delete were one button. Every brand that places no danger of its own now gets the standard red, hue 27. In each mode, Delete steps darker until it is 15 ΔE (CIEDE2000) from the main button, no darker than 750 and never under the red chroma floor. On a dark page, where darker runs out, it steps lighter. Where no step reaches 15, it takes the furthest. An outline or text Delete is judged on its own the same way, against its Save's label, on the page and the inverse band. Danger's messages, words and icons follow the filled button's step, and the focus ring also clears the danger message behind it in dark.
 
 "Red" is now within 12° of hue 27; it was 20°, which took in orange. The distance, not the hue, decides whether Delete moves.
 
