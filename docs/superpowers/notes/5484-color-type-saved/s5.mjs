@@ -1,0 +1,4 @@
+export const scene=async({p,go,shot,w})=>{
+ await go('color','fills');await p.locator('[data-p3="fill-pick"][data-role="text.secondary"]').click();await p.locator('[data-p3="fill-row-text-secondary"]').evaluate(n=>n.scrollIntoView({block:'start'}));await shot('picker');
+ await go('type');await p.locator('[data-p3="type-advanced"]').click();await p.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="xl"]').click();await p.locator('[data-p3="value-picker"]').evaluate(n=>n.scrollIntoView({block:'start'}));await shot('size');await p.keyboard.press('Escape');await p.locator('[data-p3="italic-row"][data-group="body"]').evaluate(n=>n.scrollIntoView({block:'center'}));await shot('chips');
+ await go('motion');await p.waitForTimeout(400);await p.locator('[data-p3="motion-tile"]').first().evaluate(n=>n.scrollIntoView({block:'center'}));await shot('motion');};
