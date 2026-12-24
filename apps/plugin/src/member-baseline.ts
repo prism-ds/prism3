@@ -428,6 +428,26 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: 
   return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false, only))]);
 };
 
+/** #5896: WHAT IS SET ON THE LAYERS INSIDE A NODE'S INSTANCES, off the host's own list (`InstanceNode.overrides`): one entry a
+ *  field, by the instance's path, the layer's name and the field. The record holds none of it, since an instance's insides are
+ *  its main's. Type and look only: what Prism3 sets inside an instance (an icon's color) is on every variant alike, and the
+ *  caller compares two. Type is said without its value, which a size changes. A host that lists none answers with none. */
+const INSIDE_TYPE = ['fontName', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textCase', 'textDecoration', 'textStyleId', 'hyperlink'];
+const INSIDE_LOOK = ['fills', 'fillStyleId', 'strokes', 'strokeStyleId', 'effects', 'effectStyleId', 'opacity', 'visible', 'characters'];
+export const setInside = (node: unknown, path = '', out = new Map<string, string>()): Map<string, string> => {
+  const n = node as LiveNode & { findAll?(f: (x: LiveNode) => boolean): LiveNode[] };
+  try {
+    if (n.type !== 'INSTANCE') { for (const c of (n.children ?? []) as LiveNode[]) setInside(c, `${path}/${layerPart(c)}`, out); return out; }
+    const list = ((n.overrides ?? []) as { id: string; overriddenFields: string[] }[]).filter((o) => o.id !== n.id);
+    const at = new Map(list.length ? n.findAll?.((x) => list.some((o) => o.id === x.id)).map((x) => [x.id, x] as const) : []);
+    for (const o of list) for (const f of o.overriddenFields) {
+      const x = at.get(o.id), look = INSIDE_LOOK.includes(f);
+      if (x && (look || INSIDE_TYPE.includes(f))) out.set(`${path}|${String(x.name)}|${f}`, !look ? '' : JSON.stringify(f === 'fills' || f === 'strokes' ? (plain(x[f]) as unknown[] | undefined)?.map?.((p) => paintSig(p, true)) : plain(x[f])));
+    }
+  } catch { /* a host that won't say adds nothing */ }
+  return out;
+};
+
 /** What a person set on a merging variant and its layers, short: the check keeps it for one they edited (#5896), so an edit
  *  made since is told apart. Its measures are left out, and all but a few fields of a nested instance: an earlier set in the
  *  same run resizes and redraws those. */

@@ -64,7 +64,7 @@ import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_KEY, BASELINE_V, faceMark, nodeSignature, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, BASELINE_KEY, BASELINE_V, faceMark, instSignature, nodeSignature, setInside, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -156,6 +156,9 @@ export type HostMember = {
   attached?: true;
   /** #5896 — everything on it as it is read (`faceMark`), asked only of a merging variant that holds an edit. */
   face?: () => string;
+  /** #5896 — what is set on the layers inside its nested components (`setInside`), asked only of a merging variant and the
+   *  one it merges into. */
+  inside?: () => Map<string, string>;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -318,10 +321,10 @@ export type SetPreview = {
   restored?: string[];
   /** #3392 — the members an axis the ledger merges collapses, each with the member it merges into: an update swaps its
    *  placed instances onto that member at the width they had, then removes it. Absent when there are none. `own`
-   *  (#5896): it holds a person's work, or nothing can show it doesn't, so unless hand edits are overwritten the update
-   *  moves it out of the set as its own component instead. `face`: how it looked at this read, so Overwrite takes only the
+   *  (#5896): it holds a person's work, so unless hand edits are overwritten the update moves it out of the set as its own
+   *  component instead. `unsure`, beside it: nothing can show whether it does, so the set is left as it is (`unsureMerges`). `face`: how it looked at this read, so Overwrite takes only the
    *  edits this read listed. `linked`: the plan whose links its record misses (#5984), where it misses some. */
-  merges?: { member: string; into: string; own?: true; face?: string; linked?: string }[];
+  merges?: { member: string; into: string; own?: true; unsure?: true; face?: string; linked?: string }[];
   /** Every coordinate member with no stamp, by name: skipped by the update, never a drop (#2283). */
   unstamped: string[];
   /** The unstamped members Adopt may claim: each is the match for a planned coordinate (renames and axis changes
@@ -776,24 +779,44 @@ export const recordLateLinks = async (def: string, set: unknown, plans: readonly
     }
   } catch { /* read as it was, by the next check */ }
 };
-/** #5896: the paths of a person's work on a member an update would merge away and remove, or null when it reads as built.
- *  When in doubt it is theirs: no record, a build that stopped part-way through it (how that build left it, `memberLeftAt`,
- *  can hold an edit made before or during it, so it isn't read), or a record that may hold the edit as
- *  built (`cantTell`), can't show the difference. */
-const ownWork = (m: HostMember): { paths: string[]; structural: boolean } | null => {
-  if (!m.baseline) return { paths: [], structural: false };
-  const now = baselineOf(m.snap);
-  const e = m.updating ? baselineDiff(m.baseline, now) : editsOn(m, now, undefined, new Map())!;
-  const paths = [...e.changed, ...e.added, ...e.removed, ...(m.theirs?.() || m.attached || cantTell(m, m.baseline) ? ['.'] : [])];
-  return paths.length ? { paths, structural: e.added.length + e.removed.length > 0 } : null;
+/** #5896: whether two variants differ in nothing but their size. */
+const onlySize = (a: string, b: string): boolean => {
+  const coord = (x: string): string => coordPairs(coordKey(x) ?? '').filter(([k]) => k !== 'size').join();
+  return coord(a) === coord(b);
+};
+/** #5896: whether a nested component reads the same in both variants, but for the size it nests. */
+const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined): boolean => {
+  const sig = (n: SnapNode): string => {
+    const s = JSON.parse(instSignature(n) ?? nodeSignature(n)) as Record<string, unknown>;
+    return JSON.stringify({ ...s, width: 0, height: 0, main: String(s.main).replace(/size=[^,]*/, '') });
+  };
+  return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a) === sig(b);
+};
+/** #5896: a person's work on a variant an update would merge into `into` and remove, or null when it reads as built. `unsure`:
+ *  nothing on it reads as a person's, but nothing can show that either: no record, a record that may hold an edit as built
+ *  (`cantTell`), or differences a build that stopped part-way through it may have left.
+ *
+ *  A NESTED COMPONENT THAT READS THE SAME IN BOTH IS NO EDIT, whatever the record says. The record holds which component is
+ *  nested by its name, and an update writes nested sets first: by the time Link is read again, the run itself has renamed the
+ *  icon in every one of its variants. Merging loses nothing where the variant that stays holds the same. */
+const ownWork = (m: HostMember, into: HostMember): { paths: string[]; structural: boolean; unsure?: true } | null => {
+  const paths: string[] = [], a = nodesByPath(m.snap), b = nodesByPath(into.snap);
+  const e = m.baseline && baselineDiff(m.baseline, baselineOf(m.snap));
+  if (e) paths.push(...e.changed.filter((p) => !sameNested(a.get(p), b.get(p))), ...e.added, ...e.removed);
+  const inside = m.inside?.(), others = into.inside?.(), alike = onlySize(m.name, into.name);
+  const seen = [...unlikeTwin(m, into), ...(m.theirs?.() || m.attached || [...inside ?? []].some(([k, v]) => !others?.has(k) || (alike && others.get(k) !== v)) ? ['.'] : [])];
+  const structural = !!e && e.added.length + e.removed.length > 0;
+  if (seen.length || (paths.length && !m.updating)) return { paths: [...new Set([...paths, ...seen])], structural };
+  // A part the record couldn't prove when it was upgraded is no doubt either, where the variant that stays has it the same.
+  const same = (p: string): boolean => sameNested(a.get(p), b.get(p)) || (a.has(p) && b.has(p) && nodeSignature(a.get(p)!) === nodeSignature(b.get(p)!) && artworkSignature(a.get(p)!) === artworkSignature(b.get(p)!));
+  return !m.baseline || paths.length || cantTell(m, { ...m.baseline, unproven: m.baseline.unproven?.filter((p) => !same(p)) }) ? { paths: ['.'], structural: false, unsure: true } : null;
 };
 /** #5896: the paths where a merging variant looks unlike the one it merges into, where only their size differs. The plans
  *  paint and layer every size of a variant alike, and differ only in measures and in which nested variant they hold, so a
  *  color, an effect, a text or a layer only one has is a person's, though its record holds it as built: until #5862, Accept
  *  as baseline left no word that it had. Options other than size do look different, so they can't be compared. */
 const unlikeTwin = (gone: HostMember, into: HostMember): string[] => {
-  const coord = (x: string): string => coordPairs(coordKey(x) ?? '').filter(([a]) => a !== 'size').join();
-  if (coord(gone.name) !== coord(into.name)) return [];
+  if (!onlySize(gone.name, into.name)) return [];
   const a = nodesByPath(gone.snap), b = nodesByPath(into.snap);
   const look = (n: SnapNode | undefined): string => {
     const s = n && JSON.parse(nodeSignature(n)) as Record<string, unknown>;
@@ -801,11 +824,11 @@ const unlikeTwin = (gone: HostMember, into: HostMember): string[] => {
   };
   return [...a.keys()].filter((p) => a.get(p)!.type !== 'INSTANCE' && look(a.get(p)) !== look(b.get(p)));
 };
-/** `ownWork`, read afresh off the live variant, before the update's first write to its set. `late`: the plan whose links
+/** `ownWork`, read afresh off the live variants, before the update's first write to their set. `late`: the plan whose links
  *  the check found missing from its record (#5984), so they are not read as an edit here either. */
-export const ownWorkNow = async (c: unknown, name: string, late?: { def: string; plan: AnatomyPlan | undefined; ledger?: readonly ComponentRename[] }): Promise<boolean> => {
+export const ownWorkNow = async (c: unknown, name: string, into: unknown, intoName: string, late?: { def: string; plan: AnatomyPlan | undefined; ledger?: readonly ComponentRename[] }): Promise<boolean> => {
   const m = await readMember(c, name);
-  return !!ownWork(late ? linkedLate(late.def, m, baselineOf(m.snap), late.plan, partRenames(late.def, late.ledger), late.ledger) : m);
+  return !!ownWork(late ? linkedLate(late.def, m, baselineOf(m.snap), late.plan, partRenames(late.def, late.ledger), late.ledger) : m, await readMember(into, intoName));
 };
 
 /**
@@ -943,9 +966,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if ((l.merged || keep.reused) && keep.m.stamp) {
         // Its own plan is gone, and the variant it merges into has the same links.
         const plan = planned.get(target), seen = linkedLate(defId, l.m, baselineOf(l.m.snap), plan, layerMap, ledger);
-        const unlike = unlikeTwin(l.m, keep.m);
-        const own = ownWork(seen) ?? (unlike.length ? { paths: unlike, structural: false } : null);
-        merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(l.m.face ? { face: l.m.face() } : {}) } : {}), ...(seen !== l.m ? { linked: planComponentName(plan!) } : {}) });
+        const own = ownWork(seen, keep.m);
+        merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(own.unsure ? { unsure: true as const } : {}), ...(l.m.face ? { face: l.m.face() } : {}) } : {}), ...(seen !== l.m ? { linked: planComponentName(plan!) } : {}) });
         for (const path of own?.paths ?? []) mergedEdits.push({ member: l.m.name, path, conflict: true, structural: own!.structural });
       } else collapse.push(l.m.name);
     }
@@ -1445,7 +1467,7 @@ export const readMember = async (raw: unknown, name: string, nodeName?: string, 
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
     theirs: () => theirsOn(c),
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}),
-    ...(await attachedTo(raw) ? { attached: true } : {}), face: () => faceMark(raw) };
+    ...(await attachedTo(raw) ? { attached: true } : {}), face: () => faceMark(raw), inside: () => setInside(raw) };
 };
 
 /** THE MODES A SET STOOD IN AS IT WAS READ (the review of #6238), by the view read from it. Figma reports no change on the set
@@ -2620,12 +2642,23 @@ export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'update
   return `An update that didn't finish was part-way through ${n(l.length, 'variant')}, so a change made to ${l.length === 1 ? 'it' : 'them'} since can't be told from the update's own, and this update redraws ${l.length === 1 ? 'it' : 'them'}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
 };
 
+/** #5896, DRAFT: why a set is left as it is, or '': a variant it would merge away can't be checked for a person's work, and only
+ *  a person can say. Nothing is moved: a set can hold dozens. */
+export const unsureMerges = (p: Pick<SetPreview, 'merges'>): string => {
+  const l = (p.merges ?? []).filter((x) => x.unsure);
+  if (!l.length) return '';
+  const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
+  return `It merges away ${n(l.length, 'variant')} that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Overwrite for this set. To keep one, move it out of the set first, then check again`;
+};
 /** #5896, DRAFT: the variants an update would merge away that hold a person's work, named before anyone confirms. */
 export const ownMergesLine = (p: Pick<SetPreview, 'merges' | 'blockers' | 'updatesOff'>): string => {
+  if (p.blockers.length || p.updatesOff) return '';
+  const held = unsureMerges(p);
+  if (held) return `This set won't update as it is. ${held}.`;
   const l = (p.merges ?? []).filter((x) => x.own);
-  if (!l.length || p.blockers.length || p.updatesOff) return '';
+  if (!l.length) return '';
   const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
-  return `This update merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check. Unless you overwrite hand edits, ${one ? 'it moves' : 'they move'} out of the set and ${one ? 'stays as its own component, with its instances' : 'stay as their own components, with their instances'}: ${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
+  return `This update merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand. Unless you overwrite hand edits, ${one ? 'it moves' : 'they move'} out of the set and ${one ? 'stays as its own component, with its instances' : 'stay as their own components, with their instances'}: ${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.

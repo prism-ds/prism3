@@ -28,7 +28,7 @@
  *   · Prism3's marks left on the variant → `keep/marks`;
  *   · the breaking list not filtered → `published/not breaking`.
  */
-import { makeShim } from './component-shim';
+import { figmaInstances, makeShim } from './component-shim';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
@@ -53,7 +53,23 @@ const older = next.filter((p) => p.coord.orientation === 'horizontal' && p.coord
     return q;
   }));
 const SMALL = 'selection=unselected, size=small', SMALL_CUR = 'selection=selected, size=small', MED = 'selection=unselected, size=medium';
-const all = [...next, ...older];
+/* …and the file as an earlier Prism3 left it, for a run over several sets: the icon under its old name, Link with `selection`,
+   and a nav item that nests Link. */
+const plansOf = (id: string): AnatomyPlan[] => figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === id)!, null), { swapTarget: SWAP_TARGET });
+const oldIcon = plansOf('icon').filter((p) => p.coord.name === 'placeholder').map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.coord as Record<string, string>).name = 'FPO-default-icon'; return q; });
+const linkNow = plansOf('link');
+const oldLink = linkNow.filter((p) => p.coord.style === 'standalone' && p.coord.weight === 'default' && p.coord.surface === 'default' && p.coord.tone === 'interactive' && p.coord.state === 'rest' && ['medium', 'small'].includes(String(p.size)))
+  .flatMap((p) => ['unselected', 'selected'].map((selection) => {
+    const q = JSON.parse(JSON.stringify(p).replaceAll('icon/placeholder', 'icon/FPO-default-icon')) as AnatomyPlan, c = q.coord as Record<string, string>;
+    delete c.tone; c.selection = selection; q.gridAxisOrder = q.gridAxisOrder.map((a) => (a === 'tone' ? 'selection' : a));
+    return q;
+  }));
+const oldNav = older.map((p) => {
+  const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+  Object.assign(q.root, { paints: undefined, bound: { itemSpacing: 'space/0' }, children: [{ name: 'link', type: 'NESTED_INSTANCE', nestTarget: 'link', nestVariant: { style: 'standalone', weight: 'default', surface: 'default', selection: q.coord.selection, size: q.size, state: 'rest' }, nestExpose: ['state'], bound: {}, children: [] }] });
+  return q;
+});
+const all = [...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring')];
 
 /* ── the host: the shared shim, plus what a document has ── */
 type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
@@ -85,7 +101,7 @@ const shim = makeShim({
   liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
   styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-  page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
+  page, pages: () => pages, wrapNode: figmaInstances(page as never), liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
 }) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>(), sharedData = new Map<string, string>();
@@ -116,6 +132,8 @@ for (const name of [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) =>
   c.name = name;
   deps.appendChild(c);
 }
+
+const stubs = [...deps.children];
 
 // What a person does while the run saves its version, after the check it repeats and before its first write.
 let onSave = (): void => undefined;
@@ -153,7 +171,7 @@ const place = (main: any, on: { appendChild(c: Node): void }): any => {
 };
 /** A fresh file holding the older set, and one instance of the small variant on a screen. */
 const fresh = async (): Promise<{ member: (n: string) => any; placed: any }> => {
-  page.children.splice(0); screens.children.splice(0); sharedData.clear(); pluginData.clear();
+  page.children.splice(0); screens.children.splice(0); deps.children.splice(0, deps.children.length, ...stubs); sharedData.clear(); pluginData.clear();
   onSave = () => undefined;
   const r = await applyComponentPlan(older, shim as never);
   if (r.misses.length) throw new Error(`premise: ${r.misses[0]}`);
@@ -303,9 +321,8 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
   // Accept as an earlier Prism3 did it: the record is taken again, and nothing marks it. And an update that stopped part-way.
   const note = (m: any): void => { const f = shim.createFrame(); f.name = 'my note'; m.appendChild(f); };
   const accepted: string[] = [], stopped: string[] = [];
-  for (const [name, edit] of [['a red fill', red], ['a layer', note], ['red text', (m: any) => red(below(m).find((n) => n.type === 'TEXT'))], ['half opacity', (m: any) => { m.opacity = 0.5; }], ['a new corner', (m: any) => { m.cornerRadius = 21; }]] as [string, (m: any) => void][]) {
+  for (const [name, edit] of [['a red fill', red], ['a layer', note], ['red text', (m: any) => red(below(m).find((n) => n.type === 'TEXT'))], ['half opacity', (m: any) => { m.opacity = 0.5; }]] as [string, (m: any) => void][]) {
     for (const how of ['accepted', 'stopped']) {
-      if (how === 'accepted' && name === 'a new corner') continue; // sizes can differ in it, so only a record shows it
       const { member } = await fresh();
       const small = member(SMALL);
       edit(small);
@@ -315,7 +332,7 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
     }
   }
   ok(!accepted.length, `accepted earlier/kept: each of 4 edits accepted with no mark left is seen beside the variant it merges into, and kept (lost: ${accepted.join(', ') || 'none'})`);
-  ok(!stopped.length, `stopped earlier/kept: each of 5 on a variant an update stopped on is kept (lost: ${stopped.join(', ') || 'none'})`);
+  ok(!stopped.length, `stopped earlier/kept: each of 4 on a variant an update stopped on is kept (lost: ${stopped.join(', ') || 'none'})`);
 }
 {
   // Property links Prism3 added after the record was written (#5984): no edit, and one beside them still counts.
@@ -347,9 +364,9 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
     delete b.reactions;
     small.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify(b));
     await run('keep');
-    kept.push(here(small));
+    kept.push(!small.removed && setOf().children.includes(small));
   }
-  ok(kept[0] === true && kept[1] === false, `old links/kept: a link its record is too old to show keeps it, and one with no link merges (${kept.join(', ')})`);
+  ok(kept[0] === true && kept[1] === false, `old links/kept: a link its record is too old to show leaves the set as it is, and with no link the variant merges (${kept.join(', ')})`);
 }
 {
   const { member } = await fresh();
@@ -416,6 +433,105 @@ console.log('a published set, and a move Figma refuses');
   ok(String(res?.headline).includes('stopped') && !small.removed && setOf().children.includes(small) && isRed(small) && small.name === SMALL && placed.mainComponent === small, `refused/left: where Figma refuses the move, the update stops and the variant is as it was (${res?.headline})`);
   const again = await run('keep');
   ok(wrote(again.res) && here(small) && isRed(small) && clean(), `refused/next run: the next run keeps it and finishes the set (${again.res?.headline})`);
+}
+
+console.log('a run that writes what the set nests first, as Update file does');
+/** The earlier file, built: icon, focus ring, Link (4) and nav item (4) on the page itself, with no stand-ins beside them. */
+const chain = async (): Promise<{ nav: (n: string) => any; links: any[] }> => {
+  await fresh();
+  page.children.splice(0);
+  deps.children.splice(0, deps.children.length, ...deps.children.filter((c) => !/^(icon\/placeholder|icon\/FPO|focus-ring$|link$)/.test(String(c.name))));
+  for (const [plans, o] of [[oldIcon, { emitAsComponents: true }], [plansOf('focus-ring'), {}], [oldLink, {}], [oldNav, {}]] as const) {
+    const r = await applyComponentPlan(plans as AnatomyPlan[], shim as never, o as never);
+    if (r.misses.length) throw new Error(`premise: ${r.misses[0]}`);
+    for (const c of page.children) c.parent = page as never;
+  }
+  const link = page.children.find((n) => n.name === 'link') as any;
+  return { nav: (n) => setOf().children.find((m: Node) => m.name === n), links: link.children.filter((m: Node) => String(m.name).includes('selection=selected')) };
+};
+const CHAIN = ['icon', 'focus-ring', 'link', 'nav-item'];
+const runOf = async (defs: string[], handEdits = 'keep'): Promise<{ check: any; res: any; lines: string[] }> => {
+  const check = await send({ type: 'update-check-request', defs }, ['update-check']);
+  const res = await send({ type: 'update-sets', defs, previewHash: check?.previewHash, handEdits }, ['component-update-result']);
+  return { check, res, lines: res?.lines ?? [] };
+};
+const loose = (): string[] => page.children.map((n) => String(n.name)).filter((n) => n.includes('(edited)'));
+for (const [row, runs] of [['whole run', [CHAIN]], ['split run', [['icon'], ['focus-ring', 'link'], ['nav-item']]]] as [string, string[][]][]) {
+  const { nav, links } = await chain();
+  const small = nav(SMALL), current = nav(SMALL_CUR); red(small);
+  const lines: string[] = [];
+  for (const defs of runs) lines.push(...(await runOf(defs)).lines);
+  ok(links.length === 2 && links.every((m) => m.removed === true) && lines.some((l) => l.startsWith('link: ') && l.includes('2 merged into another member')),
+    `${row}/link: no Link variant was edited, only the icon they nest was renamed first, and both current-page ones merge (${links.filter((m) => m.removed).length} of ${links.length}; ${loose().join(' | ')})`);
+  ok(current.removed === true && loose().join() === `nav-item ${SMALL} (edited)` && here(small) && isRed(small),
+    `${row}/nav item: the untouched one merges beside the red one, which alone moves out, though the Link both nest was redrawn first (${loose().join(' | ')})`);
+}
+{
+  const { nav } = await chain();
+  const small = nav(SMALL), current = nav(SMALL_CUR);
+  below(small).filter((n) => n.name === 'link').forEach((n: any) => n.editInside('label', { fontName: { family: 'Inter', style: 'Bold' }, fontWeight: 700 }));
+  const { check } = await runOf(CHAIN);
+  ok(String(check?.sets?.find((s: any) => s.def === 'nav-item')?.rebuilds).includes(SMALL) && here(small) && current.removed === true, `inside/bold: a label made bold inside the nested Link is named by the check, and its variant kept (${loose().join(' | ')})`);
+}
+{
+  const { nav } = await chain();
+  const small = nav(SMALL), current = nav(SMALL_CUR);
+  // An icon's color is set inside the instance by Prism3 too, on every variant alike: the same is no edit, another color is.
+  const BLUE = { ...RED, color: { r: 0, g: 0, b: 1 } };
+  for (const m of [small, current, nav(MED), nav('selection=selected, size=medium')]) below(m).filter((n) => n.name === 'link').forEach((n: any) => n.editInside('label', { fills: [m === small ? RED : BLUE] }));
+  await runOf(CHAIN);
+  ok(here(small) && current.removed === true, `inside/color: a color inside the nested Link that only one size has keeps it, and one both have does not (${loose().join(' | ')})`);
+}
+{
+  // A page's instance, its name typed over the nested Link's label, on the variant that is kept.
+  const { nav } = await chain();
+  const small = nav(SMALL); red(small);
+  const inst = place(small, screens), nested = below(small).find((n) => n.name === 'link') as any;
+  const key = Object.keys(nested.componentProperties).find((k) => k.startsWith('label'))!;
+  inst.children = [{ name: 'link', type: 'INSTANCE', parent: inst, componentProperties: { ...nested.componentProperties, [key]: { type: 'TEXT', value: 'Typed by me' } }, getMainComponentAsync: async () => nested.mainComponent }];
+  const { lines } = await runOf(CHAIN);
+  ok(here(small) && inst.mainComponent === small && inst.children[0].componentProperties[key].value === 'Typed by me' && !lines.some((l) => l.includes('has no "label" property')), `kept/label line: an instance that stays on the kept variant keeps its text, and no line says the update failed to move it (${lines.filter((l) => l.includes('label')).join(' | ')})`);
+}
+
+console.log('a variant nothing can check');
+for (const [row, spoil] of [['no record', (m: any) => m.setSharedPluginData('prism3', 'memberAsBuilt', '')], ['accepted', (m: any) => markUnproven(m)], ['a stopped update', (m: any) => { m.setSharedPluginData('prism3', 'memberUpdating', '[]'); m.cornerRadius = 21; }]] as [string, (m: any) => void][]) {
+  const { member, placed } = await fresh();
+  const small = member(SMALL), was = inSet().join(); spoil(small);
+  const { check, res, lines } = await run('keep');
+  const same = inSet().join() === was && placed.mainComponent === small && !loose().length;
+  ok(same && String(check?.sets?.[0]?.rebuilds).includes(SMALL) && String(res?.headline).startsWith('✗') && lines.some((l) => l.includes("can't check for hand edits") && l.includes(SMALL)),
+    `held/${row}: the set is left exactly as it is, and the check and the result both name the variant (${res?.headline}; ${lines[0]})`);
+  const over = await run('overwrite');
+  ok(wrote(over.res) && small.removed === true && clean(), `held/${row}, overwrite: with Overwrite it merges and the set is updated (${over.res?.headline})`);
+}
+
+console.log('a kept variant\'s own properties');
+{
+  // Figma: a variant's properties are its set's, so out of the set it has none, and its layers' links are gone.
+  const { member } = await fresh();
+  const small = member(SMALL), text = below(small).filter((n) => n.type === 'TEXT' && (n as any).componentPropertyReferences?.characters) as any[];
+  const key = text[0].componentPropertyReferences.characters as string, inst = place(small, screens);
+  inst.componentProperties = { [key]: { type: 'TEXT', value: 'Reports' } };
+  const given: Record<string, unknown>[] = []; inst.setProperties = (v: Record<string, unknown>) => { given.push(v); };
+  red(small);
+  const real = page.appendChild;
+  page.appendChild = function (this: typeof page, c: Node) {
+    const out = (c as any).parent?.type === 'COMPONENT_SET';
+    real.call(this, c);
+    if (!out) return;
+    const defs: Record<string, unknown> = {};
+    for (const n of [c, ...below(c)]) if ((n as any).componentPropertyReferences) {
+      let refs: Record<string, string> | null = null;
+      Object.defineProperty(n, 'componentPropertyReferences', { configurable: true, get: () => refs, set: (v) => { if (Object.values(v ?? {}).some((k) => !(String(k) in defs))) throw new Error('Could not find a component property'); refs = v; } });
+    }
+    Object.defineProperty(c, 'componentPropertyDefinitions', { configurable: true, get: () => defs });
+    (c as any).addComponentProperty = (name: string, type: string, defaultValue: unknown) => { const id = `${name}#9:${Object.keys(defs).length}`; defs[id] = { type, defaultValue }; return id; };
+  };
+  await run('keep');
+  page.appendChild = real;
+  const defs = Object.keys(small.componentPropertyDefinitions), label = defs.find((k) => k.startsWith('label#'));
+  ok(here(small) && !!label && text.every((t) => t.componentPropertyReferences?.characters === label) && defs.length === new Set(defs.map((k) => k.split('#')[0])).size && given.some((v) => v[label!] === 'Reports'),
+    `kept/properties: out of the set it has its label property again, linked to its text, and an instance its own value (${defs.join(', ')}; ${JSON.stringify(given)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
