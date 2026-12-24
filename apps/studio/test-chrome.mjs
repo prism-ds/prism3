@@ -36154,7 +36154,7 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // its height is read here from what is drawn between the last fixed control and the dock, not from the list the code keeps.
 // Mutations, each failing here by name: `DOCK_UNDER` 480 → 400 → `479 docks`; `PAGE_LEAST` 120 → 0 → `line`; `grid-area: drawer`
 // dropped → `docked`; the line's `over = true` dropped → `opens`; the Escape listener dropped → `Esc`; `foldTo` never called on a
-// press → `outside`; `cards.fit()` dropped from the frame's `render` → `each page`.
+// press → `outside`; `cards.fit()` dropped from the frame's `render` → `page change`.
 const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
 const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
@@ -36195,6 +36195,17 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const l = await smallRead(page);
     ok(!l.card && l.line && l.line.b - l.line.t === 40 && l.line.l === 68 && l.line.r === 372 && Math.abs(420 - l.line.b - foot) <= 0.6 && l.text === 'This brand is open in another tab Show' && l.page.every(([t, b]) => b - t >= 120), `${where}: line: too short for the card, one line of 40 stands in its place (${JSON.stringify([l.line, l.text, l.page])})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-small-${host}-${theme}-line.png`) });
+    // What stands over the page differs by page, so the same window can hold a card on one and only the line on another.
+    step = 'page change';
+    await page.setViewportSize({ width: 380, height: 460 }); await settle(page);
+    const turned = [];
+    for (const area of ['rail-tokens', 'rail-theme', 'rail-export', 'rail-tokens', 'rail-theme']) {
+      await hooks.click(page.locator(`[data-p3="${area}"]`)); await settle(page);
+      const s = await smallRead(page);
+      turned.push([area, s.line ? 'line' : 'card']);
+    }
+    ok(JSON.stringify(turned.map(([, k]) => k)) === JSON.stringify(['card', 'line', 'line', 'card', 'line']), `${where}: page change: the card fits itself again on each page (${JSON.stringify(turned)})`);
+    await page.setViewportSize({ width: 380, height: 420 }); await settle(page);
     step = 'opens';
     await page.locator('[data-p3="rail-theme"]').focus();
     await page.locator('[data-p3="message-line"]').focus();
