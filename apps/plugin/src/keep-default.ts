@@ -43,7 +43,8 @@ export const showing = async (members: readonly KeepNode[], key: string, value: 
     if (breathe && ++k % 24 === 0) await breathe();
     for (const i of (await m.getInstancesAsync?.()) ?? []) if (valueOf(i, key) === value) out.add(i);
   }
-  return [...out];
+  // One somebody switched during a pause keeps what they chose. One that can't be read is `keepShown`'s to name.
+  return [...out].filter((i) => { const v = valueOf(i, key); return v === undefined || v === value; });
 };
 
 /**

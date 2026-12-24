@@ -49,7 +49,8 @@ export type SlotTextCase =
 export type SlotTextCapture = { id: string; name: string; page: string; member: string; case: SlotTextCase; nested?: true;
   /** #5893: read back from an unfinished run, and its text property has been typed into since. Read each time. */ changed?: true;
   /** #5893: read back from an unfinished run, and its slot has been edited since, so `case` is what it holds now and this
-   *  is what was saved. Read each time. */ was?: SlotTextCase };
+   *  is what was saved. Read each time. */ was?: SlotTextCase;
+  /** #5890: changed while the update was running. */ meanwhile?: true };
 export type SlotTextMigration = { slot: string; property: string; show: string; hide: string; instances: SlotTextCapture[] };
 
 const pageOf = (n: TextMigNode): string => {
@@ -190,7 +191,7 @@ export const fillSlotText = async (setName: string, entry: SlotTextEntry, slotNo
     const where = `${setName} instance "${c.name}"`;
     if (!inst) { out.misses.push(`${where}: no longer in the file`); continue; }
     const on = c.page ? `${where} on ${c.page}` : where;
-    if (c.changed || c.was) out.left.push(changedLine(on, savedBody(c.was ?? c.case)));
+    if (c.changed || c.was) out.left.push(changedLine(on, savedBody(c.was ?? c.case), c.meanwhile));
     if (c.changed) continue;
     const refused = (): void => { if (!out.pending.includes(c.id)) out.pending.push(c.id); out.refused.push(refusedLine(on, savedBody(c.case))); };
     const keys = Object.keys(inst.componentProperties ?? {});

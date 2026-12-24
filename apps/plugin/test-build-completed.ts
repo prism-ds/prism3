@@ -150,6 +150,8 @@ const shim = makeShim({
   vars: [...new Set(filePlans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
   styles: [...new Set(filePlans.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(filePlans.flatMap((p) => planEffectStyles(p.root)))],
+  // Every layer has an id, as in Figma: an update tells by it whether somebody changed or replaced one meanwhile (#5890).
+  identities: true,
 }) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
@@ -206,7 +208,11 @@ Object.assign(shim, {
   createPageDivider: () => mkPage(true),
   setCurrentPageAsync: async () => undefined,
   // The set `furnishSet` draws beside, found by id on the pages, so the build reaches the furniture's template lookup.
-  getNodeByIdAsync: async (id: string) => pages.flatMap((p) => p.children).find((n) => n.id === id) ?? null,
+  // At any depth, as Figma's: a prototype link points at a variant (#5890).
+  getNodeByIdAsync: async (id: string) => {
+    const find = (l: readonly Node[]): Node | null => { for (const n of l) { if (n.id === id) return n; const d = n.type === 'INSTANCE' ? null : find((n.children ?? []) as Node[]); if (d) return d; } return null; };
+    return find(pages.flatMap((p) => p.children));
+  },
   listAvailableFontsAsync: empty,
   getLocalPaintStylesAsync: shim.getLocalPaintStylesAsync ?? empty,
   getLocalGridStylesAsync: shim.getLocalGridStylesAsync ?? empty,
@@ -453,16 +459,14 @@ ok(JSON.stringify(fsM?.due?.badge) === JSON.stringify({ state: 'due', reason: 'e
   `q811/load: a changed plan reads due for the engine, naming the part and facet that moved (${JSON.stringify(fsM?.due?.badge)})`);
 sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD } } }));
 // #4469 Q2 A, through the real `main.ts`: Badge published after it was built gets its key at the next write, a build of
-// another set, read off the host then. The key is a placeholder in the shim's own `K:` form, never a real one; it is
-// taken off again after the read.
+// another set, read off the host then. The key is the shim's own, read off the node.
 (shim.publish as (n: unknown, s: string) => void)(set, 'CURRENT');
-Object.defineProperty(set, 'key', { configurable: true, enumerable: false, get: () => 'K:placeholder-badge' });
+const badgeKey = String((set as { key?: string }).key);
 await runAction((sink) => ACTIONS.buildComponents('divider', sink as never));
 const mPub = manifest()?.sets;
-ok(mPub?.find((s) => s.def === 'badge')?.key === 'K:placeholder-badge' && mPub?.find((s) => s.def === 'divider')?.key === null,
+ok(mPub?.find((s) => s.def === 'badge')?.key === badgeKey && /^K:\d+$/.test(badgeKey) && mPub?.find((s) => s.def === 'divider')?.key === null,
   `#4469 manifest/key published: the next write lists published Badge by the key the host gives, and unpublished Divider with null (${JSON.stringify(mPub?.map((s) => [s.def, s.key]))})`);
 (shim.publish as (n: unknown, s: string) => void)(set, 'UNPUBLISHED');
-delete (set as { key?: string }).key;
 ok(ledger().badge?.engine !== OLD && ledger().badge?.print?.plan === asRecorded.print!.plan,
   `q811/restamp: the next write records the quiet set under today's engine, its print kept (${JSON.stringify({ engine: ledger().badge?.engine, plan: ledger().badge?.print?.plan })})`);
 // An entry from before Q811 A (no print) under TODAY's engine reads current, and the next write gives it its print.

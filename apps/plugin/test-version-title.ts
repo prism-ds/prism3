@@ -55,6 +55,8 @@ console.log('1. the text, by case (the owner table, Q442 A)');
     ['apply theme', versionOf({ run: 'apply-theme' }), 'Saved before Prism3 applied the theme', `${E} Variables and styles.`],
     ['prune', versionOf({ run: 'prune' }), 'Saved before Prism3 removed stale items', `${E} Variables, modes, collections and styles the brand no longer emits.`],
     ['draw specs', versionOf({ run: 'specs', sets: names('badge', 'link') }), 'Saved before Prism3 drew specs', `${E} Sets: badge, link.`],
+    ['remap, 7 matches', versionOf({ run: 'remap', name: 'Checkout / Cart', matches: 7 }), 'Saved before Prism3 remapped Checkout / Cart', `${E} 7 matches.`],
+    ['remap, 1 match', versionOf({ run: 'remap', name: 'this page', matches: 1 }), 'Saved before Prism3 remapped this page', `${E} 1 match.`],
     ['clean up, usage panels', versionOf({ run: 'panels', specs: false }), 'Saved before Prism3 removed usage sheets', `${E} Only those nobody edited.`],
     ['clean up, specs', versionOf({ run: 'panels', specs: true }), 'Saved before Prism3 removed specs', `${E} Only those nobody edited.`],
   ];

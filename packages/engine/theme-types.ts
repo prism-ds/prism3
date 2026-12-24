@@ -265,6 +265,13 @@ export const RAISED_SURFACE_DEFAULT: RaisedSurface = 'white';
 /** The `scrimStrength` lever's values (#3050, owner Q825 B): today's scrim (default), or a heavier one. */
 export const SCRIM_STRENGTH_VALUES = ['standard', 'strong'] as const;
 export type ScrimStrength = typeof SCRIM_STRENGTH_VALUES[number];
+/** The `rampStrength` setting's values (#5976, owner Q-BL1 C and Q-BL3 B, 2026-12-23): 'held' (default), a brand
+ *  ramp keeps its brand color's strength away from the brand color; 'classic', the ramp as it was before, value for
+ *  value. The owner chose the name (Q-BL3's name, A, 2026-12-23). The values are spelled here only. */
+export const RAMP_STRENGTH_VALUES = ['held', 'classic'] as const;
+export type RampStrength = typeof RAMP_STRENGTH_VALUES[number];
+/** Does this brand's ramp hold its color strength? Unset reads as 'held', the default (`brand-mode.ts`'s `UNSET_AS` and the schema say the same). */
+export const holdsStrength = (b: { rampStrength?: RampStrength }): boolean => b.rampStrength !== 'classic';
 /** The `secondaryTextGround` setting's values (owner Q-TXT1 A): the ground `text.secondary` and `icon.secondary` are
  *  fitted against on the page. 'floor' (default) is the contrast floor, `background.secondary` unless `floorStep` moves
  *  it; 'page' is the page itself, `background.primary`, the lightest secondary ink that still clears its bar there. */
@@ -615,7 +622,7 @@ export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 // in #956: **a ground is not a value.** Setting one has to re-derive everything measured against it,
 // and only this layer runs early enough. `resolve()` feeds it to the same `bgLadder`/`fgLadder` pair
 // `base` uses, so one number moves `inverse.background.*`, `inverse.foreground.*` and every one of
-// the ~60 roles gated on the band together, each re-measured against where the band actually landed.
+// the roles gated on the band together, each re-measured against where the band actually landed.
 //
 // The override post-pass structurally cannot do this: it runs after all derivation and rewrites a
 // single role. Routed through it, an inverse band of `neutral 300` left 53 of 53 gated roles claiming
@@ -779,6 +786,10 @@ export type BrandInput = {
   /** Neutral interactive emphasis (docs/20 §10). 'subtle' (default) is a light-grey
    *  neutral fill; 'strong' is a bold near-black/near-white neutral fill. */
   neutralEmphasis?: 'subtle' | 'strong';
+  /** How far a brand ramp carries its brand color's strength (#5976). 'held' (default): the primary's ramp and each
+   *  added brand color's keep the color's strength through the middle of the ramp. 'classic': those ramps as they were
+   *  before, value for value. Gray and status ramps read neither (`RAMP_STRENGTH_VALUES`). */
+  rampStrength?: RampStrength;
   /** The raised surface (#3049): what a dialog's panel, `color.foreground.raised`, sits on in light and hc-light.
    *  'white' (default, #3103) is the palette's white; 'card' is the card surface, `foreground.primary`; 'page' is the
    *  page, `background.primary`. Popover and Menu share the role. Dark always takes the card surface and hc-dark its own step, neutral 850

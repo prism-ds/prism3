@@ -2143,6 +2143,21 @@ const main = async (): Promise<void> => {
     ok(summaryOf(a.r).includes('1 table Prism3 no longer draws was deleted, unedited: Style guide — Legacy'), '11: the summary names the deleted table');
     ok(styleGuideSummary(a.r).headline === '✓ 2 tables, 1 deleted', `11: the headline counts the deletion: "✓ 2 tables, 1 deleted" (got "${styleGuideSummary(a.r).headline}")`);
 
+    // #6316, #5961: WHAT A PERSON ADDS THAT THE PRINT DOESN'T READ, on the table and on a layer inside it. Every one keeps
+    // the table. Mutations, each failing by name: `carriesNotes` not asked in `touchedOf` → every one below and `38b notes`; one
+    // of its fields dropped → that field's; the layers inside not looked at → every `a text inside`; a turn inside an
+    // instance counted → the control.
+    const NOTE = [{ label: 'ask legal' }], ADDED: ['the table' | 'a text inside', string, unknown][] = [['the table', 'annotations', NOTE], ['the table', 'rotation', 15], ['a text inside', 'annotations', NOTE],
+      ['a text inside', 'reactions', [{ trigger: { type: 'ON_CLICK' } }]], ['a text inside', 'exportSettings', [{ format: 'PNG' }]], ['a text inside', 'devStatus', { type: 'READY_FOR_DEV' }], ['a text inside', 'locked', true],
+      ['a text inside', 'dashPattern', [4, 4]], ['a text inside', 'isMask', true], ['a text inside', 'hyperlink', { type: 'URL', value: 'https://example.com' }], ['a text inside', 'textDecoration', 'UNDERLINE']];
+    const put = (n: N, k: string, v: unknown): void => { Object.defineProperty(n, k, { configurable: true, enumerable: true, writable: true, value: v }); };
+    for (const [where, k, v] of ADDED) {
+      const e = await afterEdit((t) => put(where === 'the table' ? t : valueText(t), k, v));
+      ok(keptAs(e.r, 'edited') && !e.t.removed, `11 #6316 ${k} on ${where}: the table is kept as edited (${JSON.stringify([e.r.deleted, e.r.kept])})`);
+    }
+    const turned = await afterEdit((t) => { const c = t.findOne((k) => k.type === 'INSTANCE')!; put(c.findOne(() => true)!, 'rotation', 45); });
+    ok(turned.t.removed && turned.r.deleted.length === 1, `11 #6316 control: a layer a component itself turns, as the icon mark is, is no edit (${JSON.stringify(turned.r.deleted)})`);
+
     // A VARIABLE'S VALUE MOVING is not an edit. The host repaints a bound paint's color, and carries a color
     // variable's alpha in the paint's opacity; both are replayed onto the drawn nodes here, as the host would.
     let repainted = 0;
@@ -4194,10 +4209,10 @@ const main = async (): Promise<void> => {
       && JSON.stringify(gr.rows.map((r) => r.tokenCell)) === JSON.stringify(GRAD_ROWS),
       `36: the gradient paint styles draw one table, "Gradient styles": Token · Specimen · Type · Position · Color · Variable · Description, a row per gradient in the file's order and none for the solid Brand/Ink (${gr?.key}; ${gr?.columns.join(', ')}; ${gr?.rows.map((r) => r.tokenCell).join(', ')})`);
     const grRow = (name: string, t = gr): string[] => { const r = t?.rows.find((x) => x.name === name); return r ? [r.cells[0].value, ...(r.extra ?? []).map((e) => e.value)] : []; };
-    ok(JSON.stringify(grRow('gradient/brand')) === JSON.stringify(['Linear', '0%\n100%', '#0054C8\n#167EA8', 'pds3/core/palette/primary/600\npds3/core/palette/accent/500']),
-      `36: gradient/brand prints its stops, one line each: 0% #0054C8 on primary/600, 100% #167EA8 on accent/500 (#5185 slice E's #026DFD and #47C3FB) (${JSON.stringify(grRow('gradient/brand'))})`);
-    ok(JSON.stringify(grRow('gradient/glow')) === JSON.stringify(['Radial', '0%\n100%', '#2B99C8\n#003D97', 'pds3/core/palette/accent/400\npds3/core/palette/primary/700']),
-      `36: gradient/glow is Radial, 0% #2B99C8 on accent/400, 100% #003D97 on primary/700 (${JSON.stringify(grRow('gradient/glow'))})`);
+    ok(JSON.stringify(grRow('gradient/brand')) === JSON.stringify(['Linear', '0%\n100%', '#0054C8\n#017EAC', 'pds3/core/palette/primary/600\npds3/core/palette/accent/500']),
+      `36: gradient/brand prints its stops, one line each: 0% #0054C8 on primary/600, 100% #017EAC on accent/500 (#5185 slice E's #026DFD and #47C3FB) (${JSON.stringify(grRow('gradient/brand'))})`);
+    ok(JSON.stringify(grRow('gradient/glow')) === JSON.stringify(['Radial', '0%\n100%', '#009ACD\n#003D97', 'pds3/core/palette/accent/400\npds3/core/palette/primary/700']),
+      `36: gradient/glow is Radial, 0% #009ACD on accent/400, 100% #003D97 on primary/700 (${JSON.stringify(grRow('gradient/glow'))})`);
     ok(JSON.stringify(grRow('Brand/Sunset')) === JSON.stringify(['Linear', '0%\n35%\n100%', '#FF8000\n#FF0080 · 50%\n#330066', '—\n—\n—']),
       `36: Brand/Sunset prints its three stops at 0%, 35% and 100%, a stop bound to nothing as "—" (${JSON.stringify(grRow('Brand/Sunset'))})`);
     const noAlias = planStyleGuide(cat36, contract, { types: ['gradient'], aliases: false }).tables[0];
@@ -4684,6 +4699,9 @@ const main = async (): Promise<void> => {
     const names = free.map((t) => t.name);
     ok(!names.includes(edited.name) && !names.includes(dragged.name) && !free.some((t) => t.id === String(copy.id)),
       `38b edits: a table with an edited cell, a dragged one and a copy are not offered (${free.length} of 32)`);
+    Object.defineProperty(source.children[0], 'annotations', { configurable: true, writable: true, value: [{ label: 'ask legal' }] });
+    ok(!(await untouchedTables(pages)).some((t) => t.name === source.name), '38b notes #6316: a table somebody annotated is not offered');
+    Object.defineProperty(source.children[0], 'annotations', { configurable: true, writable: true, value: [] });
     ok(!names.includes(named.name) && names.includes(source.name) && free.length === 28, `38b names: a table whose only change is a row named by hand is not offered either (${free.length})`);
     // Asked for by id with the file not on None: a table Prism3 draws is never removed. Then on None, every id asked for.
     const ids = [...all, copy].map((w) => String(w.id));
