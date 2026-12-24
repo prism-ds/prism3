@@ -945,39 +945,121 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await page.close();
 }
 
-// ── §4d, on Start — an agent writes a brand before anything is chosen (#6009, #6310) ───────────────────
-// The file was empty, so Start shows; the agent's `apply-theme` lands and the host sends its brand. These hold what the
-// panel does TODAY. What it should do, and what it should say, is Q-ST1 and Q-ST2 on #6310, the owner's; an answer moves
-// them. EXPECTED: typed brands and text.
-// Mutations that fail here BY NAME: `late` true on Start (`firstRun()`) → `#6310 nothing chosen`; `draft.paste` emptied as
-// Start opens → `#6310 something typed`; `late` asking `userActed()` after the boot read too → `#6310 an example picked`.
-console.log('\n4d, on Start. An agent writes a brand before anything is chosen (#6009, #6310)');
+// ── §4d, on Start — an agent sets up the file while Start shows (#6009, #6310) ───────────────────────────
+// The owner's answers (2026-12-23): Q-ST1 A, the agent's brand opens by itself on Theme and the strip says so, unless the
+// person has typed or picked something on Start: then they stay, and the strip has one button, Open it. Q-ST2 A, while the
+// agent's command runs Start says so and its choices wait, however the command ends. EXPECTED: typed brands and text.
+// Mutations that fail here BY NAME: `agentNote` never set → `#6310 Start untouched: the strip says`; `choseOnStart` always
+// false → `#6310 something typed: stays` and `an example picked: stays`; `waitingBrand` null → `#6310 something typed: Theme
+// opens`; `startAgentWorks` never called → `#6310 while it works`; it called with true only → every `#6310 … choices are back`.
+console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009, #6310)');
 {
-  const AGENT = { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 };
-  const onStart = async (act) => {
+  const AGENT = (id = 'agent-brand', sent = 1) => ({ type: 'restore-input', input: { ...REF_LEGACY_BRAND, id }, sent });
+  const started = (cmd, id = 'a1') => ({ type: 'agent-started', id, cmd, busy: true });
+  const finished = (cmd, id = 'a1') => ({ type: 'agent-finished', id, cmd });
+  const LINE = 'Your agent set up this file with agent-brand.', WORKS = 'Your agent is setting up this file. You can choose here when it’s done.';
+  const look = (page) => page.evaluate(() => { const q = (k) => document.querySelector(`[data-p3="${k}"]`), seen = (n) => !!n && n.getClientRects().length > 0; const bar = q('error-bar');
+    return { start: seen(q('review-page')), brand: q('brand-switcher')?.textContent ?? null, place: q('frame')?.dataset.place, taken: window.__p6310, strip: bar && !bar.hidden ? bar.querySelector('.p3-errstrip-text').textContent : null, role: bar?.getAttribute('role'),
+      acts: bar && !bar.hidden ? [...bar.querySelectorAll('button')].map((b) => b.textContent) : [], agent: q('start-agent')?.textContent ?? null, held: q('start-example')?.getAttribute('aria-disabled') ?? null, theme: q('rail-theme')?.getAttribute('aria-disabled') ?? null, focus: document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName }; });
+  const onStart = async () => {
     const { page, errors } = await openPanel();
+    // A closed strip fades, so it is read by whether it is hidden, not by whether it is still painted.
     await page.evaluate(() => { window.__p6310 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'brand-taken') window.__p6310.push(m.sent); }); });
     await post(page, { type: 'restore-input-empty' });
-    const shown = await waitStart(page, true);
-    await act(page);
-    await post(page, AGENT);
-    await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
-    const at = await page.evaluate(() => ({ start: !!document.querySelector('[data-p3="review-page"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent, place: document.querySelector('[data-p3="frame"]')?.dataset.place, taken: window.__p6310 }));
-    return { page, errors, at, opened: shown && !at.start && at.brand === 'agent-brand' && at.place === 'color-palettes' && JSON.stringify(at.taken) === '[1]' };
+    ok(await waitStart(page, true), '#6310 premise: an empty file shows Start');
+    return { page, errors };
   };
-  const a = await onStart(async () => {});
-  ok(a.opened, `#6310 nothing chosen: the agent's brand opens on Theme in place of Start, and the host is told (${JSON.stringify(a.at)})`);
-  ok(a.errors.length === 0, `no console errors (${a.errors[0] ?? 'none'})`);
-  await a.page.close();
-  const b = await onStart(async (p) => { await hooks.fill(p.locator('[data-p3="start-paste"]'), 'half a brief'); await hooks.fill(p.locator('[data-p3="start-hex"]'), '#12ab34'); });
-  await hooks.click(b.page.locator('[data-p3="rail-start"]'));
-  await waitStart(b.page, true);
-  const kept = [await b.page.locator('[data-p3="start-paste"]').inputValue(), await b.page.locator('[data-p3="start-hex"]').inputValue()];
-  ok(b.opened && JSON.stringify(kept) === '["half a brief","#12ab34"]', `#6310 something typed: the agent's brand opens too, and what was typed is still on Start (${JSON.stringify(b.at)}, ${JSON.stringify(kept)})`);
-  await b.page.close();
-  const c = await onStart(async (p) => { await hooks.click(p.locator('[data-p3="start-example"]').first()); await waitStart(p, false); });
-  ok(c.opened, `#6310 an example picked, with no edits: the agent's brand takes its place (${JSON.stringify(c.at)})`);
-  await c.page.close();
+  const settled = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const done = async (p, name) => { ok(p.errors.length === 0, `#6310 ${name}: no console errors (${p.errors[0] ?? 'none'})`); await p.page.close(); };
+  {
+    const p = await onStart(), { page } = p;
+    await page.locator('[data-p3="start-example"]').first().focus();
+    await post(page, started('file-setup')); await post(page, finished('file-setup'));
+    await post(page, started('apply-theme', 'a2')); await post(page, AGENT()); await post(page, finished('apply-theme', 'a2'));
+    await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+    const a = await look(page);
+    ok(!a.start && a.brand === 'agent-brand' && a.place === 'color-palettes' && JSON.stringify(a.taken) === '[1]', `#6310 Start untouched: the agent's brand opens on Theme by itself, and the host is told (${JSON.stringify(a)})`);
+    ok(a.strip === LINE && a.role === 'alert' && JSON.stringify(a.acts) === '["Close"]', `#6310 Start untouched: the strip says the agent did it, to a screen reader too (${JSON.stringify([a.strip, a.role, a.acts])})`);
+    ok(a.focus === 'color-sub-palettes', `#6310 Start untouched: focus that was on Start goes to the page that opened, never to nothing (${a.focus})`);
+    await hooks.click(page.locator('[data-p3="agent-brand-close"]'));
+    const b = await look(page);
+    ok(b.strip === null && b.focus === 'brand-switcher', `#6310 Start untouched: Close clears the strip and keeps focus (${JSON.stringify([b.strip, b.focus])})`);
+    // The owner's bar: an open panel shows an agent's brand live, from any page, with nothing reopened.
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    await post(page, AGENT('agent-second', 2));
+    await page.waitForFunction(() => window.__p6310.length > 1, null, { timeout: 4000 }).catch(() => {});
+    const c = await look(page);
+    ok(c.brand === 'agent-second' && c.strip === null, `#6310 a second brand from Components: it is on screen, with nothing reopened (${JSON.stringify([c.brand, c.strip])})`);
+    await done(p, 'Start untouched');
+  }
+  for (const [name, act] of [
+    ['something typed', async (pg) => { await hooks.fill(pg.locator('[data-p3="start-hex"]'), '#12ab34'); await hooks.fill(pg.locator('[data-p3="start-paste"]'), 'half a brief'); }],
+    ['an example picked', async (pg) => { await hooks.click(pg.locator('[data-p3="start-example"]').first()); await waitStart(pg, false); }],
+  ]) {
+    const typed = name === 'something typed';
+    const p = await onStart(), { page } = p;
+    await act(page);
+    const was = await look(page);
+    await post(page, AGENT());
+    await settled(page);
+    const a = await look(page);
+    ok(a.brand === was.brand && a.start === typed && a.focus === was.focus && a.taken.length === 0, `#6310 ${name}: stays, with focus where it was (${JSON.stringify([was.brand, was.focus, a])})`);
+    ok(a.strip === LINE && JSON.stringify(a.acts) === '["Open it"]', `#6310 ${name}: the strip has one button, Open it (${JSON.stringify([a.strip, a.acts])})`);
+    if (typed) {
+      const kept = async () => [await page.locator('[data-p3="start-hex"]').inputValue(), await page.locator('[data-p3="start-paste"]').inputValue()];
+      ok(JSON.stringify(await kept()) === '["#12ab34","half a brief"]', `#6310 ${name}: what was typed is still there (${JSON.stringify(await kept())})`);
+      ok(a.theme !== 'true', `#6310 ${name}: Theme isn't held once the file has a brand (${a.theme})`);
+      await hooks.click(page.locator('[data-p3="rail-theme"]'));
+      await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+      const t = await look(page);
+      ok(!t.start && t.brand === 'agent-brand' && t.strip === null, `#6310 ${name}: Theme opens the agent's brand (${JSON.stringify(t)})`);
+      await hooks.click(page.locator('[data-p3="rail-start"]'));
+      await waitStart(page, true);
+      ok(JSON.stringify(await kept()) === '["#12ab34","half a brief"]', `#6310 ${name}: and Start still holds it after (${JSON.stringify(await kept())})`);
+    } else {
+      await hooks.click(page.locator('[data-p3="agent-brand-open"]'));
+      await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+      const t = await look(page);
+      ok(t.brand === 'agent-brand' && t.strip === null && t.focus === 'brand-switcher', `#6310 ${name}: Open it opens the agent's brand, focus on the brand switcher (${JSON.stringify(t)})`);
+    }
+    await done(p, name);
+  }
+  // Q-ST2 A. A command ends in one message whatever ended it (`agent-dispatch.ts`, a `finally`), so each case is what the host
+  // posts then: nothing more when it failed before a verdict, a refusal's verdict, and the end alone when it was stopped or the link went.
+  for (const [name, cmd, ends] of [
+    ['the run fails', 'apply-theme', [{ type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'It failed.', lines: ['It failed.'] }]],
+    ['the run is stopped', 'build-components', []],
+    ['the link drops', 'file-setup', [{ type: 'agent-link-state', state: { v: 1, on: false, since: null, engineVersion: '0', build: 'x', pollMs: 1000, transports: { mailbox: false, bridge: false }, lastCommand: null, inboxError: null, fileName: null } }]],
+  ]) {
+    const p = await onStart(), { page } = p;
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12ab34');
+    await page.locator('[data-p3="start-example"]').first().focus();
+    await post(page, started(cmd));
+    await settled(page);
+    const a = await look(page);
+    ok(a.agent === WORKS && a.held === 'true' && a.focus === 'start-example', `#6310 while it works (${name}): Start says so, its choices wait, and focus stays (${JSON.stringify([a.agent, a.held, a.focus])})`);
+    await page.keyboard.press('Enter');
+    await page.locator('[data-p3="start-example"]').first().evaluate((n) => n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+    await settled(page);
+    const pressed = await look(page);
+    ok(pressed.start && !(await page.locator('[data-p3="start-guard"]').count()), `#6310 while it works (${name}): a press on a choice does nothing (${JSON.stringify([pressed.start, pressed.brand])})`);
+    for (const m of ends) await post(page, m);
+    await post(page, finished(cmd));
+    await settled(page);
+    const b = await look(page);
+    ok(b.start && b.agent === '' && b.held === null && b.focus === 'start-example' && (await page.locator('[data-p3="start-hex"]').inputValue()) === '#12ab34', `#6310 ${name}: the choices are back, with what was typed (${JSON.stringify([b.agent, b.held, b.focus])})`);
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    ok(await waitStart(page, false), `#6310 ${name}: a choice works again`);
+    await done(p, name);
+  }
+  {
+    const p = await onStart(), { page } = p;
+    await post(page, started('set-text'));
+    await settled(page);
+    const a = await look(page);
+    ok(a.agent === '' && a.held === null, `#6310 a layer edit isn't setting up the file, so Start's choices stay (${JSON.stringify([a.agent, a.held])})`);
+    await done(p, 'a layer edit');
+  }
 }
 
 // ── §4e — a Theme edit in an added brand's mode, in the panel (#5734, owner option B) ─────────────

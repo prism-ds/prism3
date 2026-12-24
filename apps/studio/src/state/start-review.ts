@@ -47,6 +47,8 @@ export const START_COPY = {
   importMd: 'Import a design.md',
   // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
   addTitle: 'Add a brand to this file',
+  // #6310 (Q-ST2 A): while an agent's command sets up the file, over the choices that wait for it.
+  agentWorks: 'Your agent is setting up this file. You can choose here when it’s done.',
   addHint: 'Read a scan or a design.md, review what was found, then add it beside the brands already here.',
   // #5345 step 3, the add mode's ending. Every string here is new wording: DRAFT (#5345), asked about on the issue.
   addUse: 'Add to this file',

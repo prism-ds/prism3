@@ -34,7 +34,7 @@ import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
-import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
+import { setStartAdding, startAgentWorks, startHoldsWork, startHostMessage, startInUse, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
@@ -159,8 +159,11 @@ const syncErrorBar = (): void => {
     { label: 'Cancel', run: barActions.cancelReplace, hook: 'overwrite-cancel' },
   ]);
   // #3697 R9: the file's brand, held because it arrived after the designer acted, with the action that loads it.
+  // #6310: an agent's, held for what was typed or picked on Start.
+  else if (heldRestore && heldForStart) globalErr.show(agentBrandLine(heldRestore), { label: AGENT_BRAND.open, run: openHeldBrand, hook: 'agent-brand-open' });
   else if (heldRestore) globalErr.show(LATE_RESTORE.line, { label: LATE_RESTORE.action, run: takeHeldRestore });
   // #4206: a stored brand migrated at load says what changed, until it is closed, a brand loads, or a Theme write lands.
+  else if (agentNote) globalErr.show(agentNote, { label: 'Close', run: closeAgentNote, hook: 'agent-brand-close' });
   else if (migratedNote) globalErr.show(migratedNote, { label: 'Close', run: closeMigratedNote, hook: 'restore-migrated-close' });
   else globalErr.show(null);
   syncChromeHeight();   // the bar lives in the chrome; showing it moves everything sticky below
@@ -426,9 +429,14 @@ const startLend = (): StartLend => ({
     loadReplacing(c.input, c.origin, adding);
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
     // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
-    frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
+    focusBar();
   },
 });
+const focusBar = (): void => frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
+/** The same, only when what had focus is gone (#6310). */
+const keepOnBar = (): void => { if (!document.activeElement || document.activeElement === document.body) focusBar(); };
+/** #6310: the agent's commands that set up a file. Start waits for one of these, and for no other write, such as a layer edit. */
+const SETS_UP: ReadonlySet<string> = new Set(['file-setup', 'apply-theme', 'build-components', 'update-file', 'style-guide']);
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
@@ -437,6 +445,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const m: typeof raw = mg && migrated && raw.kind === 'restore-input' ? { ...raw, input: mg.input } : raw;
   const prev = host;
   host = reduce(prev, m);
+  if (PRISM3_HOST === 'figma') startAgentWorks(!!host.agentWrite && SETS_UP.has(host.agentWrite.cmd));   // #6310 (Q-ST2 A)
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
   if (home?.kind === 'reading' && (m.kind === 'restore-input' || m.kind === 'restore-input-error' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-library')) home = null;
   // #4469: Export manifest's answer, downloaded as it lands. DRAFT file name, for owner approval.
@@ -477,7 +486,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
   if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; barChanged(); } applyPosted = null; }
-  if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
+  if ((migratedNote || agentNote) && m.kind === 'apply-result' && m.ok) { migratedNote = null; agentNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
     if (pendingLoad?.origin.kind === 'file') pendingLoad = null;   // its confirm goes with the offer it stood for
@@ -494,17 +503,22 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // instead (`heldRestore`), and the strip offers to load it. Only the boot read is held: a restore the host sends later
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   // #6009: and held too, when it lands on an edit the host has not heard of yet (its recount is still waiting to go).
-  const late = effect === 'loadBrand' && m.kind === 'restore-input' && (bootRestoreSeen ? dueTimer !== null && canReset(brandState, provenance, lastApplied) : userActed());
+  // #6310 (Q-ST1 A): and held when the person has typed or picked something on Start, which the agent's brand would replace.
+  const byAgent = m.kind === 'restore-input' && !!m.sent;
+  const late = effect === 'loadBrand' && m.kind === 'restore-input' && (bootRestoreSeen ? (dueTimer !== null && canReset(brandState, provenance, lastApplied)) || (byAgent && choseOnStart()) : userActed());
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
   // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
   // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
   // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
   // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
   if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
-  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; syncErrorBar(); }
+  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = byAgent && choseOnStart(); hostChanged(); syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
+    const offStart = byAgent && firstRun(), had = document.activeElement !== document.body;
     loadBrand(storedInput(m.input), { kind: 'file' });
+    // #6310 (Q-ST1 A): the page changed by itself, so the strip says why, and focus that was on Start isn't dropped.
+    if (offStart && !lastError) { agentNote = agentBrandLine(brandState); syncErrorBar(); if (had) keepOnBar(); }
     if (m.sent && !lastError) commit.postBrandTaken(m.sent);   // #6009
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
     else if (migrated) { migratedNote = migrated; syncErrorBar(); }
@@ -1119,6 +1133,7 @@ const mountView = (view: RootView): void => {
         report: reportLend,
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         brandMoved: PRISM3_HOST === 'figma' ? brandMovedLend : null,
+        waitingBrand: PRISM3_HOST === 'figma' ? { waits: agentBrandWaits, open: openHeldBrand } : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
         remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend } : null,
         start: startLend(),
@@ -1308,7 +1323,7 @@ const replaceWorking = (put: () => void): void => {
   resetAsked = false; loadAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
-  migratedNote = null;   // #4206: the note is about the brand this load replaces
+  migratedNote = null; agentNote = null;   // #4206, #6310: the note is about the brand this load replaces
   try { put(); } finally { loading = false; }
   brandMenuOpen = false; pendingLoad = null;
   barChanged();
@@ -2009,6 +2024,8 @@ let heldRestore: BrandInput | null = null;
 let heldMigrated: string | null = null;
 /** #6009: the held brand's number, which the host is told once it loads; 0 for the boot read. */
 let heldSent = 0;
+/** #6310: held for what was typed or picked on Start, not for an edit. */
+let heldForStart = false;
 let migratedNote: string | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
 /** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
@@ -2021,6 +2038,18 @@ export const LATE_RESTORE = {
   line: 'This file holds a saved brand. Your choice came first, so it stays on screen.',
   action: 'Load the file\'s brand',
 } as const;
+/** #6310: what the strip says when an agent's brand reaches Start, and the one button it has while the brand waits. DRAFT. */
+export const AGENT_BRAND = { line: (name: string): string => `Your agent set up this file with ${name}.`, open: 'Open it' } as const;
+const agentBrandLine = (b: BrandInput): string => AGENT_BRAND.line(shownName(b));
+/** #6310: the note on a brand an agent put in place of Start, until it is closed, a brand loads, or a Theme write lands. */
+let agentNote: string | null = null;
+const closeAgentNote = (): void => { agentNote = null; syncErrorBar(); keepOnBar(); };
+/** #6310: something typed or picked on Start that isn't in the file yet, which an agent's brand would replace: Start in use,
+ *  or a brand from Start on screen that was never written. */
+const choseOnStart = (): boolean => (firstRun() ? startInUse() : provenance !== bootProvenance && provenance.origin.kind !== 'file' && !isSaved(brandState, lastApplied));
+/** #6310: the agent's brand waits while Start holds what was typed, so Theme and the other areas open it. */
+const agentBrandWaits = (): boolean => firstRun() && !!heldRestore && heldForStart;
+const openHeldBrand = (): void => { takeHeldRestore(); keepOnBar(); };
 /** #3697 R9, Q-R9.1 A: the offer taken. It goes through `stageLoad`, the one place that decides whether a replacement
  *  needs confirming (#1033): with unsaved edits it stages the load and the strip shows the replace confirm in the offer's
  *  place (`syncErrorBar`); with none it loads straight away. The held brand stays held until it loads, so a Cancel puts

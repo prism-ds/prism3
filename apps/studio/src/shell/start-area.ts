@@ -110,6 +110,12 @@ let askOver: { focused: boolean } | null = null;
 let wrongColor: Partial<Record<PickKey, string>> = {};
 /** Whether Start holds work a reload would lose: a review's choices, or a pasted brief not yet loaded. */
 export const startHoldsWork = (): boolean => (state.phase === 'review' && touched) || !!draft.paste.trim();
+/** Whether somebody has typed or picked something here that a brand arriving from elsewhere would replace (#6310). */
+export const startInUse = (): boolean => state.phase !== 'pick' || !!waiting || draft.hex !== null || !!draft.paste.trim();
+/** Whether an agent is setting up the file (#6310, Q-ST2 A): Start says so, and its choices wait. `main.ts` reads it off the
+ *  agent's command, which ends however the command does: done, failed, stopped, or its link gone. */
+let agentWorks = false;
+export const startAgentWorks = (on: boolean): void => { if (agentWorks !== on) { agentWorks = on; redraw(); } };
 /** Call `f` whenever that may have moved: on each of Start's changes, and as the paste box is typed in, which redraws
  *  nothing. */
 export const watchStart = (f: () => void): void => { listeners.add(f); typed = f; };
@@ -153,7 +159,23 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   const page = hook(h('div', 'p3-docs p3-review'), 'review-page');
   const scroll = h('div', 'p3-review-scroll');
   const foot = hook(h('div', 'p3-review-foot'), 'review-foot');
-  scroll.append(page);
+  // #6310: its own line, kept over redraws, so a screen reader hears it once when an agent starts.
+  const agent = hook(h('p', 'p3-review-agent'), 'start-agent');
+  agent.id = 'p3-start-agent';
+  agent.setAttribute('role', 'status');
+  // While it works, the choices wait: they keep their place and focus, and a press does nothing. A question's Cancel still works.
+  const held = (): boolean => agentWorks && state.phase === 'pick';
+  const CHOICES = 'button:not([data-p3="start-guard-cancel"])';
+  const hold = (): void => {
+    const on = held(), say = on ? START_COPY.agentWorks : '';
+    if (agent.textContent !== say) agent.textContent = say;
+    for (const b of page.querySelectorAll<HTMLElement>(on ? CHOICES : '[data-held]')) {
+      if (on && b.getAttribute('aria-disabled') !== 'true') { b.dataset.held = ''; b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-describedby', agent.id); }
+      else if (!on) { delete b.dataset.held; b.removeAttribute('aria-disabled'); b.removeAttribute('aria-describedby'); }
+    }
+  };
+  page.addEventListener('click', (e) => { if (held() && (e.target as Element).closest(CHOICES)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  scroll.append(agent, page);
   into.append(scroll, foot);
   // Q5484.2 A: the review's bar holds its finish. Its three quieter buttons join it where they fit, and end the list where
   // the window is narrow.
@@ -179,6 +201,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     foot.replaceChildren(...(state.phase === 'review' ? finish(lend, state, more) : []));
     foot.hidden = state.phase !== 'review';
     if (!foot.hidden) place();
+    hold();
     for (const d of page.querySelectorAll('details')) if (open.has(nameOf(d))) d.open = true;
     const row = pickRow ? page.querySelector<HTMLElement>(`[data-pick="${pickRow}"]`) : null;
     const to = summary ? [...page.querySelectorAll('details')].find((d) => nameOf(d) === summary)?.querySelector('summary')

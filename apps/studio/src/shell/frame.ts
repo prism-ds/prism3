@@ -227,6 +227,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly collisions: CollisionsLend | null;
   /** #6009: the choice an Update file opens when the file's brand changed under the panel, or null as above. */
   readonly brandMoved: BrandMovedLend | null;
+  /** #6310: an agent's brand waiting while Start holds what was typed: the other areas open it. Null on the web. */
+  readonly waitingBrand: { readonly waits: () => boolean; readonly open: () => void } | null;
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
   /** #5563: Remap's reads and its scan, or null where there is no Figma file. */
@@ -489,7 +491,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   let tokenTarget: string | null = null;
   let lastTheme: PageKey = isMenuPage(page) || page === 'components' ? pageOfTab('brand') : page;
   const goArea = (a: AreaId): void => {
-    if (firstRun() && a !== 'start') return;   // #5345 1b: held until a brand loads
+    if (firstRun() && a !== 'start') {   // #5345 1b: held until a brand loads
+      if (!opts.waitingBrand?.waits()) return;
+      opts.waitingBrand.open();   // #6310: the file has one, so it opens
+    }
     if (a === 'theme') setPage(lastTheme);
     else if (a === 'components') setPage(pageOfTab('components'));
     else { if (a === 'tokens') tokenTarget = null; setPage(a); }
@@ -713,7 +718,7 @@ export const mountFrame = (app: HTMLElement, opts: {
         mountStart(menuPage, opts.start, menuCleanups);
       }
     }
-    rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView);
+    rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView && !opts.waitingBrand?.waits());
     if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; }
     root.dataset.pane = pane;
     for (const b of paneButtons) b.setAttribute('aria-pressed', String(b === paneButtons[pane === 'settings' ? 0 : 1]));
@@ -812,6 +817,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   }
 
   // A page change from anywhere: a tab, the Pages menu, a Continue button, a brand load.
+  // #6310: an agent's brand that starts waiting while Start shows lets the other areas go.
+  if (opts.waitingBrand) cleanups.push(subscribe('host', () => { if (firstRun()) render(); }));
   cleanups.push(subscribe('page', () => {
     if (areaOfPage(page) === 'theme') lastTheme = page;
     place = placeOfPage(page);
