@@ -3053,6 +3053,13 @@ s4eArm: for (const brand of BRANDS) {
   if (deadPages.has(page)) continue s4eArm;
   ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (${wasPal} ${wasStep})` && groundBefore === `${wasPal}.${wasStep}`,
     `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's ${wasPal} ${wasStep}, and text.secondary is measured on ${wasPal}.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
+  // #5976: on Color › Contrast, every row of All pairs draws the color behind its sample. Harbor's off-white steps had none.
+  await surfPage(page, 'floor');
+  await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+  await hooks.need(page, '[data-p3="contrast-role-row"]');
+  const bare = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-p3="contrast-role-row"]')]; return { rows: rows.length, bare: rows.filter((r) => !r.querySelector('.cv-rowsw')?.style.background).map((r) => r.dataset.key) }; });
+  ok(bare.rows > 100 && bare.bare.length === 0, `#5976 ${brand}: every contrast row draws its background color (${bare.rows} rows, ${bare.bare.length} without: ${bare.bare.slice(0, 3).join(', ') || 'none'})`);
+  await surfPage(page, 'base');
   if (!await pickStep(`S4e ${brand}: the Secondary pick`, 'secondary', '200') && deadPages.has(page)) continue s4eArm;
   const after = await inputAt(page);
   ok(after?.surfaces?.light?.secondary === 200 && JSON.stringify(after?.overrides) === JSON.stringify(before?.overrides) && JSON.stringify(after?.surfaces?.dark) === JSON.stringify(before?.surfaces?.dark),

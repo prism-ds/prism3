@@ -49,6 +49,7 @@ import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, resolveAllM
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
+import { groundHexer, rolePairs } from './src/state/contrast-pairs';
 import { groundStepsOf } from './src/state/floor-refusal';
 import * as BI from './src/state/brand-input';
 import * as P from './src/state/palette-input';
@@ -1107,6 +1108,25 @@ console.log('\nAn added brand\'s grays (#4472)');
   store.setCurrentMode('light');
   ok(F.paletteOf(field) === 'neutral', '#4472 the file\'s own light still draws from neutral');
   reset();
+}
+
+// ── #5976: every ground Color › Contrast and the pickers name has a color, on an off-white page too ─────────
+// The off-white steps are on no ramp, so a lookup that reads the ramps alone finds nothing for them: a row on Contrast had an
+// empty swatch, and a picker measured against white. The three hexes are the emission's, read from the committed file.
+// MUTATION: `stepHex` reading `theme.palettes` alone → both, by name.
+console.log('\n#5976 a ground on an off-white page has its color');
+for (const id of Object.keys(exampleBrands)) {
+  store.loadInput((exampleBrands as Record<string, BrandInput>)[id]!, { kind: 'example', id });
+  const all = resolveAllModes(store.theme), empty = rolePairs(all, all.map((m) => m.mode), groundHexer(F.stepHex), store.theme.colorFormat)
+    .flatMap((p) => Object.entries(p.byMode).filter(([, c]) => c && !c.groundHex).map(([m, c]) => `${m} ${p.role} on ${c!.against}`));
+  ok(empty.length === 0, `#5976 ${id}: every contrast pair has a ground color (${empty.length} without: ${empty.slice(0, 3).join('; ') || 'none'})`);
+}
+{
+  store.loadInput((exampleBrands as Record<string, BrandInput>).harbor, { kind: 'example', id: 'harbor' });
+  const tree = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/harbor.tokens.json'), 'utf8'));
+  const steps = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!].core.palette['off-white'] as Record<string, { $value: string }>;
+  const got = ['025', '050', '100'].map((k) => F.stepHex('off-white', k)), want = ['025', '050', '100'].map((k) => steps[k]!.$value);
+  ok(got.every((h, i) => !!h && h === want[i]), `#5976 harbor: the pickers find the page's three colors (${got.join(', ')}; emitted ${want.join(', ')})`);
 }
 
 // ── #6058: the Gradients switch keeps the brand's own gradients ─────────────────────────────────────────
