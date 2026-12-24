@@ -73,8 +73,9 @@ grew with the gap: #3698 counted 303 pending notes under one `ENGINE_VERSION`. T
 parts.
 
 - **The fold runs from a bot.** `.github/workflows/fold.yml` runs `fold.ts` and opens the fold PR, which
-  then passes review and `gates` like any other. It runs by hand until a cadence is chosen; the PR that
-  added it carries that question.
+  then passes review and `gates` like any other. It runs once a day, at 08:37 UTC (2:37am in US Central time,
+  3:37am in summer), and by hand (owner decision, 2026-12-23, choice 1 A on #5976). It merges nothing. With a
+  fold open, nothing pending, or its `FOLD_TOKEN` secret not set, a scheduled run says so once and ends green.
 - **Live output carries a build identity:** `<ENGINE_VERSION>+pending.<n>`, where `n` is the number of
   change notes pending, and the plain version when none are (`packages/engine/build-identity.ts`). It is
   semver build metadata, so a reader comparing versions ignores it, and `generator.version` keeps meaning
