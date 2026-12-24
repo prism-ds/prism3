@@ -56,7 +56,7 @@ import {
   TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
-  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, setFacePin,
+  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, addedBrandItalics, setAddedBrandItalic, setFacePin,
   setCustomUnderline, setUnderlinePct,
   setRungBinding, setRepoint, type ItalicStyle, type RungField,
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
@@ -219,6 +219,8 @@ export const S63 = {
   pinStale: (was: string, now: string): string => `Pinned to ${was}, but this text type now uses ${now}. Enter the style again to pin it to ${now}, or the pin is dropped at export.`,
   pinNone: 'No text type has a font family to pin a style to.',
   pinItalicOnly: (types: readonly string[]): string => `Not listed: ${types.join(' and ')}, set to Italic only. A pinned style would replace the italic.`,
+  /** #5761, DRAFT: why an added brand can't pick, or leave, Upright + italic. */
+  italicWholeFile: 'Upright + italic is set for the whole file. Pick the main brand to change it.',
   /** #5204: a text type another mode sets italic (`modeLevers.<mode>.italicDefault`), which the engine refuses a pin on
    *  too. Approved by the owner, 2026-12-14. */
   pinItalicInMode: (types: readonly string[]): string => `Not listed: ${types.join(' and ')}, set to italic in another mode. A pinned style would replace the italic there.`,
@@ -1049,14 +1051,16 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   /** Italic styles, three single-select chips (owner decision Q6; chips, not a segmented control, #2192): Upright,
    *  Upright + italic, Italic only. A text type that pins a font style cannot be Italic only (the engine refuses it):
    *  that chip is disabled with the reason. A text type another mode sets italic cannot be Upright + italic (#5204, the
-   *  engine refuses it too): that chip is disabled with its reason. Brand-wide. */
+   *  engine refuses it too): that chip is disabled with its reason. Brand-wide, but an added brand picks its own Upright or
+   *  Italic only (#5761), and Upright + italic is held there: the engine ships those styles for the whole file. */
   const italicRow = (g: string): HTMLElement => {
     const ty = theme.typography;
     const italicG = new Set(ty.composites.filter((c) => c.italic).map((c) => c.group));
-    const italicDefG = new Set(ty.composites.filter((c) => c.italicDefault).map((c) => c.group));
+    const own = addedBrandItalics(currentMode);
+    const italicDefG = own ?? new Set<string>(ty.composites.filter((c) => c.italicDefault).map((c) => c.group));
     const row = hook(h('div', 'p3-titalic'), 'italic-row');
     row.dataset.group = g;
-    const c = chipChoice(`${S63.groupName(g)}: ${S63.italicsLabel}`, 'italic-choice', ITALIC_CHIPS, (v) => edit(`type.${g}`, () => setItalicStyle(g, v, italicG, italicDefG)));
+    const c = chipChoice(`${S63.groupName(g)}: ${S63.italicsLabel}`, 'italic-choice', ITALIC_CHIPS, (v) => edit(`type.${g}`, () => (own ? setAddedBrandItalic(currentMode, g, v === 'only') : setItalicStyle(g, v, italicG, italicDefG))));
     c.el.dataset.group = g;
     const now = italicStyleOf(g, italicG, italicDefG);
     c.set(now);
@@ -1064,16 +1068,14 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     // #2217: the row names its token on the label's line.
     row.append(tokenLabel(`type.${g}`, S63.italicsLabel, undefined, { onLine: true }), c.el);
     // RS1 A (#2451): the reason is also a hint line under the chips, describing the group.
-    if (pinned && now !== 'only') {
-      const id = `p3-italic-why-${g}`;
-      refuseOption(c.el, 'only', S63.italicPinned, id);
-      const line = hook(stateLine(S63.italicPinned), 'italic-refused');
-      line.id = id;
-      row.append(line);
-    } else if (now !== 'both' && ty.composites.some((c) => c.group === g && Object.values(c.italicDefaultByMode ?? {}).some(Boolean))) {
-      const id = `p3-italic-why-${g}`;
-      refuseOption(c.el, 'both', S63.italicInMode, id);
-      const line = hook(stateLine(S63.italicInMode), 'italic-refused');
+    const inMode = ty.composites.some((x) => x.group === g && Object.values(x.italicDefaultByMode ?? {}).some(Boolean));
+    const refuse: [ItalicStyle, string][] = own && now === 'both' ? [['upright', S63.italicWholeFile], ['only', S63.italicWholeFile]]
+      : [...(own ? [['both', S63.italicWholeFile] as [ItalicStyle, string]] : []), ...(pinned && now !== 'only' ? [['only', S63.italicPinned] as [ItalicStyle, string]]
+        : !own && now !== 'both' && inMode ? [['both', S63.italicInMode] as [ItalicStyle, string]] : [])];
+    for (const why of new Set(refuse.map(([, w]) => w))) {
+      const id = `p3-italic-why-${g}${why === S63.italicWholeFile ? '-file' : ''}`;
+      for (const [v, w] of refuse) if (w === why) refuseOption(c.el, v, why, id);
+      const line = hook(stateLine(why), 'italic-refused');
       line.id = id;
       row.append(line);
     }

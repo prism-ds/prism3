@@ -30,7 +30,7 @@
  *     page's behavior (#831), and the equivalence driver holds it byte for byte.
  */
 import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
-import { brandState, theme, getPath, setPath, setModeLever } from './store';
+import { brandState, theme, getPath, setPath, getModeLever, setModeLever } from './store';
 import { leverInUse } from './lever-in-use';
 import { must } from '../must';
 
@@ -235,6 +235,18 @@ export const setItalicStyle = (g: string, to: ItalicStyle, italicG: ReadonlySet<
   if (from === 'only') setItalicDefault(g, false, italicDefG);
   if (to === 'both') setItalic(g, true, italicG);
   if (to === 'only') setItalicDefault(g, true, italicDefG);
+};
+/** #5761 (owner, 2026-12-24: A): an added brand's own italic-only text types, in `mode`, one of its modes: its list, else the
+ *  main brand's, which it follows until it has one. Null in any other mode, where the setting is the main brand's. */
+export const addedBrandItalics = (mode: string): ReadonlySet<string> | null =>
+  (brandState.customModes ?? []).some((m) => m.name === mode && m.brand !== undefined)
+    ? new Set((getModeLever(mode, 'italicDefault') ?? brandState.typography?.italicDefault ?? []) as string[]) : null;
+/** Set `g` italic only, or upright, in every mode of the added brand `mode` belongs to. A list back at the main brand's is
+ *  unset, as an import writes it (`brand-mode.ts`). */
+export const setAddedBrandItalic = (mode: string, g: string, only: boolean): void => {
+  const main = new Set<string>(brandState.typography?.italicDefault ?? []);
+  const next = toggled(g, only, addedBrandItalics(mode) ?? main);
+  setModeLever(mode, 'italicDefault', next.length === main.size && next.every((x) => main.has(x)) ? undefined : next);
 };
 
 // ── line height and letter spacing (legacy `renderLeadingTracking`, `renderRepoints`, the nudges) ────

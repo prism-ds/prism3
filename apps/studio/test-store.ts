@@ -736,6 +736,23 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   boot();
   ok(both({}), `#5734 premise: Brand B's modes hold the settings restated here (${JSON.stringify([levers(L), levers(K)])})`);
   ok(same((store.brandState.customModes ?? []).map((m) => [m.name, m.brand]), [[L, 'brand-b'], [K, 'brand-b']]), '#5734 premise: Prism3 holds one added brand with two modes');
+  // #5761 (owner: A): Italic styles in an added brand's mode is that brand's, in both its modes, and never the main brand's.
+  // MUTATION: `setAddedBrandItalic` writing `typography.italicDefault` → every arm.
+  {
+    const main = JSON.stringify(store.brandState.typography ?? null);
+    const list = (): unknown => [L, K].map((m) => (levers(m) as { italicDefault?: string[] } | undefined)?.italicDefault ?? null);
+    const kept = (): boolean => JSON.stringify(store.brandState.typography ?? null) === main && takes();
+    ok(T.addedBrandItalics('light') === null && T.addedBrandItalics('dark') === null && same([...T.addedBrandItalics(K)!], ['display', 'title']), '#5761 only an added brand has its own italics; Brand B reads its own');
+    T.setAddedBrandItalic(K, 'label', true); store.rebuild();
+    ok(same(list(), [['display', 'title', 'label'], ['display', 'title', 'label']]) && kept(), `#5761 Italic only on Label, from brand-b-dark: both its modes hold it, the main brand doesn't (${JSON.stringify(list())})`);
+    for (const g of ['display', 'title', 'label']) T.setAddedBrandItalic(L, g, false);
+    store.rebuild();
+    ok(same(list(), [null, null]) && kept(), `#5761 all upright, as the main brand is: the list is unset (${JSON.stringify(list())})`);
+    store.brandState.typography = { ...store.brandState.typography, italicDefault: ['display'] } as BrandInput['typography'];
+    T.setAddedBrandItalic(L, 'display', false); store.rebuild();
+    ok(same(list(), [[], []]) && takes() && same(store.brandState.typography!.italicDefault, ['display']), `#5761 upright where the main brand is italic: an empty list of its own (${JSON.stringify(list())})`);
+    boot();
+  }
   const SETTINGS: [string, Record<string, unknown>, (m: string, on: boolean) => void][] = [
     ['tempo', { tempo: 'relaxed' }, (m, on) => D.setTempo(m, on ? 'relaxed' : undefined)],
     ['easing', { easings: { exit: 'linear' } }, (m, on) => D.setEasingRole(m, 'exit', on ? 'linear' : undefined)],

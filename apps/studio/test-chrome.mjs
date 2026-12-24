@@ -35837,6 +35837,53 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
 }
 } // 6065
 
+if (runs('5761')) {
+console.log(`\n#5761 — Italic styles, with an added brand picked, is that brand's own\n${'='.repeat(78)}`);
+// Prism3's Brand B sets Display and Title italic, and Body ships both for the whole file. EXPECTED, typed. The reason is DRAFT.
+// MUTATIONS: `own` null in `italicRow` (type.ts) → every arm; `refuse` without its whole-file reason → the first.
+const WHOLE_5761 = 'Upright + italic is set for the whole file. Pick the main brand to change it.';
+for (const host of ['web', 'figma']) {
+  const where = `5761 ${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const rowOf = (g) => page.evaluate((x) => { const r = document.querySelector(`[data-p3="levers-pane"] [data-p3="italic-row"][data-group="${x}"]`), c = [...r.querySelectorAll('.p3-chip')];
+      return { on: c.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.value), off: c.filter((b) => b.disabled).map((b) => b.dataset.value), why: [...r.querySelectorAll('[data-p3="italic-refused"]')].map((n) => n.textContent) }; }, g);
+    const chip = (g, v) => page.locator(`[data-p3="levers-pane"] [data-p3="italic-row"][data-group="${g}"] [data-value="${v}"]`);
+    await goPlace(page, 'type');
+    if (!(await page.locator('[data-p3="italic-row"]').count())) await hooks.click(page.locator('[data-p3="type-advanced"]').first());
+    await hooks.need(page, '[data-p3="italic-row"]');
+    const main = await rowOf('display');
+    // #6464: the preview draws the picked brand's italics: the sample, the scale and the styles table. MUTATION: `italicIn`
+    // (ui/fonts.ts) reading `italicDefault` alone → this arm.
+    const drawn = () => page.evaluate(() => { const st = (n) => (n ? getComputedStyle(n).fontStyle : null);
+      return [st(document.querySelector('[data-p3="type-sample-line"][data-group="display"] .tsm-text')), st(document.querySelector('[data-p3="type-scale-row"][data-style^="display."] .mtbl-spec-t')),
+        document.querySelector('[data-p3="styles-preview-row"][data-group="display"] [data-p3="styles-preview-italic"]')?.textContent, st(document.querySelector('[data-p3="type-sample-line"][data-group="label"] .tsm-text'))]; });
+    const mainDrawn = await drawn();
+    step = 'Brand B';
+    await pickMode(page, 'brand-b-light');
+    await page.waitForFunction(() => document.querySelector('[data-p3="italic-row"][data-group="display"] [data-value="only"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const [disp, label, body] = [await rowOf('display'), await rowOf('label'), await rowOf('body')];
+    ok(canon([main.on, disp.on, disp.off, disp.why, label.on, label.off]) === canon([['upright'], ['only'], ['both'], [WHOLE_5761], ['upright'], ['both']]) && canon([body.on, body.off, body.why]) === canon([['both'], ['upright', 'only'], [WHOLE_5761]]),
+      `${where}: #5761 shown: Brand B's own choice, with Upright + italic held and why (${JSON.stringify({ main, disp, label, body })})`);
+    const brandDrawn = await drawn();
+    ok(canon(mainDrawn) === canon(['normal', 'normal', 'Upright', 'normal']) && canon(brandDrawn) === canon(['italic', 'italic', 'Italic only', 'normal']), `${where}: #6464 preview: Brand B's Display is drawn italic, and the main brand's upright (${JSON.stringify([mainDrawn, brandDrawn])})`);
+    step = 'an edit';
+    await hooks.click(chip('display', 'upright'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="italic-row"][data-group="display"] [data-value="upright"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const edited = await rowOf('display');
+    await pickMode(page, 'light');
+    await page.waitForFunction(() => document.querySelector('[data-p3="italic-row"][data-group="body"] [data-value="upright"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const back = await rowOf('display');
+    ok(canon([edited.on, back.on]) === canon([['upright'], ['upright']]), `${where}: #5761 an edit: Upright on Brand B's Display takes, and the main brand reads as it did (${JSON.stringify({ edited, back })})`);
+    if (host === 'web') { const b = await persisted(page); ok(canon([b.typography?.italicDefault ?? null, b.modeLevers['brand-b-light'].italicDefault, b.modeLevers['brand-b-dark'].italicDefault]) === canon([null, ['title'], ['title']]), `${where}: #5761 stored: both of Brand B's modes, never the main brand's list (${JSON.stringify([b.typography?.italicDefault, b.modeLevers])})`); }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5761 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5761
+
 if (runs('6313')) {
 console.log(`\n#6313 — a run's spinner keeps turning through its progress messages\n${'='.repeat(78)}`);
 // The plugin's panel with its motion live. A ring that starts over at each message is drawn, shown and turning at every
