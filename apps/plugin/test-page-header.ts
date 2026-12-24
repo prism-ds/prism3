@@ -43,7 +43,7 @@
  */
 import { ensurePageHeader, pageHeaderCopy, pageHeaderNote, displayName, HEADER_GAP, SECTION_HEADER_SET } from './src/page-header';
 import type { HNode, HeaderPage, PageHeaderApi, HeaderCopy } from './src/page-header';
-import { headerOver, settleRtl } from './src/rtl-block';
+import { headerOver, seatLoose, settleRtl } from './src/rtl-block';
 import { componentDefs } from '@prism3/engine/components';
 import { placeNewSet, SET_GAP, PAGE_HEADER_NAME, PAGE_HEADER_GAP } from './src/write-components';
 
@@ -379,6 +379,11 @@ console.log('7. the header over a page\'s right-to-left sets');
   const again = [await own.label(api, page), await rtl.label(api, page)];
   ok(again.every((o) => o.status === 'present') && (await headersOn(page)).length === 2 && h2!.y === 760, `7: again, nothing is added and nothing moves (${again.map((o) => o.status).join()})`);
   for (const n of page.children) if (n === h2 || String(n.name).startsWith('rtl/')) { n.x = (n.x ?? 0) + 3000; n.y = (n.y ?? 0) - 760; }
+  // A mirrored icon added to a page that has its icons: the executor puts it right of them all.
+  const icons = makePage('↳ Icons & assets', [{ name: 'icon/close', x: 40, y: 0, width: 24, height: 24 }, { name: '_rtl/icon/resize-grip', x: 900, y: 0, width: 24, height: 24 }]);
+  for (const n of icons.children) { (n as { type: string }).type = 'COMPONENT'; (n as { parent: unknown }).parent = icons; }
+  seatLoose(icons, '_rtl/icon', ['_rtl/icon/resize-grip']);
+  ok(icons.children[1]!.x === 40 && icons.children[1]!.y === 184 && icons.children[0]!.y === 0, `7: a mirrored icon goes under the icons, at their left edge (${icons.children[1]!.x}, ${icons.children[1]!.y})`);
   ok(settleRtl(page) === 0 && h2!.y === 0, '7: beside the other sets, where a designer put it, the block stays');
 }
 
