@@ -59439,7 +59439,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //   · `shapeOf`'s `weight` is 1 (no fade at the ends)                            → "ends stay quiet"
 //   · `neutralRamp` passes `hold: true`                                          → "gray ramp"
 //   · `brandTheme` passes `hold: true` whatever the setting                      → "classic is main's ramp"
-//   · `shapeOf`'s `target` is `chroma` alone (no square-root lift)               → "held is the ramp the owner saw"
+//   · `shapeOf`'s held target is `chroma` alone (no square-root lift)            → "held is the ramp the owner saw"
 //   · `sameLuminanceStep` is called with side 0 for every step                   → "leftover rounding goes the safe way"
 {
   const mk = (id: string, primary: { l: number; c: number; h: number }, extra: object = {}): BrandInput =>

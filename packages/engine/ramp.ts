@@ -174,15 +174,15 @@ const shapeOf = (opts: RampOpts) => {
   /** Smoothstep from 0 at `a` to 1 at `b`. */
   const fade = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const most = (L: number): number => maxChroma(L, hue, chromaCeiling);
-  const atAnchor = most(peakL) || 1e-6;
+  const top = most(peakL) || 1e-6;   // the most chroma sRGB shows at the anchor's lightness
   const cFor = (L: number) => {
     const c = chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
     if (!held) return c;
     // How much of the held target applies at L: 1 through the middle, fading out toward white between OKLCH L 0.60
     // and 0.93 and toward black between 0.32 and 0.16. The lift is capped at three times the anchor's chroma.
     const weight = Math.min(1 - fade(0.60, 0.93, L), fade(0.16, 0.32, L));
-    const target = chroma * Math.min(Math.sqrt(Math.max(1, most(L) / atAnchor)), 3);
-    return Math.min(c + weight * Math.max(0, target - c), most(L));
+    // The held target: the anchor's chroma, lifted by the square root of the gamut ratio, at most three times.
+    return Math.min(c + weight * Math.max(0, chroma * Math.min(Math.sqrt(Math.max(1, most(L) / top)), 3) - c), most(L));
   };
   return { hue, lMax, lMin, cFor, held };
 };
