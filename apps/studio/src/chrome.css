@@ -2716,6 +2716,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-liblist[hidden] { display: none; }
 /* #2909 Q2909.8 A: a set's statuses on Components' list, after its meta. */
 .p3-cp-status { display: inline-flex; flex-wrap: wrap; gap: var(--p3-space-025); flex: none; max-width: 100%; margin-left: var(--p3-space-050); }
+/* #6348: beside a preview in a snug pane the tags lead that line, so a count left out leaves no gap before them. */
+.p3-frame:not([data-w="narrow"]) .p3-levers[data-fit="snug"] .p3-cp-status { order: -1; margin-left: var(--p3-space-075); }
 
 /* The rail's narrow tier and dialogs (#2909): at 380 a dialog's columns stop scrolling (`.p3-bardlg-col` above,
    `overflow: visible`, the body scrolls there), so Update file's checklist scrolls inside itself, and its foot (the

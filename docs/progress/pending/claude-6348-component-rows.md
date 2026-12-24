@@ -6,4 +6,6 @@
 
 The line that drops whole items is a wrapping flex row one line high. Its empty first item is a zero-width space, not an empty string: an empty one has no height, so the count that should have been left out was drawn, cut. `test:chrome` section 6348 fails by name on each of the three rules.
 
-Studio's web page grows by 98 bytes gzipped, of the 479 it had left under its ceiling.
+In the narrow list beside the preview the tags lead that line, so a count left out leaves no gap before them (the review's finding).
+
+Studio's web page grows by 148 bytes gzipped.
