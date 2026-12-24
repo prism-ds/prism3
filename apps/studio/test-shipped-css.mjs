@@ -27,8 +27,15 @@
  *      allowed: `sweepFingerprint` against this file's own parse of the text a frame installs.
  *   3. A MINIFIER WARNING IS SEEN. A known-broken sheet makes `minifyCss` return a warning, the thing both build paths
  *      fail on by name ([minify]), so a warning cannot pass as an empty list.
+ *   5. THE WEB LEAVES OUT ONLY RULES IT CAN'T MATCH (#5565), and the plugin ships every rule. The oracle is not the list the build drops by: the web's real entries are bundled with
+ *      both stylesheets blanked, and no class a missing rule needs may be named in that code, whole or as the start of a
+ *      name built at run time.
  *
- * Mutations this fails by name: `minifyCss` returning its input → `styles.css ships minified` and `the chrome
+ * Mutations this fails by name (5): `PLUGIN_ONLY` widened to `docs-` → `#5565: the web's own code names no class whose
+ * rules it leaves out`; `webSheet` applied to every host → `#5565: the plugin ships every rule`; never applied →
+ * `#5565: the web leaves out at least 200 rules`.
+ *
+ * Mutations this fails by name (1 to 4): `minifyCss` returning its input → `styles.css ships minified` and `the chrome
  * stylesheet ships minified`; the `styles.css` loader removed from `chromeCss()` → `styles.css ships minified`;
  * `minify: true` (syntax as well) in `minifyCss` → `styles.css: Chromium reads the same rules`; `topLevelLines`
  * returning its input → `the class-name law (#770) reads the same top-level class rules`; `sweepFingerprint` reading the
@@ -41,6 +48,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { boundEvaluates } from './test-bounded.mjs';
 import { buildChromeCss, chromeCss } from './chrome/esbuild-plugin.mjs';
+import { maintainerProsePlugin, specsChunkExternal, webEntryPoints } from './component-specs-build.mjs';
 import { minifyCss } from './chrome/minify-css.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -84,6 +92,40 @@ const res = await build({
 const shipped = {};
 new Function('globalThis', res.outputFiles[0].text)(shipped);
 const { S, C } = shipped.__shipped;
+// 5. What each host's build ships, and the web's own code with no stylesheet in it.
+const sheetFor = async (host) => {
+  const b = await build({
+    stdin: { contents: "import C from 'p3:chrome-css'; globalThis.__shipped = C;", resolveDir: HERE, loader: 'js' },
+    bundle: true, format: 'iife', write: false, logLevel: 'silent', define: { PRISM3_HOST: `'${host}'` }, plugins: [chromeCss()],
+  });
+  const at = {};
+  new Function('globalThis', b.outputFiles[0].text)(at);
+  return at.__shipped;
+};
+const [forWeb, forPlugin] = [await sheetFor('web'), await sheetFor('figma')];
+ok(forPlugin === buildChromeCss().css, '#5565: the plugin ships every rule');
+const linesOf = (css) => css.split('\n');
+const kept = new Set(linesOf(forWeb));
+const missing = linesOf(C).filter((l) => !kept.has(l));
+ok(missing.length >= 200, `#5565: the web leaves out at least 200 rules (${missing.length})`);
+ok(linesOf(C).filter((l) => kept.has(l)).join('\n') === forWeb, '#5565: every other rule ships on the web, unchanged and in order');
+const blank = { name: 'no-css', setup(b) {
+  b.onResolve({ filter: /^p3:chrome-css$|\.css$/ }, () => ({ path: 'blank', namespace: 'no-css' }));
+  b.onLoad({ filter: /.*/, namespace: 'no-css' }, () => ({ contents: '', loader: 'text' }));
+} };
+const webCode = (await build({
+  entryPoints: webEntryPoints(HERE), outdir: join(HERE, 'dist'), bundle: true, format: 'esm', write: false, minify: true, logLevel: 'silent',
+  define: { PRISM3_HOST: "'web'", PRISM3_BUILD: "'test'", PRISM3_TEST_HOOKS: 'false', PRISM3_NETWORK: 'true' }, plugins: [blank, specsChunkExternal(), maintainerProsePlugin],
+})).outputFiles.map((f) => f.text).join('\n');
+const named = new Set(webCode.match(/p3-[\w-]+/g) ?? []);
+const starts = [...named].filter((n) => n.endsWith('-'));
+ok(named.size >= 300 && !webCode.includes('.p3-frame{'), `control: the web's own code names at least 300 classes, and holds no stylesheet (${named.size})`);
+// A selector is safe to leave out when one class it needs can't be drawn. `:is()` and `:not()` offer or refuse, so they need nothing.
+const need = (sel) => { let s = sel; for (let was = ''; was !== s;) { was = s; s = s.replace(/:[\w-]+\([^()]*\)/g, ''); } return s.split(',').map((x) => x.match(/p3-[\w-]+/g) ?? []); };
+const drawable = (c) => named.has(c) || starts.some((n) => c.startsWith(n));
+const wrong = missing.filter((l) => need(l.slice(0, l.indexOf('{'))).some((cs) => cs.every(drawable)));
+ok(!wrong.length, "#5565: the web's own code names no class whose rules it leaves out", wrong.slice(0, 4).join(' '));
+
 const source = readFileSync(join(HERE, 'src/styles.css'), 'utf8');
 const written = buildChromeCss({ minify: false });
 ok(written.css !== null, 'control: buildChromeCss({ minify: false }) returns the sheet as written', written.errors.slice(0, 3).join('; '));
