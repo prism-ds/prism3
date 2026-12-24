@@ -21185,8 +21185,8 @@ arm: {
     }
     // Typed by hand. Mutation: the `accent` line dropped from `suggest.ts` → this and `#5995 READABLE PAIR` fail, naming the teal.
     const tt = brandTheme(teal), solid = scoreConsumption(['color.accent.solid', 'color.accent.solid.foreground', 'color.accent.strong.foreground', 'color.accent.bold.foreground', 'color.accent.foreground'], buildTree(tt).tree, tt.root).suggestions;
-    ok(solid['color.accent.solid'] === 'color.foreground.brand' && ['solid', 'strong', 'bold'].every((x) => solid[`color.accent.${x}.foreground`] === 'color.text.on-brand') && solid['color.accent.foreground'] === 'color.interactive.primary.on-fill',
-      `#6356 the text on a solid accent is the brand fill's own, and the text on a plain accent the button's (${JSON.stringify(solid)})`);
+    ok(solid['color.accent.solid'] === 'color.foreground.brand' && ['solid', 'strong', 'bold'].every((x) => solid[`color.accent.${x}.foreground`] === 'color.text.on-brand') && solid['color.accent.foreground'] === 'color.interactive.neutral.on-fill',
+      `#6356 the text on a solid accent is the brand fill's own, and a plain accent-foreground is still shadcn's quiet fill's (${JSON.stringify(solid)})`);
     ok(measured >= 5_000 && unread.length === 0 && allowed.size === ALLOWED.length, `#5995 READABLE PAIR: a name for a background and its name for the text on it are answered with two colors that can be read together (${measured} pairs of names on four brands; ${allowed.size} of ${ALLOWED.length} stated exceptions seen; off: ${unread.slice(0, 4).join('; ') || 'none'}${unread.length > 4 ? ` and ${unread.length - 4} more` : ''})`);
     const three = scoreConsumption(['--pds3-color-text-link-rest', 'space.4', 'color.text.muted', 'color.text.link.foo', 'radius.full'], tree, 'pds3');
     ok(three.suggestions['--pds3-color-text-link-rest'] === '--pds3-color-text-link-default' && three.suggestions['space.4'] === 'space.050' && three.suggestions['color.text.muted'] === 'color.text.secondary',
