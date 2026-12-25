@@ -26,7 +26,7 @@
  *   · the brand marked known when it is sent, not when the panel takes it → `#6009 load/not taken`, `#6009 agent/not taken`;
  *   · an answer to any number counted, not only the last brand sent → `#6009 load/late answer`;
  *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`;
- *   · the stop before the first write answered as a run that failed part-way → `#6009 #5828 moved during the version/modes`.
+ *   · a stop's answer sent as a run that failed part-way → `#6009 #5828 moved during the version/modes`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
