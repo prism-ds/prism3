@@ -1150,7 +1150,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     button: 360, 'button-destructive': 360, 'button-neutral': 360,
     'icon-button': 180, 'icon-button-destructive': 180, 'icon-button-neutral': 180,
     link: 192,
-    'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
+    'flush-icon-button': 60,
     title: 21,
   };
   // THE DEFS WITH A BACKDROP: the ones above, the only ones whose rows split by `surface`. Focus ring has `surface`
@@ -1223,7 +1223,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     Buttons: ['button', 'button-destructive', 'button-neutral', 'button-group'],
     // #5391 (owner decision 2026-12-14): the flush icon button's three families follow IconButton's on its page; they
     // had a page of their own under Subcomponents (#2457 Q295.2 B).
-    'Icon button': ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'],
+    'Icon button': ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button'],
     // #4112: the toggle pair on its own page.
     'Toggle button': ['toggle-button', 'toggle-icon-button'],
     Checkbox: ['checkbox-control', 'checkbox-row', 'checkbox-group'],

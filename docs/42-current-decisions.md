@@ -207,6 +207,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.35 | #1758 |
 | a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.36 | #1758 |
 | the text cursor binds its own role, `color.field.caret` (D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.37 | #5564 |
+| Flush icon button is one component with a `tone`, neutral or primary (C) | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.39 | #5629 |
 | white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049), and so does the shadcn and Tailwind themes' `popover` (#5812) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
 | the dark page starts at neutral 900 and its main text is neutral 050; supporting text in dark aims for 6:1, with the bar still 4.5:1 (Q5792.1 B, .2 B, .3 B) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
 | raised surfaces in high contrast dark are neutral 850, off a black page and card, and every dark shadow is black at 2.5 times light's strength (Q5792.6 B and F; changes #4131's "reduced" model, not its rule that high contrast dark takes dark's shadow) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |

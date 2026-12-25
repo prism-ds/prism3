@@ -2802,7 +2802,7 @@ for (const drawn of ['refused before', 'never drawn'] as const) {
   // what the fix replaces, drawn by the earlier format with its examples collapsed. The dry run lists it as due; one
   // Update, as `main.ts` runs it, replaces it where it was, not kept as "(edited)", every example 560 wide.
   const p = page('↳ c update');
-  const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+  const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
   const set = sets[sets.length - 1];
   // The close glyph the plan swaps to, which the shim holds off the page: here on the page, where the update finds it.
   p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
@@ -3135,7 +3135,7 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
   // the ledger read decides which sets are due, the scoped check reads only those, and the apply acts on what it read.
   const run = async (label: string, edit?: (old: N) => void, block = false) => {
     const p = page(`↳ format due ${label}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const set = sets[sets.length - 1];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of set.children) members.set(String(m.id), m);
@@ -3233,7 +3233,7 @@ section('#4097/… — Update records an unedited older-form panel again, and ne
   // The spec panel's call and which set's panels are re-recorded are held by the next section (`#4097/spec…`).
   const run = async (label: string, edit?: (old: N) => void) => {
     const p = page(`↳ #4097 ${label}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const set = sets[sets.length - 1];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of set.children) members.set(String(m.id), m);
@@ -3275,7 +3275,7 @@ section('#4097/spec… — Update records a spec panel again, and only the panel
   const specTag = (n: N) => JSON.parse(n.getSharedPluginData!('prism3', 'specPanel')) as { def: string; set: string; state: string };
   const run = async (edit?: (spec: N) => void) => {
     const p = page(`↳ #4097 spec${edit ? ' edited' : ''}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const dialogSet = sets[sets.length - 1], buttonSet = sets[0];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of dialogSet.children) members.set(String(m.id), m);
@@ -3944,14 +3944,14 @@ section('specs/plan — the spec panel\'s content, from the spec model');
 
 section('specs/transparent border — the border a box keeps where it draws none is named once per box, in words (#5637, owner decision 2026-12-22)');
 {
-  // THE ORACLE, typed here: the box that keeps one in each of the 20 sets, the sentence, and the three states that lose a
+  // THE ORACLE, typed here: the box that keeps one in each of the 18 sets (one Flush icon button since #5629), the sentence, and the three states that lose a
   // visible border. Mutations: the lines dropped from `planSpecDef` → `specs/transparent border sets`; the variable no longer
   // filtered from the tables → `specs/transparent border once`; the lost border back to "none" → `specs/transparent border lost`.
   const EDGE = 'color/border/transparent';
   const SAYS = `${EDGE} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
   const BOX: Record<string, string> = {
     ...Object.fromEntries(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
+      'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
     'checkbox-control': 'Control stroke', counter: 'Control stroke', 'switch-control': 'Track stroke', '_slider-thumb': 'Hover halo stroke', 'step-item': 'Marker stroke',
   };
   const got: Record<string, string[]> = {}, listed: string[] = [], untrue: string[] = [];
@@ -3969,7 +3969,7 @@ section('specs/transparent border — the border a box keeps where it draws none
     for (const [path, n] of nodes) if (held.has(path)) { boxes++; if (!n.paints?.strokes && !n.literalPaints?.strokes) untrue.push(`${d.id} ${path}`); }
   }
   const off = [...new Set([...Object.keys(BOX), ...Object.keys(got)])].filter((id) => JSON.stringify(got[id]) !== JSON.stringify(BOX[id] ? [`${BOX[id]} | ${SAYS}`] : undefined));
-  ok(Object.keys(BOX).length === 20 && !off.length, `specs/transparent border sets: 20 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
+  ok(Object.keys(BOX).length === 18 && !off.length, `specs/transparent border sets: 18 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
   ok(boxes > 2171 && !untrue.length, `specs/transparent border true: on all ${boxes} built boxes there is this border or a visible one (${untrue.slice(0, 3).join(', ') || 'none without'})`);
   const LOST = ['checkbox-control, Selection checked, status error, disabled: Control stroke', 'checkbox-control, Selection indeterminate, status error, disabled: Control stroke', 'switch-control, Selection on, status error, disabled: Track stroke'];
   const missing = LOST.filter((l) => !listed.includes(l)), extra = listed.filter((l) => !LOST.includes(l));

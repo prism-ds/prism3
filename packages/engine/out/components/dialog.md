@@ -24,7 +24,7 @@ Shown on the default member: placement `center`, footer `inline`, title `title`.
 3. **Title box** — The title and the description under it. It fills the header beside the close button.
 4. **Title** — The title: the dialog's accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.
 5. **Description** — The optional description under the title, in secondary text. Hidden by default.
-6. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.
+6. **Close** (optional) — The close button: a neutral FlushIconButton, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.
 7. **Header divider** (optional) — The rule under the header, edge to edge. Off by default; in code it shows only while the body scrolls.
 8. **Body** — The body: a slot that holds whatever the dialog needs, and the part that scrolls. Its inline inset matches the header.
 9. **Placeholder** — Placeholder content. Replace it with the text or components the dialog holds.
@@ -116,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `flush-icon-button-neutral`, `divider`, `button-group`
+- **Built from:** `flush-icon-button`, `divider`, `button-group`
 - **Instead, consider:** `accordion`, `toast`, `banner`, `popover`
 - **Often used with:** `button`, `button-neutral`, `button-destructive`, `text-field`, `select`, `checkbox-group`, `radio-group`
 - **Replaces:**
@@ -750,7 +750,7 @@ Keyed by `placement`, `footer`, `title`.
 
 ### Nesting and properties
 
-- `panel/header/close` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`
+- `panel/header/close` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`
 - `panel/headerDivider` nests `divider` at `orientation=horizontal, inset=none, labeled=false, emphasis=subtle`
 - `panel/body` is a slot
 - `panel/footerDivider` nests `divider` at `orientation=horizontal, inset=none, labeled=false, emphasis=subtle`
