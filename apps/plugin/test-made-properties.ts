@@ -35,13 +35,15 @@
  *   · none deleted → `slot/leftovers merged`; the record not asked about a leftover → `slot/record`;
  *   · the first of two slots side by side taken → `slot/kept` on Accordion; the check naming any second slot as merged →
  *     `slot/kept in the check`, `slot/named`; theirs read as Prism3's in the orphan check → `slot/unused kept`;
+ *   · the update's swap default read or written by name (`swapDefaults`), or left where theirs has its name → `own/swap`;
+ *   · which is Prism3's not asked again of a set the build joins (`twinsNow` at the join) → `slot/joined`;
  *   · #5928: a variant property the ledger doesn't name taken off (`ownAxes` left empty) → `own axis named` and `own axis
  *     kept`; the ledger's former def names not asked (`ledgerDropsAxis`) → `Prism3's axis removed (former def)`; a dropped
  *     value read as its axis → `a dropped value isn't a dropped axis`; a variant Prism3 didn't build asked too → `a set
  *     Prism3 didn't build`; a renamed one not told apart → `Prism3's axis renamed by hand`; told apart by a missing one alone,
  *     whatever the values → `someone's own beside a missing one`.
  */
-import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, SIZE_CHOICES, type AnatomyPlan } from '@prism3/engine/components';
+import { figmaAnatomySet, componentDefs, rtlSets, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, SIZE_CHOICES, type AnatomyPlan } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializerFor } from './src/brand-def';
@@ -371,6 +373,39 @@ const named = (n: Node, name: string): Node[] => [...(n.name === name ? [n] : []
     const line = '1 property kept, as Prism3 has no record of adding it: "label"';
     ok(r.lines.some((l) => l.includes(line)) && readMade(w.set)!.includes(w.ours) && !readMade(w.set)!.includes(w.theirs), `own/recorded #5930: listed ${listed}, the result names it as kept, and only Prism3's is recorded as Prism3's (${r.lines[0]}; ${readMade(w.set)!.join(', ')})`);
   }
+  for (const listed of ['after', 'before'] as const) {
+    // The same for an icon swap, whose default is a component's id.
+    const w = await world(false), edit = (k: string, e: object): void => (w.set as unknown as { editComponentProperty(k: string, e: object): void }).editComponentProperty(k, e);
+    const comp = (name: string): string => String((w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as Node[]).find((c) => c.name === name)!.id);
+    const ours = keysOf(w.set).find((k) => k.startsWith(SWAP))!, theirs = `${SWAP}${idOf(w.set.addComponentProperty('Mine', 'INSTANCE_SWAP', comp('icon/close')))}`;
+    edit(`Mine${idOf(theirs)}`, { name: SWAP });
+    if (listed === 'before') { edit(ours, { name: 'x' }); edit(`x${idOf(ours)}`, { name: SWAP }); }
+    edit(ours, { defaultValue: comp('icon/more-horizontal') });
+    edit(keysOf(w.set).find((k) => k.startsWith('label#'))!, { defaultValue: 'Older' });   // a default the check compares, so the set is updated
+    await run(w, plans);
+    ok(defaultOf(w.set, ours) === comp(SWAP_TARGET) && defaultOf(w.set, theirs) === comp('icon/close') && usedBy(w.set).includes(ours) && !usedBy(w.set).includes(theirs),
+      `own/swap #5930: listed ${listed}, an update moves the default of Prism3's icon swap, never theirs (${String(defaultOf(w.set, ours))}, ${String(defaultOf(w.set, theirs))})`);
+  }
+  {
+    // #6146 beside it: a label whose link was missing and that somebody typed on stays theirs, and the rest stay on Prism3's.
+    const w = await twin(false, 'after'), label = named((w.set.children as Node[])[0], 'label')[0];
+    label.componentPropertyReferences = {};
+    Object.defineProperty(label, 'characters', { value: 'typed', writable: true, configurable: true, enumerable: true });   // the shim reads a linked text off its property
+    await applyComponentPlan(plans, w.api);
+    ok(label.characters === 'typed' && !refsIn(label).length && usedBy(w.set).includes(w.ours) && !usedBy(w.set).includes(w.theirs), `own/typed #5930: a label typed on while its link was missing keeps its words, and no label takes theirs (${String(label.characters)}; ${refsIn(label).join(', ') || 'not linked'})`);
+  }
+}
+/** Five right-to-left sets (#5510), and the parts they nest. */
+const RTL = rtlSets(['text-field', 'textarea', 'checkbox-row', 'radio-row', 'select'], componentDefs, { swapTarget: SWAP_TARGET }) as { name: string; plans: AnatomyPlan[] }[];
+for (const { name: id, plans: P } of RTL) {
+  const text = planSetProperties(P).find((p) => p.type === 'TEXT');
+  if (!text) continue;
+  const w = await world(false, P), ours = keysOf(w.set).find((k) => k.replace(/#[^#]*$/, '') === text.name)!;
+  const theirs = `${text.name}${idOf(w.set.addComponentProperty('Mine', 'TEXT', 'mine'))}`;
+  w.set.editComponentProperty(`Mine${idOf(theirs)}`, { name: text.name });
+  await applyComponentPlan(P, w.api);
+  const used = usedBy(w.set);
+  ok(used.includes(ours) && !used.includes(theirs) && defaultOf(w.set, theirs) === 'mine', `own/right to left #5930: ${id}: with no record, a designer's "${text.name}" isn't taken for Prism3's (${ours}; theirs ${theirs})`);
 }
 {
   /** A slot a designer made in the first variant, with its own property, as Figma makes one: `at` 0 is ahead of Prism3's. */
@@ -409,6 +444,20 @@ const named = (n: Node, name: string): Node[] => [...(n.name === name ? [n] : []
       mine.slot.componentPropertyReferences = {};
       const r = await applyComponentPlan(P, w.api);
       ok(slotKeysOf(w.set).includes(mine.key) && !r.misses.some((m) => m.includes('ORPHAN')), `slot/unused kept #5930: ${id}: a second slot property that no layer uses stays (${slotKeysOf(w.set).join(', ')}; ${r.misses.find((m) => m.includes('ORPHAN')) ?? 'not reported'})`);
+    }
+    {
+      // #5894: somebody else's build makes the set while this one runs, and a designer adds a slot property to it before this one joins it.
+      const w = await world(false, P);
+      (w.set as unknown as { remove(): void }).remove();
+      let k = 0, mine: { slot: Node; key: string } | undefined, joined: Set | undefined;
+      await applyComponentPlan(P, w.api, { chunk: 1, yieldTo: async () => {
+        if (++k !== 2) return;
+        await applyComponentPlan(P, w.api);
+        joined = w.host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] })[0] as unknown as Set;
+        mine = mineIn(joined, want.name, 9);
+        mine.slot.componentPropertyReferences = {};
+      } });
+      ok(!!joined && slotKeysOf(joined).length === 2 && slotKeysOf(joined).includes(mine!.key), `slot/joined #5930: ${id}: a designer's slot property on a set this build joins stays (${joined && slotKeysOf(joined).join(', ')}; theirs ${mine?.key})`);
     }
     {
       // An unfinished run's: every variant's slot but the first two made again, each on a property of its own. One is left.
