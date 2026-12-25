@@ -44,9 +44,10 @@
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
-import { tailOf } from '@prism3/engine/figma';
+import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
+import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
@@ -1207,7 +1208,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #5895: Prism3's own by its record, or, with no record, by the ledger. `twins`: a name two properties have, not both
     // Prism3's. The recorded one is the plan's.
     const ours = new Set<string>(), recordedAs = new Set<string>(), renamedFrom = new Map<string, string>(), twins: string[] = [];
-    for (const [k, d] of Object.entries(host.definitions)) {
+    // #5930: which of two is Prism3's, by the record, then by the set's own layers. Prism3's is read first, so its default is
+    // the one compared.
+    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
+    const sorted = twinsOn(host.members.map((m) => ({ name: m.name, root: m.snap })), host.definitions, wanted, plans, host.made, () => !slotIsOurs);
+    const own = new Set([...sorted.values()].map((t) => t.own));
+    for (const [k, d] of Object.entries(host.definitions).sort(([a], [b]) => Number(own.has(b)) - Number(own.has(a)))) {
       if (d.type === 'VARIANT') continue;
       const name = k.replace(/#[^#]*$/, '');
       // A recorded slot back under its layer's name is still the plan's (#5577): a build stopped before the rename.
@@ -1223,19 +1229,24 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // and it merges a second slot property under a slot's name, or its layer's, into the plan's and deletes it (#5577). On a
     // set with a record the other one is known to be someone's own, so the set is refused with its name. A slot can also be
     // what a build that didn't finish left, made for a layer and not merged yet: with no record, or with a member still
-    // marked in progress, the merge goes on and is named.
-    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
+    // marked in progress, the merge goes on and is named. #5930: only of one Prism3's own slot layers point at, as the build
+    // does. Any other is kept, and named so.
+    const slots = [...sorted].flatMap(([name, t]) => (wanted.some((w) => w.name === name && w.type === 'SLOT') ? [t] : []));
+    if (slotIsOurs) {
+      mergedSlots.push(...new Set(slots.flatMap((t) => t.leftover).map(bareName)));
+      keptProperties.push(...new Set(slots.flatMap((t) => t.theirs).map(bareName)));
+    }
     for (const name of new Set(twins)) {
       const w = wanted.find((x) => x.name === name);
       if (!w) keptProperties.push(name);
-      else if (w.type === 'SLOT' && slotIsOurs) mergedSlots.push(name);
+      else if (w.type === 'SLOT' && slotIsOurs) continue;
       else if (host.made) blockers.push(twinBlocker(name));
       else keptProperties.push(name);
     }
     for (const [name, h] of have) {
       const slot = h.type === 'SLOT' && !ours.has(name) ? asSlot(name) : undefined;
       if (slot === undefined) continue;
-      if (!slotIsOurs) blockers.push(twinBlocker(name)); else if (have.has(slot)) mergedSlots.push(name);
+      if (!slotIsOurs) blockers.push(twinBlocker(name));
     }
     // A PROPERTY RENAMED IN THE LEDGER (#2759): the set's property under its old name, where the plan wants the new
     // name and the set has none, is renamed in place, so every instance keeps the value a designer gave it. Its old
@@ -2444,6 +2455,7 @@ const firstFewSets = (xs: readonly string[]): string => {
   const sets = [...new Set(xs.map(setOf))];
   return `${sets.slice(0, 3).flatMap((s) => xs.filter((x) => setOf(x) === s)).join(', ')}${sets.length > 3 ? `, and ${sets.length - 3} more` : ''}`;
 };
+const REUSED = renameMap().variables.filter((r) => r.reused);
 const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>, waits: readonly string[] = []): Promise<{ lines: string[]; theme: number }> => {
   const out: string[] = [];
   // #3421: how many of `out` are a variable or a text or effect style the plans name: what Apply Theme writes.
@@ -2453,7 +2465,14 @@ const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set
   for (const a of lacks) if (waits.includes(a)) out.push(`It nests ${a}, which this file holds as an earlier component. Update ${a} in the same run`);
   if (absent.length) out.push(`Not in this file: ${absent.join(', ')}. Build ${[...new Set(absent.map((a) => a.split('/')[0]))].join(', ')} first, then run Update file again`);
   const roots = plans.map((x) => x.root);
-  const vars = new Set((await host.variables.getLocalVariablesAsync()).map((v) => tailOf(v.name)).filter(Boolean) as string[]);
+  const local = await host.variables.getLocalVariablesAsync();
+  const vars = new Set(local.map((v) => tailOf(v.name)).filter(Boolean) as string[]);
+  // #5903: a name Prism3 gave to another step (`REASSIGNED_PATHS`) is there while the file's still holds the old step's size,
+  // and a layer bound to it would be that size. Theme renames the old one and writes the new, so until then it is missing.
+  for (const { from, to, reused } of REUSED) {
+    const v = local.find((x) => tailOf(x.name) === from), px = v && floatOf(v as Named, local as readonly Named[]);
+    if (typeof px === 'number' && px !== reused!.now && (!vars.has(to) || px === reused!.was)) vars.delete(from);
+  }
   const noVar = [...new Set(roots.flatMap((r) => [...planBoundVars(r), ...planPaintVars(r)]))].filter((v) => !vars.has(v));
   if (noVar.length) theme++;
   if (noVar.length) out.push(`${noVar.length} variable${noVar.length === 1 ? '' : 's'} Prism3 binds ${noVar.length === 1 ? 'is' : 'are'} not in this file (${noVar.slice(0, 3).join(', ')})`);

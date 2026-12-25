@@ -52,6 +52,9 @@
  *    `layoutSubjects()` must appear in every region. This is the #669 arm, the only one that can see
  *    an absence.
  *
+ * E. THE READ-FIRST LIST (`CLAUDE.md`'s "Where to start") — its backticked bare paths, from the repo root (#5070). A named
+ *    region like B's, because a lane's first instruction is there.
+ *
  * D. BARE MARKDOWN LINKS (the same documents as arm A) — a link target in `](…)` syntax that does not
  *    open with `./` or `../`, such as `[x](apps/studio/)` or `[x](CONTRIBUTING.md)`. Added by #653 (owner
  *    decision A, 2026-11-18). Arm A's limit above is about bare path-shaped TOKENS in prose, where a
@@ -346,6 +349,18 @@ export const regionClaims = (text: string, spec: RegionSpec): Claim[] => {
   return spec.kind === 'table' ? tableClaims(lines) : treeClaims(lines);
 };
 
+/** Arm E (#5070): the paths `CLAUDE.md`'s "Where to start" list sends a reader to, as backticked bare paths. A named region
+ *  like B's, not a scan of the file, which the header rejects. Not a layout region, so arm C does not ask it for every layer. */
+export const START_LIST = { path: 'CLAUDE.md', heading: '## Where to start' } as const;
+export const startClaims = (text: string): Claim[] => {
+  const lines = text.split('\n');
+  const from = lines.indexOf(START_LIST.heading);
+  const out: Claim[] = [];
+  for (let i = from + 1; from >= 0 && i < lines.length && !lines[i]!.startsWith('## '); i++)
+    for (const m of lines[i]!.matchAll(/`([\w.-]+(?:\/[\w.-]*)+)`/g)) out.push({ ref: m[1]!, resolved: m[1]!, line: i + 1 });
+  return out;
+};
+
 // ---- THE THREE VERDICT FUNCTIONS — driven by both the self-check and the real run ---------------
 
 /** Arm A/B: which claims name something git does not track. */
@@ -483,6 +498,14 @@ if (resolveWithin('', '../../packages/engine') !== null) selfFails.push('a ref e
   }
 }
 
+// 6a. ARM E — the read-first list: a renamed path is dead, a real one is not, and the list ends at the next heading.
+{
+  const list = (p: string): string => `# X\n${START_LIST.heading}\n\n- Any lane: \`${p}\`, by \`name\`.\n\n## Next\n- \`docs/not-read.md\`\n`;
+  const real = 'packages/engine/README.md';
+  if (startClaims(list(real)).length !== 1 || deadClaims(FIXTURE_TRACKED, startClaims(list(real))).length) selfFails.push('arm E misreads a read-first list whose one path is tracked');
+  if (deadClaims(FIXTURE_TRACKED, startClaims(list('docs/42-current-decision.md'))).length !== 1) selfFails.push('arm E misses a read-first path git does not track (#5070)');
+}
+
 // 6b. ARM D — a bare Markdown link (#653). #648's exact row, `[`web/`](web/)`, in the root README must be
 //     flagged by its resolved path. The arm resolves from the doc's own directory, so the same target
 //     from `apps/` is a different (dead) path and from the root a live one. A directory link, a file link
@@ -618,6 +641,14 @@ for (const spec of LAYOUT_REGIONS) {
   if (missing.length) armC.push({ region: spec.label, missing });
 }
 
+// ARM E — the read-first list. The floor is a literal: the list named 9 paths when this was written.
+const start = startClaims(readFileSync(resolve(repo, START_LIST.path), 'utf8'));
+if (start.length < 6) {
+  console.error(`\n❌ ${START_LIST.path}'s "${START_LIST.heading}" list yielded ${start.length} path(s), below its floor of 6 — it moved, was renamed, or the extractor broke (#5070).`);
+  process.exit(1);
+}
+const deadStart = deadClaims(tracked, start);
+
 console.log(`Layout-claim check — ${scanned.length} markdown file(s) in scope (${markdown.length - scanned.length} exempt), ${relRefCount} relative reference(s), ${bareLinkCount} bare link(s), ${LAYOUT_REGIONS.length} layout region(s), ${subjects.length} subject(s): ${subjects.join(' ')}`);
 
 if (armA.length) {
@@ -657,6 +688,12 @@ if (armC.length) {
   console.error('  with no `skills/` row at all, and no sweep for wrong strings can find a line that is not');
   console.error('  there. Add the row — or, if the directory genuinely should not be described, say so in');
   console.error('  `layoutSubjects` with a reason, never by trimming the region.');
+}
+
+if (deadStart.length) {
+  failed = true;
+  console.error(`\n❌ [ARM E] ${START_LIST.path}'s "${START_LIST.heading}" list sends a reader to a path git does not track:\n`);
+  for (const c of deadStart) console.error(`    line ${c.line}  ${c.ref}`);
 }
 
 if (failed) process.exit(1);

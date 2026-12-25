@@ -14838,6 +14838,18 @@ arm: {
   // (#4472), and a file with one brand lists none.
   const brandsOf = (b: string): { name: string; modes: Record<string, string> }[] => JSON.parse(text(`packages/engine/out/${b}.tokens.json`)).$extensions.prism3.brands ?? [];
   const house = brandsOf('prism3'), second = house[1]?.modes ?? {};
+  // #5748: the skill names each field a type style holds that its CSS `font` shorthand can't. The fields are read off every
+  // example brand's tree, and the shorthand's own from CSS. MUTATION: any of the three lines out of `code-output.md` → its field.
+  {
+    const FONT = ['fontStyle', 'fontWeight', 'fontSize', 'lineHeight', 'fontFamily'];
+    const CSS: Record<string, string> = { textDecoration: '`text-decoration-line: underline`', textCase: '`text-transform: uppercase`', letterSpacing: 'Letter spacing is a multiplier of the font size' };
+    const left = new Set<string>();
+    const fields = (o: any): void => { if (o && typeof o === 'object') { if (o.$type === 'typography') for (const k of Object.keys(o.$value)) { if (!FONT.includes(k)) left.add(k); } else Object.values(o).forEach(fields); } };
+    for (const id of ['prism3', 'aurora', 'harbor', 'ref-standard', 'ref-legacy']) fields(JSON.parse(readFileSync(resolve(HERE, `out/${id}.tokens.json`), 'utf8')));
+    const said = text('skills/prism3-build-ui/code-output.md').split('**Set three things beside a type style in CSS.**')[1]?.split('\n\n**')[0] ?? '';
+    const unsaid = [...left].filter((k) => !CSS[k] || !said.includes(CSS[k]!));
+    ok(left.size === 3 && unsaid.length === 0, `#5748 prism3-build-ui: the skill says what to set beside a type style's font shorthand (${[...left].join(', ')}; missing: ${unsaid.join(', ') || 'none'})`);
+  }
   const code = text('skills/prism3-build-ui/code-output.md'), para = flat(code.split('**A second brand in the same file')[1]?.split('\n\n')[0] ?? '');
   const quoted = (attr: string): string[] => [...para.matchAll(new RegExp(`${attr}="([a-z0-9-]+)"`, 'g'))].map((m) => m[1]);
   const named = new Set([...para.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
@@ -39613,6 +39625,13 @@ arm: {
   const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; css?: Record<string, unknown>; docs?: string };
   ok(!!item.css && !JSON.stringify(item.css).includes('.dark .bg-destructive'), '#5978 light only: the registry item has no dark hover rule');
   ok(JSON.stringify(item.cssVars?.dark) === JSON.stringify(POINTERS) && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item sets no dark color of its own, and its docs say why (${JSON.stringify(item.cssVars?.dark)})`);
+  // #6161: the README says what such a theme does in the dark, with the ratio read here off shadcn/ui's own dark destructive
+  // (its `new-york-v4` theme, typed) under the light label. MUTATION: that README paragraph taken out → fails.
+  const labelIn = (css: string) => /--destructive-foreground: oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(css)!.slice(1).map(Number) as [number, number, number];
+  const oklch = ([l, c, h]: [number, number, number]) => oklchToRgb({ l, c, h });
+  const weak = floorRatio(contrast(oklch(labelIn(mem.get(paths[0]!)!)), oklch([0.704, 0.191, 22.216])));
+  const readme = readFileSync(resolve(HERE, '../../apps/studio/README.md'), 'utf8').split('**A brand with no Dark mode**')[1]?.split('\n\n')[0]?.replace(/\s+/g, ' ') ?? '';
+  ok(readme.includes('light colors only') && readme.includes(`\`text-destructive-foreground\` on \`bg-destructive\` is ${weak}:1`), `#6161 light only: the README says so, with the one weak pair in a project that keeps shadcn/ui's dark colors, ${weak}:1`);
   const wrote = new Map<string, string>();
   const res = callTool('export_theme', { brand: lit, outDir: './lo', include: ['shadcn', 'tailwind'] }, undefined, { mkdir: () => {}, writeFile: (q: string, c: string) => { wrote.set(q.replace(/^\.\/lo\//, ''), c); } });
   const note = (res.structuredContent as { note?: string } | undefined)?.note ?? '';
@@ -61185,6 +61204,38 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     rings++; if (v < 3) faint.push(`${l}/${c}/${h} ${v.toFixed(2)}`);
   }
   ok(rings === 72 && faint.length === 0, `#5976 red brand (f): the focus ring clears 3:1 on a danger message in dark (${rings} brands; faint: ${faint.slice(0, 3).join('; ') || 'none'})`);
+}
+
+// ── #5976 — A LINK'S HOVER AND PRESSED GO THE SAME WAY (owner Q-BL2.6 A, 2026-12-23) ──
+// Steps are typed here: rest, hover, pressed, then a link's visited. MUTATIONS: the link's early return taken always, or the fallback for close steps dropped → (a);
+// that fallback keeping the first steps it finds, not the furthest apart → (a) and (c); `linkStateRungs` not read → (b).
+{
+  const made = (primary: object, more: object = {}) => resolveAllModes(brandTheme({ id: 'p5976link', primary, neutral: { hue: 260, chroma: 0.006 }, ...more } as unknown as BrandInput));
+  const seq = (ms: ReturnType<typeof made>, mode: string, family: string, states: string[]): string => { const R = ms.find((x) => x.mode === mode)!.roles; return states.map((s) => R[`${family}.${s}`]!.path.split('.').pop()).join(); };
+  const LINK = ['default', 'hover', 'pressed', 'visited'];
+  const NAVY = { l: 0.2, c: 0.1, h: 270 }, BLUSH = { l: 0.84, c: 0.02, h: 15 }, BLUE = { l: 0.5, c: 0.15, h: 250 };
+  const VIOLET = { l: 0.2, c: 0.18, h: 280 }, LILAC = { l: 0.88, c: 0.18, h: 280 }, PLUM = { l: 0.24, c: 0.18, h: 320 };
+  const TYPED: Array<[string, object, string, string, string]> = [
+    ['navy', NAVY, 'light', 'text.link', '900,800,700,600'], ['navy', NAVY, 'light', 'icon.link', '900,800,700,600'], ['navy', NAVY, 'dark', 'inverse.text.link', '900,800,700,600'],
+    ['navy', NAVY, 'hc-light', 'text.link', '900,800,750,700'], ['blush', BLUSH, 'light', 'inverse.text.link', '150,250,350,450'],
+    // The step beside the resting link is almost its color, so the first steps would hide hover.
+    ['violet', VIOLET, 'hc-light', 'text.link', '900,800,750,700'],
+    // Two steps on one side only: hover and pressed take them, and visited goes to the other.
+    ['pale', { l: 0.9, c: 0.02, h: 0 }, 'dark', 'text.link', '100,050,025,200'], ['lilac', LILAC, 'dark', 'text.link', '100,050,025,250'], ['plum', PLUM, 'light', 'text.link', '850,900,950,700'],
+    // A mid blue, with room both ways, keeps its spacing (#1486).
+    ['blue', BLUE, 'light', 'text.link', '550,650,750,850'], ['blue', BLUE, 'dark', 'text.link', '350,250,150,050']];
+  const off = TYPED.map(([n, p, mode, f, want]) => [`${n} ${mode} ${f}`, seq(made(p), mode, f, LINK), want]).filter(([, got, want]) => got !== want);
+  ok(TYPED.length === 11 && off.length === 0, `#5976 link states (a): hover, pressed and visited go one way where the ramp runs out, and a link with room keeps its steps (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+
+  const own = seq(made(BLUSH, { linkStateRungs: { hover: 1 } }), 'light', 'inverse.text.link', LINK);
+  ok(own === '150,100,400,025', `#5976 link states (b): a link spacing the brand sets itself stays as it was (got ${own}, want 150,100,400,025)`);
+
+  // How far apart they look, measured on the colors that ship: 4 ΔE is typed here, over the 2.3 an eye can just tell apart.
+  const close = TYPED.map(([n, p, mode, f]) => {
+    const R = made(p).find((x) => x.mode === mode)!.roles, [rest, hover, pressed] = LINK.map((st) => hexToRgb(R[`${f}.${st}`]!.hex));
+    return [`${n} ${mode} ${f}`, Math.min(deltaE2000(rest!, hover!), deltaE2000(rest!, pressed!), deltaE2000(hover!, pressed!))] as const;
+  }).filter(([, d]) => !(d >= 4));
+  ok(close.length === 0, `#5976 link states (c): rest, hover and pressed can be told apart on a very dark or very light brand (under 4 ΔE: ${close.map(([n, d]) => `${n} ${d.toFixed(1)}`).join('; ') || 'none'})`);
 }
 
 // ------------------------------------------------------------------- report

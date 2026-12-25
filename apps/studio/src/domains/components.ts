@@ -482,7 +482,7 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
       parts.push(hook(h('p', 'p3-intro', present() ? GROUPS_COPY.introPlugin : GROUPS_COPY.intro), 'components-intro'));
       const none = present(), starter = none && !none.length && !queued().size && !q ? starterToAdd(catalog, none) : [];
       if (starter.length) parts.push(starterCard(starter));
-      let hits = 0;
+      let hits = 0, sets = 0;
       // #3129 R2: the shared settings are a tier of their own, above the components', captioned as the tiers are.
       if (sharedMatches(q)) { parts.push(settingsTier); if (q) hits++; }
       // Q2909.17 A: the sections under their tiers, each tier a group named by its caption. The caption is not a heading:
@@ -503,9 +503,10 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
         for (const sec of tier.sections) {
           const rows = sec.rows.filter((r) => rowMatches(catalog, r, q));
           tierShown.push(...rows.flatMap((r) => r.ids));
+          sets += rows.reduce((n, r) => n + r.ids.length, 0);
           // #3093: a section whose settings hold a match shows, whether or not one of its sets matches.
           const levers = (SECTION_BLOCKS[sec.kind] ?? []).reduce((n, k) => n + matchesIn(k, q).length, 0);
-          hits += rows.length + levers;
+          hits += levers;
           if (rows.length || levers) group.append(sectionEl(catalog, sec, rows));
         }
         // #3129 R1 (replacing Q3129.5 A's page control): Select all and Deselect all, two text actions at the right of
@@ -534,8 +535,8 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
         if (group.children.length > 1) parts.push(group);
       }
       if (empty.length && !q) parts.push(hook(h('p', 'p3-sub p3-cp-tiers-empty', GROUPS_COPY.tiersEmpty(empty)), 'cp-tiers-empty'));
-      if (q && !hits) parts.push(hook(h('p', 'p3-sub p3-cp-empty', GROUPS_COPY.noMatch), 'components-no-match'));
-      setSearchHits(q ? hits : null);
+      if (q && !hits && !sets) parts.push(hook(h('p', 'p3-sub p3-cp-empty', GROUPS_COPY.noMatch), 'components-no-match'));
+      setSearchHits(q ? hits : null, sets);
       // The host's one line, a hint line as it always was (the Studio's `stateLine`).
       parts.push(hook(stateLine(plugin ? SETS_COPY.plugin : SETS_COPY.web), 'components-web-line'));
     }

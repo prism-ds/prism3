@@ -31,10 +31,13 @@ import { isDerived } from '../state/verdict';
 import { easingOverride, setEasingRole, setTempo, tempoOverride } from '../state/depth-motion-input';
 import { presetSlotSet, resetPreset, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
 import { brandCurves, curveRefusal, setCurve } from '../state/curve-input';
-import { followPreset, onView } from '../state/motion-view';
+import { followPreset, motionView, onView } from '../state/motion-view';
+import { presetEverywhere, resetTrack, setTrackField } from '../state/track-input';
 import { feelNow, hasMix, ownMotionValues, presetIsOwn, setFeel } from '../state/feel-input';
 import { MOTION_FEELS } from '@prism3/engine';
-import { DIALS_COPY } from '../ui/motion-words';
+import { DETAILS_COPY, DIALS_COPY } from '../ui/motion-words';
+import { motionReference } from './motion-reference';
+import { motionTracks } from './motion-tracks';
 import { motionWall } from './motion-wall';
 import { DOMAINS, pageOfTab, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
@@ -135,6 +138,10 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   live.setAttribute('role', 'status');
   host.replaceChildren(root, live);
   let wall: { el: HTMLElement; sync: () => void } | null = null;
+  /** Whether the settings show All details (#5484, Q-MO7 A). A visit opens on the presets. */
+  let details = false;
+  /** The curve whose dot plays once on the next draw: the one an edit just wrote. */
+  let runCurve: string | null = null;
   /** The value picker that is open, by its key (a role, or `<preset>/<half>/<slot>`), or null; one at a time. */
   let openPick: string | null = null;
   let focusPick = false;
@@ -268,9 +275,34 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   let addName = '';
   /** A handle coordinate to two places, so design.md stays legible. */
   const r2 = (n: number): number => Number(n.toFixed(2));
+  /** The dot under a curve's plot (#5484): it crosses on the curve while a handle is dragged, again and again, and once after
+   *  an edit, over the brand's own `duration.longest` in the mode in view. Never under reduced motion. */
+  const curveRun = (name: string, b0: readonly number[]): { el: HTMLElement; follow: (b: readonly number[]) => void; once: (b: readonly number[]) => void; end: () => void } => {
+    const el = hook(h('div', 'p3-curve-run'), 'curve-run');
+    el.dataset.curve = name;
+    el.setAttribute('aria-hidden', 'true');
+    const dot = h('i');
+    el.append(dot);
+    let anim: Animation | null = null;
+    const start = (b: readonly number[], iterations: number): void => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      anim?.cancel();
+      anim = dot.animate([{ left: '0%' }, { left: '100%' }], { duration: durations().longest, easing: `cubic-bezier(${b.join(', ')})`, iterations });
+      anim.onfinish = () => { anim = null; };
+    };
+    return {
+      el,
+      // The curve changes under the dot without starting it over, so a drag shows one run becoming another.
+      follow: (b) => { if (anim) anim.effect?.updateTiming({ easing: `cubic-bezier(${b.join(', ')})` }); else start(b, Infinity); },
+      once: (b) => start(b, 1),
+      end: () => { anim?.cancel(); anim = null; },
+    };
+  };
   /** One curve's editor: its plot with two handles, dragged or moved by the arrow keys. Every move asks the engine
    *  first; a refused move keeps the handle where it was and shows the engine's message. A drag writes on release. */
-  const curveEditor = (name: string, b0: readonly number[], readOnly: boolean, say: (t: string | null) => void): SVGElement => {
+  const curveEditor = (name: string, b0: readonly number[], readOnly: boolean, say: (t: string | null) => void): HTMLElement => {
+    const box = h('div', 'p3-curve-plot');
+    const run = curveRun(name, b0);
     const svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('viewBox', '-25 -25 150 150');
     svg.setAttribute('class', 'p3-curve-edit');
@@ -322,11 +354,14 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       if (no !== null) return false;
       b = next;
       draw();
+      run.follow(b);
       return true;
     };
-    const commit = (): void => { if (b.some((v, k) => v !== b0[k])) { const nb = [...b]; edit('motionPersonality.curves', () => { setCurve(name, nb); }); } };
+    const commit = (): void => { if (b.some((v, k) => v !== b0[k])) { const nb = [...b]; runCurve = name; edit('motionPersonality.curves', () => { setCurve(name, nb); }); } };
     draw();
-    if (readOnly) return svg;
+    box.append(svg, run.el);
+    if (runCurve === name) { runCurve = null; requestAnimationFrame(() => run.once(b0)); }
+    if (readOnly) return box;
     handles.forEach((c, i) => {
       // A press on the drawn handle or on its hit area drags the handle; the handle holds the pointer until release.
       const press = (e: PointerEvent): void => {
@@ -338,7 +373,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
           const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m);
           tryMove(i, pt.x / 100, (100 - pt.y) / 100);
         };
-        const up = (): void => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); commit(); };
+        const up = (): void => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); run.end(); commit(); };
         c.addEventListener('pointermove', move);
         c.addEventListener('pointerup', up);
       };
@@ -352,7 +387,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
         if (tryMove(i, b[i * 2]! + d[0]!, b[i * 2 + 1]! + d[1]!)) commit();
       });
     });
-    return svg;
+    return box;
   };
 
   const curves = (): Item => {
@@ -396,6 +431,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
           const t = curveRefusal(name, next);
           if (t !== null) { no.say(t); field.value = String(bez[i]); return; }
           curveNo = null;
+          runCurve = name;
           edit('motionPersonality.curves', () => { setCurve(name, next); });
         } });
         f.el.dataset.curve = name;
@@ -587,34 +623,49 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     return el;
   };
 
-  const shape = (): string => JSON.stringify([currentMode, !!searchQuery.trim(), openPick, [...exitsOpen], lastError && lastEdited,
+  const shape = (): string => JSON.stringify([currentMode, details, !!searchQuery.trim(), openPick, [...exitsOpen], lastError && lastEdited,
     getPath(brandState, 'motionPersonality'), light() ? null : [tempoOverride(currentMode), getPath(brandState, `modeLevers.${currentMode}.easings`)]]);
 
-  const render = (): void => {
-    const { key: focusKey, again } = keepFocus(root);
-    const scrollTop = host.scrollTop;
-    shapeKey = shape();
-    items = [];
-    pickFocus = null;
-    const parts: HTMLElement[] = [h('p', 'p3-intro', PAGE.intro)];
+  /** The first view: Speed and Feel, the presets, and the way to the details. */
+  const front = (): HTMLElement[] => {
     const mot = section('Motion');
     const m = sectionShell(mot.title, mot.desc, 0);
     const t = tempo();
-    const ez = easing();
-    const cv = curves();
+    const fl = feel();
     wall = motionWall({
       editable: light(),
       advisory: (half, code) => `${half === 'exit' ? `${P.exit}: ` : ''}${P.advisory[code] ?? code}`,
       onStep: (preset, half, path) => editPreset(preset, half, () => setPresetSlot(preset, half, 'duration', path)),
       onReset: (preset) => editPreset(preset, 'own', () => resetPreset(preset)),
+      onDetails: (preset) => showDetails(true, preset),
       resetLabel: P.reset,
     }, (said) => { live.textContent = said; });
-    const fl = feel();
     const own = ownMotionValues();
     const dials = h('div', 'p3-mo-dials');
     dials.append(t.el, fl.el);
-    m.append(dials, ...(own ? [hook(subLine(DIALS_COPY.own(own)), 'motion-own-values')] : []), wall.el, ez.el, cv.el);
-    items.push(fl);
+    const all = hook(h('button', 'p3-btn p3-btn-page p3-mo-nav p3-mo-all'), 'motion-details');
+    all.type = 'button';
+    all.append(h('span', 'p3-btn-label', DETAILS_COPY.open), glyph('chevr'));
+    all.onclick = () => showDetails(true);
+    m.append(dials, ...(own ? [hook(subLine(DIALS_COPY.own(own)), 'motion-own-values')] : []), wall.el, all);
+    items.push(t, fl);
+    return [h('p', 'p3-intro', PAGE.intro), m];
+  };
+  /** The details' way back, and their title. */
+  const detailsHead = (): HTMLElement[] => {
+    const D = DETAILS_COPY;
+    const head = h('div', 'p3-mo-dhead');
+    const back = hook(h('button', 'p3-btn p3-btn-ghost p3-mo-nav'), 'motion-details-back');
+    back.type = 'button';
+    back.setAttribute('aria-label', D.backLabel);
+    back.append(glyph('chevl'), h('span', 'p3-btn-label', D.back));
+    back.onclick = () => showDetails(false);
+    head.append(back, hook(h('p', 'p3-mo-dtitle', D.open), 'motion-details-title'));
+    return [head];
+  };
+  /** Every setting the first view leaves out: the presets slot by slot, the curves, the tracks, and the tables to read. */
+  const detailSections = (searching: boolean): HTMLElement[] => {
+    const D = DETAILS_COPY;
     const pre = section('Presets');
     const ps = sectionShell(pre.title, pre.desc, 1);
     const pr = presets();
@@ -622,15 +673,54 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     // The Presets title says it once (owner, 2026-11-27): the lever's own label, "Motion presets", stays in the
     // manifest for wherever settings are listed on their own, and its info button moves up beside the title.
     promoteLever(ps, pr.block);
-    items.push(t, ez, cv, pr);
-    parts.push(m, ps);
+    const cs = sectionShell(D.curves.title, D.curves.desc, 2);
+    const ez = easing(), cv = curves();
+    cs.append(ez.el, cv.el);
+    items.push(pr, ez, cv);
+    if (searching) return [ps, cs];
+    const ts = sectionShell(D.tracks.title, D.tracks.desc, 3);
+    /** A track edit plays on the pattern it was made on, whatever preset it moves to. */
+    const track = (pattern: string, write: () => void): void => { motionView.pattern = pattern; edit('motionPersonality.patterns', write); };
+    ts.append(motionTracks(light() ? {
+      field: (p, k, f, v) => track(p, () => setTrackField(p, k, f, v)),
+      everywhere: (p, from, to) => track(p, () => presetEverywhere(theme.motion, from, to)),
+      reset: (p, k) => track(p, () => resetTrack(p, k)),
+    } : null, !light() && !derived()));
+    const rs = sectionShell(D.reference.title, D.reference.desc, 4);
+    rs.append(motionReference());
+    return [ps, cs, ts, rs];
+  };
+  const nextRow = (): HTMLElement => {
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'motion-continue');
     next.type = 'button';
     next.append(h('span', 'p3-btn-label', MOTION_COPY.next), glyph('chevr'));
     next.onclick = () => setPage(pageOfTab('layout'));
     const nr = h('div', 'p3-nextrow');
     nr.append(next);
-    parts.push(nr);
+    return nr;
+  };
+  /** Show the details, at `preset`'s row where one is named, or go back to the presets. Focus goes where the viewer went. */
+  const showDetails = (on: boolean, preset?: string): void => {
+    details = on;
+    openPick = null;
+    render();
+    host.scrollTop = 0;
+    const to = !on ? root.querySelector<HTMLElement>('[data-p3="motion-details"]')
+      : preset ? root.querySelector<HTMLElement>(`#p3-preset-${preset}-own-duration`) : root.querySelector<HTMLElement>('[data-p3="motion-details-back"]');
+    if (preset) to?.closest('.p3-preset')?.scrollIntoView({ block: 'start' });
+    to?.focus({ preventScroll: true });
+  };
+
+  const render = (): void => {
+    const { key: focusKey, again } = keepFocus(root);
+    const scrollTop = host.scrollTop;
+    shapeKey = shape();
+    items = [];
+    pickFocus = null;
+    wall = null;
+    // Search reaches every setting, so while it runs both views are drawn, the details after the first.
+    const searching = !!searchQuery.trim();
+    const parts: HTMLElement[] = [...(details && !searching ? detailsHead() : front()), ...(details || searching ? detailSections(searching) : []), ...(details && !searching ? [] : [nextRow()])];
     root.replaceChildren(...parts);
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
@@ -645,7 +735,10 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     if (shape() !== shapeKey) { render(); return; }
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
   }));
-  cleanups.push(onView(() => { const { key, again } = keepFocus(root); wall?.sync(); if (key) again()?.focus({ preventScroll: true }); }));
+  cleanups.push(onView(() => {
+    if (details) { render(); return; }
+    const { key, again } = keepFocus(root); wall?.sync(); if (key) again()?.focus({ preventScroll: true });
+  }));
   cleanups.push(subscribe('mode', () => { openPick = null; curveNo = null; render(); }));
   cleanups.push(subscribe('search', () => { if (shape() !== shapeKey) render(); else filter(); }));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });

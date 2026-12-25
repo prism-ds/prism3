@@ -20,9 +20,10 @@
  * The words here are DRAFT.
  */
 import { formatRatio } from '@prism3/engine';
-import { COLUMN_W, SECTION_W, SHEET_PAD, SHEET_W, TAB_SLOTS, STRIP_SLOTS, type DocsPart, type DocsPartsResult, type RowType, type SpecimenType } from './docs-parts';
+import { COLUMN_W, MODE_SLOTS, SECTION_W, SHEET_PAD, SHEET_W, TAB_SLOTS, STRIP_SLOTS, type DocsPart, type DocsPartsResult, type ModeColumn, type ModesType, type RowType, type SpecimenType } from './docs-parts';
 import { readRecord, writeRecord } from './file-record';
 import { formatPx, trimNum } from './format-px';
+import { SHOWS_KEY, allOf, carries, goneWith, readCarried, readShows, sameRow, showsRecord, writeCarried, type Carried, type Drawn, type NotKept, type Shown } from './style-guide-notes';
 import type { SgCell, SgContrast, SgMode, SgNode, SgRow, SgTable } from './style-guide';
 
 /** On a sheet and on each section: this look, which tells one from a table of the look before it. */
@@ -46,6 +47,7 @@ export const SHEETS: Readonly<Record<string, string>> = {
   'interactive-colors': `The colors of anything people click or tap, at rest and in each state. ${BOUND}`,
   'inverse-colors': `The color roles for a dark area on a light page, or a light one on a dark page. ${BOUND}`,
   overlays: `See-through colors laid over a page or a picture: a scrim behind a dialog, a veil between a photo and its text. ${BOUND}`,
+  modes: '',
   'semantic-fonts': '',
   'space-size': 'The steps every gap, padding and control height comes from.',
   palettes: 'The colors every role draws from. Use the roles in designs, not these.',
@@ -62,16 +64,24 @@ const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') :
 /** The cells of a text style's row: its sizes in Latin, and in Arabic where the file sets it. */
 const latinOf = (r: SgRow): SgCell[] => r.cells.filter((c) => !c.script);
 const arabicOf = (r: SgRow): SgCell[] => r.cells.filter((c) => c.script);
+/** The brands a Modes sheet has columns for; none where the file has one brand. */
+const brandsIn = (tables: readonly SgTable[]): string[] => [...new Set(tables.flatMap((t) => t.columns ?? []).flatMap((c) => c.brand ?? []))];
 /** What a sheet's header says under its title. */
 const ledeOf = (id: string, tables: readonly SgTable[]): string => {
+  if (id === 'modes') return `Every mode${brandsIn(tables).length ? ' and brand' : ''} side by side. Contrast is on the color sheets.`;
   if (id !== 'semantic-fonts') return SHEETS[id];
   const t = tables.find((x) => x.type === 'typography'), at = t && t.modes.length > 1 ? ` at ${t.modes[0].name} size` : '';
   return t?.rows.some((r) => arabicOf(r).length) ? `The text styles in Latin and Arabic, drawn in each script’s own font${at}.` : `The text styles, drawn in the brand’s own fonts${at}.`;
 };
 /** The narrow column's texts. `shown` is the modes a color sheet draws where the file has more, else null; `tables` is what
  *  the sheet holds, which the Type sheet's texts are read from. */
-const columnOf = (id: string, tables: readonly SgTable[], shown: readonly SgMode[] | null): readonly (readonly [string, string])[] => {
+const columnOf = (id: string, tables: readonly SgTable[], shown: readonly SgMode[] | null, modesSheet = false): readonly (readonly [string, string])[] => {
   const names = ['Names', 'The full path is in each section’s first line. Rows show the end of it.'] as const;
+  if (id === 'modes') {
+    const apart = tables.filter((t) => t.key.endsWith('/brands')).reduce((n, t) => n + t.rows.length, 0), all = tables.reduce((n, t) => n + t.rows.length, 0), brands = brandsIn(tables);
+    return [['What’s here', brands.length ? `The ${apart} color ${apart === 1 ? 'role' : 'roles'} that differ between ${listed(brands)}. The other ${all - apart} are the same in ${brands.length === 2 ? 'both' : 'every one'}, and follow with one brand’s columns.` : `All ${all} color roles, in every mode this file has.`],
+      ['How to read it', `Each column is pinned to its mode${brands.length ? ' and brand' : ''}, and each swatch is bound to its variable. A see-through color is drawn over that mode’s page.`], ['Names', 'A name is the end of the variable’s path.']];
+  }
   if (id === 'palettes') return [['How to read it', 'Each palette runs in the order of its steps. The number under a swatch is its step.'], names];
   if (id === 'primitive-fonts') return [names];
   if (id === 'motion') return [['How to read it', 'A card plays its style. A pattern with no card is one Figma can’t hold as a style.'], ['Reduced motion', 'What each one does for someone who has asked for less motion.']];
@@ -93,7 +103,7 @@ const columnOf = (id: string, tables: readonly SgTable[], shown: readonly SgMode
     return out;
   }
   return [['How to read it', id === 'overlays' ? 'Each swatch shows the color over the page’s own background in that mode.' : 'The swatch shows how the color is used: Aa for text, a diamond for icons, an outline for borders, and a filled swatch for the rest. Aa, diamonds and outlines sit on the background their contrast is measured against.'], names,
-    ...(shown ? [['Other modes', `This sheet shows ${shown.map(titled).join(' and ')}. A color’s values in every other mode are on its variable.`] as const] : [])];
+    ...(shown ? [['Other modes', `This sheet shows ${shown.map(titled).join(' and ')}. ${modesSheet ? 'The Modes sheet shows the rest.' : 'A color’s values in every other mode are on its variable.'}`] as const] : [])];
 };
 const wordsIn = (n: SgNode): Record<string, unknown> => Object.fromEntries(Object.entries(n.componentProperties ?? {}).map(([k, p]) => [k.split('#')[0], p.value]));
 /** What Prism3 last wrote into an instance; empty where it wrote nothing, or what it kept can't be read. */
@@ -121,25 +131,36 @@ export const columnWidth = (frame: number, columns: number, gutter: number, marg
 type ShapeKind = 'grid' | 'animation' | 'height' | 'square' | 'radius' | 'stroke' | 'opacity' | 'effect' | 'gradient';
 interface Shape { kind: ShapeKind; row: SgRow; caption: string; /** How many share the stage: past nine, each is a little smaller. */ of?: number }
 /** One row: the part and type it is an instance of, its words, its layer's name, and what goes on its marks. */
-interface Line { part: 'row' | 'specimen' | 'strip'; type?: RowType | SpecimenType; words: Record<string, string | boolean>; name?: string; /** What a sample or a bar shows, so it is pinned to the mode its value is read in. */ row?: SgRow; draw?(h: SheetHost, marks: (SgNode | undefined)[]): void | Promise<void> }
+interface Line { part: 'row' | 'specimen' | 'strip' | 'modes'; type?: RowType | SpecimenType | ModesType; words: Record<string, string | boolean>; name?: string; /** What a sample or a bar shows, so it is pinned to the mode its value is read in. */ row?: SgRow; /** What it stands for, and each of its places, by id: what a note on it is matched by. */ of: { id: string; slots?: readonly string[] }; draw?(h: SheetHost, marks: (SgNode | undefined)[]): void | Promise<void> }
 /** `mode`: the color mode its stage is pinned to, by name, for the shadows drawn for a dark page. */
 interface Block { key: string; title: string; line: string; mode?: string; stage: Shape[]; rows: Line[] }
+
+/** A row's token: a pattern with no style has a name alone. */
+const idOf = (r: SgRow): string => r.variableId || r.name;
+const modesIn = (r: SgRow): string[] => r.cells.map((c) => c.modeId);
+/** What each layer drawn for a block stands for. A head, a stage and a block are their section's, by the group they draw. */
+const standsFor = (t: SgTable, b: Block, x: Line | Shape | 'stage' | 'block'): Shown => {
+  if (typeof x === 'string') return { kind: x, id: `${t.key}:${b.key}`, name: b.title };
+  if ('caption' in x) return { kind: 'shape', id: idOf(x.row), name: x.row.name };
+  const kind = x.part === 'strip' ? 'strip' : x.name === undefined ? 'head' : t.columns ? 'modes' : 'row';
+  return { kind, id: kind === 'head' ? `${t.key}:${b.key}:${x.of.id}` : x.of.id, ...(x.of.slots ? { slots: x.of.slots } : {}), name: x.name ?? b.title };
+};
 
 /** A length in every mode it is drawn for: the first, and each other that differs, by its mode. */
 const perMode = (cells: readonly SgCell[], text: (c: SgCell) => string = (c) => c.value): string => {
   const first = cells[0] && text(cells[0]);
   return [first ?? '—', ...cells.slice(1).filter((c) => text(c) !== first).map((c) => `${text(c)} on ${c.modeName}`)].join(', ');
 };
-const plain = (row: SgRow, name: string, value: string): Line => ({ part: 'row', type: 'plain', words: { Name: name, 'Value 1': value }, name: row.name });
+const plain = (row: SgRow, name: string, value: string): Line => ({ part: 'row', type: 'plain', words: { Name: name, 'Value 1': value }, name: row.name, of: { id: idOf(row) } });
 
 /** A color family's rows, under a head that names its modes. */
 const swatchLines = (t: SgTable, rows: readonly { name: string; row: SgRow }[]): Line[] => {
   const one: Record<string, boolean> = t.modes.length < 2 ? { Second: false } : {};
   return [
-    { part: 'row', type: 'head', words: { Name: '', 'Value 1': titled(t.modes[0]), 'Value 2': t.modes[1] ? titled(t.modes[1]) : '', ...one } },
+    { part: 'row', type: 'head', words: { Name: '', 'Value 1': titled(t.modes[0]), 'Value 2': t.modes[1] ? titled(t.modes[1]) : '', ...one }, of: { id: 'head', slots: t.modes.map((m) => m.modeId) } },
     ...rows.map(({ name, row }): Line => {
       const type: RowType = row.display === 'text' || row.display === 'icon' || row.display === 'border' ? row.display : 'fill';
-      return { part: 'row', type, name: row.name, words: { Name: name, ...Object.fromEntries(row.cells.flatMap((c, i) => [[`Value ${i + 1}`, c.value], [`From ${i + 1}`, c.from ?? ''], [`Note ${i + 1}`, c.note ?? '']])), ...one },
+      return { part: 'row', type, name: row.name, of: { id: idOf(row), slots: modesIn(row) }, words: { Name: name, ...Object.fromEntries(row.cells.flatMap((c, i) => [[`Value ${i + 1}`, c.value], [`From ${i + 1}`, c.from ?? ''], [`Note ${i + 1}`, c.note ?? '']])), ...one },
         draw: (h, marks) => {
           const paint = h.paint(row.variableId);
           for (const i of row.cells.keys()) {
@@ -153,19 +174,61 @@ const swatchLines = (t: SgTable, rows: readonly { name: string; row: SgRow }[]):
     }),
   ];
 };
+/** A Modes section's columns as rows can hold them: whole brands while they fit, and a brand with more modes than fit in parts. */
+export const columnSets = (columns: readonly ModeColumn[]): ModeColumn[][] => {
+  const brands: ModeColumn[][] = [], out: ModeColumn[][] = [];
+  for (const c of columns) if (c.starts || !brands.length) brands.push([c]); else brands[brands.length - 1].push(c);
+  for (const b of brands) {
+    const last = out[out.length - 1];
+    if (last && last.length + b.length <= MODE_SLOTS) last.push(...b);
+    else for (let i = 0; i < b.length; i += MODE_SLOTS) out.push(b.slice(i, i + MODE_SLOTS));
+  }
+  return out;
+};
+/** A Modes section: a block for each family of roles, in each set of columns. */
+const modeBlocks = (t: SgTable): Block[] => {
+  const by = new Map<string, SgRow[]>();
+  for (const r of t.rows) { const f = r.token.includes('/') ? r.token.split('/')[0] : ''; if (!by.has(f)) by.set(f, []); by.get(f)!.push(r); }
+  const apart = t.key.endsWith('/brands'), sets = columnSets(t.columns!), shared = !apart && t.columns!.some((c) => c.brand);
+  let from = 0;
+  return sets.flatMap((cs, k) => {
+    const at = from;
+    from += cs.length;
+    const off = Object.fromEntries(Array.from({ length: MODE_SLOTS }, (_, i) => [`Column ${i + 1}`, i < cs.length]).filter(([, on]) => !on)) as Record<string, boolean>;
+    const slots = cs.map((c) => c.pins.map((p) => `${p.collectionId}=${p.modeId}`).join('+'));
+    const heads = (f: (c: ModeColumn) => string): Record<string, string | boolean> => ({ Name: '', ...Object.fromEntries(cs.map((c, i) => [`Value ${i + 1}`, f(c)])), ...off });
+    return [...by].map(([f, rows]): Block => ({ key: `${k ? `${k}:` : ''}${f}`, title: `${f ? cased(f) : t.title}${k ? `, ${apart ? listed([...new Set(cs.flatMap((c) => c.brand ?? []))]) : 'more modes'}` : ''}`,
+      line: `${rows.length} ${rows.length === 1 ? 'role' : 'roles'}${apart ? ` that ${rows.length === 1 ? 'changes' : 'change'} with the brand` : shared ? ' the same in every brand' : ''}`, stage: [], rows: [
+        ...(apart ? [{ part: 'modes', type: 'brands', words: heads((c) => (c.starts ? c.brand ?? '' : '')), of: { id: 'brands', slots } } as Line] : []), { part: 'modes', type: 'head', words: heads((c) => c.name), of: { id: 'head', slots } },
+        ...rows.map((row): Line => {
+          const cells = row.cells.slice(at, at + cs.length);
+          return { part: 'modes', type: 'row', name: row.name, of: { id: idOf(row), slots }, words: { Name: row.token, ...Object.fromEntries(cells.flatMap((c, i) => [[`Value ${i + 1}`, c.value], ...(c.ink === 'white' ? [[`Black ${i + 1}`, false], [`White ${i + 1}`, true]] : [])])), ...off },
+            draw: (h, marks) => {
+              const paint = h.paint(row.variableId);
+              for (const [i, c] of cells.entries()) {
+                const mark = marks[i];
+                if (!mark || !paint) { h.unbound('Type=row'); continue; }
+                // The part's places stand for the first set of columns; a later set's are pinned row by row.
+                if (k) for (const p of cs[i].pins) h.pin([mark.parent as SgNode], p.collectionId, p.modeId);
+                mark.fills = c.sheer ? [...h.page, paint] : [paint];
+              }
+            } };
+        })] }));
+  });
+};
 /** A text style's row: the sample in the style, and its sizes and font; or in Latin and Arabic side by side. */
 const styleLine = (row: SgRow, name: string): Line => {
   /** The line height a size is set on: said again for another mode only where it differs. */
   const lines = (c: SgCell): string | undefined => c.value.split(' / ')[1];
   const [latin, arabic] = [latinOf(row), arabicOf(row)], size = (cs: readonly SgCell[]): string => [cs[0].value, ...cs.slice(1).filter((c) => c.value !== cs[0].value).map((c) => `${lines(c) === lines(cs[0]) ? formatPx(c.num ?? 0) : c.value} on ${c.modeName}`)].join(', ');
-  return { part: 'specimen', row, name: row.name, type: arabic.length ? 'scripts' : 'style',
+  return { part: 'specimen', row, name: row.name, of: { id: idOf(row), slots: arabic.length ? ['latin', 'arabic'] : ['latin'] }, type: arabic.length ? 'scripts' : 'style',
     words: { Name: name, 'Value 1': size(latin), ...(arabic.length ? { 'Value 2': size(arabic) } : { 'From 1': `${latin[0].str ?? ''} ${latin[0].face ?? ''}`.trim() }) },
     draw: async (h, marks) => { for (const [i, c] of [latin[0], ...arabic.slice(0, 1)].entries()) await h.type(marks[i], row, c); } };
 };
 /** The most a bar is drawn at: four times its size, or the most that fits the row; 0 where one at its own size doesn't. */
 const BAR_W = 1060;
 const scaleOf = (rows: readonly SgRow[]): 0 | 1 | 2 | 4 => { const most = Math.max(0, ...rows.map((r) => r.cells[0]?.num ?? 0)); return most * 4 <= BAR_W ? 4 : most * 2 <= BAR_W ? 2 : most <= BAR_W ? 1 : 0; };
-const barLine = (row: SgRow, scale: number): Line => ({ part: 'specimen', row, type: 'bar', name: row.name, words: { Name: row.token, 'Value 1': perMode(row.cells), 'From 1': row.cells[0]?.rem ?? '' },
+const barLine = (row: SgRow, scale: number): Line => ({ part: 'specimen', row, type: 'bar', name: row.name, of: { id: idOf(row) }, words: { Name: row.token, 'Value 1': perMode(row.cells), 'From 1': row.cells[0]?.rem ?? '' },
   draw: (h, marks) => {
     const shown = (row.cells[0]?.num ?? 0) <= 0 ? 0 : scale < 4 ? 1 : 2, halves = marks.filter((m): m is SgNode => !!m);
     for (const m of halves.slice(shown)) m.visible = false;
@@ -177,7 +240,7 @@ const stripLines = (t: SgTable, mode: number): Line[] => {
   const out: Line[] = [];
   for (let at = 0; at < t.rows.length; at += STRIP_SLOTS) {
     const rows = t.rows.slice(at, at + STRIP_SLOTS);
-    out.push({ part: 'strip', words: Object.fromEntries(Array.from({ length: STRIP_SLOTS }, (_, i) => [[`Step ${i + 1}`, rows[i]?.token ?? ''], [`Show ${i + 1}`, i < rows.length]]).flat() as [string, string | boolean][]), name: t.title,
+    out.push({ part: 'strip', of: { id: sheetModes(t.modes)[mode].modeId, slots: rows.map(idOf) }, words: Object.fromEntries(Array.from({ length: STRIP_SLOTS }, (_, i) => [[`Step ${i + 1}`, rows[i]?.token ?? ''], [`Show ${i + 1}`, i < rows.length]]).flat() as [string, string | boolean][]), name: t.title,
       draw: (h, marks) => { for (const [i, row] of rows.entries()) { const mark = marks[i], paint = h.paint(row.variableId); if (mark && paint) mark.fills = [paint]; else h.unbound('_Docs-strip'); } if (t.modes.length > 1) h.pin(marks, t.collectionId, sheetModes(t.modes)[mode].modeId); } });
   }
   return out;
@@ -192,6 +255,7 @@ const gridWords = (r: SgRow): string => {
 /** A table's blocks: itself, or one per group for a table whose every token has a group of its own (Interactive's Primary,
  *  Neutral and Destructive, the text styles' Display and Title, the shadows for a dark page). */
 const blocksOf = (t: SgTable): Block[] => {
+  if (t.columns) return modeBlocks(t);
   const root = t.key.split('|')[2] ?? '', path = t.path ?? (/^(typography|shadow|gradient)$/.test(t.type) ? root : root.split('/').slice(1).join('/'));
   const line = (n: number, noun: string, under = ''): string => `${[path, under].filter(Boolean).map((p) => `${p}/`).join('')}${path || under ? '… · ' : ''}${n} ${n === 1 ? noun : `${noun}s`}`;
   const grouped = (): [string, { name: string; row: SgRow }[]][] => {
@@ -213,7 +277,7 @@ const blocksOf = (t: SgTable): Block[] => {
     ? grouped().map(([g, rows]) => ({ key: g, title: g ? `${t.title}, ${g}` : t.title, line: line(rows.length, 'role', g), stage: [], rows: swatchLines(t, rows) }))
     : whole('role', [], swatchLines(t, t.rows.map((row) => ({ name: row.token, row }))));
   if (t.type === 'typography') return grouped().map(([g, rows]) => ({ key: g, title: g ? cased(g.replace(/[-_]/g, ' ')) : t.title, line: line(rows.length, 'style', g), stage: [], rows: [
-    ...(rows.some(({ row }) => arabicOf(row).length) ? [{ part: 'specimen', type: 'scripts-head', words: { Name: '', 'Value 1': 'Latin', 'Value 2': 'Arabic' } } as Line] : []), ...rows.map(({ name, row }) => styleLine(row, name))] }));
+    ...(rows.some(({ row }) => arabicOf(row).length) ? [{ part: 'specimen', type: 'scripts-head', words: { Name: '', 'Value 1': 'Latin', 'Value 2': 'Arabic' }, of: { id: 'scripts-head', slots: ['latin', 'arabic'] } } as Line] : []), ...rows.map(({ name, row }) => styleLine(row, name))] }));
   // Its columns after the first hold one line per layer or stop, in the style's order.
   const layers = (r: SgRow): string => { const cols = [r.cells[0].value, ...(r.extra ?? []).map((x) => x.value)].map((v) => v.split('\n')); return cols[0].map((_, i) => cols.map((c) => c[i]).filter((v) => v && v !== '—').join(' ')).join('; '); };
   if (t.type === 'shadow') return grouped().map(([g, rows]) => {
@@ -233,7 +297,7 @@ const blocksOf = (t: SgTable): Block[] => {
     // A line height or a letter spacing is a share of the size, which one line of sample can't show.
     const share = t.type === 'lineHeight' || t.type === 'letterSpacing';
     return whole(t.type === 'fontWeight' ? 'weight' : t.type === 'fontFamily' ? 'font' : t.type === 'fontSize' ? 'size' : 'step', [], t.rows.map((row) => (share ? plain(row, row.token, perMode(row.cells)) : {
-      part: 'specimen', row, type: 'style', name: row.name, words: { Name: row.token, 'Value 1': perMode(row.cells), 'From 1': row.cells[0]?.from ?? '' }, draw: (h, marks) => h.type(marks[0], row, row.cells[0]) })));
+      part: 'specimen', row, type: 'style', name: row.name, of: { id: idOf(row) }, words: { Name: row.token, 'Value 1': perMode(row.cells), 'From 1': row.cells[0]?.from ?? '' }, draw: (h, marks) => h.type(marks[0], row, row.cells[0]) })));
   }
   const scale = scaleOf(t.rows);
   if (!scale) return whole('width', [], t.rows.map((r) => plain(r, r.token, `${perMode(r.cells)}${r.cells[0]?.rem ? ` · ${r.cells[0].rem}` : ''}`)));
@@ -282,6 +346,8 @@ export interface SheetHost {
   style(n: SgNode, kind: 'effect' | 'gradient', row: SgRow): Promise<void>;
   /** A paint bound to a role by the end of its name; a plain gray where the file has none. */
   role(name: string): unknown;
+  /** The links added in Dev Mode to the layers on this one's page, by layer id: read once a run. */
+  devLinks(n: SgNode): Promise<ReadonlyMap<string, readonly { url: string; name?: string }[]>>;
   /** The color collection's mode of this name, to pin a stage to. */
   modeNamed(name: string): { collection: unknown; modeId: string } | null;
 }
@@ -366,7 +432,7 @@ export const sheetWriter = (h: SheetHost) => {
   /** The header's words, and a tab for each sheet beside this one, its own marked; and the narrow column's texts. */
   const head = async (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], tables: readonly SgTable[], shown: readonly SgMode[] | null): Promise<void> => {
     const column = kids(sheet).flatMap(kids).find((n) => h.part(n) === 'column');
-    if (column) await texts(column, columnOf(id, tables, shown));
+    if (column) await texts(column, columnOf(id, tables, shown, tabs.includes('Modes')));
     const header = kids(sheet).find((n) => h.part(n) === 'group-header');
     if (!header) return;
     const names = tabs.slice(0, TAB_SLOTS);
@@ -413,12 +479,65 @@ export const sheetWriter = (h: SheetHost) => {
     else { f.cornerRadius = 8; if (kind === 'animation') h.play(f, row); else await h.style(f, kind, row); }
     return f;
   };
+  /** What the sections drawn so far this run hold, for a note whose token now has its row in one of them. */
+  const drawnSoFar: Drawn[] = [], given = new Set<string>();
+  /** A note whose token's row is in a section still to come, where that one's own notes wait for this section in turn. The old
+   *  block it is on stays beside the new ones until it is written there, so a run that ends between the two loses nothing. */
+  let waiting: { c: Carried; block: SgNode; wrap: SgNode }[] = [];
+  /** The sections a block that waited has since gone from. */
+  const settled = new Set<SgNode>();
+  const notKept: NotKept[] = [];
   /** Draw a table's blocks into its section, in place of the ones there. Each new block is filled hidden, and the old ones
-   *  go only once every new one is done, so a draw that fails leaves the old rows. */
-  const section = async (wrap: SgNode, t: SgTable): Promise<void> => {
+   *  go only once every new one is done, so a draw that fails leaves the old rows. Notes and links on the old rows are
+   *  written onto the new ones before that (#6524). `next`: the tables still to draw; `refused`: the ones Figma refused;
+   *  `outside`: the ones on the page that this run doesn't draw.
+   *  Where a row with a note has moved to one of `next`, it draws nothing and gives back false, so that one is drawn first;
+   *  `now`: it was put off once already. `names`: each token's name when the old rows were drawn. */
+  const section = async (wrap: SgNode, t: SgTable, { next, refused, outside, now, names }: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean; names: Readonly<Record<string, { name: string }>> }): Promise<boolean> => {
     // A block marked `filling` is one an earlier run was stopped in.
     for (const k of kids(wrap)) if (h.part(k) === 'filling') k.remove?.();
     const old = kids(wrap).filter((k) => h.part(k) === 'table');
+    const planned = blocksOf(t), standing = planned.flatMap((b) => ['block' as const, ...(b.stage.length ? ['stage' as const] : []), ...b.stage, ...b.rows].map((x) => ({ shown: standsFor(t, b, x), at: b.key })));
+    const alone = (x: Shown): boolean => x.kind === 'block' || x.kind === 'stage';
+    const stagesIn = (o: SgNode, were: ReadonlyMap<string, Shown>): SgNode[] => (were.size && ![...were.values()].some((x) => x.kind === 'stage') ? [] : kids(o).filter((k) => h.part(k) === 'stage'));
+    const dev = old.length ? await h.devLinks(wrap) : new Map<string, never[]>();
+    /** Each layer an old block holds, and what it stands for: by the block's record, or by its name where the record doesn't know
+     *  it, as on a copy, whose layers have new ids. One that can't be told is named in the result if it holds a note. */
+    const stood: { on: SgNode; shown: Shown; block: SgNode }[] = [];
+    for (const block of old) {
+      const were = readShows(readRecord(block, SHOWS_KEY), (id) => names[id]?.name), key = readRecord(block, BLOCK_KEY);
+      const here = standing.filter((x) => x.at === key).map((x) => x.shown), known = [...were.values()].filter((x) => x.name), others = standing.map((x) => x.shown);
+      const add = (on: SgNode, shown: Shown): void => { stood.push({ on, block, shown: shown.name ? shown : { ...shown, name: String(on.name) } }); };
+      for (const on of [block, ...kids(block), ...stagesIn(block, were).flatMap(kids)]) {
+        const was = were.get(String(on.id)), name = String(on.name);
+        if (was) { add(on, was); continue; }
+        const part = h.part(on), kind = on === block ? 'block' : part === 'stage' ? 'stage' : part === 'example' ? 'shape' : part === 'header' ? 'heading' : '';
+        // A heading goes over to the new block of its group. One whose group is gone goes with it.
+        if (kind === 'heading') { if (!here.length) add(on, { kind, id: `${t.key}:${key}`, name: String(block.name) }); continue; }
+        if (kind === 'block' || kind === 'stage') { add(on, here.find((x) => x.kind === kind) ?? { kind, id: `${t.key}:${key}`, name: String(block.name) }); continue; }
+        const like = (x: Shown): boolean => (kind ? x.kind === kind : x.kind === 'row' || x.kind === 'modes') && x.name === name;
+        const strip = kind || on.type !== 'INSTANCE' ? undefined : here.find((x) => x.kind === 'strip' && x.name === name);
+        if (strip) {
+          // Its steps are read off its words: the ones it showed, not the ones there are now.
+          const says = wordsIn(on), idAt = (w: string): string => Object.entries(names).find(([, x]) => x.name === w || x.name.endsWith(`/${w}`))?.[0] ?? '';
+          add(on, { ...strip, slots: Array.from({ length: STRIP_SLOTS }, (_, k) => (says[`Show ${k + 1}`] === false ? '' : idAt(String(says[`Step ${k + 1}`] ?? '')))) });
+          continue;
+        }
+        const row = known.find(like) ?? here.find(like) ?? others.find(like);
+        if (row) { add(on, row); continue; }
+        const type = on.type === 'INSTANCE' ? String((await on.getMainComponentAsync?.() as SgNode | null)?.name ?? '').replace('Type=', '') : '';
+        add(on, here.find((x) => x.kind === 'head' && !!type && x.id.endsWith(`:${type}`)) ?? { kind: 'unknown', id: '', name });
+      }
+    }
+    /** A row of `ts` for a token whose row left this section. */
+    const rowIn = (ts: readonly SgTable[], x: Shown): SgTable | undefined => ts.find((o) => o !== t && blocksOf(o).some((b) => sameRow([...b.stage, ...b.rows].map((l) => ({ shown: standsFor(o, b, l) })), { shown: x })));
+    for (const { on, shown } of stood) if (!alone(shown) && !(shown.kind === 'strip' ? shown.slots?.every((s) => sameRow(standing, { shown, slot: s })) : sameRow(standing, { shown })) && carries(on, dev)) {
+      if (!now && rowIn(next, shown)) return false;
+      // Its row is drawn, or due, where this run can't write to it: this section stays as it is, with the note.
+      if (sameRow(drawnSoFar, { shown })) continue;
+      const to = rowIn(refused, shown) ?? rowIn(outside, shown);
+      if (to) throw new Error(`a note or link on ${shown.name} belongs in ${to.title}, which ${refused.includes(to) ? 'couldn’t be drawn' : 'this run doesn’t draw'}`);
+    }
     /** Where each mark is in a row of this type, as the places to go down through: found in the part once. */
     const marksAt = new Map<SgNode, number[][]>();
     const placesOf = (v: SgNode): number[][] => {
@@ -431,7 +550,6 @@ export const sheetWriter = (h: SheetHost) => {
     };
     /** Each part's variants by name, and its properties' names once an instance has said them. */
     const sets = new Map<string, { of: Map<string, SgNode>; keys?: string[] }>();
-    const planned = blocksOf(t);
     for (const part of partsFor([t])) {
       const main = h.parts[part] as SgNode | undefined;
       if (!main || !await fontsOf(main)) throw new Error(`the ${part} part has no font this Figma can load`);
@@ -456,6 +574,8 @@ export const sheetWriter = (h: SheetHost) => {
     };
     /** Before anything is bound: Figma resolves a bound font in the mode its layer is in at that moment. */
     const pinned = (marks: readonly (SgNode | undefined)[], row: SgRow): void => { if (t.modes.length > 1 && row.cells[0]?.modeId) h.pin(marks, row.collectionId ?? t.collectionId, row.cells[0].modeId); };
+    /** Each new layer that stands for something, block by block. */
+    let drawn: Drawn[] = [];
     const drawStage = async (into: SgNode, block: Block): Promise<void> => {
       const [v, ex] = [variantOf('stage', 'Surface=default'), variantOf('example', 'Surface=default')];
       if (!v || !ex) return;
@@ -467,18 +587,20 @@ export const sheetWriter = (h: SheetHost) => {
         // The page of that mode, which its raised cards stand out from: a brand's dark surfaces can all be one color.
         stage.fills = [h.role('color/background/primary')];
       }
+      drawn.push({ shown: standsFor(t, block, 'stage'), on: stage });
       for (const x of block.stage) {
         const inst = make(ex, stage);
         say('example', inst, { Caption: x.caption });
         const box = opened(inst, 'example');
         box.name = x.row.name;
+        drawn.push({ shown: standsFor(t, block, x), on: box });
         const f = await painting(() => shapeOf(x));
         pinned([f], x.row);
         box.insertChild?.(0, f);
         await breathe(2);
       }
     };
-    const blocks: SgNode[] = [], moved: { heading: SgNode; from: SgNode; b: number }[] = [];
+    const all: Drawn[] = [], lost: NotKept[] = [], blocks: SgNode[] = [], moved: { heading: SgNode; from: SgNode; b: number }[] = [];
     const titles = (b: number): Record<string, string> => ({ Title: planned[b].title, Description: planned[b].line });
     let n = 0, swapped = false;
     /** Hand back to Figma every `ROWS_PER_YIELD` rows; a shape is about two. */
@@ -496,6 +618,7 @@ export const sheetWriter = (h: SheetHost) => {
         f.clipsContent = false;
         wrap.appendChild?.(f);
         blocks.push(f);
+        drawn = [{ shown: standsFor(t, block, 'block'), on: f }];
         if (block.stage.length) await drawStage(f, block);
         for (const row of block.rows) {
           const v = variantOf(row.part, row.type ? `Type=${row.type}` : '');
@@ -506,9 +629,33 @@ export const sheetWriter = (h: SheetHost) => {
           if (row.row) pinned(marks, row.row);
           if (row.draw) await painting(() => row.draw!(h, marks));
           say(row.part, inst, row.words);
+          drawn.push({ shown: standsFor(t, block, row), on: inst });
           await breathe();
         }
+        writeRecord(f, SHOWS_KEY, showsRecord(drawn));
+        all.push(...drawn);
       }
+      // What people put on the old rows goes onto the new ones while both are there. Read last, so a note added while the rows
+      // were drawn is kept too.
+      const at = Date.now(), carried: { c: Carried; block: SgNode }[] = [], later: typeof waiting = [], taken = new Set<Carried>();
+      for (const { on, shown, block } of stood) {
+        const example = shown.kind === 'shape' ? h.parts.example : shown.kind === 'stage' ? h.parts.stage : undefined;
+        const has = await readCarried(on, shown, dev, alone(shown), example && kids(example as unknown as SgNode)[0]);
+        // A palette's line is many tokens: what is on one of its places is named by that one.
+        carried.push(...has.map((c) => ({ block, c: shown.kind === 'strip' && c.slot ? { ...c, shown: { ...shown, name: names[c.slot]?.name ?? shown.name } } : c })));
+      }
+      for (const { c } of waiting) {
+        const to = sameRow(all, c);
+        if (to) lost.push(...await writeCarried(to, c, given)); else if (sameRow(all, { shown: c.shown })) lost.push(...allOf(c, goneWith(c, true))); else continue;
+        taken.add(c);
+      }
+      for (const { c, block } of carried) {
+        const there = [...all, ...drawnSoFar], to = sameRow(all, c) ?? sameRow(drawnSoFar, c);
+        if (to) lost.push(...await writeCarried(to, c, given));
+        else if (!sameRow(there, { shown: c.shown }) && rowIn(next, c.shown)) later.push({ c, block, wrap });
+        else lost.push(...allOf(c, goneWith(c, !!sameRow(there, { shown: c.shown }))));
+      }
+      if (carried.length) h.spent.notes = (h.spent.notes ?? 0) + Date.now() - at;
       for (const [b, f] of blocks.entries()) {
         // The heading stays from run to run, so its words can tell a designer's: it moves over once every row is in, to the
         // block of the same group, wherever that now stands.
@@ -521,8 +668,14 @@ export const sheetWriter = (h: SheetHost) => {
       }
       for (const f of blocks) { f.visible = true; h.record(f, 'table'); }
       // THE SWAP: the new rows are whole and showing, so the old ones go. Once one has, the new ones are the section.
-      for (const f of old) { f.remove?.(); swapped = true; h.whole(); }
+      const swap = (): void => { swapped = true; notKept.push(...lost); drawnSoFar.push(...all); };
+      for (const f of old) { if (later.some((x) => x.block === f)) continue; f.remove?.(); if (!swapped) swap(); h.whole(); }
+      if (!swapped) swap();
       h.whole();
+      // A block kept for a note that is written now goes, once no other note on it waits.
+      const done = waiting.filter((x) => taken.has(x.c));
+      waiting = [...waiting.filter((x) => !taken.has(x.c)), ...later];
+      for (const x of done) if (!x.block.removed && !waiting.some((w) => w.block === x.block)) { x.block.remove?.(); settled.add(x.wrap); }
     } catch (e) {
       if (swapped) throw e;
       // Refused: the rows that were there get their headings back. The caller takes the new ones out, but for one someone put
@@ -531,8 +684,9 @@ export const sheetWriter = (h: SheetHost) => {
       throw e;
     }
     for (const { heading, b } of moved) write(heading, titles(b));
+    return true;
   };
   /** A section's own frame, empty. */
   const wrapOf = (): SgNode => { const f = h.createFrame(); f.fills = []; f.clipsContent = false; lay(f, 'VERTICAL', SECTION_GAP, SECTION_W); return f; };
-  return { build, head, section, wrapOf };
+  return { build, head, section, wrapOf, notKept, settled };
 };

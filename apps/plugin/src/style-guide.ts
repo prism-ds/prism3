@@ -38,9 +38,11 @@ import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, type FNode } from './f
 import { LABEL_SET } from './furniture-templates';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
-import type { DocsPart, DocsPartsResult, PartDef } from './docs-parts';
-import { examplePart, headerPart, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from './docs-parts';
-import { LOOK_KEY, SHEET_GAP, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, partsFor, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
+import type { DocsPart, DocsPartsResult, ModeColumn, PartDef } from './docs-parts';
+import { examplePart, headerPart, modesPart, pinModes, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from './docs-parts';
+import { LOOK_KEY, SHEET_GAP, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, partsFor, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
+import type { NotKept } from './style-guide-notes';
+import { within } from './agent-writes';
 import { realYield } from './write-components';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
@@ -170,6 +172,9 @@ export interface SgCell {
   groundId: string | null;
   /** The measured contrast, or null where the role has no contracted ground. */
   contrast: SgContrast | null;
+  /** On the Modes sheet: the ink of the value on the color, white where it holds 4.5:1 and else black, which then does; and whether the page shows through it. */
+  ink?: 'black' | 'white';
+  sheer?: boolean;
   /** On a sheet: the step the value comes from, at the end of its aliases, and its contrast line. */
   from?: string;
   note?: string;
@@ -245,6 +250,8 @@ export interface SgTable {
   rows: SgRow[];
   /** A table of sizes better seen as shapes: heights, or squares. */
   shape?: 'height' | 'square';
+  /** A Modes table's places: the modes and brands its cells are in (#4488). */
+  columns?: readonly ModeColumn[];
   /** A semantic color table's path below its root, `color/text`: what a sheet's section says once for its rows. */
   path?: string;
   /** The group a fresh file draws it in (#2801), from the engine's table (`style-guide-groups.ts`), or null for a type
@@ -262,9 +269,13 @@ export interface SgPlan {
 type RGBA = { r: number; g: number; b: number; a: number };
 const isRgba = (v: unknown): v is RGBA =>
   !!v && typeof v === 'object' && typeof (v as RGBA).r === 'number' && typeof (v as RGBA).g === 'number' && typeof (v as RGBA).b === 'number';
-const aliasId = (v: unknown): string | null =>
-  !!v && typeof v === 'object' && (v as { type?: unknown }).type === 'VARIABLE_ALIAS' && typeof (v as { id?: unknown }).id === 'string'
-    ? (v as { id: string }).id : null;
+/** A tint's own value (#1646): a color, usually an alias, laid at an opacity of its own. */
+const tintOf = (v: unknown): { color: unknown; opacity: unknown } | null => (!!v && typeof v === 'object' && 'color' in v && 'opacity' in v ? v as { color: unknown; opacity: unknown } : null);
+/** The variable a value aliases, or a tint's color does; null for a literal. */
+const aliasId = (v: unknown): string | null => {
+  const a = (tintOf(v)?.color ?? v) as { type?: unknown; id?: unknown } | null | undefined;
+  return !!a && typeof a === 'object' && a.type === 'VARIABLE_ALIAS' && typeof a.id === 'string' ? a.id : null;
+};
 /**
  * A TYPEFACE IS NOT DRAWN OR LISTED (#5642): a `core/font/typeface/<name>` holds the font its families alias, and a
  * family's row already prints that font. So it has no row, and a family that aliases one stays a primitive with no alias
@@ -365,19 +376,33 @@ const defaultMode = (c: SgCollection | undefined): string | undefined => c?.defa
 /**
  * A variable's color in a mode, following aliases. An alias into the SAME collection resolves in the same
  * mode; one into another collection resolves in that collection's default mode — the value Figma shows for
- * a node that pins only this collection's mode.
+ * a node that pins only this collection's mode. `pins` names the mode of another collection the node pins too.
  */
-const resolveColor = (ix: Index, v: SgVariable, modeId: string): RGBA | null => {
+const NO_PINS: ReadonlyMap<string, string> = new Map();
+const resolveColor = (ix: Index, v: SgVariable, modeId: string, pins: ReadonlyMap<string, string> = NO_PINS): RGBA | null => {
   let cur: SgVariable | undefined = v;
-  let mode: string | undefined = modeId;
+  let mode: string | undefined = modeId, share = 1;
+  const modeIn = (from: SgVariable, to: SgVariable, m: string): string | undefined => (to.variableCollectionId === from.variableCollectionId ? m : pins.get(to.variableCollectionId) ?? defaultMode(ix.collections.get(to.variableCollectionId)));
+  /** A tint's opacity, a percentage or an alias to one, as a share. */
+  const shareOf = (v: unknown, from: SgVariable, m: string): number => {
+    for (let at = from, hop = 0; hop < 16; hop++) {
+      if (typeof v === 'number') return v / 100;
+      const to = ix.byId.get(aliasId(v) ?? ''), next = to && modeIn(at, to, m);
+      if (!to || !next) return 1;
+      v = to.valuesByMode[next]; at = to; m = next;
+    }
+    return 1;
+  };
   for (let hop = 0; cur && mode && hop < 16; hop++) {
-    const raw: unknown = cur.valuesByMode[mode];
-    if (isRgba(raw)) return raw;
+    const raw: unknown = cur.valuesByMode[mode], tint = tintOf(raw);
+    if (tint) share *= shareOf(tint.opacity, cur, mode);
+    const plain = tint ? tint.color : raw;
+    if (isRgba(plain)) return share === 1 ? plain : { ...plain, a: alphaOf(plain) * share };
     const next = aliasId(raw);
     if (!next) return null;
     const target = ix.byId.get(next);
     if (!target) return null;
-    mode = target.variableCollectionId === cur.variableCollectionId ? mode : defaultMode(ix.collections.get(target.variableCollectionId));
+    mode = modeIn(cur, target, mode);
     cur = target;
   }
   return null;
@@ -567,6 +592,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
         ...(primitive ? {} : { path: path.split('/').slice(multiRoot || prefix.length < 2 ? 0 : 1).join('/') }),
       });
     }
+    if (!primitive) tables.push(...planModes(ix, col, vars, prefixOf, format));
   }
   // NO FONT-SIZE TABLE FOR THE TEXT STYLES' RESPONSIVE COLLECTION (owner decision, #2371 Q133 A). Its sizes are the
   // text styles' own, per mode, and the Text styles table prints them in context; the raw scale is the primitives' Font
@@ -585,6 +611,11 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   // A PHASE-2 TITLE THAT A COLOR TABLE ON THE SAME PAGE ALREADY HAS takes its collection the same way (#2729, owner
   // decision A): a dimension collection named like a color family (`border`) is "Border (border)" beside the border
   // colors' "Border".
+  // Two collections with a Modes section of one title: each says its own.
+  for (const t of tables.filter((x) => x.columns)) if (tables.some((x) => x !== t && x.columns && x.key.split('|')[2] === t.key.split('|')[2] && x.collectionId !== t.collectionId)) {
+    const col = catalog.collections.find((c) => c.id === t.collectionId);
+    if (col) t.title = `${t.title} (${col.name})`;
+  }
   const phase2 = tables.filter((t) => t.type !== 'color');
   const colorTitles = new Set(tables.filter((t) => t.type === 'color').map((t) => `${t.page}\n${t.title}`));
   const shared = new Set(phase2.filter((t) => phase2.filter((u) => u.title === t.title).length > 1).map((t) => t.title));
@@ -595,7 +626,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   // THE GROUP A FRESH FILE DRAWS IT IN (#2801, Q378 decision 1): by type and tier, never by family name. A semantic
   // dimension table whose every row is a radius is Shape and depth's (the kind is read from scopes and names, `varKind`); an
   // inverse color family is Inverse colors' (owner decision, 2026-10-19).
-  for (const t of tables) t.group = styleGuideGroupOf({ type: t.type, tier: t.kind, allRadius: t.rows.length > 0 && t.rows.every((r) => r.specimen?.kind === 'radius'), inverse: isInverseKey(t.key), interactive: pathSegs(t.key).includes('interactive'), overlay: /\/(scrim|veil)$/.test(t.key), container: t.type === 'dimension' && t.page === GRIDS_PAGE });
+  for (const t of tables) t.group = styleGuideGroupOf({ type: t.type, tier: t.kind, allRadius: t.rows.length > 0 && t.rows.every((r) => r.specimen?.kind === 'radius'), inverse: isInverseKey(t.key), interactive: pathSegs(t.key).includes('interactive'), overlay: /\/(scrim|veil)$/.test(t.key), modes: !!t.columns, container: t.type === 'dimension' && t.page === GRIDS_PAGE });
   return narrow(tables, notes, options.tables);
 };
 
@@ -752,6 +783,47 @@ const latinOf = (catalog: SgCatalog): SgCatalog => {
     })) })),
   };
 };
+
+const WHITE_255: RGB = { r: 255, g: 255, b: 255 };
+/**
+ * THE MODES SHEET (#4488, Q4488.4 A; #2807): every color role in every mode and brand, where a file has more than the two modes
+ * the color sheets show, or more than one brand. A brand is a mode of the hidden brand layer, which the roles are read through,
+ * so a column is a mode of the roles' own collection in one brand. With more than one brand, the roles that differ between them
+ * are a section with a column for each mode of each brand, and the others one with the first brand's columns alone.
+ */
+const planModes = (ix: Index, col: SgCollection, vars: readonly SgVariable[], prefixOf: (name: string) => string[], format: ValueFormat): SgTable[] => {
+  const reaches = (v: SgVariable): string | null => { const at = aliasId(Object.values(v.valuesByMode)[0]), to = at ? ix.byId.get(at)?.variableCollectionId : undefined; return to && ix.collections.get(to)?.internal ? to : null; };
+  const layer = ix.collections.get(vars.map(reaches).find(Boolean) ?? ''), brands = layer && layer.modes.length > 1 ? layer.modes : [null];
+  if (brands.length < 2 && col.modes.length <= sheetModes(col.modes).length) return [];
+  const columns = brands.flatMap((b) => col.modes.map((m, i): ModeColumn => ({ name: modeWords(m.name), starts: i === 0, ...(b ? { brand: brandWords(b.name) } : {}),
+    pins: [{ collectionId: col.id, modeId: m.modeId }, ...(b ? [{ collectionId: layer!.id, modeId: b.modeId }] : [])] })));
+  const colorIn = (v: SgVariable, c: ModeColumn): RGBA | null => resolveColor(ix, v, c.pins[0].modeId, new Map(c.pins.slice(1).map((p) => [p.collectionId, p.modeId])));
+  const rawOf = (c: RGBA | null): string => (c ? [c.r, c.g, c.b, c.a ?? 1].map((n) => Math.round(n * 1e6) / 1e6).join(',') : '');
+  const out: SgTable[] = [];
+  const prefixes = new Set(vars.map((v) => prefixOf(v.name).join('/')));
+  for (const prefix of prefixes) {
+    const mine = vars.filter((v) => prefixOf(v.name).join('/') === prefix), page = mine.find((v) => v.name === [prefix, 'background/primary'].filter(Boolean).join('/'));
+    const grounds = columns.map((c) => (page ? colorIn(page, c) : null));
+    const rows = mine.map((v): SgRow => ({ variableId: v.id, name: v.name, token: v.name.split('/').slice(prefix ? prefix.split('/').length : 0).join('/'), display: 'default',
+      cells: columns.map((c, i): SgCell => {
+        const value = colorIn(v, c), sheer = !!value && alphaOf(value) < 1, ground = grounds[i];
+        const shown = value && (sheer ? composite(ground ? to255(ground) : WHITE_255, to255(value), alphaOf(value)) : to255(value));
+        return { modeId: c.pins.map((p) => p.modeId).join('+'), modeName: c.name, value: value ? formatColor(value, format) : '—', alias: null, raw: rawOf(value), groundId: null, contrast: null,
+          ink: shown && contrast(shown, WHITE_255) >= 4.5 ? 'white' : 'black', ...(sheer ? { sheer } : {}) };
+      }) }));
+    const n = col.modes.length, differs = (r: SgRow): boolean => r.cells.some((c, i) => c.raw !== r.cells[i % n].raw);
+    const first = (r: SgRow): SgRow => ({ ...r, cells: r.cells.slice(0, n) });
+    const table = (key: string, title: string, of: SgRow[], cs: readonly ModeColumn[]): void => {
+      if (of.length) out.push({ key: `color|${col.id}|${[prefix, '~modes', key].filter(Boolean).join('/')}`, type: 'color', kind: 'semantic', page: SEMANTIC_PAGE, collectionId: col.id, title: prefixes.size > 1 ? `${title} — ${prefix.split('/')[0]}` : title, modes: col.modes, rows: of, columns: cs });
+    };
+    if (brands.length > 1) table('brands', 'Colors that change with the brand', rows.filter(differs), columns);
+    table('', brands.length > 1 ? 'Colors every brand shares' : 'Colors in every mode', rows.filter((r) => !differs(r)).map(first), columns.slice(0, n));
+  }
+  return out;
+};
+/** A mode's and a brand's name in words: "HC dark" for `hc-dark`, "Brand B" for `brand-b`. */
+const modeWords = (name: string): string => name.replace(/[-_]+/g, ' ').replace(/^hc\b/i, 'HC').replace(/^./, (c) => c.toUpperCase());
+const brandWords = (name: string): string => name.replace(/[-_]+/g, ' ').replace(/(^| )[a-z]/g, (c) => c.toUpperCase());
 
 /**
  * THE BRAND LAYER IS NEVER DRAWN (#5904). In a file with an added brand, a `brand` collection hidden from publishing carries
@@ -1150,6 +1222,8 @@ const planGradientStyles = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
 
 /** The pseudo-collection the animation table's key names (#2857 motion phase 3): styles belong to no collection. */
 export const ANIMATION_STYLES_ID = 'animation-styles';
+/** The Modes sheet's entry in the page's list (#4488): its sections, one item each. */
+export const MODES_ID = 'modes-sheet';
 /** Every pattern is a folder holding its `default` and `reduced` styles (Q-PT20 as revised 2026-11-26), its segments
  *  joined by a plain slash (#4764, owner decision B). */
 const ANIM_SEP = ANIMATION_STYLE_SEPARATOR;
@@ -1561,8 +1635,13 @@ export interface SgPage {
   readonly type?: string;
   readonly children: readonly unknown[];
   appendChild(child: unknown): void;
+  /** The links added in Dev Mode on the page and everything in it. */
+  getDevResourcesAsync?(o: { includeChildren: boolean }): Promise<readonly { url: string; name?: string; nodeId: string; inheritedNodeId?: string }[]>;
   findAllWithCriteria?(criteria: { types: ('FRAME')[]; sharedPluginData?: { namespace: string; keys: string[] } }): readonly unknown[];
 }
+
+/** How long a page's Dev Mode links may take to read before the run goes on without them. */
+const DEV_LINKS_MS = 10_000;
 
 export interface StyleGuideApi {
   root: {
@@ -1646,6 +1725,8 @@ export interface StyleGuideResult {
   /** Set when `StyleGuideRun.stop` ended the run early (S11.2, owner decision P7): `done` of `total` tables were
    *  reached. A stopped run judges no superseded table and re-flows nothing it did not draw, as a filtered one. */
   stopped?: { done: number; total: number };
+  /** #6524: the notes and links people put on rows that couldn't be put on the new ones, each with its row and why. */
+  notKept?: NotKept[];
 }
 
 /** A progress reading (#1778): `done` of `total` tables drawn, the last one's title and what it cost. */
@@ -2053,17 +2134,18 @@ const measuredFrom = (n: SgNode): string =>
 const instanceKey = (n: SgNode): string | null => {
   const list = (n as { overrides?: unknown }).overrides as readonly { id: string; overriddenFields: readonly string[] }[] | undefined;
   if (!Array.isArray(list)) return null;
-  const of = new Map(list.map((o) => [String(o.id), [...o.overriddenFields].sort()])), own = of.get(String(n.id)) ?? [];
+  // A note or link on it isn't read here: `carriesNotes` reads those, and a print taken with one would call the row edited after
+  // somebody takes it off (#6524).
+  const of = new Map(list.flatMap((o): [string, string[]][] => { const f = (o.overriddenFields as readonly string[]).filter((k) => !/^(annotations|hyperlink|reactions)$/.test(k)); return f.length || !o.overriddenFields.length ? [[String(o.id), f.sort()]] : []; })), own = of.get(String(n.id)) ?? [];
   const inner = [...of].filter(([id]) => id !== String(n.id));
   const typed = new Set(inner.filter(([, f]) => f.some((k) => /^(textStyleId|font)/.test(k))).map(([id]) => id));
   const painted = new Set(inner.filter(([, f]) => f.some((k) => /^(fills|strokes)$/.test(k))).map(([id]) => id));
   const paints = new Map<string, string>(), unlisted = (k: SgNode): string => `${stable(read(k, 'explicitVariableModes'))}/${stable(read(k, 'boundVariables'))}`, pins = [unlisted(n)];
-  const walk = (k: SgNode): void => {
+  // One search, which goes parent first and in order, in place of asking each layer for its children.
+  for (const k of (n.findAll?.(() => true) ?? []) as SgNode[]) {
     pins.push(unlisted(k));
     if (painted.size || typed.size) { const id = String(k.id); if (painted.has(id) || typed.has(id)) paints.set(id, `${painted.has(id) ? `${paintsKey(k.fills)}/${paintsKey(k.strokes)}` : ''}${typed.has(id) ? boundTypeKey(k, true) : ''}`); }
-    for (const c of (k.children ?? []) as SgNode[]) walk(c);
-  };
-  for (const c of (n.children ?? []) as SgNode[]) walk(c);
+  }
   return [n.type, n.name, n.visible === false ? 'hidden' : '', Math.round(n.width ?? 0), stable(read(n, 'componentProperties')), own.join(','), pins.join(';'),
     ...(own.some((k) => /^(fills|strokes)$/.test(k)) ? [paintsKey(n.fills), paintsKey(n.strokes)] : []),
     ...inner.map(([id, f]) => `${id}:${f.join(',')}:${paints.get(id) ?? ''}`).sort()].join('\u241f');
@@ -2509,7 +2591,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   let parts: DocsPartsResult | null = null;
   if (run.parts && plan.tables.some((t) => pageNames.has(t.page))) {
     await save();
-    const defs: Readonly<Partial<Record<DocsPart, PartDef>>> = { row: rowPart, specimen: specimenPart, strip: stripPart, stage: stagePart, example: examplePart };
+    const defs: Readonly<Partial<Record<DocsPart, PartDef>>> = { row: rowPart, specimen: specimenPart, strip: stripPart, modes: modesPart, stage: stagePart, example: examplePart };
     parts = await run.parts([headerPart, sectionPart, textPart, ...partsFor(plan.tables).map((k) => defs[k]!)]);
     const lacks = parts?.misses ?? [];
     if (lacks.length) misses.push(`The Docs parts are drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}`);
@@ -2804,11 +2886,13 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (!colorPaints.has(id)) { const v = variableById.get(id); colorPaints.set(id, v && api.variables.setBoundVariableForPaint(PLACEHOLDER_PAINT, 'color', v)); }
     return colorPaints.get(id);
   };
-  const pageColor = byTail(catalog.variables, 'color/background/primary');
+  // Never a brand's own variable, whose path ends as the role's does.
+  const roles = drawable(catalog).variables, pageColor = byTail(roles, 'color/background/primary');
   const spent: Record<string, number> = {};
   const during = async <T>(step: string, f: () => Promise<T>): Promise<T> => { const at = Date.now(); try { return await f(); } finally { spent[step] = (spent[step] ?? 0) + Date.now() - at; } };
   /** Where a row is, for a miss: its table and its token. */
   const placeOf = (row: SgRow): string => `${plan.tables.find((t) => t.rows.includes(row))?.title ?? ''}\u241f${row.token}`;
+  const devOn = new Map<SgPage, Promise<ReadonlyMap<string, readonly { url: string; name?: string }[]>>>();
   const sheet = sheetWriter({
     createFrame: () => keep(api.createFrame()), made: keep, whole: () => { made.length = 0; }, parts: parts?.parts ?? {}, ensureFont, paint: colorPaint,
     groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
@@ -2836,7 +2920,18 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     pin: (marks, collectionId, modeId) => { for (const m of marks) if (m) m.setExplicitVariableModeForCollection?.(collectionById.get(collectionId), modeId); },
     play: (n, row) => { try { n.applyAnimationStyle!(row.variableId, { type: 'CUSTOM' }); } catch { missAt(unboundSpec, 'animation-style', placeOf(row)); } },
     style: (n, kind, row) => setStyle(n, kind, row, placeOf(row)),
-    role: (name) => { const v = byTail(catalog.variables, name); return v ? colorPaint(v.id) : PLACEHOLDER_PAINT; },
+    role: (name) => { const v = byTail(roles, name); return v ? colorPaint(v.id) : PLACEHOLDER_PAINT; },
+    devLinks: async (n) => {
+      const p = api.root.children.find((x) => topOf(n, x));
+      if (!p?.getDevResourcesAsync) return new Map();
+      if (!devOn.has(p)) devOn.set(p, within(p.getDevResourcesAsync({ includeChildren: true }), DEV_LINKS_MS).then((all) => {
+        const by = new Map<string, { url: string; name?: string }[]>();
+        // One a component gives its instances is the component's, and stays on it.
+        for (const d of all) if (!d.inheritedNodeId) { if (!by.has(d.nodeId)) by.set(d.nodeId, []); by.get(d.nodeId)!.push({ url: d.url, name: d.name }); }
+        return by;
+      }).catch(() => { const m = 'Links added in Dev Mode couldn’t be read, so any on a style guide’s rows aren’t kept'; if (!misses.includes(m)) misses.push(m); return new Map(); }));
+      return devOn.get(p)!;
+    },
     modeNamed: (name) => {
       const c = catalog.collections.find((x) => x.id === pageColor?.variableCollectionId), m = c?.modes.find((x) => x.name.toLowerCase() === name.toLowerCase());
       return m ? { collection: collectionById.get(c!.id), modeId: m.modeId } : null;
@@ -2845,8 +2940,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   /** The sheets on a page, in the order they sit side by side. */
   const rankOf = (g: SgNode): number => STYLE_GUIDE_GROUPS.findIndex((x) => x.id === readRecord(g, GROUP_KEY));
   const sheetsOn = (p: SgPage): SgNode[] => (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && isSheetLook(n)).sort((a, b) => rankOf(a) - rankOf(b));
-  /** The modes a sheet draws, where its file has more: what its "Other modes" text names. */
-  const shownIn = (group: string): readonly SgMode[] | null => plan.tables.find((x) => x.group === group && x.kind === 'semantic' && x.type === 'color' && (catalog.collections.find((c) => c.id === x.collectionId)?.modes.length ?? 0) > x.modes.length)?.modes ?? null;
+  /** The modes a sheet draws, where its file has more, or more brands: what its "Other modes" text names. */
+  const shownIn = (group: string): readonly SgMode[] | null => plan.tables.find((x) => x.group === group && x.kind === 'semantic' && x.type === 'color' && !x.columns && fullPlan.tables.some((m) => m.columns && m.collectionId === x.collectionId))?.modes ?? null;
   /** Every table a sheet holds, drawn in this run or not. */
   const tablesOf = (group: string): SgTable[] => fullPlan.tables.filter((x) => x.group === group);
   const sheetFor = async (p: SgPage, t: SgTable): Promise<SgNode> => {
@@ -2879,7 +2974,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   };
   // The text styles come first on Type, before the roles they are made of, and the grids before the container widths.
   const order = new Map(fullPlan.tables.map((t, i) => [t.key, t.type === 'typography' || t.type === 'grid' ? -1 : i]));
-  const drawSection = async (t: SgTable, page: SgPage): Promise<void> => {
+  const drawSection = async (t: SgTable, page: SgPage, around: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean }): Promise<boolean> => {
     let wrap = markedOn(page, TABLE_KEY).find((n) => readRecord(n, TABLE_KEY) === t.key && isSheetLook(n) && isMine(n, page)) ?? null;
     const created = !wrap;
     if (!wrap) {
@@ -2897,29 +2992,39 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (top && top !== wrap) writeRecord(wrap, IN_GROUP_KEY, String(top.id));
       if (wrote && wrap.name === `Style guide — ${wrote}`) wrap.name = `Style guide — ${t.title}`;
     }
-    await sheet.section(wrap, t);
+    const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
+    if (!await sheet.section(wrap, t, { ...around, names: was })) return false;
     writeRecord(wrap, TITLE_KEY, t.title);
     const after = snapshotOf(t);
-    const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
     writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
     writeRecord(wrap, PRINT_KEY, await during('record', () => tablePrint(wrap!)));
+    // A section whose old rows waited for this one is whole now.
+    for (const w of sheet.settled) { sheet.settled.delete(w); writeRecord(w, PRINT_KEY, await tablePrint(w)); }
     await during('old table', async () => { for (const f of earlierOf(page, t.key)) await retireEarlier(f, page); });
     out.push({ key: t.key, title: t.title, page: t.page, rows: t.rows.length, ...(created ? { status: 'created' } : { status: 'updated', diff: diffRows(was, after) }) });
     drawnOn.add(page);
+    return true;
   };
   if (rowsPart) {
-    const pins = new Map(plan.tables.filter((t) => t.type === 'color' && t.kind === 'semantic').map((t) => [t.collectionId, { collection: collectionById.get(t.collectionId) as { id: string }, modes: t.modes.map((m) => m.modeId) }]));
+    const pins = new Map(plan.tables.filter((t) => t.type === 'color' && t.kind === 'semantic' && !t.columns).map((t) => [t.collectionId, { collection: collectionById.get(t.collectionId) as { id: string }, modes: t.modes.map((m) => m.modeId) }]));
     pinRows(rowsPart as unknown as Parameters<typeof pinRows>[0], [...pins.values()]);
+  }
+  const wideRows = parts?.parts.modes;
+  if (wideRows) {
+    // Every section of the file is drawn from the one part: the places of all of them, and widths for the most any has.
+    pinModes(wideRows, fullPlan.tables.flatMap((t) => (t.columns ? [columnSets(t.columns)[0]] : [])), (id) => collectionById.get(id));
   }
   const arabic = (catalog.textStyles ?? []).find((s) => s.arabic)?.arabic?.modeId;
   if (specimens && arabic) {
     const col = [...collectionById.values()].find((c) => (c as SgCollection).name === SCRIPT_COLLECTION);
     if (col) pinScript(specimens as unknown as Parameters<typeof pinScript>[0], col as { id: string }, arabic);
   }
-  const drawTable = async (t: SgTable): Promise<void> => {
+  /** `around`: the run's other tables, for a note whose row has moved to one of them (#6524). False where `t` is put off. */
+  const drawTable = async (t: SgTable, around: Parameters<typeof drawSection>[2]): Promise<boolean> => {
     const page = pages.get(t.page);
-    if (!page) skip(t, 'no-page'); else if (!ready(t)) skip(t, 'no-cells'); else await drawSection(t, page);
+    if (!page) skip(t, 'no-page'); else if (!ready(t)) skip(t, 'no-cells'); else return drawSection(t, page, around);
+    return true;
   };
   // ONE TABLE AT A TIME, YIELDING BETWEEN THEM (#1778): the host repaints, the panel's pill counts up, and a
   // designer can scroll while the rest draw.
@@ -2930,24 +3035,33 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   run.onPlan?.(plan.tables);
   if (plan.tables.length) run.onProgress?.({ done: 0, total: plan.tables.length, title: '', tableMs: 0 });
   let stopped: StyleGuideResult['stopped'];
-  for (let i = 0; i < plan.tables.length; i++) {
-    const t = plan.tables[i];
+  /** The tables in the order they are drawn. One goes to the end, once, where a row with a note has moved to a later one (#6524):
+   *  the old row keeps the note until the new one has it. */
+  const queue = plan.tables.map((_, i) => i), putOff = new Set<number>(), refused: SgTable[] = [];
+  /** The tables a filtered run leaves alone that the file has drawn. */
+  const mine = new Set(plan.tables.map((t) => t.key)), others = fullPlan.tables.filter((t) => !mine.has(t.key));
+  const outside = others.filter((t) => { const p = pages.get(t.page); return !!p && markedOn(p, TABLE_KEY).some((n) => readRecord(n, TABLE_KEY) === t.key && isSheetLook(n)); });
+  for (let done = 0; queue.length;) {
+    const i = queue.shift()!, t = plan.tables[i];
     const started = Date.now();
     run.onTable?.({ index: i, status: 'drawing' });
     try {
-      await drawTable(t);
+      const next = queue.map((k) => plan.tables[k]).filter((x) => pages.has(x.page) && ready(x));
+      if (!await drawTable(t, { next, refused, outside, now: putOff.has(i) })) { putOff.add(i); queue.push(i); continue; }
       const o = out[out.length - 1];
       run.onTable?.(o?.key === t.key && o.status === 'skipped' ? { index: i, status: 'failed', reason: SKIP_REASON(t, o.reason) } : { index: i, status: 'done' });
     } catch (e) {
       takeBack();
+      refused.push(t);
       const reason = failureDetail(e);
       out.push({ key: t.key, title: t.title, page: t.page, status: 'failed', reason });
       run.onTable?.({ index: i, status: 'failed', reason });
     }
-    run.onProgress?.({ done: i + 1, total: plan.tables.length, title: t.title, tableMs: Date.now() - started, spent: { ...spent } });
+    done++;
+    run.onProgress?.({ done, total: plan.tables.length, title: t.title, tableMs: Date.now() - started, spent: { ...spent } });
     for (const k of Object.keys(spent)) delete spent[k];
     await yieldTo();
-    if (i + 1 < plan.tables.length && run.stop?.()) { stopped = { done: i + 1, total: plan.tables.length }; break; }
+    if (queue.length && run.stop?.()) { stopped = { done, total: plan.tables.length }; break; }
   }
   // A STOPPED run is a partial one: like a run filtered to named tables, it judges no superseded table and re-flows
   // only around what it drew. Every write after the stop would be one the designer asked not to happen.
@@ -3071,7 +3185,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // drew bare is painted too. A group with any fill or stroke a designer set is never repainted, and a hand-made group
   // Prism3 adopted is not its own (`isOurGroup`). Both roles or neither: a stroke alone would read as a designer's paint
   // to the next run, which then never adds the fill.
-  const roleVariable = (role: string): unknown => { const v = byTail(catalog.variables, role); return v ? variableById.get(v.id) : undefined; };
+  const roleVariable = (role: string): unknown => { const v = byTail(drawable(catalog).variables, role); return v ? variableById.get(v.id) : undefined; };
   const groupFill = roleVariable(GROUP_FILL_ROLE), groupStroke = roleVariable(GROUP_STROKE_ROLE);
   const bare = (n: SgNode): boolean => !(Array.isArray(n.fills) && n.fills.length) && !(Array.isArray(n.strokes) && n.strokes.length);
   const paintGroup = (g: SgNode): void => {
@@ -3242,6 +3356,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
+  const notKept = sheet.notKept;
   // #5136: each layer a position could not be worked out for, by name, once.
   const notPlaced = unplacedMiss(unplaced);
   if (notPlaced) misses.push(notPlaced);
@@ -3254,7 +3369,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const plainStyle: Readonly<Record<string, string>> = { 'effect-style': 'effect style', 'gradient-style': 'gradient style', 'animation-style': 'animation style' };
   for (const [what, ws] of unboundSpec) { const n = ws.length; misses.push(`${n} ${plainStyle[what] ?? `${what} specimen`}${plural(n, ' is', 's are')} not bound to ${plural(n, 'its', 'their')} ${what.endsWith('-style') ? 'style' : 'variable'} (${placesOf(ws)})`); }
   return { tables: out, stale, replaced, deleted, kept, unbound, notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
-    groups: { drawn: groupsDrawn, removed: groupsRemoved}, retired, ...(swapped.removed || swapped.kept.length ? { swapped } : {}), ...(stopped ? { stopped } : {}) };
+    groups: { drawn: groupsDrawn, removed: groupsRemoved}, retired, ...(swapped.removed || swapped.kept.length ? { swapped } : {}), ...(stopped ? { stopped } : {}), ...(notKept.length ? { notKept } : {}) };
 };
 
 /**
@@ -3316,6 +3431,8 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   // A failed table first, by its title and the host's reason (S11.2): it is what the designer has to act on.
   for (const t of failed) parts.push(`${t.title}: ${t.reason}`);
   if (r.stopped) parts.push(`Stopped after table ${r.stopped.done} of ${r.stopped.total}. The tables already drawn stay`);
+  // #6524: what a person put on a row and this run couldn't keep, each by its words. DRAFT.
+  for (const n of r.notKept ?? []) parts.push(`${n.what} on ${n.row} couldn’t be kept: ${n.why}`);
   // #3171: a table moved to its page, in Update file's words (#2989, Q3 A).
   if (r.relocated?.length) parts.push(movesClause(r.relocated.map((m) => ({ name: m.table, from: m.from, to: m.to })), true));
   // A filtered run (#1778) often draws one table, so every count here agrees with its number.
@@ -3424,7 +3541,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     return { drawn: d.added.length || d.removed.length || d.changed.length || d.renamed.length ? 'changed' : 'current' };
   };
   const tableOf = new Map<string, number>();
-  plan.tables.forEach((t, i) => { for (const r of t.rows) if (!tableOf.has(r.variableId)) tableOf.set(r.variableId, i); });
+  plan.tables.forEach((t, i) => { if (!t.columns) for (const r of t.rows) if (!tableOf.has(r.variableId)) tableOf.set(r.variableId, i); });
   // A text style's bound font size with no table of its own (the responsive collection's, #2371), and its bound font
   // style (#2353, Q161 A), are drawn in the Text styles table, so the page lists them there, not as a later phase.
   const textTable = plan.tables.findIndex((t) => t.type === 'typography');
@@ -3469,6 +3586,9 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
   // styles share it), and a style-guide-only pattern has a row and no style, so the items are the table's rows.
   const animation = plan.tables.findIndex((t) => t.type === 'animation');
   if (animation >= 0) collections.push({ id: ANIMATION_STYLES_ID, name: 'Animation styles', modes: [], animationStyles: true, items: plan.tables[animation].rows.map((r) => ({ name: r.name, table: animation, value: '' })) });
+  // The Modes sheet's sections (#4488), one item each: its roles are listed under the sections that draw them first.
+  const wide = plan.tables.flatMap((t, i) => (t.columns ? [{ name: t.title, table: i, value: '' }] : []));
+  if (wide.length) collections.push({ id: MODES_ID, name: 'Modes', modes: [], modesSheet: true, items: wide });
   return {
     setUp,
     collections,

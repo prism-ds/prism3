@@ -116,6 +116,8 @@ Object.assign(shim, {
   getLocalPaintStylesAsync: empty,
   getLocalGridStylesAsync: empty,
 });
+// No collections, as a file with no theme: the style-guide tables are read from them (#6134).
+(shim.variables as unknown as Record<string, unknown>).getLocalVariableCollectionsAsync = empty;
 const g = globalThis as Record<string, unknown>;
 g.figma = shim; g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-11-02T00:00:00Z tree-test0000';
 const log = console.log;

@@ -547,20 +547,19 @@ export const writeGradients = (arr: GradientInput[]): void => {
 export const ownGradients = (): readonly GradientInput[] => (Array.isArray(brandState.gradients) ? brandState.gradients : []);
 /** The on/off switch. Off takes the gradients out of the brand and keeps the brand's own aside. On puts those back, or
  *  ships the engine's default gradient (`true`) when there are none. A stop's color may have moved meanwhile: it goes by
- *  the name it has now, or the name it had when a Reset put that back, or falls to primary when it is gone, as removing a
- *  color does to a gradient in the brand. */
+ *  the name it has now (`moveKept`, `resetToSaved`), or falls to primary when it is gone, as removing a color does to a
+ *  gradient in the brand. */
 export const setGradientsOn = (on: boolean): void => {
   if (!on) {
     const own = [...ownGradients()];
-    if (own.length) keptGradients.set(provenance, { taken: structuredClone(own), now: structuredClone(own) });
+    if (own.length) keptGradients.set(provenance, { now: structuredClone(own), before: [] });
     else keptGradients.delete(provenance);
     brandState.gradients = false;
     return;
   }
   const kept = keptGradients.get(provenance);
-  const has = (p: string | undefined): p is string => theme.palettes.some((x) => x.palette === p);
-  brandState.gradients = kept ? kept.now.map((g, gi) => ({ ...structuredClone(g),
-    stops: g.stops.map((s, si) => ({ ...s, palette: [s.palette, kept.taken[gi]?.stops[si]?.palette].find(has) ?? 'primary' })) })) : true;
+  brandState.gradients = kept ? kept.now.map((g) => ({ ...structuredClone(g),
+    stops: g.stops.map((s) => ({ ...s, palette: theme.palettes.some((x) => x.palette === s.palette) ? s.palette : 'primary' })) })) : true;
 };
 /** A gradient in one line, for the confirm that lists what the switch takes out. */
 export const gradientLine = (g: GradientInput): string =>

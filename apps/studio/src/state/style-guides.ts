@@ -114,6 +114,7 @@ export const countsOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>): SgCo
   let variables = 0, textStyles = 0, effectStyles = 0, gradientStyles = 0, gridStyles = 0, patterns = 0;
   // An animation row (#4815) is a pattern, not a variable (owner decision, PR #4828 comment 7366607384).
   for (const col of cat.collections) for (const it of col.items) if (it.table >= 0 && sel.has(it.table)) {
+    if (col.modesSheet) continue; // its roles are counted where they are listed (#4488)
     if (col.animationStyles) patterns++; else if (col.textStyles) textStyles++; else if (col.effectStyles) effectStyles++;
     else if (col.gradientStyles) gradientStyles++; else if (col.gridStyles) gridStyles++; else variables++;
   }
