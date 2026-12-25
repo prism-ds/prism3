@@ -38,7 +38,7 @@
  * numerically.
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, BRAND_COLLECTION, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
 import { LABEL_SET } from './furniture-templates';
 import { HEADER_VARIANT } from './page-header';
@@ -51,7 +51,8 @@ import type { YieldFn } from './write-components';
 
 // ── The catalog: what the plan reads ───────────────────────────────────────────────────────────────
 export interface SgMode { modeId: string; name: string }
-export interface SgCollection { id: string; name: string; modes: readonly SgMode[]; defaultModeId?: string }
+/** `internal`: the brand layer of a file with an added brand (#5904), which no guide draws. Its values stay readable. */
+export interface SgCollection { id: string; name: string; modes: readonly SgMode[]; defaultModeId?: string; internal?: true }
 export interface SgVariable {
   id: string;
   name: string;
@@ -443,6 +444,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   const referenced = new Set<string>();
   for (const v of catalog.variables) for (const val of Object.values(v.valuesByMode)) { const a = aliasId(val); if (a) referenced.add(a); }
 
+  catalog = drawable(catalog);
   const tables: SgTable[] = [];
   for (const col of wantColor ? catalog.collections : []) {
     if (wantCollections && !wantCollections.includes(col.name.toLowerCase())) continue;
@@ -778,6 +780,21 @@ const latinOf = (catalog: SgCatalog): SgCatalog => {
       return to ? [[field, { id: to }]] : [];
     })) })),
   };
+};
+
+/**
+ * THE BRAND LAYER IS NEVER DRAWN (#5904). In a file with an added brand, a `brand` collection hidden from publishing carries
+ * each brand's values to the real tokens, which alias it. So it stays in the catalog, where a value is read through it, and
+ * leaves what a table or the page lists. Named, not "every hidden collection": `core`, the palettes and raw sizes, is hidden
+ * too, and it is drawn. A `brand` collection holding anything published is a designer's own.
+ */
+const isBrandLayer = (c: { id: string; name: string }, vs: readonly { variableCollectionId: string; hiddenFromPublishing?: boolean }[]): boolean => {
+  const own = c.name === BRAND_COLLECTION ? vs.filter((v) => v.variableCollectionId === c.id) : [];
+  return own.length > 0 && own.every((v) => v.hiddenFromPublishing === true);
+};
+const drawable = (catalog: SgCatalog): SgCatalog => {
+  const hidden = new Set(catalog.collections.filter((c) => c.internal).map((c) => c.id));
+  return hidden.size ? { ...catalog, collections: catalog.collections.filter((c) => !hidden.has(c.id)), variables: catalog.variables.filter((v) => !hidden.has(v.variableCollectionId)) } : catalog;
 };
 
 /** A variable's literal in a mode, following aliases the way `resolveColor` does: a number, a string, or null. */
@@ -1568,6 +1585,7 @@ export const diffRows = (before: RowsSnapshot, after: RowsSnapshot): RowsDiff =>
 /** The node surface the executor writes: `CellNode` plus plugin data, grid placement, mode pinning and
  *  removal — members a real `FrameNode`/`InstanceNode` has. */
 export interface SgNode extends CellNode {
+  readonly removed?: boolean;
   characters?: unknown;
   textAutoResize?: unknown;
   textTruncation?: unknown;
@@ -1754,14 +1772,14 @@ export const CELLS_PER_YIELD = 28;
 export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?: () => Promise<readonly unknown[]>,
   styles: { effect?: () => Promise<readonly unknown[]>; paint?: () => Promise<readonly unknown[]>; grid?: () => Promise<readonly unknown[]>; animation?: () => Promise<readonly unknown[]> } = {}): Promise<{ catalog: SgCatalog; collectionById: Map<string, unknown>; variableById: Map<string, unknown> }> => {
   const cols = (await vars.getLocalVariableCollectionsAsync()) as readonly (SgCollection & { id: string })[];
-  const vs = (await vars.getLocalVariablesAsync()) as readonly SgVariable[];
+  const vs = (await vars.getLocalVariablesAsync()) as readonly (SgVariable & { hiddenFromPublishing?: boolean })[];
   const ts = (textStyles ? await textStyles() : []) as readonly SgTextStyle[];
   const es = (styles.effect ? await styles.effect() : []) as readonly SgEffectStyle[];
   const ps = (styles.paint ? await styles.paint() : []) as readonly SgPaintStyle[];
   const gs = (styles.grid ? await styles.grid() : []) as readonly SgGridStyle[];
   const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { styleId?: string; name: string; props?: Readonly<Record<string, unknown>> }[]; getSharedPluginData?(ns: string, key: string): string }[];
   const catalog: SgCatalog = {
-    collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId })),
+    collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId, ...(isBrandLayer(c, vs) ? { internal: true as const } : {}) })),
     variables: vs.map((v) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, valuesByMode: v.valuesByMode, scopes: v.scopes ? [...v.scopes] : undefined })),
     textStyles: ts.map((t) => ({
       id: t.id, name: t.name, description: t.description, fontName: { family: t.fontName?.family, style: t.fontName?.style }, fontSize: t.fontSize,
@@ -2441,6 +2459,21 @@ const recordOf = (n: SgNode): { x: number; y: number } | null => {
   const [x, y] = s.split(',').map(Number);
   return s && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 };
+/** Whether a table holds something a person adds and its print doesn't read (#4994, #6316, #5961): an annotation, a prototype
+ *  link, an export setting, a dev status, a lock, a web link, a dashed stroke, a mask, a turned layer, or an underline or
+ *  strikethrough on text with no style (the print reads one set over a style). Prism3 writes none of them on a table, so one is
+ *  proof enough, on a table drawn before this too. A turn inside an instance is its component's own: `_Docs-` parts draw one.
+ *  What can't be read counts as one. */
+const carriesNotes = (f: SgNode): boolean => {
+  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+  const has = (n: SgNode, inside: boolean): boolean => {
+    const x = n as unknown as Record<string, unknown>;
+    return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true || !!x.hyperlink || some(x.dashPattern) || x.isMask === true
+      || (!inside && !!x.rotation) || (n.type === 'TEXT' && !x.textStyleId && x.textDecoration !== undefined && x.textDecoration !== 'NONE')
+      || ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE'));
+  };
+  try { return has(f, false); } catch { return true; }
+};
 /** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
  *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
 const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
@@ -2461,7 +2494,7 @@ const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' 
     const at = recordOf(f);
     if (!onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y)) return 'moved';
   }
-  return (await tablePrintMatches(f, print)) ? 'unedited' : 'edited';
+  return (await tablePrintMatches(f, print)) && !carriesNotes(f) ? 'unedited' : 'edited';
 };
 /** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
  *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
@@ -2495,13 +2528,6 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
     await tick();
   }
   return out;
-};
-/** #4994: whether a table carries something a person adds that its print doesn't read: an annotation, a prototype link, an
- *  export setting, a dev status, a lock, or a turn of the whole table. An agent leaves such a table to a person. */
-export const carriesNotes = (f: SgNode): boolean => {
-  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
-  const has = (n: SgNode): boolean => { const x = n as unknown as Record<string, unknown>; return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true; };
-  try { return has(f) || !!(f as unknown as { rotation?: unknown }).rotation || !!f.findOne?.((n) => has(n as SgNode)); } catch { return true; }
 };
 /** #4994: how many tables Prism3 drew are in the file, changed since or not. */
 export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
@@ -2561,6 +2587,11 @@ export const relocateTables = async (api: { root: { readonly children: readonly 
   }
   return { moved, unplaced };
 };
+
+/** How far a row of loose tables pushes the rows below it: its tallest table now, less its tallest before. A row this run
+ *  started pushes nothing (#2327): each row under it was placed against its finished height. */
+export const rowGrowth = (row: readonly { now: number; was: number; created: boolean }[]): number =>
+  row.every((t) => t.created) ? 0 : Math.max(...row.map((t) => t.now)) - Math.max(...row.map((t) => t.was));
 
 /** Run the plan into the file. Never throws for a missing optional piece; the host throwing is the caller's.
  *  Yields to the host after every table and every `CELLS_PER_YIELD` cells within one (#1778): a full run held
@@ -2674,6 +2705,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (ready.every(Boolean)) n.characters = text;
   };
   const textNodes = (n: SgNode): SgNode[] => (n.findAll?.((c) => c.type === 'TEXT') ?? []) as SgNode[];
+  /** A header's fonts, loaded before it is made, so nothing waits between making it and putting it in its frame (#5940). */
+  const facesOf = (v: SgNode | undefined): Promise<unknown> => Promise.all((v ? textNodes(v) : []).map((t) => ensureFont(t.fontName)));
   const byName = (n: SgNode, name: string): SgNode | null =>
     (n.findOne?.((c) => c.type === 'TEXT' && typeof c.name === 'string' && c.name.toLowerCase() === name.toLowerCase()) as SgNode | null) ?? null;
 
@@ -2704,10 +2737,14 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (kids.length) inst.resize?.(Math.max(...kids.map((k) => num(k.x) * 2 + (k.width ?? 0))), inst.height ?? 0);
     }
   };
+  // A TABLE FIGMA REFUSES TAKES BACK WHAT IT MADE (#5940): every layer the table being drawn has made and not finished,
+  // emptied where a part of it is whole (its frame and header, then its rows). The rest is the page as it was.
+  const made: SgNode[] = [];
+  const keep = (n: SgNode): SgNode => { made.push(n); return n; };
   const textCell = async (type: 'default' | 'header' | 'value alias', color: string, text: string, alias?: string | null): Promise<SgNode | null> => {
     const v = variantOf(textCells, { type, color, textalign: 'left', padding: 'default' }, `type=${type}, color=${color}`);
     if (!v?.createInstance) return null;
-    const inst = v.createInstance() as SgNode;
+    const inst = keep(v.createInstance() as SgNode);
     const texts = textNodes(inst);
     const main = byName(inst, 'Text') ?? texts[0];
     await writeText(main, text);
@@ -2748,7 +2785,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const swatchOf = (row: SgRow, cell: SgCell, collection: unknown): { inst: SgNode; w: number; h: number } | null => {
     const v = variantOf(swatches, { type: row.display }, `type=${row.display}`);
     if (!v?.createInstance) return null;
-    const inst = v.createInstance() as SgNode;
+    const inst = keep(v.createInstance() as SgNode);
     const target = bindTarget(inst, row.display);
     const variable = variableById.get(row.variableId);
     if (target && variable) {
@@ -2781,7 +2818,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const fillSwatch = (into: SgNode, row: SgRow, cell: SgCell, collection: unknown, r: number, c: number): void => {
     const v = variantOf(swatches, { type: row.display }, `type=${row.display}`);
     if (!v?.createInstance) return;
-    const inst = v.createInstance() as SgNode;
+    const inst = keep(v.createInstance() as SgNode);
     const variable = variableById.get(row.variableId);
     if (variable) inst.fills = [...CELL_FILL, api.variables.setBoundVariableForPaint(PLACEHOLDER_PAINT, 'color', variable)];
     else { inst.fills = CELL_FILL; unboundIn.set(String(v.name), (unboundIn.get(String(v.name)) ?? 0) + 1); }
@@ -2806,7 +2843,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     return byPath(['background', 'primary']);
   };
   const specimen = (row: SgRow, cell: SgCell, collection: unknown, collectionId: string): SgNode => {
-    const ground = api.createFrame();
+    const ground = keep(api.createFrame());
     ground.name = 'Ground';
     ground.layoutMode = 'HORIZONTAL';
     ground.primaryAxisSizingMode = 'AUTO';
@@ -2908,10 +2945,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const homes = new Map<string, Home>();
   /** A new group, drawn below the page's content (measured before the frame exists, #2269); a full run re-stacks it. */
   const drawGroup = async (p: SgPage, id: string): Promise<Home> => {
+    await facesOf(groupHeaderVariant);
     const g = styleGuideGroup(id)!;
     const shown = (p.children as readonly SgNode[]).filter((n) => n.visible !== false);
     const at = shown.length ? { x: Math.min(...shown.map((n) => num(n.x))), y: Math.max(...shown.map((n) => num(n.y) + num(n.height))) + GROUP_GAP } : { x: 0, y: 0 };
-    const f = api.createFrame();
+    const f = keep(api.createFrame());
     f.name = `Style guides — ${g.title}`;
     f.layoutMode = 'VERTICAL';
     f.primaryAxisSizingMode = 'AUTO';
@@ -2930,7 +2968,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         const note = `${String(headerSet.name)} has no ${GROUP_HEADER_VARIANT} variant, so group titles use ${HEADER_VARIANT}`;
         if (!misses.includes(note)) misses.push(note);
       }
-      header = groupHeaderVariant.createInstance() as SgNode;
+      header = keep(groupHeaderVariant.createInstance() as SgNode);
       // Title only (decision 2): the Description is switched off.
       const descKey = Object.keys(header.componentProperties ?? {}).find((k) => k === 'Description' || k.startsWith('Description#'));
       if (descKey) header.setProperties?.({ [descKey]: false });
@@ -2939,7 +2977,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       writeRecord(header, PART_KEY, 'group-header');
       f.appendChild?.(header);
     }
-    const grid = api.createFrame();
+    const grid = keep(api.createFrame());
     grid.name = 'Guides';
     grid.fills = [];
     writeRecord(grid, PART_KEY, 'guides');
@@ -3031,6 +3069,26 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     placeGuide(wrap, key, home, await mateColOf(p, id, key));
   };
 
+  /** The title cells' texts in a grid, by the variable each row is for. */
+  const titlesIn = (g: SgNode): [string, SgNode][] => ((g.findAll?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY)) ?? []) as SgNode[])
+    .map((cell): [string, SgNode] => [readRecord(cell, NAME_CELL_KEY), (byName(cell, 'Text') ?? textNodes(cell)[0])!]).filter(([id, text]) => id !== NAME_HEADER && typeof text?.characters === 'string');
+  /** The titles someone typed in unfinished rows: those that don't read what the grid records it was given. */
+  const typedIn = (g: SgNode): [string, string, string][] => {
+    const given = JSON.parse(readRecord(g, NAMES_KEY) || '{}') as Record<string, string>;
+    return titlesIn(g).filter(([id, text]) => id in given && text.characters !== given[id]).map(([id, text]) => [id, given[id], String(text.characters)]);
+  };
+  /** Take back what a refused table made. A layer someone else put in it stays, and so does the frame it's in; rows someone
+   *  typed a title in stay whole, for the next run to read. */
+  const takeBack = (): void => {
+    const mine = made.splice(0), ids = new Set(mine.map((n) => n.id));
+    if (mine.some((n) => !n.removed && readRecord(n, PART_KEY) === 'filling' && typedIn(n).length)) return;
+    const all = (n: SgNode): boolean => ids.has(n.id) && (n.type === 'INSTANCE' || ((n.children ?? []) as SgNode[]).every(all));
+    for (const n of mine) {
+      try { if (n.removed || !all(n)) continue; n.remove?.(); } catch { continue; }
+      for (const [k, h] of homes) if (h.frame === n) { homes.delete(k); newGroups.delete(n); groupsDrawn.splice(groupsDrawn.indexOf(styleGuideGroup(h.id)!.title), 1); }
+    }
+  };
+
   const headerColor = options.header === 'light' ? 'white' : 'dark';
   const drawnOn = new Set<SgPage>();
   /** Every table this run drew, and how much wider it is than before (0 for a new one). */
@@ -3046,21 +3104,6 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     let wrap = framesOn(page).find((n) => readRecord(n, TABLE_KEY) === t.key && mine(n)) ?? null;
     const created = !wrap;
     if (wrap) {
-      // A RERUN refreshes the words this build wrote — the frame name and the header's title and description —
-      // and only while they still read what it wrote, so a designer's edit survives. A table from before the
-      // written text was recorded counts its title as ours when the frame is still named after it.
-      const header = ((wrap.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'header');
-      const titleNode = header ? byName(header, 'Title') : null;
-      const descNode = header ? byName(header, 'Description') : null;
-      const wroteTitle = readRecord(wrap, TITLE_KEY) || (titleNode && wrap.name === `Style guide — ${String(titleNode.characters)}` ? String(titleNode.characters) : '');
-      const wroteDesc = readRecord(wrap, DESC_KEY);
-      if (wroteTitle && wrap.name === `Style guide — ${wroteTitle}`) wrap.name = `Style guide — ${t.title}`;
-      if (titleNode && wroteTitle && titleNode.characters === wroteTitle) await writeText(titleNode, t.title);
-      if (descNode && wroteDesc && descNode.characters === wroteDesc) await writeText(descNode, t.description);
-      // Recorded only when the header now reads this run's words; an edited header keeps the old record, so it
-      // stays unmatched and is never overwritten.
-      if (titleNode?.characters === t.title) writeRecord(wrap, TITLE_KEY, t.title);
-      if (descNode?.characters === t.description) writeRecord(wrap, DESC_KEY, t.description);
       // WHERE IT IS DECIDES ITS GROUP (#2801, decision 3). In a group: it stays, and the run records which. Loose with
       // that record: a designer dragged it out, and it stays loose (Q5 A). Loose without it: an earlier build drew it
       // before groups, and it joins its group now.
@@ -3072,9 +3115,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       // 0, 0, so on the page being drawn (where a designer usually is) a measurement taken after `createFrame` counted
       // the table itself, and every new category's row anchored on it, at the same place. A grouped guide's home is
       // found (or drawn) first, for the same reason.
+      await facesOf(headerVariant);
       const home = t.group ? await homeOf(page, t.group) : null;
       const at = home ? null : anchor(page, categoryOfKey(t.key));
-      wrap = api.createFrame();
+      wrap = keep(api.createFrame());
       wrap.name = `Style guide — ${t.title}`;
       wrap.layoutMode = 'VERTICAL';
       wrap.primaryAxisSizingMode = 'AUTO';
@@ -3087,7 +3131,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         if (placeAt(wrap, at.x, at.y, unplaced)) writeRecord(wrap, AT_KEY, `${at.x},${at.y}`);
       }
       if (headerVariant?.createInstance) {
-        const h = headerVariant.createInstance() as SgNode;
+        const h = keep(headerVariant.createInstance() as SgNode);
         const descKey = Object.keys(h.componentProperties ?? {}).find((k) => k === 'Description' || k.startsWith('Description#'));
         if (descKey) h.setProperties?.({ [descKey]: true });
         await writeText(byName(h, 'Title'), t.title);
@@ -3099,6 +3143,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       }
     }
 
+    made.length = 0;   // its frame and header are whole: a refusal from here on takes back its rows alone
+
     // The table's width before this run, which a filtered run's re-flow moves the tables after it by (#1778; the row
     // of decision 16).
     const before = created ? 0 : num(wrap.width);
@@ -3108,32 +3154,34 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // the default the generator wrote) keeps its text. A table drawn last without the column keeps its record.
     type NameRecord = Record<string, { auto: string; text: string }>;
     const names = (() => { try { return JSON.parse(readRecord(wrap, NAMES_KEY) || '{}') as NameRecord; } catch { return {} as NameRecord; } })();
+    const grids = (part: string): SgNode[] => ((wrap!.children ?? []) as SgNode[]).filter((c) => readRecord(c, PART_KEY) === part);
+    const old = grids('table'), stopped = grids('filling');
     const liveNames = new Map<string, string>();
-    for (const g of (wrap.children ?? []) as SgNode[]) if (readRecord(g, PART_KEY) === 'table') {
-      for (const cell of (g.findAll?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY)) ?? []) as SgNode[]) {
-        const t = byName(cell, 'Text') ?? textNodes(cell)[0];
-        const id = readRecord(cell, NAME_CELL_KEY);
-        if (id !== NAME_HEADER && t && typeof t.characters === 'string') liveNames.set(id, t.characters);
-      }
-    }
+    for (const g of old) for (const [id, text] of titlesIn(g)) liveNames.set(id, String(text.characters));
     // THE LIVE TEXT GOES INTO THE RECORD NOW, before the grid is rebuilt (review of f3bb76cd): a run WITHOUT the column
     // removes the cells, so an edit made since the last titled run survives only if it is recorded here.
     for (const [id, text] of liveNames) if (Object.prototype.hasOwnProperty.call(names, id)) names[id] = { auto: names[id].auto, text };
+    const titlesWere = new Map(liveNames);
+    // ROWS AN EARLIER RUN WAS STOPPED IN (`filling`) go with the old ones, but a title someone typed in them is kept.
+    for (const g of stopped) {
+      for (const [id, auto, text] of typedIn(g)) { names[id] = { auto, text }; liveNames.set(id, text); }
+    }
     const nameFor = (row: SgRow): string => {
       const rec = Object.prototype.hasOwnProperty.call(names, row.variableId) ? names[row.variableId] : undefined;
       const text = liveNames.get(row.variableId) ?? rec?.text;
       return rec && text !== undefined && text !== rec.auto ? text : row.label;
     };
-    // The grid is rebuilt every run: the values are static text, refreshed here.
-    for (const c of (wrap.children ?? []) as SgNode[]) if (readRecord(c, PART_KEY) === 'table') c.remove?.();
-    const grid = api.createFrame();
+    // The grid is rebuilt every run: the values are static text, refreshed here. The old one stays until the new one holds
+    // every row (#5940), so a write Figma refuses, or a run that ends partway, leaves the guide its table.
+    const grid = keep(api.createFrame());
     grid.name = 'Table';
     // White (#2336): nothing in a table shows the canvas through it. The WRAP around it, which holds the title,
     // description and rule, has no fill (owner, #2371): it sits on whatever canvas is behind it. Both set on every run,
     // so a table drawn before this takes them on its next rerun.
     wrap.fills = [];
     grid.fills = CELL_FILL;
-    writeRecord(grid, PART_KEY, 'table');
+    writeRecord(grid, PART_KEY, 'filling');
+    if (options.titleCell) writeRecord(grid, NAMES_KEY, JSON.stringify(Object.fromEntries(t.rows.map((row) => [row.variableId, nameFor(row)]))));
     grid.layoutMode = 'GRID';
     grid.gridRowCount = t.rows.length + 1;
     grid.gridColumnCount = t.columns.length;
@@ -3193,7 +3241,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         if (!spacingSet) { missAt(noSet, `display=${spec.member}`, where); return; }
         const v = variantOf(spacingSet, { display: spec.member }, `display=${spec.member}`);
         if (!v?.createInstance) { missAt(noLayer, `display=${spec.member}`, where); return; }
-        const inst = v.createInstance() as SgNode;
+        const inst = keep(v.createInstance() as SgNode);
         const member = String(v.name);
         const bar = spacingLayer(inst);
         pin(inst);
@@ -3232,7 +3280,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       // A cell of its own around a specimen: it FILLs the track, white and ruled (#2336). Drawn bare, the cell around a
       // fixed-size member was transparent and the row line broke at this column. Padded for a member at its own size.
       const cellBox = (padded: boolean): SgNode => {
-        const box = api.createFrame();
+        const box = keep(api.createFrame());
         box.name = 'Cell';
         box.layoutMode = 'HORIZONTAL';
         box.primaryAxisSizingMode = 'AUTO';
@@ -3244,7 +3292,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (spec.kind === 'radius' || spec.kind === 'stroke') {
         const v = variantOf(swatches, { type: 'radius' }, 'type=radius');
         if (!v?.createInstance) { missAt(noLayer, 'type=radius', where); return; }
-        const inst = v.createInstance() as SgNode;
+        const inst = keep(v.createInstance() as SgNode);
         pin(inst);
         // Every corner bound, so the specimen shows the value whichever corner the member rounds (review of `4faeb98a`).
         // The owner's member clips a 256 × 96 `radius-example` to a 48 × 48 window, so only its top-left shows. A BORDER
@@ -3277,7 +3325,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         // sits in a white, ruled cell of its own, so the opacity fades the sample over white and never the row line.
         const v = variantOf(swatches, { type: 'transparency' }, 'type=transparency');
         if (!v?.createInstance) { missAt(noLayer, 'type=transparency', where); return; }
-        const inst = v.createInstance() as SgNode;
+        const inst = keep(v.createInstance() as SgNode);
         for (const k of (inst.children ?? []) as SgNode[]) k.visible = false;
         inst.fills = [OPACITY_INK];
         pin(inst);
@@ -3295,14 +3343,14 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         const S = GRID_SPECIMEN_SCALE;
         const solid = (c: { r: number; g: number; b: number }, opacity: number) => [{ type: 'SOLID', visible: true, opacity, blendMode: 'NORMAL', color: { r: c.r, g: c.g, b: c.b } }];
         const rect = (into: SgNode, name: string, x: number, w: number, fills: unknown): void => {
-          const f = api.createFrame();
+          const f = keep(api.createFrame());
           f.name = name;
           f.fills = fills;
           into.appendChild?.(f);
           f.resize?.(Math.max(0.5, w), GRID_SPECIMEN_H);
           placeAt(f, x, 0, unplaced);
         };
-        const frame = api.createFrame();
+        const frame = keep(api.createFrame());
         frame.name = 'Grid';
         frame.fills = CELL_FILL;
         frame.strokes = GRID_LINE;
@@ -3328,7 +3376,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         // line as its border, inside, so it shows on the white cell and its motion can be seen without selecting it.
         const v = variantOf(swatches, { type: 'default' }, 'type=default');
         if (!v?.createInstance) { missAt(noLayer, 'type=default', where); return; }
-        const inst = v.createInstance() as SgNode;
+        const inst = keep(v.createInstance() as SgNode);
         for (const k of (inst.children ?? []) as SgNode[]) k.visible = false;
         inst.fills = solid(SECONDARY_CELL);
         inst.strokes = GRID_LINE;
@@ -3358,7 +3406,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         //     the style.
         const v = variantOf(swatches, { type: 'default' }, 'type=default');
         if (!v?.createInstance) { missAt(noLayer, 'type=default', where); return; }
-        const inst = v.createInstance() as SgNode;
+        const inst = keep(v.createInstance() as SgNode);
         for (const k of (inst.children ?? []) as SgNode[]) k.visible = false;
         inst.fills = CELL_FILL;
         let bound = false;
@@ -3469,6 +3517,33 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (options.description !== false) place(await textCell('default', 'white', row.description || '—'), r + 1, c++);
       if ((r + 1) % rowsPerYield === 0) await yieldTo();
     }
+    // A title typed in the old rows while the new ones were drawn is kept too.
+    for (const g of titlesWere.size ? old : []) for (const [id, text] of titlesIn(g)) if (String(text.characters) !== titlesWere.get(id)) {
+      if (names[id]) names[id].text = String(text.characters);
+      await writeText(titlesIn(grid).find(([k]) => k === id)?.[1], String(text.characters));
+    }
+    // THE SWAP: the new rows are whole, so they are the table and the old ones go. Nothing after this takes the new ones back.
+    writeRecord(grid, PART_KEY, 'table');
+    writeRecord(grid, NAMES_KEY, '');
+    for (const g of [...old, ...stopped]) { g.remove?.(); made.length = 0; }
+    made.length = 0;
+    if (!created) {
+      // A RERUN refreshes the words this build wrote — the frame name and the header's title and description —
+      // and only while they still read what it wrote, so a designer's edit survives. A table from before the
+      // written text was recorded counts its title as ours when the frame is still named after it.
+      const header = ((wrap.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'header');
+      const titleNode = header ? byName(header, 'Title') : null;
+      const descNode = header ? byName(header, 'Description') : null;
+      const wroteTitle = readRecord(wrap, TITLE_KEY) || (titleNode && wrap.name === `Style guide — ${String(titleNode.characters)}` ? String(titleNode.characters) : '');
+      const wroteDesc = readRecord(wrap, DESC_KEY);
+      if (wroteTitle && wrap.name === `Style guide — ${wroteTitle}`) wrap.name = `Style guide — ${t.title}`;
+      if (titleNode && wroteTitle && titleNode.characters === wroteTitle) await writeText(titleNode, t.title);
+      if (descNode && wroteDesc && descNode.characters === wroteDesc) await writeText(descNode, t.description);
+      // Recorded only when the header now reads this run's words; an edited header keeps the old record, so it
+      // stays unmatched and is never overwritten.
+      if (titleNode?.characters === t.title) writeRecord(wrap, TITLE_KEY, t.title);
+      if (descNode?.characters === t.description) writeRecord(wrap, DESC_KEY, t.description);
+    }
     // Read back: a grid that did not keep its hugging tracks is named, so a live run shows it rather than a
     // misdrawn table.
     const hugs = (ts: readonly { type: string }[] | undefined, n: number): boolean => (ts ?? []).length === n && (ts ?? []).every((s) => s.type === 'HUG');
@@ -3518,6 +3593,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const o = out[out.length - 1];
       run.onTable?.(o?.key === t.key && o.status === 'skipped' ? { index: i, status: 'failed', reason: SKIP_REASON(t, o.reason) } : { index: i, status: 'done' });
     } catch (e) {
+      takeBack();
       const reason = failureDetail(e);
       out.push({ key: t.key, title: t.title, page: t.page, status: 'failed', reason });
       run.onTable?.({ index: i, status: 'failed', reason });
@@ -3905,10 +3981,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // Per row a drawn table sits in: its change in height, the tallest before against the tallest now.
     const rowDrops: { y: number; drop: number }[] = [];
     for (const d of mine) {
-      const row = ours.filter((n) => inRowOf(d.frame, n));
       // A table this run created was not there before: height 0.
-      const was = (n: SgNode): number => mine.find((m) => m.frame === n)?.height0 ?? num(n.height);
-      const drop = Math.max(...row.map((n) => num(n.height))) - Math.max(...row.map(was));
+      const drop = rowGrowth(ours.filter((n) => inRowOf(d.frame, n)).map((n) => { const m = mine.find((x) => x.frame === n); return { now: num(n.height), was: m?.height0 ?? num(n.height), created: !!m?.created }; }));
       const y = y0.get(d.frame) ?? 0;
       if (!near(drop, 0) && !rowDrops.some((r) => near(r.y, y))) rowDrops.push({ y, drop });
     }
@@ -4272,7 +4346,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     const kind = varKind(v);
     return kind === 'fontWeight' ? trimNum(lit, 0) : kind === 'opacity' ? formatOpacity(lit) : kind && LENGTH_KINDS.has(kind) ? formatPx(lit) : trimNum(lit, 2);
   };
-  const collections: StyleGuideCatalogCollection[] = catalog.collections.map((col) => ({
+  const collections: StyleGuideCatalogCollection[] = drawable(catalog).collections.map((col) => ({
     id: col.id,
     name: col.name,
     modes: col.modes.map((m) => m.name),

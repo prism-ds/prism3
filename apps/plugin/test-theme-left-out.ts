@@ -14,7 +14,7 @@
  *
  * Mutations that fail here BY NAME: the size check dropped from `apply-theme.ts` → `#6020 …: nothing written`; `stampLeftOut`
  * dropped → `#6017 missing: …`; `fontsNow` answering no family back → `#6017 back: …`; the print stamped whatever was refused →
- * `#6017 refused: …`; the `listed` mark dropped → `#6017 listed, not loadable`; `rec.print` not compared → `#6017 another run's record`; `book` or `roman` dropped from `NORMAL_NAMES` → `#6018 Book …` or `#6018 Roman …`; `book` put before
+ * `#6017 refused: …`; the `listed` mark dropped → `#6017 listed, not loadable`; `loads` not passed → `#6315 loads again`; its answer not kept → `#6315 once`; `rec.print` not compared → `#6017 another run's record`; `book` or `roman` dropped from `NORMAL_NAMES` → `#6018 Book …` or `#6018 Roman …`; `book` put before
  * `roman` → `#6018 both …`; the weight rank dropped from `nearestWeightStyle` → `#6018 nearest …`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -134,6 +134,20 @@ console.log('\n2. #6017: a run that left something out');
   const broken = await apply(aurora), stuck = await row(aurora);
   file.loadFontAsync = load;
   ok(/skipped$/.test(broken?.headline ?? '') && stuck.due === false && stuck.line === LINE, `#6017 listed, not loadable: named, and not due (${broken?.headline}, ${J(stuck)})`);
+  // #6315: a listed face that starts to load again. The recount asks for it, once a session. Clash Display was asked for
+  // above and refused, so this is another family of the brand's.
+  const second = all.find((f) => f.family !== 'Clash Display')!.family;
+  file.faces = all;
+  file.loadFontAsync = async (f: any) => { if (f.family === second) throw new Error('could not be loaded'); return load(f); };
+  await apply(aurora);
+  let asked = 0;
+  file.loadFontAsync = async (f: any) => { asked++; return load(f); };
+  const loads = await row(aurora), once = asked, twice = await row(aurora);
+  ok(loads.due === true && !!loads.line?.startsWith(`${second} is installed now.`) && twice.due === true, `#6315 loads again: a listed font that loads now makes Theme due, and its row names it (${J(loads)})`);
+  ok(once > 0 && asked === once, `#6315 once: each face is asked for once a session (${once}, then ${asked - once})`);
+  file.loadFontAsync = load;
+  await apply(aurora);
+  ok((await row(aurora)).current === true, '#6315 rerun: the next run writes its styles, and the row reads "Up to date"');
   // Installed under weight names Prism3 doesn't read: still named, still not due.
   file.faces = [...without, { family: 'Clash Display', style: 'W3' }];
   await apply(aurora);

@@ -46,7 +46,7 @@
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
 import { tailOf } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
-import { ledgerNames, madeNameOf, madeOn } from './made-properties';
+import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
@@ -61,7 +61,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, panelSpotBlockers, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -78,6 +78,7 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
+import { setByHand } from './by-hand';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
 /** One member of a set as the dry run reads it. */
@@ -183,8 +184,8 @@ export type HostSetView = {
   /** #4929 — the members an earlier update already kept and marked deprecated, by coordinate (`retainedOf`). Absent
    *  when none. */
   retained?: ReadonlySet<string>;
-  /** #5556 — the coordinates the brand's Sizes setting leaves out (`sizesLeftOut`). Absent when it takes none. */
-  sizesOff?: ReadonlySet<string>;
+  /** #5556 — the coordinates the brand's Sizes setting leaves out, each with its plan (`sizesLeftOut`). Absent when it takes none. */
+  sizesOff?: SizesLeftOut['off'];
   /** #5556 — the members carrying the deprecation mark, by id (`markedIn`). Absent when none. */
   marked?: ReadonlySet<string>;
 };
@@ -378,7 +379,7 @@ export type SetPreview = {
   /** Of `blockers`, those Adopt clears by claiming the members they name (`setRefusal`), so it is not refused for
    *  them. Absent when none. */
   adoptClears?: string[];
-  /** Entries left out of a list past `LIST_CAP`, per list. Absent when nothing was. */
+  /** Entries left out of a list past `LIST_CAP`, per list, in the copy an agent is sent (`sentOf`). Absent from a check's own. */
   truncated?: Record<string, number>;
   /** #2649 — the set still holds its rows behind booleans, and the plan holds them in a native slot: every placed
    *  instance's visible rows, in order, as they move into the slot, and what can't carry over (`slot-migration.ts`).
@@ -409,8 +410,18 @@ export const memberReactions = (planned: ReadonlyMap<string, PlannedReaction[]>,
   return { planned: want.map((r) => plannedRead(name, r)), read: m.snap.reactions };
 };
 
-/** Each list is capped so a whole-library preview stays a few mailbox chunks (§6). */
+/** Each list an agent is sent is capped, so a whole-library preview stays a few mailbox chunks (§6). */
 export const LIST_CAP = 500;
+/** A set's preview as an agent is sent it (#6462): its long lists cut, `truncated` saying by how many. ONLY FOR SENDING. The
+ *  update decides from the whole lists which edits it keeps, so a cut one there is work it writes over. */
+export const sentOf = (p: SetPreview): SetPreview => {
+  const truncated: Record<string, number> = {}, out: Record<string, unknown> = { ...p };
+  for (const k of ['changes', 'replacements', 'adds', 'drops', 'unstamped', 'renames', 'possibleRenames', 'handEdits', 'positions'] as const) {
+    const l = p[k];
+    if (l && l.length > LIST_CAP) { truncated[k] = l.length - LIST_CAP; out[k] = l.slice(0, LIST_CAP); }
+  }
+  return (Object.keys(truncated).length ? { ...out, truncated } : p) as SetPreview;
+};
 
 const fnv = (s: string): string => {
   let h = 0x811c9dc5;
@@ -791,7 +802,8 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
  * WHY A TURNED-OFF VARIANT'S OWN RECORD KEEPS ITS SIZE (#5556), or null. When in doubt it does: one variant too many is a
  * click to delete, and a person's work is gone. So this is stricter than an update's read of the same record.
  *   · Any difference from the record counts, one an unfinished update left or on a damaged part included: an update may
- *     write over those, but which of them is a person's can't be told.
+ *     write over those, but which of them is a person's can't be told. A link Prism3 added after the record is none (#6175):
+ *     the caller reads `m` through `linkedLate`, with the plan of the size turned off.
  *   · So does a record that can't show an edit: taken after the build, over an edit or a variant a person made
  *     (`UNPROVEN_KEY`: accepted as baseline, captured, adopted), upgraded over what it never held, or with no word on
  *     links the variant has.
@@ -806,7 +818,10 @@ const recordKeeps = (m: HostMember): string | null => {
     : differs || m.unproven || b.unproven?.length || (m.snap.reactions?.length && b.reactions === undefined) ? RETIRE_COPY.early : null;
 };
 /** The same, read afresh off the live variant: the removal asks again, as the check asked. */
-export const recordKeepsNow = async (c: unknown, name: string): Promise<string | null> => recordKeeps(await readMember(c, name));
+export const recordKeepsNow = async (c: unknown, name: string, t: { def: string; sizes?: SizesLeftOut }, ledger?: readonly ComponentRename[]): Promise<string | null> => {
+  const m = await readMember(c, name);
+  return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), t.sizes?.off.get(coordKey(name) ?? ''), partRenames(t.def, ledger), ledger));
+};
 
 export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
@@ -852,6 +867,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // default, and every other member it collapses merges into it rather than blocking the set.
   const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === defId && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
   const landings: Landing[] = [];
+  // #5928: an axis on the set that neither the plan has nor the ledger says Prism3 took away is someone's own.
+  const ownAxes = new Map<string, Set<string>>(), hadAxes = new Set<string>();
   const axisRenames = ledger.filter((r) => r.def === defId && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
   for (const [k, ms] of byKey) {
     let renamed: string;
@@ -860,11 +877,20 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     catch (err) { blockers.push(String((err as Error).message)); renamed = k; }
     let pairs = coordPairs(renamed);
     const removed = pairs.filter(([a]) => !planAxes.includes(a));
+    // Only where Prism3 built a variant that has it: a designer's own set can share a component's name.
+    if (ms.some((x) => x.stamp)) for (const [a, v] of removed) if (!ledgerDropsAxis(defId, a, ledger)) ownAxes.set(a, (ownAxes.get(a) ?? new Set()).add(v));
+    for (const [a] of pairs) hadAxes.add(a);
     pairs = pairs.filter(([a]) => planAxes.includes(a));
     for (const a of planAxes) if (!pairs.some(([x]) => x === a) && planDefault.has(a)) pairs.push([a, planDefault.get(a)!]);
     // A removed axis keeps the member on the set's default value of it; the rest collapse (§4).
     const exact = removed.every(([a, v]) => (mergeInto.get(a) ?? hostDefault.get(a)) === v);
     landings.push({ m: ms[0], from: k, target: keyOf(pairs), exact, merged: removed.length > 0 && removed.every(([a]) => mergeInto.has(a)), reused: mine.reused });
+  }
+  // One of Prism3's own that somebody renamed is missing under its name, and still has values Prism3 gives it (not always all: a size may be turned off since). Told to
+  // remove that one, they would leave the variants with one name between several.
+  for (const [a, values] of ownAxes) {
+    const was = planAxes.find((x) => !hadAxes.has(x) && [...values].some((v) => [...planned.keys()].some((k) => coordPairs(k).some(([y, w]) => y === x && w === v))));
+    blockers.push(was === undefined ? ownAxisBlocker(a) : renamedAxisBlocker(a, was));
   }
   const byTarget = new Map<string, Landing[]>();
   for (const l of landings) byTarget.set(l.target, [...(byTarget.get(l.target) ?? []), l]);
@@ -884,7 +910,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #4929: a member an earlier update already kept and marked deprecated is done, unless the plan now renames it.
     if (!planned.has(target) && read.sizesOff?.has(target)) {
       for (const { m } of ours) {
-        const why = recordKeeps(m);
+        const why = recordKeeps(linkedLate(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger));
         sizesOff.push({ member: m.name, id: m.id, ...(why ? { why } : {}) });
       }
       continue;
@@ -1242,7 +1268,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   if (drops.length) needsChoice.push('drops');
   if (handEdits.length) needsChoice.push('handEdits');
   if (counts.noBaseline) needsChoice.push('noBaseline');
-  if (collapse.length) needsChoice.push('axisCollapse');
+  if (collapse.length && !ownAxes.size) needsChoice.push('axisCollapse');
   // WHAT THE APPLY WOULD REFUSE IS A BLOCKER HERE (#2592), by the one test both read, so the confirm step shows it.
   const refused = setRefusal({ needsChoice, axes: { from: hostAxes, to: planAxes }, unstamped, moves, merges }, [...read.members.map((m) => m.name), ...read.others]);
   if (refused) blockers.push(refused.reason);
@@ -1253,14 +1279,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const positions = blockers.length || host.single ? [] : gridMoves(plans, host.members, host.labelColumn);
   if (positions.length) counts.move = positions.length;
 
-  const truncated: Record<string, number> = {};
   const replacedSelf = new Set(replacements.filter((r) => r.path === '.').map((r) => r.member));
   const acted = replacedLayers.filter((r) => r.path !== '.' && !replacedSelf.has(r.member));
-  const cap = <T>(name: string, list: T[]): T[] => {
-    if (list.length <= LIST_CAP) return list;
-    truncated[name] = list.length - LIST_CAP;
-    return list.slice(0, LIST_CAP);
-  };
   const body = {
     set: host.name,
     page: host.page,
@@ -1274,22 +1294,22 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(keptProperties.length ? { keptProperties } : {}),
     ...(renamedProperties.length ? { renamedProperties } : {}),
     ...(mergedSlots.length ? { mergedSlots } : {}),
-    changes: cap('changes', [...changes.values()]),
-    replacements: cap('replacements', replacements),
-    adds: cap('adds', adds),
-    drops: cap('drops', [...drops, ...collapse]),
+    changes: [...changes.values()],
+    replacements: replacements,
+    adds: adds,
+    drops: [...drops, ...collapse],
     ...(sizesOff.length ? { sizesOff } : {}),
     ...(restored.length ? { restored } : {}),
     ...(merges.length ? { merges } : {}),
-    unstamped: cap('unstamped', unstamped),
+    unstamped: unstamped,
     adoptable,
     held,
-    renames: cap('renames', renames),
+    renames: renames,
     moves,
-    possibleRenames: cap('possibleRenames', possibleRenames),
-    handEdits: cap('handEdits', handEdits),
+    possibleRenames: possibleRenames,
+    handEdits: handEdits,
     states,
-    ...(positions.length ? { positions: cap('positions', positions) } : {}),
+    ...(positions.length ? { positions: positions } : {}),
     ...(removedLayers.size ? { removedLayers: [...removedLayers].map(([path, members]) => ({ path, members })) } : {}),
     // A member that would need replacing itself is refused whole, so none of its layers is replaced either.
     ...(acted.length ? { replacedLayers: acted } : {}),
@@ -1299,7 +1319,6 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(lateLinks ? { lateLinks: true as const } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),
-    ...(Object.keys(truncated).length ? { truncated } : {}),
   };
   // THE PREVIEW HASH covers what the preview says AND the file state it was read from — each member's id,
   // stamp and current node hashes — so a confirm (PR 2) can refuse an apply over a file that moved after
@@ -1337,14 +1356,14 @@ const pageOf = (n: unknown): string => {
 /** A set as plain data: every coordinate child snapshotted with its stamp and stored baseline. Reads
  *  only; each host read is guarded, so a getter that throws is a fact in the view rather than a crash. */
 /** What a person put on a member that its record doesn't hold (#5556): a description other than the one Prism3 recorded
- *  writing (none on a set's variants; a component with no set, such as Spinner's, has one), a documentation link, or a
- *  bold, italic or underline over a text style, on a text of the member's own. */
+ *  writing (none on a set's variants; a component with no set, such as Spinner's, has one), a documentation link, a
+ *  bold, italic or underline over a text style, on a text of the member's own, or a field Prism3 never sets (`setByHand`). */
 const theirsOn = (c: { description?: unknown; documentationLinks?: readonly unknown[]; getSharedPluginData?: (ns: string, k: string) => string }): boolean => {
   const over = (n: unknown): boolean => {
     const x = n as { type?: string; children?: readonly unknown[] };
     return x.type === 'TEXT' ? !!overStyle(x) : x.type !== 'INSTANCE' && (x.children ?? []).some(over);
   };
-  return ownDescription(String(c.description ?? '')).trim() !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() || !!c.documentationLinks?.length || over(c);
+  return ownDescription(String(c.description ?? '')).trim() !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() || !!c.documentationLinks?.length || over(c) || setByHand(c);
 };
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
@@ -1798,6 +1817,12 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
 
 export type UpdatePreview = {
   sets: SetPreview[]; missing: string[]; refused: { def: string; reason: string }[];
+  /** #6414 — the leads whose panel needs room on a page that holds sets this run wasn't asked about: the apply reads those
+   *  sets' places on the same pages. Absent when none. */
+  roomFor?: string[];
+  /** #6414 — the sets this run wasn't asked about that move along on their page, so a lead's usage panel has room
+   *  (`pageRiders`). Absent when none. */
+  rides?: { set: string; from: { x: number; y: number }; to: { x: number; y: number } }[];
   /** #2568, owner decision Q260 A — the component pages not in alphabetical order, by full page name, which the apply
    *  moves into place (`pagesOutOfOrder`). Absent when none. */
   pages?: string[];
@@ -1830,7 +1855,7 @@ export type UpdatePreview = {
 };
 
 /** How many sets a dry run moves on their pages (#2542). */
-export const setsMoving = (r: UpdatePreview): number => r.sets.filter((p) => !p.blockers.length && p.setMove).length;
+export const setsMoving = (r: UpdatePreview): number => r.sets.filter((p) => !p.blockers.length && p.setMove).length + (r.rides?.length ?? 0);
 
 /** Whether a node is a set Prism3 built (#2464, #2494): at least one of its members is, by the shared member test
  *  (`builtByPrism3`, #2510). So a set whose only stamps are malformed, or copied with their records by a Duplicate,
@@ -1871,6 +1896,18 @@ export const pageSnugSets = (found: readonly PageSet[], reach: PanelReach = 0): 
     for (const f of here) if (ids.has(String(kids.indexOf(f.set as never)))) out.add(f.name);
   }
   return out;
+};
+
+/** #6414 (owner decision A, 2026-12-24): THE OTHER SETS ON A PAGE WHERE A LEAD'S PANEL NEEDS ROOM. Each set Prism3 built
+ *  beside one of `leads` that the run was not asked about, read for its place only: the page can then be laid out, and it
+ *  moves along to make room. Nothing else about it is read or written. One whose updates are off holds the page still, as
+ *  it does when the run names it (#2956). */
+export const pageRiders = (found: readonly PageSet[], leads: ReadonlySet<LiveSet>): PageSet[] => {
+  const read = new Set(found.map((f) => f.set));
+  const pages = new Set(found.filter((f) => leads.has(f.set)).map((f) => f.set.parent as { children?: readonly unknown[] } | null | undefined));
+  return [...pages].flatMap((p) => ((p?.children ?? []) as LiveSet[])
+    .filter((k) => (k as { type?: unknown }).type === 'COMPONENT_SET' && !read.has(k) && setBuiltByPrism3(k as never))
+    .map((set) => ({ name: String((set as { name?: unknown }).name ?? ''), set, blocked: !!readUpdatesOff(set), lead: false })));
 };
 
 /** Each page that takes part in the re-spacing, with its top-level nodes read as `respaceSets` reads them. A page takes
@@ -1967,7 +2004,9 @@ const providedNames = (t: UpdateTarget, name: string): string[] =>
  *  every set at the end (the sets' moves, a blocked panel's clearing) is in the check's answer, not here. */
 export type CheckProgress = { done: number; total: number; next: string | null; set?: { def: string; preview: SetPreview | null } };
 
-export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void, retire?: ReadonlySet<string>): Promise<UpdatePreview> => {
+export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void, retire?: ReadonlySet<string>,
+  /** #5890: told each set as it was read, for a run to say what changed on it since. */
+  onView?: (preview: SetPreview, view: HostSetView) => void): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   const kept = keptViews?.view;
@@ -2038,6 +2077,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (preview.sizesOff && t.sizes?.keptFor) preview.sizesFor = t.sizes.keptFor;
     // The set is named for the current id from here on: the apply finds its preview by that name, and renames the node.
     if (v.from) { preview.setRename = { from: v.from, to: v.name }; preview.set = v.name; }
+    onView?.(preview, v.view);
     // UPDATES OFF (#2956): the apply leaves the set as it is, so nothing else here is work for it: no blocker to name, no
     // furniture, no slot carry, and it holds its place on the page (read as blocked for the page's re-spacing).
     if (preview.updatesOff) {
@@ -2136,13 +2176,37 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
   // #2542: the sets that move on their pages, read once every set has been.
-  const moves = pageSetMoves(found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead })), undefined, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const asked: PageSet[] = found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead }));
+  // #6414: and the other sets on a page where a lead's panel is to be drawn and its place is taken. A panel redrawn where
+  // it sits needs no room, so then no set the run wasn't asked about is read or moved.
+  const crowd = new Map<LiveSet, readonly PNode[]>(blockedPanels.map((b) => [b.set, b.by] as const));
+  for (const f of found) if (f.preview.furniture?.panels) { const by = panelSpotBlockers(f.set as unknown as PNode); if (by.length) crowd.set(f.set, by); }
+  const reach = docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc)));
+  // Whether every node in the way of a lead's panel is, or belongs to, a set these moves take past it.
+  const clears = (set: LiveSet, by: readonly PNode[], sets: readonly PageSet[], moved: ReadonlyMap<string, unknown>): boolean => {
+    const kids = ((set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
+    return by.every((n) => { const o = ownerSet(n, kids); return !!o && sets.some((x) => x.set === (o as unknown) && moved.has(x.name)); });
+  };
+  // They come along only for a panel that then gets drawn: with something in its way that won't move, a person's own
+  // layer among them, they stay (review of #6485).
+  const riders = (() => {
+    for (;;) {
+      const got = pageRiders(asked, new Set(crowd.keys())), all = [...asked, ...got], moved = pageSetMoves(all, undefined, reach);
+      const stuck = [...crowd].filter(([set, by]) => !clears(set, by, all, moved));
+      if (!stuck.length) return got;
+      for (const [set] of stuck) crowd.delete(set);
+    }
+  })();
+  if (riders.length) out.roomFor = found.filter((f) => crowd.has(f.set)).map((f) => f.preview.set);
+  const placed = [...asked, ...riders];
+  const moves = pageSetMoves(placed, undefined, reach);
   for (const f of found) { const m = moves.get(f.preview.set); if (m) f.preview.setMove = m; }
+  const rides = riders.flatMap((x) => { const m = moves.get(x.name); return m ? [{ set: x.name, ...m }] : []; });
+  if (rides.length) out.rides = rides;
   // A BLOCKED PANEL THIS UPDATE CLEARS (#846): every node in its way is, or belongs to, a set this update moves, and the
   // move spaces that set past the panel. Then it is due, and the apply draws it once the sets have moved.
   for (const b of blockedPanels) {
-    const kids = ((b.set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
-    if (!b.by.every((n) => { const o = ownerSet(n, kids); return !!o && found.some((f) => f.set === (o as unknown) && f.preview.setMove); })) continue;
+    if (!clears(b.set, b.by, placed, moves)) continue;
     b.due.panels = 1;
     b.preview.furniture = b.due;
   }
@@ -2534,6 +2598,10 @@ const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDat
 ]);
 /** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
 const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
+/** #5928, DRAFT: why a set is refused over a variant property Prism3 didn't make. */
+const ownAxisBlocker = (name: string): string => `the set has a variant property named "${name}" that Prism3 didn't make, and an update would remove it. Remove it yourself to update this set, or turn the set's updates off`;
+/** #5928, DRAFT: the same, where it reads as one of Prism3's own that somebody renamed. */
+const renamedAxisBlocker = (name: string, was: string): string => `the set has a variant property named "${name}", and Prism3's own "${was}" is missing. If it was renamed, rename it back to update this set, or turn the set's updates off`;
 /** #5891, DRAFT: the members whose later edits can't be told from an unfinished update's own writes, named. */
 export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'updatesOff'>): string => {
   const l = p.partWay;
@@ -2783,6 +2851,8 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
       ...descriptionLines(p), ...sizeLines(p)]),
     // #5556: said before anything is removed: what the check cannot see, and where the removal is asked for.
     ...(r.sets.some((p) => removable(p).length) ? [SIZES_COPY.otherFiles, SIZES_COPY.how] : []),
+    // #6414: a set that moves along to make room, in the words a set the run was asked about uses (Q246 A).
+    ...(r.rides ?? []).map((x) => `${x.set}: the set moves to its place on the page.`),
     // #2831: what the update breaks for library consumers, in its own section.
     ...breakingSection(r.sets, false),
     ...r.refused.map((x) => `${x.def}: can't be checked. ${x.reason}.`),

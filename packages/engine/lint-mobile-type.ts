@@ -27,12 +27,15 @@
  * PLANTED BRANDS. No example brand re-sizes type in a mode, sets an upright mode over an italic base, or turns fluid type
  * off, so two brands made here do (`PLANTED`). Without them those rules would go unmeasured. A third has themes named
  * `mobile` and `reduced-motion`, the names of the two media blocks' files: each theme must keep its own file and its
- * rule in the joined CSS, beside the media block (#5791).
+ * rule in the joined CSS, beside the media block (#5791). It has a theme named `base` too, the name of the light
+ * defaults' file: the theme must have its rule, and the defaults theirs once (#5806).
  *
  * MUTATIONS, each failing by name: `767.98px` written `767px` in `sd.ship.mjs` → `at 767.27px … font-size`; `768px` →
  * `at 768px … font-size`; `buildMobileMedia` returning no modes → `prism3 … data-theme=brand-b-light … font-style`;
  * mobile joined before the themes → `at 767px … data-theme=dark … font-size`; `mediaFile` returning the plain name →
- * `planted-names: the joined CSS has 0 [data-theme="mobile"] theme rules`, and the same for `reduced-motion`.
+ * `planted-names: the joined CSS has 0 [data-theme="mobile"] theme rules`, and the same for `reduced-motion`; `DEFAULTS`
+ * written `'base'` → `planted-names: the joined CSS has 0 [data-theme="base"] theme rules` and `… 2 light default rules`;
+ * `fileOf` returning `base` for that theme → `planted-names: the joined CSS has 0 light default rules`.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -56,6 +59,9 @@ const MEDIA_NAMES = ['mobile', 'reduced-motion'];
 /** The file a media block is in: the plain name belongs to a theme of that name, when the brand has one. */
 const mediaPart = (name: string, modes: string[]): string => (modes.includes(name) ? `${name}.media` : name);
 
+/** The theme file names: `base.css` is the light defaults', so a theme of that name has a dotted one. */
+const themePart = (mode: string): string => (mode === 'base' ? 'base.theme' : mode);
+
 const seed = { primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
 const PLANTED: Array<{ id: string; input: BrandInput; mobile: boolean }> = [
   // Dark re-sizes two styles, so the system-dark rule needs phone values of its own; two added modes: `plain` is
@@ -66,10 +72,10 @@ const PLANTED: Array<{ id: string; input: BrandInput; mobile: boolean }> = [
     modeLevers: { dark: { typeSizes: { display: { '2xl': 112, '3xl': 128 }, title: { '2xl': 36 } } }, plain: { italicDefault: [] }, open: { letterSpacings: { tight: 'normal' } } },
   } as unknown as BrandInput },
   { id: 'planted-static', mobile: false, input: { id: 'planted-static', ...seed, modes: ['light', 'dark'], typography: { responsive: { fluid: false } } } as unknown as BrandInput },
-  // Two themes that take the media blocks' file names. Each re-sizes a style, so losing either also computes wrong.
+  // Three themes that take a file name the build uses itself: the two media blocks' and the light defaults'. Each re-sizes a style, so losing either also computes wrong.
   { id: 'planted-names', mobile: true, input: { id: 'planted-names', ...seed, modes: ['light', 'dark'],
-    customModes: MEDIA_NAMES.map((name) => ({ name, base: 'dark' })),
-    modeLevers: Object.fromEntries(MEDIA_NAMES.map((name) => [name, { typeSizes: { title: { '2xl': 36 } } }])),
+    customModes: [...MEDIA_NAMES, 'base'].map((name) => ({ name, base: 'dark' })),
+    modeLevers: Object.fromEntries([...MEDIA_NAMES, 'base'].map((name) => [name, { typeSizes: { title: { '2xl': 36 } } }])),
   } as unknown as BrandInput },
 ];
 
@@ -184,6 +190,8 @@ try {
       const rules = joined.split('\n').filter((l) => l === `[data-theme="${m}"] {`).length;
       if (rules !== 1) failures.push(`${id}: the joined CSS has ${rules} [data-theme="${m}"] theme rules, expected 1`);
     }
+    const defaults = joined.split('\n').filter((l) => l === ':root, [data-theme="light"] {').length;
+    if (defaults !== 1) failures.push(`${id}: the joined CSS has ${defaults} light default rules, expected 1`);
     const reduced = joined.split('@media (prefers-reduced-motion: reduce)').length - 1;
     // A file with an added brand has a second one, for its `data-brand` rules (#4472).
     const blocks = modes.some((m) => !['dark', 'hc-light', 'hc-dark'].includes(m)) ? 2 : 1;
@@ -218,9 +226,9 @@ try {
       const part = (name: string): string => { const f = join(b.dir, b.id, `${name}.css`); return existsSync(f) ? readFileSync(f, 'utf8') : ''; };
       const [mobile, reduced] = MEDIA_NAMES.map((n) => mediaPart(n, b.modes)) as [string, string];
       const orders: Array<[string, string[]]> = [
-        ['blocks in README order', ['base', ...b.modes, mobile, reduced]],
-        ['blocks, themes reversed', ['base', ...[...b.modes].reverse(), mobile, reduced]],
-        ['blocks, media swapped', ['base', ...b.modes, reduced, mobile]],
+        ['blocks in README order', ['base', ...b.modes.map(themePart), mobile, reduced]],
+        ['blocks, themes reversed', ['base', ...b.modes.map(themePart).reverse(), mobile, reduced]],
+        ['blocks, media swapped', ['base', ...b.modes.map(themePart), reduced, mobile]],
       ];
       for (const [label, names] of orders) {
         await page.setContent(html(names.map(part).join('\n')));

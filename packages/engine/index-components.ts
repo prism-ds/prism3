@@ -22,7 +22,7 @@ export {
   isStandaloneComponentOf, standaloneComponentName,
 } from './anatomy-figma';
 export type { AnatomyPlan, ButtonLayout, FigmaNodePlan, SwapFound, WeightAvailability } from './anatomy-figma';
-export { applyIconMap, brandIconNames, iconCoverage, iconMapErrors, mappedIcon, withIconFallbacks } from './icon-map';
+export { applyIconMap, brandIconNames, glyphInkBox, iconCoverage, iconMapErrors, mappedIcon, withIconFallbacks } from './icon-map';
 export { ICON_BRIEFS, ICON_FALLBACKS, iconComponentDescription, iconSlotManifest } from './icon-slots';
 export { iconArtDuplicates } from './icon-art';
 export type { BrandGlyph, BrandIcons, IconCoverage, IconCoverageEntry } from './icon-map';
@@ -41,3 +41,4 @@ export { componentSizesErrors, resolveComponentSizes, narrowSizes, applySizePlan
 // The right-to-left components setting (#5510): what a brand may list, and the sets it gets. No surface builds them yet.
 export { RTL_CHOICES } from './rtl-components';
 export { rtlSets, type RtlNodePlan, type RtlPlan, type RtlSet } from './rtl-plan';
+export { PICTURE_ICON, PICTURE_SAMPLE, pictureSource, type PictureCoord, type PictureSource } from './picture-plan';

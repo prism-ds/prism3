@@ -190,6 +190,15 @@ export const glyph = (name: Glyph): SVGSVGElement => {
   svg.dataset.icon = GLYPHS[name];
   return svg;
 };
+/** A solid icon, one filled path: a message's level (`message-cards.ts`). Named for assistive technology by `name`, or
+ *  decorative on null. */
+export const solidGlyph = (d: string, name: string | null): SVGSVGElement => {
+  const svg = drawn([d]);
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('stroke', 'none');
+  if (name !== null) { svg.removeAttribute('aria-hidden'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', name); }
+  return svg;
+};
 /**
  * A STATE'S MARK IN A MESSAGE (#5827, owner decision 2026-12-22): in the panel a warning, a success or a failure shows the
  * drawn icon, never the text character. The plugin writes `⚠`, `✓` and `✗` into its messages, and they stay in the data:
@@ -341,10 +350,36 @@ export const keepSpins = (root: HTMLElement, draw: () => void): void => {
   }
 };
 
+/** How long a press can hold a draw back: past it the press is let go, so a release nobody hears can't stop the drawing. */
+const PRESS_HOLD_MS = 1000;
+/** #6502: `draw`, held back while a control in `root` is pressed. A click counts only when the element pressed is still
+ *  there on release, and a draw replaces it: a progress message that landed mid-press lost the press on Stop. The draw
+ *  owed is made once the press ends, after its click. Space presses as the pointer does; Enter clicks at once. */
+export const holdPressed = (root: HTMLElement, draw: () => void, cleanups: (() => void)[]): (() => void) => {
+  let held: ReturnType<typeof setTimeout> | null = null, owed = false;
+  const free = (): void => { if (held !== null) clearTimeout(held); held = null; };
+  const release = (): void => { free(); if (owed) now(); };
+  const now = (): void => { owed = false; draw(); };
+  const press = (e: Event): void => {
+    if (e.defaultPrevented || !(e.target instanceof Element) || !e.target.isConnected || !e.target.closest('button, a[href], input, select, summary')) return;
+    free();
+    held = setTimeout(release, PRESS_HOLD_MS);
+  };
+  // The click comes after the release, in the same turn, and its own draw is made at once.
+  const up = (): void => { if (held !== null) setTimeout(release); };
+  const onKey = (e: KeyboardEvent): void => { if (e.key === ' ' && !e.repeat) press(e); };
+  root.addEventListener('pointerdown', press);
+  root.addEventListener('keydown', onKey);
+  root.addEventListener('click', free, true);
+  for (const t of ['pointerup', 'pointercancel', 'keyup'] as const) window.addEventListener(t, up, true);
+  cleanups.push(() => { free(); for (const t of ['pointerup', 'pointercancel', 'keyup'] as const) window.removeEventListener(t, up, true); });
+  return () => { if (held !== null) owed = true; else now(); };
+};
+
 /**
  * A bar tile (the owner's top-bar decision, 2026-10-05, "A · Menu bar"): a borderless control, its mark (a glyph, or
  * a glyph and a count) over a small label, with a tooltip under it on hover and on keyboard focus. The label shows
- * above the narrow tier and drops at it (`NARROW_MAX`), and above it whenever the full bar would not fit on one row
+ * above the narrow tier and drops at it (`NARROW_MAX`), and above it while the bar's brand name is cut
  * (`frame.ts`'s `fitBar`, #2214), leaving the mark and the tooltip. The accessible name is the
  * control's `aria-label` in every tier, so it never depends on the label or the tooltip, and both are `aria-hidden`
  * (they repeat what the name says). The tooltip is drawn by the stylesheet alone, so it carries no inline value.
