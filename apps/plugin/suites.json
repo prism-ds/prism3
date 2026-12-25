@@ -3,6 +3,7 @@
   "suites": [
     { "file": "test-write.ts", "floor": 100, "shard": 2 },
     { "file": "test-apply-interrupted.ts", "floor": 7, "shard": 4 },
+    { "file": "test-addition-proof.ts", "floor": 12, "shard": 4 },
     { "file": "test-theme-record.ts", "floor": 22, "shard": 3 },
     { "file": "test-newer-build.ts", "floor": 30, "shard": 1 },
     { "file": "test-weight-fallback.ts", "floor": 24, "shard": 3 },

@@ -286,6 +286,8 @@ jobs:
       # (comments excluded) at the merge base without raising it. Two PRs claiming one number (#2551): on a
       # PR it re-fetches the base branch and fails a number main already holds; on main's push run it also
       # compares HEAD with its first parent, so a squash that lands a taken number fails there.
+      # A new component joining `CANVAS_FURNITURE` needs no number when every component the base has is planned and
+      # drawn the same by the base's code and by this tree's (#5976). Minutes for such a change; seconds otherwise.
       - name: "The component executor's code moved only with EXECUTOR_REVISION (#1098, #2265)"
         run: npx tsx apps/plugin/lint-executor-revision.ts
 
