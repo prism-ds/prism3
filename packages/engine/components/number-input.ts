@@ -255,8 +255,9 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
     ],
     dont: [
       'Change the number the user typed to fit the limits or the step; show the error',
-      'Change the number on a mouse wheel or scroll',
-      'Put the minus and plus buttons in the Tab order, or hide them with `aria-hidden`',
+      'Change the number on a mouse wheel or scroll — scrolling the page past the field would change the number',
+      'Put the minus and plus buttons in the Tab order; the arrow keys already step the number',
+      'Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology',
       'Use it for digits that are not an amount, such as a postal code, a phone number or an order number; use TextField',
     ],
     contentGuidelines: 'Label = what the number measures, sentence case, no trailing colon. Helper states the limits ("From 0.5 to 30 kg"). Error says what to enter. Button names are a verb with the label.',
