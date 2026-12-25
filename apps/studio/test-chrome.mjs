@@ -34050,8 +34050,32 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     ok(JSON.stringify(run) === JSON.stringify(['Changing 1 of 2 layers', 1, 2, 'Saved the version “Saved before X”.', 'yes', true]), `${where}: the run says how far it is and what it saved, with focus kept on Stop (${JSON.stringify(run)})`);
     const upd1 = await updates();
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-run-${theme}-${w}.png`) });
+    // The Updates rail (R5 A): never over the page that shows the run, by itself once that page is left, and gone at once on coming back.
+    // MUTATIONS: `onPage` dropped (`main.ts`) → the first arm; `lend.shown()` dropped (`shell/remap.ts`) → the second; the at-once line in
+    // `update-file.ts` dropped → the third.
+    const rail = () => page.evaluate(() => { const r = document.querySelector('[data-p3="update-rail"]'), t = (k) => r?.querySelector(`[data-p3="${k}"]`); return r ? [t('update-rail-count').textContent, t('update-rail-now').textContent.replace(/\d+:\d\d/, 'm:ss'), t('update-rail-stop')?.getAttribute('aria-label')] : null; });
+    await page.waitForTimeout(1400);
+    ok(await rail() === null, `${where}: while Remap's page shows the run, the Updates rail doesn't (${JSON.stringify(await rail())})`);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    const card = [await text('update-agent-row'), await text('update-rail')];
+    await hooks.click(page.locator('[data-p3="update-collapse"]'));
+    ok(/^Remap.*1 of 2 done/.test(card[0] ?? '') && card[1] === null && await rail() === null, `${where}: the Updates drawer opened there shows the run, and closing it leaves no rail (${JSON.stringify(card)})`);
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.need(page, '[data-p3="update-rail"]', WAIT);
+    const r0 = await rail();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-rail-${theme}-${w}.png`) });
+    ok(JSON.stringify(r0) === JSON.stringify(['1/2', 'Remap · m:ss', 'Stop Remap']), `${where}: on another page the rail shows the run by itself: its count, its clock and Stop (${JSON.stringify(r0)})`);
+    // A big frame (#6425: the count sits under the ring, and may break after its slash). MUTATION: `railCount` a percentage from 100 up → this arm.
+    await postMsg(page, { type: 'remap-progress', done: 712, total: 2140, version: 'Saved before X' });
+    await page.waitForFunction(() => /^712/.test(document.querySelector('[data-p3="update-rail-count"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const big = await page.evaluate(() => { const r = document.querySelector('[data-p3="update-rail"]').getBoundingClientRect(), c = document.querySelector('[data-p3="update-rail-count"]'), ring = c.parentElement, x = document.createRange(); x.selectNodeContents(c); const t = x.getBoundingClientRect(); return [c.textContent, ring.getAttribute('aria-label'), t.left >= r.left && t.right <= r.right && t.top >= ring.querySelector('svg').getBoundingClientRect().bottom]; });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-big-${theme}-${w}.png`) });
+    ok(JSON.stringify(big) === '["712/2140","712 of 2140 done",true]', `${where}: a run of thousands of layers says its count under the ring, inside the rail, and its name says it too (${JSON.stringify(big)})`);
+    await postMsg(page, { type: 'remap-progress', done: 1, total: 2, version: 'Saved before X' });
+    await page.waitForFunction(() => /1\/2/.test(document.querySelector('[data-p3="update-rail-count"]')?.textContent ?? ''), null, WAIT).catch(() => {});
     await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]'), null, { timeout: 600 }).catch(() => {});
+    ok(await rail() === null, `${where}: back on Remap's page the rail goes at once (${JSON.stringify(await rail())})`);
     const back2 = await text('remap-running');
     await page.locator('[data-p3="remap-stop"]').focus();
     await page.keyboard.press('Enter');
@@ -34093,6 +34117,11 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     // Away from the page, the end of a run is said by the toast. MUTATION: `quiet` always set, or never (`main.ts`) → the two toast arms.
     await hooks.click(page.locator('[data-p3="remap-apply"]'));
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.need(page, '[data-p3="update-rail-stop"]', WAIT);
+    await page.evaluate(() => { window.__r = []; });
+    await hooks.click(page.locator('[data-p3="update-rail-stop"]'));
+    const cut = await asked(), stops = (await rail())?.[2];
+    ok(JSON.stringify(cut) === '[["remap-stop"]]' && stops === 'Stopping after this layer', `${where}: the rail's Stop stops the run, and says when (${JSON.stringify([cut, stops])})`);
     await postMsg(page, { type: 'remap-result', ok: true, headline: 'Cart · 1 layer changed', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, misses: [] } });
     await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
     ok(/^Remap finished\./.test(await toast() ?? ''), `${where}: from another page, a toast says the run has finished (${await toast()})`);

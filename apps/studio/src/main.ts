@@ -1130,7 +1130,9 @@ const mountView = (view: RootView): void => {
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
         remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids),
-          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap() } : null,
+          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(),
+          // The Updates rail shows a run while this page doesn't, so it is told as the page comes and goes.
+          shown: () => { if (host.remapState === 'pending') queueMicrotask(() => invalidate('host:run')); } } : null,
         start: startLend(),
         status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
@@ -1968,8 +1970,8 @@ const activityReading = (): ActivityReading => {
       override: opReading('override', false, verdictOf(host.overrideState), fixed(null)),
       // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits". Only an agent runs them, as Color override.
       layeredits: opReading('layeredits', false, verdictOf(host.layerEditsState), fixed(null)),
-      // #5563: the panel's Remap run; its progress is the page's.
-      remap: opReading('remap', host.remapState === 'pending', ((v) => v && { ...v, ...(typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && remapShowing() ? { quiet: true as const } : {}) })(verdictOf(host.remapState)), fixed(PENDING_TEXT.remap)),
+      // #5563: the panel's Remap run.
+      remap: opReading('remap', host.remapState === 'pending', ((v) => v && { ...v, ...(typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && remapShowing() ? { quiet: true as const } : {}) })(verdictOf(host.remapState)), () => ({ phase: PENDING_TEXT.remap, progress: host.remapProgress })),
     },
     detail: host.openDetail,
     refused: host.refused,
@@ -2585,6 +2587,7 @@ const ownWriteView = (): AgentRunView | null => {
   if (!commit.isFigma || updateRun || host.agentWrite) return null;
   const view = (k: OpKey, more: Partial<AgentRunView> = {}): AgentRunView => ({ id: `own:${k}`, title: OP_TITLE[k], own: true, progress: null, item: null, clock: soloClock(`own:${k}`), stopsAfter: null, ...more });
   if (host.specsState === 'pending') return view('specs');
+  if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
   if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
   if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
   if (host.componentState !== 'pending') return null;
@@ -2635,7 +2638,7 @@ const updateFileLend: UpdateFileLend = {
     } } : null,
     ...soloViews(),
   }),
-  stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else commit.postAgentStop(id); },
+  stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else if (id === 'own:remap') commit.stopRemap(); else commit.postAgentStop(id); },
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm, hold, specs) => panelsClean(confirm, hold, specs),
   queueSets,
