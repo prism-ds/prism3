@@ -48,7 +48,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, settleMotion } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { filesIn } from './test-unpack.mjs';
@@ -7306,6 +7306,7 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   await saves('B five');
   const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await openPaste(hooks, a);
   await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
   await hooks.click(a.locator('[data-p3="start-import"]'));
   if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));

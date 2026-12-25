@@ -14,6 +14,7 @@
 - **A build can now join a set somebody else's build made while it ran (#5894).** Which property is Prism3's is asked again of that set, or a designer's slot property on it would be read as one this run made.
 - **A label typed on while its link was missing (#6530)** stays unlinked and keeps its words, with a designer's property of that name beside it.
 - **The right-to-left sets (#6521)** are read by their own plans, so their mirrored order doesn't change the answer.
+- **A record now names its set (#6143),** so it is read even where a designer replaced every property it lists. None of them is then in the record, so which one Prism3 uses is asked of the layers, and a second slot property is never a leftover.
 - **An untouched set does what it did.** All 84 sets, nine right-to-left ones and the parts they nest included, were built with no record, built again and updated across a brand change by this branch and by `main`. The layers, properties, results and check lines are the same.
 
 **The revision is 101, and it redraws no set.** `lint-executor-reach.ts` measures that.

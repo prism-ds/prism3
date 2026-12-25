@@ -239,6 +239,25 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
     ok(readMade(w.set)?.length === (copy ? 3 : 4) && !readMade(w.set)!.includes(mine) && d?.defaultValue === false && r.lines.some((l) => l.includes('"Check icon"')),
       `${copy ? 'made/copy ledger name kept' : 'made/all replaced rename left'}: a designer's "Check icon" keeps its name and default, is named, and Prism3's own are recorded without it (${keysOf(w.set).join(', ')}; ${readMade(w.set)?.join(', ')})`);
   }
+  // #6143: a set whose every property they replaced under Prism3's own names and types. Its record shares no id with it, as a
+  // copy's does, and names the set, so the defaults are known to be theirs. Over two updates, since the first writes the record.
+  for (const [id, mine] of [['breadcrumb-item', 'Mine'], ['divider', 'Mine'], ['title', 'Mine'], ['field-message', 'Mine']] as const) {
+    const L = plansOf(id), w = await world(true, L), target: UpdateTarget = { def: id, plans: L };
+    const prism = keysOf(w.set), defs = (): Record<string, { type: string; defaultValue: unknown }> => w.set.componentPropertyDefinitions as never;
+    const was = prism.map((k) => [k.split('#')[0], defs()[k].type, defs()[k].defaultValue] as const);
+    for (const k of prism) w.set.deleteComponentProperty(k);
+    const theirs = was.map(([name, type, d]) => [name, type === 'TEXT' ? mine : type === 'BOOLEAN' ? !d : d] as const);
+    const keys = was.map(([name, type], i) => w.set.addComponentProperty(name, type, theirs[i][1]));
+    const changed = was.filter(([, type]) => type === 'TEXT' || type === 'BOOLEAN').map(([name]) => name);
+    for (const turn of ['first', 'second'] as const) {
+      const check = (await previewUpdate(w.host, [target])).sets[0];
+      await applyUpdate(w.host, w.api, [target], previewHashOf(await previewUpdate(w.host, [target])));
+      ok(changed.length > 0 && keys.every((k, i) => defs()[k]?.defaultValue === theirs[i][1]) && changed.every((name) => check.keptProperties?.includes(name)) && !check.properties.edit.length,
+        `made/#6143 ${id}, ${turn} update: every property replaced under Prism3's names keeps its default, and is named (${keys.map((k) => String(defs()[k]?.defaultValue)).join(', ')}; ${check.keptProperties?.join(', ') ?? 'none named'})`);
+    }
+    // The set's duplicate carries the record, and it names the set it came from.
+    ok(readMade({ ...w.set, id: 'N:copy', getSharedPluginData: (ns: string, k: string) => w.set.getSharedPluginData(ns, k), componentPropertyDefinitions: defs() }) === null, `made/#6143 ${id}, copied: a record that names another set still reads as a copy's`);
+  }
   // And their own slot, under the name of Banner's slot layer, isn't renamed into Prism3's.
   const B = plansOf('banner'), w = await world(true, B);
   const slot = planSetProperties(B).find((p) => p.type === 'SLOT') as { name: string; layer?: string };
@@ -485,6 +504,23 @@ for (const { name: id, plans: P } of RTL) {
     slot.componentPropertyReferences = { ...(slot.componentPropertyReferences as object), slotContentId: mine.key };
     await applyComponentPlan(P, w.api, { made: readMade(w.set) });
     ok(slotKeysOf(w.set).includes(mine.key), `slot/record #5930: on a set whose record lacks it, a designer's slot property isn't deleted, though one of Prism3's slots was on it (${slotKeysOf(w.set).join(', ')})`);
+  }
+  {
+    // #6143 beside it: this set's own record, with every property it names gone. It still says a second slot isn't Prism3's, and a
+    // second "label" is refused by an update and left alone by a build. Mutation: a record sharing no id never read → both.
+    const gone = (s: Set): void => s.setSharedPluginData('prism3', MADE_KEY, JSON.stringify(['gone#9:9', `set:${String((s as unknown as { id: unknown }).id)}`]));
+    const P = plansOf('banner'), w = await world(false, P), mine = mineIn(w.set, 'body content', 9), slot = (w.set.children as Node[]).flatMap(slotsIn)[0];
+    mine.slot.componentPropertyReferences = {};
+    slot.componentPropertyReferences = { ...(slot.componentPropertyReferences as object), slotContentId: mine.key };
+    gone(w.set);
+    await applyComponentPlan(P, w.api, { made: readMade(w.set) });
+    ok(slotKeysOf(w.set).includes(mine.key), `slot/all replaced #5930: where the set's record names none of the properties there now, a second slot property isn't deleted (${slotKeysOf(w.set).join(', ')})`);
+    const t = await world(false), used = keysOf(t.set).find((k) => k.startsWith('label#'))!, second = `label${idOf(t.set.addComponentProperty('Mine', 'TEXT', 'mine'))}`;
+    t.set.editComponentProperty(`Mine${idOf(second)}`, { name: 'label' });
+    gone(t.set);
+    const pre = await previewUpdate(t.host, [{ def: 'tag', plans }]);
+    await applyComponentPlan(plans, t.api, { made: readMade(t.set) });
+    ok(readMade(t.set)?.length === 1 && pre.sets[0].blockers.some((b) => b.includes('"label"')) && usedBy(t.set).includes(used) && !usedBy(t.set).includes(second), `own/all replaced #5930: of two called "label" there, an update refuses the set by name, and a build leaves its labels where they are (${pre.sets[0].blockers.join('; ')})`);
   }
 }
 console.log("\nA variant property someone added (#5928)");
