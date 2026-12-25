@@ -1314,13 +1314,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.update.has(id);
       counted.push(on);
       const name = nameOf(id);
-      // The second line: the check's ("4 of 30 members change") once it has read the set; while it reads, "Checking…";
+      // The second line: the check's ("4 of 30 variants change") once it has read the set; while it reads, "Checking…";
       // before it, nothing (#3302 Q3302.2 A). #5867: why it is due heads the line, unless that is the brand's settings, the
       // usual reason, which goes unsaid.
       const held = !!shown?.blocked && t.theme && !!shown.themeBlocked;
       const text = shown ? UPDATE_COPY.checked(shown, t.theme, nameOf) : prog?.next === id ? UPDATE_COPY.checkingSet : '';
       const sw = statusWordOf(d, shown?.handEdited ?? r.handEdits.get(id)?.edited ?? 0);
-      const why = sw && sw !== 'hand' && sw !== 'settings' ? hook(h('span', undefined, UPDATE_COPY.word[sw]), 'update-set-due') : null;
+      const why = sw && sw !== 'hand' && sw !== 'settings' && !text.startsWith(UPDATE_COPY.word[sw]) ? hook(h('span', undefined, UPDATE_COPY.word[sw]), 'update-set-due') : null;
       const check = hook(h('p', 'p3-sub p3-upd-setline'), 'update-set-check');
       check.append(...(why ? [why] : []), ...(why && text && !held ? [' · '] : []), ...(text && !held ? [text] : []));
       check.dataset.state = shown ? 'checked' : prog?.next === id ? 'checking' : chk === 'pending' ? 'waiting' : 'none';

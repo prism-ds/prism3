@@ -1671,7 +1671,7 @@ section('retained — a member an earlier update already kept and marked depreca
     const { pre, res } = await confirm(w, t);
     const p = pre.sets[0];
     ok(same(p.drops, GONE) && previewLine(p) === 'wallet-button: 74 variants. 6 to mark deprecated, 42 to move.', `retained/first dry run: the six are listed (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
-    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === '0 of 74 members change · 6 kept and marked deprecated', `retained/first row: Update file's row lists them (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === '6 kept and marked deprecated · 42 variants to move', `retained/first row: Update file's row lists them (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
     ok(same(res.outcomes[0]?.deprecated ?? [], GONE) && GONE.every((g) => prefixed(g) === 1), `retained/first apply: exactly the six listed are marked (${JSON.stringify(res.outcomes[0]?.deprecated)})`);
   }
   const record = (): string => (w.set().getSharedPluginData as (a: string, b: string) => string)(NS, RETAINED_KEY);
@@ -1682,7 +1682,7 @@ section('retained — a member an earlier update already kept and marked depreca
     const { pre, res } = await confirm(w, t);
     const p = pre.sets[0];
     ok(p.drops.length === 0 && previewLine(p) === 'wallet-button: up to date (74 variants).', `retained/again dry run: none of the six is listed again (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
-    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === 'No member changes', `retained/again row: Update file's row lists none (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === 'No variant changes', `retained/again row: Update file's row lists none (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
     ok((res.outcomes[0]?.deprecated.length ?? 0) === 0 && applyVerdict(res).headline === '✓ already up to date' && !res.version,
       `retained/again apply: nothing is marked, no version saved (${applyVerdict(res).headline}; ${JSON.stringify(res.outcomes[0]?.deprecated)})`);
     ok(descs() === was && record() === recorded && GONE.every((g) => prefixed(g) === 1), 'retained/kept: each of the six still carries the prefix once, and the set\'s record is unchanged');
@@ -4819,6 +4819,34 @@ section('skip — a member the update cannot vouch for is left exactly as it is'
   ok(o.updated.length === 42 && JSON.stringify(o.skipped.map((x) => x.reason).sort()) === JSON.stringify(['a layer was added or removed by hand', 'no as-built record', 'not built by Prism3']),
     `skip/listed: 42 updated; the three are left, each with its reason (${o.updated.length}, ${JSON.stringify(o.skipped)})`);
   ok([unstamped, noRecord, structural].map(dumpOf).every((d, i) => d === before[i]), 'skip/untouched: each of the three is exactly as it was');
+}
+
+/* ── check line ── */
+section('check line — a set whose variants the update writes never reads "No variant changes" (#6351)');
+// The row's line from the real check, beside what the real apply then wrote. EXPECTED is typed here. The apply is the oracle: a
+// line may deny a change only where nothing was updated. MUTATION: `noBaseline` or `handEdited` left out of `checkedLine`
+// (apps/studio/src/state/update-file.ts) → `check line/no record …` or `check line/edited …`, by name.
+{
+  const clear = (m: Node): void => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
+  const edit = (m: Node): void => { const row = childNamed(m, 'content'); row.counterAxisAlignItems = row.counterAxisAlignItems === 'MAX' ? 'MIN' : 'MAX'; };
+  const cases: [name: string, change: (m: Node, i: number) => void, moved: boolean, choices: { handEdits?: 'overwrite' }, line: string, updated: number][] = [
+    ['no record, design changed', clear, true, {}, '45 variants to update, with no as-built record', 45],
+    ['no record, design the same', clear, false, {}, '45 variants to update, with no as-built record', 45],
+    ['one with no record', (m, i) => { if (i === 6) clear(m); }, true, {}, '44 of 45 variants change · 1 to update, with no as-built record', 45],
+    ['edited, kept', edit, true, {}, '45 variants edited by hand', 45],
+    ['edited, overwritten', edit, true, { handEdits: 'overwrite' }, '45 variants edited by hand', 45],
+    ['nothing to change', () => {}, false, {}, 'No variant changes', 0],
+  ];
+  for (const [name, change, moved, choices, line, updated] of cases) {
+    const w = await world(TAG, plansOf(TAG), { extraVars: ['space/999'] });
+    membersOf(w.set()).forEach(change);
+    const targets = [{ def: TAG, plans: moved ? moveGap(w.plans) : w.plans }];
+    const pre = await previewUpdate(w.host, targets);
+    const said = UPDATE_COPY.checked(checkedSetOf(pre.sets[0], TAG));
+    const o = (await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices })).outcomes[0];
+    ok(said === line && (o?.updated.length ?? 0) === updated && (said !== 'No variant changes' || !o?.updated.length),
+      `check line/${name}: the row reads "${line}", and the update writes ${updated} (${said}; ${o?.updated.length ?? 0} updated)`);
+  }
 }
 
 /* ── unrecorded ──────────────────────────────────────────────────────────────────────────────────────── */
