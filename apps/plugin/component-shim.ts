@@ -2178,6 +2178,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // lands in exactly one chunk (#1848).
       if (opts.burn?.member && !memberBurned) { memberBurned = true; charge(opts.burn.member); }
       n.type = 'COMPONENT'; giveKey(n);
+      // AN EMPTY NAME IS NEVER KEPT (#6201): Figma answers it with the type's own name, `Component`.
+      let ownName = String(n.name ?? '');
+      Object.defineProperty(n, 'name', { configurable: true, enumerable: true, get: () => ownName, set: (v: string) => { ownName = v === '' ? 'Component' : v; } });
       // NATIVE SLOTS (#2417): a COMPONENT's `createSlot` makes a SLOT, which is a frame in every respect the build
       // writes (layout, padding, sizing, children). AS MEASURED: appended as the component's last child, named `Slot`;
       // the executor then moves it to the frame it replaces. On a member ALREADY IN A SET the set gains a

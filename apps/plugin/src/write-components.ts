@@ -62,7 +62,7 @@ import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
-import { BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -3362,6 +3362,13 @@ const writeComponentSet = async (
   const asCell = (name: string): string => cellByKey.get(coordKey(name) ?? name) ?? name;
   // #5890: a copy somebody made since the check has its variant's name, and never stands in for it, whichever comes last.
   const readLast = (kids: readonly CompNode[]): CompNode[] => (during ? [...kids].sort((a, b) => Number(during.holds(a)) - Number(during.holds(b))) : [...kids]);
+  // A DEF WITH NO AXES BUILT BEFORE #6201 is in the file as `<id>/Component`. It takes its own name here, in place, so the
+  // lookup below finds it: a build adds no second one, and every placed instance keeps pointing at it. Never inside an
+  // update: its own check planned that rename and made it, so a `scrim` missing here is one somebody just took away (#5890).
+  if (opts.emitAsComponents && !opts.update && cells.some((c) => c.name === '') && !compByName.has(component)) {
+    const old = earlierLone(comps, component, STAMP_KEY);
+    if (old) { wr(old as CompNode).name = component; compByName.set(component, old); }
+  }
   const have = opts.emitAsComponents
     ? new Map(cells.flatMap((c) => {
         // `compByName` is a document-wide COMPONENT lookup typed as the lighter `CompRef`, but the objects
@@ -3399,6 +3406,8 @@ const writeComponentSet = async (
   // argued for a smaller chunk than the per-member cost warrants. Same re-stamp before the wire loop.
   mark = phaseStart = Date.now();
   const fresh: CompNode[] = [];
+  /** Each fresh component's planned name. Never read back off the node: Figma does not keep an empty one (#6201). */
+  const plannedName = new Map<CompNode, string>();
   // THE #701 MAP: member name -> (part name -> the node this loop built). Keyed by the member's name
   // rather than by its node, because that is the key the wire loop has — it walks `set.children`, and
   // `combineAsVariants` hands back members whose identity relationship to `fresh` is Figma's business.
@@ -3595,6 +3604,7 @@ const writeComponentSet = async (
         comp.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(spec.name) ?? '');
         during?.hold(comp, lookAt(comp));
         fresh.push(comp);
+        plannedName.set(comp, spec.name);
         // AFTER the component exists and is named, under the name the wire loop will look it up by.
         // `createComponentFromNode` "preserv[es] all of its properties and children" (Figma's own words in
         // the typings), so these descendants are the same nodes now inside `comp` — the one host claim this
@@ -3619,7 +3629,7 @@ const writeComponentSet = async (
   there = { count: -1, keys: null };
   const onPage = opts.emitAsComponents ? new Set(((dest.children ?? []) as CompNode[]).filter((c) => c.type === 'COMPONENT' && !fresh.includes(c)).map((c) => String(c.name))) : null;
   for (const c of [...fresh]) {
-    const name = String(c.name);
+    const name = plannedName.get(c)!;
     const gone = isGone(c);
     if (!gone && !(onPage ? onPage.has(standaloneComponentName(component, emitCoordValue(name))) : set && joined(name))) continue;
     fresh.splice(fresh.indexOf(c), 1);
@@ -3709,7 +3719,7 @@ const writeComponentSet = async (
       }
     };
     fresh.forEach((c, i) => {
-      const newName = standaloneComponentName(component, emitCoordValue(String(c.name)));
+      const newName = standaloneComponentName(component, emitCoordValue(plannedName.get(c)!));
       wr(c).name = newName;
       const text = opts.descriptionFor?.(newName) ?? opts.description;
       if (text) writeDescription(c as unknown as Described, text);
