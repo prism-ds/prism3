@@ -10,6 +10,6 @@
 - A role's "avoid when" isn't drawn, as in the approved row. That also keeps the sentences in #6374 off the site; the issue is still open for the engine.
 - A brand's own face shows only where the device has it. The site's own two fonts are a later PR (Q-DS11).
 - A token name is one long word. It ran under the swatch beside it at 760, 1024 and 1280, with every test green; it now breaks after a dot, as on a component's specs page. Under 1280 a swatch stands above its value.
-- Forced colors removes backgrounds and shadows, so samples of lengths, corners and colors went blank. A length is now a border, and a color sample opts out.
+- Forced colors removes backgrounds and shadows, so samples of lengths, corners and colors went blank. Every sample now opts out of it. Borders were tried first: `test-docs-look.ts` holds every border to the site's 1px line, and CI caught it.
 - The test now also reads every other value, each text style's face, size, weight and line, each shadow in each mode, and measures each text and border sample again from the two colors drawn.
 - A text style's row shows its largest size. The engine's mobile file holds a smaller one for fluid styles, named only in the row's purpose.
