@@ -155,7 +155,9 @@ const swatchLines = (t: SgTable, rows: readonly { name: string; row: SgRow }[]):
 };
 /** A text style's row: the sample in the style, and its sizes and font; or in Latin and Arabic side by side. */
 const styleLine = (row: SgRow, name: string): Line => {
-  const [latin, arabic] = [latinOf(row), arabicOf(row)], size = (cs: readonly SgCell[]): string => [cs[0].value, ...cs.slice(1).filter((c) => c.num !== cs[0].num).map((c) => `${formatPx(c.num ?? 0)} on ${c.modeName}`)].join(', ');
+  /** The line height a size is set on: said again for another mode only where it differs. */
+  const lines = (c: SgCell): string | undefined => c.value.split(' / ')[1];
+  const [latin, arabic] = [latinOf(row), arabicOf(row)], size = (cs: readonly SgCell[]): string => [cs[0].value, ...cs.slice(1).filter((c) => c.value !== cs[0].value).map((c) => `${lines(c) === lines(cs[0]) ? formatPx(c.num ?? 0) : c.value} on ${c.modeName}`)].join(', ');
   return { part: 'specimen', row, name: row.name, type: arabic.length ? 'scripts' : 'style',
     words: { Name: name, 'Value 1': size(latin), ...(arabic.length ? { 'Value 2': size(arabic) } : { 'From 1': `${latin[0].str ?? ''} ${latin[0].face ?? ''}`.trim() }) },
     draw: async (h, marks) => { for (const [i, c] of [latin[0], ...arabic.slice(0, 1)].entries()) await h.type(marks[i], row, c); } };
@@ -460,7 +462,11 @@ export const sheetWriter = (h: SheetHost) => {
       const stage = opened(make(v, into), 'stage');
       stage.name = 'Stage';
       const mode = block.mode && h.modeNamed(block.mode);
-      if (mode) stage.setExplicitVariableModeForCollection?.(mode.collection, mode.modeId);
+      if (mode) {
+        stage.setExplicitVariableModeForCollection?.(mode.collection, mode.modeId);
+        // The page of that mode, which its raised cards stand out from: a brand's dark surfaces can all be one color.
+        stage.fills = [h.role('color/background/primary')];
+      }
       for (const x of block.stage) {
         const inst = make(ex, stage);
         say('example', inst, { Caption: x.caption });

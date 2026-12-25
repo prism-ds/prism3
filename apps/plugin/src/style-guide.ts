@@ -2336,7 +2336,16 @@ const emptyGroup = (g: SgNode): boolean => {
     const part = readRecord(n, PART_KEY);
     return part === 'group-header' ? asWritten(n) : part === 'column' && ((n.children ?? []) as SgNode[]).every((k) => readRecord(k, PART_KEY) === 'text' && asWritten(k));
   };
-  return !g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY)) && layersOf(g).every((n) => ours(n) || (n === grid && !(grid.children ?? []).length));
+  if (g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY)) || !layersOf(g).every((n) => ours(n) || (n === grid && !(grid.children ?? []).length))) return false;
+  // A title retyped, a layer renamed, the description Prism3 switched off turned on, or a note, link or lock on it is a person's.
+  // A title an earlier version drew without a record is held to the layer's name, which was made from it.
+  const head = layersOf(g).find((n) => readRecord(n, PART_KEY) === 'group-header');
+  const title = (head?.findAll?.((t) => t.type === 'TEXT' && String(t.name).toLowerCase() === 'title')?.[0] as SgNode | undefined)?.characters as string | undefined;
+  const wrote = readRecord(g, GROUP_TITLE_KEY) || title || '';
+  const shown = Object.entries(head?.componentProperties ?? {}).some(([k, p]) => /^Description(#|$)/.test(k) && (p as { value?: unknown }).value === true);
+  // A run that left the group standing may have renamed its layer to the title it has now.
+  const id = readRecord(g, GROUP_KEY), names = [groupName(id, wrote), formerGroupName(wrote), groupName(id, styleGuideGroup(id)?.title ?? wrote)];
+  return (title === undefined || title === wrote) && names.includes(String(g.name)) && !shown && !carriesNotes(g);
 };
 /** Where the generator last put `n`, or null with no record. */
 const recordOf = (n: SgNode): { x: number; y: number } | null => {
@@ -3288,10 +3297,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
     // holding some closes up.
     for (const g of from) {
       const grid = guidesGridOf(g);
-      const wrote = readRecord(g, GROUP_TITLE_KEY);
-      const texts = (((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'group-header')?.findAll?.((t) => t.type === 'TEXT') ?? []) as SgNode[];
-      const title = texts.find((t) => String(t.name).toLowerCase() === 'title');
-      if (emptyGroup(g)) { if (g.name === groupName(readRecord(g, GROUP_KEY), wrote) && (!title || title.characters === wrote)) g.remove?.(); }
+      if (emptyGroup(g)) g.remove?.();
       else if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
   }

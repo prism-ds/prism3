@@ -107,6 +107,7 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   eq([0, 1, 2].map((i) => Object.values(stage(i).explicitVariableModes)), [[], ['color:1'], ['color:3']], '1: each on a stage in the mode it is for');
   eq([f.host.effects.find((s) => s.id === shapes(depth)[0][1].effectStyleId)?.name, words(row(depth, 'shadow/xs'))], ['shadow/xs', ['xs', 'Drop shadow 0px 1px 3px 0px #171335 · 10%; Drop shadow 0px 1px 4px 0px #171335 · 6%']], '1: a shape in the style itself, and its layers in words');
 
+  eq([painted(f, stage(0).fills), painted(f, stage(1).fills), painted(f, shapes(depth)[7][1].fills)], ['color/foreground/primary', 'color/background/primary', 'color/foreground/raised'], '1: the dark ones on that mode\'s page, which their cards stand out from');
   // The primitives, the grids and motion.
   const strip = section(f.prim, 'Primary').children[0].children[1], shown = strip.children.filter((c: Any) => c.visible !== false);
   eq([strip.children.length, shown.length, shown.slice(0, 2).map((c: Any) => [c.children[1].characters, painted(f, c.children[0].fills)])], [24, 20, [['025', 'core/palette/primary/025'], ['050', 'core/palette/primary/050']]], '1: a palette is one strip, a swatch a step');
@@ -132,7 +133,7 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   eq([r.misses, r.unbound], [[], 0], '2: nothing missed');
   const type = section(f.sem, 'Text styles'), big = row(type, 'title/lg/strong'), [latin, arabic] = marks(big);
   eq(words(type.children[0].children[1]), ['Latin', 'Arabic'], '2: a head names the two');
-  eq(words(big), ['lg/strong', '32px / 37px, 28px on mobile', '36px / 52px, 32px on mobile'], '2: one row a style, each script\'s own sizes under its sample');
+  eq(words(big), ['lg/strong', '32px / 37px, 28px / 32px on mobile', '36px / 52px, 32px / 46px on mobile'], '2: one row a style, each script\'s own sizes and line heights under its sample');
   ok(latin.textStyleId === arabic.textStyleId && latin.characters === 'Harbor lights' && /^[\u0600-\u06FF ]+$/.test(arabic.characters), '2: both samples are in the one style');
   eq([Object.entries(arabic.explicitVariableModes).filter(([k]) => /script/.test(k)), Object.keys(latin.explicitVariableModes).filter((k) => /script/.test(k))], [[['VariableCollectionId:script', 'script:1']], []], '2: the Arabic one alone in the script\'s mode');
   ok(f.host.loaded.has('Noto Sans Arabic|Bold') && f.host.loaded.has('Noto Sans Arabic|Regular'), '2: whose fonts are loaded first');
@@ -217,6 +218,29 @@ const oldTable = async (f: File, p: Any, key: string, title: string, g: { frame:
   f.prim.appendChild(theirs); theirs.x = 6000; theirs.y = 300;
   const r = await run(f, { tables: [key] });
   eq([r.relocated?.length, r.swapped, theirs.removed, named(f.sem, 'Earlier docs')?.findAll((n: Any) => n === theirs).length], [1, { removed: 0, kept: ['Style guide — Radius'] }, false, 1], '4: a radius table a designer had moved is kept when its page changes');
+}
+
+{
+  // An old group goes with its last table only while it is as Prism3 left it. Each change below is made alone.
+  const spaceKey = (await tablesIn(file())).find((t) => t.title === 'Space')!.key;
+  /** Whether a run removed the group, with `change` made to it before: its frame, its header and its title's text. */
+  const after = async (change: (g: Any, head: Any, title: Any) => void): Promise<boolean> => {
+    const f = file(), g = oldGroup(f, f.sem, 'space-size', 'Space & size', 0), head = f.host.api.createFrame(), title = f.host.api.createText();
+    f.host.loaded.add('Inter|Regular');
+    title.name = 'Title'; title.characters = 'Space & size'; head.appendChild(title); mark(head, '-part', 'group-header'); g.frame.insertChild(0, head);
+    await oldTable(f, f.sem, spaceKey, 'Space', g);
+    change(g.frame, head, title);
+    await run(f, { tables: [spaceKey] });
+    if (!section(f.sem, 'Space') || g.grid.removed !== g.frame.removed || (!g.grid.removed && g.grid.children.length)) throw new Error('the old table was not replaced');
+    return g.frame.removed;
+  };
+  ok(await after(() => undefined), '4: a group as Prism3 left it goes with its last table');
+  const HANDS: [string, (g: Any, head: Any, title: Any) => void][] = [
+    ['its title retyped', (_g, _h, t) => { t.characters = 'Our spacing'; }], ['its layer renamed', (g) => { g.name = 'Our spacing'; }], ['a note on it', (g) => { g.annotations = [{ label: 'Ask first' }]; }],
+    ['a link on it', (g) => { g.reactions = [{}]; }], ['locked', (g) => { g.locked = true; }], ['a dev status', (g) => { g.devStatus = { type: 'READY_FOR_DEV' }; }],
+    ['a note on its header', (_g, h) => { h.annotations = [{ label: 'Ask first' }]; }], ['a web link on its title', (_g, _h, t) => { t.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
+  ];
+  for (const [what, change] of HANDS) ok(!(await after(change)), `4: a group with ${what} is kept`);
 }
 
 // -- 5. a rerun, a theme, and a hand ---------------------------------------------------------------------------------------

@@ -22,3 +22,5 @@ sheets from the shared parts. The old table drawing is gone. Files drawn earlier
   cells and adopting a designer's frame, none of which exist now. The sheets have suites of their own (`-sheets`, `-foundations`,
   `-refused`), and `-reads` lost the three checks of how far a grown row pushed the next.
 - **The panel still lists options the sheets don't use.** Taking them out is #6516, before the release.
+- **An emptied group can hold a person's work on itself** (review of #6518): a retyped title, a new layer name, a note. `emptyGroup` now asks
+  for that, so a run and Clean up agree; only Clean up asked before.
