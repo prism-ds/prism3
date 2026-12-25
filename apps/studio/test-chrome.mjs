@@ -18876,6 +18876,15 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
     await page.waitForFunction((x) => document.querySelector('[data-p3="resize-said"]').textContent.startsWith(x), last, { timeout: 3000 }).catch(() => {});
     ok(await said() === `${last}, ${(await size()).join(' by ')}`, `${where}: the size pressed for is said by name (${JSON.stringify(await said())})`);
 
+    step = 'a held Enter';
+    // #6490. MUTATION: the `e.repeat` line dropped from the grip's keydown → this arm.
+    await grip.focus();
+    asked.length = 0;
+    for (let i = 0; i < 6; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await settle(page);
+    ok(asked.length === 1, `#6490 ${where}: a held Enter is one press (${asked.length} sizes asked for)`);
+
     step = 'the drag';
     await page.setViewportSize({ width: 900, height: 690 });
     await settle(page);
@@ -35156,6 +35165,38 @@ for (const [host, w, h] of [['web', 320, 256], ['figma', 380, 380], ['figma', 76
   } finally { await ctx.close(); }
 }
 } // 6328
+
+if (runs('6477')) {
+console.log(`\n#6477 — no settings page is wider than a 320 window\n${'='.repeat(78)}`);
+// WCAG 1.4.10. EXPECTED is typed here: 320 is what 400% zoom leaves of a 1280 window, and nothing scrolls sideways in it.
+// MUTATION: `.p3-mo-more` out of the snug rule (chrome.css) → `#6477 … motion …`.
+const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 320, h: 800 });
+let at = 'Theme';
+try {
+  const over = () => page.evaluate(() => { const l = document.querySelector('[data-p3="levers-pane"]'), edge = l.getBoundingClientRect().right;
+    return { by: l.scrollWidth - l.clientWidth, past: [...l.querySelectorAll('button, input, select')].filter((n) => n.checkVisibility() && n.getBoundingClientRect().right > edge + 1).slice(0, 4).map((n) => n.dataset.p3) }; });
+  await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+  for (const id of ['brand', 'type', 'shape', 'motion', 'layout', 'color']) {
+    at = id;
+    await hooks.selectOption(page.locator('[data-p3="tab-select"]'), id);
+    const subs = await page.locator('[data-p3="sub-nav"] [role="tab"]').count();
+    for (let i = 0; i < Math.max(1, subs); i++) {
+      if (subs) await hooks.click(page.locator('[data-p3="sub-nav"] [role="tab"]').nth(i), WAIT);
+      await settle(page);
+      const o = await over();
+      ok(o.by <= 0, `#6477 web 320: Theme's ${id} page${subs ? ` ${i + 1}` : ''} is no wider than the window (${JSON.stringify(o)})`);
+    }
+  }
+  at = 'components';
+  await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
+  await settle(page);
+  const o = await over();
+  ok(o.by <= 0, `#6477 web 320: Components is no wider than the window (${JSON.stringify(o)})`);
+  ok(errors.length === 0, `#6477 web 320: no page errors (${errors.join('; ')})`);
+} catch (e) {
+  ok(false, `#6477 web 320: the case stopped at ${at} — ${stopped(e)}`);
+} finally { await ctx.close(); }
+} // 6477
 
 if (runs('5484-row')) {
 console.log(`\n#5484 — page titles and tabs in one row, and the Settings and Preview switch in it\n${'='.repeat(78)}`);
