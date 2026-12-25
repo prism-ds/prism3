@@ -51,9 +51,7 @@
               "icon-button",
               "icon-button-destructive",
               "icon-button-neutral",
-              "flush-icon-button",
-              "flush-icon-button-destructive",
-              "flush-icon-button-neutral"
+              "flush-icon-button"
             ],
             "usagePanelLead": "icon-button"
           },
@@ -1196,7 +1194,7 @@
         "kind": "component set",
         "page": "↳ Icon button",
         "section": "Components",
-        "members": 60,
+        "members": 120,
         "variantProperties": [
           {
             "name": "shape",
@@ -1210,6 +1208,13 @@
             "values": [
               "default",
               "inverse"
+            ]
+          },
+          {
+            "name": "tone",
+            "values": [
+              "neutral",
+              "primary"
             ]
           },
           {
@@ -1244,118 +1249,6 @@
           ]
         },
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button.md"
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "name": "FlushIconButton.Destructive",
-        "figmaName": "flush-icon-button-destructive",
-        "kind": "component set",
-        "page": "↳ Icon button",
-        "section": "Components",
-        "members": 60,
-        "variantProperties": [
-          {
-            "name": "shape",
-            "values": [
-              "flush",
-              "round"
-            ]
-          },
-          {
-            "name": "surface",
-            "values": [
-              "default",
-              "inverse"
-            ]
-          },
-          {
-            "name": "size",
-            "values": [
-              "medium",
-              "small",
-              "large"
-            ]
-          },
-          {
-            "name": "state",
-            "values": [
-              "rest",
-              "hover",
-              "pressed",
-              "focus-visible",
-              "disabled"
-            ]
-          }
-        ],
-        "properties": [
-          {
-            "name": "swap icon",
-            "type": "INSTANCE_SWAP",
-            "swapTarget": "icon/placeholder"
-          }
-        ],
-        "codeOnly": {
-          "states": [
-            "inactive"
-          ]
-        },
-        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button-destructive.md"
-      },
-      {
-        "id": "flush-icon-button-neutral",
-        "name": "FlushIconButton.Neutral",
-        "figmaName": "flush-icon-button-neutral",
-        "kind": "component set",
-        "page": "↳ Icon button",
-        "section": "Components",
-        "members": 60,
-        "variantProperties": [
-          {
-            "name": "shape",
-            "values": [
-              "flush",
-              "round"
-            ]
-          },
-          {
-            "name": "surface",
-            "values": [
-              "default",
-              "inverse"
-            ]
-          },
-          {
-            "name": "size",
-            "values": [
-              "medium",
-              "small",
-              "large"
-            ]
-          },
-          {
-            "name": "state",
-            "values": [
-              "rest",
-              "hover",
-              "pressed",
-              "focus-visible",
-              "disabled"
-            ]
-          }
-        ],
-        "properties": [
-          {
-            "name": "swap icon",
-            "type": "INSTANCE_SWAP",
-            "swapTarget": "icon/placeholder"
-          }
-        ],
-        "codeOnly": {
-          "states": [
-            "inactive"
-          ]
-        },
-        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button-neutral.md"
       },
       {
         "id": "toggle-button",
@@ -4858,8 +4751,6 @@
       "_accordion-indicator",
       "accordion",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "list-item",
       "list",
       "segmented-control-segment",

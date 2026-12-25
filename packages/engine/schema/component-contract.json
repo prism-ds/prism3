@@ -2943,93 +2943,12 @@
             "inverse"
           ]
         },
-        "type": {
+        "tone": {
           "type": "enum",
-          "default": "button",
+          "default": "neutral",
           "values": [
-            "button",
-            "reset",
-            "submit"
-          ]
-        }
-      },
-      "states": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "inactive",
-        "pressed",
-        "rest"
-      ],
-      "variants": {
-        "shape": [
-          "flush",
-          "round"
-        ],
-        "size": [
-          "large",
-          "medium",
-          "small"
-        ],
-        "surface": [
-          "default",
-          "inverse"
-        ]
-      },
-      "slots": [
-        "icon"
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "name": "FlushIconButton.Destructive",
-      "status": "draft",
-      "props": {
-        "aria-label": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "aria-labelledby": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "disabled": {
-          "type": "boolean",
-          "default": false
-        },
-        "icon": {
-          "type": "slot",
-          "required": true
-        },
-        "isInactive": {
-          "type": "boolean",
-          "default": false
-        },
-        "onClick": {
-          "type": "function"
-        },
-        "shape": {
-          "type": "enum",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "large",
-            "medium",
-            "small"
-          ]
-        },
-        "surface": {
-          "type": "enum",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
+            "neutral",
+            "primary"
           ]
         },
         "type": {
@@ -3063,95 +2982,10 @@
         "surface": [
           "default",
           "inverse"
-        ]
-      },
-      "slots": [
-        "icon"
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "name": "FlushIconButton.Neutral",
-      "status": "draft",
-      "props": {
-        "aria-label": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "aria-labelledby": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "disabled": {
-          "type": "boolean",
-          "default": false
-        },
-        "icon": {
-          "type": "slot",
-          "required": true
-        },
-        "isInactive": {
-          "type": "boolean",
-          "default": false
-        },
-        "onClick": {
-          "type": "function"
-        },
-        "shape": {
-          "type": "enum",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "large",
-            "medium",
-            "small"
-          ]
-        },
-        "surface": {
-          "type": "enum",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
-          ]
-        },
-        "type": {
-          "type": "enum",
-          "default": "button",
-          "values": [
-            "button",
-            "reset",
-            "submit"
-          ]
-        }
-      },
-      "states": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "inactive",
-        "pressed",
-        "rest"
-      ],
-      "variants": {
-        "shape": [
-          "flush",
-          "round"
         ],
-        "size": [
-          "large",
-          "medium",
-          "small"
-        ],
-        "surface": [
-          "default",
-          "inverse"
+        "tone": [
+          "neutral",
+          "primary"
         ]
       },
       "slots": [

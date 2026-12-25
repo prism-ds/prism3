@@ -46,7 +46,7 @@
 import type { ComponentDef } from '../component-schema';
 import { button, buttonDestructive, buttonNeutral } from './button';
 import { iconButton, iconButtonDestructive, iconButtonNeutral } from './icon-button';
-import { flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral } from './flush-icon-button';
+import { flushIconButton } from './flush-icon-button';
 import { toggleButton, toggleIconButton } from './toggle-button';
 import { icon } from './icon';
 import { providerLogo } from './provider-logo';
@@ -116,7 +116,7 @@ import { menuItem, menuGroup, menu } from './menu';
  *  be a worse call site, not a better one — a lookup that can return `undefined` standing in for a
  *  binding that cannot. The set is for iteration; these are for the assertions that are ABOUT one
  *  component. */
-export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, choiceTile, choiceTileGroup, switchControl, switchRow, select, veil, scrim, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, navItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip, title };
+export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, choiceTile, choiceTileGroup, switchControl, switchRow, select, veil, scrim, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, navItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip, title };
 
 /** Every component def the engine defines. The one thing a projection should iterate. */
 export const componentDefs: readonly ComponentDef[] = [
@@ -149,8 +149,6 @@ export const componentDefs: readonly ComponentDef[] = [
   // #2457 — the flush icon-only control (owner Q283.3 A), its own small def beside the three icon buttons. It
   // nests `focus-ring` and swaps in `icon`, as they do. Three families on IconButton's pattern (Q295.2 B).
   flushIconButton,
-  flushIconButtonDestructive,
-  flushIconButtonNeutral,
   // #4112 — the toggle pair (owner OD-T1 to OD-T5 A): Button and IconButton that stay pressed, built from their
   // factories' paint and spacing. They nest `focus-ring` and swap in `icon`, so they follow the icon buttons.
   toggleButton,
@@ -269,12 +267,12 @@ export const componentDefs: readonly ComponentDef[] = [
   // surface. Nests a Button (the action) and the neutral IconButton (the close), both at `surface: inverse`.
   toast,
   // `_breadcrumb-separator`, `breadcrumb-item` and `breadcrumbs` (#2666) — the mark between steps, one step of a trail,
-  // and the trail. The item nests the separator (Q382 A), Link and the neutral flush icon button, all above; Breadcrumbs
+  // and the trail. The item nests the separator (Q382 A), Link and the flush icon button, all above; Breadcrumbs
   // nests the item in its items slot, so the item comes first.
   breadcrumbSeparator,
   breadcrumbItem,
   breadcrumbs,
-  // Counter (#2427) — a quantity between a minus and a plus button. Nests `flush-icon-button-neutral` twice,
+  // Counter (#2427) — a quantity between a minus and a plus button. Nests `flush-icon-button` twice,
   // `field-label`, `field-message` and `focus-ring`, all above.
   counter,
   // `pagination-item` and `pagination` (#2665) — one page cell and the row. The row nests the cell in its items
@@ -307,7 +305,7 @@ export const componentDefs: readonly ComponentDef[] = [
   pageNav,
   // `skeleton` (#4109) — the content-shaped placeholder for a first load, beside Spinner and Progress. Nests nothing.
   skeleton,
-  // `popover` (#4008, owner Q-FL2) — a non-modal panel anchored to its trigger. Nests the neutral flush icon button
+  // `popover` (#4008, owner Q-FL2) — a non-modal panel anchored to its trigger. Nests the flush icon button
   // (close) and the button group (footer), both above.
   popover,
   // `step-item` and `steps` (#3055, owner decisions 2026-11-19) — one step and the indicator. The item nests `link`,

@@ -708,65 +708,13 @@
       "surface": [
         "default",
         "inverse"
+      ],
+      "tone": [
+        "neutral",
+        "primary"
       ]
     },
-    "members": 60,
-    "properties": {
-      "swap icon": "INSTANCE_SWAP"
-    }
-  },
-  "flush-icon-button-destructive": {
-    "axes": {
-      "shape": [
-        "flush",
-        "round"
-      ],
-      "size": [
-        "large",
-        "medium",
-        "small"
-      ],
-      "state": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "pressed",
-        "rest"
-      ],
-      "surface": [
-        "default",
-        "inverse"
-      ]
-    },
-    "members": 60,
-    "properties": {
-      "swap icon": "INSTANCE_SWAP"
-    }
-  },
-  "flush-icon-button-neutral": {
-    "axes": {
-      "shape": [
-        "flush",
-        "round"
-      ],
-      "size": [
-        "large",
-        "medium",
-        "small"
-      ],
-      "state": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "pressed",
-        "rest"
-      ],
-      "surface": [
-        "default",
-        "inverse"
-      ]
-    },
-    "members": 60,
+    "members": 120,
     "properties": {
       "swap icon": "INSTANCE_SWAP"
     }

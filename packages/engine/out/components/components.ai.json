@@ -762,8 +762,6 @@
           "wallet-button",
           "sign-in-button",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "toggle-button",
           "toggle-icon-button",
           "tag",
@@ -2856,8 +2854,7 @@
           "spinner"
         ],
         "alternativeTo": [
-          "button-destructive",
-          "flush-icon-button-destructive"
+          "button-destructive"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -3126,7 +3123,7 @@
         ],
         "alternativeTo": [
           "button-neutral",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -3176,491 +3173,8 @@
       ],
       "category": "form",
       "status": "draft",
-      "summary": "Icon-only brand action inside a component: a bare glyph or a light circle. Needs an accessible name.",
-      "description": "An icon-only button in the brand's primary color, made to sit inside another component where the action carries the brand, such as the add on a list row. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
-      "inherits": "icon-button",
-      "props": [
-        {
-          "name": "icon",
-          "type": "slot",
-          "required": true,
-          "description": "The single icon. Rendered aria-hidden: the button owns the name."
-        },
-        {
-          "name": "aria-label",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
-        },
-        {
-          "name": "aria-labelledby",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
-        },
-        {
-          "name": "onClick",
-          "type": "function",
-          "required": false,
-          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
-        },
-        {
-          "name": "type",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "required": false,
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ],
-          "description": "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it."
-        },
-        {
-          "name": "shape",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "required": false,
-          "values": [
-            "flush",
-            "round"
-          ],
-          "description": "flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own."
-        },
-        {
-          "name": "size",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
-        },
-        {
-          "name": "surface",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "required": false,
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
-        },
-        {
-          "name": "isInactive",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, and carries aria-disabled rather than the native attribute. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
-        }
-      ],
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "variants": {
-        "shape": {
-          "values": [
-            "flush",
-            "round"
-          ],
-          "kind": "authoring"
-        },
-        "size": {
-          "values": [
-            "medium",
-            "small",
-            "large"
-          ],
-          "kind": "authoring"
-        },
-        "surface": {
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "kind": "authoring"
-        }
-      },
-      "accessibility": {
-        "role": "button (native `<button>`)",
-        "wcag": [
-          "4.1.2 Name, Role, Value (the required accessible name)",
-          "1.4.11 Non-text Contrast (the glyph and the focus ring at 3:1 against the page; the round edge is decorative and is not held to it, since the glyph identifies the control)",
-          "2.4.7 Focus Visible (a :focus-visible ring, offset from the glyph square)",
-          "2.5.8 Target Size (Minimum) (24×24, as intent — through the code-side hit area, since the flush glyph box alone is 20 or 24px)",
-          "2.5.5 Target Size (Enhanced) (44×44, as intent — through the code-side hit area at every size; the flush glyph box alone is 20 or 24px, and the small round circle 36px)"
-        ],
-        "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
-        "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
-      },
-      "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
-      },
-      "docs": {
-        "usage": "Use inside another component where the icon is itself the control and the action carries the brand, such as the add on a list row. Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
-        "do": [
-          "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap"
-        ],
-        "dont": [
-          "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
-          "Add a fill or a wash to the flush shape on hover or press; only the glyph color changes. Use the round shape for a fill",
-          "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
-        ],
-        "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
-          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
-        ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
-      },
-      "ai": {
-        "primaryPurpose": "Trigger a brand action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "An icon action inside a component that should draw the brand color, such as the add on a list row. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action deletes or removes something (use FlushIconButton.Destructive). It carries no brand emphasis, such as the minus and plus of a counter or the close on a card (use FlushIconButton.Neutral). It stands on its own in a toolbar or a header (use IconButton, which has a visible box). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
-        "commonPartners": [
-          "icon",
-          "focus-ring",
-          "counter",
-          "dialog",
-          "toast",
-          "breadcrumb-item",
-          "banner",
-          "popover"
-        ],
-        "triggerKeywords": [
-          "primary flush icon button",
-          "brand icon action in a component",
-          "inline add button",
-          "round brand icon button"
-        ],
-        "generationPriority": 5
-      },
-      "motion": {
-        "enter": "none (present on mount)",
-        "exit": "none",
-        "reduceMotion": "The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast."
-      },
-      "composition": {
-        "composesWith": [
-          "focus-ring"
-        ],
-        "alternativeTo": [
-          "icon-button"
-        ],
-        "supersedes": [],
-        "supersededBy": [],
-        "planned": [
-          "number-field",
-          "card"
-        ],
-        "replacesPatterns": [
-          "an `<svg>` with a click handler and no button",
-          "an IconButton with its padding overridden to zero"
-        ]
-      },
-      "syncBoundary": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED"
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED"
-        }
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "id": "flush-icon-button-destructive",
-      "name": "FlushIconButton.Destructive",
-      "aliases": [
-        "flush-icon-btn",
-        "bare-icon-button"
-      ],
-      "category": "form",
-      "status": "draft",
-      "summary": "Icon-only destructive action in a component: a bare glyph or light circle. Needs an accessible name.",
-      "description": "An icon-only button in the destructive color, made to sit inside another component where the action deletes or removes something, such as the remove on a list row. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
-      "inherits": "icon-button-destructive",
-      "props": [
-        {
-          "name": "icon",
-          "type": "slot",
-          "required": true,
-          "description": "The single icon. Rendered aria-hidden: the button owns the name."
-        },
-        {
-          "name": "aria-label",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
-        },
-        {
-          "name": "aria-labelledby",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
-        },
-        {
-          "name": "onClick",
-          "type": "function",
-          "required": false,
-          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
-        },
-        {
-          "name": "type",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "required": false,
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ],
-          "description": "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it."
-        },
-        {
-          "name": "shape",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "required": false,
-          "values": [
-            "flush",
-            "round"
-          ],
-          "description": "flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own."
-        },
-        {
-          "name": "size",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
-        },
-        {
-          "name": "surface",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "required": false,
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
-        },
-        {
-          "name": "isInactive",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, and carries aria-disabled rather than the native attribute. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
-        }
-      ],
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "variants": {
-        "shape": {
-          "values": [
-            "flush",
-            "round"
-          ],
-          "kind": "authoring"
-        },
-        "size": {
-          "values": [
-            "medium",
-            "small",
-            "large"
-          ],
-          "kind": "authoring"
-        },
-        "surface": {
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "kind": "authoring"
-        }
-      },
-      "accessibility": {
-        "role": "button (native `<button>`)",
-        "wcag": [
-          "4.1.2 Name, Role, Value (the required accessible name)",
-          "1.4.11 Non-text Contrast (the glyph and the focus ring at 3:1 against the page; the round edge is decorative and is not held to it, since the glyph identifies the control)",
-          "2.4.7 Focus Visible (a :focus-visible ring, offset from the glyph square)",
-          "2.5.8 Target Size (Minimum) (24×24, as intent — through the code-side hit area, since the flush glyph box alone is 20 or 24px)",
-          "2.5.5 Target Size (Enhanced) (44×44, as intent — through the code-side hit area at every size; the flush glyph box alone is 20 or 24px, and the small round circle 36px)"
-        ],
-        "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
-        "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
-      },
-      "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
-      },
-      "docs": {
-        "usage": "Use inside another component where the icon is itself the control and the action deletes or removes something, such as the remove on a list row. Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
-        "do": [
-          "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap",
-          "Confirm a destructive action that cannot be undone, and give the confirmation a neutral way out (\"Cancel\" or \"Keep\"), since a lone glyph offers none"
-        ],
-        "dont": [
-          "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
-          "Add a fill or a wash to the flush shape on hover or press; only the glyph color changes. Use the round shape for a fill",
-          "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
-        ],
-        "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
-          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
-        ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
-      },
-      "ai": {
-        "primaryPurpose": "Trigger a destructive action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "An icon action inside a component that deletes or removes something, such as the remove on a list row. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action is not destructive (use FlushIconButton, or FlushIconButton.Neutral for one with no brand emphasis). It stands on its own in a toolbar or a header (use IconButton.Destructive, which has a visible box). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
-        "commonPartners": [
-          "icon",
-          "focus-ring",
-          "counter",
-          "dialog",
-          "toast",
-          "breadcrumb-item",
-          "banner",
-          "popover"
-        ],
-        "triggerKeywords": [
-          "destructive flush icon button",
-          "danger icon in a component",
-          "inline remove button",
-          "row delete icon"
-        ],
-        "generationPriority": 5
-      },
-      "motion": {
-        "enter": "none (present on mount)",
-        "exit": "none",
-        "reduceMotion": "The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast."
-      },
-      "composition": {
-        "composesWith": [
-          "focus-ring"
-        ],
-        "alternativeTo": [
-          "icon-button-destructive"
-        ],
-        "supersedes": [],
-        "supersededBy": [],
-        "planned": [
-          "number-field",
-          "card"
-        ],
-        "replacesPatterns": [
-          "an `<svg>` with a click handler and no button",
-          "an IconButton with its padding overridden to zero"
-        ]
-      },
-      "syncBoundary": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED"
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED"
-        }
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "id": "flush-icon-button-neutral",
-      "name": "FlushIconButton.Neutral",
-      "aliases": [
-        "flush-icon-btn",
-        "bare-icon-button"
-      ],
-      "category": "form",
-      "status": "draft",
       "summary": "Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.",
-      "description": "An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
+      "description": "An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The tone sets the color: neutral, the default, or primary for an action that carries the brand. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
       "inherits": "icon-button-neutral",
       "props": [
         {
@@ -3736,6 +3250,17 @@
           "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
+          "name": "tone",
+          "type": "enum: 'neutral' | 'primary'",
+          "default": "neutral",
+          "required": false,
+          "values": [
+            "neutral",
+            "primary"
+          ],
+          "description": "Neutral takes the neutral icon color, for a close, an overflow menu or a counter's minus and plus. Primary takes the brand's, for an action that carries the brand, such as the add on a list row."
+        },
+        {
           "name": "isInactive",
           "type": "boolean",
           "default": false,
@@ -3780,6 +3305,13 @@
             "inverse"
           ],
           "kind": "authoring"
+        },
+        "tone": {
+          "values": [
+            "neutral",
+            "primary"
+          ],
+          "kind": "authoring"
         }
       },
       "accessibility": {
@@ -3799,10 +3331,11 @@
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
       },
       "docs": {
-        "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
+        "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. Keep the neutral tone unless the action carries the brand, such as the add on a list row. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
         "do": [
           "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap"
+          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap",
+          "For a delete or remove action, use the neutral tone with a trash icon and confirm the action, or use IconButton.Destructive, which has a visible box"
         ],
         "dont": [
           "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
@@ -3816,9 +3349,9 @@
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
       "ai": {
-        "primaryPurpose": "Trigger an action with no brand emphasis inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "The minus and plus of a counter, a card's close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action carries the brand (use FlushIconButton) or deletes something (use FlushIconButton.Destructive). It stands on its own in a toolbar or a header (use IconButton.Neutral, which has a visible box and a hover wash). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
+        "primaryPurpose": "Trigger an action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
+        "whenToUse": "The minus and plus of a counter, a card's close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value. `tone=neutral` for most; `tone=primary` where the action carries the brand.",
+        "avoidWhen": "It stands on its own in a toolbar or a header (use IconButton or IconButton.Neutral, which has a visible box). The action needs the destructive color (use IconButton.Destructive). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
         "commonPartners": [
           "icon",
           "focus-ring",
@@ -3835,7 +3368,9 @@
           "round icon button in a counter",
           "counter plus minus",
           "card close icon",
-          "stepper button"
+          "stepper button",
+          "primary flush icon button",
+          "inline add button"
         ],
         "generationPriority": 4
       },
@@ -3849,7 +3384,8 @@
           "focus-ring"
         ],
         "alternativeTo": [
-          "icon-button-neutral"
+          "icon-button-neutral",
+          "icon-button"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -12749,7 +12285,7 @@
           "button",
           "button-neutral",
           "button-destructive",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "divider",
           "text-field",
           "select",
@@ -12784,7 +12320,7 @@
       },
       "composition": {
         "composesWith": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "divider",
           "button-group"
         ],
@@ -13356,7 +12892,7 @@
         "avoidWhen": "The message is an error, a warning or anything the user must see (a banner); it asks for a decision (a dialog); it is about one field (a field message); or its action has no other route on the page.",
         "commonPartners": [
           "button",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "field-message",
           "dialog"
         ],
@@ -13382,7 +12918,7 @@
       "composition": {
         "composesWith": [
           "button",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "alternativeTo": [
           "dialog",
@@ -13723,7 +13259,7 @@
         "composesWith": [
           "_breadcrumb-separator",
           "link",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "alternativeTo": [],
         "supersedes": [],
@@ -14244,7 +13780,7 @@
         "whenToUse": "An item count on a product card or a bag line, a number of guests or tickets: a small count, usually changed by one, with a known minimum and often a maximum.",
         "avoidWhen": "The number is typed, large, precise or decimal, such as a price or a measurement (use a number input). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).",
         "commonPartners": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "field-label",
           "field-message",
           "button"
@@ -14268,7 +13804,7 @@
       "composition": {
         "composesWith": [
           "field-label",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "focus-ring",
           "field-message"
         ],
@@ -16199,7 +15735,7 @@
       "composition": {
         "composesWith": [
           "button",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "link"
         ],
         "alternativeTo": [
@@ -18252,7 +17788,7 @@
           "button-neutral",
           "icon-button",
           "icon-button-neutral",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "button-group",
           "link",
           "text-field",
@@ -18282,7 +17818,7 @@
       },
       "composition": {
         "composesWith": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "button-group"
         ],
         "alternativeTo": [
