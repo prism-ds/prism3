@@ -330,10 +330,18 @@ for (const brand of figmaBrands) {
 }
 
 // ── representation: every promised surface was actually read ─────────────────────────────────────
-const expectDtcg = brands.length >= 4 && brands.every((b) => ['light', 'dark', 'hc-light', 'hc-dark'].every((m) => represented.includes(`${b}/${m}`)));
-const expectFigma = figmaBrands.length >= 3 && figmaBrands.every((b) => represented.includes(`figma/${b}/hc-dark`));
-if (!expectDtcg) failures.push(`representation: expected 4+ DTCG brands × light/dark/hc-light/hc-dark, read ${represented.filter((r) => !r.startsWith('figma')).join(', ')}`);
-if (!expectFigma) failures.push(`representation: expected 3+ Figma brands through hc-dark, read ${represented.filter((r) => r.startsWith('figma')).join(', ')}`);
+// Each brand by NAME (#4545): under a count, a brand that dropped out of the walk left the floor standing. The names are
+// authored, in the payload manifest, and never read off `out/`.
+const promised = (JSON.parse(readFileSync(new URL('./schema/payload-manifest.json', import.meta.url), 'utf8')) as { brands: string[] }).brands;
+if (promised.length < 5) failures.push(`representation: schema/payload-manifest.json names ${promised.length} brand(s), and 5 are committed`);
+for (const b of promised) {
+  if (!brands.includes(b)) failures.push(`representation: brand '${b}' has no DTCG tree in the walk, so none of its token descriptions was checked (#4545)`);
+  if (!figmaBrands.includes(b)) failures.push(`representation: brand '${b}' has no Figma color.light.json in the walk, so none of its variable descriptions was checked (#4545)`);
+}
+const expectDtcg = brands.every((b) => ['light', 'dark', 'hc-light', 'hc-dark'].every((m) => represented.includes(`${b}/${m}`)));
+const expectFigma = figmaBrands.every((b) => represented.includes(`figma/${b}/hc-dark`));
+if (!expectDtcg) failures.push(`representation: expected each DTCG brand × light/dark/hc-light/hc-dark, read ${represented.filter((r) => !r.startsWith('figma')).join(', ')}`);
+if (!expectFigma) failures.push(`representation: expected each Figma brand through hc-dark, read ${represented.filter((r) => r.startsWith('figma')).join(', ')}`);
 if (checked < 1000) failures.push(`representation: only ${checked} claims were checked — the parser is not finding the prose`);
 
 if (failures.length) {
