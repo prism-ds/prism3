@@ -4,7 +4,7 @@
  *
  * A FILE OF ITS OWN ON THE WEB. Only a scan reaches the review, so the web page leaves this module out, with the
  * review model it draws (`state/start-review.ts`, the engine's `file-seed.ts` and `file-review.ts`), and fetches it
- * once the page is idle (`start-review-slot.ts`, `web-start-review.ts`, `on-demand.mjs`). The plugin bundles it as before.
+ * once the page is idle (`start-review-slot.ts`, `web-on-demand.ts`, `on-demand.mjs`). The plugin bundles it as before.
  * So nothing the page draws first may import this module: `test-prod-bundle.ts` holds that on the deployed bundle.
  */
 import {
