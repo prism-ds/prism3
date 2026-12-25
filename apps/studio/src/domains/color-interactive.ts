@@ -52,9 +52,10 @@ import { modeLabel } from '../shell/preview';
 import { holdsBrands } from '../state/mode-label';
 import { glyph, h, hook } from '../shell/dom';
 import { leverInUse } from '../state/lever-in-use';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, plainLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
+import { tokenNote } from '../ui/token-line';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
@@ -380,6 +381,14 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     return [strip, follow];
   };
 
+  /** A row's picker title, away from its card: the button set, then the heading over the row, then its state ("Primary
+   *  fill, hover"). A Solid fill row takes the heading on screen, which says Hover already ("Primary outline hover"). */
+  const nameOfRow = (r: InteractiveRow, hf?: { st: 'hover' | 'pressed' }): string => {
+    const set = (text: string): string => (r.column ? `${capWord(r.column)} ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text);
+    if (hf) return `${set(HOVER_GROUP_TITLE[textHoverOf()])}${hf.st === 'pressed' ? ', pressed' : ''}`;
+    return r.group === r.label ? set(r.label) : `${set(r.group)}, ${r.label.toLowerCase()}`;
+  };
+
   /** One row: the swatch, the name and role, and the picker button, or a read-out for a wash. `hf` (#3116) makes it a
    *  Solid fill row of the Outline & text hover group: its pick writes the set's own `outlineHoverFill` step in the mode,
    *  from any palette, and its Pressed waits for its Hover. */
@@ -395,7 +404,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (nested) el.dataset.nested = 'true';
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
-    const nm = tokenLabel(r.role, label);
+    const nm = (r.write === 'readout' ? tokenNote : plainLabel)(r.role, label);
     const wrap = h('div', 'p3-fillrow-wrap');
     const said = `${r.group} ${label} ${r.role}${hf ? ` ${hf.col} outline hover fill` : ''}${r.alsoSays ? ` ${r.alsoSays}` : ''}`.toLowerCase();
 
@@ -502,7 +511,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
         ? textLink ? linkGround(res, roles) : { hex: againstHex(res, roles), name: res.against, floor: res.min! }
         : null;
       const pk = stepPicker({
-        role: r.role,
+        name: nameOfRow(r, hf), token: `color.${r.role}`,
         modeLabel: modeLabel(mode),
         palettes,
         current,
