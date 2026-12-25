@@ -34427,7 +34427,7 @@ for (const host of ['web', 'figma']) {
 }
 // #4869: the web fetches the review as a file of its own once the page is idle. A scan then opens offline; one opened before the
 // file is here says Start is reading; a file that can't be had says so and is asked for again; and another build's asks for a
-// reload. EXPECTED is typed here. MUTATIONS: the idle fetch dropped (`web-start-review.ts`) → `… offline`; `set({ phase:
+// reload. EXPECTED is typed here. MUTATIONS: the idle fetch dropped (`web-on-demand.ts`) → `… offline`; `set({ phase:
 // 'opening' })` dropped (`start-area.ts`) → `… late`; the retry's own address dropped → `… asked for again`; `seal` made a
 // constant (`on-demand.mjs`) → `… another build's`.
 for (const what of ['offline', 'late', 'refused', "another build's"]) {
@@ -34473,6 +34473,64 @@ for (const what of ['offline', 'late', 'refused', "another build's"]) {
     ok(loose.length === 0, `#4869 the review, ${what}: nothing is thrown past Start (${loose.join('; ')})`);
   } catch (e) {
     ok(false, `#4869 the review, ${what}: the case stopped — ${stopped(e)}`);
+  } finally { held?.(); await ctx.close(); }
+}
+// #4869: Theme's Motion page is fetched the same way. Opened before its file is here it says so in both panes and mounts when
+// the file lands, unless the person has left; a file that can't be had says so, and opening the page again asks again.
+// EXPECTED is typed here. MUTATIONS: `later(motionSlot …)` fetching nothing by itself (`web-on-demand.ts`) → `… offline`;
+// `openLater`'s `left` never set (`frame.ts`) → `… left`; its `mounted = null` dropped → `… asked for again`; the outdated
+// words dropped → `… another build's: … says so in words`.
+for (const what of ['offline', 'late', 'left', 'refused', "another build's"]) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const press = (role) => hooks.click(page.locator(`[data-p3="${role}"]`));
+  const drawn = () => page.waitForFunction(() => document.querySelector('[data-p3="motion-levers"]')?.checkVisibility() && document.querySelector('[data-p3="motion-stage-block"]')?.checkVisibility(), null, WAIT).then(() => true, () => false);
+  /** The line in each pane, and the role that says it once. */
+  const lines = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="page-opening"]')].map((n) => [n.closest('[data-p3="levers-pane"]') ? 'settings' : 'preview', n.textContent, n.getAttribute('role')]));
+  const asked = [];
+  let held = null, answer = (route) => route.continue();
+  try {
+    await page.route(/\/dist\/motion\.js/, (route) => { asked.push(new URL(route.request().url()).search); return answer(route); });
+    if (what === 'late' || what === 'left') answer = (route) => new Promise((go) => { held = () => { held = null; go(route.continue()); }; });
+    if (what === 'refused') answer = (route) => route.abort();
+    if (what === "another build's") answer = async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/\$[0-9a-f]{12}\b/, '$000000000000') }); };
+    await page.reload({ waitUntil: 'load' });
+    await press('rail-start');
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await hooks.need(page, '[data-p3="tab-motion"]');
+    for (let i = 0; i < 100 && !asked.length; i++) await page.waitForTimeout(50);
+    ok(asked.length === 1 && asked[0] === '', `#4869 Motion, ${what}: the page asks for it once by itself, before Motion is opened (${JSON.stringify(asked)})`);
+    if (what === 'offline') { await page.waitForLoadState('networkidle'); await ctx.setOffline(true); }
+    await press('tab-motion');
+    if (what === 'offline') ok(await drawn() && asked.length === 1, '#4869 Motion, offline: it opens with no network once the page has loaded');
+    if (what === 'late' || what === 'left') {
+      const said = await lines();
+      ok(JSON.stringify(said) === '[["settings","Opening Motion","status"],["preview","Opening Motion",null]]', `#4869 Motion, ${what}: both panes say it is opening, said once (${JSON.stringify(said)})`);
+      if (what === 'left') { await press('tab-shape'); await hooks.need(page, '[data-p3="shape-levers"]'); }
+      const landed = page.waitForResponse(/\/dist\/motion\.js/);
+      held?.();
+      await landed;
+      if (what === 'left') {
+        await page.waitForTimeout(300);
+        ok(await page.evaluate(() => !!document.querySelector('[data-p3="shape-levers"]') && !document.querySelector('[data-p3="motion-levers"]')), '#4869 Motion, left: the page the person went to stays when the file lands');
+        await press('tab-motion');
+      }
+      ok(await drawn() && asked.length === 1 && !(await lines()).length, `#4869 Motion, ${what}: … then it opens, from the one fetch (${asked.length})`);
+    }
+    if (what === 'refused' || what === "another build's") {
+      const want = what === 'refused' ? 'Motion didn’t load. Check your connection, then open Motion again.' : 'Motion didn’t load. Reload the page, then open Motion again.';
+      await page.waitForFunction((w) => document.querySelector('[data-p3="page-opening"]')?.textContent === w, want, WAIT).catch(() => {});
+      const said = await lines();
+      ok(said.length === 2 && said.every((l) => l[1] === want), `#4869 Motion, ${what}: Studio says so in words (${JSON.stringify(said)})`);
+    }
+    if (what === 'refused') {
+      answer = (route) => route.continue();
+      await press('tab-motion');
+      ok(await drawn() && new Set(asked).size === asked.length, `#4869 Motion, refused: it is asked for again at a new address, and opens (${JSON.stringify(asked)})`);
+    }
+    const loose = errors.filter((e) => !e.startsWith('console.error'));   // a failed load is logged, by the browser and by the frame
+    ok(loose.length === 0, `#4869 Motion, ${what}: nothing is thrown past the frame (${loose.join('; ')})`);
+  } catch (e) {
+    ok(false, `#4869 Motion, ${what}: the case stopped — ${stopped(e)}`);
   } finally { held?.(); await ctx.close(); }
 }
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a
