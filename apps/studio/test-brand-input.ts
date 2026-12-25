@@ -353,6 +353,13 @@ ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no
   const other = names();
   store.restoreInput(mine, prov, mine);
   ok(other === 'null' && names() === '{"summer":["offer","sale"]}', `#5828 loads: another brand has none of it, and Undo load brings it back (${other}, ${names()})`);
+  // On the web, or in a file that holds no brand, Reset goes back to the brand as loaded. MUTATION: `resetToSaved` not carrying
+  // `modeEntries` to the provenance it makes → this.
+  resetShipped();
+  store.bringModeNames({ [B.customModes()[last()]!.name]: ['promo'] });
+  const held = names();
+  store.brandState.radiusScale = 1.5; store.rebuild(); store.resetToSaved(null, 'x');
+  ok(held !== 'null' && names() === held, `#5828 Reset with no saved brand keeps the names a mode may have in the file (${held}, ${names()})`);
   // The review's case: a mode the file holds under its first name, removed, and another added, which is given the same one.
   resetShipped();
   B.addCustomMode(); store.modesPosted()('written');

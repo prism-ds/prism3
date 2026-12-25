@@ -12,7 +12,7 @@
  * tells the `brand` topic, and every surface that reads the brand repaints from its subscription.
  */
 import { type BrandInput, brandTheme, isReservedPalette, ACHROMATIC_C, hex, oklchToRgb, hexToRgb, rgbToOklch, storedOklch, autoPlaceStep } from '@prism3/engine';
-import { brandState, keptGradients, lastGoodInput, provenance, theme } from './store';
+import { brandState, keptGradients, lastGoodInput, moveKept, provenance, theme } from './store';
 import { commitAtomic, paletteRemovalEffects, removePalette, renamePalette } from './name-refs';
 import { resolvedModes } from './verdict';
 import { stopNumber } from './named-stop';
@@ -119,7 +119,7 @@ export const renameBrandColor = (i: number, raw: string): string | null => {
   const why = commitAtomic((b) => { must(b.brandColors?.[i], `brand color ${i}`).name = next; renamePalette(b, prev, next); });
   if (why !== null) return why;
   // #6058: the gradients kept aside while the switch is off follow the rename, as the brand's own do.
-  for (const g of keptGradients.get(provenance)?.now ?? []) for (const s of g.stops) if (s.palette === prev) s.palette = next;
+  moveKept(prev, next);
   return null;
 };
 /** Remove brand color `i` and run the cascade, atomically (#3697 M1): a removal the engine refuses (a role or a glass
@@ -130,7 +130,7 @@ export const removeBrandColor = (i: number): string | null => {
   if (gone === undefined) return null;
   const why = commitAtomic((b) => { b.brandColors!.splice(i, 1); removePalette(b, gone); });
   // #6183: and in the gradients kept aside, so a later color that takes the name isn't drawn in them.
-  if (why === null) for (const g of keptGradients.get(provenance)?.now ?? []) for (const s of g.stops) if (s.palette === gone) s.palette = 'primary';
+  if (why === null) moveKept(gone, 'primary');
   return why;
 };
 export const setBrandColor = (i: number, h: string): void => {
