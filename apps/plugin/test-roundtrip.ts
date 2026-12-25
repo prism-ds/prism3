@@ -165,7 +165,9 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   // icon map reaches the icon set a mapped Counter nests (#3076). The identity everywhere else.
   if (overrides) await prebuildDependencies(def, { defs: componentDefs, project: (d) => figmaAnatomySet(nested(d), { swapTarget: SWAP_TARGET }), host: shim as any, build: (d) => applyComponentPlan(figmaAnatomySet(nested(d), { swapTarget: SWAP_TARGET }), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents }) });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-  await applyComponentPlan(plans, shim as any, {});
+  // A def with no axes is one component, never a set (#6201): built as the plugin builds it, and read as its one member.
+  const lone = planComponentName(plans[0]) === '';
+  await applyComponentPlan(plans, shim as any, { emitAsComponents: lone });
 
   // A component key → its name, off the file's own catalog (#2646), for a slot's preferred values.
   const catalog = (shim as unknown as { root: { findAllWithCriteria: (c: { types: string[] }) => { name: string; key?: string }[] } }).root;
@@ -177,7 +179,9 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   const varById = new Map(vars.map((v) => [v.id, v.name] as const));
   const styleById = new Map([...texts, ...effects].map((s) => [s.id, s.name] as const));
   // A component id → its name, through the HOST's own lookup (#2645): a swap override's value is an id.
-  const set = overrides ? page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === plans[0].component) : page.children[0];
+  const built = overrides ? page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === plans[0].component) : page.children[0];
+  // Its member's name is the empty coordinate, which only the plan speaks; the node's own name is the def's id.
+  const set = lone && built ? { type: 'COMPONENT', name: built.name, children: [new Proxy(built, { get: (n, k) => (k === 'name' ? (n.name === def.id ? '' : n.name) : Reflect.get(n, k)) })] } as unknown as typeof built : built;
   const nameById = await componentNamesOf(shim, set);
   const ports: ReadPorts = {
     varName: (id) => varById.get(id) ?? null,
@@ -1643,7 +1647,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET });
     const page: Page = { children: [] };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-    await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+    await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, { emitAsComponents: planComponentName(plans[0]) === '' });
     const set = page.children[0] as unknown as { type?: string; width: number; height: number; children: { name: string; x: number; y: number; width: number; height: number }[] } | undefined;
     if (set?.type !== 'COMPONENT_SET' || !set.children.length) continue;
     checked++;

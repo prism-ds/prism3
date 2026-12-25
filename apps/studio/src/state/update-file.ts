@@ -42,7 +42,7 @@
 import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
-import type { PruneGroups, PruneHold, PruneWhy } from '../../../plugin/src/messages';
+import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
 import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf } from './update-scope';
@@ -321,6 +321,8 @@ export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps
 
 /** The run after the running step's verdict: done after a failure, after Stop, or after the last step. A step that is
  *  not `ok` but did all it was asked (`warn`, #3308: every set built, some with problems) is not a failure: the run goes on. */
+/** #6419: a run's edits kept, over every set's result. */
+export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number => (rs ?? []).reduce((n, r) => n + (r.edits ?? 0), 0);
 export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
@@ -403,7 +405,10 @@ export const ROW_STATE_WORD = { done: 'Done', running: 'Running', waiting: 'Wait
 export const ROW_TONE_WORD = { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>;
 export const backToWords = (level: string): string => `Back to ${level}`;
 export const TAB_HISTORY = 'History';
-export const receiptSubWords = (done: number, of: number, took: string | null): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}`;
+/** #6419, DRAFT for the owner: `edits`, how many of a person's edits the run kept. */
+export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}`;
+/** #6419, DRAFT for the owner: the run's way back, by the name Figma's version history lists it under. */
+export const versionWords = (title: string): string => `Version saved in Figma: “${title}”`;
 
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
@@ -597,6 +602,9 @@ export const UPDATE_COPY = {
   tabHistory: TAB_HISTORY,
   receiptSub: receiptSubWords,
   receiptWord: { added: 'Added', theme: 'Applied', setup: 'Set up', drawn: 'Drawn' } as Record<'added' | 'theme' | 'setup' | 'drawn', string>,
+  /** #6419, #6418, DRAFT: a row's line and word where the set holds a person's edits. */
+  editsKept: (n: number): string => `${n} edit${n === 1 ? '' : 's'} kept`,
+  notUpdated: 'Not updated',
   receiptHistory: 'Show in History',
   receiptDone: 'Done',
   unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,
