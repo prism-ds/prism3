@@ -49,8 +49,8 @@
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver, the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
 import { SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
-import { caret, switchEl } from '../../shell/dom';
-import { el, hook, specimen, viewOnly, type SgCtx } from './kit';
+import { switchEl } from '../../shell/dom';
+import { caret, el, hook, specimen, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 
 type Motion = Theme['motion'];

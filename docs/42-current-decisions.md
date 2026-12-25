@@ -114,6 +114,8 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the opaque outline hover fill is brand-dependent | 2026-10-27 | `docs/30-versioning-and-compatibility.md` | #3071 |
 | grid styles and containers are drawn on their own Grids & layouts page (Q3171.1–7, all A) | 2026-10-30 | `docs/45-style-guide-generator.md` | #3171 |
 | the semantic colors are three sheets (Color, Interactive color, Inverse color) drawn from the shared Docs parts: Light and Dark only, on the brand's own page color, one instance a row; an earlier table is replaced where nobody changed it and kept whole in Earlier docs where someone did | 2026-12-22 | `docs/45-style-guide-generator.md` §2 | #4488 |
+| every style guide is a sheet: Palettes, Dimensions and Fonts with the primitives; Overlays (scrim and veil), Type (Arabic in the same row as Latin), Space and size, Shape and depth, and Motion after the color sheets; one sheet for grids; the table drawing is gone | 2026-12-22 | `docs/45-style-guide-generator.md` | #4488 |
+| a Modes sheet shows every color role in every mode and brand, where a file has more than Light and Dark or more than one brand; roles that differ between brands come first; ten columns to a row | 2026-12-22 | `docs/45-style-guide-generator.md` | #4488 |
 | the reference brand's secondary text is fitted on the page (Q-TXT1 A: `secondaryTextGround: page`, light and dark only) | 2026-10-31 | `docs/06-surface-and-content-color-model.md` | #3221 |
 | the code POC's arm 1 ships `@prism3/web-components` and `@prism3/css` (Q83 A, Q87 A) | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.1 | #3408 |
 | the class and custom-element prefix is `p3-` (Q97 A); the CSS custom-property prefix (Q98) is still open | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.2 | #3408 |
@@ -206,6 +208,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.35 | #1758 |
 | a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.36 | #1758 |
 | the text cursor binds its own role, `color.field.caret` (D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.37 | #5564 |
+| Flush icon button is one component with a `tone`, neutral or primary (C) | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.39 | #5629 |
 | white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049), and so does the shadcn and Tailwind themes' `popover` (#5812) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
 | the dark page starts at neutral 900 and its main text is neutral 050; supporting text in dark aims for 6:1, with the bar still 4.5:1 (Q5792.1 B, .2 B, .3 B) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
 | raised surfaces in high contrast dark are neutral 850, off a black page and card, and every dark shadow is black at 2.5 times light's strength (Q5792.6 B and F; changes #4131's "reduced" model, not its rule that high contrast dark takes dark's shadow) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
@@ -214,6 +217,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
 | a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; its track grays and field edges step up with them; every other dark page keeps them on the card (Q-BL3.3 A, Q-BL3.6 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
+| a bright brand color can stay exact on its light buttons, off by default: a dark label, and a 1px edge in the step it would have darkened to, which carries the 3:1; selected controls keep that step (Q-P4.1 A to .6 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | a brand ramp holds its brand color's strength through the middle, at the same lightness step for step; one hue per ramp; `rampStrength: classic` keeps the ramp as it was (Q-R10.1, Q-R10.3 B, Q-BL1 C, Q-BL2 A, Q-BL3 B) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6c | #5976 |
 
 ## Known gaps, named rather than silent

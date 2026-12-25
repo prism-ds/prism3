@@ -165,7 +165,11 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 /* Shadow and typography values are long single-line strings in a table whose Token column is narrow and
    whose row has slack to spare. Let the value column take that slack and wrap, so the exhaustive dump
    is actually exhaustive — the title attribute was carrying content the view is supposed to SHOW. */
-.toktable td.mcol .tok-hexv{white-space:normal;word-break:break-word}
+.toktable td.mcol .tok-hexv{white-space:normal;overflow-wrap:break-word}
+/* #5484: in the narrow panel a token name wraps after its dots, so its value stays in the box. Wider, it keeps one line. */
+.toktable td.pair wbr{display:none}
+.p3-frame[data-w="narrow"] .toktable td.pair{white-space:normal;overflow-wrap:break-word}
+.p3-frame[data-w="narrow"] .toktable td.pair wbr{display:inline}
 .toktable td.pair{white-space:nowrap;width:1%}
 .sh-list{display:flex;flex-wrap:wrap;gap:28px;border-radius:var(--r-sm);padding:24px 20px;background:var(--paper);margin-top:14px}
 .sh-cell .tpill{margin-top:2px}
@@ -241,6 +245,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
   .mo-slowmo{flex-wrap:wrap;max-width:100%;min-width:0}
 }
 .mo-toolbar .mo-slowmo{white-space:nowrap}
+/* A menu beside its name is as wide as its words, not the row. */
+.sg-surfrow>.p3-selwrap{flex:0 1 auto}
 .mo-usedby{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}
 .mo-usedby-lab{font-size:12px;color:var(--faint);margin-right:var(--p3-space-200)}
 .mo-usedby-none{font-size:12px;color:var(--muted)}
