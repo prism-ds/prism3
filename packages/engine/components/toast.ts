@@ -8,7 +8,7 @@
  * user's own action and is safe to miss (call 1 A); errors, warnings, lasting states and an action that has no other
  * route go to a banner, so there is no danger or warning member. Neutral carries no glyph (call 3 A); success carries
  * the solid circled check Banner uses (owner decision 6 A on #5483). No size axis (the brief names one size) and no state axis: a toast is not
- * interactive, and its nested Button and FlushIconButton.Neutral carry their own states and prototype reactions.
+ * interactive, and its nested Button and FlushIconButton (neutral) carry their own states and prototype reactions.
  *
  * ── THE SURFACE (call 9 A) ────────────────────────────────────────────────────────────────────────────────────
  *
@@ -185,11 +185,11 @@ export const toast: ComponentDef = {
       },
       close: {
         kind: 'nest',
-        nests: 'flush-icon-button-neutral',
+        nests: 'flush-icon-button',
         optional: true,
-        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'inverse', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'inverse', tone: 'neutral', state: 'rest' } },
         overrides: { swaps: { icon: 'close' } },
-        note: 'The close button: a FlushIconButton.Neutral, flush, small, showing the close glyph and named "Dismiss". On by default.',
+        note: 'The close button: a neutral FlushIconButton, flush, small, showing the close glyph and named "Dismiss". On by default.',
       },
     },
     codeOnly: [
@@ -360,13 +360,13 @@ export const toast: ComponentDef = {
     primaryPurpose: 'Confirm the user\'s own action with a short status over the page that is safe to miss.',
     whenToUse: 'After an action whose result the page already shows ("Added to bag", "Address saved"), when a brief, polite confirmation helps and missing it costs nothing.',
     avoidWhen: 'The message is an error, a warning or anything the user must see (a banner); it asks for a decision (a dialog); it is about one field (a field message); or its action has no other route on the page.',
-    commonPartners: ['button', 'flush-icon-button-neutral', 'field-message', 'dialog'],
+    commonPartners: ['button', 'flush-icon-button', 'field-message', 'dialog'],
     triggerKeywords: ['toast', 'snackbar', 'notification', 'confirmation message', 'status message', 'added to bag'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['button', 'flush-icon-button-neutral'],
+    composesWith: ['button', 'flush-icon-button'],
     alternativeTo: ['dialog', 'field-message', 'banner'],
     replacesPatterns: ['an `alert()` after a save', 'a status message that moves focus', 'a timed message with no pause'],
     supersededBy: [],
@@ -380,13 +380,13 @@ export const toast: ComponentDef = {
     contested: [
     ],
     unverified: [
-      'That the nested Button and FlushIconButton.Neutral carry their prototype reactions into the toast\'s instances on the canvas, as they do inside Dialog.',
+      'That the nested Button and FlushIconButton (neutral) carry their prototype reactions into the toast\'s instances on the canvas, as they do inside Dialog.',
       'The live-region timing (one frame after the region exists) and NVDA\'s behavior, against current assistive technology.',
     ],
     evolution: [
       'The success glyph is the solid circled check, Banner\'s (owner decision 6 A on #5483, 2026-12-23). Toast was built to match Banner, which moved to the solid glyphs later (#2925).',
       // Moved from `contested` (#1716): each describes a decision already taken, so it is evolution.
-      'Decided: Q436 (a) (#2668): the close nests FlushIconButton.Neutral (Q386, as Dialog), not the proposal\'s IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton\'s) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button\'s text, as Dialog\'s footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).',
+      'Decided: Q436 (a) (#2668): the close nests FlushIconButton (neutral) (Q386, as Dialog), not the proposal\'s IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton\'s) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button\'s text, as Dialog\'s footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).',
       'Decided: Q3165.1 A (#3165): with the message at 14px, the card takes a floor at `size.md.height`, so a one-line toast with no action measures 44 at comfortable rather than 37; the alternatives were holding 40 with a 24px floor on the message row, or no floor.',
       'Owner decisions: the proposal and wireframe on #2668, every numbered call A (2026-10-16): toast for the user\'s own action and safe to miss, errors to a banner; intents neutral and success; no glyph on neutral; bottom center below 768px and the bottom inline-end corner from 768px; one at a time, the newest replacing; 6s with a 5s floor and pauses, no timer with an action; at most one action that also exists elsewhere; close on by default; the inverse surface; F6 in, Escape out; built at 360; named Toast with its aliases; the wording as drafted.',
       'Owner request (#3165, 2026-10-30): the message moves from `type.body.md` (16px) to `type.body.sm` (14px), after the option rows\' 14px label (#3153).',

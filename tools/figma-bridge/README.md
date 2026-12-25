@@ -95,7 +95,7 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    envelope, unchanged: `result.verdict` is the panel's own verdict, `result.data` the structured
    facts, `result.logs` the console lines, `progress` the build readings. A command that was not run
    comes back with `error` (`unknown-command`, `bad-version`, `bad-args`, `link-off`,
-   `handler-threw`).
+   `busy` while another write runs, `newer-file` when a newer release wrote the file, `handler-threw`).
    **To save a result instead of reading it back** (#4753), add `saveTo` (and `overwrite: true` to replace a file
    that exists). The bridge writes the result envelope to that file, byte for byte the text a plain call returns,
    and answers with a short envelope: the run's `id`, `cmd` and `ok`, `savedTo` (the file's real path), `bytes` (its
@@ -128,11 +128,12 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    until it ends; `message` carries the phase's own fraction, e.g. `wire 24/48`.
 
 Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
-`style-guide {collections?, types?, tables?}` (`tables` as keys, not titles), `prune {input, confirm}`, `readback`, `update-components` (with no `def`, the same command as `update-file`, #5309), `update-file {confirm?, previewHash?, choices?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
+`style-guide {collections?, types?, tables?}` (`tables` as keys, not titles), `prune {input, confirm}`, `readback`, `update-components` (with no `def`, the same command as `update-file`, #5309), `update-file {confirm?, previewHash?, choices?}` (#4994, #5402: the panel's Update file for the due sets, then the usage panels, style guides, specs and cover it lists), `capture-baseline`,
 `adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add`, `docs-select {output, choice?, add?, remove?}` and `style-guide-select {tables?, view?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity
-drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) `size-usage {defs?}` (#5556, how many instances each size of each component has in this file) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
+drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) `size-usage {defs?}` (#5556, how many instances each size of each component has in this file) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`. The layer writes go through one guard, each with a `version` title: `set-properties`,
+`swap-instances`, `restyle-text`, and, previewed first, `rename-layers`, `set-layout`, `annotate` and `set-text`
 (the full shapes: `docs/public/reference/commands.json`). `prune` with `confirm: true` deletes; send `confirm: false` first and report
 the preview. `status` lists every command the running build answers.
 
@@ -177,7 +178,7 @@ the run kept in the plugin's memory between calls: `start` (the scope), `batch` 
 `slice` of the report, then `clear`. It writes nothing. It exists because nothing persists between `use_figma` calls,
 so that path would paste the whole scan into every call. The steps, the limits it keeps and the join are in
 `tools/file-seed-comparison/README.md`, "Capture, on the Mac mini, through the desktop bridge". A plugin closed or
-reloaded loses the run. A release build answers it `unknown-command`, like `run-code`. Each `slice` call passes
+reloaded loses the run. Each `slice` call passes
 `saveTo` (#4753), so the bridge writes the slice to its file and the agent never re-emits it.
 
 **What a bridge session leaves in the file** (#4735). Results come back over the socket and are never stored in the
@@ -334,7 +335,13 @@ list them. A confirm whose check found neither, and no hand edits to overwrite, 
 are asked, and decline, cancel, a failed question and a timeout write nothing. The wording, and asking when there is
 no check to read, are owner-approved 2026-12-07 (#5110). The suite's `unrecorded/…` arms hold this.
 
-`panels-clean` and any other write that removes nodes aren't asked about yet.
+**So is every `panels-clean` confirm** (#4994). The question says how many usage panels, specs or style-guide tables the
+count listed, and a count that found none isn't asked about. Tables take minutes to draw again, so a session that can't be asked is refused, and nothing is sent. For
+the other two, that session's confirm is sent as before.
+
+**A yes is good for one window.** Every question here names a file, and its confirm goes to the window that was connected
+when the person was asked. If another window has connected since, nothing is sent and nothing is written: run the check
+again in the file they mean. A confirm sent without a question isn't held to a window.
 
 ## What an agent reads on connecting (#3300)
 

@@ -170,7 +170,9 @@ const firstListOf = (def: ComponentDef, id: string): RelatedKey | undefined => R
 /** THE AXES NO PROP SETS (#4529), typed here: a field's one-value `style` is the brand's Field style setting, Image's
  *  `status` follows the file's loading, and Page nav and Menu group have one value each. */
 const UNDRIVEN_AXES: readonly string[] = ['text-field.style', 'textarea.style', 'select.style', 'password-field.style', 'search-field.style',
-  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type'];
+  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type',
+  // #3102: the group owns both, and the tile derives them (Q3102.3 A).
+  'choice-tile.selection', 'choice-tile.indicator'];
 
 /** THE SECTION MAP — written here, never read from the projector. Each value's own section, and for a
  *  table its own row and column. `none` is a field the page deliberately leaves out. */
@@ -240,6 +242,8 @@ const KIND = (def: ComponentDef, axis: string): 'runtime' | 'authoring' => {
 const KIND_ON_PAGE = { runtime: 'at runtime', authoring: 'once, when authored' } as const;
 /** A content budget's unit as the "What it holds" table spells it (#822). Written here, not read from the emitter. */
 const UNIT_ON_PAGE: Record<string, string> = { words: 'words', chars: 'characters', sentences: 'sentences' };
+/** The same words beside a target of 1 (#5747), typed too. The cell is read whole for a unit, since "characters" holds "character". */
+const UNIT_OF_ONE: Record<string, string> = { words: 'word', chars: 'character', sentences: 'sentence' };
 
 const fail: string[] = [];
 const note = (m: string) => { fail.push(m); };
@@ -429,6 +433,12 @@ for (const def of componentDefs) {
     if (col < 0) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no \`${place.column}\` column (header: ${table.header.join(' | ')})`); return; }
     if (!r) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no row for \`${row}\``); return; }
     cellChecked++;
+    const budget = path[0] === 'contentModel' && path[3] === 'unit' ? (entry?.contentModel as Record<string, { budget?: { target: number; max?: number } }> | undefined)?.[String(path[1])]?.budget : undefined;
+    if (budget) {
+      const whole = `${budget.target} ${(budget.target === 1 ? UNIT_OF_ONE : UNIT_ON_PAGE)[String(v)] ?? want}${budget.max === undefined ? '' : `, at most ${budget.max}`}`;
+      if (r[col].trim() !== whole) note(`ROUND-TRIP (page cell): ${where(path)} should read ${JSON.stringify(whole)} in the \`${place.column}\` cell of the \`${row}\` row under \`${place.heading}\` in out/components/${def.id}.md (the cell reads ${JSON.stringify(r[col].slice(0, 60))})`);
+      return;
+    }
     const expected = path[0] === 'contentModel' && path[3] === 'unit' ? UNIT_ON_PAGE[String(v)] ?? want
       : path[0] === 'contentModel' ? (typeof v === 'string' ? `\`${want}\`` : want)
       : path[2] === 'requiredOneOf' ? 'one of' : path[2] === 'required' ? (v ? 'yes' : (entry?.props?.[Number(path[1])] as { requiredOneOf?: string } | undefined)?.requiredOneOf ? 'one of' : 'no') : path[2] === 'deprecated' ? (v ? '(deprecated)' : '') : want;

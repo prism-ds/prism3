@@ -655,6 +655,14 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(none === null && same(store.brandState, applied) && !isDirty(store.brandState, store.provenance),
     '#4808 plugin reset over a just-applied brand: no value moves, the file\'s brand becomes the baseline, and no Undo');
 
+  // #5936: applied, then edited back to the values it opened with. The reset moves the brand, so Undo is kept, though the brand
+  // matches the one that was loaded. MUTATION: `resetToSaved` leaving `asked` to `stashBefore`'s default → `#5936 …`.
+  store.initSession(structuredClone(shipped), { kind: 'file' });
+  const back = store.resetToSaved(savedFrom(JSON.parse(JSON.stringify(applied))), 'Aurora');
+  ok(back !== null && store.brandState.density === 'compact' && stillOffered(back, store.brandState, store.provenance), '#5936 a reset from the loaded values to the last Apply keeps an Undo');
+  if (back) store.restoreInput(back.input, back.provenance, back.lastGood);
+  ok(same(store.brandState, shipped) && canReset(store.brandState, store.provenance, applied), '#5936 its Undo puts those values back, and Reset is on again');
+
   // The review of #4808 (must-fix 1): in the plugin, Reset is measured against the last successful Apply (`applied`), not
   // the provenance, which an Apply does not move (#3081). Typed: a brand loaded from the file, then applied with compact
   // density.

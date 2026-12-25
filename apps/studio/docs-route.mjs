@@ -9,15 +9,21 @@
  * studio's and the plugin's Docs links open (`index.html`, served at `/docs/`, #2637 Q384); the site build fails
  * without any of them.
  *
- * Drawn pages (#3176, Q3176.3 A; #5983): `<section>/<name>.html`, for a guide, a release note or a report, is not a file.
+ * Drawn pages (#3176, Q3176.3 A; #5983): the home page is `index.html`'s content in the shell, `_page.html`, and
+ * `<section>/<name>.html`, for a guide, a release note or a report, is not a file.
  * Both hosts draw it from `<section>/<name>.md` with `renderPage` (`docs-markdown.mjs`): `serveDocs` on request, and the
- * site build through `drawnPages()`, so the two answer the same bytes. The agent entry points (#5171) are drawn the same way, from `llms.txt`: `agentEntryPoints()`.
+ * site build through `drawnPages()`, so the two answer the same bytes. `components/` is drawn from the engine's markdown
+ * (`docs-components.mjs`), which is served beside its pages. The agent entry points (#5171) are drawn the same way, from `llms.txt`: `agentEntryPoints()`.
  * A file whose name starts with `_` (the page template) is neither served nor copied.
  */
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SECTIONS, renderPage } from './docs-markdown.mjs';
+import { COMPONENT_PAGES, componentMarkdown } from './docs-components.mjs';
+import { searchIndex } from './docs-data/search.mjs';
+import { UNRELEASED_PAGE } from './docs-unreleased.mjs';
+import { TOKEN_PAGES } from './docs-tokens.mjs';
+import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 export const DOCS_DIR = resolve(root, '../../docs/public');
@@ -43,13 +49,32 @@ export const docsFiles = () => readdirSync(DOCS_DIR, { recursive: true, withFile
   .map((e) => relative(DOCS_DIR, join(e.parentPath, e.name)).split(sep).join('/'))
   .sort();
 
-/** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: one per
- *  `<section>/<name>.md`. */
-export const drawnPages = () => SECTIONS.flatMap((section) => readdirSync(join(DOCS_DIR, section))
+/** The site's 404 page. Vercel serves the root's `404.html` for any address nothing is at. */
+export const missingPage = () => renderMissing(DOCS_DIR);
+
+/** The pages drawn from the engine's output, by address: `(docsDir) => html`. */
+const GENERATED = { ...TOKEN_PAGES, ...COMPONENT_PAGES, ...UNRELEASED_PAGE };
+
+/** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, then one
+ *  per `<section>/<name>.md`. */
+export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR) }, ...SECTIONS.flatMap((section) => readdirSync(join(DOCS_DIR, section))
   .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
   .map((f) => f.slice(0, -3))
   .sort()
-  .map((name) => ({ path: `${section}/${name}.html`, html: renderPage(DOCS_DIR, section, name) })));
+  .map((name) => ({ path: `${section}/${name}.html`, html: renderPage(DOCS_DIR, section, name) }))),
+...Object.entries(GENERATED).map(([path, draw]) => ({ path, html: draw(DOCS_DIR) }))];
+
+/** The engine's markdown for each component, served beside its page: `{ path, file }`, `path` relative to `docs/public/`. */
+export const engineDocs = componentMarkdown;
+
+/** Every page the site serves, as `{ path, html }`: the ones drawn, then the hand-written ones no drawing replaces. */
+export const sitePages = () => {
+  const drawn = drawnPages(), paths = new Set(drawn.map((p) => p.path));
+  return [...drawn, ...docsFiles().filter((f) => f.endsWith('.html') && !paths.has(f)).map((path) => ({ path, html: readFileSync(join(DOCS_DIR, path), 'utf8') }))];
+};
+
+/** The search index (#5983), as `/docs/search.json` holds it. */
+export const searchFile = () => JSON.stringify(searchIndex(sitePages()));
 
 const LINK = /\]\(([^)\s]+)\)/g;
 const isRelative = (url) => !/^([a-z]+:|\/)/i.test(url);
@@ -79,8 +104,9 @@ export const agentEntryPoints = () => {
 
 /** The drawn page a request path names, as HTML, or null. A section's folder answers with its index, as the deploy does. */
 const drawnPage = (urlPath) => {
+  if (/^\/docs\/(index\.html)?$/.test(urlPath.split('?')[0])) return renderHome(DOCS_DIR);
   const m = /^\/docs\/([\w-]+)\/(?:([\w.-]+)\.html)?$/.exec(decodeURIComponent(urlPath.split('?')[0]));
-  return m ? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
+  return m ? GENERATED[`${m[1]}/${m[2] ?? 'index'}.html`]?.(DOCS_DIR) ?? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
 };
 
 /** What a request path names under `docs/public/`, or null when it is outside the route or outside the directory. */
@@ -129,9 +155,11 @@ export const serveDocs = (req, res) => {
   if (!readable(path)) { res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }); res.end('bad request: that address can\'t be read\n'); return true; }
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }
+  if (path === `${DOCS_ROUTE}search.json`) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }); res.end(searchFile()); return true; }
   const page = drawnPage(req.url);
   if (page !== null) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(page); return true; }
-  const file = docsPath(req.url);
+  const file = docsPath(req.url) ?? engineDocs().find((e) => path === `${DOCS_ROUTE}${e.path}`)?.file;
+  if (!file && !/\.(?!html$)\w+$/.test(path)) { res.writeHead(404, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(missingPage()); return true; }
   if (!file) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`not found: ${path}\n`); return true; }
   res.writeHead(200, { 'content-type': contentType(file), 'cache-control': 'no-store' });
   // A file that goes away between the check and the read ends this answer, not the server.

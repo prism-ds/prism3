@@ -3539,8 +3539,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
   // (d) `main.ts` IS WIRED TO IT — source text only, the `(5)` limit above: this sees the call, the arms
   // above see what the call does.
-  ok(/figmaAnatomySet\(materializeForBrand\(\w+, brandInput\)/.test(mainSrc) && /brandInput = restoreInput\(figma\.root\)/.test(mainSrc),
-    '#1605 main.ts projects `materializeForBrand(def, brandInput)`, off its one `restoreInput` read');
+  ok(/figmaAnatomySet\(materializeForBrand\(\w+, brandInput\)/.test(mainSrc) && /const \{ input: brandInput, refused: badBrand \} = brandToBuild\(\);\s+if \(badBrand\) return refuseBrand\(badBrand, sink, def\.id\);/.test(mainSrc)
+    && /const brandToBuild = [^;]*=> \{\s+if \(panel\) return \{ input: panel \};\s+let input[^;]*;\s+try \{ input = restoreInput\(figma\.root\); \}/.test(mainSrc),
+    '#1605 main.ts projects `materializeForBrand(def, brandInput)`, off the one `restoreInput` read in `brandToBuild` (#6076)');
 }
 
 // =============================================================================================
@@ -3862,7 +3863,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // #2808 (Q386) — NO COMPONENT REQUIRES THE NEUTRAL BUTTON FAMILIES
 // =============================================================================================
 // Owner decision Q386: many teams will not build Button.Neutral or IconButton.Neutral, so no other def may need
-// them. A close or dismiss nests FlushIconButton.Neutral (a subcomponent the plugin builds as a dependency), and a
+// them. A close or dismiss nests neutral FlushIconButton (a subcomponent the plugin builds as a dependency), and a
 // neutral action uses Button.Neutral only as a fallback-only preference the def declares in its own field, never
 // as `nests` (Q363.8 on #2661). This fails BY NAME, per def, on either of two readings that do not share a
 // derivation (`docs/34` shape 2):
@@ -3900,7 +3901,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   for (const def of componentDefs) {
     if ((FORBIDDEN as readonly string[]).includes(def.id)) continue;
     const declared = declaredNeeds(def);
-    ok(declared.length === 0, `#2808 ${def.id} declares no required nest of a Neutral button family (Q386)${declared.length ? ` — nests ${declared.join(', ')}; nest FlushIconButton.Neutral for a close, or declare Button.Neutral as a fallback-only preference` : ''}`);
+    ok(declared.length === 0, `#2808 ${def.id} declares no required nest of a Neutral button family (Q386)${declared.length ? ` — nests ${declared.join(', ')}; nest neutral FlushIconButton for a close, or declare Button.Neutral as a fallback-only preference` : ''}`);
     if (!def.figmaProperties) continue;
     let built: string[];
     try { built = builtNeeds(def, componentDefs, project); walked++; } catch (e) { unprojected.push(`${def.id}: ${(e as Error).message.slice(0, 120)}`); continue; }
@@ -5570,7 +5571,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
 {
   const dg = figmaAnatomySet(byId('dialog')!);
   const dgFull = fullFor(dg);
-  const props = { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/more-horizontal' } } };
+  const props = { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/more-horizontal' } } };
   const overrideMisses = (r: { misses: string[] }): string[] => [...new Set(r.misses.filter((m) => m.includes('.nestOverrides -> swap icon')))];
   const once = await run(dg, { ...dgFull, comps: [...new Set([...(dgFull.comps ?? []), 'icon/close', 'icon/more-horizontal'])], componentProps: props, page: { children: [] } });
   ok(overrideMisses(once).length === 0, `#3828 reachable: with one icon/close the close's swap override applies with no miss (${overrideMisses(once)[0] ?? 'none'})`);
@@ -6642,7 +6643,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
 // its header (#3203 mutation E) → `#3200 label leads`, EMPTY on every brand's slider cell, since the label of the Text
 // field Slider's value input nests is not Slider's own (#3222).
 {
-  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'segmented-control', 'slider'];
+  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'choice-tile-group', 'segmented-control', 'slider'];
   // The hosts that draw a placeholder layer, typed here: an empty field shows it in the quieter ink.
   const WITH_PLACEHOLDER = ['card-number-field', 'password-field', 'search-field', 'select', 'text-field', 'textarea'];
   // The corpus: every example brand the engine emits, the public three (`exampleBrands`) and the two client fixtures.
