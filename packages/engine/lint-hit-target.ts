@@ -318,7 +318,7 @@ const FLUSH_NESTS: Record<string, { parts: readonly string[]; pair?: readonly [s
     parts: ['decrement', 'increment'], pair: ['decrement', 'increment'], why: "the Number input's minus and plus, at the field's trailing end (#2606)",
     area: {
       height: (s) => `size.${s}.height`, px: { small: [44, 36], medium: [44, 44], large: [44, 56] },
-      phrase: /44×36px at small, 44×44 at medium and 44×56 at large/, doc: /hit area 44px wide and as tall as the field, with a transparent `::before` inset outward/,
+      phrase: /44×36px at small, 44×44 at medium and 44×56 at large/, doc: /hit area 44px wide and as tall as the field's tap area, with a transparent `::before` inset outward/,
     },
   },
   // #2808 (Q385 A): the Dialog's close is one code-side target, so there is no second hit area to space it from.
@@ -1113,7 +1113,7 @@ if (compactMdPx === undefined) {
 // every field: it DRAWS the button's height at every size and density (measured through both defs' own tokens), and it STATES
 // the tap area, in `codeOnly` and in the shipped `docs.implementation`, by phrases that are literals here (docs/34). The list
 // is compared with every measured def that has a status, a size and a message, so a new field can't arrive without the rule.
-const FIELD_TAP_AREA = ['text-field', 'password-field', 'search-field', 'card-number-field', 'select'];
+const FIELD_TAP_AREA = ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'select'];
 const FIELD_TAP_RULE = [/at least 44px tall at every density/, /`size\.md\.min-height`/, /transparent and centered on the box/, /4px past the box's top and bottom/];
 const FIELD_TAP_DOC = [/tap area at least 44px tall at every density/, /`size\.md\.min-height`/, /transparent and centered on the box/];
 for (const id of FIELD_TAP_AREA) {
