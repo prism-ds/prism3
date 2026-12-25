@@ -35620,7 +35620,7 @@ console.log(`\n#5484 — every Color and Type row: no doubled word, no shared ti
 // emission of the same brief with `opaque-fill`, written to a folder of its own.
 const EMITTED = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
 const SOLID = (() => {
-  const dir = mkdtempSync(join(tmpdir(), 'p3-5484-')), brief = join(dir, 'brief.md');
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-5484-')), brief = join(dir, 'brief.md');
   const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
   writeFileSync(brief, src.replace('outlineInteraction: solid-tint', 'outlineInteraction: opaque-fill'));
   const r = spawnSync('npx', ['tsx', join(REPO, 'packages/engine/cli.ts'), brief, '--out', dir], { cwd: REPO, encoding: 'utf8' });
