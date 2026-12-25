@@ -1,4 +1,4 @@
-## (2026-12-24) — A build tells a designer's property from Prism3's when both have one name (#5930)
+## (2026-12-25) — A build tells a designer's property from Prism3's when both have one name (#5930)
 
 **What changed.** The build found a component property by its name. Where a set held two of one name, it could point every Prism3 layer at the designer's, or merge a designer's slot property into Prism3's and delete it. Now it finds Prism3's by the set's record, and where there is none by which of the two Prism3's own layers point at (`own-links.ts`). A second slot property is deleted only if this run made it, or Prism3's own slot layers were on it, and no layer uses it any longer. Any other stays. The check says which second slot is merged and which is kept, an update writes a default on Prism3's property only, and the first record a set gets no longer claims the designer's.
 
@@ -8,3 +8,12 @@
 - **The executor takes the record as an option (`made`)** rather than importing `made-properties.ts`. That file reads the rename ledger, and importing it would make every ledger entry ask for a new executor revision.
 
 **Limits.** With no record, a designer's slot property that only Prism3's own slot layer was pointed at can't be told from what an unfinished run left, so it is merged, as before. Where a designer's slot stands right beside Prism3's in every variant, the first one is taken for Prism3's.
+
+**What the merge with `main` was checked for.**
+- **An update now works out its icon-swap defaults before its first write (#6142).** It read them by name, so where a designer's swap had Prism3's name it could compare theirs, or leave Prism3's alone. It asks which is Prism3's first.
+- **A build can now join a set somebody else's build made while it ran (#5894).** Which property is Prism3's is asked again of that set, or a designer's slot property on it would be read as one this run made.
+- **A label typed on while its link was missing (#6530)** stays unlinked and keeps its words, with a designer's property of that name beside it.
+- **The right-to-left sets (#6521)** are read by their own plans, so their mirrored order doesn't change the answer.
+- **An untouched set does what it did.** All 84 sets, nine right-to-left ones and the parts they nest included, were built with no record, built again and updated across a brand change by this branch and by `main`. The layers, properties, results and check lines are the same.
+
+**The revision is 101, and it redraws no set.** `lint-executor-reach.ts` measures that.
