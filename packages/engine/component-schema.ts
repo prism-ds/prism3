@@ -3349,6 +3349,12 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
         e.push(`figmaProperties.booleans.${prop} → part '${part}' also declares presentWhen on '${STATE_GATE}' — a boolean composes with a VARIANT presence gate only; a state gate on the same part is a second presence mechanism the boolean cannot compose with`);
       }
     }
+    // An overlay takes a part's cell, or hides that part, at its own state (#1413). `present()` answers a boolean part before it
+    // asks about the overlay, so the two would build side by side and the overlay's half would be dropped unsaid.
+    for (const part of targeted) {
+      const by = Object.entries(parts).find(([, q]) => replacesCandidates(q).includes(part) || q.overlaysWhenAbsent === part);
+      if (by) e.push(`figmaProperties.booleans.${prop} → part '${part}' is the one overlay '${by[0]}' takes over (replaces, or overlaysWhenAbsent) — a boolean and an overlay are two presence mechanisms on one part, and the overlay's would be skipped`);
+    }
     if (stateGated || !targeted.every((part) => parts[part])) continue;
     const axes = fp.variantAxes ?? [];
     const values = (a: string): string[] => (variantsOf(def)[a] ?? []).map(String);
@@ -4373,6 +4379,16 @@ export type State = (typeof STATES)[number];
  * how heavy; `type` is a content format (a badge's count, a list's markers); `style` is a treatment of one family (a
  * link's placement); `emphasis` is which ink. None says "set this in the other family". An AUTHORING axis: a host fixes
  * it. `lint-axis-values.ts` carries the two values as a `sole` set.
+ *
+ * ── `selectionMode` AND `columns`: THE THIRTY-EIGHTH AND THIRTY-NINTH NAMES, FOR CHOICE TILE (#3102, owner decisions
+ *    Q3102.2 A and Q3102.7 A, 2026-12-22) ──
+ *
+ * `selectionMode` (`single | multiple`) is HOW MANY OF A SET CAN BE CHOSEN, on the group. The owner named it, and picked it over
+ * `selection`, which is whether one thing is checked. `type` is a content format, and `kind` a sort of item; neither
+ * says how many. An AUTHORING axis.
+ *
+ * `columns` (`1 | 2 | 3 | 4`) is HOW MANY EQUAL COLUMNS A GROUP LAYS ITS ITEMS IN. The nearest is `layout`, which names an
+ * arrangement (inline, stacked, fill), not a count. An AUTHORING axis. Each is a `sole` set in `lint-axis-values.ts`.
  */
 export const VARIANT_AXES = [
   'size', 'intent', 'appearance', 'tone',
@@ -4380,6 +4396,7 @@ export const VARIANT_AXES = [
   'name', 'surface', 'weight', 'value', 'intensity', 'ratio',
   'status', 'emphasis', 'shape', 'type', 'direction', 'inset', 'orientation', 'alignment', 'expansion', 'iconPosition',
   'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header', 'title', 'ramp',
+  'selectionMode', 'columns',
 ] as const;
 
 /** One member of the closed axis-NAME vocabulary. Values are not constrained — see `VARIANT_AXES`. */

@@ -407,7 +407,7 @@ export const radioGroup: ComponentDef = {
   content: {
     labelPattern: 'The group label names the decision or asks the question ("Shipping method", "How should we contact you?"), abstracting the shared word up so its rows read the short remainder ("Standard", "Express", "Overnight"). Sentence case, no trailing colon — FieldLabel\'s rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.',
     errorPattern: 'Group-level and specific — "Select a shipping method", stating what is wrong and how to fix it (SC 3.3.3), never "Invalid". The group sets status=error on every option (the danger ring on each) and shows the message once, under the options.',
-    emptyPattern: 'The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data. If a "None" option would corrupt the data model, the choice belongs in a clearable Select instead.',
+    emptyPattern: 'The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data. If the data has no place for "None", save it as no answer.',
   },
 
   // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The options are one column and the def states no other treatment, so no overflow. The description wraps at the group's width (#5843).
@@ -451,7 +451,7 @@ export const radioGroup: ComponentDef = {
     // WHAT THIS DEF NESTS, and only that (#1698, the #1700 rule): the label, the rows and, since owner Q354
     // (#2751), the error message under them.
     composesWith: ['radio-row', 'field-label', 'field-message'],
-    alternativeTo: ['checkbox-group', 'select', 'switch-row', 'segmented-control', 'tag', 'slider'],
+    alternativeTo: ['checkbox-group', 'select', 'switch-row', 'segmented-control', 'tag', 'slider', 'choice-tile-group'],
     replacesPatterns: [
       'a bare set of <input type="radio"> with no shared label or group wiring',
       'a set of checkboxes misused for a mutually exclusive choice',

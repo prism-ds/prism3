@@ -1,0 +1,27 @@
+{
+ "id": "shadcn.docs.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "7d9e6e3750b63c817d309a808a3432dd084a486b2c829d679d051f002497c783",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "PlanCard.tsx": "232a19d7f9d723102d149773d985000507c3120aab650a5284d751efb714c4ac",
+  "REPORT.md": "c0f9c74003f6ddee0562bb58636b1795a5071bb84fe42025403121d055529dc6"
+ },
+ "contamination": [],
+ "transcriptSha256": "c397fdf2b9dee8e3d33a201dc5c0dfccced610fa97e0d1af2da278464acbe560",
+ "turns": 1,
+ "seconds": 16,
+ "costUsd": 0.167067,
+ "tokens": 40273,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 35661,
+  "cacheRead": 2190,
+  "output": 2420
+ },
+ "calls": {}
+}

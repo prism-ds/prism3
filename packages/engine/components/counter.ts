@@ -26,7 +26,7 @@
  * with the decorative edge (`color.border.secondary`, Q305.1 A) and the neutral hover wash, its diameter the
  * Counter's height at each size (`size.sm/md/lg.height`, 36 / 44 / 56). So the mapping is one-to-one and needs no
  * new shape: `appearance=outline` → `shape=flush`, `appearance=ghost` → `shape=round`. The Counter nests the
- * NEUTRAL family (FlushIconButton.Neutral): the minus and plus carry no brand emphasis.
+ * NEUTRAL tone: the minus and plus carry no brand emphasis.
  *
  * The axes have different names and values, so `follow` (by name) cannot pass one into the other. `variantWhen`
  * (#2427, `component-schema.ts`) is the mapping: per host value, a partial child coordinate. The same field starts
@@ -40,7 +40,7 @@
  *
  *   container (column)  → label (nests FieldLabel, hidden by default) · control · message (nests FieldMessage, off)
  *   control (row, the Counter's height: size.sm/md/lg.height, 36 / 44 / 56)
- *     → decrement (nests FlushIconButton.Neutral) · entry (the value, at least 32 wide) · increment · focusRing
+ *     → decrement (nests FlushIconButton (neutral)) · entry (the value, at least 32 wide) · increment · focusRing
  *
  * Outline: the field's fill and edge (`color.field.fill`, `color.field.border.rest`, `radius.md`), insets 12 / 12 /
  * 16, so a 20px glyph sits 12px in and its 44×44 code-side hit area reaches the edge exactly at medium (12 + 20 +
@@ -56,13 +56,13 @@ import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE } from './text-field';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
-/** The two stepper buttons: one nest, two cells. Each nests FlushIconButton.Neutral with `state` exposed (Q283.7). */
+/** The two stepper buttons: one nest, two cells. Each nests FlushIconButton (neutral) with `state` exposed (Q283.7). */
 const stepper = {
   kind: 'nest' as const,
-  nests: 'flush-icon-button-neutral',
+  nests: 'flush-icon-button',
   nesting: {
     kind: 'nest-exposed' as const,
-    variant: { shape: 'flush', size: 'medium', surface: 'default', state: 'rest' },
+    variant: { shape: 'flush', size: 'medium', surface: 'default', tone: 'neutral', state: 'rest' },
     expose: ['state'],
     follow: ['size'],
     // Q287 A: outline nests flush, ghost nests round. A disabled Counter starts both buttons disabled.
@@ -407,13 +407,13 @@ export const counter: ComponentDef = {
     primaryPurpose: 'Set a small whole-number quantity with a minus and a plus button around the displayed value.',
     whenToUse: 'An item count on a product card or a bag line, a number of guests or tickets: a small count, usually changed by one, with a known minimum and often a maximum.',
     avoidWhen: 'The number is typed, large, precise or decimal, such as a price or a measurement (use a number input). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).',
-    commonPartners: ['flush-icon-button-neutral', 'field-label', 'field-message', 'button'],
+    commonPartners: ['flush-icon-button', 'field-label', 'field-message', 'button'],
     triggerKeywords: ['counter', 'quantity', 'quantity stepper', 'quantity selector', 'plus minus', 'item count', 'add to bag quantity'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['field-label', 'flush-icon-button-neutral', 'focus-ring', 'field-message'],
+    composesWith: ['field-label', 'flush-icon-button', 'focus-ring', 'field-message'],
     alternativeTo: ['select', 'segmented-control', 'text-field'],
     planned: ['number-field'],
     replacesPatterns: ['an `<input type="number">` for an item count', 'a select of 1 to 10 for a bag quantity', 'two IconButtons around a `<span>` with no spinbutton semantics'],

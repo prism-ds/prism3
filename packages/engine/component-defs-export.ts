@@ -35,7 +35,7 @@
  */
 import type { ComponentDef } from './component-schema';
 import {
-  applyBannerStyle, applyButtonLayout, applyControlShape, applyCurrentIndicator, applyDialogTitleSize, applyFieldStyle, applyMinWidthRatio, applyOutlineInteraction,
+  applyBannerStyle, applyButtonLayout, applyControlShape, applyCurrentIndicator, applyDialogTitleSize, applyExactColor, applyFieldStyle, applyMinWidthRatio, applyOutlineInteraction,
   applySpacingDensity, applyTagStyle, applyWeightIntent, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, fieldStyleFor,
 } from './anatomy-figma';
 import type { ButtonLayout, WeightAvailability } from './anatomy-figma';
@@ -47,6 +47,7 @@ import { componentSizes, RADIO_DOT_DEFAULT, sizeRefPx, SPACE_BASE } from './scal
 import type { Density, RadioDotShare, SizeStep } from './scale';
 import { brandTheme, RAISED_SURFACE_DEFAULT, weightAvailability } from './theme';
 import type { BrandInput, Theme } from './theme';
+import { exactColorSets } from './modes';
 import { at, buildTree, pxOf } from './tree';
 import { CONTRACT_VERSION, ENGINE_VERSION } from './version';
 import { localeFreeCompare } from './locale-free-order';
@@ -58,12 +59,13 @@ import { applySizePlan, resolveComponentSizes, type SizePlan } from './component
 // 1.7 (#3076): `settings.icons`, the brand icon map and its art.
 // 1.8 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
 // 1.9 (#822): `def.contentModel`, what each content-bearing prop holds.
-// 1.11 (#3917): `spec.hitTarget` and `spec.overlays`, two rules the design file can't hold.
 // 1.10 (#4250): a prop's `requiredOneOf`, the required choice it belongs to (IconButton's name).
+// 1.11 (#5976): the brand settings' `fillEdges`.
+// 1.12 (#3917): `spec.hitTarget` and `spec.overlays`, two rules the design file can't hold.
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
-export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.11';
+export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.12';
 /** The Specs schema version the projection is written against. `packages/tokens/package.json` pins the schema package
  *  `check-specs.mjs` validates with ([PIN]); `test.ts` holds this constant equal to that pin (#4145), so a bump of one
  *  without the other fails by name. */
@@ -83,6 +85,8 @@ export type ComponentSettings = {
   density: Density;
   outlineInteraction: Theme['outlineInteraction'];
   weightAvailability: WeightAvailability;
+  /** The button sets whose filled button draws an edge, each with its weight (#5976, `applyExactColor`): present only where there is one. */
+  fillEdges?: Readonly<Record<string, 'hairline' | 'thick'>>;
   button: ButtonLayout;
   /** The two component settings that move token VALUES, not a def's bindings (Radio's dot share, Dialog's raised
    *  surface): the spec's token names do not change with them, and a brand export's px and the brand's tokens carry them. */
@@ -119,6 +123,7 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
       density: theme ? theme.dims.density : 'comfortable',
       outlineInteraction: theme ? theme.outlineInteraction : 'overlay-neutral',
       weightAvailability: theme ? weightAvailability(theme.typography) : DEFAULT_WEIGHT_AVAILABILITY,
+      ...(exactColorSets(theme).length ? { fillEdges: Object.fromEntries(exactColorSets(theme).map((x) => [x, 'hairline' as const])) } : {}),
       button: {
         icons: input?.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
         content: input?.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,
@@ -148,7 +153,7 @@ export const brandMaterializer = (input: BrandInput | null, theme?: Theme): ((de
   // The Sizes setting (#5556), first, as `materializerFor` applies it: every later step sees the narrowed def.
   const plan = sizePlanOf(input);
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.density),
+    applySpacingDensity(applyExactColor(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), Object.keys(s.fillEdges ?? {})), s.density),
     s.button, px), px);
 };
 

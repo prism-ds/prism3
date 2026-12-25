@@ -367,27 +367,79 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
 };
 
 /** The gradients the Gradients switch took out of a brand, for the rest of the session (#6058), by the load the brand came
- *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `taken`
- *  is the list as it was; `now` follows each brand color renamed since, as the brand's own gradients do. */
-export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientInput[]; readonly now: GradientInput[] }>();
+ *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `now`
+ *  follows each brand color renamed or removed since, as the brand's own gradients do; `before` is the list as it was before
+ *  each of those, newest first, so a Reset can find the name a color had in the brand it puts back (#6183). */
+export const keptGradients = new WeakMap<Provenance, { now: GradientInput[]; before: GradientInput[][] }>();
+/** A brand color is renamed or removed: the kept gradients drawn in `from` move to `to`. */
+export const moveKept = (from: string, to: string): void => {
+  const kept = keptGradients.get(provenance);
+  if (!kept?.now.some((g) => g.stops.some((s) => s.palette === from))) return;
+  kept.before.unshift(structuredClone(kept.now));
+  for (const g of kept.now) for (const s of g.stops) if (s.palette === from) s.palette = to;
+};
+
+/**
+ * THE NAME THE FILE LAST HELD FOR EACH CUSTOM MODE (#5828, owner decision A, 2026-12-24), so Update file can find its Figma
+ * mode and rename it in place (`resolveModes`, `apps/plugin/src/rename-modes.ts`). A mode with no entry has its own name
+ * there. `held` is null for one added since; `tried` are the names a run posted and may have written before it stopped,
+ * newest first. An entry moves with its mode through every rename, so a mode removed and another added under its name are
+ * two. It is no part of the brand: nothing stores or exports it but work kept for the next opening (`kept-work.ts`), and it
+ * is kept by the load the brand came from, as `keptGradients` is.
+ */
+type ModeEntry = { held: string | null; tried: string[] };
+const modeEntries = new WeakMap<Provenance, Map<string, ModeEntry>>();
+const entriesNow = (): Map<string, ModeEntry> => { const m = modeEntries.get(provenance) ?? new Map<string, ModeEntry>(); modeEntries.set(provenance, m); return m; };
+const entryOf = (name: string): ModeEntry => { const m = entriesNow(), e = m.get(name) ?? { held: name, tried: [] }; m.set(name, e); return e; };
+export const modeRenamed = (from: string, to: string): void => { const e = entryOf(from), m = entriesNow(); m.delete(from); m.set(to, e); };
+export const modeAdded = (name: string): void => { entriesNow().set(name, { held: null, tried: [] }); };
+export const modeForgotten = (name: string): void => { entriesNow().delete(name); };
+/** For each custom mode whose Figma mode may not have its name, the names it can have, newest first (`modesWere`,
+ *  `apps/plugin/src/messages.ts`); absent when every one has its own. */
+export type ModesWere = Readonly<Record<string, readonly string[]>>;
+export const earlierModeNames = (): ModesWere | undefined => {
+  const m = entriesNow(), out = (brandState.customModes ?? []).flatMap(({ name }) => {
+    const e = m.get(name), names = e ? [...new Set([...e.tried, ...(e.held === null ? [] : [e.held])])] : [name];
+    return names[0] === name && names.length === 1 ? [] : [[name, names] as const];
+  });
+  return out.length ? Object.fromEntries(out) : undefined;
+};
+/** Theme is posted: each mode's name rides with it. What came of it is said with `modes` on its result: the file holds those
+ *  names, or the write stopped part-way and may have, or (absent) nothing was written. */
+export const modesPosted = (): ((modes: 'written' | 'part' | null) => void) => {
+  const sent = (brandState.customModes ?? []).map(({ name }) => [entryOf(name), name] as const);
+  return (modes) => { for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
+};
+/** Work kept from an earlier session, on screen again: its modes' names in the file with it. */
+export const bringModeNames = (were: ModesWere | undefined): void => { for (const [name, names] of Object.entries(were ?? {})) entriesNow().set(name, { held: null, tried: [...names] }); };
 
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
  *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,
  *  saves as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it. Unlike a load or Undo
  *  load, it keeps the page and mode in view (`keepView`, owner decision 2026-12-03).
  *
- *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), or null when the
- *  reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
+ *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), even when it
+ *  matches the brand that was loaded (#5936), or null when the reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
  *  loaded and equals the one the file holds, so the reset only makes the file's brand the baseline. */
 export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
-  const to = resetProvenance(provenance, saved);
-  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058).
-  const kept = keptGradients.get(provenance);
-  if (kept && !to.baseline.gradients) keptGradients.set(to, kept);
-  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
+  // With no saved brand the baseline stays, but the load is a new one all the same (#6183), so what is kept beside it can move
+  // and an Undo goes back to its own. The modes' names in the file (#5828) stay with both.
+  const was = provenance, reset = resetProvenance(was, saved), to = reset === was ? { ...was } : reset;
+  const kept = keptGradients.get(was), modes = modeEntries.get(was);
+  if (reset === was && modes) modeEntries.set(to, modes);
+  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput, true) : null;
   // #5509: the baseline can itself be one the engine refuses (a file that opened on it), so what the screen falls back to
   // is the brand it shows now, never the baseline, which would throw here. The refusal reads as it did on load.
   restoreInput(to.baseline, to, lastGoodInput, true);
+  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058), each stop
+  // on the color's name in the brand put back (#6183): the newest it has had that the brand holds. Primary is passed over, since
+  // a removal leaves it, and is what a stop falls to when no other name is there.
+  if (kept && !to.baseline.gradients) {
+    const before = structuredClone([kept.now, ...kept.before]);
+    const has = (p: string | undefined): p is string => p !== 'primary' && theme.palettes.some((x) => x.palette === p);
+    keptGradients.set(to, { before, now: kept.now.map((g, gi) => ({ ...structuredClone(g),
+      stops: g.stops.map((s, si) => ({ ...s, palette: before.map((l) => l[gi]?.stops[si]?.palette).find(has) ?? 'primary' })) })) });
+  }
   return keep;
 };
 
@@ -412,8 +464,10 @@ export const setPage = (k: PageKey): void => { page = k; invalidate('page'); };
 export let searchQuery = '';
 /** How many settings the query matched on the page in view, or null when nothing has been searched. */
 export let searchHits: number | null = null;
+/** #6350: how many component sets it matched, on Components, whose list is sets; null on every other page. */
+export let searchSets: number | null = null;
 export const setSearch = (q: string): void => { searchQuery = q; invalidate('search'); };
-export const setSearchHits = (n: number | null): void => { searchHits = n; invalidate('search:hits'); };
+export const setSearchHits = (n: number | null, sets: number | null = null): void => { searchHits = n; searchSets = sets; invalidate('search:hits'); };
 
 // ---- paths into the input --------------------------------------------------------------------------
 

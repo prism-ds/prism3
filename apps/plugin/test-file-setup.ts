@@ -761,19 +761,20 @@ console.log('8. relocateSets: single components move as one, under their earlier
 }
 
 // ── 9. The flush icon button sits on Icon button's page (#5391, owner decision 2026-12-14) ──────────────────────────
-// Typed from the decision, never read off the taxonomy (`docs/34` shape 1): each of the three flush sets on `Icon button`
+// Typed from the decision, never read off the taxonomy (`docs/34` shape 1): the flush icon button on `Icon button`
 // under Components, after Icon button's own three, and no `Flush Icon Button` page. A file built before has the three
 // moved there, the old page kept with its own header, and named as safe to delete. Mutation: the old Subcomponents leaf
-// put back → `flush/page`, `flush/after icon button`, `flush/no page`, `flush/due`.
+// put back → `flush/page`, `flush/after icon button`, `flush/no page`, `flush/due`. `home` dropped from the former page's entry → `flush/due` (#5629).
 console.log('9. flush icon button: on the Icon button page, and moved off its old one');
 {
-  const FLUSH = ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'];
+  // One component since #5629; a file built before it holds three sets, and all three move (`OLD_FLUSH`).
+  const FLUSH = ['flush-icon-button'], OLD_FLUSH = ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'];
   const ICON = ['icon-button', 'icon-button-destructive', 'icon-button-neutral'];
   const wrong = FLUSH.map((id) => [id, leafForDef(id)?.section.header, leafForDef(id)?.leaf.page] as const).filter(([, sec, page]) => sec !== 'Components' || page !== 'Icon button');
-  ok(wrong.length === 0, `flush/page (#5391): each flush set's page is Icon button, under Components (${wrong.length ? `WRONG: ${JSON.stringify(wrong)}` : 'all three'})`);
+  ok(wrong.length === 0, `flush/page (#5391): each flush set's page is Icon button, under Components (${wrong.length ? `WRONG: ${JSON.stringify(wrong)}` : 'yes'})`);
   const defs = leafForDef('icon-button')?.leaf.defs ?? [];
   ok(JSON.stringify(defs) === JSON.stringify([...ICON, ...FLUSH]) && leafForDef('icon-button')?.leaf.lead === 'icon-button',
-    `flush/after icon button: the page builds Icon button's three, then the flush three, led by icon-button (${JSON.stringify(defs)})`);
+    `flush/after icon button: the page builds Icon button's three, then the flush icon button, led by icon-button (${JSON.stringify(defs)})`);
   ok(!allLeaves().some(({ leaf }) => leaf.page.toLowerCase() === 'flush icon button'), 'flush/no page: the taxonomy has no Flush Icon Button page');
   {
     const { api, names } = makePagesShim();
@@ -804,7 +805,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     for (const n of iconSets) iconPage.appendChild(n);
     const old = pageOf(`${NEST_PREFIX}Flush Icon Button`);
     const header = node('h1', '_Section-header', 'INSTANCE', 0);
-    const flushSets = FLUSH.map((id, i) => node(`f${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`fm${i}`)]));
+    const flushSets = OLD_FLUSH.map((id, i) => node(`f${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`fm${i}`)]));
     const label = node('l1', 'label', 'INSTANCE', 0, { furniture: JSON.stringify({ v: 1, def: FLUSH[0], set: 'f0', kind: 'label' }) });
     for (const n of [header, ...flushSets, label]) old.appendChild(n);
     extra(old, node);
@@ -813,7 +814,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
   {
     const w = await world();
     const due = pageMovesDue(w.children);
-    ok(JSON.stringify(due.map((m) => [m.set, m.from, m.to])) === JSON.stringify(FLUSH.map((id) => [id, `${NEST_PREFIX}Flush Icon Button`, `${NEST_PREFIX}Icon button`])),
+    ok(JSON.stringify(due.map((m) => [m.set, m.from, m.to])) === JSON.stringify(OLD_FLUSH.map((id) => [id, `${NEST_PREFIX}Flush Icon Button`, `${NEST_PREFIX}Icon button`])),
       `flush/due: the three flush sets on Flush Icon Button move to Icon button, in their order (${JSON.stringify(due)})`);
     const before = w.children.length;
     const r = await relocateSets(w.api, TAXONOMY);

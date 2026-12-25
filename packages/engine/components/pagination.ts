@@ -486,19 +486,20 @@ export const paginationItem: ComponentDef = {
   },
 
   // #5072 (batch 5; names approved 2026-12-07 on #5078). Numbers and words are never clipped and have no fixed width
-  // (codeOnly: the height; Pagination's text expansion), so the cell widens. No length is stated.
+  // (codeOnly: the height; Pagination's text expansion). A page number widens its cell; long previous and next words wrap in code
+  // (owner decision 2026-12-24, Pagination A). No length is stated.
   contentModel: {
     label: { kind: 'text', overflow: 'grow' },
     page: { kind: 'number' },
     href: { kind: 'url' },
-    previousLabel: { kind: 'text', overflow: 'grow' },
-    nextLabel: { kind: 'text', overflow: 'grow' },
+    previousLabel: { kind: 'text', overflow: 'wrap' },
+    nextLabel: { kind: 'text', overflow: 'wrap' },
   },
 
   docs: {
     usage: 'Use inside Pagination only. Pagination works out which pages to show, marks the current one, adds an ellipsis for each gap, and sets previous and next inactive at an end.',
     do: ['Keep every page cell the same size as the previous and next cells beside it'],
-    implementation: ['Let Pagination set the current page and each ellipsis', CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES],
+    implementation: ['Let Pagination set the current page and each ellipsis', 'Let long previous and next words wrap inside their cells, as in some translations. Keep a page number on one line', CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES],
     dont: ['Place a page cell outside a pagination row', 'Make the ellipsis a control'],
     contentGuidelines: 'Numbers only on a page. The accessible name adds "Page". Previous and next read "Previous" and "Next", sentence case.',
   },

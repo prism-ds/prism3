@@ -18,14 +18,16 @@ const HOME: Readonly<Record<string, string>> = {
 /** A `pattern` of null plays the preset at its home. */
 export const motionView: { preset: string; pattern: string | null } = { preset: 'surface', pattern: null };
 
-const told = new Set<() => void>();
-/** Hear of a preset chosen on the wall. Returns the release. */
-export const onView = (fn: () => void): (() => void) => { told.add(fn); return () => { told.delete(fn); }; };
+type Told = (play: boolean) => void;
+const told = new Set<Told>();
+/** Hear of a preset or a pattern chosen on either pane, and whether the choice asks to see it play. Returns the release. */
+export const onView = (fn: Told): (() => void) => { told.add(fn); return () => { told.delete(fn); }; };
+const tell = (play: boolean): void => { for (const fn of [...told]) fn(play); };
 /** Choose a preset on the wall: both panes show it, at its home. */
 export const choosePreset = (preset: string): void => {
   motionView.preset = preset;
   motionView.pattern = null;
-  for (const fn of [...told]) fn();
+  tell(true);
 };
 
 const plays = (path: string) => (p: MotionPattern): boolean => p.tracks.some((t) => t.preset === path);
@@ -44,4 +46,13 @@ export const followPreset = (patterns: readonly MotionPattern[], preset: string,
   if (motionView.preset === preset && now && plays(path)(now)) return;
   motionView.preset = preset;
   motionView.pattern = homePattern(patterns, path);
+};
+
+/** Choose a pattern, and with it a preset it plays: the one in view where it does, else its first track's. */
+export const choosePattern = (patterns: readonly MotionPattern[], name: string, play = true): void => {
+  const p = patterns.find((x) => x.name === name);
+  if (!p) return;
+  if (!plays(motionView.preset)(p) && !plays(`${motionView.preset}.exit`)(p)) motionView.preset = p.tracks[0]!.preset.replace(/\.exit$/, '');
+  motionView.pattern = name;
+  tell(play);
 };

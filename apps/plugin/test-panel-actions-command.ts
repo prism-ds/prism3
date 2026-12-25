@@ -513,7 +513,7 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     edited.getPluginData = real;
     ok(last.gone && cut?.ok === false && cut.removed === 1 && cut.uncounted === true && cut.error === 'the page went away', `#4994 tables/uncounted: a table removed before the file could no longer be read is still counted as removed (${JSON.stringify(cut)})`);
     const odd = await agent('panels-clean', { of: 'pages' });
-    ok(odd?.error?.code === 'bad-args' && odd?.error?.message === 'panels-clean takes args.of: specs or tables, or none for the usage panels', `#4994 tables/bad: another \`of\` is refused (${odd?.error?.message})`);
+    ok(odd?.error?.code === 'bad-args' && odd?.error?.message === 'panels-clean takes args.of: specs or tables, or none for the usage sheets', `#4994 tables/bad: another \`of\` is refused (${odd?.error?.message})`);
   } finally { root.children.splice(root.children.indexOf(page), 1); host.saveVersionHistoryAsync = wasSave; }
 }
 
