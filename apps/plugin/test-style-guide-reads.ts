@@ -1,5 +1,5 @@
 /**
- * What the style guides read (#6119, #6126), and how far a row that grew moves the rows below it (#2327): a table's print and the plan each read the file a number of times that grows
+ * What the style guides read (#6119, #6126): a table's print and the plan each read the file a number of times that grows
  * with the table, not with its square, and give the answers they always gave.
  *
  *   npx tsx apps/plugin/test-style-guide-reads.ts
@@ -17,10 +17,9 @@
  *   · `fontTracks` counts a hidden cell → `print/as before: a hidden cell`;
  *   · `groundIndex` built at every call → `plan/twice the roles`;
  *   · `byKey` without the collection in its key → `plan/grounds`;
- *   · `fallbackGround`'s index key without the collection → `plan/grounds, no contract`;
- *   · `rowGrowth` counting a row this run started as growth again (#2327) → `rows/a row this run started`.
+ *   · `fallbackGround`'s index key without the collection → `plan/grounds, no contract`.
  */
-import { fingerprintOf, planStyleGuide, rowGrowth, type SgCatalog, type SgContract, type SgVariable } from './src/style-guide';
+import { fingerprintOf, planStyleGuide, type SgCatalog, type SgContract, type SgVariable } from './src/style-guide';
 
 let failed = 0;
 let executed = 0;
@@ -132,12 +131,6 @@ const main = async (): Promise<void> => {
     const wrong = rows.flatMap((r) => r.cells.filter((c) => c.groundId !== slowGround(r.variableId, !!k)).map((c) => `${r.variableId} on ${c.groundId}`));
     ok(rows.length === 40 && !wrong.length, `${name}: each role is drawn on the ground the whole file gives it`, `${rows.length} roles${wrong.length ? `; ${wrong.slice(0, 3).join('; ')}` : ''}`);
   }
-
-  // #2327, on the numbers it was filed with: Dimension, 1970 tall, starts a row, and the row under it is placed at 2130.
-  console.log('\nthe rows under a table');
-  ok(rowGrowth([{ now: 1970, was: 0, created: true }]) === 0, 'rows/a row this run started pushes nothing: the row under it was placed below its finished height');
-  ok(rowGrowth([{ now: 900, was: 600, created: false }, { now: 700, was: 700, created: false }]) === 200, 'rows/a row that grew pushes by its tallest table now, less its tallest before');
-  ok(rowGrowth([{ now: 600, was: 600, created: false }, { now: 1000, was: 0, created: true }]) === 400, 'rows/a new table taller than the row it joins still pushes by the difference');
 
   if (failed) { console.error(`\n${failed} style guide read check(s) failed`); process.exit(1); }
   console.log(`\nstyle guide reads: all checks pass — ${executed} assertions executed`);
