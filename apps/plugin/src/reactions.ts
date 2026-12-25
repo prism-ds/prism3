@@ -224,7 +224,9 @@ export const writeSetReactions = async (
   members: () => readonly ReactionNode[],
   planned: readonly string[],
   pressTo: string | undefined,
-  opts: { only?: Iterable<string>; keep?: (name: string) => boolean; every?: number; yieldTo?: () => Promise<void> } = {},
+  opts: { only?: Iterable<string>; keep?: (name: string) => boolean; every?: number; yieldTo?: () => Promise<void>;
+    /** #5890: did somebody change this member's links since the run last had it? Then theirs stay. `wrote`: Prism3 just did. */
+    theirs?: (m: unknown) => boolean; wrote?: (m: unknown) => void } = {},
 ): Promise<string[]> => {
   const misses: string[] = [];
   const map = reactionMap(planned, pressTo);
@@ -245,7 +247,8 @@ export const writeSetReactions = async (
       if (id) write.push(reactionToWrite(r.trigger, String(id)));
       else misses.push(`${mName}.reactions -> ${r.trigger} NOT WRITTEN (${r.to} is not in the set)`);
     }
-    try { await m.setReactionsAsync(write); }
+    if (opts.theirs?.(m)) continue;
+    try { await m.setReactionsAsync(write); opts.wrote?.(m); }
     catch (err) { misses.push(`${mName}.reactions -> REFUSED (${failureDetail(err)})`); continue; }
     const back = await readReactions(m);
     if (back && reactionVerdict(wantRead, back).differs) misses.push(`${mName}.reactions -> NOT HELD (wrote ${reactionsText(wantRead)}, reads ${reactionsText(back)})`);

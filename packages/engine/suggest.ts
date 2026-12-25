@@ -168,12 +168,14 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       const intent = named ?? (status === 'danger' ? 'destructive' : has('secondary', 'tertiary', 'ghost', 'neutral') || (!has('primary', 'brand', 'accent') && (kind !== undefined || has('row')) && !(w.has('selected') && (kind === 'foreground' || has('on'))) && !has('interactive', 'button', 'fill')) ? 'neutral' : 'primary');
       if (!paths.has(`color.interactive.${intent}.fill.rest`)) return [];
       const base = `color.interactive.${intent}`, st = state === 'focus' ? 'focused' : state ?? 'rest';
+      // The mark on a selected fill is its own color where a set has one (#5976): a button's label can't be read there.
+      const ink = (i: string): string => { const own = at(`color.interactive.${i}.on-selected-fill`); return state === 'selected' && paths.has(own) ? own : at(`color.interactive.${i}.on-fill`); };
       // A bare state (`selected-foreground`) fits the solid fill and the quiet one, whose labels differ: both, with none picked.
-      if ((has('on') || kind === 'foreground') && state !== undefined && !named && !status && !has('primary', 'secondary', 'tertiary', 'accent', 'interactive', 'button', 'fill', 'neutral', 'ghost', 'row')) return real(['primary', 'neutral'].map((i) => at(`color.interactive.${i}.on-fill`)));
+      if ((has('on') || kind === 'foreground') && state !== undefined && !named && !status && !has('primary', 'secondary', 'tertiary', 'accent', 'interactive', 'button', 'fill', 'neutral', 'ghost', 'row')) return real([ink('primary'), ink('neutral')]);
       // The text on a selected row, whose fill is the quiet one.
       if ((has('on') || kind === 'foreground') && has('row') && !named) return pick('color.interactive.neutral.on-fill');
       // A label or icon ON the fill, as a foreground or an `on-` word says it.
-      if (has('on') || kind === 'foreground' || (has('button') && kind === 'text' && !has('ghost', 'border'))) return pick(`${base}.on-fill`);
+      if (has('on') || kind === 'foreground' || (has('button') && kind === 'text' && !has('ghost', 'border'))) return first(ink(intent));
       if (kind === 'text' || kind === 'icon' || kind === 'border') {
         // `interactive.primary.text.rest` exists, and so does the label on a fill: only an outline or text control has the first.
         return pick(`${base}.${kind}.${st}`);
@@ -195,7 +197,9 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     }
     // Material's `on-surface`, `on-background`: the text on a plain surface.
     if (has('on') && has('surface', 'card', 'raised', 'page', 'background')) return pick(`color.text.${rank ?? 'primary'}`);
-    if (has('on')) return has('primary', 'accent') ? pick(kind === 'icon' ? 'color.icon.on-brand' : 'color.interactive.primary.on-fill') : [];
+    // A solid accent is the bold brand fill, so its text is that fill's, not a button's.
+    const solid = has('solid', 'bold', 'strong') && has('accent');
+    if (has('on')) return has('primary', 'accent') ? pick(kind === 'icon' ? 'color.icon.on-brand' : solid ? 'color.text.on-brand' : 'color.interactive.primary.on-fill') : [];
     if (has('raised', 'overlay')) return kind === 'text' || kind === 'foreground' ? pick('color.text.primary') : pick(kind === 'border' ? 'color.border.primary' : 'color.foreground.raised');
     if (has('card')) return kind === 'text' || kind === 'foreground' ? pick('color.text.primary') : pick(kind === 'border' ? 'color.border.primary' : `color.foreground.${rank ?? 'primary'}`);
     if (has('page', 'body') && kind !== 'text') return pick(`color.background.${rank ?? 'primary'}`);

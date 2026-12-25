@@ -46,11 +46,11 @@ If it says "Release build refused" because the checkout is behind, run `git pull
 2. In Figma's menu, choose Plugins, Development, then Import new plugin from manifest. Pick `manifest.json` in the folder from step 1.
 3. Choose Plugins, Development, then Prism3 Studio.
 
-**Check:** the plugin opens on **Start**, with a **Start from a color** card. <!-- src: apps/studio/src/state/start-review.ts@"fromColor: 'Start from a color'," -->
+**Check:** the plugin opens on **Start**, with **Start from your brand color** first. <!-- src: apps/studio/src/state/start-review.ts@"fromColor: 'Start from your brand color'," -->
 
 ## 3. Set your brand
 
-1. On the **Start from a color** card, type your color's hex code, then choose **Start from this color**. The plugin moves to **Theme**. <!-- src: apps/studio/src/shell/start-area.ts@"'Start from this color', 'p3-btn" -->
+1. Under **Start from your brand color**, type your color's hex code, then choose **Start from this color**. The plugin moves to **Theme**. <!-- src: apps/studio/src/shell/start-area.ts@"'Start from this color', adding" -->
 2. Open the **Brand** tab. Type a **Brand name**, then a **Token namespace**: one short lowercase word, such as `acme`. It starts every token name. <!-- src: apps/studio/src/domains/brand.ts@"label: 'Brand name', forId".."label: 'Token namespace', forId" -->
 3. Choose **Rename namespace**, then **Rename every token path**. The warning is for a brand already in use. Yours is new, so nothing breaks. <!-- src: apps/studio/src/domains/brand.ts@"action: 'Rename every token path',".."'Rename namespace'" -->
 4. Under **Modes**, tick **Dark**. A brand started from a color has only Light on.

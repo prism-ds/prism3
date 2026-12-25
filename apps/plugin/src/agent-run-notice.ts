@@ -32,7 +32,7 @@ import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides',
   prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets',
-  'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
+  'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage', 'set-override': 'Color override',
   // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06, comment 7457555974).
   'updates-off': 'Updates off',
   // #5329 Q5316.1 A (approved title): every node write is the one Layer edits operation. The notices it
@@ -68,11 +68,11 @@ export const agentStartLine = (cmd: string): string => `Agent running ${words(cm
 export const agentDoneNotice = (
   announced: { readonly id: string; readonly cmd: string } | null,
   last: { readonly id: string; readonly ok: boolean; readonly headline?: string | null } | null | undefined,
-): { readonly message: string; readonly timeout: number } | null => {
+): string | null => {
   if (!announced || !last || last.id !== announced.id) return null;
   const h = String(last.headline ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
   const head = last.ok ? `Agent finished ${words(announced.cmd)}` : `Agent's ${words(announced.cmd)} did not finish`;
-  return { message: h ? `${head} — ${h}` : `${head}.`, timeout: AGENT_DONE_MS };
+  return h ? `${head} — ${h}` : `${head}.`;
 };
 
 /** The busy mark's state: the announced run the panel was told started, until the link publishes its result. Starts on

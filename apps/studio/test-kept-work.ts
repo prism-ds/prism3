@@ -44,6 +44,7 @@ ok(bookOf([one({ brand: { ...brand, origin: { kind: 'new' }, held: null } })!], 
   ok(bookOf([one({ brand, start: { paste: '---' } })!], edited).next() === 'a', 'offer/in the file: what Start held with them is still offered');
 }
 ok(offersOf([null, 7, {}, { ...A, v: 2 }, { ...A, brand: { input: 7 } }, { ...A, brand: { shape: 'newer' }, start: { paste: '---' } }]).length === 0, 'offer/another form: work this build can\'t read is not offered, so it is never answered');
+ok(JSON.stringify(one({ brand: { ...brand, modesWere: { sale: ['promo'] } } })?.brand?.modesWere) === '{"sale":["promo"]}', '#5828 offer/mode names: a renamed mode\'s earlier names come back with the edits');
 {
   const newer = { ...B, from: [`a@${at}`] };
   ok(bookOf([newer, A]).next() === 'b' && bookOf([newer, A]).gone() === 'a', 'offer/older copy: work brought back and kept again is offered once, and its older copy goes');
