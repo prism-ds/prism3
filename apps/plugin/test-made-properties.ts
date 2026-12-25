@@ -514,8 +514,8 @@ for (const { name: id, plans: P } of RTL) {
       const target: UpdateTarget = { def: id, plans: P }, real = w.set.deleteComponentProperty;
       // A later plan, so the next update has every variant to write.
       const later: UpdateTarget = { def: id, plans: P.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.bound = { ...q.root.bound, itemSpacing: 'space/0' }; return q; }) };
-      const update = async (target: UpdateTarget): Promise<{ sets: readonly { mergedSlots?: string[]; blockers: string[] }[] }> => { const pre = await previewUpdate(w.host, [target]); await applyUpdate(w.host, w.api, [target], previewHashOf(pre), { choices: { handEdits: 'keep' } }); return pre; };
-      let refused = 0;
+      const update = async (target: UpdateTarget): Promise<{ sets: readonly { mergedSlots?: string[]; blockers: string[] }[] }> => { const pre = await previewUpdate(w.host, [target]); stopped = (await applyUpdate(w.host, w.api, [target], previewHashOf(pre), { choices: { handEdits: 'keep' } })).outcomes[0]?.stopped; return pre; };
+      let refused = 0, stopped: string | undefined;
       w.set.deleteComponentProperty = (k) => { if (k === extra) { refused++; throw new Error('Figma refused'); } real.call(w.set, k); };
       if (how === 'build') {
         // As `main.ts` records after one.
@@ -526,11 +526,13 @@ for (const { name: id, plans: P } of RTL) {
         recordMade(w.set, P, was, leftover);
       } else if (how === 'update') await update(target);
       else {
-        // It stops once the slots are merged, at the first stamp it writes.
-        const put = (w.set.children as Set[]).map((m) => [m, m.setSharedPluginData] as const), as = (m: Set, f: Set['setSharedPluginData']): void => { Object.defineProperty(m, 'setSharedPluginData', { value: f, writable: true, configurable: true, enumerable: false }); };
-        for (const [m, f] of put) as(m, (ns, k, v) => { if (refused) throw new Error('the host stopped'); f.call(m, ns, k, v); });
-        await update(target);
-        for (const [m, f] of put) as(m, f);
+        // It stops once the slots are merged: the host throws once as the build next reads the set's variants.
+        const kids = w.set.children;
+        let threw = false;
+        Object.defineProperty(w.set, 'children', { configurable: true, enumerable: true, get: () => { if (refused && !threw) { threw = true; throw new Error('the host stopped'); } return kids; } });
+        await update(later);
+        Object.defineProperty(w.set, 'children', { value: kids, writable: true, configurable: true, enumerable: true });
+        ok(!!stopped, `slot/refused, premise #5930: ${id}: the update stopped after the merge (${stopped})`);
       }
       const recorded = readMade(w.set) ?? [];
       ok(refused === 1 && slotKeysOf(w.set).includes(extra) && recorded.includes(extra) && (!mine || !recorded.includes(mine.key)), `slot/refused #5930: ${id}, ${how}${designers ? ", beside a designer's" : ''}: a leftover Figma wouldn't delete is recorded as Prism3's, and a designer's isn't (${recorded.join(', ')}; ${extra}${mine ? `, theirs ${mine.key}` : ''})`);
