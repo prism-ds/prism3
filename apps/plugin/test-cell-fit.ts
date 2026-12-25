@@ -40,8 +40,8 @@ const ON_PURPOSE: Readonly<Record<string, string>> = {
   'banner/closeCell/closeLine': 'an invisible line of text that puts Close on the message\'s first line; nothing of it is drawn',
   'slider/field/control/track/thumb': 'the thumb rides on a track 2 to 6px tall',
   'slider/field/control/track/thumbMin': 'the thumb rides on a track 2 to 6px tall',
-  'number-input/control/steppers/decrementSpan/decrementCell/decrement': 'the cell is as wide as a field\'s icon so the button centers on the icons above and below it (#4017, #2606); it reaches 1 or 2px past each side, inside the field\'s padding',
-  'number-input/control/steppers/incrementCell/increment': 'the cell is as wide as a field\'s icon so the button centers on the icons above and below it (#4017, #2606); it reaches 1 or 2px past each side, inside the field\'s padding',
+  'number-input/control/steppers/decrementSpan/decrementCell/decrement': 'the cell is as wide as a field\'s icon so the button centers on the icons above and below it; it reaches 1 or 2px past each side, inside the field\'s padding',
+  'number-input/control/steppers/incrementCell/increment': 'the cell is as wide as a field\'s icon so the button centers on the icons above and below it; it reaches 1 or 2px past each side, inside the field\'s padding',
   '_slider-thumb/pressHalo': 'the halo is drawn around the thumb, and takes no room',
 };
 
