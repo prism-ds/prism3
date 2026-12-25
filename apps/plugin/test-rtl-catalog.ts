@@ -8,7 +8,7 @@
  *
  * Mutations, each by its arm: the registry copied when the setting is off → `A`; `project` always projecting the
  * definition → `B plans`; `sourceIdOf` returning the id → `B source`; dependencies looked up in the registry only → `C`; a
- * blocker's set cut at the first `/` → `D`.
+ * blocker's set cut at the first `/` → `D`; `reaches` reading the set's own id → `F`.
  */
 import { componentDefs, figmaAnatomySet, type ComponentDef } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
@@ -16,6 +16,7 @@ import { catalogFor } from './src/catalog';
 import { SWAP_TARGET, missingDependencies, setNameOf, sourceIdOf } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { planDocPanel } from './src/doc-panel';
+import { reaches } from './src/executor-reach';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -67,6 +68,10 @@ const [off, on, family] = [line('textarea', base), line('textarea', withRtl(['te
 ok(!!off?.startsWith('In RTL: ') && !off.includes('rtl/') && line('textarea', null) === off, 'E a brand without it: the panel says what it said');
 ok(on === `${off} Use \`rtl/textarea\` on right-to-left pages.`, `E a brand with it: one sentence more, naming the set (${on?.slice(-60)})`);
 ok(!!family?.endsWith('Use `rtl/checkbox-row` and `rtl/checkbox-group` on right-to-left pages.'), `E a family's one panel names both (${family?.slice(-90)})`);
+
+console.log('\nF. a revision that redraws a component');
+const table = { floor: 1, reach: { '2': ['text-field'] } };
+ok(reaches('rtl/text-field', 1, 2, table) && !reaches('rtl/textarea', 1, 2, table), 'F its right-to-left set is due with it, and no other is');
 
 console.log(failed ? `\nright-to-left catalog: ${failed} FAILED — ${executed} assertions executed` : `\nright-to-left catalog: ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
