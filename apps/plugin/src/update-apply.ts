@@ -72,7 +72,7 @@ import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
-import { madeKeyOf, propertyKeys, readMade, recordMade, twinsOf } from './made-properties';
+import { leftoverSlots, madeKeyOf, propertyKeys, readMade, recordMade, twinsOf } from './made-properties';
 import { facesOf, keepCarry, keptCarry, readCarry, savedLine, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
@@ -1185,7 +1185,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   };
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
   // #5930: of two of one name, a default is written on Prism3's.
-  const twins = twinsOf(live, t.plans, madeBefore);
+  const twins = twinsOf(live, t.plans, madeBefore), leftover = leftoverSlots(live, t.plans, madeBefore);
   for (const [name, { own }] of twins) keyByBare.set(name, own);
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
     const k = madeKeyOf(x.name, defsBefore, madeBefore);
@@ -1298,9 +1298,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       made: madeBefore,
     });
     leftOut();
-    recordMade(live, t.plans, defsBefore);
+    recordMade(live, t.plans, defsBefore, leftover);
   } catch (err) {
-    recordMade(live, t.plans, defsBefore);
+    recordMade(live, t.plans, defsBefore, leftover);
     leftOut();
     out.stopped = failureDetail(err);
     try { await recordAgain(); } catch { /* the stop is the failure to report */ }

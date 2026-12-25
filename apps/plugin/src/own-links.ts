@@ -11,7 +11,8 @@
  *
  * A second SLOT property can also be Prism3's own: a slot made on a variant already in the set gets a property of its own,
  * which the build then merges (#2417). One of Prism3's slot layers always points at that, so only such a property is
- * `leftover`. Any other is somebody's, `theirs`, and stays.
+ * `leftover`, or one the record names that no layer uses: what's left when Figma refuses its delete. Any other is
+ * somebody's, `theirs`, and stays.
  *
  * Reads only, off host nodes or a check's snapshot of them. The executor asks before its first write: an update can make every
  * slot layer again, each on a new property, and the one the placed instances hold their content under would then have no link.
@@ -97,7 +98,7 @@ export const twinsOn = (members: readonly { name: string; root: LinkNode }[], de
     const recorded = keys.filter((k) => made?.includes(k));
     const best = (recorded.length ? recorded : keys).reduce((a, b) => ((mine.get(b) ?? 0) > (mine.get(a) ?? 0) ? b : a));
     const rest = keys.filter((k) => k !== best);
-    const leftover = rest.filter((k) => w.type === 'SLOT' && !!mine.get(k) && mine.get(k) === all!.get(k) && (!made || !settled() || made.includes(k)));
+    const leftover = rest.filter((k) => w.type === 'SLOT' && (all!.get(k) ? mine.get(k) === all!.get(k) && (!made || !settled() || made.includes(k)) : !!made?.includes(k)));
     out.set(w.name, { own: best, leftover, theirs: rest.filter((k) => !leftover.includes(k)) });
   }
   return out;

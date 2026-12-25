@@ -7,6 +7,8 @@
 - **Prism3's layers are found by their place in the plan, not by name.** Figma names a slot's layer for its property, so a designer's slot of Prism3's name has a layer of Prism3's name too. Where the two stand side by side, the other variants say which property is usual.
 - **The executor takes the record as an option (`made`)** rather than importing `made-properties.ts`. That file reads the rename ledger, and importing it would make every ledger entry ask for a new executor revision.
 
+- **A delete Figma refuses needs saying at once.** The slots have moved off the leftover by then, so nothing on the set shows it was Prism3's, and the record would leave it out: every later update would then refuse the set over it. So whose it is is read before the write, and recorded after it, on an update, a stopped update and a build. A build gives an older set no record otherwise. A second slot property the record names and no layer uses is deleted by the next write.
+
 **Limits.** With no record, a designer's slot property that only Prism3's own slot layer was pointed at can't be told from what an unfinished run left, so it is merged, as before. Where a designer's slot stands right beside Prism3's in every variant, the first one is taken for Prism3's.
 
 **What the merge with `main` was checked for.**

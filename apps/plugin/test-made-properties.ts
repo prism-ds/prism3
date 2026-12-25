@@ -37,6 +37,8 @@
  *     `slot/kept in the check`, `slot/named`; theirs read as Prism3's in the orphan check → `slot/unused kept`;
  *   · the update's swap default read or written by name (`swapDefaults`), or left where theirs has its name → `own/swap`;
  *   · which is Prism3's not asked again of a set the build joins (`twinsNow` at the join) → `slot/joined`;
+ *   · a leftover not handed to `recordMade`, or `slotsLeft` answering none → `slot/refused`, `slot/recovers`, `slot/recorded leftover`;
+ *   · a recorded slot property that nothing uses not a leftover (`twinsOn`) → `slot/recorded leftover`;
  *   · #5928: a variant property the ledger doesn't name taken off (`ownAxes` left empty) → `own axis named` and `own axis
  *     kept`; the ledger's former def names not asked (`ledgerDropsAxis`) → `Prism3's axis removed (former def)`; a dropped
  *     value read as its axis → `a dropped value isn't a dropped axis`; a variant Prism3 didn't build asked too → `a set
@@ -50,7 +52,7 @@ import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
-import { ledgerNames, madeKeyOf, MADE_KEY, readMade, recordMade, twinsOf } from './src/made-properties';
+import { ledgerNames, leftoverSlots, madeKeyOf, MADE_KEY, readMade, recordMade, slotsLeft, twinsOf } from './src/made-properties';
 import { makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -494,6 +496,51 @@ for (const { name: id, plans: P } of RTL) {
       await applyComponentPlan(P, w.api);
       const now = slotKeysOf(w.set);
       ok(all.length > 2 && had === all.length && now.length === 2 && now.includes(mine.key) && all.every((n) => idOf(contentOf(n)) === idOf(ours)), `slot/leftovers merged #5930: ${id}: ${had - 2} slot properties an unfinished run left are still merged into the first, and a designer's stays (${had} before, now ${now.join(', ')})`);
+    }
+  }
+  for (const id of ['accordion', 'banner']) for (const how of ['update', 'stopped update', 'build'] as const) {
+    // Figma refuses the one delete of a second slot property an unfinished run left. It stays Prism3's: the next write deletes it, and
+    // no update refuses the set over it. A designer's own, which nothing uses, stays throughout.
+    const P = plansOf(id), want = planSetProperties(P).find((p) => p.type === 'SLOT') as { name: string; layer?: string }, layer = want.layer ?? want.name;
+    for (const designers of [false, true]) {
+      const w = await world(false, P), last = (w.set.children as Node[]).flatMap(slotsIn).at(-1)!;
+      const before = { ...(last.componentPropertyReferences as object) };
+      last.componentPropertyReferences = {}; last.name = layer;
+      (w.set as unknown as { _slotProp(n: Node): void })._slotProp(last);
+      const extra = contentOf(last);
+      last.componentPropertyReferences = { ...before, slotContentId: extra };
+      const mine = designers ? mineIn(w.set, layer, 9) : undefined;
+      if (mine) mine.slot.componentPropertyReferences = {};
+      const target: UpdateTarget = { def: id, plans: P }, real = w.set.deleteComponentProperty;
+      // A later plan, so the next update has every variant to write.
+      const later: UpdateTarget = { def: id, plans: P.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.bound = { ...q.root.bound, itemSpacing: 'space/0' }; return q; }) };
+      const update = async (target: UpdateTarget): Promise<{ sets: readonly { mergedSlots?: string[]; blockers: string[] }[] }> => { const pre = await previewUpdate(w.host, [target]); await applyUpdate(w.host, w.api, [target], previewHashOf(pre), { choices: { handEdits: 'keep' } }); return pre; };
+      let refused = 0;
+      w.set.deleteComponentProperty = (k) => { if (k === extra) { refused++; throw new Error('Figma refused'); } real.call(w.set, k); };
+      if (how === 'build') {
+        // As `main.ts` records after one.
+        const was = keysOf(w.set), leftover = leftoverSlots(w.set, P, readMade(w.set));
+        await applyComponentPlan(P, w.api, { made: readMade(w.set) });
+        const left = slotsLeft(w.set, P, was, leftover);
+        ok(left.join() === extra, `slot/refused, build #5930: ${id}${designers ? ", beside a designer's" : ''}: the slot property still there is known to be Prism3's (${left.join()}; ${extra})`);
+        recordMade(w.set, P, was, leftover);
+      } else if (how === 'update') await update(target);
+      else {
+        // It stops once the slots are merged, at the first stamp it writes.
+        const put = (w.set.children as Set[]).map((m) => [m, m.setSharedPluginData] as const), as = (m: Set, f: Set['setSharedPluginData']): void => { Object.defineProperty(m, 'setSharedPluginData', { value: f, writable: true, configurable: true, enumerable: false }); };
+        for (const [m, f] of put) as(m, (ns, k, v) => { if (refused) throw new Error('the host stopped'); f.call(m, ns, k, v); });
+        await update(target);
+        for (const [m, f] of put) as(m, f);
+      }
+      const recorded = readMade(w.set) ?? [];
+      ok(refused === 1 && slotKeysOf(w.set).includes(extra) && recorded.includes(extra) && (!mine || !recorded.includes(mine.key)), `slot/refused #5930: ${id}, ${how}${designers ? ", beside a designer's" : ''}: a leftover Figma wouldn't delete is recorded as Prism3's, and a designer's isn't (${recorded.join(', ')}; ${extra}${mine ? `, theirs ${mine.key}` : ''})`);
+      w.set.deleteComponentProperty = real;
+      if (designers) await applyComponentPlan(P, w.api, { made: readMade(w.set) });
+      else {
+        const pre = await update(later), after = (await previewUpdate(w.host, [later])).sets[0];
+        ok(!pre.sets[0].blockers.length && !after.blockers.length && setUpToDate(after), `slot/recovers #5930: ${id}, ${how}: the next update isn't refused, and leaves the set up to date (${[...pre.sets[0].blockers, ...after.blockers].join('; ') || 'no blocker'})`);
+      }
+      ok(!slotKeysOf(w.set).includes(extra) && slotKeysOf(w.set).length === (mine ? 2 : 1) && (!mine || slotKeysOf(w.set).includes(mine.key)), `slot/recorded leftover #5930: ${id}, ${how}${designers ? ", beside a designer's" : ''}: the next ${designers ? 'build' : 'update'} deletes the leftover its record names, and nothing else (${slotKeysOf(w.set).join(', ')}; ${extra}${mine ? `, theirs ${mine.key}` : ''})`);
     }
   }
   {
