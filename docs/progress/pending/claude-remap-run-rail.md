@@ -4,4 +4,4 @@
 
 **The rail already knew how to show a person's own write** (#5823), so Remap only says how far it is, how it stops, and whether its page is on screen.
 
-**The ring's count is a percentage from 100 up,** for every run. "712/2140" was wider than the ring.
+**A large count stays a count,** under the ring as #6425 draws it for every run (the owner's answer C).

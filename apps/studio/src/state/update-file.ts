@@ -587,8 +587,7 @@ export const UPDATE_COPY = {
    *  what the step is doing) and the run's clock; and the minimized strip's line, the button's words and the row running
    *  now. #5198 (owner, 2026-12-09) dropped the foot's Collapse: the head's sidebar control minimizes the run to the rail. */
   expand: 'Show updates',
-  /** #5563, DRAFT: from 100 up a count is wider than the ring, so it is a percentage, never 100 before the end. The ring's name says the count. */
-  railCount: (done: number, of: number): string => (of < 100 ? `${done}/${of}` : `${Math.floor((100 * done) / of)}%`),
+  railCount: (done: number, of: number): string => `${done}/${of}`,
   railNow: (what: string, clock: string): string => (clock ? `${what} · ${clock}` : what),
   stripRun: (done: number, of: number, name: string | null): string => `Updating · ${done} of ${of}${name ? ` · ${name}` : ''}`,
   /** #4992 S4 (boards B4, B12), approved by the owner, 2026-12-07: the History tab (the owner's own name for it, #4992); the Done

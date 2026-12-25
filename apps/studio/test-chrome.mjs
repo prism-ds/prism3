@@ -34123,11 +34123,12 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     const r0 = await rail();
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-rail-${theme}-${w}.png`) });
     ok(JSON.stringify(r0) === JSON.stringify(['1/2', 'Remap · m:ss', 'Stop Remap']), `${where}: on another page the rail shows the run by itself: its count, its clock and Stop (${JSON.stringify(r0)})`);
-    // A big frame. MUTATION: `railCount` always the count → this arm.
-    await postMsg(page, { type: 'remap-progress', done: 2139, total: 2140, version: 'Saved before X' });
-    await page.waitForFunction(() => /%/.test(document.querySelector('[data-p3="update-rail-count"]')?.textContent ?? ''), null, WAIT).catch(() => {});
-    const big = await page.evaluate(() => { const c = document.querySelector('[data-p3="update-rail-count"]'), x = document.createRange(); x.selectNodeContents(c); return [c.textContent, c.parentElement.getAttribute('aria-label'), x.getBoundingClientRect().width <= c.parentElement.getBoundingClientRect().width - 8]; });
-    ok(JSON.stringify(big) === '["99%","2139 of 2140 done",true]', `${where}: a run of thousands of layers fits the ring as a percentage, and its name says the count (${JSON.stringify(big)})`);
+    // A big frame (#6425: the count sits under the ring, and may break after its slash). MUTATION: `railCount` a percentage from 100 up → this arm.
+    await postMsg(page, { type: 'remap-progress', done: 712, total: 2140, version: 'Saved before X' });
+    await page.waitForFunction(() => /^712/.test(document.querySelector('[data-p3="update-rail-count"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const big = await page.evaluate(() => { const r = document.querySelector('[data-p3="update-rail"]').getBoundingClientRect(), c = document.querySelector('[data-p3="update-rail-count"]'), ring = c.parentElement, x = document.createRange(); x.selectNodeContents(c); const t = x.getBoundingClientRect(); return [c.textContent, ring.getAttribute('aria-label'), t.left >= r.left && t.right <= r.right && t.top >= ring.querySelector('svg').getBoundingClientRect().bottom]; });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-big-${theme}-${w}.png`) });
+    ok(JSON.stringify(big) === '["712/2140","712 of 2140 done",true]', `${where}: a run of thousands of layers says its count under the ring, inside the rail, and its name says it too (${JSON.stringify(big)})`);
     await postMsg(page, { type: 'remap-progress', done: 1, total: 2, version: 'Saved before X' });
     await page.waitForFunction(() => /1\/2/.test(document.querySelector('[data-p3="update-rail-count"]')?.textContent ?? ''), null, WAIT).catch(() => {});
     await hooks.click(page.locator('[data-p3="rail-remap"]'));
