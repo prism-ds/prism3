@@ -42,7 +42,7 @@
 import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
-import type { PruneGroups, PruneHold, PruneWhy } from '../../../plugin/src/messages';
+import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
 import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf } from './update-scope';
@@ -321,6 +321,8 @@ export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps
 
 /** The run after the running step's verdict: done after a failure, after Stop, or after the last step. A step that is
  *  not `ok` but did all it was asked (`warn`, #3308: every set built, some with problems) is not a failure: the run goes on. */
+/** #6419: a run's edits kept, over every set's result. */
+export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number => (rs ?? []).reduce((n, r) => n + (r.edits ?? 0), 0);
 export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
@@ -403,7 +405,24 @@ export const ROW_STATE_WORD = { done: 'Done', running: 'Running', waiting: 'Wait
 export const ROW_TONE_WORD = { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>;
 export const backToWords = (level: string): string => `Back to ${level}`;
 export const TAB_HISTORY = 'History';
-export const receiptSubWords = (done: number, of: number, took: string | null): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}`;
+/** #6419, DRAFT for the owner: `edits`, how many of a person's edits the run kept. */
+export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}`;
+/** #6419, DRAFT for the owner: the run's way back, by the name Figma's version history lists it under. */
+export const versionWords = (title: string): string => `Version saved in Figma: “${title}”`;
+
+/** What a check found on a set it can update. #6351: "variant" is the word on screen (`docs/voice-standard.md` §7), and an
+ *  update that redraws none says what it does instead (`beside`), never "0 of 45". `update` counts neither the variants with
+ *  no as-built record, which the update writes too, nor the hand-edited ones, whose edits it keeps or replaces: each is
+ *  said, and "No variant changes" is for a set with none of them. `beside` also counts the variants of a size turned off.
+ *  The first count names what it counts. */
+const checkedLine = (c: CheckedSetView): string => {
+  const parts = [c.update ? `${c.update} of ${c.members} variant${c.members === 1 ? ' changes' : 's change'}` : '', c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', ...(c.beside ?? [])].filter(Boolean);
+  const counted = (n: number, words: string): void => { if (n) parts.push(`${n}${parts.length ? '' : n === 1 ? ' variant' : ' variants'} ${words}`); };
+  counted(c.noBaseline, 'to update, with no as-built record');
+  counted(c.handEdited, 'edited by hand');
+  const line = parts.join(' · ') || 'No variant changes';
+  return line[0].toUpperCase() + line.slice(1);
+};
 
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
@@ -493,7 +512,7 @@ export const UPDATE_COPY = {
   afterThemeWhy: (n: number): string => n === 1 ? 'Theme writes the variables and styles this set binds first, so it updates after Theme.'
     : 'Theme writes the variables and styles these sets bind first, so they update after Theme.',
   checked: (c: CheckedSetView, theme = false, nameOf?: (id: string) => string): string => c.blocked ? (theme && c.themeBlocked ? UPDATE_COPY.afterTheme : blockedLine(c.reasons, theme, nameOf))
-    : c.upToDate ? 'No member changes' : [`${c.update} of ${c.members} members change`, c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', c.handEdited ? `${c.handEdited} edited by hand` : ''].filter(Boolean).join(' · '),
+    : c.upToDate ? 'No variant changes' : checkedLine(c),
   /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): the Kept edits section, and each kept set's line. */
   kept: 'Kept edits',
   keptSub: (n: number): string => `${plural(n)} ${n === 1 ? 'holds' : 'hold'} hand edits over changes Prism3 makes. Each stays here until Overwrite or Accept as baseline is chosen for it.`,
@@ -529,8 +548,8 @@ export const UPDATE_COPY = {
     p.cover ? 'cover' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
   panels: 'Usage panels',
-  panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.',
-  panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.`,
+  panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No variant changes.',
+  panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No variant changes.`,
   panelsShow: (n: number): string => `Show the ${n} sets`,
   cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */
@@ -597,6 +616,9 @@ export const UPDATE_COPY = {
   tabHistory: TAB_HISTORY,
   receiptSub: receiptSubWords,
   receiptWord: { added: 'Added', theme: 'Applied', setup: 'Set up', drawn: 'Drawn' } as Record<'added' | 'theme' | 'setup' | 'drawn', string>,
+  /** #6419, #6418, DRAFT: a row's line and word where the set holds a person's edits. */
+  editsKept: (n: number): string => `${n} edit${n === 1 ? '' : 's'} kept`,
+  notUpdated: 'Not updated',
   receiptHistory: 'Show in History',
   receiptDone: 'Done',
   unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,

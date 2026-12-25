@@ -8,4 +8,4 @@ Neutral controls hover with the plain neutral wash, 10% on hover and 20% pressed
 
 Reader summary:
 - `segmented-control-segment`: The selected option is one step lighter than its track in dark, and has a 1px outline in high contrast. A disabled selected label is a little stronger.
-- `button-neutral`, `flush-icon-button-neutral`, `icon-button-neutral`, `menu-item`, `pagination-item`, `tag`, `toggle-button`, `toggle-icon-button`: On a brand with the tinted wash, hover and pressed use the plain neutral wash, so they show on every surface.
+- `button-neutral`, `choice-tile`, `flush-icon-button-neutral`, `icon-button-neutral`, `menu-item`, `pagination-item`, `tag`, `toggle-button`, `toggle-icon-button`: On a brand with the tinted wash, hover and pressed use the plain neutral wash, so they show on every surface.

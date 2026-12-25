@@ -559,6 +559,8 @@ export type Theme = {
   // dialog and `background.secondary` (the destructive edge on its own ground). Page band, light and dark only: high
   // contrast and the inverse band stay bold. Selection marks (`interactive.<c>.indicator.*`) never move with it.
   interactiveBorder?: InteractiveBorder;
+  // A light fill keeps the brand color as entered, under a dark label and inside an edge (#5976, `exactFill` in modes.ts).
+  exactBrandColor?: true;
   // Brand-added glass roles (#3073, owner Q806, Q807 A), `color.glass.<name>`, validated by `validGlassRoles`. Unset
   // adds none: the brand ships `color.glass.surface` alone.
   glassRoles?: Record<string, GlassRoleInput>;
@@ -822,6 +824,10 @@ export type BrandInput = {
    *  label under both. Light and dark only, on the page band: high contrast and the inverse band stay bold. Selection
    *  marks (`interactive.<c>.indicator.*`) never move with it. No token name changes. */
   interactiveBorder?: InteractiveBorder;
+  /** Light buttons keep the brand color as entered (#5976, owner Q-P4.1 A, .2 A): a dark label, and an edge in the step the
+   *  fill would have darkened to, which holds the 3:1. It acts only on a color too bright to stand 3:1 as entered, and never on
+   *  a step the brand pinned. Light only. Off by default. */
+  exactBrandColor?: boolean;
   /** Brand-added glass roles (#3073): `color.glass.<name>`, each a semantic role's palette color (`role`, per mode)
    *  or one palette color (`palette`), at `alpha` percent. `surface` is the shipped glass and cannot be redefined. */
   glassRoles?: Record<string, GlassRoleInput>;

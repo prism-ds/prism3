@@ -387,6 +387,10 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['bold', 'Bold'], ['subtle', 'Subtle']),
     tip: 'How strong an outline edge looks at rest: matching its label, or lighter but still 3:1.',
     description: 'How strongly an outline control’s edge shows at rest. Bold matches the edge to its label. Subtle uses a lighter step of the same color that still reaches 3:1 wherever a control can sit. Both match the label on hover and press. Selection marks, such as a selected tab’s bar or a checked radio’s ring, always match the label. High-contrast modes stay bold.' },
+  // #5976 (owner Q-P4.2 A, .4 A, 2026-12-23): the label and the tip are decided. Its home is the Primary set's card (Q-P4.3 A).
+  { key: 'exactBrandColor', group: 'advanced', kind: 'value', label: 'Exact brand color', control: 'toggle', default: false,
+    tip: 'Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1.',
+    description: 'Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1. It acts only on a color too bright to reach 3:1 as entered; without it such a color darkens until it does. Selected checkboxes, radios and switches, outline and text buttons, links and dark mode do not change.' },
   // #3071 (owner Q824 A): label and description are a DRAFT for the owner (on the build PR). Read only under 'opaque-fill'.
   { key: 'outlineHoverFill', group: 'advanced', kind: 'value', label: 'Outline hover fill', control: 'object', advanced: true,
     tip: 'The solid hover fill of outline and text buttons, per mode, as a palette step.',

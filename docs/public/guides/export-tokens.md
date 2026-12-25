@@ -10,15 +10,14 @@ There are two ways to get token files out, and they start from different places:
 ## Export from Studio
 
 1. Open **Export** in the rail. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'export', label" -->
-2. Choose **Design tokens**: "The token set in the W3C design-token format, aliases intact: a base file, one overlay per mode, and overlays for phone sizes and reduced motion. These are the files a build reads." <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."desc: 'The token set" -->
-3. Set the options. The file list and a preview beside them update as you change them. <!-- src: apps/studio/src/main.ts@"const files = exportFileNames(tree".."right.push({ kind: 'previews'"#014d04ae -->
-4. Choose **Download tokens**. <!-- src: apps/studio/src/main.ts@"go: { text: exportArtifact" -->
+2. Find **Token files**, under **For a developer**. The row names the file you'll get and how many are inside. <!-- src: apps/studio/src/export-settings.ts@"title: 'For a developer'" --> <!-- src: apps/studio/src/export-settings.ts@"label: 'Token files'" -->
+3. Set the options under it, if your build needs them. The file list and the sample below them update as you change them. <!-- src: apps/studio/src/main.ts@"const tokenOptions = ".."sample: exportPreview("#d1b91284 -->
+4. Choose **Download** on that row. <!-- src: apps/studio/src/shell/bar.ts@"const word = r.busy ?" -->
 
-![The Export area, with Design tokens selected, its Format options, and the files the download holds.](img/export-light.png)
+![The Export page's first card, For a developer: a row each for the shadcn/ui theme, the Tailwind theme and the token files, with its file's name and its own Download.](img/export-light.png)
 
 | Option | Choices |
 |---|---|
-| **Format** | **Token files** for a build that reads DTCG, or **shadcn/ui theme** or **Tailwind theme** for a web project. A theme has none of the options below. <!-- src: apps/studio/src/export-settings.ts@"export const FORMAT_OPTION".."def: 'dtcg'," --> |
 | **Token names** | `color.on-fill` or `color.on_fill` <!-- src: apps/studio/src/export-settings.ts@"key: 'tokenNameCase'".."options: [" --> |
 | **Grouping** | **Nested groups** or **One flat level** <!-- src: apps/studio/src/export-settings.ts@"key: 'formatDotNotation".."desc: 'Groups nest by" --> |
 | **Files** | **One per mode** or **One per group** <!-- src: apps/studio/src/export-settings.ts@"label: 'Files',".."]," --> |
@@ -41,11 +40,11 @@ The shadcn/ui and Tailwind themes already hold the full list. <!-- src: packages
 
 The modes here are the appearance modes (such as dark and the high-contrast pair). Breakpoint values travel inside the layout tokens themselves; the per-breakpoint detail the engine keeps for its own use is left out of these files. The base and the mode overlays hold type styles at their desktop size. To use a media overlay, build it on top of the base and put the result inside its media query: a narrow screen for the phone sizes, a reduced-motion setting for the durations. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* A theme overlay is applied by `data-theme`"#3a7a6402 --> <!-- src: packages/engine/emit-dtcg-overlay.ts@"* The base and each theme overlay hold"#85846c36 --> <!-- src: packages/engine/emit-dtcg-overlay.ts@"* SCOPE — read this ".."* implementation covers"#daf3ffcf -->
 
-More than one file, the component specs included, arrives as one ZIP, and the caption over the file list says so: "4 files in one ZIP". <!-- src: apps/studio/src/export-settings.ts@"export const filesCap" --> Unpack it to use the files. A single file, such as a Tailwind theme, arrives as itself. <!-- src: apps/studio/src/zip.ts@"/** The one download for an export".."mime: 'application/zip' };"#fffe3ff7 -->
+More than one file, the component specs included, arrives as one ZIP, and its row says so, such as "prism3.shadcn.zip · 2 files". <!-- src: apps/studio/src/main.ts@"const zip = (kind" --> Unpack it to use the files. A single file, such as a Tailwind theme, arrives as itself. <!-- src: apps/studio/src/zip.ts@"/** The one download for an export".."mime: 'application/zip' };"#fffe3ff7 -->
 
 The same brand exports the same files from the web Studio and from the plugin; Prism3's automated tests compare the two byte for byte on every change. <!-- src: apps/studio/test-export-parity.mjs@"/**\n * `test:export-parity` — the web studio's token export and the plugin's token export of the same brand are the".."* same bytes, and those"#2bb0d110 --> <!-- src: apps/studio/test-export-parity.mjs@"ok(a === b, `${id}: "#21ecd0a3 -->
 
-To hand over the brand itself rather than its tokens, choose **Brand brief** instead; see [Theme a brand](theme-a-brand.md#import-and-export-a-designmd-brief). <!-- src: apps/studio/src/export-settings.ts@"{\n    id: 'design-md',".."}," -->
+To hand over the brand itself rather than its tokens, download **Brand brief** instead; see [Theme a brand](theme-a-brand.md#import-and-export-a-designmd-brief). <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" -->
 
 ## Export any Figma file with TokenPress
 

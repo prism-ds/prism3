@@ -14,7 +14,7 @@ export {
   CANVAS_FURNITURE, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, ICON_PLACEHOLDER,
   SWAP_NO_PROPERTY, SWAP_PLACEHOLDER, applyBannerStyle,
   applyButtonLayout, applyControlShape, applyCurrentIndicator, applyDialogTitleSize, applyFieldStyle,
-  applyMinWidthRatio, applyNestItemPrefers, applyNestOverrides, applyOutlineInteraction, applySpacingDensity,
+  applyMinWidthRatio, applyNestItemPrefers, applyNestOverrides, applyExactColor, applyOutlineInteraction, applySpacingDensity,
   applyTagStyle, applyWeightIntent, checkAnatomySet, fieldStyleFor, figmaAnatomyMembers, figmaAnatomyPlan,
   figmaAnatomySet, figmaTextStyleName, figmaVarName, glyphLayerOpacities, nestMissAdvice, nestVariantMatch,
   nestVariantMissAdvice, planBoundVars, planComponentName, planEffectStyles, planPaintVars,
