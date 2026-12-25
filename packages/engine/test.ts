@@ -2240,9 +2240,10 @@ for (const b of brands) {
 {
   type R = { hex: string; ratio: number; min: number };
   const pairs = [
-    { ink: 'disabled.on-fill', fill: 'disabled.fill', pal: 'neutral', at: ['600', '500'], hexes: ['#595c61', '#72767b'], want: 1.47 },
-    { ink: 'inverse.interactive.primary.on-fill', fill: 'inverse.interactive.primary.fill.rest', pal: 'primary', at: ['600', '500'], hexes: ['#0e51b9', '#1c69e3'], want: 1.44 },
+    { ink: 'disabled.on-fill', fill: 'disabled.fill', pal: 'neutral', at: ['600', '500'], hexes: ['#595c61', '#72767b'], want: 1.47, fails: 1 },
+    { ink: 'inverse.interactive.primary.on-fill', fill: 'inverse.interactive.primary.fill.rest', pal: 'primary', at: ['600', '500'], hexes: ['#0e51b9', '#1c69e3'], want: 1.44, fails: 2 },
   ] as const;
+  // The button's label is the mark on a selected control too, a name of its own since #5976, so that pair is counted under both.
   for (const p of pairs) for (const order of ['ink', 'fill'] as const) {
     const entries = [[p.ink, { palette: p.pal, step: p.at[0] }], [p.fill, { palette: p.pal, step: p.at[1] }]];
     // `rampStrength: classic` (#5976): the typed hexes and ratios stand on the arc's steps; the fix under test reads no ramp shape.
@@ -2253,7 +2254,7 @@ for (const b of brands) {
     const ink = light.roles[p.ink] as R, fill = light.roles[p.fill] as R;
     ok(ink.hex === p.hexes[0] && fill.hex === p.hexes[1], `FO-03 ${p.ink}, ${order} first: the pair ships as ${p.hexes.join(' on ')} (got ${ink.hex} on ${fill.hex})`);
     ok(Math.abs(ink.ratio - p.want) < 0.01, `FO-03 (#6098) ${p.ink}, ${order} first: the ratio is ${p.want}:1, measured on the fill that ships (recorded ${ink.ratio.toFixed(2)})`);
-    ok(stats.modeChecks - stats.modePass === 1 && (light.warnings ?? []).some((w) => w.role === p.ink && w.against == null),
+    ok(stats.modeChecks - stats.modePass === p.fails && (light.warnings ?? []).some((w) => w.role === p.ink && w.against == null),
       `FO-03 (#6098) ${p.ink}, ${order} first: the pair is counted as failed, and warned (${stats.modePass}/${stats.modeChecks})`);
     let leaf: any = (tree as any).prism.color; for (const k of p.ink.split('.')) leaf = leaf?.[k];
     ok(Math.abs((leaf?.$extensions?.prism3?.contrast ?? 0) - p.want) < 0.02, `FO-03 (#6098) ${p.ink}, ${order} first: tokens.json carries that ratio (${leaf?.$extensions?.prism3?.contrast})`);
@@ -3796,15 +3797,15 @@ it03: {
             const want = expectedSteps(t, modes, prefix, c, groundKey);
             for (const st of ['hover', 'pressed', 'selected']) for (const m of modes) {
               const tint = m.roles[`${prefix}interactive.${c}.subtle-fill.${st}`];
-              // In a mode where the set draws a fill edge, the page's tint comes from the pale step the edge took (#5976), which is `fill.selected`.
-              const tintOf = !prefix && (m.roles[`interactive.${c}.fill-edge`]?.min ?? 0) > 0 ? 'selected' : 'rest';
-              const fill = m.roles[`${prefix}interactive.${c}.fill.${tintOf}`];
+              // In a mode where the set draws a fill edge, the page's tint comes from the pale step the edge took (#5976).
+              const tintOf = !prefix && (m.roles[`interactive.${c}.fill-edge`]?.min ?? 0) > 0 ? 'fill-edge' : 'fill.rest';
+              const fill = m.roles[`${prefix}interactive.${c}.${tintOf}`];
               judged++;
               const where = `${id}/${m.mode}/${prefix}interactive.${c}.subtle-fill.${st}`;
               if (!tint) { wrong.push(`${where} absent`); continue; }
               // The EXISTING fill: same primitive, same color — nothing minted.
               if (tint.path !== fill.path || tint.hex !== fill.hex) wrong.push(`${where} is ${tint.path} ${tint.hex}, not the fill ${fill.path} ${fill.hex}`);
-              if (tint.tint?.fill !== `${prefix}interactive.${c}.fill.${tintOf}`) wrong.push(`${where} tint.fill=${tint.tint?.fill}`);
+              if (tint.tint?.fill !== `${prefix}interactive.${c}.${tintOf}`) wrong.push(`${where} tint.fill=${tint.tint?.fill}`);
               // The EXISTING opacity step the rule lands on, carried as the alpha.
               if (tint.tint?.opacity !== want[st] || Math.abs((tint.alpha ?? 1) - want[st] / 100) > 1e-9) wrong.push(`${where} opacity.${tint.tint?.opacity} (alpha ${tint.alpha}) ≠ opacity.${want[st]}`);
               if (tint.model !== 'ink-on-composite') wrong.push(`${where} model ${tint.model} — a tint is translucent`);
@@ -3887,13 +3888,13 @@ it03: {
           for (const [mode, v] of perMode) {
             refs++;
             const where = `${mode}/${prefix}${c}.${st}`;
-            const from = mode === 'hc-dark' && !prefix && c !== 'neutral' ? 'selected' : 'rest';   // aurora's primary and Delete draw a fill edge there alone (#5976)
-            if (v.tint?.color !== `{${root}.color.${prefix}interactive.${c}.fill.${from}}`) { bad.push(`${where} color ref ${v.tint?.color}`); continue; }
+            const from = mode === 'hc-dark' && !prefix && c !== 'neutral' ? 'fill-edge' : 'fill.rest';   // aurora's primary and Delete draw a fill edge there alone (#5976)
+            if (v.tint?.color !== `{${root}.color.${prefix}interactive.${c}.${from}}`) { bad.push(`${where} color ref ${v.tint?.color}`); continue; }
             const op = /^\{(.+)\}$/.exec(String(v.tint?.opacity));
             const opLeaf = op ? at(tintTree, op[1]) : undefined;
             if (!op || !op[1].startsWith(`${root}.opacity.`) || typeof opLeaf?.$value !== 'number') { bad.push(`${where} opacity ref ${v.tint?.opacity} does not resolve to an opacity token`); continue; }
             // The `$value` is the fill role's value in this mode at that token's alpha.
-            const fillLeaf = at(tintTree[root].color, `${prefix}interactive.${c}.fill.${from}`);
+            const fillLeaf = at(tintTree[root].color, `${prefix}interactive.${c}.${from}`);
             const fillRef = mode === 'light' ? fillLeaf.$value : fillLeaf.$extensions.prism3.modes[mode].$value;
             const fillHex = String(at(tintTree, String(fillRef).slice(1, -1)).$value).toLowerCase();
             const want = `${fillHex}${Math.round(opLeaf.$value * 255).toString(16).padStart(2, '0')}`;
@@ -3921,7 +3922,7 @@ it03: {
           const leaf = at(tintTree[root].color, `${pre ? 'inverse.' : ''}interactive.${c}.subtle-fill.${st}`);
           const tintRef = String((f.$mode === 'light' ? leaf.$extensions.prism3.tint : leaf.$extensions.prism3.modes[f.$mode].tint).opacity).slice(1, -1);
           const wantOp = Math.round(at(tintTree, tintRef).$value * 100);
-          const wantFill = `${root}/color/${pre ?? ''}interactive/${c}/fill/${f.$mode === 'hc-dark' && !pre && c !== 'neutral' ? 'selected' : 'rest'}`;   // #5976, as above
+          const wantFill = `${root}/color/${pre ?? ''}interactive/${c}/${f.$mode === 'hc-dark' && !pre && c !== 'neutral' ? 'fill-edge' : 'fill/rest'}`;   // #5976, as above
           if (v.alias?.name !== wantFill || v.aliasOpacity?.name !== tintRef.replace(/\./g, '/') || v.aliasOpacity?.value !== wantOp)
             washBad.push(`${f.$mode}/${v.name}: ${v.alias?.name} @ ${v.aliasOpacity?.name}=${v.aliasOpacity?.value} (want ${wantFill} @ ${tintRef}=${wantOp})`);
         }
@@ -5529,7 +5530,7 @@ arm: {
     const op = byName.get(`${root}/opacity/${STEP[`${pre}${c}.${st}`]}`);
     for (const m of plan.color.modes) {
       cells++;
-      const fill = byName.get(`${root}/color/${p}interactive/${c}/fill/${m === 'hc-dark' && !pre && c !== 'neutral' ? 'selected' : 'rest'}`);   // #5976: a drawn fill edge
+      const fill = byName.get(`${root}/color/${p}interactive/${c}/${m === 'hc-dark' && !pre && c !== 'neutral' ? 'fill-edge' : 'fill/rest'}`);   // #5976: a drawn fill edge
       const got = JSON.stringify(wash?.values[`M:${m}`]);
       const want = JSON.stringify({ color: { type: 'VARIABLE_ALIAS', id: fill?.id }, opacity: { type: 'VARIABLE_ALIAS', id: op?.id } });
       if (!wash || !fill || !op || got !== want) bad.push(`${m}/${pre}${c}.${st}: ${got}`);
@@ -17369,7 +17370,10 @@ arm: {
     // A pure gray has no hue, and a brand has to give one (#6115).
     const of = (h: string, more: object = {}) => modesOf(brandTheme({ id: 'hc5976', primary: { ...rgbToOklch(hexToRgb(h)), h: rgbToOklch(hexToRgb(h)).h ?? 0 }, neutral: { hue: 262, chroma: 0.004 }, ...more } as unknown as BrandInput));
     const low: string[] = [], kept: string[] = [];
-    for (const h of ['#0b2a4a', '#026dfd', '#5b2d8e', '#005f60', '#7a1f3d']) { const R = of(h)['hc-dark']; for (const set of ['primary', 'destructive']) {
+    // Wine's Delete steps lighter in dark to stand apart from its Save (#6368), so it has a dark label there and stays bright here.
+    const WINE = '#7a1f3d', wineDelete = of(WINE)['hc-dark'];
+    if (at(wineDelete, 'interactive.destructive.on-fill').hex !== '#000000' || at(wineDelete, 'interactive.destructive.fill-edge').alpha !== 0) kept.push(`${WINE} Delete ${at(wineDelete, 'interactive.destructive.fill.rest').hex}`);
+    for (const h of ['#0b2a4a', '#026dfd', '#5b2d8e', '#005f60', WINE]) { const R = of(h)['hc-dark']; for (const set of h === WINE ? ['primary'] : ['primary', 'destructive']) {
       const r = (k: string) => at(R, `interactive.${set}.${k}`), hold = (what: string, v: number, bar: number) => { if (v < bar) low.push(`${h} ${set} ${what} ${v.toFixed(2)} (bar ${bar})`); };
       if (r('on-fill').hex !== '#ffffff') low.push(`${h} ${set} label ${r('on-fill').hex}`);
       for (const st of ['rest', 'hover', 'pressed']) { hold(`label on ${st}`, x(r('on-fill'), r(`fill.${st}`)), 7); hold(`edge on the ${st} fill`, x(r('fill-edge'), r(`fill.${st}`)), 3); }
@@ -20643,7 +20647,7 @@ arm: {
     const colorNames = new Set(color.flatMap((c) => c.variables.map((v) => v.name)));
     for (const c of color) for (const v of c.variables) {
       // The slider halo (#5185 Option A) is the other tint shape: the disc's ink, `indicator/rest`, at an opacity.
-      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill\/(rest|selected)$/.test(v.alias.name) || (c.$mode === 'dark' && v.name.replace(/-subtle$/, '') === v.alias.name && /\/color\/foreground\/(brand|success|warning|danger|info)-subtle$/.test(v.name)) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
+      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill(\/rest|-edge)$/.test(v.alias.name) || (c.$mode === 'dark' && v.name.replace(/-subtle$/, '') === v.alias.name && /\/color\/foreground\/(brand|success|warning|danger|info)-subtle$/.test(v.name)) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
       if (!tintOk && (!v.alias || !paletteNames.has(v.alias.name))) colorAliasBad.push(`${c.$mode}:${v.name} → ${v.alias?.name ?? '<none>'}`);
     }
     ok(colorAliasBad.length === 0, `figma generalise (${id}): every colour alias resolves to a real palette variable within THIS brand` + (colorAliasBad.length ? ` — ${colorAliasBad.slice(0, 3).join(', ')}` : ''));
@@ -60864,10 +60868,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       .concat((mr.tierChecks ?? []).filter((c) => c.ratio < c.min).map((c) => `${mr.mode}:${c.role}`)));
     // Delete's hover and pressed in dark are the one pair a ramp can move: Delete steps away from Save, whose color the ramp sets, and a
     // Delete that stepped lighter has a dark label, whose states hold 3:1, not 2:1 (#5792). So held may be stricter there, never looser.
-    const STEPS_AWAY = /^dark:interactive\.destructive\.fill\.(hover|pressed)$/;
+    const STEPS_AWAY = /^dark:interactive\.destructive\.(selected-)?fill\.(hover|pressed)$/;
+    // In high contrast dark that Delete stays bright, where the other has a dark fill and an edge (#5976). One of the two carries the 7:1.
+    const EDGED = /^hc-dark:interactive\.destructive\.(fill|fill-edge|selected-fill|on-fill|on-selected-fill)(\.|$)/;
+    const carried = (t: Theme) => { const r = resolveAllModes(t).find((m) => m.mode === 'hc-dark')?.roles; return Math.max(r?.['interactive.destructive.fill.rest']?.min ?? 0, r?.['interactive.destructive.fill-edge']?.min ?? 0); };
     const mins = (t: Theme) => resolveAllModes(t).flatMap((mr) => Object.entries(mr.roles).map(([k, r]) => [`${mr.mode}:${k}`, r.min] as const));
     const classicMin = new Map(mins(classic)), heldMin = mins(held);
-    const moved = heldMin.filter(([k, m]) => STEPS_AWAY.test(k) ? !(m >= (classicMin.get(k) ?? Infinity)) : m !== classicMin.get(k)).map(([k, m]) => `${k} ${classicMin.get(k)} to ${m}`);
+    const moved = heldMin.filter(([k, m]) => EDGED.test(k) ? carried(held) !== 7 || carried(classic) !== 7 : STEPS_AWAY.test(k) ? !(m >= (classicMin.get(k) ?? Infinity)) : m !== classicMin.get(k)).map(([k, m]) => `${k} ${classicMin.get(k)} to ${m}`);
     ok(failing(held).length === 0 && failing(classic).length === 0, `#5976 contrast holds: ${b.name} passes every mode check held and classic (failing held: ${failing(held).slice(0, 3).join(', ') || 'none'})`);
     ok(heldMin.length === classicMin.size && moved.length === 0, `#5976 no floor moves: ${b.name}'s roles carry the same floors held and classic (moved: ${moved.slice(0, 3).join(', ') || 'none'})`);
   }
