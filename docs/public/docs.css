@@ -229,6 +229,14 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .ramp .sw { width: 100%; margin-bottom: 4px; }
 .ramp small { display: block; font: var(--note); color: var(--quiet); overflow-wrap: anywhere; }
 .brands a { color: var(--ink); }
+/* A sample is the thing being shown, so forced colors leaves it as it is; a length or a corner, which has no color of
+   its own, is drawn in the reader's text color. */
+.sw, .wide-sw, .shade, .shade span { forced-color-adjust: none; }
+@media (forced-colors: active) {
+  .sw.fill, .sw.ink, .wide-sw, .shade { border: 1px solid CanvasText; }
+  .bar { background: CanvasText; forced-color-adjust: none; }
+  .hbox { border: 1px solid CanvasText; }
+}
 
 .uimsg { max-width: 680px; padding: 16px 24px; border-radius: 4px; background: var(--stage); }
 .uimsg figcaption { font: var(--note); color: var(--quiet); }
@@ -268,6 +276,10 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .sec-b > * { margin-left: 0; }
   .sec-b > .tw { padding-top: 0; }
   .sec-b > * + .tw { margin-top: 16px; }
+}
+
+/* Under 1280 a mode's column is too narrow for a swatch and its value side by side. */
+@media (max-width: 1279px) {
   .roles td > div { flex-direction: column; }
 }
 

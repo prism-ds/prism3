@@ -9,7 +9,8 @@
  * the subject's is read. The modes and the pages' sections are typed here. The rows' data has its own test
  * (`test-docs-tokens.ts`); `test-docs-route.ts` checks that every link resolves.
  *
- * Mutations this fails by name: the dark cell drawn from the light value → `prism3 shows each color as its file has it, in
+ * Mutations this fails by name: a text sample drawn on the page's color → `… stand on the color their ratio names`;
+ * a name's break left out of the count → `… says how many tokens it shows`; the dark cell drawn from the light value → `prism3 shows each color as its file has it, in
  * each mode`; a ratio left off → `prism3 prints every ratio its file records for a role`; a section not drawn → `prism3's
  * pages show every token, once`; a composite value not written out → `prism3 writes every value out`; a sample using a
  * name that doesn't exist → `prism3's samples name real tokens`; the switch pointing at the wrong brand → `… switches brand`.
@@ -73,10 +74,13 @@ try {
       all += main;
       const h2s = [...main.matchAll(/<h2 id="[^"]+">([^<]*)<\/h2>/g)].map((m) => m[1]);
       ok(status === 200 && main.includes(`<h1>${title}</h1>`) && JSON.stringify(h2s) === JSON.stringify(sections), `${brand}'s ${title} page has its sections, in order`, `${status}: ${h2s.join(', ')}`);
+      const said = Number(/<li>Tokens <b>(\d+)<\/b>/.exec(main)?.[1]);
+      const here = [...main.matchAll(/<tr><td>|<li><span class="sw /g)].length;
+      ok(said === here && here > 0, `${brand}'s ${title} page says how many tokens it shows`, `says ${said}, shows ${here}`);
       const others = BRANDS.filter((b) => b !== brand).every((b) => new RegExp(`<li class="brands">Brand .*<a href="${address(name, b)}">${b}</a>`, 'i').test(main));
       ok(others && new RegExp(`<li class="brands">Brand .*<b aria-current="true">${brand}</b>`, 'i').test(main), `${brand}'s ${title} page says which brand it shows, and switches brand`);
       ok(new RegExp(`<a href="\\.\\./foundations/${name}\\.html" aria-current="${brand === 'prism3' ? 'page' : 'true'}">`).test(body), `${brand}'s ${title} page is the current one in the rail`);
-      for (const [, row] of main.matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)) { const path = /^<code>([^<]+)<\/code>/.exec(row)?.[1] ?? '?'; drawn.set(path, [...(drawn.get(path) ?? []), row]); }
+      for (const [, row] of main.replaceAll('<wbr>', '').matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)) { const path = /^<code>([^<]+)<\/code>/.exec(row)?.[1] ?? '?'; drawn.set(path, [...(drawn.get(path) ?? []), row]); }
       for (const [, name_, list] of main.matchAll(/<h3>([^<]+)<\/h3><ul class="ramp">([\s\S]*?)<\/ul>/g)) for (const [, step, hex] of list.matchAll(/<\/span>([\w-]+)<small>(#[0-9a-f]+)<\/small>/g)) {
         const path = `core.palette.${name_ === 'Single colors' ? '' : `${name_.toLowerCase().replace(' ', '-')}.`}${step}`;
         drawn.set(path, [...(drawn.get(path) ?? []), '']);
@@ -107,6 +111,44 @@ try {
     const plain = want.filter((p) => /^(space|radius|size|border-width|blur|breakpoint|container|motion\.duration|core\.dimension|core\.font\.size)\b/.test(p));
     const off = plain.filter((p) => !words((drawn.get(p)?.[0] ?? '').split('</td>')[1] ?? '').startsWith(String(at(p, 'light'))));
     ok(plain.length >= 100 && off.length === 0, `${brand} prints each length and time as its file has it (${plain.length}, floor 100)`, some(off));
+    // Everything but a color, a text style and a shadow: each number and name in the file's value is in the row's value cell.
+    const deep = (v: unknown): unknown => { const to = typeof v === 'string' ? /^\{[^.}]+\.(.+)\}$/.exec(v)?.[1] : undefined; if (to) return deep(at(to, 'light')); if (Array.isArray(v)) return v.map(deep); return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v; };
+    const leaves = (v: unknown): string[] => (v && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [String(v)]);
+    const cellsOf = (p: string): string[] => (drawn.get(p)?.[0] ?? '').split('</td>').slice(1).map(words);
+    const other = want.filter((p) => !/^(color|shadow|core\.palette)\./.test(p) && tokens.get(p)?.$type !== 'typography');
+    // A gradient stop's position is written as a percentage.
+    const shownAs = (p: string): string[] => (p.startsWith('gradient.') ? (deep(at(p, 'light')) as { color: string; position: number }[]).flatMap((s) => [s.color, `${s.position * 100}%`]) : leaves(deep(at(p, 'light'))));
+    const unsaid = other.filter((p) => !shownAs(p).every((x) => (cellsOf(p)[0] ?? '').includes(x)));
+    ok(other.length >= 200 && unsaid.length === 0, `${brand} prints every other value as its file has it (${other.length}, floor 200)`, some(unsaid.map((p) => `${p}: ${cellsOf(p)[0]}`)));
+
+    const styles = want.filter((p) => tokens.get(p)?.$type === 'typography');
+    const misset = styles.filter((p) => {
+      const v = deep(at(p, 'light')) as { fontFamily: string | string[]; fontWeight: number; lineHeight: number };
+      const px = (tokens.get(p)?.$extensions?.prism3 as { sizePx?: number } | undefined)?.sizePx;
+      const set = cellsOf(p)[0] ?? '';
+      return !(set.startsWith([v.fontFamily].flat()[0]) && set.includes(` ${px}px, weight ${v.fontWeight}, line ${v.lineHeight},`));
+    });
+    ok(styles.length >= 40 && misset.length === 0, `${brand} sets each text style in its file's face, size, weight and line (${styles.length}, floor 40)`, some(misset.map((p) => `${p}: ${cellsOf(p)[0]}`)));
+
+    const shades = want.filter((p) => p.startsWith('shadow.'));
+    const unshaded = shades.flatMap((p) => MODES.filter(([mode, label]) => {
+      const cell = new RegExp(`<td data-label="${label}"><div>([\\s\\S]*?)</div></td>`).exec(drawn.get(p)?.[0] ?? '')?.[1] ?? '';
+      const layers = [deep(at(p, mode))].flat() as { color: string; offsetY: string; blur: string }[];
+      return !layers.every((l) => words(cell).includes(`${l.offsetY} ${l.blur}`) && words(cell).includes(l.color));
+    }).map(([, label]) => `${p} in ${label}`));
+    ok(shades.length >= 3 && unshaded.length === 0, `${brand} draws each shadow as its file has it, in each mode (${shades.length}, floor 3)`, some(unshaded));
+
+    // A text or border sample stands on the color its ratio was measured against: measured again here, by WCAG's formula.
+    const lum = (hex: string): number => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const misplaced: string[] = [];
+    let measured = 0;
+    for (const [p, [row]] of drawn) for (const m of (row ?? '').matchAll(/<span class="sw (?:ink|edge)" style="background:(#[0-9a-f]{6});(?:border-)?color:(#[0-9a-f]{6})" aria-hidden="true">(?:Aa)?<\/span><span class="val">(?:(?!<\/span>)[\s\S])*?<small>([\d.]+):1/g)) {
+      const [hi, lo] = [lum(m[1]), lum(m[2])].sort((x, y) => y - x);
+      measured++;
+      if (Math.abs((hi + 0.05) / (lo + 0.05) - Number(m[3])) > 0.02) misplaced.push(`${p}: ${m[2]} on ${m[1]} is not ${m[3]}:1`);
+    }
+    ok(measured >= 300 && misplaced.length === 0, `${brand}'s text and border samples stand on the color their ratio names (${measured}, floor 300)`, some(misplaced));
+
     const bad = /\[object|undefined|NaN|\{\{|null/.exec(all);
     ok(!bad, `${brand} writes every value out`, bad ? `${bad[0]} near ${words(all.slice(Math.max(0, bad.index - 200), bad.index + 40))}` : '');
     const css = [...all.matchAll(/<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].flatMap((m) => [...m[1].matchAll(/var\(--([\w-]+)\)/g)].map((x) => x[1]));

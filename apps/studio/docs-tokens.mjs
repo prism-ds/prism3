@@ -79,13 +79,14 @@ const written = (type, v) => (type === 'transition' ? `${v.duration} cubic-bezie
   : type === 'cubicBezier' ? `cubic-bezier(${v.join(', ')})` : type === 'shadow' ? shadowCss(v)
   : type === 'gradient' ? v.map((s) => `${s.color} ${s.position * 100}%`).join(', ') : type === 'spring' ? Object.entries(v).map(([k, x]) => `${k} ${x}`).join(', ') : Array.isArray(v) ? v.join(', ') : String(v));
 
-/** A token's name, with its purpose under it. The engine opens some purposes with the name again. */
+/** A token's name, with its purpose under it. The engine opens some purposes with the name again. A name is one long word,
+ *  so it may break after a dot, as on a component's specs page; without that it runs under the swatch beside it. */
 const nameCell = (r) => {
   const said = r.words.description.replace(/^`[^`]+` — /, '');
-  return `${code(r.path)}<small>${esc(said[0].toUpperCase() + said.slice(1)).replace(/`([^`]+)`/g, '<code>$1</code>')}</small>`;
+  return `${code(r.path).replace(/\./g, '.<wbr>')}<small>${esc(said[0].toUpperCase() + said.slice(1)).replace(/`([^`]+)`/g, '<code>$1</code>')}</small>`;
 };
 
-const table = (cls, heads, rows) => `<div class="tw ${cls}"><table><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, c) => (c ? `<td data-label="${heads[c]}"><div>${v}</div></td>` : `<td>${v}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+const table = (cls, heads, rows) => `<div class="tw wrap ${cls}"><table><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, c) => (c ? `<td data-label="${heads[c]}"><div>${v}</div></td>` : `<td>${v}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 /** The page's color in a mode, which a see-through color, a text color or a border stands on where nothing else is named. */
 const pageIn = (brand, mode) => brand.at.get('color.background.primary').values[mode].literal;
