@@ -809,7 +809,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       top.append(title);
     }
     if (res.rows?.length) {
-      const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad').length;
+      const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn').length;
       const ran = res.rows.filter((r) => r.tone !== 'held' && r.tone !== 'blocked').length;
       top.append(hook(h('p', 'p3-sub', receiptSubWords(done, ran, res.took ?? null, res.edits)), 'history-receipt-sub'));
       parts.push(...receiptRowsEl(res.rows));

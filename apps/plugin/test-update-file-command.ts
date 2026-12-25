@@ -358,7 +358,7 @@ const CHOICE = { sets: { spinner: { handEdits: 'overwrite' } } };
 // the sets the command leaves out. Every expected value is typed here.
 const LACKS = ['badge', 'tag', 'list-item', 'divider'];
 const LEFT_OUT = { sets: ['focus-ring', 'skeleton'], lacks: LACKS, run: 'build-components' };
-const LEFT_OUT_LINE = 'Usage panels left out: focus-ring, skeleton. This file has no _Doc-block. Run build-components first (it builds badge, tag, list-item, divider and _Doc-block), then update-file again.';
+const LEFT_OUT_LINE = 'Usage left out: focus-ring, skeleton. This file has no _Doc-block. Run build-components first (it builds badge, tag, list-item, divider and _Doc-block), then update-file again.';
 // The verdict's summary, as the agent reads it, ends with the line on a line of its own, then the build clause (#2177).
 const LEFT_OUT_TAIL = `\n${LEFT_OUT_LINE} Built from tree-test0000 at 2026-12-06T00:00:00Z.`;
 {

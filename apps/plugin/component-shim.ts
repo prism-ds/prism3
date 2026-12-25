@@ -223,6 +223,13 @@ export type ShimOpts = {
    *  compute. Unlisted styles read `DEFAULT_STYLE_METRICS`, because on the host every style HAS both; a case
    *  that asserts a height names its own numbers here rather than trusting the default. */
   styleMetrics?: Record<string, { fontSize: number; lineHeight: { unit: 'PIXELS' | 'PERCENT' | 'AUTO'; value?: number } }>;
+  /** VARIABLE MODES THAT MOVE THE TYPE (#5510), opt-in: a collection, its modes in order (the first is the default) and
+   *  what each mode gives a text style, as a brand's `script` collection does. A text then reads the metrics of the mode in
+   *  force on it: the nearest mode set on it or on anything above it, else the default. As on the host, a detached tree has
+   *  nothing above its own top, an instance's text reads the mode around the INSTANCE, and a mode id the collection lacks is
+   *  refused. MODELED on the live test of 2026-12-21 (#5510: the mode set on a frame, a component or one text); that a line
+   *  height read straight after a mode is set is already the new one is not measured. */
+  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>> };
   /** DELIBERATE COST, in ms, charged to a named host call — the only way this harness can gate a rule
    *  about WHEN the clock starts. Everything else here is synchronous, so every `chunkMs` is 0 and the
    *  strongest available assertion is `>= 0`, which no clock rule can fail. `setup` burns inside
@@ -1023,6 +1030,31 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const kids = flowOf(p);
     if (kids.length === 1 && kids[0] === c) p._heldSize = { w: p.width as number, h: p.height as number };
   };
+  // ── variable modes (`scriptModes`) ──
+  const scriptNames = Object.keys(opts.scriptModes?.modes ?? {});
+  const scriptCollection = { id: 'VC:script', name: opts.scriptModes?.collection ?? '', modes: scriptNames.map((name) => ({ modeId: `MODE:${name}`, name })) };
+  /** The instance whose text is being read: its main's layers answer in the mode around it, not around the main. */
+  let readFrom: Node | undefined;
+  const scriptAt = (n: Node): string => {
+    for (let at: Node | null | undefined = readFrom ?? n; at; at = at.parent as Node | null | undefined) {
+      const id = (at._modes as Record<string, string> | undefined)?.[scriptCollection.id];
+      if (id) return id.slice('MODE:'.length);
+    }
+    return scriptNames[0]!;
+  };
+  const metricsAt = (n: Node, style: string) => opts.scriptModes!.modes[scriptAt(n)]![style] ?? DEFAULT_STYLE_METRICS;
+  const installModes = (node: Node): void => {
+    if (!opts.scriptModes) return;
+    node._modes = {};
+    const known = (c: unknown): void => { if ((c as { id?: unknown } | null)?.id !== scriptCollection.id) throw new Error('in setExplicitVariableModeForCollection: Expected a collection'); };
+    Object.defineProperty(node, 'explicitVariableModes', { configurable: true, enumerable: false, get: () => ({ ...(node._modes as object) }) });
+    node.setExplicitVariableModeForCollection = (c: unknown, id: string) => {
+      known(c);
+      if (!scriptCollection.modes.some((m) => m.modeId === id)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${id}`);
+      (node._modes as Record<string, string>)[scriptCollection.id] = id;
+    };
+    node.clearExplicitVariableModeForCollection = (c: unknown) => { known(c); delete (node._modes as Record<string, string>)[scriptCollection.id]; };
+  };
   const textNatural = (n: Node): number =>
     ((n.characters as string) || '').length * 6 + (opts.textAdvance?.[String(n._textStyleId ?? '').replace(/^S:/, '')] ?? 0);
   /** What the node measures on its own — the width it HUGS to, before any parent fills it. */
@@ -1251,7 +1283,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
           // …or, hugging under a max width (#1762), as many as its run takes at the width it clamped to.
           const wraps = node.textAutoResize === 'HEIGHT' || typeof node.maxWidth === 'number';
           const lines = wraps && w > 0 ? Math.max(1, Math.ceil(textNatural(node) / w)) : 1;
-          return Math.max(litFloor, lines * (opts.textLineBox?.[String(node._textStyleId ?? '').replace(/^S:/, '')] ?? 0));
+          const boxed = opts.scriptModes && node._textStyleId ? metricsAt(node, String(node._textStyleId).replace(/^S:/, '')).lineHeight.value : undefined;
+          return Math.max(litFloor, lines * (boxed ?? opts.textLineBox?.[String(node._textStyleId ?? '').replace(/^S:/, '')] ?? 0));
         }
         // A LITERAL vertical padding counts where no variable is bound (#3360: the first-line pair writes a number).
         const pad = (bv.paddingTop?.value ?? (typeof node.paddingTop === 'number' ? node.paddingTop : 0)) + (bv.paddingBottom?.value ?? (typeof node.paddingBottom === 'number' ? node.paddingBottom : 0));
@@ -1347,7 +1380,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // …and its SIZE and LINE HEIGHT, as the host resolves them from the style (the reserved-lines floor
         // reads both). Only for a style this file holds, so an absent style leaves the node's metrics unset.
         const styleName = textStyles.find((s) => s.id === id)?.name;
-        if (styleName !== undefined) {
+        if (styleName !== undefined && opts.scriptModes) for (const k of ['fontSize', 'lineHeight'] as const)
+          Object.defineProperty(node, k, { configurable: true, enumerable: true, get: () => metricsAt(node, styleName)[k] });
+        else if (styleName !== undefined) {
           const m = opts.styleMetrics?.[styleName] ?? DEFAULT_STYLE_METRICS;
           node.fontSize = m.fontSize;
           node.lineHeight = { ...m.lineHeight };
@@ -1753,6 +1788,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         },
       });
     }
+    installModes(node);
     return node;
   };
 
@@ -1853,6 +1889,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
   const shim = {
     variables: {
       getLocalVariablesAsync: async () => [...names].map(mkVar),
+      ...(opts.scriptModes ? { getLocalVariableCollectionsAsync: async () => [scriptCollection] } : {}),
       // Real Figma RETURNS a new paint rather than mutating — modelled, because the executor's
       // assignment back into the array is exactly what a forgotten `node.fills = [p]` would skip.
       setBoundVariableForPaint: (p: object, field: string, v: { id: string }) => ({ ...p, boundVariables: { [field]: { id: v.id } } }),
@@ -1942,7 +1979,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
               if (!live) return Object.keys(opts.compTexts?.[owner === PAGE_OWNER ? name : owner.name] ?? {}).map((k) => layer(k, DEFAULT_STYLE_METRICS));
               const out: Node[] = [];
               const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) { if (c.type === 'TEXT') out.push(layer(String(c.name), c as never)); else if (c.type === 'INSTANCE') out.push(...((c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT'))); else take(c); } };
-              take(live);
+              const outer = readFrom;
+              readFrom ??= inst;
+              try { take(live); } finally { readFrom = outer; }
               return out;
             };
             inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...textsOf()].filter(pred) : [vec]);
@@ -1983,18 +2022,23 @@ export const makeShim = (opts: ShimOpts = {}) => {
             Object.defineProperty(mainNow, 'parent', { enumerable: true, get: () => (ownerNode && ownerNode.type === 'COMPONENT_SET' ? defsOn({ name: String(ownerNode.name), type: owner.type }, ownerNode) : { ...owner }) });
             if (main && !(ownerNode && ownerNode.type === 'COMPONENT_SET')) defsOn(mainNow, main);
             Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: mainNow });
+            // …and the call the host offers for it under `documentAccess: dynamic-page`, which the paste reads (#5510).
+            Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, enumerable: false, writable: true, value: async () => inst.mainComponent });
             // An instance measures what its MAIN measures (`layoutModel`, a member this run built).
             // A FILLED instance (#1751) measures the width its parent gives it, and is as tall as its main
             // laid out at that width — so a message that wraps in a narrower field reads taller here too.
             if (main && opts.layoutModel) {
               inst._main = main;
-              Object.defineProperty(inst, 'width', { configurable: true, get: () => fillWidth(inst) ?? main.width });
+              // A size bound on the instance itself is its size, as on the host: a 24px icon placed at 16 (#5510).
+              const boundPx = (k: 'width' | 'height'): number | undefined => (inst.boundVariables as Record<string, { value?: number }>)[k]?.value;
+              Object.defineProperty(inst, 'width', { configurable: true, get: () => fillWidth(inst) ?? boundPx('width') ?? main.width });
               Object.defineProperty(inst, 'height', {
                 configurable: true,
                 get: () => {
                   // STRETCHED across a hugging row (`stretchFloorsHug`, #3347): the row's height, not its main's.
                   if (stretchesY(inst)) return stretchedHeight(inst);
-                  const w = fillWidth(inst);
+                  const w = fillWidth(inst), h = boundPx('height');
+                  if (h !== undefined) return h;
                   if (w === undefined) return main.height;
                   main._forcedWidth = w;
                   try { return main.height; } finally { delete main._forcedWidth; }
