@@ -83,13 +83,21 @@ const GRADIENTS_OFF = {
 /** Something drawn that search can hide and a refusal can mark. */
 type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement };
 
-/** A row's name on its own, away from its section's title: "Primary border", "Danger icon, inverse". */
+/** A row's name on its own, away from its section's title: "Primary border", "Danger icon, inverse", "Icon on brand",
+ *  "Primary foreground". A label that already says what it is ("Field border") is left as it is. */
 const pickerName = (r: FillRow): string => {
-  const kind = /(?:^|\.)(border|icon)\./.exec(r.role)?.[1];
-  return `${r.label.replace(/^(\w+)/, kind ? `$1 ${kind}` : '$1')}${r.role.startsWith('inverse.') && !/inverse/.test(r.label) ? ', inverse' : ''}`;
+  const kind = /(?:^|\.)(border|icon)\./.exec(r.role)?.[1] ?? (/(?:^|\.)foreground\.(primary|secondary|tertiary)$/.test(r.role) ? 'foreground' : undefined);
+  let name = r.label;
+  if (kind && !name.toLowerCase().includes(kind)) {
+    name = name.startsWith('On ') ? `${kind.charAt(0).toUpperCase()}${kind.slice(1)} on ${name.slice(3)}` : name.replace(/^(\w+)/, `$1 ${kind}`);
+  }
+  return r.role.startsWith('inverse.') && !/inverse/i.test(name) ? `${name}, inverse` : name;
 };
-/** The plain name of the text color an icon follows, as it reads inside a sentence. */
-const plainNameOf = (role: string): string => { const l = [...TEXT_ROWS, ...FILL_ROWS].find((r) => r.role === role)?.label ?? role; return l.charAt(0).toLowerCase() + l.slice(1); };
+/** The plain name of the text color an icon follows, as it reads inside a sentence. An inverse one says so. */
+const plainNameOf = (role: string): string => {
+  const l = [...TEXT_ROWS, ...FILL_ROWS].find((r) => r.role === role)?.label ?? role;
+  return `${l.charAt(0).toLowerCase()}${l.slice(1)}${role.startsWith('inverse.') ? ', inverse' : ''}`;
+};
 
 /** The hook a fill or text row carries for `role`, and its picker button's. */
 const rowHook = (role: string): string => `fill-row-${role.replace(/\./g, '-')}`;
@@ -202,7 +210,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       wrap.append(row);
       if (tip) wrap.append(tip);
       if (open) {
-        const pk = stepPicker({ name: o.label, ...(o.token ? { token: `color.${o.token}` } : {}), ...o.picker, modeLabel: modeLabel(currentMode),
+        const pk = stepPicker({ name: `${o.label} background`, ...(o.token ? { token: `color.${o.token}` } : {}), ...o.picker, modeLabel: modeLabel(currentMode),
           onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${o.id}`)?.focus(); } });
         wrap.append(pk.el);
         pickers.set(o.key, pk.focusCurrent);
@@ -626,7 +634,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       wrap.append(pk.el);
       pickers.set(r.role, pk.focusCurrent);
     }
-    return { el: wrap, said: `${r.label} ${r.role}`.toLowerCase(), key: `row:${r.role}`, refmark };
+    return { el: wrap, said: `${r.label} ${r.role}${r.alsoSays ? ` ${r.alsoSays}` : ''}`.toLowerCase(), key: `row:${r.role}`, refmark };
   };
 
   /** A focus ring, read-only until #1966: a fill row's swatch, name and role, and in place of the picker the step

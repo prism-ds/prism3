@@ -225,7 +225,7 @@ export const promoteLever = (section: HTMLElement, b: LeverBlock): void => {
  *  its own note (S4f, QA-B6: Surfaces & fills' contrast floor row). The same classes and the same hook as the
  *  lever's (`lever-info`): it opens help and edits nothing. The caller places the tip, right after the button in reading
  *  order; since #4872 it opens as a floating tip (`floatingTip`) over the page, so where it sits moves nothing. */
-export const infoTip = (id: string, label: string, text: string): { button: HTMLButtonElement; tip: HTMLElement } => {
+export const infoTip = (id: string, label: string, text: string, tools?: () => HTMLElement): { button: HTMLButtonElement; tip: HTMLElement } => {
   const button = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-info'), 'lever-info');
   button.type = 'button';
   button.setAttribute('aria-label', `About ${label}`);
@@ -236,7 +236,7 @@ export const infoTip = (id: string, label: string, text: string): { button: HTML
   tip.id = id;
   const say = h('p', 'p3-tip-text', text);
   tip.append(say);
-  floatingTip(button, tip, say);
+  floatingTip(button, tip, say, tools);
   return { button, tip };
 };
 

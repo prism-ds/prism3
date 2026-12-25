@@ -1293,7 +1293,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-tokline-name { min-width: 0; overflow-wrap: anywhere; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); }
 .p3-tokcopy { position: relative; flex: none; min-width: calc(var(--p3-ctl-h) * 2); }
 .p3-tip > .p3-btn.p3-tokcopy { min-width: calc(var(--p3-ctl-h) * 2); color: var(--p3-inv-text); }
-.p3-tip:has(> .p3-tokcopy) { align-items: center; }
+/* The token's note is as wide as its name, Copy and × need, up to the window, and the name breaks rather than run out. */
+.p3-tip:has(> .p3-tokcopy) { align-items: center; max-width: calc(100% - 2 * var(--p3-space-100)); }
+.p3-tip:has(> .p3-tokcopy) > .p3-tip-text { min-width: 0; overflow-wrap: anywhere; }
 .p3-tip > .p3-tokcopy > .p3-btn-label { text-decoration: underline; }
 .p3-tokcopy[data-copied] > .p3-btn-label { visibility: hidden; }
 .p3-tokcopy[data-copied]::after { content: attr(data-copied-text); position: absolute; inset: 0; display: grid; place-items: center; }
@@ -1370,6 +1372,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-pick { min-width: 0; min-height: var(--p3-ctl-h); gap: var(--p3-space-100); justify-content: flex-start; padding: 0 var(--p3-space-150) 0 var(--p3-space-200); }
 /* QA-B5: the step's words take the room and start at the left, so the ratio and the caret sit at the far right. */
 .p3-btn.p3-pick > .p3-btn-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+/* #5484: what a locked icon follows wraps rather than be cut ("Follows text on warning"). */
+.p3-btn.p3-pick[data-follows] > .p3-btn-label { white-space: normal; }
 /* QA-B5, QA-B18: every select and step-picker button in the levers pane is one control: the field's height (40),
    12px text set from the left, and the caret at the far right (the select's sits where the button's does). */
 .p3-levers :is(.p3-select, .p3-btn.p3-pick) { min-height: var(--p3-ctl-h); font-size: var(--p3-fs-12); text-align: left; }

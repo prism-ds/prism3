@@ -805,7 +805,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         return ladder.slice(a, z + 1);
       };
       const dPick = pickerFor(dKey, dId, {
-        token: `type.${g}.${r.variant}`,
+        token: styleToken(g, r.variant),
         name: `${S63.groupName(g)} ${r.variant}, ${S63.desktop}`,
         hint: S63.sizeHint,
         current: desk[i],
@@ -830,7 +830,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         const lo = Math.max(floor, smaller?.px ?? floor);
         const hi = Math.min(base[i], larger?.px ?? base[i]);
         const mPick = pickerFor(mKey, mId, {
-          token: `type.${g}.${r.variant}`,
+          token: styleToken(g, r.variant),
           name: `${S63.groupName(g)} ${r.variant}, ${S63.mobile}`,
           hint: S63.mobileHint,
           current: mob[i],
@@ -874,6 +874,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     }
     return grp;
   };
+  /** The token a size's Copy gives: the first text style at that size, since `type.<type>.<size>` alone is a group. */
+  const styleToken = (g: string, v: string): string => `type.${theme.typography.composites.find((c) => c.group === g && c.variant === v)!.path}`;
   /** A text type's sizes, largest first, one entry per size. */
   const sizesOf = (g: string): { v: string; px: number }[] => theme.typography.composites.filter((c) => c.group === g)
     .reduce((acc: { v: string; px: number }[], c) => (acc.some((a) => a.v === c.variant) ? acc : [...acc, { v: c.variant, px: c.sizePx }]), [])
@@ -905,7 +907,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       grp.append(row);
       const lower = i > 0 ? asc[i - 1] : null, upper = i + 1 < asc.length ? asc[i + 1] : null;
       const pk = pickerFor(key, id, {
-        name: TYPE_PIN_COPY.captionName(v), token: `type.caption.${v}`,
+        name: TYPE_PIN_COPY.captionName(v), token: styleToken('caption', v),
         hint: TYPE_PIN_COPY.captionHint,
         current: cur,
         values: ty.sizesPx.filter((px) => px <= 18).map((px) => ({
@@ -1262,7 +1264,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       rows.append(row);
       const prev = i > 0 ? roles[i - 1] : null, next = i + 1 < roles.length ? roles[i + 1] : null;
       const pk = pickerFor(key, id, {
-        name: S63.weightName(w.role), token: `font.weight-role.${w.role}`,
+        name: S63.weightName(w.role), token: `core.font.weight-role.${w.role}`,
         hint: S63.weightHint,
         current: value,
         values: WEIGHT_STEPS.map((n) => ({
@@ -1382,7 +1384,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       rows.append(row);
       const lo = i > 0 ? steps[i - 1] : null, hi = i + 1 < steps.length ? steps[i + 1] : null;
       const pk = pickerFor(key, id, {
-        name: `${s.key}, ${lh ? S63.lhLabel : S63.lsLabel}`, token: `font.${lh ? 'line-height' : 'letter-spacing'}-role.${s.key}`,
+        name: `${s.key}, ${lh ? S63.lhLabel : S63.lsLabel}`, token: `core.font.${lh ? 'line-height' : 'letter-spacing'}-role.${s.key}`,
         hint: S63.spaceHint,
         current: s.val,
         values: ladder.map((v) => ({

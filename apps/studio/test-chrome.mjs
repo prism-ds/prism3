@@ -6576,7 +6576,7 @@ for (const host of ['web', 'figma']) {
   // Q50, paired (the default theme's iconContrast is "text"): every icon row is disabled and says which text role it
   // follows, the twin named by the engine's rule (\`text\` for \`icon\`), restated here; the note and the button, APPROVED copy.
   // By its plain name since #5484: "primary text", "text on brand". `test-fills-input.ts` holds the role itself.
-  const twin = (r) => { const k = r.split('.').pop(); return k.startsWith('on-') ? `text on ${k.slice(3)}` : k.endsWith('-subtle') ? `${k.slice(0, -'-subtle'.length)} text, subtle` : `${k} text`; };
+  const twin = (r) => { const k = r.split('.').pop(), side = r.startsWith('inverse.') ? ', inverse' : ''; return (k.startsWith('on-') ? `text on ${k.slice(3)}` : k.endsWith('-subtle') ? `${k.slice(0, -'-subtle'.length)} text, subtle` : `${k} text`) + side; };
   const badLock = ICON_ROW_ROLES.filter((r) => { const b = c.icons.find((x) => x.role === r); return !b || !b.disabled || b.text !== `Follows ${twin(r)}`; });
   ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the ${ICON_ROW_ROLES.length} icon rows is locked and names its text color${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
   ok(c.pairNote === 'Icons follow their text color. Unpair them to set icons on their own.' && c.unpair === 'Unpair icons from text', `${host}: the Icon section's note and button are the approved copy — read ${JSON.stringify([c.pairNote, c.unpair])}`);
@@ -35565,8 +35565,8 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
     for (const [place, sel, name, token] of [
       ['color-fills', '[data-p3="fill-pick"][data-role="border.primary"]', 'Primary border', 'color.border.primary'],
-      ['color-interactive', '[data-p3="int-pick"][data-role="interactive.primary.fill.hover"]', 'Fill, hover', 'color.interactive.primary.fill.hover'],
-      ['type', '[data-p3="type-size-desktop"][data-group="display"][data-variant="xl"]', 'Display xl, Desktop', 'type.display.xl'],
+      ['color-interactive', '[data-p3="int-pick"][data-role="interactive.primary.fill.hover"]', 'Primary fill, hover', 'color.interactive.primary.fill.hover'],
+      ['type', '[data-p3="type-size-desktop"][data-group="display"][data-variant="xl"]', 'Display xl, Desktop', 'type.display.xl.max'],
     ]) {
       step = place;
       await goPlace(page, place);
@@ -35615,9 +35615,20 @@ console.log(`\n#5484 — every Color and Type row: no doubled word, no shared ti
 // MUTATIONS → by name: `pickerName` adding the kind after the first word again → `no name repeats a word`; the surface
 // rows named by their label alone → `no two rows open under one title`; `core.` dropped from a Type token → `every name
 // Copy gives`; the note's width left at what it opened with → `the note holds its Copy`.
+// Solid hover fill emits roles the committed brand (a tinted wash) has none of, so that state is read against the CLI's own
+// emission of the same brief with `opaque-fill`, written to a folder of its own.
 const EMITTED = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
+const SOLID = (() => {
+  const dir = mkdtempSync(join(tmpdir(), 'p3-5484-')), brief = join(dir, 'brief.md');
+  const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  writeFileSync(brief, src.replace('outlineInteraction: solid-tint', 'outlineInteraction: opaque-fill'));
+  const r = spawnSync('npx', ['tsx', join(REPO, 'packages/engine/cli.ts'), brief, '--out', dir], { cwd: REPO, encoding: 'utf8' });
+  try { return src.includes('outlineInteraction: solid-tint') && r.status === 0 ? JSON.parse(readFileSync(join(dir, 'prism3.tokens.json'), 'utf8')) : {}; }
+  finally { rmSync(dir, { recursive: true, force: true }); }
+})();
 const ROOT = Object.keys(EMITTED).find((k) => !k.startsWith('$'));
-const isToken = (name) => { let n = EMITTED[ROOT]; for (const k of name.split('.')) n = n?.[k]; return !!n && n.$value !== undefined; };
+const isToken = (name, from = EMITTED) => { let n = from[ROOT]; for (const k of name.split('.')) n = n?.[k]; return !!n && n.$value !== undefined; };
+ok(isToken('color.interactive.primary.hover-fill.hover', SOLID) && !isToken('color.interactive.primary.hover-fill.hover'), '#5484 premise: the Solid hover fill emission was made');
 ok(isToken('color.border.focus') && !isToken('font.weight-role.strong') && !isToken('type.display.xl'), '#5484 premise: the emitted file is read leaf by leaf');
 const DOUBLED = /(?:^|[^\p{L}\p{N}])(\p{L}+)[^\p{L}\p{N}]+\1(?![\p{L}\p{N}])/iu;
 for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
@@ -35629,7 +35640,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     const PICKS = '[data-p3="levers-pane"] .p3-pick[aria-expanded]:not(:disabled)';
     const bad = { doubled: new Set(), shared: new Set(), unreal: new Set(), note: new Set(), noName: new Set() };
     const counts = { opened: 0, notes: 0, names: 0 };
-    const sweep = async (state) => {
+    const sweep = async (state, from = EMITTED) => {
       step = state;
       const titles = new Map();
       const said = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-fill-label, .p3-field-label, .p3-lsec-title, h3)')].filter((n) => n.checkVisibility()).map((n) => n.textContent));
@@ -35655,7 +35666,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
         for (const t of [got.title, got.spoken]) if (t && DOUBLED.test(t)) bad.doubled.add(`${state}: "${t}"`);
         if (titles.has(got.title) && titles.get(got.title) !== got.row) bad.shared.add(`${state}: "${got.title}" (${titles.get(got.title)}, ${got.row})`);
         titles.set(got.title, got.row);
-        if (got.token !== null) { counts.names++; if (got.copy !== got.token || !isToken(got.copy ?? '')) bad.unreal.add(`${got.copy}`); }
+        if (got.token !== null) { counts.names++; if (got.copy !== got.token || !isToken(got.copy ?? '', from)) bad.unreal.add(`${got.copy}`); }
       }
       const infos = await pane.locator('[data-p3="lever-info"][aria-controls^="p3-tok-"]').count();
       for (let i = 0; i < infos; i++) {
@@ -35668,11 +35679,11 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
           const box = t.getBoundingClientRect();
           const out = [...t.children].filter((c) => { const r = c.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5; }).map((c) => c.getAttribute('data-p3') ?? c.className);
           return { token: t.querySelector('.p3-tip-text').textContent, copy: t.querySelector('[data-p3="token-copy"]')?.dataset.copy ?? null, out,
-            off: box.left < 0 || box.right > document.documentElement.clientWidth, x: !!t.querySelector('[data-p3="tip-close"]') };
+            off: box.left < 0 || box.right > document.documentElement.clientWidth || t.querySelector('.p3-tip-text').scrollWidth > t.querySelector('.p3-tip-text').clientWidth + 1, x: !!t.querySelector('[data-p3="tip-close"]') };
         });
         if (!tip) { bad.noName.add(`${state}: ⓘ ${i}`); continue; }
         counts.notes++; counts.names++;
-        if (tip.copy !== tip.token || !isToken(tip.copy ?? '')) bad.unreal.add(`${tip.copy}`);
+        if (tip.copy !== tip.token || !isToken(tip.copy ?? '', from)) bad.unreal.add(`${tip.copy}`);
         if (tip.out.length || tip.off || !tip.x) bad.note.add(`${tip.token}: ${tip.out.join(' ')}${tip.off ? ' off the window' : ''}`);
         await page.keyboard.press('Escape');
       }
@@ -35683,9 +35694,9 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await goPlace(page, 'color-contrast'); await sweep('contrast');
     await goPlace(page, 'color-palettes'); await sweep('palettes');
     await goPlace(page, 'color-interactive'); await sweep('interactive');
-    await hooks.click(page.locator('[data-p3="outline-method-chips"] [data-value="solid"]').first()); await sweep('interactive, solid hover fill');
+    await hooks.click(page.locator('[data-p3="outline-method-chips"] [data-value="solid"]').first()); await sweep('interactive, solid hover fill', SOLID);
     const textHover = page.locator('[data-p3="levers-pane"] [data-p3="button-text-hover-chips"] [data-value="fill"]').first();
-    await hooks.click(textHover); await sweep('interactive, text buttons fill');
+    await hooks.click(textHover); await sweep('interactive, text buttons fill', SOLID);
     await advanced(); await sweep('type, advanced');
     ok(counts.opened >= 150 && counts.notes >= 20, `${where}: #5484 the sweep opened the rows (${JSON.stringify(counts)})`);
     ok(bad.noName.size === 0, `${where}: #5484 every row that opens says a title (${[...bad.noName].slice(0, 6).join(' | ') || 'all do'})`);

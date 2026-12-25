@@ -381,6 +381,14 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     return [strip, follow];
   };
 
+  /** A row's picker title, away from its card: the button set, then the heading over the row, then its state ("Primary
+   *  fill, hover"). A Solid fill row takes the heading on screen, which says Hover already ("Primary outline hover"). */
+  const nameOfRow = (r: InteractiveRow, hf?: { st: 'hover' | 'pressed' }): string => {
+    const set = (text: string): string => (r.column ? `${capWord(r.column)} ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text);
+    if (hf) return `${set(HOVER_GROUP_TITLE[textHoverOf()])}${hf.st === 'pressed' ? ', pressed' : ''}`;
+    return r.group === r.label ? set(r.label) : `${set(r.group)}, ${r.label.toLowerCase()}`;
+  };
+
   /** One row: the swatch, the name and role, and the picker button, or a read-out for a wash. `hf` (#3116) makes it a
    *  Solid fill row of the Outline & text hover group: its pick writes the set's own `outlineHoverFill` step in the mode,
    *  from any palette, and its Pressed waits for its Hover. */
@@ -503,7 +511,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
         ? textLink ? linkGround(res, roles) : { hex: againstHex(res, roles), name: res.against, floor: res.min! }
         : null;
       const pk = stepPicker({
-        name: r.group === label ? label : `${r.group}, ${label.toLowerCase()}`, token: `color.${r.role}`,
+        name: nameOfRow(r, hf), token: `color.${r.role}`,
         modeLabel: modeLabel(mode),
         palettes,
         current,

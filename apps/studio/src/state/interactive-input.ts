@@ -227,7 +227,7 @@ export const REST_LABEL = 'Rest';
  *  overlay wash and the subtle tint are read-outs. */
 export const interactiveRowsFor = (col: string, paletteKey: string): InteractiveRow[] => {
   const out: InteractiveRow[] = [];
-  const row = (role: string, group: string, label: string, pk: string, write: InteractiveWrite): void => { out.push({ role, group, label, paletteKey: pk, write, column: col }); };
+  const row = (role: string, group: string, label: string, pk: string, write: InteractiveWrite, alsoSays?: string): void => { out.push({ role, group, label, paletteKey: pk, write, column: col, ...(alsoSays ? { alsoSays } : {}) }); };
   // #3335 (the owner's Q3335.7 A): the group is the title its rows sit under, and a group with states names its rest row
   // `Rest` (`REST_LABEL`), since the title carries the name.
   const withStates = (base: string, group: string, pk: string, rest: InteractiveWrite, states: InteractiveWrite): void => {
@@ -248,8 +248,8 @@ export const interactiveRowsFor = (col: string, paletteKey: string): Interactive
   row(`${p}.overlay.pressed`, 'Overlay wash', 'Pressed', 'neutral', 'readout');
   row(`${p}.subtle-fill.hover`, 'Tinted wash', 'Hover', paletteKey, 'readout');
   row(`${p}.subtle-fill.pressed`, 'Tinted wash', 'Pressed', paletteKey, 'readout');
-  row(`${p}.on-fill`, 'Label on fill', 'Label on fill', 'neutral', 'override');
-  row(`${inv}.on-fill`, 'Label on fill · inverse', 'Label on fill · inverse', 'neutral', 'override');
+  row(`${p}.on-fill`, 'Label on fill', 'Label on fill', 'neutral', 'override', 'on-fill text');
+  row(`${inv}.on-fill`, 'Label on fill · inverse', 'Label on fill · inverse', 'neutral', 'override', 'on-fill text · inverse');
   return out;
 };
 /** The link rows: each family's resting link (the family pin), in the legacy Links section's order. */
