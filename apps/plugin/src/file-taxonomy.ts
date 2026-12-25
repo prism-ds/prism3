@@ -277,13 +277,15 @@ export const FORMER_PAGES: readonly { readonly page: string; readonly defs: read
 
 /**
  * WHERE A STYLE-GUIDE TABLE USED TO BE DRAWN (#3171, owner decision Q3171.7 A) — the pages an earlier build drew a table on,
- * which an existing file can still hold. `table` names the kind of table (`container`, the Container table). Update file
+ * which an existing file can still hold. `table` names the kind of table (`container`, the Container table; `radius`, the Radius table). Update file
  * and the style-guide run move a table Prism3 drew that is found on one of these pages onto the page it is drawn on now
  * (`relocateTables`, `style-guide.ts`); a copy, and a table a designer moved elsewhere, stay. No page is ever deleted.
  */
-export const FORMER_TABLE_PAGES: readonly { readonly page: string; readonly table: 'container'; readonly by: string }[] = [
+export const FORMER_TABLE_PAGES: readonly { readonly page: string; readonly table: 'container' | 'radius'; readonly by: string }[] = [
   // The Container table sat in the Dimensions group until it joined the grid styles on Grids & layouts (#3171).
   { page: 'Primitive tokens', table: 'container', by: '#3171' },
+  // The Radius table sat there too, until Shape and depth was drawn on Semantic tokens (#4488).
+  { page: 'Primitive tokens', table: 'radius', by: '#4488' },
 ];
 
 /** Owner-approved wording (#2989, Q3 A, 2026-10-24), without its full stop: things moved to the page the file now puts

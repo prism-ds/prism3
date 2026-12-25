@@ -548,7 +548,7 @@
       "status": "shipped",
       "column": "outputs",
       "parent": "figma-file",
-      "purpose": "Tables drawn onto the file's token pages for color, dimensions, border widths, opacity, font variables, and text, effect and gradient styles. Each specimen is bound to the variable it shows, so it repaints when a value changes. Motion, grid and breakpoint tables are specified, not built.",
+      "purpose": "Sheets drawn onto the file's token pages for color, type, space, shape and depth, motion and grids, and for the primitives behind them. Each sample is bound to the variable or style it shows, so it repaints when a value changes.",
       "inputs": [
         "The plugin's Build style guides page",
         "The agent link's style-guide command"
@@ -558,7 +558,7 @@
       ],
       "sources": [
         "apps/plugin/src/style-guide.ts",
-        "apps/plugin/src/style-guide-cells.ts",
+        "apps/plugin/src/style-guide-sheet.ts",
         "apps/studio/src/shell/style-guides.ts"
       ],
       "docs": "docs/45-style-guide-generator.md"

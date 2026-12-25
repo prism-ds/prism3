@@ -196,9 +196,8 @@ const isMedia = (name) => name.endsWith('.media.tokens.json');
 const strip = (n) => Array.isArray(n) ? n.map(strip) : n && typeof n === 'object'
   ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== '$extensions').map(([k, v]) => [k, strip(v)])) : n;
 const METADATA_LABEL = 'Include build metadata';
-/** The tokens' Format option (DRAFT wording for the owner), each web theme's option label, and each download name
- *  mapped to the committed file it must be byte for byte. Typed here, never read from the subject. */
-const FORMAT_LABEL = 'Format';
+/** Each web theme's name on its row, and each download name mapped
+ *  to the committed file it must be byte for byte. Typed here, never read from the subject. */
 const WEB_THEMES = {
   shadcn: { tab: 'shadcn/ui theme', sent: (id) => `${id}.shadcn.zip`, files: (id) => ({ [`${id}.shadcn.css`]: `shadcn/${id}.css`, [`${id}.shadcn.registry-item.json`]: `shadcn/${id}.registry-item.json` }) },
   tailwind: { tab: 'Tailwind theme', sent: (id) => `${id}.tailwind.theme.css`, files: (id) => ({ [`${id}.tailwind.theme.css`]: `tailwind/${id}.theme.css` }) },
@@ -206,7 +205,7 @@ const WEB_THEMES = {
 
 /** Load `id` from the start screen the way a person does, then Export › Download at the default settings, collecting
  *  every file the download holds, and `sent`: each download as the browser received it, its name and its bytes' hash.
- *  With `metadataOn`, the metadata option is switched On first; with `artifact`, that tab is chosen first. */
+ *  With `metadataOn`, the metadata option is switched On first; `theme` or `artifact` names another row to press. */
 const exportFrom = async (host, id, metadataOn = false, theme = null, source = null, artifact = null) => {
   const { ctx, page, errors } = await openStart(host);
   try {
@@ -225,17 +224,14 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
     const box = 'export-page';
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, `[data-p3="${box}"]`);
-    if (artifact) await hooks.click(page.locator(`#p3-export-tab-${artifact}`));
+    const row = artifact ?? theme ?? 'dtcg';
     // #4221: each setting is a radio group named by its label, so an option is found by its row and its own word.
     const metaOpt = (word) => page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: METADATA_LABEL }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: new RegExp(`^${word}$`) });
     const off = metaOpt('Off');
     const metadataDefault = (await off.count()) === 1 ? await off.getAttribute('aria-checked') : 'absent';
     if (metadataOn) await hooks.click(metaOpt('On'));
-    // A web theme: the tokens' Format option, by its row's label and the option's own words, before the download.
-    if (theme) await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: FORMAT_LABEL }) })
-      .locator('[data-p3="export-setting"]').filter({ hasText: new RegExp(`^${WEB_THEMES[theme].tab}$`) }));
-    const note = await page.evaluate(() => document.querySelector('[data-p3="export-light-only-note"]')?.textContent ?? null);   // #5978
+    const note = await page.evaluate(() => [...document.querySelectorAll('[data-p3="export-light-only-note"]')].map((n) => n.textContent).join(' / ') || null);   // #5978
     // A list, not a map by name, so a second download of the same file is seen too (#5889 review).
     const got = [];
     // An export is one download (#4303). The listener stays attached through the beat below, so a second one is seen
@@ -245,7 +241,8 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
       on = (dl) => { got.push([dl.suggestedFilename(), dl]); res(); };
       page.on('download', on);
     });
-    await hooks.click(page.locator(`[data-p3="${box}"] [data-p3="dialog-confirm"]`));
+    const listed = await page.locator(`[data-p3="export-row"][data-export="${row}"] [data-p3="export-file"]`).textContent();
+    await hooks.click(page.locator(`[data-p3="export-go"][data-export="${row}"]`));
     await Promise.race([first, new Promise((res) => setTimeout(res, 15000))]);
     await new Promise((res) => setTimeout(res, 500));
     page.off('download', on);
@@ -255,13 +252,15 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
       sent.push({ name, sha: createHash('sha256').update(readFileSync(path)).digest('hex') });
       for (const [inner, text] of filesIn(path, name)) files.set(inner, text);
     }
-    return { files, sent, metadataDefault, errors, note };
+    return { files, sent, listed, metadataDefault, errors, note };
   } finally { await ctx.close(); }
 };
 
 /** Rule 1b: one download, under the name typed here, and the same bytes from both hosts. */
 const oneDownload = (where, name, web, figma) => {
   const kind = name.endsWith('.zip') ? 'one ZIP' : 'one plain file';
+  // #5484: the row says the file's name, and how many are in a ZIP, before the press. Held to what arrived.
+  for (const [host, x] of [['web', web], ['plugin', figma]]) ok(x.listed === (name.endsWith('.zip') ? `${name} · ${x.files.size} files` : name), `#5484 ${where}: ${host} — the row names what it downloads (${x.listed})`);
   for (const [host, x] of [['web', web], ['plugin', figma]]) ok(x.sent.length === 1 && x.sent[0].name === name,
     `#4303 ${where}: ${host} — the download is ${kind}, ${name} (${x.sent.map((d) => d.name).join(', ') || 'nothing'})`);
   ok(web.sent.length > 0 && JSON.stringify(web.sent) === JSON.stringify(figma.sent), `#4303 ${where}: PARITY — the web and plugin downloads are byte-identical as sent (${web.sent[0]?.sha.slice(0, 12)} / ${figma.sent[0]?.sha.slice(0, 12)})`);
@@ -383,7 +382,7 @@ for (const theme of Object.keys(WEB_THEMES)) {
     const x = runs[host], want = Object.keys(WEB_THEMES[theme].files('untitled')).sort(), css = x.files.get(want.find((n) => n.endsWith('.css'))) ?? '';
     ok(x.errors.length === 0 && JSON.stringify(names(x.files)) === JSON.stringify(want), `#5978 light only: ${host} downloads the ${WEB_THEMES[theme].tab} (${names(x.files).join(', ') || 'nothing'}; page errors ${x.errors.length})`);
     ok(/^:root \{$/m.test(css) && /--primary: oklch\(/.test(css) && !/oklch|#|rgb/.test(/^\.dark \{\n([^}]*)\}/m.exec(css)?.[1] ?? '') && css.includes('Light only: this brand has no Dark mode'), `#5978 light only: the ${host} ${theme} CSS sets light colors, no dark color of its own, and says why`);
-    ok(x.note === 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.', `#5978 light only: ${host} Export says what the ${theme} theme leaves out, and how to add it (${JSON.stringify(x.note)})`);
+    ok(x.note === ['This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.', 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.'].join(' / '), `#5978 light only: ${host} Export says what the ${theme} theme leaves out, and how to add it (${JSON.stringify(x.note)})`);
   }
   if (runs.web && runs.figma) oneDownload(`light only, ${WEB_THEMES[theme].tab}`, WEB_THEMES[theme].sent('untitled'), runs.web, runs.figma);
 }
@@ -437,11 +436,11 @@ for (const theme of Object.keys(WEB_THEMES)) {
     await hooks.need(page, '[data-p3="export-page"]');
     await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: /^Files$/ }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: /^One per group$/ }));
-    const listed = (await page.locator('.p3-export-files').first().getAttribute('title')).split('\n');
+    const listed = (await page.locator('[data-p3="export-list"]').getAttribute('title')).split('\n');
     ok(new Set(listed).size === listed.length, '#4508: the per-group file names are all distinct, so counting names counts files');
     ok(listed.length > 10, `#4508: the per-group file list is longer than Chromium's burst cap of 10 (${listed.length} files)`);
     const pending = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
-    await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+    await hooks.click(page.locator('[data-p3="export-go"][data-export="dtcg"]'));
     const dl = await pending;
     const got = dl ? filesIn(await dl.path(), dl.suggestedFilename()) : new Map();
     ok(got.size === listed.length && listed.every((f) => got.has(f)),

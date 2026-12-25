@@ -3627,6 +3627,25 @@ export const applyOutlineInteraction = (def: ComponentDef, method: Theme['outlin
 };
 
 /**
+ * A def resolved against `exactBrandColor` (#5976, owner Q-P4.1 A, .5 A): `sets` are the button sets whose light fill keeps the
+ * brand color as entered (`exactColorSets`). A filled button on one draws the fill's edge. The keys name each state and none is
+ * bare, so the disabled treatment, which restyles only what a control has at rest, finds no edge to draw. A selected control
+ * on one keeps the fill, hover, press and mark it has without the setting, which the button's roles no longer hold. Identity
+ * for an empty list, which is every brand with the setting off.
+ */
+export const applyExactColor = (def: ComponentDef, sets: readonly string[]): ComponentDef => {
+  const set = sets.find((s) => Object.values(def.tokens).some((ref) => ref === `color.interactive.${s}.fill.rest` || ref === `color.interactive.${s}.fill.selected`));
+  if (!set) return def;
+  const at = `color.interactive.${set}`;
+  if (Object.values(def.tokens).includes(`${at}.fill.selected`)) {
+    const own: Record<string, string> = { [`${at}.fill.hover`]: `${at}.selected-fill.hover`, [`${at}.fill.pressed`]: `${at}.selected-fill.pressed`, [`${at}.on-fill`]: `${at}.on-selected-fill` };
+    return { ...def, tokens: Object.fromEntries(Object.entries(def.tokens).map(([k, ref]) => [k, own[ref] ?? ref])) };
+  }
+  if (def.tokens['filled.fill'] !== `${at}.fill.rest`) return def;
+  return { ...def, tokens: { ...def.tokens, ...Object.fromEntries(def.states.map((s) => [`filled.border.${s}`, `${at}.fill-edge`])) } };
+};
+
+/**
  * Every variant the def's Figma projection DECLARES, as plans — the whole set, ready for either executor.
  *
  * WHY THIS EXISTS AT ALL. `figmaAnatomyPlan` builds ONE plan and both executors take `AnatomyPlan[]`, so

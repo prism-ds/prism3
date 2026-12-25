@@ -64,7 +64,7 @@ import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -337,7 +337,8 @@ export type SetPreview = {
   /** `lost` (#2673): the edit is at or under a layer the update removes or replaces, so an apply that wrote the member
    *  would rebuild it without the edit. Always a conflict. Under Keep and Accept the apply skips the member. Absent
    *  otherwise. */
-  handEdits: { member: string; path: string; conflict: boolean; structural: boolean; lost?: true }[];
+  /** `layer` (#6419): this path is a layer added or removed by hand, or one inside it, so a count of edits can tell a rename. */
+  handEdits: { member: string; path: string; conflict: boolean; structural: boolean; lost?: true; layer?: 'added' | 'removed' }[];
   /** #2865 (owner decision A) — the def's summary, to write as the description of the set (or, for a single-component
    *  def, of each component) whose description is still Prism3's (`descriptionIsOurs`) and differs from it. `from` is
    *  each different description it replaces, once. In the set's `previewHash`. Absent when none is due. `each` (#5123
@@ -1180,11 +1181,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       // difference on an edited node cannot be split into the edit's part and the plan's part, and it is
       // reported as a conflict. That can over-report; it never hides one.
       const moved = planMoved || (revField !== null && revField !== rev);
+      const added = new Set(edit.added), removed = new Set(edit.removed);
       for (const p of [...edit.changed, ...edit.added, ...edit.removed]) {
         const at = p.replace(/#\d+$/, '');
         // AN EDIT THE UPDATE WOULD LOSE (#2673) is a conflict whatever moved: the update rebuilds its layer.
         const lost = loses(at);
-        handEdits.push({ member: m.name, path: p, conflict: lost || (moved && touched.has(at)), structural, ...(lost ? { lost: true as const } : {}) });
+        handEdits.push({ member: m.name, path: p, conflict: lost || (moved && touched.has(at)), structural, ...(lost ? { lost: true as const } : {}), ...(added.has(p) ? { layer: 'added' as const } : removed.has(p) ? { layer: 'removed' as const } : {}) });
       }
     }
   }
@@ -1776,6 +1778,8 @@ export const readSingleView = async (host: UpdateHost, t: UpdateTarget, breathe?
   let comps = under(component);
   let from: string | undefined;
   if (!comps.length) for (const id of formerDefIds(component, ledger)) { const old = under(id); if (old.length) { comps = old; from = id; break; } }
+  // BUILT BEFORE #6201: the one component is under `<id>/Component`, and the apply renames it in place as a renamed def's.
+  if (lone && !comps.length) { const old = earlierLone(all as { id?: unknown; name?: unknown }[], component, STAMP_KEY); if (old) { comps = [old]; from = earlierLoneName(component); } }
   const prefix = `${from ?? component}/`;
   const members: HostMember[] = [];
   const others: string[] = [];
@@ -2608,12 +2612,36 @@ const upToDate = (p: SetPreview): boolean => noChanges(p) && !p.counts.revisionU
 /** Whether the dry run calls the set up to date, for the apply's verdict to say the same (#2495, owner Q205 A). */
 export const setUpToDate = upToDate;
 
+/** #6351, DRAFT where the dry run's own line (`previewLine`) has no words: what an update that redraws no variant does
+ *  to the set, so its row in Update file can say it rather than "0 of 45". */
+const besideVariants = (p: SetPreview): string[] => {
+  const c = p.counts;
+  return [
+    c.rename ? `${n(c.rename, 'variant')} to rename` : '',
+    c.move ? `${n(c.move, 'variant')} to move` : '',
+    p.restored ? `${n(p.restored.length, 'variant')} no longer deprecated` : '',
+    propChanges(p) ? n(propChanges(p), 'property change') : '',
+    p.description ? (p.description.nodes > 1 ? `${p.description.nodes} descriptions to update` : 'description to update') : '',
+    ...furnitureParts(p.furniture, 'to draw', 'to clear'),
+    p.setMove ? 'the set moves to its place on the page' : '',
+    p.setRename ? `renamed from ${p.setRename.from}` : '',
+  ].filter(Boolean);
+};
+/** #5556: the turned-off variants with work left, in the dry run's words: to remove, and to keep because something uses them. */
+const sizeParts = (p: SetPreview, of: (k: number) => string = String): string[] => {
+  const k = removable(p).length, kept = (p.counts.sizesOff ?? 0) - k;
+  return [k ? SIZES_COPY.due(of(k)) : '', kept > 0 ? SIZES_COPY.kept(of(kept)) : ''].filter(Boolean);
+};
+/** #6351: what the set's row adds to its counts of variants. The turned-off sizes always, since `update` never counts them and
+ *  the update marks the ones in use; the rest only when the update redraws no variant. */
+const besideOf = (p: SetPreview): string[] => (p.blockers.length ? [] : [...(p.counts.update ? [] : besideVariants(p)), ...sizeParts(p, (k) => n(k, 'variant'))]);
 /** One set as Update file's scoped check posts it (#2909): its counts, whether it is blocked (and, #3713, why) or up to date, and, on a
  *  published set, its consumer-breaking line (#2831). `def` is the target's id, which the preview's set name may not
  *  be. */
 export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   def, hash: p.previewHash, members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: p.counts.handEdited, noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
+  ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
@@ -2734,7 +2762,7 @@ export const previewLine = (p: SetPreview): string => {
     c.add ? `${c.add} to add` : '',
     c.drop ? `${c.drop} to mark deprecated` : '',
     // #5556: counted apart from the drops: to remove, and to keep because something uses it.
-    ...((k) => [k ? SIZES_COPY.due(k) : '', c.sizesOff && c.sizesOff > k ? SIZES_COPY.kept(c.sizesOff - k) : ''])(removable(p).length),
+    ...sizeParts(p),
     p.restored ? `${p.restored.length} no longer deprecated` : '',
     c.rename ? `${c.rename} to rename` : '',
     // DRAFT wording for the owner (#3392): members an axis the ledger merges collapses, removed once their placed

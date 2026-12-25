@@ -1059,6 +1059,18 @@ section('scrim — Dialog: the backdrop is furniture behind each center, bottom 
   ok(theirs.scrims === 0 && JSON.stringify(theirs.missing) === JSON.stringify(['scrim'])
     && furnitureItems([theirs], 'build')[0] === 'No scrims drawn: this file has no Scrim component. Build Scrim, then build again',
     `scrim/foreign: a designer's Scrim and an unstamped scrim draw no scrim, and the run asks for Scrim (${theirs.scrims}, ${JSON.stringify(theirs.missing)})`);
+  // A SCRIM AN EARLIER BUILD LEFT AS `scrim/Component` (#6201): Prism3's by its stamp, so Dialog draws from it before any
+  // rebuild, and the dry run counts the same 48. Without a stamp it is a designer's. Mutation: the fallback dropped from
+  // `prism3Scrim` → `scrim/old name`.
+  const under = (stamp: string): FurnitureApi => ({ ...legacy, root: { findAllWithCriteria: (c: unknown) => [...legacyRoot.findAllWithCriteria(c),
+    { type: 'COMPONENT', id: 'C:old', name: 'scrim/Component', fills: [], createInstance: backdropInstance, getSharedPluginData: (_ns: string, key: string) => (key === 'memberStamp' ? stamp : '') }] } } as unknown as FurnitureApi);
+  const { plans: pOld, set: sOld } = await buildOnPage('dialog');
+  const dueOld = furnitureDue(under('scrim|0123456789abcdef|95'), sOld, furnitureLayout(pOld), 'dialog');
+  const older = await drawFurniture(under('scrim|0123456789abcdef|95'), sOld, furnitureLayout(pOld), 'dialog');
+  ok(older.scrims === 48 && !older.missing?.includes('scrim') && dueOld.backdrops === 48, `scrim/old name: a Scrim left as scrim/Component is drawn behind all 48 (${older.scrims}, due ${dueOld.backdrops}, ${JSON.stringify(older.missing)})`);
+  const { plans: pTheirs, set: sTheirs } = await buildOnPage('dialog');
+  const theirOld = await drawFurniture(under(''), sTheirs, furnitureLayout(pTheirs), 'dialog');
+  ok(theirOld.scrims === 0 && JSON.stringify(theirOld.missing) === JSON.stringify(['scrim']), `scrim/old name theirs: an unstamped scrim/Component is not Prism3's (${theirOld.scrims})`);
   // THE DRY RUN READS THE SAME SCRIM (#5489 second review): on the same foreign-only file, Update file's dry run counts no
   // scrim as due, or every Update file would offer scrims the draw never places. The stamped Scrim on the same set
   // counts all 48, so the arm is not met by a dry run that counts no scrims at all. (48 since Dialog's `title` axis,
