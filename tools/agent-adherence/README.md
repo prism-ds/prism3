@@ -7,7 +7,7 @@ comes after it.
 
 A **tool, not a gate** (`tools/CLAUDE.md`): it answers and exits 0. Nothing here is wired into `ci.yml`.
 
-**Round 2 (#6288) has its own page:** eight tasks, five layers and the rubric are in [`tasks.md`](tasks.md). The rest of this
+**The rounds after run 1 (#6288) have their own page:** eight tasks, five layers and the rubric are in [`tasks.md`](tasks.md). The rest of this
 page is run 1 and its two arms.
 
 ## The arms
@@ -78,6 +78,8 @@ Changes made after the 2026-11-06 run:
   (`find / -iname claude.md`).
 
 Changes made after run 1, for the next run:
+- **#5703:** `scoreRun` turns transitions and animations off, so R4 never reads a color between two modes. Run 1's record keeps
+  the 7 it counted that way in C1-2 and C1-4.
 - **#5704, R2** (owner decision, 2026-12-22): a `1px` width or height, or `inline-size` or `block-size`, isn't counted when
   the same rule also clips the box (`clip`, `clip-path` or `overflow: hidden`) and is `position: absolute` or `fixed`. That
   is the visually hidden pattern, and nobody sees its size. A `1px` border, or a `1px` box in any other rule, still counts.

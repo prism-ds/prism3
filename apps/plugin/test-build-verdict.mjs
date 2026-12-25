@@ -117,6 +117,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 import { watchMarks } from '../studio/panel-marks.mjs';
 
@@ -170,6 +171,11 @@ const ok = (cond, label) => {
 };
 // #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
 hooks.net({ ok, finish });
+
+// The panel this suite drives must be at least as new as its sources (#2101): rebuilt for the web alone, `ui.html` is the
+// old panel, measured and reported as this one. The check and its roots: `../studio/test-bundle-freshness.mjs`.
+assertBundleFresh({ repo: join(ROOT, '../..'), bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
 
 if (!existsSync(UI)) {
   console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
@@ -2022,7 +2028,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 //   · Export back to `lastGoodInput` → `#1994 rejected: Export design.md writes the file's brand that failed …`.
 //   · Export left enabled with nothing readable → `#1994 unreadable: Export design.md is off …`.
 //   · the "nothing chosen yet" guard removed → `#1994 guard: an unreadable restore after a brand was chosen …`.
-//   · Design tokens left enabled after a failed restore (#2007) → `#2007 <kind>: Export's Design tokens is off …`,
+//   · Design tokens left enabled after a failed restore (#2007) → `#2007 <kind>: Export's Token files is off …`,
 //     one per failure.
 //   · a load not clearing `rejected` → `#2007 rejected: choosing an example … turns the writes back on …`.
 //   · `rejected`/`unreadable` cleared on any `origin` change again (so "New brand" clears them) → `#2007 New brand: …`.
@@ -2066,49 +2072,48 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.waitForTimeout(500);
     return { deleteOff, posted: await writes(page) };
   };
-  /** Export, an area of its own since #2909: the rail's Export tile, then Brand brief: the Download button's state, the
-   *  note, and (if enabled) the file. The area is a page: no scrim, no Cancel. */
-  const toExport = async (page, artifact) => {
+  /** Export, an area of its own since #2909: the rail's Export tile, then one row (#5484): its Download button's state, its
+   *  own note, the line over the cards, and (if enabled) the file. The area is a page: no scrim, no Cancel. */
+  const toExport = async (page, id) => {
     await hooks.click(page.locator('[data-p3="rail-export"]'), { timeout: 4000 }).catch(() => {});
     await hooks.need(page, '[data-p3="export-page"]', { timeout: 4000 }).catch(() => {});
-    // Anchored (callers pass `/^…$/`), so the match is the artifact's own button and no other that merely contains its name.
-    await hooks.click(page.locator('[data-p3="export-page"] button', { hasText: artifact }), { timeout: 4000 }).catch(() => {});
     // #4950: the rail click is a section change, so it closes an open Activity drawer (#4888), and the drawer's body keeps
-    // its room until its hide (a `display` transition, `motion-fast`) ends, when the Download button drops 151px. A forced
-    // click skips Playwright's stability wait, so a press aimed before that end lands where the button was, and downloads
-    // nothing: the control arm failed that way under the live-css sweep's load. The layout is final once motion settles.
-    await settleMotion(page, `#2007 Export › ${artifact.source.replace(/[\^$]/g, '')}`);
-    return page.evaluate(() => ({
-      off: document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]')?.disabled ?? null,
-      note: document.querySelector('[data-p3="export-restore-note"]')?.textContent ?? null,
-    }));
+    // its room until its hide (a `display` transition, `motion-fast`) ends. A forced click skips Playwright's stability
+    // wait, so a press aimed before that end could land where the button was, and download nothing.
+    await settleMotion(page, `#2007 Export › ${id}`);
+    return page.evaluate((k) => ({
+      off: document.querySelector(`[data-p3="export-go"][data-export="${k}"]`)?.disabled ?? null,
+      note: document.querySelector(`[data-p3="export-row"][data-export="${k}"] [data-p3="export-restore-note"]`)?.textContent ?? null,
+      top: document.querySelector('[data-p3="export-off"]:not([hidden])')?.textContent ?? null,
+      file: document.querySelector(`[data-p3="export-row"][data-export="${k}"] [data-p3="export-file"]`)?.textContent ?? null,
+    }), id);
   };
   const exportBrief = async (page) => {
-    const st = await toExport(page, /^Brand brief$/);
+    const { off, note } = await toExport(page, 'design-md');
     let file = null;
-    if (st.off === false) {
+    if (off === false) {
       const [dl] = await Promise.all([
         page.waitForEvent('download', { timeout: 5000 }).catch(() => null),
-        hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'), { timeout: 4000 }).catch(() => {}),
+        hooks.click(page.locator('[data-p3="export-go"][data-export="design-md"]'), { timeout: 4000 }).catch(() => {}),
       ]);
       file = dl ? { name: dl.suggestedFilename(), text: await readFile(await dl.path(), 'utf8').catch(() => '') } : null;
       // #2909: Export is an area now, not a dialog that closes on its action: after a download it still shows its content.
-      const still = await page.evaluate(() => !!document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+      const still = await page.evaluate(() => !!document.querySelector('[data-p3="export-go"][data-export="design-md"]'));
       ok(!!file && still, `#2909 after a Download the Export area still shows its content — downloaded ${JSON.stringify(file?.name ?? null)}, content shown ${still}`);
     }
-    return { ...st, file };
+    return { off, note, file };
   };
-  /** Export on Design tokens, its Download FORCED: its state, the note, and whether a file arrived.
+  /** Export's token files, their Download FORCED: its state, the line over the cards, and whether a file arrived.
    *  Forced, so a disabled button that still downloaded would be caught rather than skipped. */
   const exportTokensTry = async (page) => {
-    const st = await toExport(page, /^Design tokens$/);
+    const st = await toExport(page, 'dtcg');
     const [dl] = await Promise.all([
       page.waitForEvent('download', { timeout: 2500 }).catch(() => null),
-      hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'), { force: true, timeout: 4000 }).catch(() => {}),
+      hooks.click(page.locator('[data-p3="export-go"][data-export="dtcg"]'), { force: true, timeout: 4000 }).catch(() => {}),
     ]);
-    return { ...st, file: dl ? dl.suggestedFilename() : null };
+    return { off: st.off, top: st.top, listed: st.file, file: dl ? dl.suggestedFilename() : null };
   };
-  const tokensOff = (t) => t.off === true && t.file === null && (t.note ?? '').includes("these tokens would be the demo brand's");
+  const tokensOff = (t) => t.off === true && t.file === null && t.listed === null && (t.top ?? '').includes("these files would be the demo brand's");
   /** Choose an example, through Start (#5345 step 2: the brand menu no longer lists them; its "Add a brand…" opens Start),
    *  answering Start's overwrite confirm when edits are at risk. */
   const chooseExample = async (page) => {
@@ -2147,7 +2152,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(ex.off === false && !!ex.file && ex.file.name === 'refused-brand.design.md' && ex.file.text.includes('background.secondary'),
       `#1994 unresolved: Export design.md writes the file's brand that failed, not the demo — file ${JSON.stringify(ex.file?.name ?? null)}, keeps the override ${!!ex.file?.text.includes('background.secondary')}`);
     const tk = await exportTokensTry(page);
-    ok(tokensOff(tk), `#2007 unresolved: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
+    ok(tokensOff(tk), `#2007 unresolved: Export's Token files is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
     const example = await chooseExample(page);
     const on = await read(page);
     ok(on.bar === null && allOn(on),
@@ -2200,7 +2205,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       && (ex.note ?? '').includes("This is the file's saved brand"),
       `#1994 ${c.label}: Export design.md writes the file's brand that failed, and says so — file ${JSON.stringify(ex.file?.name ?? null)}, keeps it ${!!ex.file?.text.includes(c.kept)}, note ${JSON.stringify(ex.note)}`);
     const tk = await exportTokensTry(page);
-    ok(tokensOff(tk), `#2007 ${c.label}: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
+    ok(tokensOff(tk), `#2007 ${c.label}: Export's Token files is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
     // A LOAD is what turns them back on (review of #2007: untested for this kind until now).
     const example = await chooseExample(page);
     const on = await read(page);
@@ -2231,7 +2236,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(ex.off === true && (ex.note ?? '').includes('Nothing to export'),
       `#1994 unreadable: Export design.md is off, with the reason — Download disabled ${ex.off}, note ${JSON.stringify(ex.note)}`);
     const tk = await exportTokensTry(page);
-    ok(tokensOff(tk), `#2007 unreadable: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
+    ok(tokensOff(tk), `#2007 unreadable: Export's Token files is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
     const example = await chooseExample(page);
     const on = await read(page);
     ok(on.bar === null && allOn(on), `#1994 unreadable: choosing an example (${JSON.stringify(example)}) turns the writes back on — ${JSON.stringify(on)}`);
@@ -2275,6 +2280,39 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.close();
   }
 
+  // 6. #6159: undone after a step in between. The file's brand is refused; Add a brand starts one from a color, which nobody
+  //    has edited; an example from Start replaces that. Undo load still holds the file's brand, so the writes go off again, for the first reason.
+  //    Mutation: `loadReplacing` keeping `restoreFailure` in place of the reason it kept (`undoFailure`) → `#6159 …`: the
+  //    writes would stay on, and Update file would put the demo brand over the file's.
+  {
+    const { page, errors } = await openPanel();
+    await capture(page);
+    await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
+    const refused = () => page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await refused();
+    const first = (await read(page)).bar;
+    const named = () => page.locator('[data-p3="brand-switcher"]').textContent();
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-go"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 });   // the file's own brand: it asks
+    await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
+    const color = await read(page), was = await named();
+    await hooks.click(page.locator('[data-p3="rail-start"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 });
+    await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent !== n, was, { timeout: 5000 }).catch(() => {});
+    const example = await read(page);
+    ok(allOn(color) && allOn(example) && (await named()) !== was, `#6159 premise: the color, then the example, each turn the writes on, and the example replaced the color's brand — ${JSON.stringify({ was, now: await named(), color: color.apply, example: example.apply })}`);
+    await hooks.click(page.locator('[data-p3="bar-main"] [data-p3="undo-load"]'), { timeout: 4000 });
+    await refused();
+    const undone = await read(page);
+    const tried = await tryWrites(page);
+    ok(!!first && undone.bar === first && allOff(undone) && tried.posted.length === 0,
+      `#6159 undo load after two steps from a file brand that did not open: the writes are off again, for the first reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
+    ok(errors.length === 0, `#6159: no console errors (${errors.slice(0, 2).join(' · ')})`);
+    await page.close();
+  }
+
   // 4. The guard: once a designer has chosen a brand, a late unreadable restore is not a reason to turn
   //    the writes off. They post the chosen brand, not the demo.
   {
@@ -2292,8 +2330,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       `#2007 guard: a rejected restore after a brand was chosen leaves the writes on too — ${JSON.stringify(st2)}`);
     // CONTROL for the no-download arms above: with nothing failed, the same forced click does download.
     const tk = await exportTokensTry(page);
-    ok(tk.off === false && !!tk.file && tk.note === null,
-      `#2007 control: with no failed restore, Design tokens is on and the same click downloads a file — ${JSON.stringify(tk)}`);
+    ok(tk.off === false && !!tk.file && tk.top === null,
+      `#2007 control: with no failed restore, Token files is on and the same click downloads a file — ${JSON.stringify(tk)}`);
     ok(errors.length === 0, `#1994 guard: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }

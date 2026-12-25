@@ -86,7 +86,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `radio-control`, `switch-control`
-- **Often used with:** `checkbox-row`, `checkbox-group`
+- **Often used with:** `checkbox-row`, `checkbox-group`, `choice-tile`
 - **Replaces:**
   - the painted control inlined in a checkbox row
 
@@ -111,7 +111,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 Generated from the plan that builds the design-file component: 90 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

@@ -109,6 +109,8 @@ export const TAXONOMY: Taxonomy = {
         { page: 'Sign-in button', defs: ['sign-in-button'], lead: 'sign-in-button' },
         { page: 'Checkbox', defs: ['checkbox-control', 'checkbox-row', 'checkbox-group'], lead: 'checkbox-row' },
         { page: 'Radio', defs: ['radio-control', 'radio-row', 'radio-group'], lead: 'radio-row' },
+        // #3102: the tile and its group, on a page of their own after the two controls it nests. (question 7 A on #5905.)
+        { page: 'Choice tile', defs: ['choice-tile', 'choice-tile-group'], lead: 'choice-tile-group' },
         { page: 'Switch', defs: ['switch-control', 'switch-row'], lead: 'switch-row' },
         { page: 'Select', defs: ['select'] },
         { page: 'Text field', defs: ['text-field'] },
@@ -274,13 +276,15 @@ export const FORMER_PAGES: readonly { readonly page: string; readonly defs: read
 
 /**
  * WHERE A STYLE-GUIDE TABLE USED TO BE DRAWN (#3171, owner decision Q3171.7 A) — the pages an earlier build drew a table on,
- * which an existing file can still hold. `table` names the kind of table (`container`, the Container table). Update file
+ * which an existing file can still hold. `table` names the kind of table (`container`, the Container table; `radius`, the Radius table). Update file
  * and the style-guide run move a table Prism3 drew that is found on one of these pages onto the page it is drawn on now
  * (`relocateTables`, `style-guide.ts`); a copy, and a table a designer moved elsewhere, stay. No page is ever deleted.
  */
-export const FORMER_TABLE_PAGES: readonly { readonly page: string; readonly table: 'container'; readonly by: string }[] = [
+export const FORMER_TABLE_PAGES: readonly { readonly page: string; readonly table: 'container' | 'radius'; readonly by: string }[] = [
   // The Container table sat in the Dimensions group until it joined the grid styles on Grids & layouts (#3171).
   { page: 'Primitive tokens', table: 'container', by: '#3171' },
+  // The Radius table sat there too, until Shape and depth was drawn on Semantic tokens (#4488).
+  { page: 'Primitive tokens', table: 'radius', by: '#4488' },
 ];
 
 /** Owner-approved wording (#2989, Q3 A, 2026-10-24), without its full stop: things moved to the page the file now puts

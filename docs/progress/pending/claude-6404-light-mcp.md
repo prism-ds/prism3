@@ -8,6 +8,6 @@
 
 **Fresh agents, real requests.** Two brand requests went to a fresh agent on the old list and the new one, and a page request to the new one. All four brand sessions called `list_levers` with `summary`, then `describe` for the settings they needed, then `theme_brand`, which accepted the first try. So the old inline structure was carried and not used. A session starts at about 11,900 tokens, from 24,300.
 
-**The owner's rule, taken one step further.** Q-BL4 A on #6203 (2026-12-24) kept an optional field's type, values and default inline and dropped its words. This keeps that for a field with no parts.
+**Owner decision (2026-12-24, A on #6404).** The list may give a setting with parts its name and type only, with the rest in `list_levers`. This changes what Q-BL4 A on #6203 kept inline (type, values, default) for those settings; it still holds for a setting with no parts.
 
 **Trap.** A client that checks arguments against the schema before it sends them no longer catches a wrong nested value. The server does.
