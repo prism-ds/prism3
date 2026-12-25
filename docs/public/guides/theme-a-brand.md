@@ -2,25 +2,29 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the rail's areas and Update file for #3264). -->
 
-Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#45990f10 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
+Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#2eab50d5 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
 Everything in this guide works in both places. Writing the brand to a Figma file is covered in [Write the theme to a Figma file](apply-a-theme.md).
 
 ## Start a brand
 
-The first time Studio opens, it opens on Start, which offers the three ways in below and one more. <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#615c2509 --> In the plugin, **From this Figma file** comes first: it reads the selection, or the page when nothing is selected, and suggests a brand from it. Nothing in the file changes. On the web, **Open a scan** opens a scan the plugin saved. <!-- src: apps/studio/src/state/start-review.ts@"fromFile: 'From this".."openScanHint:" -->
+The first time Studio opens, it opens on Start. Your brand color comes first, with a small preview of what it makes, and **Other ways to start** lists the rest. <!-- src: apps/studio/src/state/start-review.ts@"others: 'Other ways to start'" -->
 
 In Figma, a file that uses a published Prism3 library and has no Prism3 theme of its own can open on the library home instead. It names the library when it can, says what the page uses from it, and has the **Agent link** switch. To give the file its own brand, choose **Set up a brand in this file…**, which opens Start. If the plugin can't confirm the library from the current page, it opens on Start. <!-- src: apps/studio/src/shell/home.ts@"export const HOME_COPY".."unnamed: 'Prism3 library'," -->
 
-| Card | What it does |
+| Way to start | What it does |
 |---|---|
-| **Start from a color** | Takes your primary brand color and fills every other setting with a default you can change. **Start blank** begins from a neutral gray instead. Either way the brand has Light only: turn on Dark and high contrast in **Brand** › **Modes**. <!-- src: apps/studio/src/state/start-input.ts@"export const BLANK_BRAND".."modes: ['light']," --> <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."const blank = btn(" --> |
-| **Explore an example** | Opens one of the example brands, fully built. A few words under each example say what it is, such as "Muted teal, calm, square." <!-- src: apps/studio/src/state/start-review.ts@"examples: 'Explore an example'" --> <!-- src: packages/engine/example-registry.ts@"export const EXAMPLES".."] as const satisfies" --> |
-| **Import a design.md** | Loads a whole brand from a `design.md` brief. Paste it into the box and choose **Import**, or choose **Upload…** to pick a file. <!-- src: apps/studio/src/shell/start-area.ts@"const c3 = hook(h('div', 'p3-docs-card'), 'start-source-import')".."const file = hook(h(" --> |
+| **Start from your brand color** | Takes your primary brand color and fills every other setting with a default you can change. The brand has Light only: turn on Dark and high contrast in **Brand** › **Modes**. <!-- src: apps/studio/src/state/start-input.ts@"export const BLANK_BRAND".."modes: ['light']," --> <!-- src: apps/studio/src/shell/start-area.ts@"const colorCard = (lend: StartLend)".."pick(lend, { input: seedFromColor(v)" --> |
+| **Explore an example** | Opens one of the example brands, fully built. <!-- src: apps/studio/src/state/start-review.ts@"examples: 'Explore an example'" --> |
+| **Import a design.md** | Loads a whole brand from a `design.md` brief. Choose **Upload…** to pick a file, or **Paste** to open a box for its text, then **Import**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" --> |
+| **Start blank** | Begins from a neutral gray, with every setting at its default and Light only. <!-- src: apps/studio/src/state/start-review.ts@"blank: 'Start blank'," --> |
+| **From this Figma file** | In the plugin, reads the selection, this page or the whole file, and suggests a brand from it. Nothing in the file changes. It's offered once the file has something to read. On the web, **Open a scan** opens a scan the plugin saved. <!-- src: apps/studio/src/state/start-review.ts@"fromFile: 'From this".."openScanHint:" --> |
 
 The brand menu, at the left of the top bar, lists the brands in this file. **Add a brand…** adds a second brand from a scan or a `design.md`. To start over instead, choose **New project…**, which opens a blank brand in place of this one, or open **Start** in the rail for the ways in above. <!-- src: apps/studio/src/shell/bar.ts@"menu.append(h('div', 'p3-menu-cap', 'Brands in this file'".."np.onclick = () => act" -->
 After another brand replaces yours, **Undo load** appears beside the brand switcher and puts yours back, edits included. It stays until your next edit or load. <!-- src: apps/studio/src/shell/bar.ts@"// #1037: Undo load,".."undo.textContent = '" -->
 
 Studio asks before another brand replaces one you edited, imported or saved in the file. From **New project…**, choose **Replace brand** or **Cancel**; you can keep a copy first with **Download design.md** or **Download tokens**, and a download leaves the question open. From Start, choose **Cancel** to keep your brand, or the button beside it, such as "Discard 1 edit" or "Replace brand", to replace it. <!-- src: apps/studio/src/state/leave-guard.ts@"export const SAVE_FIRST".."} as const;" --> <!-- src: apps/studio/src/shell/bar.ts@"/** The overwrite confirm".."can.type = 'button';" --> <!-- src: apps/studio/src/state/start-input.ts@"  discard: n === 0 ? 'Replace brand'" --> On the web, the browser also asks before you leave the page while the brand has unsaved edits, or holds an import that isn't being saved. It also asks while Start holds a pasted brief you haven't imported, or choices in a scan's review. <!-- src: apps/studio/src/main.ts@"/** #3982 (Q-WS1 A):".."subscribe('origin', "#95e21f64 -->
+
+![Start, with Start from your brand color first and a list of other ways to start under it: an example, a design.md, a blank brand and this Figma file.](img/start-light.png)
 
 ## Set the levers
 
@@ -35,7 +39,7 @@ A lever is one brand setting, such as the primary color, the type scale or the c
 | **Color** › **Contrast** | The contrast floor, **Strict interactive contrast** and **Disabled**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'contrast', label".."title: 'Disabled'" --> |
 | **Type** | A typeface library, a font family for each text type, and the scale. <!-- src: apps/studio/src/shell/pages.ts@"id: 'type', label: '".."// with it on, inside" --> |
 | **Shape & depth** | **Density**, **Radius**, **Base radius**, **Elevation** and **Shadow tint**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'shape', label: 'Shape & depth'".."{ title: 'Shadow tint" --> |
-| **Motion** | **Speed**, **Feel** and the presets as tiles, then the easing for each role, your own curves and **Presets**, slot by slot. <!-- src: apps/studio/src/shell/pages.ts@"id: 'motion', label: ".."{ title: 'Presets" --> |
+| **Motion** | **Speed**, **Feel** and the presets as tiles. **All details** holds the rest: each preset slot by slot, the curves, the tracks and the reference tables. <!-- src: apps/studio/src/shell/pages.ts@"id: 'motion', label: ".."{ title: 'Presets" --> |
 | **Layout** | **Grid**, **Breakpoints** and **Containers**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'layout', label:".."{ title: 'Containers" --> |
 
 Component settings, such as how buttons place their icons, are in the **Components** area, beside the list of component sets. See [Build components](build-components.md). <!-- src: apps/studio/src/shell/pages.ts@"id: 'components', label: 'Components', home".."{ title: 'Component " -->
@@ -48,7 +52,7 @@ On **Palettes**, your colors are pinned as anchors on their ramps and never shif
 
 ## Add Arabic type
 
-Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files don't hold Arabic text styles yet. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
+Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
@@ -81,7 +85,7 @@ If a stored brand can't be opened, the web Studio offers it as a download instea
 A `design.md` is a brand written as a short document: settings at the top, prose below. <!-- src: packages/engine/mcp.ts@"description: 'Generate a token" -->
 Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { input = parseDesignMd(text).input; }\n    catch (e) { return parseRefusal(text, e); }"#a5f87d82 --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
 
-- Import: the **Import a design.md** card on Start: paste the brief and choose **Import**, or choose **Upload…**. <!-- src: apps/studio/src/shell/start-area.ts@"START_COPY.importMd".."const imp = btn('start-import'" -->
-- Export: open **Export** in the rail, choose **Brand brief**, then **Download brief**. The file is named `<brand>.design.md`. The brief has no settings: "Nothing to set — the brief is written one way." <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" --> <!-- src: apps/studio/src/main.ts@"brand: { name: shownName".."right.push({ kind: '" -->
+- Import: **Import a design.md** on Start: choose **Upload…**, or **Paste** the brief and choose **Import**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" -->
+- Export: open **Export** in the rail and choose **Download** on **Brand brief**, under **Keep or move this brand**. The file is named `<brand>.design.md`. <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" --> <!-- src: apps/studio/src/export-settings.ts@"title: 'Keep or move this brand'" -->
 
 A brief is the way to hand a brand to someone else, or to an agent: importing it rebuilds the same brand. For token files, see [Export tokens](export-tokens.md).

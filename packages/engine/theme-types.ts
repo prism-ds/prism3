@@ -558,6 +558,8 @@ export type Theme = {
   // dialog and `background.secondary` (the destructive edge on its own ground). Page band, light and dark only: high
   // contrast and the inverse band stay bold. Selection marks (`interactive.<c>.indicator.*`) never move with it.
   interactiveBorder?: InteractiveBorder;
+  // A light fill keeps the brand color as entered, under a dark label and inside an edge (#5976, `exactFill` in modes.ts).
+  exactBrandColor?: true;
   // Brand-added glass roles (#3073, owner Q806, Q807 A), `color.glass.<name>`, validated by `validGlassRoles`. Unset
   // adds none: the brand ships `color.glass.surface` alone.
   glassRoles?: Record<string, GlassRoleInput>;
@@ -588,6 +590,9 @@ export type Theme = {
   /** The hero and brand palettes with no hue (`HUELESS_HERO_C`), where the brand set no action palette or step. A mode whose
    *  action color is one takes the strong end of gray. */
   huelessPalettes?: string[];
+  /** Set where the engine places danger, not the brand (`dangerPlaced`): Delete then keeps a distance from the main button
+   *  (`modes.ts`, `apartFrom`; #5976, owner Q-R10.5 B). */
+  dangerApart?: true;
   // Optional per-state link override (#1510) — pin how many rungs each engaged link state steps from the
   // resting link, floor-clamped; unset states keep the perceptual walk (#1486). See `LinkStateRungs`.
   linkStateRungs?: LinkStateRungs;
@@ -622,7 +627,7 @@ export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 // in #956: **a ground is not a value.** Setting one has to re-derive everything measured against it,
 // and only this layer runs early enough. `resolve()` feeds it to the same `bgLadder`/`fgLadder` pair
 // `base` uses, so one number moves `inverse.background.*`, `inverse.foreground.*` and every one of
-// the ~60 roles gated on the band together, each re-measured against where the band actually landed.
+// the roles gated on the band together, each re-measured against where the band actually landed.
 //
 // The override post-pass structurally cannot do this: it runs after all derivation and rewrites a
 // single role. Routed through it, an inverse band of `neutral 300` left 53 of 53 gated roles claiming
@@ -817,6 +822,10 @@ export type BrandInput = {
    *  label under both. Light and dark only, on the page band: high contrast and the inverse band stay bold. Selection
    *  marks (`interactive.<c>.indicator.*`) never move with it. No token name changes. */
   interactiveBorder?: InteractiveBorder;
+  /** Light buttons keep the brand color as entered (#5976, owner Q-P4.1 A, .2 A): a dark label, and an edge in the step the
+   *  fill would have darkened to, which holds the 3:1. It acts only on a color too bright to stand 3:1 as entered, and never on
+   *  a step the brand pinned. Light only. Off by default. */
+  exactBrandColor?: boolean;
   /** Brand-added glass roles (#3073): `color.glass.<name>`, each a semantic role's palette color (`role`, per mode)
    *  or one palette color (`palette`), at `alpha` percent. `surface` is the shipped glass and cannot be redefined. */
   glassRoles?: Record<string, GlassRoleInput>;

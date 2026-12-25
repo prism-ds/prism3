@@ -82,6 +82,29 @@ describe('a text variable is an easing curve by a whole word of its name, and by
     expect(exported([['motion/easeoutsoft', 'ease-out']])).toEqual([['cubicBezier', [0, 0, 0.58, 1]]]);
   });
 
+  test('a run-together easing name is a curve when it holds linear or ease (#6137)', () => {
+    const ease = [0.25, 0.1, 0.25, 1];
+    expect(exported([
+      ['motion/easelinear', 'linear'], ['motion/easeinquad', 'linear'], ['motion/standardeasing', 'linear'], ['motion/easeinback', 'ease'],
+      ['brand/easeoutquint', 'linear'], ['brand/easingdefault', 'ease'], ['brand/mybezier', 'linear'],
+    ])).toEqual([
+      ['cubicBezier', LINEAR], ['cubicBezier', LINEAR], ['cubicBezier', LINEAR], ['cubicBezier', ease],
+      ['cubicBezier', LINEAR], ['cubicBezier', ease], ['cubicBezier', LINEAR],
+    ]);
+    // The same words in copy stay text.
+    const copy = ['copy/release', 'copy/increasing', 'copy/diseases', 'copy/easement', 'copy/pleasing', 'copy/emotion/release'];
+    expect(exported(copy.map(n => [n, 'Linear']))).toEqual(copy.map(() => ['string', 'Linear']));
+  });
+
+  test('copy that quotes a curve keeps its text (#6137)', () => {
+    const notes = 'Uses cubic-bezier(0.2, 0, 0, 1) now';
+    const names = ['copy/release/notes', 'copy/timing/notes', 'motion/easing/notes'];
+    expect(exported(names.map(n => [n, notes]))).toEqual(names.map(() => ['string', notes]));
+    // Alone, whatever the spaces, the case or a closing semicolon, it is the curve.
+    const alone = ['cubic-bezier(0.2, 0, 0, 1)', '  Cubic-Bezier( .2,0,0,1 ) ', 'cubic-bezier(0.2, 0, 0, 1);'];
+    expect(exported(alone.map((v, i) => [`motion/easing/e${i}`, v]))).toEqual(alone.map(() => ['cubicBezier', [0.2, 0, 0, 1]]));
+  });
+
   test('an alias to a variable the export does not hold goes by its name', () => {
     const gone = { type: 'VARIABLE_ALIAS', id: 'gone' };
     expect(exported([['motion/easing/away', gone], ['copy/release', gone]]).map(([type]) => type)).toEqual(['cubicBezier', 'string']);

@@ -320,9 +320,9 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');
-  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Updates, 2 to add, 2 due, usage panels'
-    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Updates, usage panels',
-    `Q3137.4 A badge name: ", usage panels" when the group counts (${UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true })})`);
+  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Updates, 2 to add, 2 due, usage'
+    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Updates, usage',
+    `Q3137.4 A badge name: ", usage" when the group counts (${UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true })})`);
   // #4762 (approved on #4782, 2026-12-02): ", style guides" when the Style guides row counts. Literal.
   ok(UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true }) === 'Updates, 1 to add, style guides',
     `#4762 badge name: ", style guides" when the row counts (${UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true })})`);
@@ -537,8 +537,8 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(UPDATE_COPY.keptSub(1).startsWith('1 set holds hand edits ') && UPDATE_COPY.keptSub(2).startsWith('2 sets hold hand edits '),
     `#4227 keptSub agrees with its count (${UPDATE_COPY.keptSub(1).slice(0, 26)} / ${UPDATE_COPY.keptSub(2).slice(0, 26)})`);
   // #4809 (owner decision b, 2026-12-03): Clean up's panel count names the panels as in the file, singular at one.
-  ok(UPDATE_COPY.cleanPanels(4) === '4 usage panels already in this file.' && UPDATE_COPY.cleanPanels(1) === '1 usage panel already in this file.',
-    `#4809 b Clean up panel count: "N usage panels already in this file.", singular at one (${UPDATE_COPY.cleanPanels(4)} / ${UPDATE_COPY.cleanPanels(1)})`);
+  ok(UPDATE_COPY.cleanPanels(4) === '4 usage sheets already in this file.' && UPDATE_COPY.cleanPanels(1) === '1 usage sheet already in this file.',
+    `#4809 b Clean up panel count: "N usage sheets already in this file.", singular at one (${UPDATE_COPY.cleanPanels(4)} / ${UPDATE_COPY.cleanPanels(1)})`);
 }
 
 // #4809 (JOB 124, the owner's Mac check step 5): a run whose update draws the Usage panels group in a file with no
@@ -607,10 +607,10 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     `#5198 s4 rows: a mode's second line names its collection (${at('mode=color/wireframe')?.line})`);
   ok(at('furn=button')?.line === '2 canvas labels Prism3 no longer draws' && at('furn=button')?.word === 'Stale' && same(at('furn=button')?.tile, { comp: 'button' }),
     `#5198 s4 rows: a set's canvas labels, counted, its own glyph for its tile (${at('furn=button')?.line})`);
-  ok(at('panel=1:2')?.name === 'Checkbox' && at('panel=1:9')?.name === 'Slider' && at('panel=1:2')?.line === 'Usage panel · panels are off in Docs' && at('panel=1:2')?.word === 'Panels off',
+  ok(at('panel=1:2')?.name === 'Checkbox' && at('panel=1:9')?.name === 'Slider' && at('panel=1:2')?.line === 'Usage sheet · set to None in Docs' && at('panel=1:2')?.word === 'Set to None',
     `#5198 s4 rows: a usage panel row per set, named as the file names the set (${JSON.stringify(items.filter((x) => x.group === 'panels').map((x) => x.name))})`);
-  ok(at('table=9:1')?.line === 'Style-guide table Prism3 no longer draws' && at('table=9:1')?.word === 'Retired',
-    `#5198 s4 rows: a retired table reads Retired (${at('table=9:1')?.line})`);
+  ok(at('table=9:1')?.line === 'Edited, moved or copied since Prism3 drew it.' && at('table=9:1')?.why === 'edited',
+    `#6140 rows: a retired table still listed is one somebody changed, so it starts unticked (${at('table=9:1')?.line})`);
   ok(cleanItemsOf({ groups: null, panels: { removable: 4 }, tables: [], setName: String }).length === 0
     && cleanItemsOf({ groups: null, panels: { removable: 0, sets: [] }, tables: [], setName: String }).length === 0,
     '#5198 s4 rows: no panel rows without the sets the host names, nor with nothing to remove');
@@ -619,7 +619,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.cleanSlideNote === 'A collection is removed as a whole. Keep it with its checkbox.',
     '#5198 s4 copy: the held line, the master, the foot and the slide-over, as the board draws them');
   // #5392: Pages, last (DRAFT).
-  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage panels', 'Specs', 'Style-guide tables', 'Pages']),
+  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage', 'Specs', 'Style guides', 'Pages']),
     '#5198 s4 copy: the group labels in the board\'s order');
   // Holds: what is counted, and what each removal is told.
   const held = new Set(['style=text/Display/XL', 'furn=tag']);
@@ -628,11 +628,11 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(masterOf(15, 17) === 'mixed' && masterOf(17, 17) === 'on' && masterOf(0, 17) === 'off', '#5198 s4 master: mixed while some rows are held');
   const all = new Set(['style=text/Display/XL', 'col=old-motion', 'mode=color/wireframe', 'furn=tag', 'panel=1:9', 'table=9:1']);
   const rm = cleanRemovalOf(items, all);
-  ok(same(rm.prune, { styles: [{ kind: 'text', name: 'Display/XL' }], collections: ['old-motion'], modes: [{ collection: 'color', mode: 'wireframe' }], furniture: ['tag'], pages: [] })
+  ok(same(rm.prune, { styles: [{ kind: 'text', name: 'Display/XL' }], collections: ['old-motion'], modes: [{ collection: 'color', mode: 'wireframe' }], furniture: ['tag'], pages: [], also: [] })
     && same(rm.panels, ['1:9']) && rm.tables === null,
     `#5198 s4 removal: one row of each kind held: the prune is told each, the panels the held set, and the only table held runs no removal (${JSON.stringify(rm)})`);
   const none = cleanRemovalOf(items, new Set());
-  ok(same(none.prune, { styles: [], collections: [], modes: [], furniture: [], pages: [] }) && same(none.panels, []) && same(none.tables, ['9:1']),
+  ok(same(none.prune, { styles: [], collections: [], modes: [], furniture: [], pages: [], also: [] }) && same(none.panels, []) && same(none.tables, ['9:1']),
     `#5198 s4 removal: nothing held: every removal runs, holding nothing (${JSON.stringify(none)})`);
   const pruneHeld = cleanRemovalOf(items, new Set(items.filter((x) => !['panels', 'tables'].includes(x.group)).map((x) => x.key)));
   ok(pruneHeld.prune === null && pruneHeld.panels !== null, '#5198 s4 removal: every prune row held: no prune runs');
@@ -659,6 +659,22 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
       '#5392 boundary: the pages kept, and a malformed list dropped alone');
     ok(UPDATE_COPY.cleanPagesNote === 'A page is listed only while nothing else is on it, and removed only if that is still so.',
       '#5392 copy: the note under Pages');
+  }
+  // #6140 (Q-HE7 A): a row with a reason says it, and ticking it is what tells the prune to take it. Words typed here, DRAFT.
+  // MUTATIONS: `also` left out of `cleanRemovalOf` → `#6140 ticked`; `why` dropped from `pruneGroupsOf` → `#6140 boundary`.
+  {
+    const why = { 'style=text/Display/XL': { w: 'edited' as const, of: 'display/xl' }, 'col=color': { w: 'unchecked' as const }, 'mode=color/wireframe': { w: 'published' as const } };
+    const rows = cleanItemsOf({ groups: { ...groups, why }, panels: null, tables: [], setName: String });
+    const line = (k: string): unknown[] => { const x = rows.find((y) => y.key === k); return [x?.why, x?.line]; };
+    ok(same(line('style=text/Display/XL'), ['edited', 'A copy of display/xl. Kept unless you tick it.']) && same(line('mode=color/wireframe'), ['published', 'Other files may use it. Prism3 can’t see them.'])
+      && line('col=color')[0] === 'unchecked' && / the brand doesn’t write · Prism3 can’t tell who made (it|them)$/.test(String(line('col=color')[1])) && line('col=space')[0] === undefined,
+      `#6140 rows: each row with a reason says why (${JSON.stringify([line('style=text/Display/XL'), line('col=color'), line('mode=color/wireframe')])})`);
+    ok(same(cleanRemovalOf(rows, new Set(['style=text/Display/XL', 'mode=color/wireframe'])).prune?.also, ['col=color']), '#6140 ticked: the prune is told which of them a person ticked, and only those');
+    ok(same(pruneGroupsOf({ ...groups, why })?.why, why) && pruneGroupsOf({ ...groups, why: { x: 1 } })?.why?.x.w === 'unchecked', '#6140 boundary: the reasons kept, and one that doesn’t read is still a reason');
+  }
+  { // MUTATION: `unrecorded` not read → this arm.
+    const old = cleanItemsOf({ groups: null, panels: null, tables: [{ id: '1:1', name: 'Old', unrecorded: true }, { id: '1:2', name: 'New' }], setName: String });
+    ok(same(old.map((x) => [x.why, x.line]), [['unchecked', 'Too old for Prism3 to tell whether it was edited.'], ['edited', 'Edited, moved or copied since Prism3 drew it.']]), `#6140 rows: a table with no print is not checked, never called edited (${JSON.stringify(old.map((x) => [x.why, x.line]))})`);
   }
   // #4927 (owner decision (b), 2026-12-04): the consequence line only with a Styles or a Variables row.
   // MUTATION: `cleanConsequenceOf` always true → `#4927 consequence: usage panels and style-guide tables only …`.
@@ -714,6 +730,10 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.themeNote === 'Theme is in or out as a whole. Hold it on the list with its checkbox.',
     '#5198 slice 2 words: the counts, the pair, the words and the note read as drawn on the q4-theme-slide board');
 }
+
+// #4882 PR 1: Docs' outputs in one set of words, typed here by hand.
+ok(UPDATE_COPY.groupDocs === 'Docs' && UPDATE_COPY.groupDocsOnly === 'Docs', `#4882 words: a run's group and the list's group both read Docs (${UPDATE_COPY.groupDocs}, ${UPDATE_COPY.groupDocsOnly})`);
+ok(UPDATE_COPY.panels === 'Usage' && UPDATE_COPY.panelsCount(1) === '1 component' && UPDATE_COPY.panelsCount(12) === '12 components', `#4882 words: the Usage row counts components (${UPDATE_COPY.panels}, ${UPDATE_COPY.panelsCount(12)})`);
 
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed) process.exit(1);

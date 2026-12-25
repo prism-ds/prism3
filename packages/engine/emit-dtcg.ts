@@ -19,17 +19,18 @@
  * every alias resolves and every mode contrast contract holds. Run:
  *   npx tsx packages/engine/emit-dtcg.ts
  */
-import { writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFiles, scriptWebFiles, isScriptFile } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { nearest } from './nearest';
+import { overrideNameErrors } from './override-names';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
 import { iconSuccessor } from './icon-set';
@@ -107,6 +108,10 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
     const name = `${theme.id}.mobile.${mode}.media.tokens.json`;
     if (!media.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
   }
+  // #5510: the CSS build's twins of these files for a brand with `scripts`, and any script file an earlier run left here.
+  const scripts = scriptWebFiles(built.tree, theme.id), written = new Set([...media, ...scripts].map((f) => f.name));
+  for (const name of readdirSync(dir)) if (isScriptFile(name, theme.id) && !written.has(name)) rmSync(fileIn(name), { force: true });
+  for (const f of scripts) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   for (const f of media) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   // #4155 (owner decision B): the WEB flavor of the base, which only the web build reads. Each typeface carries its
   // fallback stack as the DTCG array; the base above stays single-family for every other platform.
@@ -328,7 +333,11 @@ export const contractReportRow = (roleKey: string, r: { path: string; ratio: num
 };
 const brandSchema = JSON.parse(readFileSync(resolve(here, './schema/theme-schema.json'), 'utf8'));
 /** Validate a parsed BrandInput against the canonical theme-schema.json contract. */
-export const validateBrandInput = (input: unknown): string[] => validate(input, brandSchema, brandSchema.$defs ?? {});
+export const validateBrandInput = (input: unknown): string[] => {
+  const errors = validate(input, brandSchema, brandSchema.$defs ?? {});
+  // Which colors a brand has depends on its settings, so the names under `overrides` are held here, not by the schema (#6376).
+  return errors.length ? errors : overrideNameErrors(input as BrandInput);
+};
 /** One schema node's refusals for `data`, read against the brand schema's `$defs`: how `test.ts` reaches a nested
  *  `pattern` without building a whole brand around it (#4200). */
 export const validateSchemaNode = (data: unknown, schema: unknown, path = 'the value', schemaPath = ''): string[] => validate(data, schema, brandSchema.$defs ?? {}, path, schemaPath);
