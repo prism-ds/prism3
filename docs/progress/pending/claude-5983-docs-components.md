@@ -8,5 +8,6 @@
 - The renderer now reads `\|` in a table cell, a backslash before a sign, and a list or a paragraph inside a list item. That also repairs the Props vocabulary report, whose Types column was split at every bar. No other page changed.
 - Two things differ from the drawing. "Avoid when" is the engine's sentence rather than a table, because few are written so that one could be made from them. The rail lists the whole group, not the first six.
 - The purpose line isn't drawn: the line under the title says the same.
+- A long token name in a component page's table may break after a dot or a slash, so no table scrolls sideways at 1280 or 380. Around 1024 some still scroll inside their own box, and `docs.js` gives any such table keyboard focus.
 - There are no pictures of components yet. They come with the drawing function in #6412 (Q-DS2).
 - The Do and Don't pills need the look's four status colors, and two are see-through in dark. `lint-ecosystem.ts` measures those over the page.

@@ -62,6 +62,9 @@ const props = (md, required) => md.split('\n').map((l) => {
 /** Two sections of a page side by side: each `<h3>` and what follows it, in a column. */
 const columns = (html, cls) => `<div class="${cls}">${html.split(/(?=<h3 )/).map((x) => `<div>${x.trim()}</div>`).join('')}</div>`;
 
+/** A token name is one long word, so four to a row run a table off the page. A long one may break after a dot or a slash; a short one stays whole. */
+const wrapped = (html) => html.replace(/<table>[\s\S]*?<\/table>/g, (t) => t.replace(/<code>[^<]{14,}<\/code>/g, (c) => c.replace(/(?<!<)[./](?=[\w-])/g, '$&<wbr>'))).replaceAll('<div class="tw">', '<div class="tw wrap">');
+
 /** Where each of the engine's sections goes. `Specs` has a page of its own. */
 const ORDER = { Overview: 'when', Anatomy: 'anatomy', Styles: 'styles', 'Usage guidelines': 'usage', 'Content guidelines': 'content', Accessibility: 'a11y', 'Building it in code': 'props', 'Related components': 'related', Specs: 'specs' };
 
@@ -92,7 +95,7 @@ const sectionsOf = (id, { title, sections }, part) => {
     const drawn = key === 'usage' ? html.replace(/<h3 id="do">[\s\S]*?<\/ul>\s*<h3 id="dont">[\s\S]*?<\/ul>/, (x) => columns(x, 'do-dont'))
       : key === 'related' ? columns(html, 'side') : key === 'anatomy' ? html.replace('<ol>', '<ol class="parts">') : html;
     // An id inside a section carries the section's, so "Labels" or "Anatomy" can't name two places on one page.
-    return { id: key, text: word(key), note: word(`${key}-note`), html: drawn.replace(/<h3 id="/g, `<h3 id="${key}-`) };
+    return { id: key, text: word(key), note: word(`${key}-note`), html: wrapped(drawn).replace(/<h3 id="/g, `<h3 id="${key}-`) };
   });
 };
 
@@ -152,7 +155,7 @@ export const COMPONENT_PAGES = {
         const drawn = renderMarkdown([`# ${name}`, '', lede, '', ...more.flatMap((m) => [`## ${part('specs-read', {})}`, '', m, '']), ...rest.map((s) => `## ${s}`)].join('\n'), part);
         return page(docsDir, {
           at: path.replace('.html', '-specs.html'), current: path, title: part('specs-title', { name }), category, lede: drawn.lede, facts: '', stacked: true,
-          path: part('path-specs', { root: '../', section: part('components-title', {}), id, name: esc(name) }), sections: drawn.sections, source: source(part),
+          path: part('path-specs', { root: '../', section: part('components-title', {}), id, name: esc(name) }), sections: drawn.sections.map((x) => ({ ...x, html: wrapped(x.html) })), source: source(part),
         });
       }],
     ];

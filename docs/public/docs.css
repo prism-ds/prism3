@@ -161,6 +161,10 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .tw th { padding: 0 24px 12px 0; border-bottom: 1px solid var(--line); font: var(--note); color: var(--quiet); text-align: left; white-space: nowrap; }
 .tw td { padding: 12px 24px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .tw th:last-child, .tw td:last-child { padding-right: 0; }
+.tw.wrap th, .tw.wrap td:first-child code { white-space: normal; }
+.tw.wrap code { overflow-wrap: break-word; }
+.tw.wrap th, .tw.wrap td { padding-right: 12px; }
+.tw.wrap th:last-child, .tw.wrap td:last-child { padding-right: 0; }
 .tw .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tw code { overflow-wrap: normal; }
 .tw td:first-child code { white-space: nowrap; }

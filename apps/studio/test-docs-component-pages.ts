@@ -7,14 +7,14 @@
  * engine's markdown for the component. The oracle is the engine's other file, `components.ai.json`, read here: each string
  * a reader may see is looked for on the drawn page, letters and digits only, so how it is marked up can't matter. Which
  * components there are comes from a third place, the definitions (`componentDefs`), which the subject never reads: a
- * component the site or `components.ai.json` lost fails here, and no count is typed. The
+ * component `components.ai.json` lost fails the first check, and every one it holds is then looked for on the site. No count is typed. The
  * sections, their order, the groups and the building blocks are typed here, from the approved drawings. `test-docs-route.ts`
  * checks that every link resolves and that the site build writes what the dev server answers.
  *
  * Mutations this fails by name: the Avoid when line not drawn → `button's page says all the engine says`; the Do list cut
  * at the first item → the same; a section moved → `button's page has the approved sections, in order`; a building block
  * given an address → the module stops; a category left out of
- * CATEGORIES → the module stops; a component filtered out of the pages → `every component in the definitions has a page`; `|` split inside a cell → `button's tables are whole`.
+ * CATEGORIES → the module stops; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
  */
 import { readFileSync } from 'node:fs';
 import { createServer, get } from 'node:http';
@@ -72,7 +72,7 @@ const ragged = (html: string): number => [...html.matchAll(/<table>([\s\S]*?)<\/
 
 const defined = componentDefs.map((d) => d.id).filter((id) => !(id in BLOCKS)).sort();
 const listed = paged.map((c) => c.id).sort();
-ok(defined.length > 0 && JSON.stringify(listed) === JSON.stringify(defined), 'every component in the definitions has a page, and no other does',
+ok(defined.length > 0 && JSON.stringify(listed) === JSON.stringify(defined), 'components.ai.json holds every component in the definitions, and no other, so each is looked for below',
   `missing: ${defined.filter((i) => !listed.includes(i)).join(', ')}; extra: ${listed.filter((i) => !defined.includes(i)).join(', ')}`);
 try {
   for (const c of paged) {
@@ -111,6 +111,11 @@ try {
     ok((rail.match(/aria-current="page"/g) ?? []).length === 1 && rail.includes(`<a href="../components/${c.id}.html" aria-current="page">${c.name}</a>`) && (rail.match(/href="\.\.\/components\/[\w-]+\.html"/g) ?? []).length === group + 1,
       `${c.id} is the current page in the rail, with its group of ${group} open`);
   }
+
+  // Four token names to a row run a table off the page unless each long one can break (`docs.css`, `.tw.wrap`).
+  const tables = [...main((await fetchText('/docs/components/button-specs.html')).body).matchAll(/<table>[\s\S]*?<\/table>/g)].map((m) => m[0]).join('');
+  const whole = [...tables.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1]).filter((c) => c.split('<wbr>').some((run) => run.length > 30));
+  ok(tables.includes('<code>color.<wbr>') && whole.length === 0, "button's specs tables can break a long token name", whole.slice(0, 3).join(', '));
 
   const index = main((await fetchText('/docs/components/index.html')).body);
   ok((await fetchText('/docs/components/')).status === 200, '/docs/components/ answers with the index');
