@@ -11,8 +11,8 @@
 import { h, hook } from './dom';
 
 export const TOAST_MS = 6000;
-/** The bars a page keeps at its foot, with buttons in them: Start's review, Export's, Components' and Draw's. */
-const FEET = '.p3-review-foot, .p3-export-page > .p3-bardlg-foot, .p3-cp-bar, .p3-sg-actbar';
+/** The bars a page keeps at its foot, with buttons in them: Start's review, Components' and Draw's. */
+const FEET = '.p3-review-foot, .p3-cp-bar, .p3-sg-actbar';
 export type Toast = { readonly node: HTMLElement; readonly say: (words: string) => void; readonly hide: () => void };
 
 export const mountToast = (role: string, cleanups: (() => void)[]): Toast => {
@@ -34,6 +34,8 @@ export const mountToast = (role: string, cleanups: (() => void)[]): Toast => {
     const focused = document.activeElement === node;
     foot.append(node);
     if (focused) node.focus({ preventScroll: true });
+    // It moved from under the pointer, whose leaving is then never heard. One still on it holds it again as it moves.
+    hold('pointer', false);
   };
   const moved = new MutationObserver(place);
   const hide = (): void => { moved.disconnect(); stop(); held.clear(); node.hidden = true; if (home && node.parentElement !== home) home.append(node); };

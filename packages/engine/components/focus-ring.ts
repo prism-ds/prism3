@@ -426,7 +426,7 @@ export const focusRing: ComponentDef = {
       'As a standalone element, as a decorative outline, or as a hover/selected treatment. It is not a border and not an emphasis ring: rendering it outside `:focus-visible` destroys the one signal keyboard users navigate by. Never re-author a per-component focus treatment instead of nesting this — that is how a system ends up with N rings and N contrast bugs. Fields draw their own focus edge instead.',
     // The defs that NEST the ring, read off their anatomy (#1700). A reverse list, so it lives here and not
     // in `composesWith`, which names what a def nests itself.
-    commonPartners: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'checkbox-control', 'radio-control', 'switch-control', 'link', 'counter', 'wallet-button', 'sign-in-button', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'tag', 'tab-item', 'accordion', 'segmented-control-segment', 'pagination-item', '_slider-thumb', 'nav-item', 'menu-item'],
+    commonPartners: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'checkbox-control', 'radio-control', 'switch-control', 'choice-tile', 'link', 'counter', 'wallet-button', 'sign-in-button', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'tag', 'tab-item', 'accordion', 'segmented-control-segment', 'pagination-item', '_slider-thumb', 'nav-item', 'menu-item'],
     triggerKeywords: ['focus ring', 'focus indicator', 'focus outline', 'focus visible', 'keyboard focus'],
     generationPriority: 6,
   },

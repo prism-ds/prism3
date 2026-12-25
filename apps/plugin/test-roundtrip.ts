@@ -165,7 +165,9 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   // icon map reaches the icon set a mapped Counter nests (#3076). The identity everywhere else.
   if (overrides) await prebuildDependencies(def, { defs: componentDefs, project: (d) => figmaAnatomySet(nested(d), { swapTarget: SWAP_TARGET }), host: shim as any, build: (d) => applyComponentPlan(figmaAnatomySet(nested(d), { swapTarget: SWAP_TARGET }), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents }) });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-  await applyComponentPlan(plans, shim as any, {});
+  // A def with no axes is one component, never a set (#6201): built as the plugin builds it, and read as its one member.
+  const lone = planComponentName(plans[0]) === '';
+  await applyComponentPlan(plans, shim as any, { emitAsComponents: lone });
 
   // A component key → its name, off the file's own catalog (#2646), for a slot's preferred values.
   const catalog = (shim as unknown as { root: { findAllWithCriteria: (c: { types: string[] }) => { name: string; key?: string }[] } }).root;
@@ -177,7 +179,9 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   const varById = new Map(vars.map((v) => [v.id, v.name] as const));
   const styleById = new Map([...texts, ...effects].map((s) => [s.id, s.name] as const));
   // A component id → its name, through the HOST's own lookup (#2645): a swap override's value is an id.
-  const set = overrides ? page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === plans[0].component) : page.children[0];
+  const built = overrides ? page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === plans[0].component) : page.children[0];
+  // Its member's name is the empty coordinate, which only the plan speaks; the node's own name is the def's id.
+  const set = lone && built ? { type: 'COMPONENT', name: built.name, children: [new Proxy(built, { get: (n, k) => (k === 'name' ? (n.name === def.id ? '' : n.name) : Reflect.get(n, k)) })] } as unknown as typeof built : built;
   const nameById = await componentNamesOf(shim, set);
   const ports: ReadPorts = {
     varName: (id) => varById.get(id) ?? null,
@@ -1643,7 +1647,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET });
     const page: Page = { children: [] };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-    await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+    await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, { emitAsComponents: planComponentName(plans[0]) === '' });
     const set = page.children[0] as unknown as { type?: string; width: number; height: number; children: { name: string; x: number; y: number; width: number; height: number }[] } | undefined;
     if (set?.type !== 'COMPONENT_SET' || !set.children.length) continue;
     checked++;
@@ -2429,11 +2433,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
         : typeof pad === 'number' && pad > 0 && x === pad + 1 ? '' : `${planComponentName(p)}: first child at x=${String(x)}, padding ${String(pad)} + 1 = ${String(typeof pad === 'number' ? pad + 1 : '?')}`;
     }
   }
-  // 35 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 32 vary.
+  // 36 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 33 vary.
   // NavItem's container joins with #4981 (its vertical current item's 2px start edge). StepItem's two lines join with
-  // #5564, one-sided strokes that exist at one orientation each.
-  ok(allParts.size === 32 && pairs > 1000 && allOff.length === 0 && anchor === '',
-    `#4599 footprint: every member of each of the ${allParts.size} of 32 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  // #5564, one-sided strokes that exist at one orientation each. Choice tile joins with #3102, its 2px selected edge.
+  ok(allParts.size === 33 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 33 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // #5637 (owner option B, 2026-12-22): THE TRANSPARENT EDGE IS A NAMED VARIABLE. Every stroke at opacity 0 in the catalog, read
   // off the built nodes, is one paint bound to `color/border/transparent`; the sets that draw one, and how many of their
   // members do, are typed here from the build before the change, when all 2,171 were an unbound black at 0%.
