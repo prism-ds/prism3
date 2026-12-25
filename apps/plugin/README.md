@@ -651,8 +651,8 @@ until Scan is pressed, and the control states no layer count. `select-frame` sel
 **Matches not applied yet stay on this computer** (R5 A), in `figma.clientStorage`, by the rules of the panel's unsaved work
 (`src/kept-edits.ts`, under `prism3:remap-left:`): 30 days, and nothing written to the file. The panel sends its own with
 `remap-keep` as each match is made, since closing a plugin can't wait. The first `remap-saved-read` of a session is also answered
-with `remap-left`, what earlier sessions left. Studio's `state/remap-left.ts` decides what is kept and what still fits. What a stopped scan
-didn't reach stays kept.
+with `remap-left`, what earlier sessions left. Studio's `state/remap-left.ts` keeps a record of every answer and draws
+the list from it: a scan, stopped or not, a tick and closing never take a match out.
 
 **`layer-scan-changed`** says once that what the last layer scan read has changed (`src/scan-changed.ts`), from `nodechange` on
 the pages it read. Moving or resizing a layer doesn't count. Development builds only.

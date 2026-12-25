@@ -3,87 +3,102 @@
  * page offers when they come back, and what of it still fits a fresh scan. `apps/plugin/src/kept-edits.ts` holds the storage, its
  * days, its size and which file an entry belongs to. The page is `shell/remap.ts`.
  *
+ *   · THE RECORD COMES FIRST (`Kept`), and the list is drawn from it (`drawn`), never the other way round. An answer is in it from when somebody
+ *     matches or skips a row, and only four things take it out: another answer for that row, Clear, Discard, and a run (`afterRun`). A scan, a stopped one, a
+ *     tick and closing don't: they change whether a match is on the list, wasn't reached, no longer fits, or is on layers left out.
  *   · IT IS ONLY EVER OFFERED. Continue scans the same layers again first, since they may have changed, and then fills in what
- *     was matched. A match comes back under the rule a saved one does (`matchRows`): only where its role is still what it was.
- *     What doesn't fit is counted and said.
- *   · WHAT A STOPPED SCAN DIDN'T REACH IS KEPT, and said as that: nothing shows that it no longer fits. An answer on the shorter list
- *     keeps it too, and a run of that list leaves it here.
+ *     was matched. A match comes back under the rule a saved one does (`savedFor`): only where its role is still what it was.
  *   · ONE FOR EACH FRAME. New matches on the same layers take the place of the ones left there before.
  *   · KEPT WHEN SOMEBODY DECIDED SOMETHING. A list that only shows what the file already holds is nothing to lose.
- *   · A TICK TAKEN OFF LOSES NOTHING. A match in a category that is off, or on hidden or locked layers since left out, is kept and
- *     counted with the rest, and handed to the next scan of the same layers.
- *   · It goes when a run has changed a layer, when it is discarded, or after its days.
  */
-import { rowNow, rowOf, keepOf, matchRows, type FoundKey, type Include, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './remap';
+import { keepOf, rowNow, rowOf, valueOf, type FoundKey, type Include, type LayerScan, type MatchRow, type Picks, type SavedMatch } from './remap';
 import { SCOPES, type Scope } from './scan-scope';
 
 /** What a scan read, to read it again: the same layers, whatever is selected by then. */
 export type ReadAgain = { from: 'whole-file' } | { from: 'ids'; ids: string[] };
 export const readAgain = (scan: LayerScan): ReadAgain => (scan.scope.from === 'whole-file' ? { from: 'whole-file' } : { from: 'ids', ids: scan.scope.ids });
 
-/** What somebody had decided about one scan. `skips` are rows by key, and `count` the matches its page showed. */
+/** What somebody had decided about one scan. `skips` are rows by key, and `count` is the page's (`Drawn`). */
 export type Left = {
   readonly v: 1; readonly at: number; readonly file: string; readonly name: string; readonly scope: Scope; readonly read: ReadAgain;
   readonly include: Include; readonly off: readonly FoundKey[]; readonly auto: boolean; readonly matches: readonly SavedMatch[]; readonly skips: readonly string[]; readonly count: number;
 };
-/** Matches and skips a stopped scan read no layer for. `held`: nothing had been decided that the file doesn't hold, so they start no
- *  entry of their own. */
-export type Unread = Pick<Left, 'matches' | 'skips'> & { readonly held?: boolean };
-type Decided = { readonly asked: { readonly scope: Scope; readonly name: string }; readonly scan: LayerScan; readonly include: Include; readonly rows: readonly MatchRow[]; readonly wide: readonly MatchRow[]; readonly off: ReadonlySet<FoundKey>; readonly picks: Picks; readonly auto: boolean; readonly unread: Unread;
-  /** The matches the scan began with, the entry's and the file's (`keepOf`). */
-  readonly had: readonly SavedMatch[] };
-
+/** THE RECORD: every match and skip, one for each row, whether or not the list can show it now. */
+export type Kept = Pick<Left, 'matches' | 'skips'>;
+export const NONE: Kept = { matches: [], skips: [] };
 /** Hidden and locked layers both let in: every row a scan can have. */
 export const WIDE: Include = { hidden: true, locked: true };
-/** The rows only `wide` has: they are not on the list, so Auto match says nothing of them. */
-const outside = (rows: readonly MatchRow[], wide: readonly MatchRow[]): MatchRow[] => { const has = new Set(rows.map((r) => r.key)); return wide.filter((r) => !has.has(r.key)); };
-/** A list's rows, and after them the ones only `wide` has. */
-export const allOf = (rows: readonly MatchRow[], wide: readonly MatchRow[]): MatchRow[] => [...rows, ...outside(rows, wide)];
-
-/** What has been decided: the list's own, whatever is ticked, and what a stopped scan didn't reach, unless its row has turned up since and has an answer. */
-export const decidedOf = (s: Pick<Decided, 'rows' | 'wide' | 'picks' | 'auto' | 'include' | 'off' | 'unread' | 'had'>): Pick<Left, 'matches' | 'skips' | 'include' | 'off' | 'auto'> => {
-  const matches = [...keepOf(s.rows, s.picks, s.auto, s.had), ...keepOf(outside(s.rows, s.wide), s.picks, false, s.had)], skips = allOf(s.rows, s.wide).filter((r) => s.picks.get(r.key) === null).map((r) => r.key), has = new Set([...matches.map(rowOf), ...skips]);
-  return { matches: [...matches, ...s.unread.matches.filter((m) => !has.has(rowOf(m)))], skips: [...skips, ...s.unread.skips.filter((k) => !has.has(k))], include: s.include, off: [...s.off], auto: s.auto };
+/** A scan's rows, `wide` with `WIDE`, the record, and the matches the file held as the scan landed. */
+type Listed = { readonly scan: LayerScan; readonly rows: readonly MatchRow[]; readonly wide: readonly MatchRow[]; readonly kept: Kept; readonly auto: boolean; readonly file: readonly SavedMatch[] };
+/** What the page draws from the record. A match that is in none of these is on layers that are left out. */
+export type Drawn = {
+  readonly kept: Kept; readonly picks: Picks;
+  /** The matches that no longer fit, and what a stopped scan didn't reach. */
+  readonly lost: readonly SavedMatch[]; readonly unread: Kept;
+  /** The matches kept, but for one whose row has gone and whose role is back on another of its value. */
+  readonly count: number;
 };
 
-/** What a stopped scan didn't reach, once the list has an answer: a row given one now goes by that from then on, though only a hidden
- *  layer of it was read. */
-export const unreached = (s: Pick<Decided, 'unread' | 'picks'>): Unread => ({ ...s.unread, matches: s.unread.matches.filter((m) => !s.picks.has(rowOf(m))) });
-
-/** What a list began with, once it lets other layers in or leaves some out: what has been decided so far takes its place there. */
-export const hadNow = (s: Parameters<typeof decidedOf>[0]): SavedMatch[] => {
-  const id = (m: SavedMatch): string => `${rowOf(m)}|${m.role}`, now = decidedOf(s).matches, has = new Set(now.map(id));
-  return [...now, ...s.had.filter((m) => !has.has(id(m)))];
+const without = (k: Kept, row: string): Kept => ({ matches: k.matches.filter((m) => rowOf(m) !== row), skips: k.skips.filter((x) => x !== row) });
+/** The record with a role for each of `rows` that has no answer in it and that `to` gives one. */
+const fill = (k: Kept, rows: readonly MatchRow[], to: (r: MatchRow) => string | null | undefined, had: readonly SavedMatch[]): Kept => {
+  const has = new Set([...k.matches.map(rowOf), ...k.skips]);
+  const made = keepOf(rows, new Map(rows.map((r) => [r.key, (!has.has(r.key) && to(r)) || null])), false, had);
+  return made.length ? { ...k, matches: [...k.matches, ...made] } : k;
 };
+/** An answer for one row: a role, or null to skip it. */
+export const answered = (s: Listed, r: MatchRow, to: string | null): Kept => {
+  const k = without(s.kept, r.key);
+  return to === null ? { ...k, skips: [...k.skips, r.key] } : fill(k, [r], () => to, [...s.kept.matches, ...s.file]);
+};
+/** Hidden or locked layers let in or left out: a match on the list is then for each layer its row shows, if its role can go there, and rows that are
+ *  new to the list bring what the file holds. */
+export const ticked = (s: Listed & Pick<Drawn, 'picks'>, rows: readonly MatchRow[]): Kept => {
+  const on = new Map(keepOf(rows, s.picks, false, s.kept.matches).map((m) => [rowOf(m), m])), had = new Set(s.rows.map((r) => r.key));
+  return fill({ ...s.kept, matches: s.kept.matches.map((m) => on.get(rowOf(m)) ?? m) }, rows.filter((r) => !had.has(r.key)), (r) => r.saved, s.file);
+};
+/** The record as a scan lands: what was `left` stays, and a row with no answer takes one a match of its value gives. After a stopped scan only a match
+ *  whose own row was read does that: nobody matched the other. With nothing left, the file's matches fill the list. */
+export const landed = (left: Kept | null, s: Pick<Listed, 'scan' | 'rows' | 'wide' | 'file'>): Kept => {
+  if (!left) return fill(NONE, s.rows, (r) => r.saved, s.file);
+  const read = new Set(s.wide.map((r) => r.key)), from = s.scan.partial ? left.matches.filter((m) => read.has(rowOf(m))) : left.matches;
+  return fill({ matches: left.matches, skips: left.skips }, s.rows, (r) => r.fits(from)?.id, s.file);
+};
+/** The list, from the record. Auto match's roles join the record here. */
+export const drawn = (s: Listed): Drawn => {
+  const kept = fill(s.kept, s.rows, (r) => rowNow(r, new Map(), s.auto).picked?.id, s.file), { partial } = s.scan;
+  const rows = new Map(s.rows.map((r) => [r.key, r])), wide = new Map(s.wide.map((r) => [r.key, r]));
+  const picks = new Map<string, string | null>(kept.skips.map((k) => [k, null])), off: SavedMatch[] = [], unread: SavedMatch[] = [];
+  for (const m of kept.matches) {
+    const key = rowOf(m), row = rows.get(key), all = wide.get(key), to = (row ?? all)?.fits([m]);
+    if (to) { if (row) picks.set(key, to.id); }
+    // A hidden or locked layer of its row may be all that was read.
+    else if (partial && !(row && all?.shows(m))) unread.push(m);
+    else if (row || !all) off.push(m);
+  }
+  const same = (m: SavedMatch): string => `${valueOf(m)}|${m.role}`, on = new Set(kept.matches.filter((m) => picks.get(rowOf(m))).map(same));
+  const lost = off.filter((m) => wide.has(rowOf(m)) || !on.has(same(m)));
+  return { kept, picks, lost, unread: { matches: unread, skips: partial ? kept.skips.filter((k) => !wide.has(k)) : [] }, count: kept.matches.length - off.length + lost.length };
+};
+/** What a run of `ran` leaves: what the scan didn't reach, and what no longer fits. What it read and was told to leave out goes (Q3 on #6549, the
+ *  owner's: to keep that too, take only `ran` out of the record). A stopped scan can't say it reached all of a row that isn't on the list. */
+export const afterRun = (s: Listed & Drawn, ran: readonly MatchRow[]): Kept => {
+  const did = new Set(ran.map((r) => r.key)), listed = new Set(s.rows.map((r) => r.key)), stay = new Set([...s.unread.matches, ...s.lost]);
+  return { ...s.unread, matches: s.kept.matches.filter((m) => !did.has(rowOf(m)) && (stay.has(m) || (s.scan.partial && !listed.has(rowOf(m))))) };
+};
+
+/** Whether a scan put matches on the record: Auto match's for rows it hadn't read, or one its own value gives. They are kept at once, as an answer is. */
+export const grew = (left: Kept, now: Drawn): boolean => now.kept.matches.length > left.matches.length;
 
 /** What to keep of a list, or null when it holds nothing that isn't in the file already. */
-export const leftOf = (s: Decided, at: number): Omit<Left, 'file'> | null => {
-  const same = (auto: boolean) => (r: MatchRow): boolean => { const to = s.picks.has(r.key) ? s.picks.get(r.key) : rowNow(r, s.picks, auto).picked?.id; return to === undefined || to === r.saved; };
-  if ((s.unread.held || !s.unread.matches.length) && s.rows.every(same(s.auto)) && outside(s.rows, s.wide).every(same(false))) return null;
-  const own = decidedOf(s), count = own.matches.length;
-  if (!count) return null;
-  return { v: 1, at, name: s.asked.name, scope: s.asked.scope, read: readAgain(s.scan), count, ...own };
-};
-
-/** What was left, over a fresh scan's `rows` (`allOf`): each match that still fits and each skip, how many matches don't, and, of a scan that was
- *  stopped, the ones it read no layer for. */
-export const leftBack = (left: Pick<Left, 'matches' | 'skips' | 'include'>, scan: LayerScan, own: ReadonlySet<string>, targets: MatchTargets | null, rows: readonly MatchRow[]): { picks: Picks; lost: number; unread: Unread } => {
-  // After a stopped scan a match answers only for what was read: its value may be on a row that was too, and nobody matched that one.
-  const read = new Set(rows.map((r) => r.key)), from = scan.partial ? left.matches.filter((m) => read.has(rowOf(m))) : left.matches;
-  const shown = matchRows(scan, own, targets, left.include, from), fits = new Map(allOf(shown, matchRows(scan, own, targets, WIDE, from)).map((r) => [r.key, r.saved]));
-  const picks = new Map<string, string | null>();
-  for (const r of rows) {
-    const to = fits.get(r.key);
-    if (left.skips.includes(r.key)) picks.set(r.key, null);
-    else if (to) picks.set(r.key, to);
-  }
-  // A match is back on a row of its own, or, in a whole scan, on another of the same value: its layers may be told apart another way now.
-  const id = (m: Pick<SavedMatch, 'group' | 'value' | 'role'>): string => JSON.stringify([m.group, m.value, m.role]), on = keepOf(rows, picks, false, []), got = new Set(on.map(id)), there = new Set(on.map((m) => rowOf(m) + id(m)));
-  const missing = left.matches.filter((m) => (scan.partial || !got.has(id(m))) && !there.has(rowOf(m) + id(m)));
-  // Only a hidden or locked layer of its row was read, and it doesn't fit that one: the layers it was made for weren't reached.
-  const listed = new Set(shown.map((r) => r.key));
-  const unread = scan.partial ? { matches: missing.filter((m) => !listed.has(rowOf(m))), skips: left.skips.filter((k) => !read.has(k)) } : { matches: [], skips: [] };
-  return { picks, lost: missing.length - unread.matches.length, unread };
+export const leftOf = (s: Listed & { readonly asked: { readonly scope: Scope; readonly name: string }; readonly include: Include; readonly off: ReadonlySet<FoundKey> }, at: number): Omit<Left, 'file'> | null => {
+  const { kept, count } = drawn(s), rows = new Map(s.rows.map((r) => [r.key, r]));
+  const inFile = (m: SavedMatch): boolean => {
+    const here = s.file.filter((f) => rowOf(f) === rowOf(m)), r = rows.get(rowOf(m)), from = here.length ? here : r?.saved ? s.file.filter((f) => valueOf(f) === valueOf(m)) : [];
+    return from.length > 0 && from.every((f) => f.role === m.role) && m.gave.every((v) => from.some((f) => f.gave.includes(v)));
+  };
+  if (!count || (kept.matches.every(inFile) && !kept.skips.some((k) => rows.get(k)?.saved || s.file.some((f) => rowOf(f) === k)))) return null;
+  return { v: 1, at, name: s.asked.name, scope: s.asked.scope, read: readAgain(s.scan), count, ...kept, include: s.include, off: [...s.off], auto: s.auto };
 };
 
 /** One entry as the page lists it. `from`: the file it was made in when that isn't surely this one, and whether that has this one's

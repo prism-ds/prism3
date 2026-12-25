@@ -14,7 +14,8 @@
  * the role that has the value not put first in a new place → `holds/a close role gives way …`; another role standing in for one that is gone →
  * `holds/a role that is gone …`; a style's settings not read → `holds/a text style …`.
  */
-import { closeness, editsOf, keepOf, matchRows, roleText, rowNow, savedPicks, tallyOf, valueText, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './src/state/remap';
+import { NONE, ticked } from './src/state/remap-left';
+import { closeness, editsOf, keepOf, matchRows, roleText, rowNow, tallyOf, valueText, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './src/state/remap';
 
 let failed = 0;
 let executed = 0;
@@ -121,6 +122,8 @@ eq(editsOf(sides, matchRows(sides, new Set(), { ...targets, variables: gaps }, {
 
 // The next frame, from what the last one kept.
 const again = (values: Row[], kept: SavedMatch[], t: MatchTargets = targets): MatchRow[] => matchRows(scanOf(values), new Set(), t, { hidden: false, locked: false }, kept);
+/** What a list starts with: the file's matches. */
+const savedPicks = (rows: readonly MatchRow[]): Picks => new Map(rows.map((r) => [r.key, r.saved]).filter((x): x is [string, string] => x[1] !== null));
 const nowOf = (r: MatchRow, rows: MatchRow[]) => { const at = rowNow(r, savedPicks(rows), false); return [at.picked ? roleText(at.picked) : null, closeness(r, at)]; };
 const keep = keepOf(main, new Map([[near.key, 'background/secondary'], [ink.key, 'text/on-danger'], [pink.key, null]]), true, []);
 eq(keep.map((m) => [m.group, m.value, m.role]), [['fill', '#ffffff', 'b/color/background/primary'], ['fill', '#f0f0f0', 'b/color/background/secondary'], ['ink', '#ffffff', 'b/color/text/on-danger'], ['space', 16, 'b/space/200']], '#5563 saved/a run keeps each match by its role\'s name, and no skip');
@@ -167,8 +170,8 @@ const bold = val('text', 'type', { family: 'Inter', style: 'Bold', size: 16, lin
 const styled = (style: string): MatchTargets => ({ ...targets, textStyles: [{ ...targets.textStyles![0]!, style }] });
 const boldKept = keepOf(again([bold], []), new Map(again([bold], []).map((r) => [r.key, 'T'])), false, []);
 eq(['Regular', 'Italic'].map((s) => nowOf(again([bold], boldKept, styled(s))[0]!, again([bold], boldKept, styled(s)))[1]), ['Saved', 'Close'], '#5563 holds/a text style edited since is asked about again');
-eq(savedPicks(next, new Map([[next[0]!.key, null]]), next).size, 1, '#5563 saved/a row already answered or cleared is not filled in again');
 
+eq([NONE, { matches: [], skips: [next[0]!.key] }].map((kept) => ticked({ scan: scanOf([]), rows: [], wide: next, kept, auto: false, file: keep, picks: new Map() }, next).matches.length), [2, 1], '#5563 saved/rows new to the list bring what the file holds, but not one already answered');
 eq(rowsOf([val('paint', 'shape', 'IMAGE', [0])]).length, 0, '#5563 rows/an image has no role to match');
 eq(matchRows(scanOf([val('color', 'frame', '#ffffff', [0])]), new Set(), null, { hidden: false, locked: false }).map((r) => [r.state, words(r)]), [['none', 'Nothing close']], '#5563 rows/with no brand to match to, the value is still listed');
 
