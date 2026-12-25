@@ -51,7 +51,7 @@
  * naming a branch that does not exist) and it fails `no base ref — the floor-against-base arm CANNOT RUN …`.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -399,11 +399,11 @@ const MADE_UP: Readonly<Record<string, { l: number; c: number; h: number }>> = {
 };
 
 /** The engine's own floor for `role` in `mode`, from the brand's full tree. */
-const engineMin = (tree: Record<string, unknown>, role: string, mode: 'light' | 'dark'): number => {
+const engineMin = (tree: Record<string, unknown>, role: string, mode: string): number => {
   let node: unknown = tree;
   for (const k of role.split('.')) node = node && typeof node === 'object' ? (node as Record<string, unknown>)[k] : undefined;
   const ext = ((node as { $extensions?: { prism3?: Ext } } | undefined)?.$extensions?.prism3) ?? {};
-  const m = mode === 'light' ? ext.min : ext.modes?.dark?.min;
+  const m = mode === 'light' ? ext.min : ext.modes?.[mode]?.min;
   return typeof m === 'number' ? m : 0;
 };
 
@@ -421,13 +421,13 @@ const installedCss = async (markup: readonly string[], item: RegistryItem): Prom
 };
 
 /** `role`'s emitted color in `mode` as 8-bit channels, aliases followed in the brand's full tree. */
-const hexOf = (tree: Record<string, unknown>, role: string, mode: Mode): number[] => {
+const hexOf = (tree: Record<string, unknown>, role: string, mode: string): number[] => {
   let path = role;
   for (let hop = 0; hop < 16; hop++) {
     let node: unknown = tree;
     for (const k of path.split('.')) node = node && typeof node === 'object' ? (node as Record<string, unknown>)[k] : undefined;
     const t = node as { $value?: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value?: unknown }> } } } | undefined;
-    const v = (mode === 'dark' ? t?.$extensions?.prism3?.modes?.dark?.$value : undefined) ?? t?.$value;
+    const v = (mode === 'light' ? undefined : t?.$extensions?.prism3?.modes?.[mode]?.$value) ?? t?.$value;
     const alias = typeof v === 'string' ? /^\{[^.}]+\.([^}]+)\}$/.exec(v) : null;
     if (alias) { path = alias[1]!; continue; }
     const { r, g, b } = parseEmittedColor(v);
@@ -451,16 +451,25 @@ if (isEntry(import.meta.url)) {
   const failures: string[] = [], known: string[] = [], accepted: string[] = [], warnings: string[] = [];
   const seenPending = new Set<string>(), seenKnown = new Set<string>();
   let measured = 0;
-  const samples: Array<{ brand: string; tree: Record<string, unknown>; css: string; item: RegistryItem }> = handoffBrands().map((brand) => ({
+  // #4472: `on` is the `data-brand` an added brand's page is set to, and `modeOf` its own modes. A file's added brands are measured too.
+  type Sample = { brand: string; on?: string; modeOf: Record<Mode, string>; tree: Record<string, unknown>; css: string; item: RegistryItem };
+  const OWN = { light: 'light', dark: 'dark' };
+  const samples: Sample[] = handoffBrands().map((brand) => ({
     brand,
+    modeOf: OWN,
     tree: Object.values(JSON.parse(readFileSync(join(OUT, `${brand}.tokens.json`), 'utf8')) as Record<string, Record<string, unknown>>)[0]!,
     css: readFileSync(join(tmp, 'shadcn', `${brand}.css`), 'utf8'),
     item: JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8')) as RegistryItem,
   }));
+  for (const s of [...samples]) {
+    const map = join(OUT, `${s.brand}.brands.json`);
+    if (existsSync(map)) for (const b of (JSON.parse(readFileSync(map, 'utf8')) as Array<{ name: string; modes: Record<Mode, string> }>).slice(1)) samples.push({ ...s, brand: `${s.brand} ${b.name}`, on: b.name, modeOf: b.modes });
+  }
+  if (!samples.some((s) => s.on === 'brand-b')) failures.push('premise: Brand B is not among the brands measured');
   for (const [brand, primary] of Object.entries(MADE_UP)) {
     const { tree } = buildTree(brandTheme({ id: brand, primary, neutral: { hue: 260, chroma: 0.01 } }));
     const h = webThemeHandoff(tree, brand);
-    samples.push({ brand, tree: Object.values(tree)[0] as Record<string, unknown>, css: shadcnCss(h), item: shadcnRegistryItem(h) as RegistryItem });
+    samples.push({ brand, modeOf: OWN, tree: Object.values(tree)[0] as Record<string, unknown>, css: shadcnCss(h), item: shadcnRegistryItem(h) as RegistryItem });
   }
   const pin = readClasses();
   failures.push(...uncoveredRings(pin), ...readmeSizes(pin, readFileSync(join(REPO, 'apps/studio/README.md'), 'utf8')));
@@ -468,8 +477,8 @@ if (isEntry(import.meta.url)) {
   const uses = Object.entries(textUses(pin));
   const markup = [...Object.values(RING_PROBES), ...Object.values(INVALID_PROBES), ...uses.map(([, u]) => u)].map((p) => p.html).concat(button.map(([, h]) => h), RADIO_PROBE);
   const STOCK = await stockCss(markup);
-  for (const { brand, tree, css, item } of samples) {
-    const page = await openShadcnPage(css);
+  for (const { brand, on, modeOf, tree, css, item } of samples) {
+    const page = await openShadcnPage(css, on);
     const withRule = await installedCss(markup, item);
     try {
       for (const mode of ['light', 'dark'] as const) {
@@ -492,7 +501,7 @@ if (isEntry(import.meta.url)) {
           }
         }
         /** Whether an opaque painted color is the role's emitted one, within a rounding step. */
-        const painted = (got: Rgba, role: string, m: Mode): boolean => { const want = hexOf(tree, role, m); return got.slice(0, 3).every((c, i) => Math.abs(c - want[i]!) <= 1); };
+        const painted = (got: Rgba, role: string, m: Mode): boolean => { const want = hexOf(tree, role, modeOf[m]); return got.slice(0, 3).every((c, i) => Math.abs(c - want[i]!) <= 1); };
         // Text in a fill's color, as each stock use draws it.
         for (const [use, { html, grounds, state, own, role }] of uses) {
           const d = await page.drawn(mode, withRule, { html, read: '#p' }, state);
@@ -523,7 +532,7 @@ if (isEntry(import.meta.url)) {
           if (NOVA.test(style)) {
             const [hover] = await paint(withRule, html, 'hover');
             need('label hovered', hover!, 4.5);
-            const role = (r: string): number[] => hexOf(tree, `color.interactive.destructive.${r}`, mode);
+            const role = (r: string): number[] => hexOf(tree, `color.interactive.destructive.${r}`, modeOf[mode]);
             const hovered = wcagRatio(role('fill.hover'), role('on-fill')) >= 4.5 ? 'fill.hover' : 'fill.rest';
             for (const [what, got, role] of [['fill at rest', rest!, 'fill.rest'], ['fill hovered', hover!, hovered]] as const) {
               if (!painted(got.ground, `color.interactive.destructive.${role}`, mode)) failures.push(`${name}, ${what} painted rgb(${got.ground.slice(0, 3).join(', ')}), not ${role}`);
@@ -542,7 +551,7 @@ if (isEntry(import.meta.url)) {
         rows.forEach(({ ink, ground, kind, role: inkVar }, i) => {
           const role = SHADCN_COLOR_VARS[inkVar];
           if (!role) { failures.push(`${brand} ${mode}: ${inkVar} is not a mapped color`); return; }
-          const floor = Math.max(WCAG[kind], engineMin(tree, role, mode));
+          const floor = Math.max(WCAG[kind], engineMin(tree, role, modeOf[mode]!));
           const { ink: a, ground: b } = got[i]!;
           if (b[3] !== 255) { failures.push(`${brand} ${mode}: ${ground} did not paint opaque`); return; }
           const r = wcagRatio(a, b);

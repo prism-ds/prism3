@@ -83,10 +83,18 @@ export const addBrandColor = (): string => {
   const names = new Set(arr.map((b) => b.name));
   let n = arr.length + 1, nm = `accent${n}`;
   while (names.has(nm)) nm = `accent${++n}`;
-  arr.push({ name: nm, oklch: { l: 0.55, c: 0.15, h: 235 } });
+  // #6408: 0.116 is the most chroma sRGB holds at this lightness and hue, so a fresh color carries no warning.
+  arr.push({ name: nm, oklch: { l: 0.55, c: 0.116, h: 235 } });
   return nm;
 };
-/** Rename brand color `i`. Refused (returns false, nothing changes) when the name is empty, unchanged, or
+/** #6145, DRAFT: why Studio refuses a brand color's name. The engine's own refusals keep its words. */
+export const COLOR_NAME_COPY = {
+  color: (n: string): string => `The brand already has a color named '${n}'.`,
+  reserved: (n: string): string => `'${n}' is a name Prism3 keeps for its own colors.`,
+  buttonSet: (n: string): string => `The brand already has a button set named '${n}'.`,
+} as const;
+/** Rename brand color `i`. Null once renamed; else nothing changes, and it returns why, for the row to show (#6145), or
+ *  '' for a name left empty or as it was, which needs no reason. Refused when the name is empty, unchanged, or
  *  another palette's: a collision would merge two ramps in the alias graph. "Another palette" includes every palette
  *  the engine always mints (`isReservedPalette`: primary, neutral, the status palettes, white, black, transparent and
  *  the alpha ramps, #3562). Taken, such a rename made the engine refuse the brand, and the cascade rewrote every
@@ -96,22 +104,23 @@ export const addBrandColor = (): string => {
  *  `cascadeRename` would drop the named column's keys as leftovers. A palette with no unnamed column renames no
  *  column, so nothing collides and nothing is dropped, and that rename is not refused. Every case of this rule is a
  *  row of one table in `test-interactive-input.ts` §11 (`#3545 rule: …`). */
-export const renameBrandColor = (i: number, raw: string): boolean => {
+export const renameBrandColor = (i: number, raw: string): string | null => {
   const list = brandState.brandColors ?? [];
   const bc = list[i];
   const next = raw.trim();
-  if (!bc || !next || next === bc.name) return false;
+  if (!bc || !next || next === bc.name) return '';
   const cols = brandState.interactivePalettes ?? [];
   const ownsUnnamed = cols.some((e) => e.palette === bc.name && e.name === undefined);
-  const columnNames = ownsUnnamed ? cols.map((e) => e.name).filter((n): n is string => n !== undefined) : [];
-  const taken = new Set([...list.filter((_, j) => j !== i).map((b) => b.name), ...columnNames]);
-  if (taken.has(next) || isReservedPalette(next)) return false;
+  if (isReservedPalette(next)) return COLOR_NAME_COPY.reserved(next);
+  if (list.some((b, j) => j !== i && b.name === next)) return COLOR_NAME_COPY.color(next);
+  if (ownsUnnamed && cols.some((e) => e.name === next)) return COLOR_NAME_COPY.buttonSet(next);
   const prev = bc.name;
   // Atomic (#3697 M1): a rename the engine refuses changes nothing, and the field puts the old name back.
-  if (commitAtomic((b) => { must(b.brandColors?.[i], `brand color ${i}`).name = next; renamePalette(b, prev, next); }) !== null) return false;
+  const why = commitAtomic((b) => { must(b.brandColors?.[i], `brand color ${i}`).name = next; renamePalette(b, prev, next); });
+  if (why !== null) return why;
   // #6058: the gradients kept aside while the switch is off follow the rename, as the brand's own do.
   for (const g of keptGradients.get(provenance)?.now ?? []) for (const s of g.stops) if (s.palette === prev) s.palette = next;
-  return true;
+  return null;
 };
 /** Remove brand color `i` and run the cascade, atomically (#3697 M1): a removal the engine refuses (a role or a glass
  *  still drawn from the color, held by #3391) returns the engine's message and leaves the brand as it was, byte for

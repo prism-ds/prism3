@@ -137,6 +137,9 @@ export type ShimOpts = {
    *  page, its members making instances as the stand-ins' do; and a FRAME search by shared plugin data answers with the
    *  top-level frames that carry it, as Figma's does. Opt-in, so nothing else moves. */
   liveSets?: boolean;
+  /** #4488 — INSTANCES OF THE SETS THIS NAMES HOLD THEIR MAIN'S LAYERS, as Figma's do: a copy of each, by place and name, for
+   *  a drawing that styles a layer inside an instance (the style guides' samples). Any other instance holds none here. */
+  instanceLayers?: RegExp;
   /** #3308 — A FILE OF SEVERAL PAGES, as Set up file makes one. Under `liveRoot`, the root's searches read the top level
    *  of every page this returns instead of `page`'s alone, so a set built onto one page is found from another, as on
    *  Figma, and found the shim's own way (a member answers as a reference that makes instances). `getNodeByIdAsync` also
@@ -523,12 +526,20 @@ export type ShimOpts = {
    *  `fileNodes` entry, which is a name with nothing behind it. Keyed as Figma keys them (`label#1:2`). An instance of
    *  a LIVE member (`liveRoot`) reads its set's real definitions instead, the ones the executor declared. */
   componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>;
+  /** #5709: the box a path's drawing takes, `[x, y, width, height]`, so an imported vector sits where Figma puts it. */
+  svgBox?: (d: string) => readonly [number, number, number, number];
   /** #2379 — A FRAME'S `SCALE` CHILDREN SCALE WITH IT, as on the host: a resize, or a bound width or height that
    *  changes the frame's size, scales every child whose constraints are SCALE on both axes by the same ratio.
    *  The fresh build depends on it (a glyph imports at its 24px artboard; its bound size brings it to 16), and an
    *  in-place glyph replacement that appends 24px vectors to a 16px frame with no resize never gets it. Opt-in,
    *  because suites written before it read a glyph's vectors at their import size. */
   scaleConstrained?: boolean;
+  /** #5890 — A LAYER PINNED `CENTER` OR `MAX` FOLLOWS ITS PARENT, as Figma's constraints do: when the parent changes size, a
+   *  layer out of the flow keeps its distance from the parent's middle, or from its far edge, so its `x` or `y` moves with nobody
+   *  touching it. Kept from the last write of the position or the constraint. `layoutModel` has the `MAX` half on its own
+   *  (#2266). THE PLACE IS A WHOLE PIXEL: read on a real file (JOB 172, #6142), a spinner whose middle fell on 26.5 stood at
+   *  27, so a parent that changes by an odd amount leaves its layer half a pixel from the arithmetic. */
+  pinsFollow?: boolean;
   /** #2379 review — A DUPLICATED FILE: the same components and styles under the same names, with keys and style ids
    *  of its own (Figma gives a copy new ones). `keyPrefix` replaces the `K` of every component key; `styleIdPrefix`
    *  goes after `S:` in every style id. A test builds two files that differ only in these. */
@@ -855,6 +866,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const a = veil ? VEIL[`${veil[1]}/${veil[2]}`] ?? 0 : /\/overlay\//.test(name) ? 0.1 : name === 'color/border/transparent' ? 0 : 1;
     return { r: ((h & 0xff) + 16) / 300, g: (((h >> 8) & 0xff) + 16) / 300, b: (((h >> 16) & 0xff) + 16) / 300, a };
   };
+  /** #5890, `pinsFollow` — where Figma stands a pinned layer: where it was put, or on a whole pixel once its parent has moved it. */
+  const placed = (n: Node, axis: 'X' | 'Y', at: number): number => (Math.abs(at - (n[`_${axis.toLowerCase()}`] as number)) < 1e-6 ? at : Math.round(at));
   /** #2379 — `scaleConstrained`: after `n` changed size from `w0`×`h0`, scale its SCALE children by the same ratio. */
   const scaleKids = (n: Node, w0: number, h0: number): void => {
     const w1 = n.width as number, h1 = n.height as number;
@@ -1132,7 +1145,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
         node._constraints = v;
         const p = node.parent as Node | null;
         const c = v as { horizontal?: string; vertical?: string } | null;
-        if (!opts.layoutModel || !p) return;
+        if (opts.pinsFollow) { node._x = node.x; node._y = node.y; }
+        if (!(opts.layoutModel || opts.pinsFollow) || !p) return;
+        node._fromMidX = opts.pinsFollow && c?.horizontal === 'CENTER' ? (node._x as number) + (((node.width as number) || 0) - ((p.width as number) || 0)) / 2 : undefined;
+        node._fromMidY = opts.pinsFollow && c?.vertical === 'CENTER' ? (node._y as number) + (((node.height as number) || 0) - ((p.height as number) || 0)) / 2 : undefined;
         node._fromRight = c?.horizontal === 'MAX' ? ((p.width as number) || 0) - (node._x as number) - ((node.width as number) || 0) : undefined;
         node._fromBottom = c?.vertical === 'MAX' ? ((p.height as number) || 0) - (node._y as number) - ((node.height as number) || 0) : undefined;
         // A HORIZONTAL `STRETCH` (#2928, the foot pin): the host keeps both edges at their distance from the parent's,
@@ -1140,6 +1156,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         node._stretchRight = c?.horizontal === 'STRETCH' ? ((p.width as number) || 0) - ((node._x as number) || 0) - ((node.width as number) || 0) : undefined;
       },
       _fromRight: undefined as number | undefined,
+      _fromMidX: undefined as number | undefined,
+      _fromMidY: undefined as number | undefined,
       _stretchRight: undefined as number | undefined,
       _fromBottom: undefined as number | undefined,
       parent: null as Node | null,
@@ -1160,6 +1178,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       get x() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromRight === 'number') return ((p.width as number) || 0) - ((node.width as number) || 0) - node._fromRight;
+        if (node._absolute && p && typeof node._fromMidX === 'number') return placed(node, 'X', (((p.width as number) || 0) - ((node.width as number) || 0)) / 2 + node._fromMidX);
         if (node._absolute || !p || !p.layoutMode) return node._x as number;
         const bv = p.boundVariables as Record<string, { value?: number }>;
         const gap = bv.itemSpacing?.value ?? 0;
@@ -1190,13 +1209,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
         }
         return at;
       },
-      set x(v: number) { node._x = v; node._fromRight = undefined; },
+      set x(v: number) { node._x = v; node._fromRight = node._fromMidX = undefined; if (opts.pinsFollow) node.constraints = node._constraints; },
       // The cross axis, same shape. `counterAxisAlignItems` is CENTER on every row this projects, so a
       // flow child is vertically centered rather than top-stacked — asserting a spinner's `y` against a
       // top-aligned model would demand the wrong number and make the gate wrong the other way.
       get y() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromBottom === 'number') return ((p.height as number) || 0) - ((node.height as number) || 0) - node._fromBottom;
+        if (node._absolute && p && typeof node._fromMidY === 'number') return placed(node, 'Y', (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + node._fromMidY);
         if (node._absolute || !p || !p.layoutMode) return node._y as number;
         // A LITERAL top padding counts where no variable is bound (#3360: the first-line pair writes a number).
         // The top border counts where it is in layout (#4599), and a centered child moves by half the difference of the
@@ -1204,7 +1224,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0)) + strokeSide(p, 'Top');
         return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + (strokeSide(p, 'Top') - strokeSide(p, 'Bottom')) / 2;
       },
-      set y(v: number) { node._y = v; node._fromBottom = undefined; },
+      set y(v: number) { node._y = v; node._fromBottom = node._fromMidY = undefined; if (opts.pinsFollow) node.constraints = node._constraints; },
       // FIXED-OR-HUG. A bound axis is FIXED at its variable's value; everything else hugs its FLOW
       // children plus its own padding, with the border term on the hug axis only (a fixed axis absorbs
       // a stroke silently — the #503 finding restated as a model). ABSOLUTE children are excluded from
@@ -1912,6 +1932,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // are its main's): the text of the main it points at NOW, so a swap moves them. A catalog component has one
             // per TEXT property `compTexts` gives it, at the default metrics.
             if (main) Object.defineProperty(inst, '_liveMain', { configurable: true, enumerable: false, writable: true, value: main });
+            if (main && opts.instanceLayers?.test(owner === PAGE_OWNER ? name : owner.name)) {
+              const copy = (n: Node): Node => { const c = mkNode(String(n.type)); c.name = n.name; for (const k of (n.children as Node[] | undefined) ?? []) c.appendChild(copy(k)); return c; };
+              for (const k of (main.children as Node[] | undefined) ?? []) inst.appendChild(copy(k));
+            }
             const textsOf = (): Node[] => {
               const live = inst._liveMain as Node | undefined;
               const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown }): Node => ({ name, type: 'TEXT', fontSize: m.fontSize, lineHeight: m.lineHeight }) as unknown as Node;
@@ -2122,6 +2146,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
       const span = (v: number[]) => (v.length ? Math.max(...v) - Math.min(...v) : 0);
       const vec = mkNode('VECTOR');
       (vec.resize as (w: number, h: number) => void)(span(nums.filter((_, i) => i % 2 === 0)), span(nums.filter((_, i) => i % 2 === 1)));
+      // #5709: where Figma puts the path on its artboard, for a suite that asks where a glyph sits. The box above is none.
+      if (opts.svgBox && d) { const [x, y, width, height] = opts.svgBox(d); Object.assign(vec, { x, y }); (vec.resize as (w: number, h: number) => void)(width, height); }
       const op = /\sopacity="([0-9.]+)"/.exec(el)?.[1];
       if (op !== undefined) vec.opacity = Number(op);
       const id = /\bid="([^"]*)"/.exec(el)?.[1];
@@ -2159,6 +2185,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // lands in exactly one chunk (#1848).
       if (opts.burn?.member && !memberBurned) { memberBurned = true; charge(opts.burn.member); }
       n.type = 'COMPONENT'; giveKey(n);
+      // AN EMPTY NAME IS NEVER KEPT (#6201): Figma answers it with the type's own name, `Component`.
+      let ownName = String(n.name ?? '');
+      Object.defineProperty(n, 'name', { configurable: true, enumerable: true, get: () => ownName, set: (v: string) => { ownName = v === '' ? 'Component' : v; } });
       // NATIVE SLOTS (#2417): a COMPONENT's `createSlot` makes a SLOT, which is a frame in every respect the build
       // writes (layout, padding, sizing, children). AS MEASURED: appended as the component's last child, named `Slot`;
       // the executor then moves it to the frame it replaces. On a member ALREADY IN A SET the set gains a
@@ -2624,6 +2653,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
           if (moved) n[key] = next;
         }
       });
+      // #4488 — A NEW SET'S VARIANTS CAN BE INSTANCED AT ONCE, as Figma's can. The search installs that here, so the
+      // first instance runs it: without this a part drawn from in the run that built it looked as if it had no instances.
+      if (opts.liveSets) for (const c of set.children as Node[]) if (!Object.getOwnPropertyDescriptor(c, 'createInstance'))
+        Object.defineProperty(c, 'createInstance', { configurable: true, enumerable: false, value: () => {
+          delete (c as Record<string, unknown>).createInstance;
+          (shim.root as { findAllWithCriteria(q: { types: string[] }): unknown }).findAllWithCriteria({ types: ['COMPONENT_SET'] });
+          return (c as unknown as { createInstance(): Node }).createInstance();
+        } });
       return set;
     },
     // A page the executor can SEARCH, not just append to. It finds its set here by name and type, so

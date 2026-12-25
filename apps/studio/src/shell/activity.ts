@@ -42,14 +42,15 @@
  */
 import { subscribe } from '../state/store';
 import type { OpKey } from '../state/host-session';
-import type { Cause } from '../../../plugin/src/messages';
+import type { Cause, SetResult } from '../../../plugin/src/messages';
 import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
 import type { KeptRow, KeptRun } from '../../../plugin/src/history-record';
 import { ENGINE_VERSION, ROW_TILES, type TileGlyph } from '@prism3/engine';
-import { ROW_STATE_WORD, ROW_TONE_WORD, TAB_HISTORY, backToWords, receiptSubWords } from '../state/update-file';
+import { ROW_STATE_WORD, ROW_TONE_WORD, TAB_HISTORY, backToWords, receiptSubWords, versionWords } from '../state/update-file';
 import { armEnter, enterMark, glyph, h, hook, isGlyph, marked, nameMark, tileGlyph, unmarked, type Glyph } from './dom';
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
+import { toastLine } from '../state/messages';
 import { copyText } from '../ui/copy-text';
 
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
@@ -102,6 +103,8 @@ export const OP_TITLE: Readonly<Record<OpKey, string>> = {
   override: 'Color override',
   // #5329 Q5316.1 A (approved title): the agent's node writes (`set-properties`, later `swap-instances` and `restyle-text`), one row.
   layeredits: 'Layer edits',
+  // #5563 R2 A: the rail area's name.
+  remap: 'Remap',
 };
 /** #3326 PR 2 (Q3326.4 A): each row's title, Update file's run among them (the approved renders' words). */
 export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update: 'Update file' };
@@ -161,7 +164,7 @@ export type OpReading = {
   /** How many of the things the run was asked to make failed, when the write reports it as data (the style guide's
    *  tables, S11.2). Above 0, a result is a failure whatever its headline's mark (D-RED A, decision (a)). */
   readonly failed?: number;
-  /** #5866: the result only read the file (a Clean up check), so no toast says it. */
+  /** #5866: the result only read the file (a Clean up check), or the page on screen shows it (Remap's, #5563), so no toast says it. */
   readonly quiet?: true;
 };
 /**
@@ -186,7 +189,9 @@ export type UpdateReading = { readonly n: number; readonly steps: readonly Updat
   readonly took?: string | null;
   /** #5866 (Q5866.10 A): a toast's words for it, or null when the button keeps its state; `stopped`: the person stopped it;
    *  `look`: it left something to look at. */
-  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean };
+  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
+  /** #6419: how each set the update reached went, the edits kept over them, and the run's first saved version. */
+  readonly results?: readonly SetResult[] | null; readonly edits?: number; readonly version?: string | null };
 /** A write the main thread declined while another write held the file (#1957). `op`: the one asked for; `held`: the one
  *  holding it, when the host named it (#3760). `n` counts them, so each is a change. */
 export type Refusal = { readonly op: OpKey; readonly held?: OpKey; /** #6013: a newer Prism3 wrote the file. */ readonly newer?: true; readonly message: string; readonly agent: boolean; readonly n: number };
@@ -371,12 +376,11 @@ export const refusedLine = (r: Pick<Refusal, 'op' | 'held'> & Partial<Pick<Refus
 /** #533 (Q110 A): a run's short line, for the completion notice shown while the panel is minimized: the status line's
  *  words (`finishLine`) without the reason, which stays in Activity. DRAFT, listed in the PR for the owner. */
 export const noticeLine = (k: RowKey, kind: Kind): string =>
-  `${ROW_TITLE[k]} ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}.`;
+  (kind === 'ok' ? toastLine('write-finished', ROW_TITLE[k]) : `${ROW_TITLE[k]} ${kind === 'warn' ? 'finished with a warning' : 'failed'}.`);
 
-/** #5866 (Q5866.10 A), DRAFT: a run other than Update file's that the person stopped, in the toast. */
-export const stoppedLine = (k: RowKey): string => `${ROW_TITLE[k]} stopped, as you asked.`;
-/** Whether a verdict says the run was stopped as asked: the writers head it "⚠ stopped …". */
-const isStop = (o: Pick<OpReading, 'state' | 'verdict'>): boolean => o.state === 'bad' && /^⚠\s*stopped\b/iu.test(o.verdict ?? '');
+/** Whether a verdict says the run was stopped as asked: the writers head it "⚠ stopped …", and Remap, whose stopped run is a
+ *  result like any other, "Stopped · …" (#5563). */
+const isStop = (o: Pick<OpReading, 'state' | 'verdict'>): boolean => (o.state === 'bad' && /^⚠\s*stopped\b/iu.test(o.verdict ?? '')) || (o.state === 'ok' && (o.verdict ?? '').startsWith('Stopped · '));
 
 /** One result, as the drawer recorded it. `refused` marks a declined request (#1957), which is only ever
  *  history: it is not the operation's result, so a run that ends with no verdict skips it. */
@@ -393,7 +397,9 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   /** #5198 slice 5: the receipt's head: the brand it wrote for and the engine that ran it, when known. */
   readonly brand?: string | null; readonly engine?: string | null;
   /** #5198 slice 5: Update file's receipt rows, once the drawer hands them over (`attachRows`), or as the file kept them. */
-  rows?: readonly KeptRow[] };
+  rows?: readonly KeptRow[];
+  /** #6419: Update file's edits kept, and the first version it saved. */
+  readonly edits?: number; readonly version?: string | null };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
 /** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, the run's own (#5867).
@@ -755,6 +761,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       lead.append(glyph(ROW_MARK[r.tone]));
       const text = h('div', 'p3-upd-qtext');
       text.append(h('span', 'p3-upd-setname', r.name));
+      if (r.note) text.append(h('span', 'p3-sub p3-upd-setline', r.note));
       el.append(lead, tileEl(r.tile), text, hook(h('span', 'p3-upd-word', r.word), 'history-receipt-word'));
       list.append(el);
     }
@@ -804,9 +811,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (res.rows?.length) {
       const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad').length;
       const ran = res.rows.filter((r) => r.tone !== 'held' && r.tone !== 'blocked').length;
-      top.append(hook(h('p', 'p3-sub', receiptSubWords(done, ran, res.took ?? null)), 'history-receipt-sub'));
+      top.append(hook(h('p', 'p3-sub', receiptSubWords(done, ran, res.took ?? null, res.edits)), 'history-receipt-sub'));
       parts.push(...receiptRowsEl(res.rows));
     }
+    if (res.version) top.append(hook(h('p', 'p3-sub', versionWords(res.version)), 'history-receipt-version'));
     top.append(when);
     if (res.by) top.append(hook(h('p', 'p3-sub p3-op-by', runBy(res.by)), 'op-by'));
     const said = linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps' });
@@ -992,13 +1000,14 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     try {
       keepSink({ op: k, kind: kindOfResult(r), verdict: r.verdict, at: r.t.toISOString(), took: r.took ?? null, agent: r.agent, summary: r.summary,
         lines: [...(r.lines ?? [])], causes: [...(r.causes ?? [])], steps: (r.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish })),
-        publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])] });
+        publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])],
+        ...(r.version ? { version: r.version } : {}), ...(r.edits ? { edits: r.edits } : {}) });
     } catch { /* History keeps it for this session */ }
   };
   /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
   const keptResult = (run: KeptRun): Result => ({ ok: run.kind === 'ok', kind: run.kind, verdict: run.verdict, summary: run.summary, lines: run.lines, publish: run.publish,
     causes: run.op === 'update' ? null : run.causes, agent: run.agent, t: new Date(run.at), ref: run, failed: run.failed, took: run.took, by: run.by,
-    brand: run.brand, engine: run.engine, rows: run.rows,
+    brand: run.brand, engine: run.engine, rows: run.rows, edits: run.edits, version: run.version,
     // A step's operation is never Update file itself; one that reads as it is dropped.
     ...(run.op === 'update' ? { steps: run.steps.flatMap((st): UpdateStepReading[] => (st.op === 'update' ? [] : [{ ...st, op: st.op, ref: null }])) } : {}) });
   /** #5176: the file's kept runs, drawn once, when the main thread hands them over: oldest first, as this session's own
@@ -1080,9 +1089,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         rec.result = resultOf(n, rec.t ?? now());
         keep(k, rec.result);
         // #5198 slice 5: a result opens nothing, a failure neither (History is a read-only list; its row says it).
-        landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+        // #5563: Remap's page shows its own result, so the Updates button says nothing of it.
+        if (k !== 'remap') landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
         // #5866: a stop is not a warning: it did what was asked.
-        const halted = isStop(n), say = n.agent || n.quiet ? null : halted ? stoppedLine(k) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
+        const halted = isStop(n), say = n.agent || n.quiet ? null : halted ? toastLine('write-stopped', ROW_TITLE[k]) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
         said.push(say ?? finishLine(k, n));
         if (!n.agent) pendingEnds.push({ k, say, kind: n.state === 'bad' && !halted ? kindOf(false, n.verdict, n.failed) : 'ok' });
         continue;
@@ -1115,7 +1125,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (u.done) {
         const kind = u.kind ?? 'ok';
         const causes = u.steps.flatMap((st) => st.causes);
-        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, by: keptHistory?.you || null,
+        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, edits: u.edits, version: u.version, by: keptHistory?.you || null,
           ...headOf(), ...(rowsFor.has(u.n) ? { rows: rowsFor.get(u.n) } : {}) };
         // #5198 slice 5: kept once its receipt rows are in (the drawer hands them over as the run ends, `attachRows`).
         if (rowsFor.has(u.n)) keep('update', rec.result);
@@ -1207,7 +1217,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen: unseenNow(), word: wordNow() }),
+    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), word: wordNow() }),
     onEnd: (fn) => { ended = fn; cleanups.push(() => { if (ended === fn) ended = null; }); },
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so

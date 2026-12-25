@@ -141,7 +141,7 @@ ok(j(count()) === j(START), `premise: every size is built (${j(count())})`);
 export const drop = (n: any): void => { const k = n.parent.children; k.splice(k.indexOf(n), 1); };
 /** The Checkbox and Tag families keep `sizes`; `undefined` keeps every size. Every member of a family together, so no kept
  *  parent asks for a size back. */
-export const keep = (sizes?: string[], ids = ['checkbox-control', 'checkbox-row', 'checkbox-group', 'tag', 'tag-group']): void => persistInput(w.root as never, withSizes(sizes ? Object.fromEntries(ids.map((d) => [d, sizes])) : undefined));
+export const keep = (sizes?: string[], ids = ['checkbox-control', 'checkbox-row', 'checkbox-group', 'choice-tile-group', 'tag', 'tag-group']): void => persistInput(w.root as never, withSizes(sizes ? Object.fromEntries(ids.map((d) => [d, sizes])) : undefined));
 export const check = (defs = DEFS): Promise<any> => send({ type: 'update-check-request', defs }, 'update-check');
 export const update = async (c: any, tick: string[] | null, defs = DEFS): Promise<any> => { const r = await send({ type: 'update-sets', defs, previewHash: c.previewHash, handEdits: 'keep', ...(tick ? { dropSizes: tick } : {}) }, 'component-update-result'); w.arm(); return r; };
 export const states = async (): Promise<Record<string, string>> => { const r = await send({ type: 'file-sets-request' }, 'file-sets'); return Object.fromEntries(DEFS.map((d) => [d, r.due[d]?.state])); };
