@@ -1671,7 +1671,7 @@ section('retained — a member an earlier update already kept and marked depreca
     const { pre, res } = await confirm(w, t);
     const p = pre.sets[0];
     ok(same(p.drops, GONE) && previewLine(p) === 'wallet-button: 74 variants. 6 to mark deprecated, 42 to move.', `retained/first dry run: the six are listed (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
-    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === '0 of 74 members change · 6 kept and marked deprecated', `retained/first row: Update file's row lists them (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === '6 kept and marked deprecated · 42 variants to move', `retained/first row: Update file's row lists them (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
     ok(same(res.outcomes[0]?.deprecated ?? [], GONE) && GONE.every((g) => prefixed(g) === 1), `retained/first apply: exactly the six listed are marked (${JSON.stringify(res.outcomes[0]?.deprecated)})`);
   }
   const record = (): string => (w.set().getSharedPluginData as (a: string, b: string) => string)(NS, RETAINED_KEY);
@@ -1682,7 +1682,7 @@ section('retained — a member an earlier update already kept and marked depreca
     const { pre, res } = await confirm(w, t);
     const p = pre.sets[0];
     ok(p.drops.length === 0 && previewLine(p) === 'wallet-button: up to date (74 variants).', `retained/again dry run: none of the six is listed again (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
-    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === 'No member changes', `retained/again row: Update file's row lists none (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === 'No variant changes', `retained/again row: Update file's row lists none (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
     ok((res.outcomes[0]?.deprecated.length ?? 0) === 0 && applyVerdict(res).headline === '✓ already up to date' && !res.version,
       `retained/again apply: nothing is marked, no version saved (${applyVerdict(res).headline}; ${JSON.stringify(res.outcomes[0]?.deprecated)})`);
     ok(descs() === was && record() === recorded && GONE.every((g) => prefixed(g) === 1), 'retained/kept: each of the six still carries the prefix once, and the set\'s record is unchanged');
@@ -3029,6 +3029,87 @@ section('single, lone — Scrim, one component with no axes, read and updated in
   ok(post?.counts.current === 1, `lone/settled: a second dry run reads the scrim current (${JSON.stringify(post?.counts)})`);
   ok(res.outcomes[0]?.content.length === 0, `#5498 lone/verified: a write that landed leaves no difference (${res.outcomes[0]?.content.join('; ') || 'none'})`);
 }
+// BUILT BEFORE #6201: the file holds the scrim as `scrim/Component`, the name Figma gave an empty one. The names and stamp are
+// typed here. Mutations: the fallback dropped from the build's lookup → `old name/build`; from `readSingleView` →
+// `old name/check`; the stamp test dropped from `earlierLone` → `old name/theirs`.
+section('single, lone — a Scrim an earlier build left as scrim/Component (#6201)');
+{
+  const plans = plansOf('scrim');
+  const names = (w: { comps: () => Node[] }): string => w.comps().map((c) => `${c.name}:${c.id}`).join(', ');
+  const old = async () => { const w = await singleWorld(plans); w.comps()[0]!.name = 'scrim/Component'; return { w, id: String(w.comps()[0]!.id), key: String(w.comps()[0]!.key) }; };
+  const rebuild = (w: { host: unknown; api: any }) => applyComponentPlan(plans, { ...w.api, root: (w.host as { root: unknown }).root }, { emitAsComponents: true });
+  {
+    const { w, id, key } = await old();
+    const r = await rebuild(w);
+    const c = w.comps();
+    ok(c.length === 1 && String(c[0]!.name) === 'scrim' && String(c[0]!.id) === id && String(c[0]!.key) === key && r.added === 0,
+      `old name/build: building Scrim again renames it in place, same id and key, and adds none (${names(w)}; added ${r.added})`);
+    const again = await rebuild(w);
+    ok(w.comps().length === 1 && again.added === 0, `old name/build again: a third build adds none (${names(w)})`);
+  }
+  {
+    const { w, id, key } = await old();
+    const t = { def: 'scrim', plans, single: true };
+    const pre = await previewUpdate(w.host, [t]);
+    ok(pre.missing.length === 0 && pre.sets[0]?.counts.members === 1 && pre.sets[0].counts.add === 0 && pre.sets[0].setRename?.from === 'scrim/Component' && pre.sets[0].setRename.to === 'scrim',
+      `old name/check: Update file's check finds it and plans the rename (${JSON.stringify({ missing: pre.missing, counts: pre.sets[0]?.counts, rename: pre.sets[0]?.setRename })})`);
+    const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
+    const c = w.comps();
+    ok(applyVerdict(res).ok && c.length === 1 && String(c[0]!.name) === 'scrim' && String(c[0]!.id) === id && String(c[0]!.key) === key,
+      `old name/update: Update file renames it in place, same id and key (${applyVerdict(res).headline}; ${names(w)})`);
+    const post = await previewUpdate(w.host, [t]);
+    ok(post.sets[0]?.counts.current === 1 && !post.sets[0].setRename, `old name/settled: the next check has nothing to do (${JSON.stringify(post.sets[0]?.counts)})`);
+  }
+  {
+    // AND A PLAN CHANGE IN THE SAME RUN, as the revision this fix raises brings: renamed, then written in place.
+    const w = await singleWorld(plans, ['color/background/primary']);
+    w.comps()[0]!.name = 'scrim/Component';
+    const id = String(w.comps()[0]!.id);
+    const next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as { paints: Record<string, string> }).paints.fills = 'color/background/primary'; return q; });
+    const t = { def: 'scrim', plans: next, single: true };
+    const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(await previewUpdate(w.host, [t])));
+    const c = w.comps();
+    ok(applyVerdict(res).ok && res.outcomes[0]?.updated.length === 1 && res.outcomes[0].added === 0 && c.length === 1 && String(c[0]!.name) === 'scrim' && String(c[0]!.id) === id,
+      `old name/changed: a changed plan is written on the same component as it is renamed (${applyVerdict(res).headline}; ${names(w)})`);
+  }
+  {
+    // TWO, as each rebuild before the fix left: one takes the name, and the other is left, never deleted.
+    const { w } = await old();
+    const second = await singleWorld(plans);
+    const copy = second.comps()[0]!;
+    copy.name = 'scrim/Component'; copy.id = 'C:second';
+    w.page.children.push(copy as never);
+    const r = await rebuild(w);
+    ok(r.added === 0 && w.comps().map((c) => String(c.name)).sort().join(', ') === 'scrim, scrim/Component',
+      `old name/two: one is renamed, the other left in the file, none added (${names(w)})`);
+  }
+  {
+    // DELETED WHILE AN UPDATE RUNS (#5890), with a leftover in the file: the update made its own rename at its check, so the
+    // leftover isn't renamed into the gap, and none is built. Mutation: `!opts.update` dropped from the build → this.
+    const w = await singleWorld(plans, ['color/background/primary']);
+    const left = (await singleWorld(plans)).comps()[0]!;
+    left.name = 'scrim/Component'; left.id = 'C:left';
+    w.page.children.push(left as never);
+    const next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as { paints: Record<string, string> }).paints.fills = 'color/background/primary'; return q; });
+    const t = { def: 'scrim', plans: next, single: true };
+    const pre = await previewUpdate(w.host, [t]);
+    const mine = w.comps().find((c) => c.name === 'scrim')! as Node & { remove(): void };
+    const host = { ...(w.host as object), saveVersionHistoryAsync: async () => { mine.remove(); } } as unknown as ApplyHost;
+    const res = await applyUpdate(host, w.api as any, [t], previewHashOf(pre));
+    ok(pre.sets[0]?.counts.update === 1 && w.comps().length === 1 && String(w.comps()[0]!.name) === 'scrim/Component' && !res.outcomes[0]?.added,
+      `old name/deleted meanwhile: a scrim deleted as an update runs isn't replaced, and the leftover keeps its name (${applyVerdict(res).headline}; ${names(w)})`);
+  }
+  {
+    // A DESIGNER'S OWN, with no stamp: never renamed, by a build or by the check.
+    const { w } = await old();
+    w.comps()[0]!.setSharedPluginData('prism3', 'memberStamp', '');
+    const pre = await previewUpdate(w.host, [{ def: 'scrim', plans, single: true }]);
+    const theirs = w.comps()[0]!;
+    const r = await rebuild(w);
+    ok(!pre.sets.some((s) => s.setRename) && String(theirs.name) === 'scrim/Component' && r.added === 1 && w.comps().length === 2,
+      `old name/theirs: a designer's scrim/Component keeps its name, and Scrim is built beside it (${names(w)})`);
+  }
+}
 {
   // THE CHECK AFTER THE WRITE READS A STANDALONE COMPONENT (#5498). A host that drops the fill write: the scrim, and one
   // icon of the icons, keep their old color, and the run must name each, never report a plain ✓. The components are
@@ -4256,7 +4337,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
       `premise ${DEF}: the ${count} plans fix no control height, and the file is built from plans that do`);
     // Password field sets its nested Button's label and Counter its nested buttons' icons, so those carry the properties.
     const w = await world(DEF, old, { extraVars: [...new Set(plans.flatMap((p) => planBoundVars(p.root)))], componentProps: {
-      button: { 'label#1:0': { type: 'TEXT', defaultValue: 'Button' } }, 'flush-icon-button-neutral': { 'swap icon#1:0': { type: 'INSTANCE_SWAP', defaultValue: SWAP_TARGET } } },
+      button: { 'label#1:0': { type: 'TEXT', defaultValue: 'Button' } }, 'flush-icon-button': { 'swap icon#1:0': { type: 'INSTANCE_SWAP', defaultValue: SWAP_TARGET } } },
       mark: DEF === 'card-number-field' ? planChild(control(plans[0]), 'cardMark').swapTarget : undefined });
     const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
     const boundTo = (m: Node, f: string): string | undefined => {
@@ -4738,6 +4819,34 @@ section('skip — a member the update cannot vouch for is left exactly as it is'
   ok(o.updated.length === 42 && JSON.stringify(o.skipped.map((x) => x.reason).sort()) === JSON.stringify(['a layer was added or removed by hand', 'no as-built record', 'not built by Prism3']),
     `skip/listed: 42 updated; the three are left, each with its reason (${o.updated.length}, ${JSON.stringify(o.skipped)})`);
   ok([unstamped, noRecord, structural].map(dumpOf).every((d, i) => d === before[i]), 'skip/untouched: each of the three is exactly as it was');
+}
+
+/* ── check line ── */
+section('check line — a set whose variants the update writes never reads "No variant changes" (#6351)');
+// The row's line from the real check, beside what the real apply then wrote. EXPECTED is typed here. The apply is the oracle: a
+// line may deny a change only where nothing was updated. MUTATION: `noBaseline` or `handEdited` left out of `checkedLine`
+// (apps/studio/src/state/update-file.ts) → `check line/no record …` or `check line/edited …`, by name.
+{
+  const clear = (m: Node): void => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, '');
+  const edit = (m: Node): void => { const row = childNamed(m, 'content'); row.counterAxisAlignItems = row.counterAxisAlignItems === 'MAX' ? 'MIN' : 'MAX'; };
+  const cases: [name: string, change: (m: Node, i: number) => void, moved: boolean, choices: { handEdits?: 'overwrite' }, line: string, updated: number][] = [
+    ['no record, design changed', clear, true, {}, '45 variants to update, with no as-built record', 45],
+    ['no record, design the same', clear, false, {}, '45 variants to update, with no as-built record', 45],
+    ['one with no record', (m, i) => { if (i === 6) clear(m); }, true, {}, '44 of 45 variants change · 1 to update, with no as-built record', 45],
+    ['edited, kept', edit, true, {}, '45 variants edited by hand', 45],
+    ['edited, overwritten', edit, true, { handEdits: 'overwrite' }, '45 variants edited by hand', 45],
+    ['nothing to change', () => {}, false, {}, 'No variant changes', 0],
+  ];
+  for (const [name, change, moved, choices, line, updated] of cases) {
+    const w = await world(TAG, plansOf(TAG), { extraVars: ['space/999'] });
+    membersOf(w.set()).forEach(change);
+    const targets = [{ def: TAG, plans: moved ? moveGap(w.plans) : w.plans }];
+    const pre = await previewUpdate(w.host, targets);
+    const said = UPDATE_COPY.checked(checkedSetOf(pre.sets[0], TAG));
+    const o = (await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices })).outcomes[0];
+    ok(said === line && (o?.updated.length ?? 0) === updated && (said !== 'No variant changes' || !o?.updated.length),
+      `check line/${name}: the row reads "${line}", and the update writes ${updated} (${said}; ${o?.updated.length ?? 0} updated)`);
+  }
 }
 
 /* ── unrecorded ──────────────────────────────────────────────────────────────────────────────────────── */
@@ -6726,7 +6835,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
   // and the update must land every one.
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
   const opts = { extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
-    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } };
+    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } };
   const w = await world(DEF, oldPlans, opts);
   // Figma names the slot's layer for its property, `↳ body content` (#5839); these arms spell it as the part.
   const spelled = (n: Node): string => (n.type === 'SLOT' ? String(n.name).replace('↳ ', '') : String(n.name));
@@ -6804,7 +6913,7 @@ section('kept slots — an Update that moves a native slot, or a part holding on
   const DEF = 'banner', SLOT = 'body content';
   // The nested Link, Button and close declare the properties the plans override on them, as a real file's do.
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
-  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
   const clone = (n: PlanNode): PlanNode => JSON.parse(JSON.stringify(n)) as PlanNode;
   const edit = (f: (root: PlanNode) => void): AnatomyPlan[] => plansOf(DEF).map((p) => { const q = { ...p, root: clone(p.root) }; f(q.root); return q; });
   // Found by search, never by a fixed path, so a change to Banner's own columns does not move these arms.
@@ -6924,7 +7033,7 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
 {
   const DEF = 'banner', PART = 'body content', NAMED = '↳ body content';
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
-  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
   type Kid = { name: string; type?: string; children?: Kid[] };
   const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
   const slotsUnder = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsUnder));
@@ -9130,9 +9239,9 @@ section('published — on a set in a team library, what breaks consumer files is
     // `before` is derived from this PR's own plans, so this arm proves the end members are additive, not that the 20
     // existing members are unchanged; their identity is pinned by test.ts's literal `#2609 dialog …` arms.
     const before = next.filter((p) => !/placement=end/.test(planComponentName(p)));
-    // The nested close's `swap icon` is a property of FlushIconButton.Neutral in a real file; the shim's plain component
+    // The nested close's `swap icon` is a property of neutral FlushIconButton in a real file; the shim's plain component
     // carries it here, or the build reads the close's swap override as a miss.
-    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const p = (await previewUpdate(w.host, [{ def: 'dialog', plans: next }])).sets[0];
     // #3392 A: no size axis; #5475: four title values per footer. So 48 members before the end placement and 64 with it.
@@ -9151,9 +9260,9 @@ section('published — on a set in a team library, what breaks consumer files is
     // `before` is derived from this PR's own plans, so this arm proves the fill members are additive, not that the 18
     // existing members are unchanged; their identity is pinned by test.ts's literal `#2609 dialog …` arms.
     const before = next.filter((p) => !/footer=fill/.test(planComponentName(p)));
-    // The nested close's `swap icon` is a property of FlushIconButton.Neutral in a real file; the shim's plain component
+    // The nested close's `swap icon` is a property of neutral FlushIconButton in a real file; the shim's plain component
     // carries it here, or the build reads the close's swap override as a miss.
-    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const p = (await previewUpdate(w.host, [{ def: 'dialog', plans: next }])).sets[0];
     // #3392 A: no size axis; #5475: four title values per placement. So 48 members before the fill footer and 64 with it.
@@ -9953,7 +10062,7 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
     anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, panel: { ...panel, builtSize: { ...panel.builtSize, widths: { ...panel.builtSize.widths, center: { medium: 560, small: 400, large: 720 } } } } } },
     figmaProperties: { ...now.figmaProperties!, variantAxes: ['placement', 'size', 'footer'], excludeCoordinates: [{ placement: ['bottom', 'full', 'end'], size: ['small', 'large'] }] },
   } as ComponentDef;
-  const w = await world('dialog', figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET }), { componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+  const w = await world('dialog', figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET }), { componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
   const set = w.set();
   const names = membersOf(set).map((m) => String(m.name));
   const SMALL = 'placement=center, footer=inline, size=small', LARGE = 'placement=center, footer=stacked, size=large';
@@ -9961,7 +10070,13 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   // The rebuilt def projects exactly the set main shipped: origin/main's `component-surface.json` records dialog at
   // 24 members, sha256 529ad20a… over its sorted `name|stamp` rows (typed here, from that baseline; it was 5a835955… until #4057 moved main's Dialog projection, 17ff3a9b… until #4084, 529ad20a… until #2857 phase 2 rewrote its motion notes, and 4891dd31… until #4974 added the header switch, b34711e0… until #5476 named its children with ↳, and a5e5542c… until #5475 reworded the alertdialog note, the only planned byte this pre-axis rebuild moves).
   const oldPlans = figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET });
-  const oldSha = createHash('sha256').update(figmaAnatomySet(oldDef).map((x) => `${planComponentName(x)}|${planStamp(x)}`).sort().join('\n')).digest('hex');
+  // #5629: main's Dialog nested the neutral flush icon button under its own id, with no tone. The pin reads the plans so.
+  const asNested = (p: AnatomyPlan): AnatomyPlan => JSON.parse(JSON.stringify(p, (k, v) => {
+    if (v?.nestTarget !== 'flush-icon-button') return v;
+    const { tone: _tone, ...at } = v.nestVariant;
+    return { ...v, nestTarget: 'flush-icon-button-neutral', nestVariant: at };
+  })) as AnatomyPlan;
+  const oldSha = createHash('sha256').update(figmaAnatomySet(oldDef).map(asNested).map((x) => `${planComponentName(x)}|${planStamp(x)}`).sort().join('\n')).digest('hex');
   ok(oldPlans.length === 24 && oldSha === '9dd643893f61fec02a226f9e4bc2d1695d327c58dadc6e2165a2119f43464c49',
     `premise: the old def rebuilt here projects main's 24-member Dialog set exactly (${oldPlans.length}, ${oldSha.slice(0, 12)}…)`);
   ok(names.length === 24 && names.includes(SMALL) && names.includes(LARGE) && names.filter((n) => n.includes('size=')).length === 24,

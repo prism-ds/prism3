@@ -79,8 +79,8 @@ import { mountContrastLevers } from '../domains/color-contrast';
 import { mountContrastPreview, showAllPairs } from '../preview/contrast';
 import { mountTypeLevers } from '../domains/type';
 import { mountTypePreview } from '../preview/type';
-import { mountMotionLevers } from '../domains/motion';
-import { mountMotionPreview } from '../preview/motion';
+import { motionSlot } from './motion-slot';
+import type { Slot } from './on-demand-slot';
 import { mountShapeLevers } from '../domains/shape';
 import { mountShapePreview } from '../preview/shape';
 import { mountLayoutLevers } from '../domains/layout';
@@ -108,6 +108,8 @@ const NEW_PAGES: Record<NewPageKey, {
    *  up, described by the page's line at `why` (`syncModePin` below). `why: ''` holds it with no line: Components
    *  draws no mode control (#3129 R4), so there is nothing for a line to describe. */
   readonly pinsLight?: { readonly why: string };
+  /** #4869: the page the web fetches on its own, by the name it is told by while it is on its way (`openLater`). */
+  readonly later?: { readonly slot: Pick<Slot<unknown>, 'get' | 'load'>; readonly name: string };
 }> = {
   brand: { levers: mountBrandLevers, preview: mountBrandPreview },
   palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID } },
@@ -116,7 +118,7 @@ const NEW_PAGES: Record<NewPageKey, {
   // #4804: the contrast floor edits the previewed mode, as it did on Surfaces & fills, so the page is held in a derived mode.
   contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true },
   type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true },
-  motion: { levers: mountMotionLevers, preview: mountMotionPreview, derivedReadOnly: true },
+  motion: { levers: (host, cl) => motionSlot.get()!.mountMotionLevers(host, cl), preview: (host, cl) => motionSlot.get()!.mountMotionPreview(host, cl), derivedReadOnly: true, later: { slot: motionSlot, name: 'Motion' } },
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
   layout: { levers: mountLayoutLevers, preview: mountLayoutPreview, derivedReadOnly: true },
   // #2700: not held in a derived mode. Its levers pane is the list of sets and the action bar, which edit no brand
@@ -130,6 +132,14 @@ const NEW_PAGES: Record<NewPageKey, {
 
 /** #5095 S2: the Tokens area's heading and line. Approved by the owner, 2026-12-08 (O6). */
 export const TOKENS_COPY = { title: 'Tokens', intro: 'Every token this brand exports, by category, with its value in each mode.' } as const;
+
+/** #4869: a page the web fetches on its own, opened before it is here, and when it can't be had. `outdated` is a page left
+ *  open over a deploy: only a reload helps. DRAFT for the owner. */
+export const LATER_COPY = {
+  opening: (page: string): string => `Opening ${page}`,
+  missing: (page: string): string => `${page} didn’t load. Check your connection, then open ${page} again.`,
+  outdated: (page: string): string => `${page} didn’t load. Reload the page, then open ${page} again.`,
+} as const;
 
 /** The levers panel's one line while the preview shows a derived mode (N-3 A, #1984). APPROVED (owner, RO1 A,
  *  2026-10-07). `m` is the mode's name as the mode control shows it (`modeLabel`). */
@@ -709,6 +719,48 @@ export const mountFrame = (app: HTMLElement, opts: {
   // into a note, and nothing else moves the preview (V1).
   cleanups.push(trackLeverSections(levers));
 
+  /** Mount a page's levers and preview, where they were left. */
+  const mountPanes = (moved: NewPageKey): void => {
+    const row = NEW_PAGES[moved];
+    row.levers(levers, paneCleanups, opts.lend);
+    // The page mounted into the pane (its scroll container, which it reads as `host`); its nodes move into the
+    // read-only region (N-3 A), which then becomes the pane's content.
+    leversRegion.replaceChildren(...levers.childNodes);
+    levers.replaceChildren(leversRegion);
+    row.preview(previewBody, paneCleanups, { ...opts.lend, tokens: (t) => toTokens(t) });
+    // QA-B9: an edit the levers noted (`noteSectionEdit`, called by Surfaces & fills' and Interactive's edit
+    // handlers) reveals the preview section its lever section pairs with. A page whose levers never note one
+    // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
+    // preview, so the reveal measures the preview this edit repainted.
+    paneCleanups.push(subscribe('brand', () => { const s = takeSectionEdit(); if (s) revealEdit(previewBody, s); }));
+    // QA-I11: back where this page was, at once (a restore is not an edit, and does not glide).
+    const at = scrollMemo.get(moved);
+    levers.scrollTo({ top: at?.levers ?? 0, behavior: 'instant' });
+    previewBody.scrollTo({ top: at?.preview ?? 0, behavior: 'instant' });
+  };
+  /** #4869: a page the web is still fetching. A line stands in both panes until it is here, then the page mounts in its place.
+   *  If it can't be had, the line says so, and opening the page again asks again. */
+  const openLater = (moved: NewPageKey, later: { readonly slot: Pick<Slot<unknown>, 'get' | 'load'>; readonly name: string }): void => {
+    const lines = ([[leversRegion, 'p3-levers-body'], [previewBody, 'p3-stack p3-preview-stack']] as const).map(([pane, cls]) => {
+      const line = hook(h('p', 'p3-review-line', LATER_COPY.opening(later.name)), 'page-opening');
+      const body = h('div', cls);   // the pane's own padding, as a page's
+      body.append(line);
+      pane.replaceChildren(body);
+      return line;
+    });
+    levers.replaceChildren(leversRegion);
+    (drawn(levers) ? lines[0] : lines[1]).setAttribute('role', 'status');   // said once, by the pane that shows
+    let left = false;
+    paneCleanups.push(() => { left = true; });
+    later.slot.load().then(() => { if (!left) { unmountPanes(); mountPanes(moved); mounted = moved; syncDerivedReadOnly(); } }, (e) => {
+      console.error(`${later.name} did not load`, e);
+      if (left) return;
+      // A page from before a deploy can't link the new file, and asking again won't change that: only a reload does.
+      for (const line of lines) line.textContent = e instanceof SyntaxError ? LATER_COPY.outdated(later.name) : LATER_COPY.missing(later.name);
+      mounted = null;   // so the next draw of this place asks again
+    });
+  };
+
   let lastLayout: string | null = null;
   // The menu page, mounted while it is the page and released, subscriptions included, when it is not.
   let menuCleanups: (() => void)[] | null = null;
@@ -763,22 +815,8 @@ export const mountFrame = (app: HTMLElement, opts: {
       unmountPanes();
       syncModePin(moved);
       if (moved) {
-        const row = NEW_PAGES[moved];
-        row.levers(levers, paneCleanups, opts.lend);
-        // The page mounted into the pane (its scroll container, which it reads as `host`); its nodes move into the
-        // read-only region (N-3 A), which then becomes the pane's content.
-        leversRegion.replaceChildren(...levers.childNodes);
-        levers.replaceChildren(leversRegion);
-        row.preview(previewBody, paneCleanups, { ...opts.lend, tokens: (t) => toTokens(t) });
-        // QA-B9: an edit the levers noted (`noteSectionEdit`, called by Surfaces & fills' and Interactive's edit
-        // handlers) reveals the preview section its lever section pairs with. A page whose levers never note one
-        // (Palettes reveals its palette itself; Brand has no pairs) is never moved by this. Subscribed after the
-        // preview, so the reveal measures the preview this edit repainted.
-        paneCleanups.push(subscribe('brand', () => { const s = takeSectionEdit(); if (s) revealEdit(previewBody, s); }));
-        // QA-I11: back where this page was, at once (a restore is not an edit, and does not glide).
-        const at = scrollMemo.get(moved);
-        levers.scrollTo({ top: at?.levers ?? 0, behavior: 'instant' });
-        previewBody.scrollTo({ top: at?.preview ?? 0, behavior: 'instant' });
+        const { later } = NEW_PAGES[moved];
+        if (later && !later.slot.get()) openLater(moved, later); else mountPanes(moved);
       }
       mounted = moved;
       syncDerivedReadOnly();

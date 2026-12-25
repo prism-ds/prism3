@@ -464,42 +464,6 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "flush-icon-button",
     "name": "FlushIconButton",
     "category": "form",
-    "summary": "Icon-only brand action inside a component: a bare glyph or a light circle. Needs an accessible name.",
-    "unit": "variants",
-    "spacing": [],
-    "page": "Icon button",
-    "section": "Components",
-    "glyph": null,
-    "buildable": true,
-    "reason": null,
-    "members": 60,
-    "nests": [
-      "icon",
-      "focus-ring"
-    ]
-  },
-  {
-    "id": "flush-icon-button-destructive",
-    "name": "FlushIconButton.Destructive",
-    "category": "form",
-    "summary": "Icon-only destructive action in a component: a bare glyph or light circle. Needs an accessible name.",
-    "unit": "variants",
-    "spacing": [],
-    "page": "Icon button",
-    "section": "Components",
-    "glyph": null,
-    "buildable": true,
-    "reason": null,
-    "members": 60,
-    "nests": [
-      "icon",
-      "focus-ring"
-    ]
-  },
-  {
-    "id": "flush-icon-button-neutral",
-    "name": "FlushIconButton.Neutral",
-    "category": "form",
     "summary": "Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.",
     "unit": "variants",
     "spacing": [],
@@ -508,7 +472,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 60,
+    "members": 120,
     "nests": [
       "icon",
       "focus-ring"
@@ -1657,7 +1621,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 64,
     "nests": [
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "divider",
       "button-group"
@@ -1756,7 +1720,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "members": 2,
     "nests": [
       "button",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon"
     ]
   },
@@ -1802,7 +1766,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": [
       "link",
       "_breadcrumb-separator",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon"
     ]
   },
@@ -1853,7 +1817,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "members": 18,
     "nests": [
       "field-label",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "field-message",
       "focus-ring"
@@ -2054,7 +2018,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       "icon",
       "link",
       "button",
-      "flush-icon-button-neutral"
+      "flush-icon-button"
     ]
   },
   {
@@ -2202,7 +2166,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 1,
     "nests": [
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "button-group"
     ]

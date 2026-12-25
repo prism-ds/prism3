@@ -370,7 +370,7 @@ ok(JSON.stringify(chk2?.missing) === JSON.stringify(['button']) && chk2?.sets?.l
 // #846: the file has no `_Doc-block` either. Since #3467 (Q2 A, Q5 A) that is a line of its own, the run's note, with the
 // fix for this file: it holds the theme and Badge, not Tag, List Item or Divider.
 const NO_LABEL = 'No canvas labels drawn: this file has no _Label component. Run Set up file, then build again';
-const NO_PANEL = 'No usage panels drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
+const NO_PANEL = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
 ok(!!first && (first.lines as string[]).includes(NO_LABEL) && String(first.summary).includes(NO_LABEL)
   && (first.lines as string[]).includes(NO_PANEL) && String(first.summary).includes(NO_PANEL),
   `templates/build verdict: the build's component-result carries the missing-template line (${JSON.stringify(first?.lines)})`);
@@ -420,7 +420,7 @@ ok(typeof hash === 'string', `fixture: the Update's check finds Badge and return
 const applied = (await runAction((sink) => ACTIONS.updateComponents('badge', hash ?? null, undefined, undefined, sink as never))).posts
   .find((m) => m?.type === 'component-update-result');
 const NO_LABEL_UPDATE = 'No canvas labels drawn: this file has no _Label component. Run Set up file, then run Update file again';
-const NO_PANEL_UPDATE = 'No usage panels drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and run Update file again';
+const NO_PANEL_UPDATE = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and run Update file again';
 ok(!!applied && String(applied.summary).includes(NO_LABEL_UPDATE) && (applied.lines as string[]).some((l) => l.startsWith(NO_LABEL_UPDATE))
   && String(applied.summary).includes(NO_PANEL_UPDATE) && (applied.lines as string[]).some((l) => l.startsWith(NO_PANEL_UPDATE)),
   `templates/update verdict: the Update's component-update-result summary carries the missing-template line (${JSON.stringify(applied?.summary)})`);
@@ -545,8 +545,8 @@ ok(made.built.includes('_Label'), `fixture: Set up file's template builder makes
 // #3467 (Q2 A): with `_Label` and the backdrops in the file and only `_Doc-block` missing, the build and the Update stay
 // `ok` and ✓, and say so as their one note. Literals. The file holds Divider by now (built above), so the fix names two.
 {
-  const NO_PANEL = 'No usage panels drawn: this file has no _Doc-block component. Build tag, list-item, then run Set up file and build again';
-  const NO_PANEL_UPDATE = 'No usage panels drawn: this file has no _Doc-block component. Build tag, list-item, then run Set up file and run Update file again';
+  const NO_PANEL = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, then run Set up file and build again';
+  const NO_PANEL_UPDATE = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, then run Set up file and run Update file again';
   const noted = await build('badge');
   ok(!!noted && noted.ok === true && noted.completed === true && String(noted.headline).startsWith('✓')
     && (noted.lines as string[]).includes(NO_PANEL) && !(noted.lines as string[]).includes(NO_LABEL),
@@ -568,7 +568,7 @@ componentsPage.appendChild(block);
 shim.combineAsVariants([block], componentsPage).name = '_Doc-block';
 const withTemplates = await build('badge');
 ok(!!withTemplates && withTemplates.ok === true && String(withTemplates.headline).startsWith('✓')
-  && !(withTemplates.lines as string[]).some((l) => l.startsWith('No canvas labels') || l.startsWith('No usage panels')),
+  && !(withTemplates.lines as string[]).some((l) => l.startsWith('No canvas labels') || l.startsWith('No usage sheets')),
   `templates/build clean: with the templates in the file, the same build stays ✓ (ok ${withTemplates?.ok}, "${withTemplates?.headline}", ${JSON.stringify(withTemplates?.lines)})`);
 // #846: the build drew the usage panel beside the set, through `main.ts`'s own wiring.
 const livePanels = (badgePage?.children ?? []).filter((c) => { try { return JSON.parse(String((c as any).getSharedPluginData?.('prism3', 'docPanel') || 'null'))?.state === 'live'; } catch { return false; } });
@@ -581,7 +581,7 @@ const check2 = await runAction((sink) => ACTIONS.updateComponents('badge', null,
 const hash2 = (check2.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string })?.previewHash;
 const applied2 = (await runAction((sink) => ACTIONS.updateComponents('badge', hash2 ?? null, undefined, undefined, sink as never))).posts
   .find((m) => m?.type === 'component-update-result');
-ok(!!applied2 && applied2.ok === true && String(applied2.headline).startsWith('✓') && !String(applied2.summary).includes('No canvas labels') && !String(applied2.summary).includes('No usage panels'),
+ok(!!applied2 && applied2.ok === true && String(applied2.headline).startsWith('✓') && !String(applied2.summary).includes('No canvas labels') && !String(applied2.summary).includes('No usage sheets'),
   `templates/update clean: with the templates in the file, the same Update stays ✓ (ok ${applied2?.ok}, "${applied2?.headline}", ${JSON.stringify(applied2?.summary)})`);
 ok(causeOf(withTemplates) === '[]' && causeOf(applied2) === '[]',
   `causes/clean: with the templates in the file, the build and the Update name no cause (${causeOf(withTemplates)}; ${causeOf(applied2)})`);
@@ -1201,16 +1201,16 @@ shim.currentPage = rowPage;
 const drew = await askRun({ type: 'draw-specs' }, 'component-update-result');
 shim.currentPage = shownPage;
 const specDefs = (): string[] => { const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)]; return [...new Set(pages.flatMap((p) => p.children.flatMap(walk)).map((n) => readSpecTag(n)?.def).filter((d): d is string => !!d))].sort(); };
-ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. drew 1 spec panel/.test(String(drew.headline)),
+ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. drew 1 specs sheet/.test(String(drew.headline)),
   `specs/this page: the panel's Draw specs draws the spec panel for the set on the current page alone, ${LEVER_DEF}, not Badge on its own page ("${drew?.headline}": ${String(drew?.summary ?? '').slice(0, 160)}; tagged ${JSON.stringify(specDefs())})`);
 
 // 8a. #3404 Q90 A: section 8's run drew its one panel, but with a note, so it is not ok, and its headline says so with ⚠,
 //     not ✓; Q89 A: its cause's kind follows that mark, `warn`. Literal, the note as the fixture words it. Mutation: the
 //     ✓ put back for a run with a note → `causes/draw specs noted`.
 {
-  const note = "Parts of the spec panel for switch-row were not written (color/border/secondary; _Doc-block has no Type=Heading, Size=lg variant; _Doc-block has no Type=Paragraph, Size=md variant; …)";
-  ok(drew?.ok === false && drew?.headline === '⚠ drew 1 spec panel'
-    && JSON.stringify(drew?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 1 spec panel', reasons: [note] }]),
+  const note = "Parts of the specs sheet for switch-row were not written (color/border/secondary; _Doc-block has no Type=Heading, Size=lg variant; _Doc-block has no Type=Paragraph, Size=md variant; …)";
+  ok(drew?.ok === false && drew?.headline === '⚠ drew 1 specs sheet'
+    && JSON.stringify(drew?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 1 specs sheet', reasons: [note] }]),
     `causes/draw specs noted: every panel drawn with a note reads ⚠, and its cause is a warning, the note its reason (${JSON.stringify({ ok: drew?.ok, headline: drew?.headline, causes: drew?.causes })})`);
 }
 
@@ -1233,9 +1233,9 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
   const refused = await askRun({ type: 'draw-specs' }, 'component-update-result');
   shim.createFrame = realFrame;
   shim.currentPage = shownPage;
-  const want = `No spec panel for ${LEVER_DEF}: Figma refused the write (Error: in createFrame: refused)`;
-  ok(refused?.ok === false && refused?.headline === '⚠ drew 0 of 1 spec panels'
-    && JSON.stringify(refused?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 0 of 1 spec panels', reasons: [want] }]),
+  const want = `No specs sheet for ${LEVER_DEF}: Figma refused the write (Error: in createFrame: refused)`;
+  ok(refused?.ok === false && refused?.headline === '⚠ drew 0 of 1 specs sheets'
+    && JSON.stringify(refused?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 0 of 1 specs sheets', reasons: [want] }]),
     `causes/draw specs refused: a panel the host refused is the verdict's cause, its line the reason (${JSON.stringify({ headline: refused?.headline, causes: refused?.causes })})`);
 }
 
@@ -1252,10 +1252,10 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
   host.insertChild = () => { throw new Error('in insertChild: refused'); };
   const some = (await runAction((sink) => ACTIONS.drawSpecs(undefined, 'file', sink as never))).posts.find((m) => m?.type === 'component-update-result');
   [host.appendChild, host.insertChild] = [app, ins];
-  const parts = (id: string): string => `Parts of the spec panel for ${id} were not written (color/border/secondary; _Doc-block has no Type=Heading, Size=lg variant; _Doc-block has no Type=Paragraph, Size=md variant; …)`;
-  const someWant = [{ kind: 'warn', subject: null, what: 'drew 3 of 4 spec panels',
-    reasons: [parts('focus-ring'), parts('switch-row'), 'No spec panel for badge: Figma refused the write (Error: in appendChild: refused)', parts('divider')] }];
-  ok(some?.ok === false && some?.headline === '⚠ drew 3 of 4 spec panels' && JSON.stringify(some?.causes) === JSON.stringify(someWant),
+  const parts = (id: string): string => `Parts of the specs sheet for ${id} were not written (color/border/secondary; _Doc-block has no Type=Heading, Size=lg variant; _Doc-block has no Type=Paragraph, Size=md variant; …)`;
+  const someWant = [{ kind: 'warn', subject: null, what: 'drew 3 of 4 specs sheets',
+    reasons: [parts('focus-ring'), parts('switch-row'), 'No specs sheet for badge: Figma refused the write (Error: in appendChild: refused)', parts('divider')] }];
+  ok(some?.ok === false && some?.headline === '⚠ drew 3 of 4 specs sheets' && JSON.stringify(some?.causes) === JSON.stringify(someWant),
     `causes/draw specs some: a run that drew some panels is a warning, as its ⚠ headline, its items the reasons (${JSON.stringify({ headline: some?.headline, causes: some?.causes })})`);
   const find = root.findAllWithCriteria;
   root.findAllWithCriteria = () => { throw new Error('the file could not be read'); };

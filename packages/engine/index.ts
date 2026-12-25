@@ -50,7 +50,7 @@ export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
-export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
+export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, exactColorSets, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
@@ -111,7 +111,7 @@ export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
-  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
+  combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
   slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';

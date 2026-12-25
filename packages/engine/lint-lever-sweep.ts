@@ -110,10 +110,11 @@ import { componentDefs } from './components';
 import type { ComponentDef } from './component-schema';
 import { sizeRefPx } from './scale';
 import {
-  figmaAnatomySet, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT,
+  figmaAnatomySet, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyExactColor, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT,
   planBindingErrors, planComponentName, planBoundVars, planTextStyles, planEffectStyles, type AnatomyPlan,
 } from './anatomy-figma';
 import { applyIconMap } from './icon-map';
+import { exactColorSets } from './modes';
 import { applySizePlan, resolveComponentSizes, type SizePlan } from './component-sizes';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -174,7 +175,7 @@ const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; ruled?
 const OBJECT_SAMPLES: Record<string, Value[]> = {
   componentSizes: [
     { button: ['medium', 'small'], 'icon-button': ['medium', 'small'], 'text-field': ['small', 'medium'], link: ['x-small', 'small', 'medium'], avatar: ['medium'] } as unknown as Value,
-    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button-neutral': ['small', 'medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
+    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button': ['medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
   ],
 };
 const valuesOf = (l: Lever): Value[] => {
@@ -300,7 +301,7 @@ const sizePlanOf = (input: BrandInput): SizePlan | null => {
 };
 const materialize = (def: ComponentDef, input: BrandInput, theme: Theme): ComponentDef =>
   applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, sizePlanOf(input)), input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), theme.dims.density),
+    applySpacingDensity(applyExactColor(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, sizePlanOf(input)), input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), exactColorSets(theme)), theme.dims.density),
     {
       icons: input.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
       content: input.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,

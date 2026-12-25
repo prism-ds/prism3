@@ -49,7 +49,7 @@
  */
 import { failureDetail, missesLine } from './apply-summary';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
-import { coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
+import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
@@ -66,7 +66,8 @@ import { withDocBlock } from './doc-block';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { pageRiders, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type HostSetView, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, ownDescription, isPublished, recordKeepsNow, recordLateLinks } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
@@ -78,7 +79,7 @@ import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText } from './reactions';
 import { ABOUT_NAME, aboutIsWork, aboutLine, drawAbout, type AboutApi, type AboutOutcome, type AboutRoot } from './about-frame';
 import { publishDescription } from './library-about';
-import type { Cause } from './messages';
+import type { Cause, SetResult } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
@@ -221,6 +222,10 @@ export type SetOutcome = {
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
+  /** #5629 — the old sets this one took over from, as `SetPreview.combine` lists them, with what was moved. */
+  combined?: NonNullable<SetPreview['combine']>;
+  /** #5629 — the placed instances still on the old set that stepped aside, each named, so the designer can find it. */
+  leftBehind?: { set: string; instances: string[] };
   /** Members left as they are, each with its reason. */
   skipped: { member: string; reason: string }[];
   /** #2956 — of `skipped`, the members skipped because the update could not apply around their hand edits (a layer added
@@ -254,6 +259,9 @@ export type SetOutcome = {
    *  written because the member is hand-edited, so listed apart from the misses and never read as a part to check. A
    *  member that could not be finished stays a miss. Absent when none, and under Overwrite. */
   editedMisses?: string[];
+  /** #6419: how many hand edits this run left in place (`editsIn`), on the variants it wrote and on the ones it left whole.
+   *  None under Overwrite but those on a variant it could not write. Absent when none. */
+  edits?: number;
   handEdits: HandEditChoice;
   /** #3421 (owner decision Q39 A) — under `keep`, the hand edits the plan would also have changed (the dry run's
    *  `conflict`): the members that hold them, and each change the update left out, as `part field`. The verdict names
@@ -400,11 +408,11 @@ const namesFor = (t: UpdateTarget): { coordOf: (host: string) => string; hostOf:
 };
 /** The file's live "set" for a target: the set node, or for a single-component def (#2296) a stand-in whose
  *  children are its components, found anywhere in the file. */
-const liveFor = async (host: ApplyHost, t: UpdateTarget, name: string, ledger?: readonly ComponentRename[]): Promise<LiveSet | undefined> => {
+const liveFor = async (host: ApplyHost, t: UpdateTarget, _name: string, ledger?: readonly ComponentRename[]): Promise<LiveSet | undefined> => {
   if (t.single) return (await readSingleView(host, t, undefined, undefined, ledger)).set as LiveSet;
-  const now = (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]).find((s) => String(s.name ?? '') === name);
-  // #2759 — before its rename, the set is under an earlier def id (the dry run's `setRename`).
-  return now ?? (locateSets(host, t, ledger).found[0] as unknown as LiveSet | undefined);
+  // #2759 — before its rename, the set is under an earlier def id (the dry run's `setRename`), and the current one may be on
+  // an old set it takes over from (#5629): the dry run's own lookup knows both.
+  return locateSets(host, t, ledger).found[0] as unknown as LiveSet | undefined;
 };
 /** #2865 (owner decision A): the summary the check planned, on each node whose description is still Prism3's: the set,
  *  or a single-component def's stamped components. The build's pass has already written it on a set it applied, which
@@ -463,8 +471,25 @@ export { nestedFirst };
  */
 const preflight = (p: SetPreview): string | null => (p.blockers.length ? p.blockers.join('; ') : null);
 
+/** #6419: HOW MANY EDITS a variant holds: each layer changed, and each layer added or removed, whatever it holds. A renamed
+ *  layer reads as one removed and one added, so the two are paired and count once. The layer that holds an added or
+ *  removed one reads as changed for that alone, so it isn't counted beside it. */
+export const editsIn = (l: SetPreview['handEdits']): number => {
+  const top = (k: 'added' | 'removed'): string[] => {
+    const at = l.filter((e) => e.layer === k).map((e) => e.path);
+    return at.filter((p) => !at.some((q) => p.startsWith(`${q}/`)));
+  };
+  const added = top('added'), removed = top('removed');
+  const changed = new Set(l.filter((e) => !e.layer).map((e) => e.path));
+  const held = [...added, ...removed].map((p) => [...changed].filter((c) => c === '.' || p.startsWith(`${c}/`)).sort((a, b) => b.length - a.length)[0]);
+  for (const c of held) changed.delete(c);
+  return changed.size + Math.max(added.length, removed.length);
+};
+
+/** Why a variant somebody made themselves is left. */
+const NOT_OURS = 'not built by Prism3';
 /** Which members this update configures, which it leaves, and why, from the dry run alone. */
-const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): { members: Map<string, { keep: Set<string>; accept?: boolean; edited?: Set<string> }>; skipped: SetOutcome['skipped']; around: string[]; behind: string[]; kept: { member: string; path: string }[]; unrecorded: string[]; restamp: string[]; earlierRecord: string[] } => {
+const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): { members: Map<string, { keep: Set<string>; accept?: boolean; edited?: Set<string> }>; skipped: SetOutcome['skipped']; around: string[]; behind: string[]; kept: { member: string; path: string }[]; unrecorded: string[]; restamp: string[]; edits: number; earlierRecord: string[] } => {
   const byMember = new Map<string, SetPreview['handEdits']>();
   for (const h of p.handEdits) byMember.set(h.member, [...(byMember.get(h.member) ?? []), h]);
   const members = new Map<string, { keep: Set<string>; accept?: boolean; edited?: Set<string> }>();
@@ -480,7 +505,7 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): 
   for (const s of p.states) {
     const at = moved.get(s.member) ?? s.member;
     const edits = byMember.get(s.member) ?? [];
-    if (s.state === 'unstamped') { skipped.push({ member: s.member, reason: 'not built by Prism3' }); continue; }
+    if (s.state === 'unstamped') { skipped.push({ member: s.member, reason: NOT_OURS }); continue; }
     // NO CHANGES (#2379): a member the dry run reads as built by an earlier plugin matches its plan and its record.
     // The build's pass is never run over it: on the Ref Legacy master that pass, over 16 such sets, is what broke them. It
     // takes the current stamp, and nothing else is written.
@@ -524,11 +549,13 @@ const plan = (p: SetPreview, choice: HandEditChoice, noRecord: NoRecordChoice): 
   }
   // Every member the dry run read as not built by Prism3 is named, the ones off the plan too (a designer's own icon
   // under the def's prefix, #2296): the update never writes them, and the verdict says so rather than leaving them out.
-  for (const u of p.unstamped) if (!skipped.some((x) => x.member === u)) skipped.push({ member: u, reason: 'not built by Prism3' });
+  for (const u of p.unstamped) if (!skipped.some((x) => x.member === u)) skipped.push({ member: u, reason: NOT_OURS });
   // #3907: a skipped member the dry run read as behind its plan is left out of date by this run.
   const left = new Set(skipped.map((x) => x.member));
   const behind = p.states.filter((s) => s.behind && left.has(s.member)).map((s) => s.member);
-  return { members, skipped, around, behind, kept, unrecorded, restamp, earlierRecord };
+  // #6419: the edits still in the file once this is written: every variant's but the ones Overwrite writes over.
+  const edits = [...byMember].reduce((n, [m, l]) => n + (left.has(m) || (choice !== 'overwrite' && members.has(moved.get(m) ?? m)) ? editsIn(l) : 0), 0);
+  return { members, skipped, around, behind, kept, unrecorded, restamp, earlierRecord, edits };
 };
 
 /** #5890: what this update calls each component of a set it renames or merges, by the name an instance's main reads. */
@@ -633,7 +660,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   layoutGrow: [(_, p) => sideOf(p, true), () => 'fill container'], layoutAlign: [(_, p) => sideOf(p, false), () => 'fill container'],
   instanceSizing: ['size', () => 'fixed'], layoutPositioning: ['position', () => 'in auto layout'],
   pin: ['position', (to) => to.replace(/^ABSOLUTE, constraints (MIN|MAX), (.*) from that edge$/, (_, e, px) => `absolute, ${px} from the ${HOST_WORD[e]}`)],
-  absoluteInset: ABSOLUTE, absoluteCenter: ABSOLUTE, absoluteScale: ABSOLUTE, cornerInset: ABSOLUTE, footPin: ABSOLUTE, atNextStart: ABSOLUTE,
+  absoluteInset: ABSOLUTE, absoluteCenter: ABSOLUTE, absoluteScale: ABSOLUTE, cornerInset: ABSOLUTE, cornerEdge: ABSOLUTE, footPin: ABSOLUTE, atNextStart: ABSOLUTE,
   minWidth: ['min width'], maxWidth: ['max width'], placementWidth: ['width'], placementHeight: ['height'],
   minLines: ['min height', (to) => to.replace('minHeight = ', '')], paddingPx: ['padding', (to) => list(parsed(to))],
   aspectRatio: ['aspect ratio', (to) => String(Math.round(Number(said(to)) * 100) / 100)], aspectLock: ['aspect ratio'],
@@ -641,7 +668,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   firstLine: ['icon alignment', () => 'centered on the first line'],
   clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'],
   zeroOpacity: ['opacity'], visible: ['visibility', (to) => (to.endsWith('true') ? 'shown' : 'hidden')],
-  characters: ['text', (to) => to], textStyle: ['text style'], effectStyle: ['effect style'], textAutoResize: ['text resizing'],
+  characters: ['text', (to) => to], textStyle: ['text style'], effectStyle: ['effect style'], textAutoResize: ['text resizing'], textAlignHorizontal: ['text alignment', (to) => said(to.replace(/^textAlignHorizontal /, ''))],
   literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number }; return `${f.family} ${f.style} ${f.size}`; }],
   literalTint: ['color'], gradientFill: ['gradient fill', (to) => list(((parsed(to) as { stops?: { variable?: string }[] }).stops ?? []).map((x) => x.variable))],
   propertyRef: ['linked property', linked], visibleProp: ['visibility property', linked], slotProp: ['slot property', linked],
@@ -779,6 +806,46 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
   want.forEach((c, i) => { if (kidsOf(set)[i] !== c) move.call(set, i, c); });
 };
 
+/**
+ * #5629 — THE OLD SETS A COMBINED SET TAKES OVER FROM, once its members are written: every instance of the one that stepped
+ * aside moves onto the member that draws the same, and each old set is marked deprecated. The mark is what the next check
+ * reads as done, so a set with an instance that would not move is left unmarked and tried again. An instance of a variant
+ * someone edited by hand stays, unless hand edits are overwritten: the new member does not look like it.
+ */
+const takeOver = async (host: ApplyHost, t: UpdateTarget, live: LiveSet, out: SetOutcome, ledger: readonly ComponentRename[] | undefined, breathe?: () => Promise<void>): Promise<void> => {
+  const c = combineOf(t.def, ledger)!;
+  for (const x of oldSetsOf(host, t.def, live, ledger)) {
+    const did: NonNullable<SetOutcome['combined']>[number] = { set: x.name, as: x.as, instances: 0, stay: 0 };
+    const marked = x.name === x.as && markedOnce(String((x.set as { description?: unknown }).description ?? ''));
+    let clean = true;
+    if (x.as === c.aside) {
+      const pairs: { from: OldMember; to: OldMember }[] = [];
+      const left: PlacedNode[] = [];
+      for (const m of await asideMembers(x.set as never, t.plans, [c.axis, c.own], breathe)) {
+        const from = kidsOf(x.set).find((k) => idOf(k) === m.id) as OldMember | undefined;
+        const to = m.to === null ? undefined : kidsOf(live).find((k) => coordKey(String(k.name ?? '')) === m.to) as OldMember | undefined;
+        if (from && to && (!m.edited || out.handEdits === 'overwrite')) { pairs.push({ from, to }); continue; }
+        const stuck = (await from?.getInstancesAsync?.()) ?? [];
+        left.push(...stuck);
+        if (m.why === 'own') did.own = (did.own ?? 0) + stuck.length;
+        else if (m.why === 'unbuilt') did.unbuilt = (did.unbuilt ?? 0) + stuck.length;
+        else did.stay += stuck.length;
+      }
+      // Marked by an earlier run and still nothing on it can move: that run already said what stays.
+      if (marked && !pairs.length) continue;
+      const r = await moveInstances(pairs, breathe);
+      did.instances = r.moved;
+      out.content.push(...r.misses);
+      if (left.length) out.leftBehind = { set: x.as, instances: left.map(saidInstance) };
+      clean = !r.misses.some((m) => m.includes('NOT MOVED'));
+    } else if (marked) continue;
+    if (marked) did.marked = true;
+    const set = x.set as { description?: string };
+    try { if (clean) set.description = deprecatedDescription(String(set.description ?? '')); } catch (e) { out.misses.push(`${x.as} description -> REFUSED (${failureDetail(e)})`); }
+    (out.combined ??= []).push(did);
+  }
+};
+
 /** The set's record of the members it keeps marked deprecated (`RETAINED_KEY`). */
 const recordOf = (live: LiveSet): string[] => { try { return JSON.parse(live.getSharedPluginData?.(NS, RETAINED_KEY) || '[]') as string[]; } catch { return []; } };
 const keepRecord = (live: LiveSet, keep: (name: string) => boolean): void => {
@@ -911,6 +978,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   out.unrecorded = work.unrecorded;
   if (work.earlierRecord.length) out.earlierRecord = work.earlierRecord;
   out.kept = work.kept;
+  if (work.edits) out.edits = work.edits;
   const plans = new Map(t.plans.map((x) => [planComponentName(x), x] as const));
   const held = heldOf(p, work.members, opts.handEdits, plans);
   if (held) out.held = held;
@@ -1086,6 +1154,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
 
   // ── THE SET'S OWN NAME (#2759): a set under an earlier def id takes the current one, in place, so the set and every
   // member keep their ids and every placed instance keeps pointing at them.
+  // #5629: an old set still holding that name gives it up first, so the file never has two.
+  for (const x of p.combine?.length ? oldSetsOf(host, t.def, live, opts.ledger) : []) if (x.name !== x.as) x.set.name = x.as;
   if (p.setRename && String(live.name ?? '') === p.setRename.from) live.name = p.set;
 
   // ── RENAMES, ONE SYNCHRONOUS BLOCK (#1780): no `await` between the first and the last ─────────────────────
@@ -1410,6 +1480,7 @@ const liveSets = async (host: ApplyHost, targets: readonly UpdateTarget[], previ
     // #2956: a set whose updates are off holds its place, as a blocked one does.
     live.push({ name: p.set, set, blocked: p.blockers.length > 0 || !!p.updatesOff || res.outcomes.some((o) => o.set === p.set && !!o.refused), lead: !!t.doc });
   }
+  live.push(...(pageOldSets(host, targets, live.map((x) => x.set) as never, opts.ledger) as never as typeof live));
   // #6414: the other sets on a page where the check found a lead's panel needs room, for their place only.
   const draws = new Set(preview.roomFor ?? []);
   return [...live, ...pageRiders(live, new Set(live.filter((l) => draws.has(l.name)).map((l) => l.set))) as typeof live];
@@ -1418,6 +1489,7 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
   const live = await liveSets(host, targets, preview, res, opts);
   const moves = pageSetMoves(live as never, snug, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
   if (!moves.size || (before && !await before([...moves.keys()]))) return [];
+  const old = new Set(pageOldSets(host, targets, [], opts.ledger).map((x) => x.name));
   const moved: string[] = [];
   for (const { name, set } of live) {
     const m = moves.get(name);
@@ -1431,8 +1503,9 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
     node.x = m.to.x;
     node.y = m.to.y;
     for (const f of own) { f.x = Number(f.x ?? 0) + dx; f.y = Number(f.y ?? 0) + dy; }
-    moved.push(name);
     const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === name);
+    if (!t && old.has(name)) continue;   // #5629: an old set, which no target writes
+    moved.push(name);
     if (!t) { res.rode = [...new Set([...(res.rode ?? []), name])]; continue; }
     let o = res.outcomes.find((x) => x.set === name);
     if (!o) { o = { def: t.def, set: name, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, name), identity: [], content: [], misses: [] }; res.outcomes.push(o); }
@@ -1487,7 +1560,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
 
 /** The sets a run changed, for the publish description: any member write, a merge included (#4091 review nit). */
 export const changedSets = (outcomes: readonly SetOutcome[]): string[] =>
-  outcomes.filter((o) => !o.refused && (o.updated.length || o.added || o.renamed || o.deprecated.length || o.merged?.length || o.sizesRemoved || o.described)).map((o) => o.set);
+  outcomes.filter((o) => !o.refused && (o.updated.length || o.added || o.renamed || o.deprecated.length || o.merged?.length || o.combined || o.sizesRemoved || o.described)).map((o) => o.set);
 
 /**
  * THE ABOUT FRAME AND THE PUBLISH DESCRIPTION (#2858), once a run has written: `res.version` is set by whichever path
@@ -1594,6 +1667,8 @@ export const applyUpdate = async (
     // Members to move into the grid (#2188 Q173) are work: the build's pass re-lays the grid and rewrites no member.
     const nothing = p.counts.update + p.counts.handEdited + p.counts.noBaseline + p.counts.add + p.counts.drop + p.counts.rename + (p.counts.move ?? 0) + (p.counts.sizesOff ?? 0) + (p.restored?.length ?? 0) === 0
       && Object.values(p.properties).every((l) => l.length === 0) && !p.setRename;
+    // #5629: a set whose only work is on its old sets (a run stopped before it reached them) writes no member of its own.
+    if (nothing && p.combine) { ready.push({ t, p, live, carryOnly: true }); continue; }
     // #3762: a set whose only work is a slot carry an earlier run kept (closed after the set's write, before its fill)
     // writes no member: its fills run alone.
     if (nothing && carryDue(p)) { ready.push({ t, p, live, carryOnly: true }); continue; }
@@ -1835,6 +1910,7 @@ export const applyUpdate = async (
     // Kept as soon as the set's write returns (#3697 L1), so a throw in its fill below still reports what was written.
     res.outcomes.push(o);
     if (!o.refused && !o.stopped) describe(fresh, t, p, o);
+    if (p.combine && !o.refused && !o.stopped) await takeOver(host, t, fresh, o, opts.ledger, opts.breathe);
     // UPDATES OFF, BY ITSELF (#2956, owner decision 2026-11-17): only when this update could not apply around the set's
     // hand edits, so it skipped a member whole for them. The rest of the set is written as usual; the mark stops later
     // runs. A refused or stopped set is not marked: its next run meets the same members and decides then.
@@ -2056,12 +2132,29 @@ export const meanwhileLines = (set: string, m: Meanwhile, due = false): string[]
 };
 
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
-const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.sizesRemoved && !o.sizesKept && !o.moved && !o.setMoved;
+const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.sizesKept && !o.moved && !o.setMoved;
+
+/** #6419, #6418: a set left whole because every variant with something to write holds a person's edits the update could not
+ *  apply around. That is Keep doing what it says, so it is neither a failure nor a set the run stopped at. A set left for any
+ *  other reason (no as-built record, #2364) is still not updated; a variant somebody made themselves is never Prism3's to write. */
+const keptWhole = (o: SetOutcome): boolean => isIdle(o) && !isDue(o.meanwhile) && !!o.aroundEdits?.length && o.skipped.every((x) => x.reason === NOT_OURS || o.aroundEdits!.includes(x.member));
+/** #6419: how many of a person's edits are still in the set: its layers' and the properties they added. */
+const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0);
+/** #6419: HOW EACH SET WENT, as data, so the panel's receipt never has to guess it from the step's own verdict. A set the run
+ *  never reached is not in it. */
+export const setResults = (r: ApplyResult): SetResult[] => r.refusedAll ? [] : [
+  ...r.outcomes.map((o): SetResult => ({ def: o.def,
+    did: o.refused || o.stopped ? 'failed' : o.off ? 'off' : keptWhole(o) ? 'left' : isIdle(o) ? 'failed'
+      : o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length || o.sizesRefused || isDue(o.meanwhile) || furnitureDueCount(o.undrawn) ? 'check'
+      : o.asPreviewed && !furnitureDueCount(o.furniture) ? 'current' : 'updated',
+    ...(editsLeftIn(o) ? { edits: editsLeftIn(o) } : {}), ...(o.turnedOff ? { turnedOff: true as const } : {}) })),
+  ...r.refused.map((x): SetResult => ({ def: x.def, did: 'failed' })),
+];
 
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
  *  left not updated, and no stop asked for. A run that wrote every set and left some to check is `completed` and not
  *  `ok`: Update file's run goes on past it as a warning, as a To add step with problems does (#3308). */
-export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number; look?: true } => {
+export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number; look?: true; results?: SetResult[] } => {
   if (r.refusedAll) {
     const lines = [`Nothing was updated: ${r.refusedAll}.`];
     return { ok: false, completed: false, headline: '✗ update refused', summary: lines.join('\n'), lines, causes: [runCause('✗ update refused', r.refusedAll)], sets: 0 };
@@ -2076,13 +2169,14 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // 'skip'`, a layer added by hand, a member that would need replacing), still holds what its dry run listed. It is
   // NOT UPDATED, never "already up to date" (#2364 review; the owner's choice, 2026-10-08: the approved headline).
   // Furniture drawn for it does not change that (#2803 review): its members still hold what the dry run listed.
-  const idle = r.outcomes.filter((o) => isIdle(o)).length;
+  const idle = r.outcomes.filter((o) => isIdle(o) && !keptWhole(o)).length;
+  const whole = r.outcomes.filter(keptWhole).length;
   const refused = r.outcomes.filter((o) => o.refused).length + r.refused.length + idle;
   // A member not finished is not counted as updated: the next dry run reads it out of date (#2477).
   const done = (o: SetOutcome): number => o.updated.length - unfinishedOf(o).members.length;
   const updated = r.outcomes.reduce((k, o) => k + done(o), 0);
   const added = r.outcomes.reduce((k, o) => k + o.added, 0);
-  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length, 0);
+  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length + (o.combined?.filter((x) => !x.marked).length ?? 0), 0);
   const merged = r.outcomes.reduce((k, o) => k + (o.merged?.length ?? 0), 0);
   const sizes = r.outcomes.reduce((k, o) => k + (o.sizesRemoved ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);
@@ -2092,7 +2186,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
   const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
   // The sets written beside it: a member or the set itself, not the furniture alone, which `wroteTo` also counts.
-  const rewrote = r.outcomes.filter((o) => wroteTo(o) && (done(o) || o.added || o.deprecated.length || o.merged?.length || o.sizesRemoved || o.renamed || o.moved || o.setMoved || o.described)).length;
+  const rewrote = r.outcomes.filter((o) => wroteTo(o) && (done(o) || o.added || o.deprecated.length || o.merged?.length || o.combined || o.sizesRemoved || o.renamed || o.moved || o.setMoved || o.described)).length;
   const reordered = r.reordered?.length ?? 0;
   const relocated = r.relocated?.length ?? 0;
   const tablesMoved = r.relocatedTables?.length ?? 0;
@@ -2132,6 +2226,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       o.sizesLeft ? SIZES_COPY.left(o.sizesLeft) : '',
       // #3392 (DRAFT wording for the owner, #4091 review S1): the dry run's "to merge into another member" as done.
       o.merged?.length ? `${o.merged.length} merged into another member` : '',
+      ...(o.combined ? combineParts(o.combined, 'moved here', 'marked deprecated') : []),
       // DRAFT wording for the owner (#2188 Q173), the dry run's "to move" as done.
       o.moved ? `${o.moved} moved` : '',
       // Wording approved, Q246 A (#2542, Q245.2 A), the dry run's "moves to its place on the page" as done.
@@ -2151,6 +2246,11 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // for a set the dry run doesn't call up to date (one Adopt could claim a member of, #2495).
     lines.push(parts.length ? `${o.set}: ${parts.join(', ')}.` : o.asPreviewed && !o.asPreviewed.upToDate ? o.asPreviewed.line : `${o.set}: already up to date.`);
     if (o.meanwhile) { lines.push(...meanwhileLines(o.set, o.meanwhile)); if (isDue(o.meanwhile) && !isIdle(o)) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, meanwhileLines(o.set, o.meanwhile, true).map((l) => l.slice(`${o.set}: `.length)))); }
+    // #5629 (DRAFT wording for the owner): the placed instances left on the old set, by name. Calm: they keep working.
+    if (o.leftBehind) {
+      const all = o.leftBehind.instances;
+      lines.push(`${o.set}: still on ${o.leftBehind.set} — ${all.slice(0, 10).join(', ')}${all.length > 10 ? ` and ${all.length - 10} more` : ''}.`);
+    }
     // #3421 (Q39 A; DRAFT wording, Q3421.2): the changes kept hand edits held back, by set, member count and change.
     if (o.held) lines.push(heldLine(o.set, o.held));
     // #5556: where each kept size is used, and how to remove what was left.
@@ -2166,7 +2266,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
     // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.
     if (furnitureDueCount(o.undrawn)) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, [`${furnitureParts(o.undrawn, 'to draw', 'to clear').join(', ')}.`]));
-    if (isIdle(o)) causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, o.skipped.map((x) => `${x.member}: ${x.reason}`)));
+    // #6418 (DRAFT wording): each variant left whole for the edits on it, by name, whatever became of the rest of the set.
+    if (o.aroundEdits?.length) lines.push(...o.skipped.filter((x) => o.aroundEdits!.includes(x.member)).slice(0, 3).map((x) => `${o.set}: ${x.member} kept as you edited it: ${x.reason}.`),
+      ...(o.aroundEdits.length > 3 ? [`${o.set}: ${o.aroundEdits.length - 3} more kept as you edited them.`] : []));
+    if (isIdle(o) && !keptWhole(o)) causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, o.skipped.map((x) => `${x.member}: ${x.reason}`)));
     // DRAFT wording for the owner (#2649): the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
     // #5094: the nested text carried onto the set's own property (DRAFT wording for the owner), then each instance's
@@ -2276,7 +2379,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
-                      : furnished ? `✓ labels and panels drawn for ${n(furnished, 'set')}`
+                      : furnished ? `✓ labels and usage drawn for ${n(furnished, 'set')}`
                         // DRAFT wording for the owner (#4100): a run whose only set work was the icon delete.
                         : icons ? `✓ ${RETIRE_COPY.head(icons.removed.length)}`
                         // DRAFT wording for the owner (#2858): a run whose only work was the About frame.
@@ -2284,6 +2387,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                           // DRAFT wording for the owner (#2859): a run whose only work was the cover.
                           : coverDid(r.cover) ? `✓ ${COVER_NAME} ${r.cover!.did === 'drawn' ? 'drawn' : 'updated'}` : r.outcomes.some((o) => o.asPreviewed && !o.asPreviewed.upToDate) ? '✓ No changes found'
                             // DRAFT wording for the owner (#2956): a run whose every set was left because its updates are off.
+                            // #6419 (DRAFT wording): a run whose every set was left for the edits on it.
+                            : whole ? `✓ ${n(whole, 'set')} left as ${whole === 1 ? 'it is' : 'they are'}, edits kept`
                             : offLeft ? `✓ ${n(offLeft, 'set')} left as ${offLeft === 1 ? 'it is' : 'they are'}, updates off` : '✓ already up to date';
   // #3421: Keep is a choice, so the run goes on; the headline says how many sets hold changes back, never a bare ✓.
   const held = r.outcomes.filter((o) => o.held).length;
@@ -2291,7 +2396,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // DRAFT wording for the owner: the line that introduces the partial result.
   if (r.failed) {
     const all = [`The update failed: ${r.failed}. What is listed below was done before it.`, ...lines];
-    return { ok: false, completed: false, headline: '✗ update failed', summary: all.join('\n'), lines: all, causes: mergeCauses([runCause('✗ update failed', r.failed), ...causes]), sets: written };
+    return { ok: false, completed: false, headline: '✗ update failed', summary: all.join('\n'), lines: all, causes: mergeCauses([runCause('✗ update failed', r.failed), ...causes]), sets: written, results: setResults(r) };
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
@@ -2307,5 +2412,5 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
   return { ok, completed, headline: `${head}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written,
     // #5866: a clean run that still leaves something to look at, so the panel does not let it go with a toast.
-    ...(held || breaking ? { look: true as const } : {}) };
+    ...(held || whole || breaking ? { look: true as const } : {}), results: setResults(r) };
 };

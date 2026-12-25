@@ -531,5 +531,5 @@ export const docBlockNote = (r: DocBlockResult): string => {
   if (!r.missing.length) return '';   // #5826: nothing in Docs needs it
   const sets = r.missing.filter((m) => m !== 'theme');
   const needs = [...(r.missing.includes('theme') ? ['run Update file with Theme ticked'] : []), ...(sets.length ? [`build ${sets.join(', ')}`] : [])];
-  return `, ${DOC_BLOCK_SET} not built: usage panels need it. ${needs.join(' and ').replace(/^./, (c) => c.toUpperCase())}, then run Set up file again`;
+  return `, ${DOC_BLOCK_SET} not built: usage sheets need it. ${needs.join(' and ').replace(/^./, (c) => c.toUpperCase())}, then run Set up file again`;
 };
