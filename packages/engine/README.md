@@ -170,14 +170,14 @@ verifies every mode's contrast contracts and prints the count for each brand.
 
 **Semantic vocabulary — the surface & content model** (see `docs/06`). Decided
 against a nine-system field survey + the practice KB, refined by a UI-designer
-review. `background` is the canvas; `foreground` is what sits on it:
-- `background.*` — the **canvas** (thin, page-level): `primary`/`secondary`/
+review. `background` is the page; `foreground` is what sits on it:
+- `background.*` — the **page** (thin, page-level): `primary`/`secondary`/
   `tertiary` (**tonal in both modes** — light is no longer all white). The inverse
   sibling ladder is `inverse.background.{primary,secondary,tertiary}` (see
   `inverse.*` below).
 - `scrim.default` — semi-transparent modal/drawer backdrop (alpha-based, heavier
   in dark). Backed by an `opacity.*` scale + `black-alpha`/`white-alpha` ramps.
-- `foreground.*` — the **surfaces/fills** on the canvas (Prism2's `surface`,
+- `foreground.*` — the **surfaces/fills** on the page (Prism2's `surface`,
   renamed): a tonal `primary`/`secondary`/`tertiary` ladder + bold semantic fills
   (`brand`/`success`/`warning`/`danger`/`info`) +
   `{semantic}-subtle` tints. `foreground.primary` sits on `background.primary`.
@@ -437,7 +437,7 @@ best rendering practice (Tailwind v4 / CSS Color 4), fixing what others got wron
   kind, angle/transform and stop positions are baked. REST can neither create nor
   read Paint values — plugin-only, matching the export pipeline.
 - **Worst-case-stop contrast** is computed for text-on-gradient (the lowest
-  contrast across the sampled stops, vs white and black) and flagged in the
+  contrast at the brand's stops and along each blend, vs white and black) and flagged in the
   `a11y` extension — text over a gradient must clear its ratio at the *worst*
   point, not the average. No surveyed system does this.
 

@@ -33,12 +33,13 @@
  *
  * `null` (no persisted brand, or a read the caller caught) is the identity on every lever: `rounded`,
  * `DEFAULT_WEIGHT_AVAILABILITY` and `overlay-neutral`, so a themeless file builds byte-identically to
- * before. A persisted brand whose theme fails to build falls back the same way — the build still runs,
- * against the defaults, which is what the `controlShape` read already did on an untrusted input.
+ * before. A persisted brand whose theme fails to build falls back the same way here, for the readers. What WRITES
+ * components asks `brandFault` first and refuses (#6076): the raw settings still come from the brand, so the set would be
+ * half the brand's and half the defaults.
  */
-import { applyIconMap, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_WEIGHT_AVAILABILITY, DEFAULT_BUTTON_LAYOUT, type WeightAvailability, type ButtonLayout, type ComponentDef } from '@prism3/engine/components';
+import { applyIconMap, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyExactColor, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_WEIGHT_AVAILABILITY, DEFAULT_BUTTON_LAYOUT, type WeightAvailability, type ButtonLayout, type ComponentDef } from '@prism3/engine/components';
 import { componentDefs, resolveComponentSizes, applySizePlan, type SizePlan } from '@prism3/engine/components';
-import { componentSizes, sizeRefPx, SPACE_BASE, type SizeStep, type Density, brandTheme, weightAvailability, type BrandInput, type Theme } from '@prism3/engine';
+import { componentSizes, sizeRefPx, SPACE_BASE, type SizeStep, type Density, brandTheme, exactColorSets, weightAvailability, type BrandInput, type Theme } from '@prism3/engine';
 
 /** #4237: how many times `brandLevers` has built a brand's theme in this process, so a test can hold "once per run" by a
  *  count, not by how the caller is spelled. Read-only outside this module. */
@@ -46,19 +47,31 @@ let leverBuilds = 0;
 export const brandLeverBuilds = (): number => leverBuilds;
 
 /** The theme-derived levers, off ONE `brandTheme` call — or the defaults when there is no usable brand. */
-const brandLevers = (input: BrandInput | null): { avail: WeightAvailability; outline: Theme['outlineInteraction']; sizes: SizeStep[]; density: Density } => {
+const brandLevers = (input: BrandInput | null): { avail: WeightAvailability; outline: Theme['outlineInteraction']; sizes: SizeStep[]; density: Density; exact: readonly string[] } => {
   // THE DEFAULT DENSITY'S HEIGHTS when there is no usable brand (#1667): the button floor applies to every
   // brand at the default multiplier, so a themeless build still gets one, at the default ladder.
-  const fallback = { avail: DEFAULT_WEIGHT_AVAILABILITY, outline: 'overlay-neutral' as const, sizes: componentSizes('comfortable', SPACE_BASE), density: 'comfortable' as Density };
+  const fallback = { avail: DEFAULT_WEIGHT_AVAILABILITY, outline: 'overlay-neutral' as const, sizes: componentSizes('comfortable', SPACE_BASE), density: 'comfortable' as Density, exact: [] };
   if (!input) return fallback;
   try {
     leverBuilds++;
     const theme = brandTheme(input);
     // `solid-tint` binds the tinted-wash VARIABLE (#1614, #1646): the opacity step the engine chose for this
     // brand lives in that variable's value, so nothing brand-specific rides on the def beyond the lever.
-    return { avail: weightAvailability(theme.typography), outline: theme.outlineInteraction, sizes: theme.dims.sizes, density: theme.dims.density };
+    return { avail: weightAvailability(theme.typography), outline: theme.outlineInteraction, sizes: theme.dims.sizes, density: theme.dims.density, exact: exactColorSets(theme) };
   } catch { return fallback; }
 };
+
+/** #6076: why this brand can't be built from, in the engine's words, or null. No brand is no fault: a file with none builds
+ *  from the defaults. */
+export const brandFault = (input: BrandInput | null): string | null => {
+  if (!input) return null;
+  try { brandTheme(input); return null; } catch (e) { return (e as Error)?.message || String(e); }
+};
+/** DRAFT, for the owner (#6076). `unread`: a brand saved in a form this plugin doesn't know, in the words Clean up uses. */
+export const BRAND_COPY = {
+  unread: "Nothing was changed, because this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.",
+fault: "Nothing was changed, because Prism3 can't use the brand saved in this file. Open Start, choose a brand and run Update file with Theme checked, then try again.",
+} as const;
 
 /** The weight roles a brand ships per type category, or the defaults when there is no usable brand. */
 export const brandWeightAvailability = (input: BrandInput | null): WeightAvailability => brandLevers(input).avail;
@@ -78,6 +91,7 @@ export const brandButtonLayout = (input: BrandInput | null): ButtonLayout => ({
  *  text-style ref on Dialog, before weight intent so its role is resolved like any other), then the banner style (#2924 —
  *  Banner's four fill refs; before the outline hover family, which leaves those refs alone), then weight intent (#1605's owner-locked order), then
  *  the outline hover family (#1608 — independent of the other two: it touches only `color.*` refs), then
+ *  the exact brand color (#5976 — the filled button's edge and the selected controls' own fills, `color.*` refs too), then
  *  the spacing density (the spacing model — it touches only the `space.*` refs `densitySpacing` names), then
  *  the button layout (#1667 — it touches the button family's geometry, its label type refs (#1752) and its two
  *  medium content refs, and reads the visual padding and gap AFTER density has moved them), then the ratio
@@ -87,10 +101,10 @@ export const materializeForBrand = (def: ComponentDef, input: BrandInput | null)
 /** `materializeForBrand` for many defs over one brand (#2909's due check materializes every def the file holds): the
  *  brand's theme is built once, not once a def. */
 export const materializerFor = (input: BrandInput | null): ((def: ComponentDef) => ComponentDef) => {
-  const { avail, outline, sizes, density } = brandLevers(input);
+  const { avail, outline, sizes, density, exact } = brandLevers(input);
   const plan = sizePlanFor(input);
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), input?.icons), input?.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input?.tagStyle ?? 'pill'), input?.dialogTitleSize ?? 'large'), input?.bannerStyle ?? 'tinted'), input?.currentIndicator ?? 'full'), avail), outline), density),
+    applySpacingDensity(applyExactColor(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), input?.icons), input?.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input?.tagStyle ?? 'pill'), input?.dialogTitleSize ?? 'large'), input?.bannerStyle ?? 'tinted'), input?.currentIndicator ?? 'full'), avail), outline), exact), density),
     brandButtonLayout(input), sizeRefPx(sizes)), sizeRefPx(sizes));
 };
 

@@ -55,8 +55,8 @@ export const stopButton = (role: string, stop: () => void): HTMLButtonElement =>
   return b;
 };
 
-/** `scanRole` is the Scan button's hook; `scan` runs with what the choice reads. */
-export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: ScopeRead, scope: Scope, now: ScanScope | null) => void): ScopeControl => {
+/** `scanRole` is the Scan button's hook; `scan` runs with what the choice reads. `told` hears each thing the host says. */
+export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: ScopeRead, scope: Scope, now: ScanScope | null) => void, told: (now: ScanScope | null) => void = () => {}): ScopeControl => {
   let picked: Scope | null = null;
   const choices = hook(h('div', 'p3-scope'), 'scan-scope');
   const group = h('div', 'p3-scope-list');
@@ -138,6 +138,7 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
     }
     go.textContent = SCOPE_COPY.scan[s];
     if (now) paintFrames(now);
+    told(now);
   };
   paint();
   paints.add(paint);

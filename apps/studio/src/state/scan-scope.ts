@@ -22,6 +22,10 @@ export type ScopeRead = (typeof SCOPE_READS)[Scope];
 export const scopeOf = (picked: Scope | null, now: ScanScope | null): Scope =>
   picked === 'page' || picked === 'file' ? picked : now && !now.selection.count ? 'page' : 'selection';
 
+/** Whether there is anything to scan (Q-FR2 A), or null before the host has said. Another page's layers aren't loaded, so a file
+ *  with more than one page may hold some. */
+export const canScan = (now: ScanScope | null): boolean | null => now && (now.frameCount > 0 || now.selection.count > 0 || now.pages > 1);
+
 const plural = (n: number, one: string, many: string): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 /** DRAFT (#5563): every word the control shows. */

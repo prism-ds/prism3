@@ -41,6 +41,10 @@
  *   · `markUnproven` dropped from `captureSet` → `launder/capture`, `launder/capture untouched`; `holdUnproven` not called →
  *     `launder/no record`, `launder/link`, `launder/accepted`; its `rewrites` ignored → `launder/kept edit` (always true) or
  *     `launder/accepted` (always false);
+ *   · `unrecorded` answering null → every `unrecorded/` arm but the untouched ones; `asDrawn` true → `unrecorded/glyph nudged`,
+ *     `glyph resized`, `icon resized`; the transform not read → `glyph flipped`; a box in `RETIRED_INK` wrong → `untouched …`;
+ *     not asked again after the count → `unrecorded/while counting`;
+ *   · `opts.stop` not passed → `stop/last set`, `stop/as counted`; not read after the count → `stop/as counted`;
  *   · the `faceOf` comparison dropped → `apply/edited while counting`; `res.halted` dropped from the skip → `apply/stop pressed`.
  */
 import { makeShim } from './component-shim';
@@ -81,6 +85,38 @@ const planOf = (id: string): AnatomyPlan[] => figmaAnatomySet(componentDefs.find
 const iconPlans = planOf('icon');
 const indPlans = planOf(IND);
 
+/* ── where Figma's importer puts a glyph (#5709) ── the box of the drawn path, read here from the SVG alone, curves sampled.
+ * The six retired drawings are typed from the engine as it was before #5123, which is the last to hold them. */
+const OLD_ART: Record<string, string> = {
+  'minus-filled': 'M19 11H5V13H19V11Z',
+  'plus-filled': 'M11 11V5H13V11H19V13H13V19H11V13H5V11H11Z',
+  'plus-circle-filled': 'M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM11 11H7V13H11V17H13V13H17V11H13V7H11V11Z',
+  'eye-filled': 'M1.18164 12C2.12215 6.87976 6.60812 3 12.0003 3C17.3924 3 21.8784 6.87976 22.8189 12C21.8784 17.1202 17.3924 21 12.0003 21C6.60812 21 2.12215 17.1202 1.18164 12Z',
+  'eye-off-filled': 'M4.52047 5.93457L1.39366 2.80777L2.80788 1.39355L22.6069 21.1925L21.1927 22.6068L17.8827 19.2968C16.1814 20.3755 14.1638 21.0002 12.0003 21.0002C6.60812 21.0002 2.12215 17.1204 1.18164 12.0002C1.61832 9.62283 2.81932 7.5129 4.52047 5.93457ZM7.97446 3.76015C9.22127 3.26959 10.5793 3.00016 12.0003 3.00016C17.3924 3.00016 21.8784 6.87993 22.8189 12.0002C22.5067 13.6998 21.8038 15.2628 20.8068 16.5925L16.947 12.7327L7.97446 3.76015Z',
+};
+const OLD_NAME: Record<string, string> = { 'FPO-default-icon': 'placeholder' };
+const pathOf = (svg: string): string => / d="([^"]*)"/.exec(svg)?.[1] ?? '';
+const artOf = (v: string): string => OLD_ART[v] ?? pathOf(String((iconPlans.find((p) => p.coord.name === (OLD_NAME[v] ?? v))!.root as any).glyphSvg));
+const boxOf = (d: string): [number, number, number, number] => {
+  const xs: number[] = [], ys: number[] = [];
+  let x = 0, y = 0;
+  const to = (a: number, b: number): void => { x = a; y = b; xs.push(a); ys.push(b); };
+  for (const [, cmd, rest] of d.matchAll(/([MLHVCZ])([^MLHVCZ]*)/g)) {
+    const n = (rest.match(/-?[0-9]*\.?[0-9]+/g) ?? []).map(Number);
+    if (cmd === 'H') to(n[0], y); else if (cmd === 'V') to(x, n[0]);
+    else if (cmd === 'C') {
+      const [ax, ay] = [x, y], at = (t: number, a: number, b: number, c: number, e: number): number => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * e;
+      for (let k = 1; k <= 200; k++) to(at(k / 200, ax, n[0], n[2], n[4]), at(k / 200, ay, n[1], n[3], n[5]));
+    } else if (cmd !== 'Z') to(n[0], n[1]);
+  }
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+};
+const flatOf = (n: any): any[] => [n, ...below(n)];
+const glyphOf = (c: any): any => below(c).find((n) => n.type === 'VECTOR');
+/** The icon as its name's own drawing sits: an arm that builds one icon and names it another moves its glyph too. */
+const place = (vec: any, d: string): void => { const [x, y, width, height] = boxOf(d); for (const [k, v] of Object.entries({ x, y, width, height })) Object.defineProperty(vec, k, { configurable: true, enumerable: true, writable: true, value: v }); };
+const named = (c: any, v: string): any => { c.name = `icon/${v}`; place(glyphOf(c), artOf(v)); return c; };
+
 const TAB = 'tab-item';
 const tabPlans = planOf(TAB);
 const world = async () => {
@@ -105,7 +141,7 @@ const world = async () => {
   const opts: Record<string, any> = {
     liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-    page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
+    page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true, svgBox: boxOf,
   };
   const shim = makeShim(opts) as Record<string, any>;
   // The shim fixes its root's methods, so the world's root stands over it with a search of its own (`search.now`).
@@ -177,7 +213,7 @@ const nameNow = (): string[] => w.pages.flatMap((p) => below(p)).filter((n) => n
 const holds = (n: any): boolean => w.pages.some((p) => below(p).includes(n));
 const at = Object.fromEntries([...Object.keys(MAP), 'chevron-down', 'plus-circle'].map((k) => [k, w.icon(k)])) as Record<string, any>;
 // Three of the six #5123 retired, drawn and recorded by the executor under other names, then named as an older file has them.
-for (const [from, to] of [['arrow-up', 'plus-filled'], ['arrow-left', 'plus-circle-filled'], ['arrow-down', 'eye-filled']] as const) { at[to] = w.icon(from); at[to].name = `icon/${to}`; }
+for (const [from, to] of [['arrow-up', 'plus-filled'], ['arrow-left', 'plus-circle-filled'], ['arrow-down', 'eye-filled']] as const) at[to] = named(w.icon(from), to);
 at['plus-circle-filled'].description = `${DEPRECATED_PREFIX}${at['plus-circle-filled'].description ?? ''}`;
 at['eye-filled'].setSharedPluginData(NS, 'description', 'What Prism3 wrote.');
 at['eye-filled'].description = `${DEPRECATED_PREFIX}The team's own note.`;
@@ -321,15 +357,17 @@ const build = async (plans: AnatomyPlan[], opts?: { emitAsComponents: true }): P
 let last: any = null;
 const subject = async (name = 'minus-filled'): Promise<any> => {
   drop(last);
-  const v = spare.shift()!;
+  // Given back at the end: the icon takes another name, so a later arm can build it again.
+  const v = spare.splice(spare.findIndex((x) => !w.icon(x)), 1)[0];
+  spare.push(v);
   const made = await build(iconPlans.filter((p) => p.coord.name === v), { emitAsComponents: true });
   if (made.misses.length) throw new Error(`premise: ${v}: ${made.misses[0]}`);
   const c = w.icon(v);
-  c.name = `icon/${name}`;
+  named(c, name);
   c.getInstancesAsync = async () => w.uses(c);
   return last = c;
 };
-const reasonFor = (c: any, chk: any): string => chk.retire?.kept.find((x: any) => x.name === c.name)?.why ?? (chk.retire?.offer.some((x: any) => x.id === c.id) ? 'offered' : 'not listed');
+const reasonFor = (c: any, chk: any): string => (chk.retire?.offer.some((x: any) => x.id === c.id) ? 'offered' : chk.retire?.kept.find((x: any) => x.name === c.name)?.why ?? 'not listed');
 /** The check's answer for `c`, then an update with `c` ticked whatever the check said: what a stale panel would send. */
 const both = async (c: any): Promise<{ check: string; u: any; kept: string | undefined }> => {
   const chk = await check();
@@ -372,6 +410,63 @@ const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(
   d.description = `${DEPRECATED_PREFIX}${componentDescription(componentDefs.find((x) => x.id === 'icon')!)}`;
   const e = await both(d);
   ok(e.check === 'offered' && !holds(d), `record/our words: an unrecorded one in Prism3's own words doesn't (${e.check}; ${e.u.headline})`);
+}
+
+// #5709: what no record holds. Each is one change on an icon nobody else touched, asked of the check and of the delete.
+{
+  const set1 = (n: any, k: string, value: unknown): void => { Object.defineProperty(n, k, { configurable: true, enumerable: true, writable: true, value }); };
+  const EDITED = 'edited by hand', EARLY = 'its record can’t show whether it was edited';
+  const CHANGES: [string, string, (c: any, g: any) => void][] = [
+    ['glyph nudged one pixel', EARLY, (_c, g) => set1(g, 'x', g.x + 1)], ['glyph resized', EARLY, (_c, g) => set1(g, 'width', g.width * 0.9)],
+    ['icon resized', EARLY, (c) => { set1(c, 'width', 32); set1(c, 'height', 32); }],
+    ['glyph rotated', EDITED, (_c, g) => set1(g, 'rotation', 45)],
+    ['glyph flipped, which reads as no rotation', EDITED, (_c, g) => { set1(g, 'rotation', 0); set1(g, 'relativeTransform', [[-1, 0, 19], [0, 1, 11]]); }],
+    ['blend mode', EDITED, (_c, g) => set1(g, 'blendMode', 'MULTIPLY')], ['dashes', EDITED, (_c, g) => set1(g, 'dashPattern', [2, 2])],
+    ['stroke caps', EDITED, (_c, g) => set1(g, 'strokeCap', 'ROUND')], ['locked', EDITED, (_c, g) => set1(g, 'locked', true)],
+    ['variable mode', EDITED, (c) => set1(c, 'explicitVariableModes', { 'C:1': '1:1' })], ['export setting', EDITED, (c) => set1(c, 'exportSettings', [{ format: 'SVG' }])],
+    ['component property', EDITED, (c) => set1(c, 'componentPropertyDefinitions', { 'mine#1:1': { type: 'BOOLEAN', defaultValue: true } })],
+    ['documentation link', EDITED, (c) => set1(c, 'documentationLinks', [{ uri: 'https://example.com' }])],
+    ['a field Figma won’t read', EDITED, (_c, g) => Object.defineProperty(g, 'annotations', { configurable: true, get: () => { throw new Error('in get_annotations: no answer'); } })],
+  ];
+  for (const [label, why, change] of CHANGES) {
+    const c = await subject();
+    change(c, glyphOf(c));
+    const b = await both(c);
+    ok(holds(c) && b.check === why && b.kept === why, `unrecorded/${label}: the icon is kept and named (${says2(b)})`);
+  }
+  for (const v of Object.keys(OLD_ART).filter((k) => names.has(k))) {
+    const c = await subject(v), b = await both(c);
+    ok(b.check === 'offered' && !holds(c), `unrecorded/untouched ${v}: one drawn as Prism3 drew it, before it was retired, still goes (${b.check}; ${b.u.headline})`);
+  }
+  const c = await subject(), chk = await check();
+  c.getInstancesAsync = async () => { set1(glyphOf(c), 'locked', true); return []; };
+  const u = await update(chk, [], [c.id]);
+  ok(holds(c) && u.lines.includes('Kept icon/minus-filled: it changed since the check.'), `unrecorded/while counting: one locked while its instances are counted is kept (${u.lines[0]})`);
+}
+
+/* ── Stop in the last set, and between two icons (#5884) ───────────────────────────────────────────────────── */
+{
+  const stop = (): void => { w.shim.ui.onmessage({ type: 'update-stop' }); };
+  const c = await subject();
+  const st = w.pages.flatMap((p) => below(p)).find((n) => n.type === 'COMPONENT_SET' && n.name === IND) as any;
+  for (const m of st.children) m.setSharedPluginData(NS, STAMP_KEY, String(m.getSharedPluginData(NS, STAMP_KEY)).replace(/\|[0-9a-f]{16}/, '|0123456789abcdef'));
+  const chk = await check([IND]), nodes = flatOf(st).filter((n) => n.unlockAspectRatio), reals = nodes.map((n) => n.unlockAspectRatio);
+  let pressed = 0;
+  nodes.forEach((n, i) => { n.unlockAspectRatio = () => { if (!pressed++) stop(); reals[i].call(n); }; });
+  const u = await update(chk, [IND], [c.id]);
+  nodes.forEach((n, i) => { n.unlockAspectRatio = reals[i]; });
+  ok(pressed > 0 && reasonFor(c, chk) === 'offered' && holds(c) && u.lines.includes('No icons were removed, because the update stopped first.'), `stop/last set: Stop pressed while the last set is written removes no icon, and says so (${u.headline}; ${u.lines[0]})`);
+  const v = await update(await check(), [], [c.id]);
+  ok(!holds(c), `stop/run again: the next run removes it (${v.headline})`);
+}
+{
+  const a = await subject('minus-filled'); last = null;
+  const b = await subject('plus-filled'); last = null;
+  const chk = await check();
+  b.getInstancesAsync = async () => { w.shim.ui.onmessage({ type: 'update-stop' }); return []; };
+  const u = await update(chk, [], [a.id, b.id]);
+  ok(!holds(a) && holds(b) && u.lines.includes('Removed 1 unused icon: icon/minus-filled.') && u.lines.includes('1 more icon stayed because the update was stopped first.'), `stop/as counted: Stop pressed while the second icon is counted keeps it, and says so (${j(u.lines.slice(0, 3))})`);
+  drop(b);
 }
 
 // Review S1: at the delete, every instance counts, not only a hand-placed one.
