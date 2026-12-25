@@ -21,7 +21,7 @@ import { FileShim } from './file-shim';
 import { DocsHost } from './docs-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { brandFamilyFaces } from './src/preload-fonts';
-import { ensureStyleGuideCells } from './src/style-guide-cells';
+import { ensureDocsParts } from './src/docs-parts';
 import { catalogFor, planStyleGuide, readCatalog, runStyleGuide } from './src/style-guide';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -62,7 +62,7 @@ const main = async (): Promise<void> => {
     'plan/control: the file holds a hidden `brand` collection, and all of `core` is hidden too');
   const fromLayer = plan.tables.filter((t) => t.collectionId === layer.id);
   ok(!fromLayer.length, 'plan/no table is drawn from the `brand` collection', fromLayer.map((t) => t.title).join(', '));
-  const titles = plan.tables.map((t) => t.title).join(', '), want = before.tables.map((t) => t.title).join(', ');
+  const but = (p: typeof plan): string => p.tables.filter((t) => !t.columns).map((t) => t.title).join(', '), titles = but(plan), want = but(before);
   ok(before.tables.length > 40 && titles === want, 'plan/core and the rest draw the tables they do for one brand', titles === want ? `${plan.tables.length} tables` : `${titles}\n      for: ${want}`);
   const byId = new Map<string, Any>(file.vars.map((v: Any) => [v.id, v]));
   const hex = (id: string, mode: string): string => {
@@ -77,7 +77,10 @@ const main = async (): Promise<void> => {
   };
   const colors = plan.tables.filter((t) => nameOf(t.collectionId) === 'color').flatMap((t) => t.rows.flatMap((r) => r.cells.map((c) => ({ name: r.name, got: c.value.split(' ')[0].toUpperCase(), want: hex(r.variableId, c.modeId) })))).filter((c) => c.want);
   const wrong = colors.filter((c) => c.got !== c.want);
-  ok(colors.length > 1000 && !wrong.length, 'plan/every value is still read through the layer', `${colors.length} colors${wrong.length ? `; ${wrong.slice(0, 3).map((c) => `${c.name} ${c.got} for ${c.want}`).join('; ')}` : ''}`);
+  // Light and Dark of every color role: the sheets show those two (#4488).
+  ok(colors.length > 450 && !wrong.length, 'plan/every value is still read through the layer', `${colors.length} colors${wrong.length ? `; ${wrong.slice(0, 3).map((c) => `${c.name} ${c.got} for ${c.want}`).join('; ')}` : ''}`);
+  const first = plan.tables.find((t) => t.title === 'Text' && nameOf(t.collectionId) === 'color')!.rows.slice(0, 3).map((r) => (r.cells[0] as Any).from).join();
+  ok(first === 'neutral/950,neutral/550,neutral/450', 'plan/a row names the palette step past the layer, not the layer', first);
   const listed = catalogFor(catalog, null, true).collections.map((c) => c.name);
   ok(listed.includes('core') && listed.includes('color') && !listed.includes('brand'), 'page/Docs lists core and color, and not the brand layer', listed.slice(0, 3).join(', '));
 
@@ -87,8 +90,7 @@ const main = async (): Promise<void> => {
     ['brand', 'palette'].flatMap((id) => ['coral', 'teal'].flatMap((ramp) => [1, 2].map((n): Any => ({ id: `V:${id}/${ramp}/${n}`, name: `acme/${id}/${ramp}/${n}`, variableCollectionId: `C:${id}`, resolvedType: 'COLOR', description: '', scopes: [], hiddenFromPublishing: false, valuesByMode: { [`${id}:0`]: { r: n / 5, g: 0, b: 0, a: 1 } } })))));
   const parts = host.page('↳ File Components');
   host.page('↳ Primitive tokens'); host.page('↳ Semantic tokens');
-  await ensureStyleGuideCells(host.api, parts);
-  const run = (): Promise<Any> => runStyleGuide(host.api, null, {}, { yieldTo: async () => undefined } as Any);
+  const run = (): Promise<Any> => runStyleGuide(host.api, null, {}, { yieldTo: async () => undefined, parts: (want: Any) => ensureDocsParts(host.api, parts, want) } as Any);
   const drawn = (): string[] => host.pages.flatMap(under).map((n: Any) => read(n, PART)).filter(Boolean).map((k: string) => k.split('|').slice(1).join('|')).sort();
   await run();
   const all = ['C:brand|acme/brand/coral', 'C:brand|acme/brand/teal', 'C:palette|acme/palette/coral', 'C:palette|acme/palette/teal'];
@@ -97,8 +99,8 @@ const main = async (): Promise<void> => {
   // Now it is the hidden layer, as a file that was drawn by an earlier version holds it.
   for (const v of host.vars) if (v.variableCollectionId === 'C:brand') v.hiddenFromPublishing = true;
   const edited = host.pages.flatMap(under).find((n: Any) => read(n, PART).endsWith('acme/brand/teal'));
-  const word = under(edited).find((n: Any) => n.type === 'TEXT' && /^#33/.test(n.characters));
-  word._own.characters = 'Seafoam';
+  const word = under(edited).find((n: Any) => n.type === 'TEXT' && n.characters === '2');
+  word.characters = 'Seafoam';
   await run();
   ok(drawn().join() === all.slice(1).join(), 'file/an unedited table drawn from the layer goes with the next full run, and an edited one stays', drawn().join(', '));
   ok(word.removed === false && word.characters === 'Seafoam', 'file/with the edit in it');

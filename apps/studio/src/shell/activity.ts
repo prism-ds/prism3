@@ -42,11 +42,11 @@
  */
 import { subscribe } from '../state/store';
 import type { OpKey } from '../state/host-session';
-import type { Cause } from '../../../plugin/src/messages';
+import type { Cause, SetResult } from '../../../plugin/src/messages';
 import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
 import type { KeptRow, KeptRun } from '../../../plugin/src/history-record';
 import { ENGINE_VERSION, ROW_TILES, type TileGlyph } from '@prism3/engine';
-import { ROW_STATE_WORD, ROW_TONE_WORD, TAB_HISTORY, backToWords, receiptSubWords } from '../state/update-file';
+import { ROW_STATE_WORD, ROW_TONE_WORD, TAB_HISTORY, backToWords, receiptSubWords, versionWords } from '../state/update-file';
 import { armEnter, enterMark, glyph, h, hook, isGlyph, marked, nameMark, tileGlyph, unmarked, type Glyph } from './dom';
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
@@ -189,7 +189,9 @@ export type UpdateReading = { readonly n: number; readonly steps: readonly Updat
   readonly took?: string | null;
   /** #5866 (Q5866.10 A): a toast's words for it, or null when the button keeps its state; `stopped`: the person stopped it;
    *  `look`: it left something to look at. */
-  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean };
+  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
+  /** #6419: how each set the update reached went, the edits kept over them, and the run's first saved version. */
+  readonly results?: readonly SetResult[] | null; readonly edits?: number; readonly version?: string | null };
 /** A write the main thread declined while another write held the file (#1957). `op`: the one asked for; `held`: the one
  *  holding it, when the host named it (#3760). `n` counts them, so each is a change. */
 export type Refusal = { readonly op: OpKey; readonly held?: OpKey; /** #6013: a newer Prism3 wrote the file. */ readonly newer?: true; readonly message: string; readonly agent: boolean; readonly n: number };
@@ -395,7 +397,9 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   /** #5198 slice 5: the receipt's head: the brand it wrote for and the engine that ran it, when known. */
   readonly brand?: string | null; readonly engine?: string | null;
   /** #5198 slice 5: Update file's receipt rows, once the drawer hands them over (`attachRows`), or as the file kept them. */
-  rows?: readonly KeptRow[] };
+  rows?: readonly KeptRow[];
+  /** #6419: Update file's edits kept, and the first version it saved. */
+  readonly edits?: number; readonly version?: string | null };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
 /** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, the run's own (#5867).
@@ -757,6 +761,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       lead.append(glyph(ROW_MARK[r.tone]));
       const text = h('div', 'p3-upd-qtext');
       text.append(h('span', 'p3-upd-setname', r.name));
+      if (r.note) text.append(h('span', 'p3-sub p3-upd-setline', r.note));
       el.append(lead, tileEl(r.tile), text, hook(h('span', 'p3-upd-word', r.word), 'history-receipt-word'));
       list.append(el);
     }
@@ -804,11 +809,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       top.append(title);
     }
     if (res.rows?.length) {
-      const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad').length;
+      const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn').length;
       const ran = res.rows.filter((r) => r.tone !== 'held' && r.tone !== 'blocked').length;
-      top.append(hook(h('p', 'p3-sub', receiptSubWords(done, ran, res.took ?? null)), 'history-receipt-sub'));
+      top.append(hook(h('p', 'p3-sub', receiptSubWords(done, ran, res.took ?? null, res.edits)), 'history-receipt-sub'));
       parts.push(...receiptRowsEl(res.rows));
     }
+    if (res.version) top.append(hook(h('p', 'p3-sub', versionWords(res.version)), 'history-receipt-version'));
     top.append(when);
     if (res.by) top.append(hook(h('p', 'p3-sub p3-op-by', runBy(res.by)), 'op-by'));
     const said = linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps' });
@@ -994,13 +1000,14 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     try {
       keepSink({ op: k, kind: kindOfResult(r), verdict: r.verdict, at: r.t.toISOString(), took: r.took ?? null, agent: r.agent, summary: r.summary,
         lines: [...(r.lines ?? [])], causes: [...(r.causes ?? [])], steps: (r.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish })),
-        publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])] });
+        publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])],
+        ...(r.version ? { version: r.version } : {}), ...(r.edits ? { edits: r.edits } : {}) });
     } catch { /* History keeps it for this session */ }
   };
   /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
   const keptResult = (run: KeptRun): Result => ({ ok: run.kind === 'ok', kind: run.kind, verdict: run.verdict, summary: run.summary, lines: run.lines, publish: run.publish,
     causes: run.op === 'update' ? null : run.causes, agent: run.agent, t: new Date(run.at), ref: run, failed: run.failed, took: run.took, by: run.by,
-    brand: run.brand, engine: run.engine, rows: run.rows,
+    brand: run.brand, engine: run.engine, rows: run.rows, edits: run.edits, version: run.version,
     // A step's operation is never Update file itself; one that reads as it is dropped.
     ...(run.op === 'update' ? { steps: run.steps.flatMap((st): UpdateStepReading[] => (st.op === 'update' ? [] : [{ ...st, op: st.op, ref: null }])) } : {}) });
   /** #5176: the file's kept runs, drawn once, when the main thread hands them over: oldest first, as this session's own
@@ -1097,6 +1104,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       rec.t = now();
       rec.at = ++stamp;
       rec.result = resultOf(n, rec.t ?? now());
+      // #6352: the plugin's own clean read as it opens is not a result to look at: nobody ran it. A failed one is.
+      if (k === 'readback' && n.state !== 'bad') { unseenBy.delete(k); continue; }
       landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
     }
     // #3326 PR 2 (Q3326.4 A): Update file's run, one row. It starts when a new run is lent (the last result becomes history,
@@ -1118,7 +1127,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (u.done) {
         const kind = u.kind ?? 'ok';
         const causes = u.steps.flatMap((st) => st.causes);
-        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, by: keptHistory?.you || null,
+        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, edits: u.edits, version: u.version, by: keptHistory?.you || null,
           ...headOf(), ...(rowsFor.has(u.n) ? { rows: rowsFor.get(u.n) } : {}) };
         // #5198 slice 5: kept once its receipt rows are in (the drawer hands them over as the run ends, `attachRows`).
         if (rowsFor.has(u.n)) keep('update', rec.result);

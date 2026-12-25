@@ -10,7 +10,7 @@
  *
  *   · GHOST ONLY — no `appearance` axis. The glyph is the only thing painted. The paint is IconButton.Neutral's
  *     ghost glyph ink (`color.interactive.neutral.icon.*`), the role the quantity-stepper proposal named for its
- *     − and + (#2427, Oct 9 §4). No new token. (Since Q295.2 B, each family's own ghost ink: see the foot.)
+ *     − and + (#2427, Oct 9 §4). No new token. (Per tone since #5629: see the foot.)
  *   · NO PADDING — the box IS the glyph square, bound to the `icon.size.*` rung, so the glyph's artboard sits on
  *     the content edge. The glyph's own artboard margin stays as drawn (Q283.11 A, "optical flush").
  *   · COLOR-ONLY HOVER — hover and pressed walk the glyph ink (`icon.{hover,pressed}`), and the box paints
@@ -46,83 +46,60 @@
  *     C; about 2:1 against the page, no floor). The glyph is the control and carries the 3:1, as it does on the
  *     flush shape; the edge only draws the circle. At disabled it takes `color.disabled.border`.
  *   · ROUND'S HOVER AND PRESSED — the neutral overlay wash, `color.interactive.neutral.overlay.{hover,pressed}`,
- *     IconButton.Neutral's ghost wash, on top of the glyph's ink walk. Rest paints no fill. (Per family since Q295.2 B.)
+ *     IconButton.Neutral's ghost wash, on top of the glyph's ink walk. Rest paints no fill. (Per tone since #5629.)
  *
- * The paint grammar leads with `{shape}`, and every box paint key is `round.*`, so the flush members resolve
+ * The paint grammar carries `{shape}`, and every box paint key names `round`, so the flush members resolve
  * none of them: `test.ts` holds, per member, that flush paints nothing and round paints exactly its edge plus the
  * wash at hover and pressed, against literals.
  *
- * ── THREE COLOR FAMILIES (owner decision Q295.2 B on #2457, 2026-10-14) ─────────────────────────────────────
+ * ── ONE COMPONENT, A `tone` AXIS (owner decision C on #5629, 2026-12-22) ─────────────────────────────────────
  *
- * "Also primary and destructive, not neutral only", built on IconButton's own family pattern (#1225): the family
- * is the COMPONENT, not an axis. One factory, `makeFlushIconButton`, makes three defs that are byte-identical but
- * for the `color.interactive.<family>.*` bindings and the selection fields an agent picks a sibling by, exactly as
- * `makeIconButton` does, and with IconButton's naming: the bare id is the primary component (`flush-icon-button`,
- * FlushIconButton), and the siblings are `flush-icon-button-destructive` (FlushIconButton.Destructive) and
- * `flush-icon-button-neutral` (FlushIconButton.Neutral). Each family takes its IconButton's GHOST roles: the glyph
- * ink `interactive.<family>.icon.*` and, on round, the wash `interactive.<family>.overlay.{hover,pressed}`. The
- * round edge is not a family color: IconButton's ghost has no edge to take one from, so it stays the decorative
- * `color.border.secondary` on all three (Q295.2 B's default). `test.ts` holds the factory's safety (#1225's guard,
- * repeated) and each family's glyph contrast against the page.
+ * Neutral (the default) and primary are one component with a `tone` setting, as Link's is (#4981 D3). This replaces
+ * the three components of Q295.2 B (2026-10-14: the bare id primary, `-destructive` and `-neutral` siblings), which
+ * followed IconButton's family split. The split's reason, variant count (#1223), does not hold here: the two tones
+ * are 120 members. Every host nests the neutral tone. Destructive is left out: nothing nested it.
+ *
+ *   · THE TONE IS THE GHOST INK of the IconButton of that color: the glyph `interactive.<tone>.icon.*` and, on round,
+ *     the wash `interactive.<tone>.overlay.{hover,pressed}`. The round edge is the decorative
+ *     `color.border.secondary` on both (Q305.1 A). `test.ts` holds each against literals.
+ *   · `tone` IS THE LAST AXIS and neutral its first value, so an update gives every member of the old neutral set
+ *     `tone=neutral`, its look today, and every host's nested button stays linked.
+ *   · A FILE THAT HOLDS THE OLD SETS moves through `COMPONENT_RENAMES`'s `combine` entry (`component-renames.ts`).
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
 import { INACTIVE_IN_CONTRAST_THEMES, INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
-type IntentFamily = 'primary' | 'neutral' | 'destructive';
+type Tone = 'neutral' | 'primary';
 
-/**
- * The per-family PAINT, authored once and spread into each sibling (#1225's pattern). The glyph ink is IconButton's
- * ghost ink for the family, the same on both shapes; the wash is IconButton's ghost overlay for the family, on round
- * only. Nothing else differs between the three defs.
- */
-const flushIconButtonIntentTokens = (family: IntentFamily): Record<string, string> => ({
-  // THE GLYPH INK, walking state (#1427, #2324), the same on both shapes. On flush this is the whole of the hover and
-  // pressed treatment.
-  'flush.icon': `color.interactive.${family}.icon.rest`,
-  'flush.icon.hover': `color.interactive.${family}.icon.hover`,
-  'flush.icon.pressed': `color.interactive.${family}.icon.pressed`,
-  'round.icon': `color.interactive.${family}.icon.rest`,
-  'round.icon.hover': `color.interactive.${family}.icon.hover`,
-  'round.icon.pressed': `color.interactive.${family}.icon.pressed`,
-  // ROUND ONLY (Q287 A): IconButton's ghost wash for the family.
-  'round.overlay.hover': `color.interactive.${family}.overlay.hover`,
-  'round.overlay.pressed': `color.interactive.${family}.overlay.pressed`,
+/** One tone's paint: the IconButton ghost's glyph ink, the same on both shapes, and on round its wash and the edge. */
+const tonePaint = (tone: Tone): Record<string, string> => ({
+  // THE GLYPH INK, walking state (#1427, #2324). On flush this is the whole of the hover and pressed treatment.
+  ...Object.fromEntries(['flush', 'round'].flatMap((shape) => [
+    [`${tone}.${shape}.icon`, `color.interactive.${tone}.icon.rest`],
+    [`${tone}.${shape}.icon.hover`, `color.interactive.${tone}.icon.hover`],
+    [`${tone}.${shape}.icon.pressed`, `color.interactive.${tone}.icon.pressed`],
+  ])),
+  // ROUND ONLY (Q287 A).
+  [`${tone}.round.overlay.hover`]: `color.interactive.${tone}.overlay.hover`,
+  [`${tone}.round.overlay.pressed`]: `color.interactive.${tone}.overlay.pressed`,
+  // The edge is DECORATIVE: the decorative rung of the edge ladder (#2569, Q259 C), not a 3:1 border, because the glyph
+  // carries the control. The same at both tones: IconButton's ghost draws no edge to take a color from (Q305.1 A).
+  [`${tone}.round.border`]: 'color.border.secondary',
 });
 
-/** What each sibling says for itself (#1697's split): the fields an agent chooses between the three by. */
-type FlushIconButtonSibling = {
-  /** The IconButton of the same family: `inherits` and `composition.alternativeTo`. */
-  iconButton: string;
-  triggerKeywords: string[];
-  avoidWhen: string;
-  /** #3555 C2: the sibling's own opening for `whenToUse`, before the shared shape guidance. The counter and card-close
-   *  examples belong to the neutral sibling, which every other sibling's `avoidWhen` sends them to. */
-  whenToUse: string;
-  /** #4204 D2: the sibling's own `docs.usage` before the shared toolbar line. The counter and card-close examples are neutral actions. */
-  usage: string;
-  generationPriority: number;
-  /** Appended to the shared `docs.do`. */
-  do: string[];
-};
-
-/** #4204 D2: the shape guidance the brand and destructive siblings share; the neutral one names the counter instead. */
-const SHAPE_USAGE = 'Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value.';
-
-const AVOID_WHEN = 'It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.';
-
-const makeFlushIconButton = (id: string, name: string, summary: string, description: string, family: IntentFamily, sibling: FlushIconButtonSibling): ComponentDef => ({
-
-  id,
-  name,
+export const flushIconButton: ComponentDef = {
+  id: 'flush-icon-button',
+  name: 'FlushIconButton',
   aliases: ['flush-icon-btn', 'bare-icon-button'],
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['flush-icon-button'],
-  summary,
-  description,
+  summary: 'Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.',
+  description:
+    'An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The tone sets the color: neutral, the default, or primary for an action that carries the brand. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.',
 
-  inherits: sibling.iconButton,
+  inherits: 'icon-button-neutral',
 
   props: [
     { name: 'icon', type: 'slot', required: true, description: 'The single icon. Rendered aria-hidden: the button owns the name.' },
@@ -133,6 +110,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     { name: 'shape', type: "enum: 'flush' | 'round'", values: ['flush', 'round'], default: 'flush', required: false, description: 'flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size.' },
     { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the button sits on, following IconButton. default for a normal page; inverse for ${INVERSE_BAND}; the glyph binds its color.inverse counterpart there, so it keeps contrast. ${NOT_ON_BRAND} Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives.` },
+    { name: 'tone', type: "enum: 'neutral' | 'primary'", values: ['neutral', 'primary'], default: 'neutral', required: false, description: 'Neutral takes the neutral icon color, for a close, an overflow menu or a counter\'s minus and plus. Primary takes the brand\'s, for an action that carries the brand, such as the add on a list row.' },
     // Owner decision Q-CC22 A (#3554): a code-only `isInactive`, as IconButton carries, so a host that blocks the
     // button at a limit has a prop for it instead of advice on `disabled`. Pending stays out.
     { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, and carries aria-disabled rather than the native attribute. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it.' },
@@ -147,12 +125,13 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     // Q386 (#2668): appended last, as IconButton's was (#1427), so a file built before it keeps its variant order. The
     // Toast's close is the first inverse host: a flush glyph on the dark card needs the inverse ink.
     surface: ['default', 'inverse'],
+    // #5629: appended last, as `surface` was, so a file built before it keeps its variant order.
+    tone: ['neutral', 'primary'],
   },
-  axisKinds: { shape: 'authoring', size: 'authoring', surface: 'authoring' },
+  axisKinds: { shape: 'authoring', size: 'authoring', surface: 'authoring', tone: 'authoring' },
 
-  // No appearance axis, so the shape leads: a `round.*` key answers the round members only, and every box paint key
-  // is `round.*`, so a flush member resolves no box paint. The glyph ink is stated once per shape, identical.
-  paintKeys: ['{shape}.{slot}.{state}', '{shape}.{slot}'],
+  // Every box paint key names `round`, so a flush member resolves no box paint.
+  paintKeys: ['{tone}.{shape}.{slot}.{state}', '{tone}.{shape}.{slot}'],
 
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
   // #576 Q6 (owner decision 2026-11-19): "Outline button border" reaches the round shape's edge, as it does IconButton's
@@ -178,16 +157,12 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     'border-width': 'border-width.hairline',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
-    // THE PER-FAMILY PAINT (Q295.2 B): the glyph ink on both shapes and the round wash, from IconButton's ghost roles
-    // for the family. Authored once in `flushIconButtonIntentTokens` so the three siblings cannot drift (#1225).
-    ...flushIconButtonIntentTokens(family),
+    // THE PAINT, PER TONE (#5629): the glyph ink on both shapes, and the round wash and edge.
+    ...tonePaint('neutral'),
+    ...tonePaint('primary'),
     'disabled.icon': 'color.disabled.icon',
-    // ROUND ONLY (Q287 A). The edge is DECORATIVE: the decorative rung of the edge ladder (#2569, Q259 C), not a
-    // 3:1 border, because the glyph carries the control. It is the same on all three families: IconButton's ghost
-    // draws no edge, so there is no family edge to follow (Q295.2 B).
-    'round.border': 'color.border.secondary',
     // The disabled edge. The cross-cutting `disabled.*` branch applies a structural paint only where the shape has
-    // it at rest, so flush (no `flush.border`) still draws no edge at disabled.
+    // it at rest, so flush (no edge key) still draws no edge at disabled.
     'disabled.border': 'color.disabled.border',
   },
 
@@ -196,7 +171,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     parts: {
       container: {
         kind: 'box',
-        // The round shape's edge and wash. Every key these slots resolve is `round.*` (or `disabled.border`, gated on
+        // The round shape's edge and wash. Every key these slots resolve names `round` (or `disabled.border`, gated on
         // a rest edge), so a flush member's box paints nothing at any state. `test.ts` holds both shapes, per member.
         paintSlots: ['overlay', 'border'],
         role: 'target',
@@ -272,7 +247,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
   },
 
   figmaProperties: {
-    variantAxes: ['shape', 'size', 'surface'],
+    variantAxes: ['shape', 'size', 'surface', 'tone'],
     stateAxis: { name: 'state', values: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'] },
     gridAxis: 'state',
     booleans: {},
@@ -298,11 +273,11 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
   },
 
   docs: {
-    usage: `${sibling.usage} For an icon action with its own padded box in a toolbar, use the IconButton of the same color.`,
+    usage: 'Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. Keep the neutral tone unless the action carries the brand, such as the add on a list row. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.',
     do: [
       'Always give it an accessible name (a verb)',
       'Space two flush icon buttons at least 44px apart, center to center, so their tap areas don\'t overlap',
-      ...sibling.do,
+      'For a delete or remove action, use the neutral tone with a trash icon and confirm the action, or use IconButton.Destructive, which has a visible box',
     ],
     implementation: [
       'Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized',
@@ -317,17 +292,17 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
   },
 
   ai: {
-    primaryPurpose: `Trigger ${{ primary: 'a brand action', destructive: 'a destructive action', neutral: 'an action with no brand emphasis' }[family]} inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.`,
-    whenToUse: `${sibling.whenToUse} \`shape=flush\` where the glyph must line up with the content edge; \`shape=round\` where the buttons stand on their own beside a value.`,
-    avoidWhen: `${sibling.avoidWhen} ${AVOID_WHEN}`,
+    primaryPurpose: 'Trigger an action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.',
+    whenToUse: 'The minus and plus of a counter, a card\'s close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value. `tone=neutral` for most; `tone=primary` where the action carries the brand.',
+    avoidWhen: 'It stands on its own in a toolbar or a header (use IconButton or IconButton.Neutral, which has a visible box). The action needs the destructive color (use IconButton.Destructive). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.',
     commonPartners: ['icon', 'focus-ring', 'counter', 'dialog', 'toast', 'breadcrumb-item', 'banner', 'popover'],
-    triggerKeywords: sibling.triggerKeywords,
-    generationPriority: sibling.generationPriority,
+    triggerKeywords: ['flush icon button', 'bare icon button', 'round icon button in a counter', 'counter plus minus', 'card close icon', 'stepper button', 'primary flush icon button', 'inline add button'],
+    generationPriority: 4,
   },
 
   composition: {
     composesWith: ['focus-ring'],
-    alternativeTo: [sibling.iconButton],
+    alternativeTo: ['icon-button-neutral', 'icon-button'],
     planned: ['number-field', 'card'],
     replacesPatterns: ['an `<svg>` with a click handler and no button', 'an IconButton with its padding overridden to zero'],
   },
@@ -347,71 +322,14 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
       'Q287 A (2026-10-14): one component with two shapes, `flush` and `round`, rather than a second def. The Counter\'s outlined appearance nests flush and its ghost appearance nests round.',
       'Q295 (2026-10-14): the name `FlushIconButton` / `flush-icon-button` (A); a 44×44 code-side hit area at every size, small included (A); sizes small, medium, large (A); `shape: flush | round` (A); round 36 / 44 / 56 (A); the glyph 20 / 20 / 24 on both shapes (A); the neutral roles as built (A).',
       'Q295.2 B (2026-10-14): primary and destructive beside neutral, on both shapes, as IconButton\'s three components: the bare id is primary, the siblings `-destructive` and `-neutral`, and each takes its IconButton\'s ghost ink and wash.',
+      '2026-12-22 (#5629, owner decision C): one component with a `tone` axis, neutral (the default) and primary, replacing the three components of Q295.2 B. Destructive is left out; it can return as a third tone. It stays separate from IconButton (Q283.3 A, Q386 A).',
       'Q296 A (2026-10-14): the 44px spacing between two flush icon buttons is center to center, so their 44×44 hit areas touch without overlapping.',
-      'Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) on all three families; the glyph carries the family color.',
+      'Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) at every color; the glyph carries it.',
     ],
     unverified: [
       'motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.',
       'The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host\'s fill it is not measured.',
-      'The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page per family (gated, `test.ts` #2457); on the round shape\'s hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<family>.overlay.*` against the family\'s text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<family>.hover-fill.*` instead, and the icon ink is measured on it as its second pair.',
+      'The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page at each tone (gated, `test.ts` #2457); on the round shape\'s hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<tone>.overlay.*` against that color\'s text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<tone>.hover-fill.*` instead, and the icon ink is measured on it as its second pair.',
     ],
   },
-});
-
-// The approved neutral wording (Q295.9 A), and the body all three share after their first sentence.
-const DESCRIPTION_BODY = 'It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.';
-
-// ── THE THREE COMPONENTS (Q295.2 B, IconButton's #1225 pattern) ───────────────────────────────────────────────
-// `test.ts` holds that they share every field but the family paint and the selection fields, as it does for IconButton.
-export const flushIconButton: ComponentDef = makeFlushIconButton(
-  'flush-icon-button',
-  'FlushIconButton',
-  'Icon-only brand action inside a component: a bare glyph or a light circle. Needs an accessible name.',
-  `An icon-only button in the brand's primary color, made to sit inside another component where the action carries the brand, such as the add on a list row. ${DESCRIPTION_BODY}`,
-  'primary',
-  {
-    iconButton: 'icon-button',
-    triggerKeywords: ['primary flush icon button', 'brand icon action in a component', 'inline add button', 'round brand icon button'],
-    whenToUse: 'An icon action inside a component that should draw the brand color, such as the add on a list row.',
-    usage: `Use inside another component where the icon is itself the control and the action carries the brand, such as the add on a list row. ${SHAPE_USAGE}`,
-    avoidWhen: 'The action deletes or removes something (use FlushIconButton.Destructive). It carries no brand emphasis, such as the minus and plus of a counter or the close on a card (use FlushIconButton.Neutral). It stands on its own in a toolbar or a header (use IconButton, which has a visible box).',
-    generationPriority: 5,
-    do: [],
-  },
-);
-
-export const flushIconButtonDestructive: ComponentDef = makeFlushIconButton(
-  'flush-icon-button-destructive',
-  'FlushIconButton.Destructive',
-  'Icon-only destructive action in a component: a bare glyph or light circle. Needs an accessible name.',
-  `An icon-only button in the destructive color, made to sit inside another component where the action deletes or removes something, such as the remove on a list row. ${DESCRIPTION_BODY}`,
-  'destructive',
-  {
-    iconButton: 'icon-button-destructive',
-    triggerKeywords: ['destructive flush icon button', 'danger icon in a component', 'inline remove button', 'row delete icon'],
-    whenToUse: 'An icon action inside a component that deletes or removes something, such as the remove on a list row.',
-    usage: `Use inside another component where the icon is itself the control and the action deletes or removes something, such as the remove on a list row. ${SHAPE_USAGE}`,
-    avoidWhen: 'The action is not destructive (use FlushIconButton, or FlushIconButton.Neutral for one with no brand emphasis). It stands on its own in a toolbar or a header (use IconButton.Destructive, which has a visible box).',
-    generationPriority: 5,
-    do: [
-      'Confirm a destructive action that cannot be undone, and give the confirmation a neutral way out ("Cancel" or "Keep"), since a lone glyph offers none',
-    ],
-  },
-);
-
-export const flushIconButtonNeutral: ComponentDef = makeFlushIconButton(
-  'flush-icon-button-neutral',
-  'FlushIconButton.Neutral',
-  'Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.',
-  `An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. ${DESCRIPTION_BODY}`,
-  'neutral',
-  {
-    iconButton: 'icon-button-neutral',
-    triggerKeywords: ['flush icon button', 'bare icon button', 'round icon button in a counter', 'counter plus minus', 'card close icon', 'stepper button'],
-    avoidWhen: 'The action carries the brand (use FlushIconButton) or deletes something (use FlushIconButton.Destructive). It stands on its own in a toolbar or a header (use IconButton.Neutral, which has a visible box and a hover wash).',
-    usage: 'Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box.',
-    whenToUse: 'The minus and plus of a counter, a card\'s close, or any icon action inside a component.',
-    generationPriority: 4,
-    do: [],
-  },
-);
+};

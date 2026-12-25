@@ -74,6 +74,18 @@ export const SHADCN_COLOR_VARS: Readonly<Record<string, string>> = {
   'sidebar-ring': 'color.border.focus',
 };
 
+/** The rows that differ for a brand whose filled button keeps the brand color as entered (#5976, `shadcnColorVars`). */
+export const SHADCN_EXACT_COLOR_VARS: Readonly<Record<string, string>> = {
+  'primary': 'color.interactive.primary.fill.selected',
+  'primary-foreground': 'color.interactive.primary.on-selected-fill',
+  'sidebar-primary': 'color.interactive.primary.fill.selected',
+  'sidebar-primary-foreground': 'color.interactive.primary.on-selected-fill',
+  'primary-fill': 'color.interactive.primary.fill.rest',
+  'primary-fill-hover': 'color.interactive.primary.fill.hover',
+  'primary-fill-foreground': 'color.interactive.primary.on-fill',
+  'primary-fill-edge': 'color.interactive.primary.fill-edge',
+};
+
 /** The one non-color row in shadcn's `:root`. shadcn derives its whole radius scale from it; Q2997.12 B also sets
  *  each rung directly (`SHADCN_THEME_VARS`), so the derived values never reach a stock component. */
 export const SHADCN_DIMENSION_VARS: Readonly<Record<string, string>> = {

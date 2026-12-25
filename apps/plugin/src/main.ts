@@ -38,7 +38,7 @@ import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import { isMarkedOwned } from './provenance';
 import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
@@ -60,13 +60,13 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
-import { saveBeforeBuild, saveVersion } from './version-title';
+import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, fallbackLine, otherMisses, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
-import { ensureStyleGuideCells } from './style-guide-cells';
-import type { CellsApi } from './style-guide-cells';
+import { ensureDocsParts } from './docs-parts';
+import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
 import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
@@ -89,7 +89,7 @@ import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './b
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
 import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
-import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
+import { contractAsHeld, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { facade } from './host-facade';
@@ -99,7 +99,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { BRAND_COPY, brandFault, materializeForBrand, materializerFor, sizePlanFor } from './brand-def';
-import { propertyKeys, readMade, recordMade } from './made-properties';
+import { leftoverSlots, propertyKeys, readMade, recordMade, slotsLeft } from './made-properties';
 import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
@@ -128,6 +128,7 @@ import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
 import { applyRemap, remapVerdict, type RemapHost } from './remap-apply';
+import { SAVED_KEY, keepMatches, readMatches } from './remap-saved';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
 import { matchTargets, type TargetsHost } from './match-targets';
@@ -396,6 +397,7 @@ const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, lin
  *  (`activity-log.ts`). The panel's verdicts are recorded as `uiSink` posts them, an agent's as `forward` does. */
 const buildId = parseBuildId(BUILD_LABEL);
 const activityLog = createActivityLog({ now: () => new Date(), commit: buildId.kind === 'tree' ? buildId.commit : buildId.kind === 'commit' ? buildId.commit : null, build: BUILD_LABEL });
+onVersion.say = (title) => postToUi({ type: 'version-saved', title });
 const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', null); } catch { /* a reader */ } postToUi(m); }, data: () => undefined };
 
 // THE PRIMARY CHANNEL — measured, not assumed, and this ordering is the opposite of how #836 framed it.
@@ -523,12 +525,13 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  * knobs (a `BrandInput`), not a bundled fixture. Same pure core, same executor: only the source of
  * the theme changed (#110). Idempotent find-by-name; colour axis (`core` + `color`).
  */
-const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink): Promise<void> => {
+const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
+  let began = false;   // #5828: whether the write had started when it threw, so a mode may have its new name
   try {
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => undefined), themePace(sink), choices);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => { began = true; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
     if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -552,7 +555,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -660,6 +663,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       mig.refusals.length ? `⚠ rename map invalid, no migrations attempted (${mig.refusals[0]})` : '',
       // #1040 (owner decision A): a style the engine renamed, moved in place by `rename-styles.ts`. Copy DRAFT.
       styleRenamedNote(styleRenames),
+      modesAsideNote(modeMoves),   // #5828
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
@@ -746,11 +750,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
         weightFallbacks, retiredWeights: rw, ...(brandFonts.length ? { brandFonts } : {}),
       },
     });
-    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines }, sink);
+    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
   } catch (e) {
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
-    postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure] }, sink);
+    postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure], ...(began && sink === uiSink ? { modes: 'part' as const } : {}) }, sink);
   }
 };
 
@@ -910,7 +914,18 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       return t ? ` ${t}` : '';
     };
 
-    const hash = prunePreviewHashOf(plan, [...staleFurn.map((f) => f.node.id), ...emptyPages.map((p) => `page:${p}`)]);
+    // #6140, #6415: what may be somebody's, read again for the delete, so an item published or copied since is kept too.
+    const liveStyles: Record<string, () => Promise<BaseStyle[]>> = { text: () => figma.getLocalTextStylesAsync(), effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync() };
+    const why = await pruneWhy(plan, styles, plannedStyles, async (of, name, kind) => {
+      try {
+        const l: readonly { getPublishStatusAsync(): Promise<string> }[] = of === 'style' ? (await liveStyles[kind!]()).filter((s) => s.name === name) : cols.filter((c) => c.name === name);
+        const got = await Promise.all(l.map((x) => x.getPublishStatusAsync()));
+        return got.find((s) => s !== 'UNPUBLISHED') ?? got[0] ?? null;
+      } catch { return null; }
+    });
+    const hash = prunePreviewHashOf(plan, [...staleFurn.map((f) => f.node.id), ...emptyPages.map((p) => `page:${p}`),
+      // A reason that changed since the check, such as an item published after it, is one the person never saw.
+      ...Object.entries(why).map(([k, y]) => `why:${k}:${y.w}`)]);
     sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), emptyPages, previewHash: hash });
     if (!confirm) {
       const n = prunePlanCount(plan);
@@ -930,7 +945,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
         // color, for the row's tile. #5381: and which hold only strings or only booleans, for theirs.
         collectionVars: plan.collections.map((c) => ({ collection: c, names: snapshot.collections.find((x) => x.name === c)?.variableNames ?? [] })),
         colorCollections: kinds.color, stringCollections: kinds.string, booleanCollections: kinds.boolean,
-        pages: emptyPages,
+        pages: emptyPages, why,
         // #6010: what was kept because layers use it, one line each: the tab lists rows, not the summary.
         ...(kept.length ? { kept } : {}),
       };
@@ -939,6 +954,10 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     }
     const refusal = pruneConfirmRefusal({ previewHash: previewHash ?? '', currentHash: hash });
     if (refusal) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: refusal }); return; }
+    // An agent's confirm sends no hold, and so ticks none of them: a person does, in the panel, which is why only the agent's
+    // result names what stayed.
+    const asked = holdWith(hold, plan, why);
+    const keptNow = sink !== uiSink && asked.kept.length ? ` ${PRUNE_COPY.keptAsks(asked.kept)}` : '';
     try { await saveVersion(figma, { run: 'prune' }); }
     catch (e) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.noVersion(failureDetail(e)) }); return; }
     removing = true;
@@ -953,7 +972,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     };
     // #5198 slice 4: the rows Clean up held stay. The hash above is the whole preview's, so a hold never reads as a moved
     // file; what is held is taken out of the plan after it, and the held sets' furniture out of the nodes offered.
-    const res = await applyPrunePlan(holdPrunePlan(plan, hold), pruneApi, counts);
+    const res = await applyPrunePlan(holdPrunePlan(plan, asked.hold), pruneApi, counts);
     const heldFurn = new Set(hold.furniture ?? []);
     const furnRemoved = pruneFurniture(tagged.filter((t) => !heldFurn.has(t.tag.def)).map((t) => t.node as unknown as XNode), setParent, counts.failed);
     // #5392: last, each page read again as it goes; the page open in Figma stays, named.
@@ -961,14 +980,14 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const removed = res.variables + res.collections + res.modes + res.styles;
     sink.data({ pruneApplied: { ...res, furniture: furnRemoved, pages: pages.removed } });
     // With no variable, style or mode removed or failed, the furniture and the pages speak alone, as the furniture did
-    // before #5392; with none of those either, the plan's own "Nothing removed".
+    // before #5392; with none of those either, what was kept (#6140), or the plan's own "Nothing removed".
     const pageDid = pages.removed.length + pages.open.length + pages.failed.length > 0;
-    const quiet = removed === 0 && !res.failed.length && !res.misses.length && (furnRemoved > 0 || pageDid);
+    const quiet = removed === 0 && !res.failed.length && !res.misses.length && (furnRemoved > 0 || pageDid || keptNow !== '');
     const lead = quiet ? (furnRemoved ? furniturePruneText(furnRemoved, true) : '') : pruneAppliedSummary(res) + furnText(true, furnRemoved);
     const pageText = [formerPagesPruneText(pages.removed, true), formerPageOpenText(pages.open), pages.failed.length ? PRUNE_COPY.failed(pages.failed.length) : '']
       .filter(Boolean).join(' ');
     // #5356: an old brand mode kept because a layer pins it is said after the removal too, so the run log holds it.
-    const summary = [lead, pageText].filter(Boolean).join(' ') + keptNote(plan);
+    const summary = ([lead, pageText].filter(Boolean).join(' ') + keptNote(plan) + keptNow).trim();
     sink.post({ type: 'prune-result', ok: res.misses.length === 0 && res.failed.length === 0 && pages.failed.length === 0, applied: true, count: removed + furnRemoved + pages.removed.length, summary });
   } catch (e) {
     // A thrown prune reports rather than crashing the UI — same posture as `applyTheme`'s catch. Once removals began,
@@ -1210,8 +1229,12 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #5895: the set this build finds, as the build finds it, and what it held before. Read now: after the build, a property
       // it added can't be told from one that was there.
       const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
-      const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
+      const before = prior ? propertyKeys(prior) : [], made = readMade(prior), recordable = !prior || !!made;
+      // #5930: a set with no record gets one here only where a second slot property of Prism3's own is still there: nothing else says whose it is.
+      const leftover = prior ? leftoverSlots(prior, project(target), made) : [];
+      const record = (set: unknown): void => { if (recordable || slotsLeft(set, project(target), before, leftover).length) recordMade(set, project(target), before, leftover); };
       const built = await applyComponentPlan(project(target), once, {
+        made,   // #5930
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
         // #1012: `icon` materializes as separate `icon/<glyph>` components, not one set. Read off the def
@@ -1244,7 +1267,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           // widening the message contract in `messages.ts` never agreed to, and one that reads as intentional.
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
-      }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
+      }).catch((err: unknown) => { if (prior) record(prior); throw err; });
       if (built.id) builtNodes.set(target.id, built.id);
       // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
       const fb = splitFontFallbacks(built.misses, project(target));
@@ -1259,7 +1282,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
       // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
       // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
-      if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
+      if (built.id && !target.figmaProperties?.emitAsComponents) { try { record(await figma.getNodeByIdAsync(built.id)); } catch { /* no record: an update keeps what it can't place */ } }
       // #5984: links an earlier build could not place, added now to members whose record it left alone.
       if (built.refsRelinked) await recordLateLinks(target.id, await figma.getNodeByIdAsync(built.id), project(target));
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
@@ -2242,11 +2265,11 @@ const emissionNow = (input: BrandInput): string => emissionMemoOf(input).print;
 /** #5198 slice 2 (Q5198.4, .5, .7): what Theme would change, from the value record Apply Theme last stamped to the record
  *  of what it would write for the panel's brand. Null while Theme would change nothing, and for a file with no whole
  *  record (themed before the record, or by a write that stopped): the drawer then draws no chevron. */
-const themeDetailOf = (input: BrandInput | undefined, due: boolean): ThemeDetail | null => {
+const themeDetailOf = (input: BrandInput | undefined, due: boolean, modesWere?: unknown): ThemeDetail | null => {
   if (!input || !due) return null;
   try {
     const was = readValueRecord(figma.root);
-    return was ? detailOf(recordAsRenamed(was, pendingModeRenames(figma.root)), emissionMemoOf(input).record) : null;
+    return was ? detailOf(recordAsRenamed(was, modeNamesOf(figma.root, input, modesWere), (input.customModes ?? []).map((c) => c.name)), emissionMemoOf(input).record) : null;
   } catch { return null; }
 };
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
@@ -2278,7 +2301,7 @@ const themeRow = async (setUp: boolean): Promise<'brand' | 'engine' | 'fonts' | 
   if (!want || !holdsInput(figma.root, want)) return 'brand';
   return themeDiffers(want) ? 'engine' : (await themeFontsNow(want))?.due ? 'fonts' : setUp ? null : 'setup';
 };
-const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void> => {
+const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: unknown): Promise<void> => {
   try {
     const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
     if (newer) throw new Error(newer);
@@ -2300,7 +2323,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     await printYielding(print, needsPrint(ledger, present, now));
     const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
     const theme = differs || !!waiting?.due;
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -2454,7 +2477,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const updates = waits ? updateDefsOf({ ...ticks, panels: false }, check, panels, kept) : planned;
     const leftOut = waits ? { sets: planned.filter((id) => !updates.includes(id)), lacks: [...(f.docBlockLacks ?? [])], run: 'build-components' as const } : null;
     // DRAFT (#5006): the line's wording is held for the owner on the PR.
-    const note = leftOut ? `Usage panels left out: ${leftOut.sets.join(', ')}. This file has no _Doc-block. Run build-components first (it builds ${leftOut.lacks.join(', ')} and _Doc-block), then update-file again.` : null;
+    const note = leftOut ? `Usage left out: ${leftOut.sets.join(', ')}. This file has no _Doc-block. Run build-components first (it builds ${leftOut.lacks.join(', ')} and _Doc-block), then update-file again.` : null;
     const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
     if (previewHash === null) {
       issued.file.add(check.previewHash);
@@ -2784,8 +2807,8 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     for (const { def, set } of targets) {
       let o: SpecOutcome;
       try { o = await drawSpecPanel(api, set, def, { materialize }); }
-      catch (e) { o = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [`No spec panel for ${def.id}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
-      if (o.missing?.length) { items.push(`No spec panels: the file has no ${o.missing.join(', ')}. Run Set up file first`); break; }
+      catch (e) { o = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [`No specs sheet for ${def.id}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
+      if (o.missing?.length) { items.push(`No specs sheets: the file has no ${o.missing.join(', ')}. Run Set up file first`); break; }
       if (o.drawn) drawn.push(def.id);
       items.push(...specItems(o));
       await breathe();
@@ -2793,7 +2816,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     sink.data({ specs: { drawn, items } });
     // DRAFT wording (Q2830.7).
     const ok = drawn.length > 0 && drawn.length === targets.length && !skipped.length;
-    const headline = !targets.length ? '✗ no sets to spec' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} spec panel${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} spec panels`;
+    const headline = !targets.length ? '✗ no sets to spec' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} specs sheet${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} specs sheets`;
     const summary = !targets.length ? `No family's lead set is ${scope === 'page' ? 'on this page' : 'in this file'}${defId ? ` for ${defId}` : ''}.` : [`Drew ${drawn.length} of ${targets.length}.`, ...items].join(' ');
     // #3404: a verdict that is not ok says why (#3326 PR 1's invariant). No new words: the run's own cause, worded by its
     // headline without the mark, and its kind from that mark, as `runCause` does (Q89 A: ⚠ → warn, never ✗ under ⚠); its
@@ -2933,16 +2956,16 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
  * file setup placed. `style-guide.ts` holds the plan and the executor; this reads the saved brand for the
  * contrast column's grounds and floors (the engine's own contract, `resolveAllModes`), and reports.
  *
- * NO SAVED BRAND IS NOT A FAILURE: the tables are drawn and the contrast column reads "—", said once in the
+ * NO SAVED BRAND IS NOT A FAILURE: the tables are drawn and contrast reads "—", said once in the
  * summary. A brand that no longer resolves is the same, with its reason.
  */
-/** The saved brand's contrast contract, or null with the reason it did not resolve. */
-const savedContract = (): { contract: SgContract | null; note: string } => {
+/** The saved brand's name and contrast contract, or null with the reason it did not resolve. */
+const savedContract = (): { contract: SgContract | null; note: string; brand?: string } => {
   try {
     const input = restoreInput(figma.root);
-    return { contract: input ? contractAsHeld(resolveAllModes(brandTheme(input)), pendingModeRenames(figma.root)) : null, note: '' };
+    return { contract: input ? contractAsHeld(resolveAllModes(brandTheme(input)), pendingModeRenames(figma.root)) : null, note: '', brand: input?.name };
   } catch (e) {
-    return { contract: null, note: `The saved brand did not resolve (${failureDetail(e)}), so the contrast column reads "—"` };
+    return { contract: null, note: `The saved brand did not resolve (${failureDetail(e)}), so contrast reads "—"` };
   }
 };
 
@@ -2953,28 +2976,29 @@ let styleGuideStop = false;
 const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise<void> => {
   styleGuideStop = false;
   try {
-    const { contract, note: contractNote } = savedContract();
+    const { contract, note: contractNote, brand } = savedContract();
     // The page's per-table list (S11.2) is the PANEL's: an agent's sink would take each of these as a verdict.
     const panel = sink === uiSink;
     // One table at a time, yielding to the host between them and within a big one (#1778). Each reading goes to
     // the pending pill and, logged, to the console: a hung run's last line names the table it hung on, and
-    // `tableMs` is the live figure `CELLS_PER_YIELD` is calibrated against. Pages first, one per turn (#3110):
+    // `tableMs` is the live figure `ROWS_PER_YIELD` is set from. Pages first, one per turn (#3110):
     // `runStyleGuide`'s own `loadAllPagesAsync` then has nothing left to load.
     // #4476: the run's hand-back, taken once `PACE_MS` of work has run and spaced out while a hidden window throttles it.
     const hand = handBack();
     await loadPagesYielding(undefined, hand.every);
-    let cells = null as Awaited<ReturnType<typeof ensureStyleGuideCells>> | null;
+    let docsParts = null as DocsPartsResult | null;
     const result = await runStyleGuide(figma, contract, options, {
       yieldTo: hand,
       // A NAMED VERSION BEFORE THE FIRST WRITE (#2828); a host that refuses ends the run in the catch below.
       beforeWrite: (tables) => saveVersion(figma, { run: 'style-guide', tables }).then(() => undefined),
-      // #5826: the cells the tables are made from, on the first run that draws one. Adopted wherever the file has them.
-      buildCells: async () => {
+      // #4488, #5826: the shared parts the sheets are drawn from, on the first run that draws one. Kept wherever the file has them.
+      parts: async (want) => {
         const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
-        if (page) cells = await ensureStyleGuideCells(figma, page as unknown as Parameters<typeof ensureStyleGuideCells>[1]);
+        return page ? (docsParts = await ensureDocsParts(figma as unknown as DocsPartsApi, page as unknown as DocsPartsPage, want, hand)) : null;
       },
+      brand,
       onProgress: (p) => {
-        if (p.done > 0) console.log(`[prism3 #1778] style guide: table ${p.done} of ${p.total}, ${p.title}, ${p.tableMs}ms`);
+        if (p.done > 0) console.log(`[prism3 #1778] style guide: table ${p.done} of ${p.total}, ${p.title}, ${p.tableMs}ms${p.spent ? ` (${Object.entries(p.spent).map(([k, ms]) => `${k} ${ms}`).join(', ')})` : ''}`);
         sink.post({ type: 'style-guide-progress', done: p.done, total: p.total, tableMs: p.tableMs, ...(hand.throttled ? { throttled: true as const } : {}) });
       },
       onPlan: (tables) => { if (panel) sink.post({ type: 'style-guide-tables', tables: tables.map((t) => ({ key: t.key, title: t.title, page: t.page.replace(/^↳\s*/, '') })) }); },
@@ -2985,8 +3009,8 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     // #4992 S5 (B9): an agent's style guide stopped after a table because a person asked: its result says so.
     if (!panel && result.stopped) agentStop.took();
     sink.data({ styleGuide: result });
-    // The contract note is one more item, joined by `. ` like the rest (#2177), and so are the cells this run built (#5826).
-    const notes = [...(cells?.built.length ? [`Built ${cells.built.join(', ')}${cells.fontMisses.length ? ` (⚠ ${cells.fontMisses.slice(0, 2).join('; ')})` : ''}`] : []), ...(contractNote ? [contractNote] : [])];
+    // The contract note is one more item, joined by `. ` like the rest (#2177), and so are the parts this run built (#5826).
+    const notes = [...(docsParts?.built.length ? [`Built ${docsParts.built.join(', ')}`] : []), ...(contractNote ? [contractNote] : [])];
     const summary = [v.summary, ...notes].join('. ');
     const lines = withBuildLine([...v.lines, ...notes]);
     sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}),
@@ -3044,6 +3068,12 @@ const selectLayers = async (ids: readonly string[]): Promise<void> => {
   page.selection = here;
   figma.viewport.scrollAndZoomIntoView(here);
 };
+/** #5563: the matches earlier Remap runs kept in the file (`remap-saved.ts`), read afresh: a teammate may have added some. */
+const sendSaved = (): void => {
+  let raw = '';
+  try { raw = readRecord(figma.root, SAVED_KEY); } catch { /* unreadable: none */ }
+  postToUi({ type: 'remap-saved', saved: readMatches(raw) });
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
   // Said, not dropped: the page that asked would wait for an answer that never comes.
@@ -3053,6 +3083,7 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   try {
     const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
     const theme = input ? brandTheme(input) : null;
+    if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) sendSaved();
     postToUi({ type: 'layer-scan-result', scan, own: theme ? ownBindings(scan, theme) : [], targets: theme ? await matchTargets(figma as unknown as TargetsHost, theme) : null });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
@@ -3069,7 +3100,17 @@ const remapApply = async (m: Extract<UiToMain, { type: 'remap-apply' }>, sink: A
   remapStop = false;
   try {
     const r = await applyRemap(figma as unknown as RemapHost, m.edits, m.include, { name: m.name, stopped: () => remapStop, progress: (p) => postToUi({ type: 'remap-progress', ...p }) });
-    sink.post(remapVerdict(r, m.name, m.read));
+    const v = remapVerdict(r, m.name, m.read);
+    if (r.changed && v.result) {
+      try {
+        const record = keepMatches(readRecord(figma.root, SAVED_KEY), { name: m.name, changed: r.changed, at: new Date().toISOString() }, m.keep);
+        writeRecord(figma.root, SAVED_KEY, record);
+        // This run's are first in the record, and a full one drops the last.
+        v.result.kept = Math.min(m.keep.length, readMatches(record).matches.length);
+      } catch { /* not kept: the run stands, and the result says nothing of saving */ }
+      sendSaved();
+    }
+    sink.post(v);
   } catch (e) {
     sink.post({ type: 'remap-result', ok: false, headline: REMAP_FAILED, summary: `write failed: ${failureDetail(e)}`, causes: [], result: null });
   }
@@ -3231,6 +3272,8 @@ const styleGuideCleanup = async (ids: string[], sink: ActionSink): Promise<void>
   try {
     // Pages first, one per turn (#3110): `removeRetiredTables`' own `loadAllPagesAsync` then has nothing left to load.
     await loadPagesYielding();
+    // #6421: refused, nothing is removed.
+    if (ids.length) await saveVersion(figma, { run: 'tables' });
     const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids, guidesNone());
     const n = removed.length;
     const summary = n ? `${n} table${n === 1 ? '' : 's'} removed: ${removed.join(', ')}` : 'No table removed';
@@ -3262,12 +3305,10 @@ const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).co
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
     if (!writes(cmd, confirm ? confirm(...a) : undefined)) return fn(...a);
-    // Every action's sink is its last argument.
-    const sink = a[a.length - 1] as ActionSink;
-    const holder = guard.held();
-    if (holder) { sink.post(refusal(cmd, sink !== uiSink, holder)); return Promise.resolve(); }
-    // The sink by its shape: a build's options come after it.
+    // The sink by its shape: a build's options and a renamed mode's earlier names (#5828) come after it.
     const to = a.find((x) => typeof (x as ActionSink | undefined)?.post === 'function') as ActionSink;
+    const holder = guard.held();
+    if (holder) { to.post(refusal(cmd, to !== uiSink, holder)); return Promise.resolve(); }
     const newer = newerRefusal(cmd, to !== uiSink);
     if (newer) { to.post(newer); return Promise.resolve(); }
     // #3081: a write may add or remove sets, so the live recount reads the file again after it (`presentCache`). It is
@@ -3828,7 +3869,7 @@ onUiMessage((msg: UiToMain) => {
     case 'due-request':
       // #3081 Q810 A: the badge's live recount, against the brand the panel holds. A read: never guarded.
       if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
-      void fileDue(msg.input, msg.seq);
+      void fileDue(msg.input, msg.seq, msg.modesWere);
       return;
     case 'add-queue':
       // #3129 Q833 A: Components' boxes and Update file's Remove, Remove all and Add all. Writes no layer and takes no hold; refused while a run holds the file (#4541).
@@ -3917,7 +3958,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'apply-theme':
       // #1909: the panel's Skip or Rename for each collision, when it posts them; none is the refusal as before.
-      void ACTIONS.applyTheme(msg.input, isChoices(msg.collisions) ? msg.collisions : undefined, uiSink);
+      void ACTIONS.applyTheme(msg.input, isChoices(msg.collisions) ? msg.collisions : undefined, uiSink, ...(msg.modesWere ? [msg.modesWere] : []));
       return;
     case 'build-components':
       // `msg.def` straight through, `undefined` included — the resolution lives in `buildComponents`
@@ -3962,6 +4003,9 @@ onUiMessage((msg: UiToMain) => {
     case 'remap-apply':
       // #5563 — Remap's matches, under the file-wide hold. A development build only, as the page that sends it is.
       if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) void guarded('remap', remapApply)(msg, uiSink);
+      return;
+    case 'remap-saved-read':
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) sendSaved();
       return;
     case 'remap-stop':
       remapStop = true;

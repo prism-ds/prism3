@@ -634,7 +634,12 @@ It writes nothing.
 **Remap writes what was matched** (`src/remap-apply.ts`), on `remap-apply`: a named version first, then each layer once, read
 again just before so that one edited since the scan is left alone. It holds the file as every write does, pauses as a scan does,
 and stops after the layer in hand on `remap-stop`. It answers with `remap-progress`, then one `remap-result`, which is also its row
-in History: what changed, what did not, and why. Instances are never touched.
+in History: what changed, what did not, and why. Instances are never touched. While it runs and another
+page is open, the Updates rail shows it, with its own Stop.
+
+**A run keeps its matches in the file** (`src/remap-saved.ts`), as shared plugin data on the document, once it has changed a
+layer. `remap-saved-read` asks for them, answered with `remap-saved`, which also comes just before each scan's result and after a
+run. The page fills one in when the same value turns up, and only where the role is still what it was when it was matched.
 
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this

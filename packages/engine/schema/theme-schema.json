@@ -229,7 +229,7 @@
     "roleColors": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Re-base a semantic role on a declared palette (docs/21) — the general form of `actionPalette`. Value = a palette name: a status, 'primary'/'neutral', or a `brandColors` entry. A red brand can reuse its brand red for `danger`, a blue brand its blue for `info`. `brand`/`neutral` cannot be rebased (they define the surface model). Every remapped role re-derives + re-gates on the target ramp; a hue mismatch (a danger that isn't red) is allowed but flagged in the notes.",
+      "description": "Re-base a semantic role on a declared palette — the general form of `actionPalette`. Value = a palette name: a status, 'primary'/'neutral', or a `brandColors` entry. A red brand can reuse its brand red for `danger`, a blue brand its blue for `info`. `brand`/`neutral` cannot be rebased (they define the surface model). Every remapped role re-derives + re-gates on the target ramp; a hue mismatch (a danger that isn't red) is allowed but flagged in the notes. See docs/21.",
       "properties": {
         "success": { "type": "string" },
         "warning": { "type": "string" },
@@ -358,6 +358,11 @@
       "enum": ["bold", "subtle"],
       "default": "bold",
       "description": "How strongly an outline control's edge (`interactive.<c>.border.rest`) shows at rest. 'bold' (default): the edge matches its label as resolved, overrides included. 'subtle': the lightest step of the label's own color that still clears 3:1 on every surface a control can sit on (the page, the card, the dialog and `background.secondary`; the destructive edge on its own ground). Hover and pressed match the label under both. Light and dark only, on the page band: high contrast and the inverse band stay bold. Selection marks (`interactive.<c>.indicator.*`) never move with it. No token name changes."
+    },
+    "exactBrandColor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Light buttons keep a bright brand color as entered. A dark label, and an edge in the step the fill would have darkened to, which holds the 3:1. Acts only on a color too bright to stand 3:1 as entered, never on a step the brand pinned, and only in light."
     },
     "glassRoles": {
       "type": "object",

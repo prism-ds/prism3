@@ -48,7 +48,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, settleMotion } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { filesIn } from './test-unpack.mjs';
@@ -678,7 +678,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  dropped a file, or a download failed: #4596's "no base file" on one Mac, every run, could not be told apart. The
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
-const downloadSet = async (page, id, expect) => {
+const downloadSet = async (page, id, expect, row = 'dtcg') => {
   const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
@@ -690,7 +690,7 @@ const downloadSet = async (page, id, expect) => {
     }
     window.__p3Started.length = 0;
   });
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+  await hooks.click(page.locator(`[data-p3="export-go"][data-export="${row}"]`));
   let started = null;
   const got = new Map();
   const unread = [];
@@ -1066,11 +1066,11 @@ const loadViaStart = async (page, name) => {
 // 800ms and the set returns it; the record not reset between calls (#5238 review) → the second call takes the first
 // call's recorded overlay URL as its own, and returns it.
 {
-  const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="dialog-confirm">Download</button></div><script>
+  const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="export-go" data-export="dtcg">Download</button></div><script>
       const fire = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); HTMLElement.prototype.click.call(a); a.remove(); };
       const blob = (name, gen) => { const u = URL.createObjectURL(new Blob([JSON.stringify({ gen })], { type: 'application/json' })); fire(u, name); setTimeout(() => URL.revokeObjectURL(u), 0); };
       let gen = 0;
-      document.querySelector('[data-p3="dialog-confirm"]').onclick = () => {
+      document.querySelector('[data-p3="export-go"]').onclick = () => {
         gen++;
         if (gen === 1) { blob('fx.base.tokens.json', 1); fire('/late/fx.dark.overlay.tokens.json', 'fx.dark.overlay.tokens.json'); }
         else { blob('fx.base.tokens.json', 2); setTimeout(() => blob('fx.dark.overlay.tokens.json', 2), 1500); }
@@ -4036,7 +4036,7 @@ s5aArm: for (const brand of BRANDS) {
   // --- 2c-ii. the web downloads the component specs, from a chunk loaded on the click (#3429) ---------------------
   // Owner decision C: the web Studio exports the component specs. The definitions are not in main.js, so the exporter
   // arrives as `dist/component-specs.js`, requested only when Download is clicked. Measured here as a browser sees it:
-  // no request for the chunk while the artifact is merely selected, one after the click, and three files that parse (the
+  // no request for the chunk while the artifact is merely on the page, one after the click, and three files that parse (the
   // contracts, their compatibility copy and the Specs projection, #1325), holding the same components.
   {
     const chunkHits = [];
@@ -4044,11 +4044,10 @@ s5aArm: for (const brand of BRANDS) {
     page.on('request', onReq);
     if (!(await page.locator('[data-p3="export-page"]').isVisible())) await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
-    await hooks.click(page.locator('#p3-export-tab-component-specs'));
-    const off = await page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]').isDisabled();
+    const off = await page.locator('[data-p3="export-go"][data-export="component-specs"]').isDisabled();
     ok(!off, `#3429 ${brand}: on the web, Download component specs is on`);
     const beforeClick = chunkHits.length;
-    const specs = await downloadSet(page, brand, 3);
+    const specs = await downloadSet(page, brand, 3, 'component-specs');
     page.off('request', onReq);
     ok(beforeClick === 0 && chunkHits.length === 1, `#3429 ${brand}: the component specs chunk is requested on the click, not before (before ${beforeClick}, after ${chunkHits.length})`);
     // #1325: the contract-named file, its compatibility copy under the old name (same bytes), and the Specs projection.
@@ -5394,7 +5393,7 @@ await hooks.arm('smoke arm 24 of 42', async () => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
   const pending = page.waitForEvent('download');
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+  await hooks.click(page.locator('[data-p3="export-go"][data-export="dtcg"]'));
   const dl = await pending;
   let raw = '';
   let roots = [];
@@ -6784,7 +6783,7 @@ await hooks.arm('smoke arm 39 of 42', async () => {
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
     const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename().endsWith('.tokens.zip'), timeout: 15000 });
-    await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+    await hooks.click(page.locator('[data-p3="export-go"][data-export="dtcg"]'));
     try {
       const dl = await pending;
       const tree = JSON.parse([...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))[1]);
@@ -7307,6 +7306,7 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   await saves('B five');
   const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await openPaste(hooks, a);
   await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
   await hooks.click(a.locator('[data-p3="start-import"]'));
   if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));
@@ -7318,6 +7318,38 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
+
+// ---- #6193: Undo load between two tabs' brands keeps the one leaving the screen -------------------------------------------
+// The other tab is closed first, so its brand is only where this tab keeps it. EXPECTED is typed here. Mutations that fail
+// BY NAME: `swap` always null (`undoLastLoad`, `main.ts`) → every `#6193 …` below; only the opened one swapped back →
+// `#6193 after Keep this one …`.
+for (const [how, button, first] of [['Open the newer brand', 'saving-open-other', 'Work in A'], ['Keep this one', 'saving-keep-this', 'Made in B']]) await hooks.arm(`#6193 ${how}`, async () => {
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const b = await ctx.newPage();
+  await hooks.watch(b);
+  await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(b);
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  await tabClick(a, 'brand');
+  await tabClick(b, 'brand');
+  await hooks.fill(nameField(b), 'Made in B');
+  await a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await hooks.fill(nameField(a), 'Work in A');
+  await b.close();
+  await hooks.click(a.locator(`[data-p3="${button}"]`));
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    if (!(await a.locator('[data-p3="undo-load"]').count())) { seen.push('not offered'); break; }
+    await hooks.click(a.locator('[data-p3="undo-load"]'));
+    await tabClick(a, 'brand');
+    seen.push([await nameField(a).inputValue(), (await inputAt(a))?.name].join(' saved as '));
+  }
+  const other = first === 'Work in A' ? 'Made in B' : 'Work in A', both = (n) => `${n} saved as ${n}`;
+  ok(JSON.stringify(seen) === JSON.stringify([both(first), both(other), both(first)]), `#6193 after ${how}, with the other tab closed, Undo load goes between the two brands and loses neither (${seen.join(', ')})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6193 0 console errors after ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
 });
 
 // ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------

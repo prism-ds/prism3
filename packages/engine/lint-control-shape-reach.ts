@@ -106,8 +106,8 @@ const OUTSIDE_REASON: Record<string, string> = {
   'image': 'a media frame, not a control: its square corners bind radius.none, which a host or a brand rebinds (a card clips its media to its own radius)',
   'provider-logo': 'a mark, not a control',
   'flush-icon-button': 'no box at rest: its square shape is radius.none and its circle intrinsic',
-  'flush-icon-button-destructive': 'no box at rest: its square shape is radius.none and its circle intrinsic',
-  'flush-icon-button-neutral': 'no box at rest: its square shape is radius.none and its circle intrinsic',
+  // #3102 (question 5 A on #5905).
+  'choice-tile': 'a box around text of any length, not a button or a field: a pill corner would cut into a tile of several lines',
   'radio-control': 'intrinsically round',
   'switch-control': 'intrinsically round',
   'avatar': 'an identity picture, not a control: its circle is radius.round and its square corner (radius.sm, radius.md) belongs to the avatar, so no Control shape setting reaches it (#4110)',
