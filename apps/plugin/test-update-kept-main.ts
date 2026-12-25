@@ -42,6 +42,7 @@ import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { entryFor, readLedger, recordSets, LEDGER_KEY } from './src/as-built-ledger';
 import { recheckHolds } from '../studio/src/state/update-file';
+import { UPDATES_OFF_KEY } from './src/updates-off';
 import { lastChangedKey, leadsPanel, PANEL_FORMAT } from './src/doc-panel';
 
 let failed = 0;
@@ -387,6 +388,57 @@ ok(JSON.stringify(reachedOne.strokes).includes('"r":0.8') && (lastOne.children a
   `#5891 main/kept: with Keep, the next run leaves the red stroke and the added layer (${JSON.stringify(reachedOne.strokes).slice(0, 60)}; ${(lastOne.children as Node[]).map((c) => c.name).join(', ')}; ${uEdits?.lines?.[0]})`);
 ok(tagMembers().filter((m) => m !== lastOne).every((m) => !m.getSharedPluginData('prism3', 'memberUpdating') && !m.getSharedPluginData('prism3', 'memberLeftAt')),
   '#5891 main/finished: every other variant is finished, with no mark and no record of the stop left on it');
+
+// 9. #5890 — THE ISSUE'S OWN STEPS: both sets due, and when the first reading of the run's writing arrives, a designer
+// gives one tag variant a red stroke and a layer of their own. EXPECTED is typed; ACTUAL is the node, the posted result, the
+// next check and what main.ts reads due. Mutation: the build asked to write every variant whatever changed (`begin` always
+// true) → `#5890 main/kept`, `#5890 main/named`. The run above turned tag's updates off for the added layer: both go first.
+badge.remove?.(); (setOf('tag') as any).setSharedPluginData('prism3', UPDATES_OFF_KEY, '');
+for (const id of IDS) for (const m of setOf(id).children as any[]) m.setSharedPluginData('prism3', 'memberStamp', stampOf(m).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+recordSets(root as never, Object.fromEntries(IDS.map((id) => [id, entryFor(defWas.get(id)!, plansWas.get(id)!)])));
+const cBoth = await send({ type: 'update-check-request', defs: [...IDS] }, ['update-check']);
+const editedBefore = cBoth?.sets?.find((c: any) => c.def === 'tag')?.handEdited ?? 0;
+const mine = tagMembers().find((m) => m !== reachedOne && m !== lastOne && !JSON.stringify(m.strokes ?? []).includes('"r":0.8,'))!;
+let editedAt = '';
+const uiPost = shim.ui.postMessage;
+shim.ui.postMessage = (m: any) => {
+  if (!editedAt && m?.type === 'run-progress' && m.phase === 'work') {
+    editedAt = String(m.item);
+    mine.strokes = [{ ...RED }];
+    const own = shim.createFrame(); own.name = 'my badge'; mine.appendChild(own);
+  }
+  uiPost(m);
+};
+const uMid = await send({ type: 'update-sets', defs: [...IDS], previewHash: cBoth?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+shim.ui.postMessage = uiPost;
+ok(editedAt !== '' && JSON.stringify(mine.strokes).includes('"r":0.8') && (mine.children as Node[]).some((c) => c.name === 'my badge'),
+  `#5890 main/kept: an edit made as the run began writing (${editedAt}) outlives it, the red stroke and the added layer both (${(mine.children as Node[]).map((c) => c.name).join(', ')})`);
+const midLine = (uMid?.lines ?? []).find((l: string) => l.startsWith('tag: ') && l.includes('changed while the update was running')) ?? '';
+ok(midLine.includes(String(mine.name)) && midLine.includes('1 variant left') && uMid?.ok === false, `#5890 main/named: the result names the variant left, and isn't a plain ✓ (${uMid?.headline}; ${midLine})`);
+const midSet = uMid?.results?.find((x: any) => x.def === 'tag');
+ok(midSet?.did === 'check', `#5890, #6419 main/results: the set's own result says it has something left to look at, as the run does (${JSON.stringify(midSet)})`);
+const cMid = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+const fMid = await send({ type: 'file-sets-request' }, ['file-sets']);
+ok(cMid?.sets?.[0]?.handEdited === editedBefore + 1 && stateOf(fMid).tag === 'due', `#5890 main/next: the next check counts it as edited by hand, and tag is still offered (${editedBefore} → ${cMid?.sets?.[0]?.handEdited}; ${stateOf(fMid).tag})`);
+
+// 10. #6419, #6418 — A SET KEPT WHOLE FOR AN EDIT IS NOT A FAILED RUN. Radio-control is current, and a designer renames one
+// layer in one variant, so the update has nothing it can write there. EXPECTED is typed; ACTUAL is what main.ts posts and
+// the set's own node. Mutations: `keptWhole` always false → `#6419 main/kept whole`, `#6419 main/results`; `editsIn`
+// counting every path → `#6419 main/results`; `onVersion.say` never set → `#6419 main/version`; the lines naming each
+// kept variant dropped → `#6418 main/named`.
+const renamedIn = (setOf('radio-control').children as any[]).find((m) => m.children?.length);
+const wasNamed = String(renamedIn.children[0].name);
+renamedIn.children[0].name = 'my layer';
+const cR = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+const uR = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: cR?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+ok(cR?.sets?.[0]?.handEdited === 1 && uR?.ok === true && uR.completed === true && !(uR.causes ?? []).length && String(uR.headline) === '✓ 1 set left as it is, edits kept',
+  `#6419 main/kept whole: a run that kept a renamed layer finished, and says so (${JSON.stringify({ edited: cR?.sets?.[0]?.handEdited, ok: uR?.ok, completed: uR?.completed, headline: uR?.headline })})`);
+ok(JSON.stringify(uR?.results) === '[{"def":"radio-control","did":"left","edits":1,"turnedOff":true}]',
+  `#6419 main/results: the set's own result says it was left for one edit, and that its updates are off now (${JSON.stringify(uR?.results)})`);
+ok(renamedIn.children[0].name === 'my layer' && (uR?.lines ?? []).some((l: string) => l.startsWith('radio-control: ') && l.includes(String(renamedIn.name)) && l.includes('kept as you edited it')),
+  `#6418 main/named: the renamed layer is still named so (was ${wasNamed}), and the result names its variant (${(uR?.lines ?? []).find((l: string) => l.includes('kept as you'))})`);
+const vAt = posted.findIndex((m) => m?.type === 'version-saved'), rAt = posted.findIndex((m) => m?.type === 'component-update-result');
+ok(vAt >= 0 && vAt < rAt && posted[vAt].title === 'Saved before Prism3 updated Radio.Control', `#6419 main/version: the panel is told the saved version's title, before the result (${JSON.stringify(posted[vAt])})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

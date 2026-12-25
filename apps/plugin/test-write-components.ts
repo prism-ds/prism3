@@ -3542,8 +3542,10 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
   // (d) `main.ts` IS WIRED TO IT — source text only, the `(5)` limit above: this sees the call, the arms
   // above see what the call does.
-  ok(/const cat = setsOf\(brandInput\);/.test(mainCode) && /cat\.project\(target\)/.test(mainCode) && /materializerFor\(input\)/.test(codeOf(catalogSrc)) && /brandInput = restoreInput\(figma\.root\)/.test(mainSrc),
-    '#1605 main.ts projects each def with the brand\'s settings applied (`catalog.ts`), off its one `restoreInput` read');
+  ok(/const cat = setsOf\(brandInput\);/.test(mainCode) && /cat\.project\(target\)/.test(mainCode) && /materializerFor\(input\)/.test(codeOf(catalogSrc))
+    && /const \{ input: brandInput, refused: badBrand \} = brandToBuild\(\);\s+const cat = setsOf\(brandInput\);/.test(mainCode) && /if \(badBrand\) return refuseBrand\(badBrand, sink, def\.id\);/.test(mainCode)
+    && /const brandToBuild = [^;]*=> \{\s+if \(panel\) return \{ input: panel \};\s+let input[^;]*;\s+try \{ input = restoreInput\(figma\.root\); \}/.test(mainSrc),
+    '#1605 main.ts projects each def with the brand\'s settings applied (`catalog.ts`), off the one `restoreInput` read in `brandToBuild` (#6076)');
 }
 
 // =============================================================================================
@@ -6645,7 +6647,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
 // its header (#3203 mutation E) → `#3200 label leads`, EMPTY on every brand's slider cell, since the label of the Text
 // field Slider's value input nests is not Slider's own (#3222).
 {
-  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'segmented-control', 'slider'];
+  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'choice-tile-group', 'segmented-control', 'slider'];
   // The hosts that draw a placeholder layer, typed here: an empty field shows it in the quieter ink.
   const WITH_PLACEHOLDER = ['card-number-field', 'password-field', 'search-field', 'select', 'text-field', 'textarea'];
   // The corpus: every example brand the engine emits, the public three (`exampleBrands`) and the two client fixtures.

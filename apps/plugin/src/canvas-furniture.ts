@@ -51,7 +51,7 @@ import { LABEL_SET, BACKDROP_COMPONENT, BRACKET_PROPERTY, labelVariant, bindBack
 import type { BackdropVariables } from './furniture-templates';
 import { NS } from './persist-figma';
 import { SET_GAP, STAMP_KEY, placeNewSet, pageBox, reachOf } from './write-components';
-import { builtByPrism3, readBaseline } from './member-baseline';
+import { builtByPrism3, earlierLone, readBaseline } from './member-baseline';
 import { LABEL_COLUMN_KEY, labelColumns, readLabelColumn } from './label-columns';
 import { DOC_BLOCK_SET } from './doc-block';
 import { panelItems, templateItems, type PanelOutcome } from './doc-panel';
@@ -490,14 +490,15 @@ const templatePicker = (api: Pick<FurnitureApi, 'root'>): ((type: string, name: 
 /** THE SCRIM PRISM3 BUILT (#5489 review): the Scrim component the scrims are drawn from is the one a Scrim build made,
  *  named exactly `scrim` and carrying its member stamp. Not `templatePicker`'s any-case rule: a designer's own `Scrim`
  *  is common in product files, and drawing it behind Dialog's examples would hide the missing-Scrim line. A file with no
- *  Prism3 Scrim counts it as missing. */
+ *  Prism3 Scrim counts it as missing. One an earlier build left as `scrim/Component` (#6201) is Prism3's too. */
 const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined => {
   // Read over every exact-name candidate, so `builtByPrism3`'s duplicate rule can fire: a Figma Duplicate of Prism3's
   // Scrim copies its stamp and its as-built record, which names the original's id, not its own.
-  const named = (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly XNode[]).filter((n) => n.type === 'COMPONENT' && n.name === SCRIM_DEF);
+  const comps = (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly XNode[]).filter((n) => n.type === 'COMPONENT');
+  const named = comps.filter((n) => n.name === SCRIM_DEF);
   const reads = named.map((n) => ({ id: n.id, stamp: n.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(n)?.id }));
   const ours = builtByPrism3(reads);
-  return named.find((_, i) => ours(reads[i]));
+  return named.find((_, i) => ours(reads[i])) ?? earlierLone(comps, SCRIM_DEF, STAMP_KEY);
 };
 
 /** What a set's furniture lacks, as the dry run lists it (#2803). Each count is a part the draw would place and the page
