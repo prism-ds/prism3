@@ -1595,7 +1595,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
    *  takes its main's own floor, as every instance does.
    *
    *  NO WIDTH IS WRITTEN TO THE SPECIMEN. It is a layer inside its `_Doc-block` instance, and Figma silently drops a width
-   *  written to one (`resize`, `minWidth`: the live run of 0.205.0, `style-guide-cells.ts`), while it keeps a sizing mode
+   *  written to one (`resize`, `minWidth`: the live run of 0.205.0, docs/45 §6), while it keeps a sizing mode
    *  and a padding. #3211 and #3318 set FIXED, `resize` and `minWidth`: only the FIXED held, so in the template each
    *  specimen froze at the width it hugged (Dialog 62px with no floor, Accordion at its 120px floor, its title wrapped and
    *  "components" broken across lines; owner review, 2026-11-13). So the specimen FILLs its stage, and the stage's

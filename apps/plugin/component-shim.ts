@@ -137,6 +137,9 @@ export type ShimOpts = {
    *  page, its members making instances as the stand-ins' do; and a FRAME search by shared plugin data answers with the
    *  top-level frames that carry it, as Figma's does. Opt-in, so nothing else moves. */
   liveSets?: boolean;
+  /** #4488 — INSTANCES OF THE SETS THIS NAMES HOLD THEIR MAIN'S LAYERS, as Figma's do: a copy of each, by place and name, for
+   *  a drawing that styles a layer inside an instance (the style guides' samples). Any other instance holds none here. */
+  instanceLayers?: RegExp;
   /** #3308 — A FILE OF SEVERAL PAGES, as Set up file makes one. Under `liveRoot`, the root's searches read the top level
    *  of every page this returns instead of `page`'s alone, so a set built onto one page is found from another, as on
    *  Figma, and found the shim's own way (a member answers as a reference that makes instances). `getNodeByIdAsync` also
@@ -1929,6 +1932,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // are its main's): the text of the main it points at NOW, so a swap moves them. A catalog component has one
             // per TEXT property `compTexts` gives it, at the default metrics.
             if (main) Object.defineProperty(inst, '_liveMain', { configurable: true, enumerable: false, writable: true, value: main });
+            if (main && opts.instanceLayers?.test(owner === PAGE_OWNER ? name : owner.name)) {
+              const copy = (n: Node): Node => { const c = mkNode(String(n.type)); c.name = n.name; for (const k of (n.children as Node[] | undefined) ?? []) c.appendChild(copy(k)); return c; };
+              for (const k of (main.children as Node[] | undefined) ?? []) inst.appendChild(copy(k));
+            }
             const textsOf = (): Node[] => {
               const live = inst._liveMain as Node | undefined;
               const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown }): Node => ({ name, type: 'TEXT', fontSize: m.fontSize, lineHeight: m.lineHeight }) as unknown as Node;
@@ -2643,6 +2650,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
           if (moved) n[key] = next;
         }
       });
+      // #4488 — A NEW SET'S VARIANTS CAN BE INSTANCED AT ONCE, as Figma's can. The search installs that here, so the
+      // first instance runs it: without this a part drawn from in the run that built it looked as if it had no instances.
+      if (opts.liveSets) for (const c of set.children as Node[]) if (!Object.getOwnPropertyDescriptor(c, 'createInstance'))
+        Object.defineProperty(c, 'createInstance', { configurable: true, enumerable: false, value: () => {
+          delete (c as Record<string, unknown>).createInstance;
+          (shim.root as { findAllWithCriteria(q: { types: string[] }): unknown }).findAllWithCriteria({ types: ['COMPONENT_SET'] });
+          return (c as unknown as { createInstance(): Node }).createInstance();
+        } });
       return set;
     },
     // A page the executor can SEARCH, not just append to. It finds its set here by name and type, so

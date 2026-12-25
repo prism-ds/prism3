@@ -1,17 +1,17 @@
 # 45 — The style-guide generator
 
-**Status:** phase 1 (color) built in `apps/plugin/src/style-guide.ts` + `style-guide-cells.ts`, with the tables filter and host yielding of #1778. **Phase 2 (dimension, font variables, text styles) built** in the same two files, offline-tested, with the review of `4faeb98a` and the owner's live run of it folded in (the owner's spacing and radius cell structure, a variable's kind, fonts loaded and pinned before binding), awaiting the owner's next live check (§6, "How phase 2 decides"; §7). **Phase 3 partly built:** the border-width and opacity variable tables (#2353, batch 1), the Effect and Gradient style tables (#2584, batch 2a) and the Grids table (#3171) are in `PHASE_TYPES` (`style-guide.ts`). Motion (duration and easing variables), unbound font-style variables, paragraph spacing and indent, and effect or gradient *variables* are still not built; a run's note names them as a later phase (`LATER_KIND`).
+**Status:** drawn as sheets by `apps/plugin/src/style-guide.ts`, `style-guide-sheet.ts` and `docs-parts.ts` (#4488). Before that, phase 1 (color) was built in `style-guide.ts` and a cell file since removed, with the tables filter and host yielding of #1778. **Phase 2 (dimension, font variables, text styles) built** in the same two files, offline-tested, with the review of `4faeb98a` and the owner's live run of it folded in (the owner's spacing and radius cell structure, a variable's kind, fonts loaded and pinned before binding), awaiting the owner's next live check (§6, "How phase 2 decides"; §7). **Phase 3 partly built:** the border-width and opacity variable tables (#2353, batch 1), the Effect and Gradient style tables (#2584, batch 2a) and the Grids table (#3171) are in `PHASE_TYPES` (`style-guide.ts`). Motion (duration and easing variables), unbound font-style variables, paragraph spacing and indent, and effect or gradient *variables* are still not built; a run's note names them as a later phase (`LATER_KIND`).
 **Issue:** #259. **Why a plugin feature, not a separate tool:** `docs/09` §4 — the tables document the variables a theme write left in *this* file, so they read `figma.variables` rather than the engine's emission, and they live where the designer already works.
 
 This is the design record for every phase. Section 2 holds the owner's decisions, verbatim in substance and closed. Anything this document adds beyond them is marked **proposed, owner to confirm**. The list of those items is §8.
 
 ---
 
-**Since #4488 the semantic colors are sheets, not tables.** See "Decided (2026-12-22, #4488)" in section 2. Everything below about color tables, their contrast column, the specimen by role, Semantic colors and Inverse colors describes the look before it, which files drawn earlier still hold. Palettes and every other type are still tables.
+**Since #4488 every style guide is a sheet, not a table.** See the two decisions dated 2026-12-22 in section 2. Everything below about tables, columns, headers, the name cell, the grid that hugs, the cell sets and the pictures in them describes the look before it, which files drawn earlier still hold. What a run plans, how it finds, keeps and removes what it drew, and how it shares the host's thread are as written.
 
 ## 1. What it is
 
-The generator draws one table per token group onto the file's token pages, built from instances of three cell component sets. The tables are *documentation of the file*: every specimen is bound to the variable it shows, so a changed value repaints the specimen with no rerun, and a rerun refreshes the static text (values, aliases, contrast) and reports what moved.
+The generator draws one table per token group onto the file's token pages, each a section of a sheet built from the shared Docs parts. The tables are *documentation of the file*: every specimen is bound to the variable it shows, so a changed value repaints the specimen with no rerun, and a rerun refreshes the static text (values, aliases, contrast) and reports what moved.
 
 Two halves, the shape every executor in the plugin takes:
 
@@ -138,6 +138,22 @@ The owner approved one look for style guides, usage panels and specs (the drawin
 - **Superseded by this:** the inverse guides' column alignment under Semantic colors, and moving them out of a frame a designer made (2026-10-19, Q412 A). A frame a designer made around the old color tables stays theirs, without them.
 
 The part names, the sheets' words and "Earlier docs" are DRAFT.
+
+### Decided (2026-12-22, #4488): every style guide as a sheet
+
+The rest of the approved look: what was still a table is a section of a sheet, drawn by `style-guide-sheet.ts` from the same parts, and the old table drawing is gone. Everything decided above for the color sheets holds for each of these.
+
+- **The sheets.** On `↳ Primitive tokens`, side by side: **Palettes**, **Dimensions** (the raw sizes, with border widths and opacity while they are raw) and **Fonts** (Q4488.8). On `↳ Semantic tokens`, after the color sheets: **Overlays**, **Type**, **Space and size**, **Shape and depth** and **Motion**. On `↳ Grids & layouts`, one sheet, **Grids and layouts**, with the content widths under the grids.
+- **Scrim and Veil** have a sheet of their own after Inverse color (#2964, Q596 A), so Color and Inverse color pair one to one.
+- **A palette is a strip:** each step a swatch over its number, in one instance. The hex and the roles that use a step are on the variable.
+- **Type.** A row is a style's name, its sample in the style, its size and line height, and its font style. Where the file sets Arabic, a row is the Latin sample and the Arabic one side by side (Q4488.7 A, #5818): the same style, the Arabic one pinned to its script's mode in the component. The narrow column names the fonts and says what changes in Arabic.
+- **Bars** are four times their size, twice or once where the longest would pass the column, each half bound to the variable as its left padding (§6: the one width a plugin can set inside an instance). A size drawn at its own size stands on a stage instead: control heights, icon sizes, radii, border widths, opacity, shadows, gradients, grids and motion cards. A stage's shapes are layers of its own, not instances, so each is bound straight to its variable or style.
+- **Radii moved.** A radius outside `core` is a role, so its table is on Semantic tokens, in Shape and depth, even where no radius aliases another. A run moves a table drawn on Primitive tokens there, and a table Prism3 moved doesn't read as moved by hand.
+- **One form of name** (#4318): every group's layer is "Style guide — <title>", as every table's is. A group still named the older way is renamed on the next run.
+- **A new part is waited for.** Figma lists a new component's properties on its instances only from its next turn (#4900, JOB 128), so the run that builds the parts hands the thread back until an instance lists them. Without it a file's first sheets showed the parts' own sample words.
+- **No longer used:** the table header, description, name cell, token names, dimension display, font sample, paragraph spacing and text decoration options, and the three `_style-guide-*` cell sets, which stay in a file that has them. A frame a designer made around Prism3's tables is no longer adopted as a group: it stays theirs, without the tables.
+
+The sheets' words, the sample words and "Overlays" are DRAFT. The Arabic sample needs a reader's check.
 
 ### Decided (2026-10-28, #3135): Effect styles and Gradient styles each in a group frame
 

@@ -372,7 +372,7 @@ export type SizesOffer = { offer: { def: string; sizes: string[]; variants: numb
  *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
 
-/** A style-guide specimen (#259) — the `type` axis of `_style-guide-swatches` a table row instances. */
+/** A style-guide specimen (#259) — how a color row shows its role. */
 export type SwatchType = 'default' | 'text' | 'icon' | 'border' | 'transparency';
 /** How a style-guide value cell prints a color. */
 export type ValueFormat = 'hex' | 'rgba' | 'hsl' | 'hsb';
