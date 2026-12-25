@@ -42,7 +42,7 @@
 import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
-import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
+import type { PruneGroups, PruneHold, PruneWhy } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
 import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf } from './update-scope';
@@ -421,6 +421,10 @@ export const UPDATE_COPY = {
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
   themeChanged: 'Differs from the brand',
+  /** #678 (owner decision Q-HE4 A, 2026-12-24; DRAFT words): until Prism3 records what it wrote, an edit to a variable or a
+   *  style can't be told from its own value, so the row says so, and, ticked, that the update writes every one. */
+  themeUnseen: 'Prism3 can’t see edits to variables or styles yet.',
+  themeWritesAll: 'This update writes all of them, replacing any edit.',
   /** #6017 (DRAFT): the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */
   themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: Prism3 can’t use ${andList([...f])} here. Check that ${f.length === 1 ? 'it’s' : 'they’re'} installed`,
   themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
@@ -539,8 +543,6 @@ export const UPDATE_COPY = {
   retire: 'Remove unused icons',
   retireLine: (names: readonly string[]): string => `${names.join(', ')} · Prism3 no longer builds ${names.length === 1 ? 'it' : 'them'} for this brand`,
   retireRule: 'After the update, each one is removed only if nothing in this file uses it.',
-  /** Owner decision Q5 A (#5667, 2026-12-22). DRAFT wording. */
-  retireLimit: 'Prism3 can’t tell if a glyph was only moved or rotated.',
   retireKept: (x: { readonly names: readonly string[]; readonly why: string }): string => `Kept ${x.names.join(', ')}: ${x.why}.`,
   /** #5556 (DRAFT, pre-approved): the opt-in removal of the sizes a brand turned off: its row, what it takes, and what the
    *  check cannot see. The host sends a line for each size it keeps. */
@@ -548,8 +550,8 @@ export const UPDATE_COPY = {
   dropSizes: 'Remove sizes turned off',
   dropSizesLine: (name: string, sizes: readonly string[], variants: number): string => `${name}: ${sizes.join(', ')} (${variants} variant${variants === 1 ? '' : 's'}) · removed by the Sizes setting`,
   dropSizesRule: 'Each size is counted again after the update, and removed only if nothing in this file uses it.',
-  /** What a variant's record can't show, as `retireLimit` says for an icon (Q5 A). The guide has the whole list. */
-  dropSizesUnseen: 'Prism3 can’t tell if a layer in one was only moved, resized, rotated, masked or locked, or given a blend mode, an annotation or a dev status. Look through these sizes before you remove them.',
+  /** What a variant's record can't show (Q5 A). The guide has the whole list. DRAFT since #5709, which the check now sees most of. */
+  dropSizesUnseen: 'Prism3 can’t tell if a layer in one was only moved or resized, or if something was changed inside a nested component. Look through these sizes before you remove them.',
   dropSizesLimit: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
   guides: 'Style guides',
   /** #4876, #5417: the Specs row (owner decision 2026-12-04, item 11: the name is "Specs"). Its count, DRAFT. */
@@ -673,7 +675,13 @@ export const UPDATE_COPY = {
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
   duePanel: '+ usage panel',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
-  cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
+  /** #6140 (Q-HE7 A; DRAFT words): the lead, the word after a name, and the line that says why a row starts unticked. */
+  cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything that may be yours, or that other files may use, starts unticked.',
+  cleanWhy: { edited: 'Edited', published: 'Published', unchecked: 'Not checked' },
+  cleanWhyLine: (y: PruneWhy, vars: number | null): string => (vars ? `${vars} variable${vars === 1 ? '' : 's'} the brand doesn’t write · ` : '') + (y.w === 'published' ? 'Other files may use it. Prism3 can’t see them.'
+    : y.w === 'unchecked' ? (vars ? `Prism3 can’t tell who made ${vars === 1 ? 'it' : 'them'}` : 'Prism3 can’t tell whether it was edited. Kept unless you tick it.') : y.of ? `A copy of ${y.of}. Kept unless you tick it.` : 'Its name or description was changed. Kept unless you tick it.'),
+  cleanTableEdited: 'Edited, moved or copied since Prism3 drew it.',
+  cleanTableOld: 'Too old for Prism3 to tell whether it was edited.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
   /** #6015 (the issue's recommendation A), DRAFT: why a removal of usage panels, specs or tables failed, or how far it got. */
@@ -706,7 +714,6 @@ export const UPDATE_COPY = {
   /** #5411, DRAFT for the owner: a spec's second line, its status word (`cleanWord.specs`) and the note under the group. */
   cleanSpecLine: 'Spec · specs are set to None in Docs',
   cleanSpecsKeep: 'Specs edited by hand stay. Choosing components in Docs draws the rest back.',
-  cleanTableLine: 'Style-guide table Prism3 no longer draws',
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
   cleanTableOffLine: 'Style-guide table · style guides are set to None in Docs',
@@ -725,8 +732,7 @@ export const UPDATE_COPY = {
   /** DRAFT (#5198 slice 4): the chevron's accessible name, which the board draws as a bare chevron. */
   cleanSlideOpen: (collection: string): string => `Stale variables in ${collection}`,
   /** #1577: the styles admitted by their description alone, named under Styles (not on the board; asked on #5198). */
-  cleanRenamed: (names: readonly string[]): string => `Renamed by hand: ${names.join(', ')}. Included because each still carries the description Prism3 wrote.`,
-  cleanConsequence: 'Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.',
+  cleanConsequence: 'Deleting a style or variable unbinds any layer that uses it.',
   remove: (n: number): string => `Remove ${n} item${n === 1 ? '' : 's'}`,
   /** #3711 (Q-UF2 A), DRAFT: the button while the update passes changes on to files that use the library, and the
    *  callout above it that names each one. */
@@ -878,7 +884,9 @@ export type CleanTile = { readonly style: string } | { readonly collection: Coll
  * `word`, its second line and status word; `vars`, a collection's stale variables for its read-only slide-over.
  */
 export type CleanItem = { readonly key: string; readonly group: CleanGroup; readonly name: string; readonly line: string; readonly word: string;
-  readonly n: number; readonly tile: CleanTile; readonly hold: CleanHold; readonly vars?: readonly string[] };
+  readonly n: number; readonly tile: CleanTile; readonly hold: CleanHold; readonly vars?: readonly string[];
+  /** #6140 (Q-HE7 A): it starts unticked, and this says why. */
+  readonly why?: PruneWhy['w'] };
 
 /**
  * #5198 slice 4: Clean up's rows, in `CLEAN_GROUPS` order: a style per row; a collection per row, plan-owned (its stale
@@ -891,7 +899,7 @@ export const cleanItemsOf = (o: {
   readonly panels: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
   /** #5411: the specs, counted as the usage panels are, while Docs › Specs is None. */
   readonly specs?: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
-  readonly tables: readonly { readonly id: string; readonly name: string }[];
+  readonly tables: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
   /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
   readonly offTables?: readonly { readonly id: string; readonly name: string }[];
   readonly setName: (id: string) => string;
@@ -926,13 +934,18 @@ export const cleanItemsOf = (o: {
   }
   for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
-  const off = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
+  const off: readonly (typeof o.tables)[number][] = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
   for (const t of [...o.tables, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: off.includes(t) ? W.guides : W.retired,
-    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : UPDATE_COPY.cleanTableLine, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id } });
+    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : t.unrecorded ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
+    // A run removes the tables nobody changed by itself, so one still listed was edited, moved or copied, or can't be checked.
+    ...(off.includes(t) ? {} : { why: t.unrecorded ? 'unchecked' as const : 'edited' as const }) });
   // #5392: an empty former page per row, named as the Pages panel names it (no "↳ "), held by its full name.
   for (const page of g?.pages ?? []) out.push({ key: `page=${page}`, group: 'pages', name: page.replace(/^↳ /, ''), n: 1, word: W.empty,
     line: UPDATE_COPY.cleanPageLine, tile: { row: 'setup' }, hold: { kind: 'page', name: page } });
-  return out;
+  return out.map((x): CleanItem => {
+    const y = g?.why && Object.prototype.hasOwnProperty.call(g.why, x.key) ? g.why[x.key] : null;
+    return y ? { ...x, why: y.w, line: UPDATE_COPY.cleanWhyLine(y, x.group === 'variables' ? x.n : null) } : x;
+  });
 };
 
 /** #5198 slice 4: how many items Remove takes now (`k`, the rows not held) out of every item listed (`n`). */
@@ -959,6 +972,7 @@ export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<st
     modes: ph.flatMap((h) => (h.kind === 'mode' ? [{ collection: h.collection, mode: h.mode }] : [])),
     furniture: ph.flatMap((h) => (h.kind === 'furniture' ? [h.def] : [])),
     pages: ph.flatMap((h) => (h.kind === 'page' ? [h.name] : [])),
+    also: pruneRows.filter((x) => x.why && !held.has(x.key)).map((x) => x.key),
   };
   return {
     prune: pruneRows.some((x) => !held.has(x.key)) ? prune : null,

@@ -321,7 +321,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    - **How.** "Nearest" can't be said with descendant selectors, so each brand and mode has one `@scope` rule
      (`brandSelectors`, `packages/tokens/sd.ship.mjs`). It holds only the names that can differ between the file's brands and
      modes (`buildBrandScope`), 286 of Prism3's 940, since every other is inherited. Prism3's CSS goes from 165 KB to
-     185 KB gzipped.
+     179 KB gzipped.
    - **Compatibility.** Every rule and selector from before is unchanged, so `data-theme="brand-b-dark"` still works, and is
      what a browser without `@scope` falls back on. A file with one brand ships the same bytes. No guaranteed name moves, so
      `CONTRACT_VERSION` stays (§2.10).
@@ -331,7 +331,16 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
      makes one (§4.6).
    - Gates: `lint-brand-css.ts` nests both attributes in Chromium and compares each element with its nearest pair and with
      the Figma emission; `check-package.mjs` [BRAND] holds each rule to the engine's tree.
-   **Not yet:** shadcn, Tailwind and the MCP per brand.
+   **shadcn, Tailwind and the MCP, built (2026-12-23).** The shadcn/ui and Tailwind themes answer the same `data-brand`, on any
+   element, beside shadcn's `.dark` (`brandRules`, `packages/engine/web-themes.ts`). They set only what differs. A radius,
+   font or easing two brands don't share is read from `--<key>-value`, as shadows are (#4309), because Tailwind writes a
+   literal into each utility. Light inside dark stays out, as in stock shadcn, and so does high contrast, which those
+   themes don't carry (Q-WB1, #4472 comment 7984629868, open; built as recommended). A file with one brand ships the same bytes.
+   `theme_brand` and `export_theme` take `brands`, a list added to `brand` by `addBrandAsModes`. The result lists every brand
+   with its modes and what the file kept, and each contrast failure carries `brand` and `appearance` (Q-WB2, same comment,
+   open; built as recommended). A call with one brand returns what it did.
+   Gates: `lint-brand-css.ts` [THEME] compiles both themes in stock Tailwind and compares each nested element with the token
+   CSS; `lint-shadcn-contrast.ts` measures Brand B; `test.ts` #4472 MCP brands (a) to (e).
 9. **Guides and skills.** `prism3-theme`, `prism3-build-ui`, and a public guide.
 
 The proposal's risks and its gates per phase are in #4472's comment 7200650159 and not restated here: the color
@@ -476,11 +485,13 @@ brand's dark is generated, and can then be edited, as Brand B's can.
   settings and colors, and leaves a color something else in the file uses. Other unsaved edits stay.
 - **A rename** changes the brand's modes, settings and colors, so its names in code change. A name another brand, a mode or a
   generated mode has is refused, and the field says so. Names are stored as slugs, so a name's own capitals are not kept.
-- **In Figma** a rename adds a brand and leaves the old one's mode (`docs/44` §9.1). Update file's Theme row names each brand it
-  adds or stops writing. With the last added brand gone, frames set to it show the main brand. With another left, they keep
+- **In Figma** a rename made in the panel is followed: the brand's mode is renamed in place, so frames set to it stay on it
+  (#5828, owner decision A, 2026-12-24, which supersedes `docs/44` §9.1 for an added mode). A brand removed and another added
+  under its name are two: the old mode steps aside as `‹name›-2`. A rename the panel never saw, in a design.md opened there,
+  still adds a brand and leaves the old mode. Update file's Theme row names each brand it adds or stops writing. With the last added brand gone, frames set to it show the main brand. With another left, they keep
   their colors and fonts, and lose the weights, corners and motion only that brand differed on. The run log names the mode it
-  left, and adding the brand back takes that mode again. Clean up keeps the mode while a layer pins it, and since this change
-  the colors that mode shows. `test-write-brand.ts` arm O holds these against the file.
+  left, and Undo remove takes that mode again. Clean up keeps the mode while a layer pins it, and since this change
+  the colors that mode shows. `test-write-brand.ts` arm P holds these against the file.
 
 ---
 

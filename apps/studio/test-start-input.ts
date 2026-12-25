@@ -124,6 +124,9 @@ console.log('\nImport errors name their line (S7)\n');
     ['#4543 a blank font', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  families:\n    display: Inter\n    body: ""\n---\n', 8, /typography\.families\.body: the font name is blank/],
     ['#4543 a mode\'s blank font', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  families:\n    title: Inter\nmodeLevers:\n  dark:\n    families:\n      title: ""\n---\n', 11, /modeLevers\.dark\.families\.title: the font name is blank/],
     ['#4032 an empty type style', '---\nname: x\ncolors:\n  primary: "#3366ff"\n  neutral-900: "#2A2522"\ntypography:\n  body-x:\n---\n', 7, /typography\.body-x: the type style is empty/],
+    // The line comes with the engine's error, so `errorLine`'s own look for the closing fence, which trims both ends, is not reached.
+    ['#5782 an indented fence', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral:\n  hue: 200\n  ---\nlayout: { baseColumns: 16 }\n---\n', 6, /"---" is indented/],
+    ['#5822 a blank font in a type style', '---\nname: x\ncolors:\n  primary: "#3366ff"\n  neutral-900: "#2A2522"\ntypography:\n  body-md:\n    fontFamily: ""\n    fontSize: 16px\n---\n', 8, /typography\.body-md\.fontFamily: the font name is blank/],
     // #6059: a setting that would have been dropped or misread. Mutations, each failing here by name: `assertBrandSettings` not
     // asked → `a misspelled setting`; the list step out of `errorLine` → `a gradient stop in a list`.
     ['#6059 a misspelled setting', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ndensty: compact\n---\n', 5, /engine refused it: densty: Prism3 has no setting by this name\. Did you mean density\? Fix it in the design\.md, then import it again\./],

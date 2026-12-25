@@ -70,7 +70,7 @@
     { "file": "test-tabs-indicator.ts", "floor": 5, "shard": 2 },
     { "file": "test-slot-migration.ts", "floor": 219, "shard": 4 },
     { "file": "test-slot-constraints.ts", "floor": 30, "shard": 4 },
-    { "file": "test-style-guide.ts", "floor": 598, "shard": 1 },
+    { "file": "test-style-guide.ts", "floor": 663, "shard": 1 },
     { "file": "test-style-guide-reads.ts", "floor": 12, "shard": 1 },
     { "file": "test-remap-match.ts", "floor": 65, "shard": 1 },
     { "file": "test-style-guide-page.ts", "floor": 15, "shard": 3 },
@@ -126,8 +126,8 @@
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
     { "file": "test-scan-scope.ts", "floor": 25, "shard": 2 },
     { "file": "test-own-bindings.ts", "floor": 7, "shard": 2 },
+    { "file": "test-docs-parts.ts", "floor": 50, "shard": 4 },
     { "file": "test-match-targets.ts", "floor": 9, "shard": 2 },
-    { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 },
     { "file": "test-component-read.ts", "floor": 42, "shard": 1 },
     { "file": "test-component-status.ts", "floor": 41, "shard": 1 }
   ],

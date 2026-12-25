@@ -443,6 +443,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['agent-write-guard.ts', 'const errText', 'data', "the node writes' `refused` and their handler-threw message, agent data only (#5316)"],
   ['agent-writes.ts', 'const errText', 'data', "set-properties' `refused` details, agent data only (#5316)"],
   ['build-deps.ts', 'DependencyBuildError', 'data', 'thrown, and posted by main.ts and update-apply.ts with failureDetail'],
+  ['brand-def.ts', 'try { brandTheme(input)', 'engine', "why a saved brand can't be used (#6076): it goes to the verdict's causes, never its lines"],
   ['canvas-furniture.ts', 'furniture:', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
   ['dev-commands.ts', 'run-code:', 'data', 'a dev-only command, answered to the agent'],
   ['host-detail.ts', 'e instanceof Error ? e.message', 'helper', 'failureDetail itself'],
@@ -514,7 +515,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
       ['an unreadable set', `⚠ 1 misses (set -> definitions UNREADABLE on the combine-time handle (${fd(e)}) and READABLE on a freshly-resolved one)`],
       ['the slot carry', unkeptLine('Card', { kind: 'rows', bytes: 0, refused: fd(e) })],
       ['the marking', `✗ write failed — ${partialWriteItem({ loose: 2, parked: 0, frame: null, intoExistingSet: 0, markError: fd(e) })}`],
-      ['the contrast note', `The saved brand did not resolve (${fd(e)}), so the contrast column reads "—"`],
+      ['the contrast note', `The saved brand did not resolve (${fd(e)}), so contrast reads "—"`],
       ['the restore', `Saved brand not restored — ${fd(e)}`],
       // #4690 review: an animation entry the host refused, in the shape `write-animation-styles.ts` pushes it.
       ['an animation entry', `Animation styles: 59 (+59); 1 value not written: Dialog/enter/panel/default: the scale entry ('Scale') was not added, Figma refused the write (${fd(e)})`],

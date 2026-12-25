@@ -64,8 +64,10 @@
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pendingModeRenames, persistInput, restoreInput } from './src/persist-figma';
-import { recordAsRenamed } from './src/rename-modes';
+import { modeNamesOf, modesAsideNote, recordAsRenamed, renameModes, resolveModes } from './src/rename-modes';
 import { detailOf, recordOf } from './src/theme-record';
+import { staleModesOf } from './src/prune-figma';
+import { ownedModeIds } from './src/write-figma';
 import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
@@ -114,11 +116,12 @@ const facesFor = (inputs: BrandInput[], extra: { family: string; style: string }
   return [...out.values()];
 };
 const fileFor = (inputs: BrandInput[]): FileShim => { const f = new FileShim(); f.faces = facesFor(inputs); return f; };
-const apply = async (input: BrandInput, f: FileShim) => runApplyTheme(input, f as any);
+const apply = async (input: BrandInput, f: FileShim, modesWere?: unknown) => runApplyTheme(input, f as any, undefined, undefined, undefined, modesWere);
 /** An apply whose throw is a named failure, not a crash: a refused `addMode` mid-write throws (#4157's whole point). */
-const tryApply = async (input: BrandInput, f: FileShim): Promise<{ ok: false; threw: string; limit?: undefined; variableLimit?: undefined } | Awaited<ReturnType<typeof runApplyTheme>>['guarded']> => {
-  try { return (await apply(input, f)).guarded; } catch (e) { return { ok: false, threw: (e as Error).message }; }
+const tryApplyWere = async (input: BrandInput, f: FileShim, modesWere?: unknown): Promise<{ ok: false; threw: string; limit?: undefined; variableLimit?: undefined } | Awaited<ReturnType<typeof runApplyTheme>>['guarded']> => {
+  try { return (await apply(input, f, modesWere)).guarded; } catch (e) { return { ok: false, threw: (e as Error).message }; }
 };
+const tryApply = (input: BrandInput, f: FileShim) => tryApplyWere(input, f);
 
 const col = (f: FileShim, name: string): any => f.collections.find((c: any) => c.name === name);
 const v = (f: FileShim, name: string): any => f.vars.find((x: any) => x.name === name);
@@ -619,7 +622,7 @@ const main = async () => {
     const keptNow = (): string[] => f.vars.flatMap((x: any) => ids.filter((m) => m in x.valuesByMode).map((m) => `${x.id} ${m} ${JSON.stringify(x.valuesByMode[m])}`));
     const kept0 = keptNow();
     const pending = pendingModeRenames(f.root as any), next = restoreInput(f.root as any)!;
-    const drawer = detailOf(recordAsRenamed(recordOf(plansOfTheme(plainTheme(withMode('promo')))), [{ from: 'promo', to: NEW, brand: 'brand-b' }]), recordOf(themePlans(next)));
+    const drawer = detailOf(recordAsRenamed(recordOf(plansOfTheme(plainTheme(withMode('promo')))), new Map([[NEW, ['promo']]]), next.customModes!.map((c) => c.name)), recordOf(themePlans(next)));
     ok(drawer.collections.length === 1 && drawer.collections[0]!.name === 'brand',
       `#4472 N: in the Updates drawer the rename itself lists nothing: only the new brand's values do (${J(drawer.collections.map((c) => c.name))})`);
     // A Figma plan that allows as many modes as the largest collection has now, and no more, on every collection.
@@ -633,6 +636,99 @@ const main = async () => {
     ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `color/${NEW}`]),
       `#4472 N: the renamed mode's ${kept0.length} values don't move, and the run log offers it to Clean up (${J(g.ok ? g.result.ob : g)})`);
     ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
+  }
+
+  // ── O  A CUSTOM MODE A PERSON RENAMED (#5828, owner decision A) ────────────────────────────────────────────────────
+  // The file holds `promo`, its own surfaces and shadow, all of it in the `brand` collection (#5642: a mode has no shadow styles of its own now); the panel then renames it, and Update file writes with the earlier
+  // names the panel sends. Typed here: a layer set to the mode follows only if the Figma mode keeps its id.
+  // Mutations: `modesWere` not passed on by Apply Theme → `#5828 O: renamed`; the modes left over not stepping aside →
+  // `#5828 O: replaced`; the brand's own word for a mode's name read before the panel's → the same; `beforeMoves` counting a
+  // re-added name once → `… mode limit`; no spare name → `#5828 O: swapped`.
+  console.log('O — a custom mode a person renamed keeps its Figma mode');
+  {
+    const withModes = (...names: string[]) => ({ ...structuredClone(prism3), customModes: [...prism3.customModes!, ...names.map((name) => ({ name, base: 'light' as const }))],
+      surfaces: { ...prism3.surfaces, ...Object.fromEntries(names.map((n) => [n, { base: 100 }])) }, modeLevers: { ...prism3.modeLevers, ...Object.fromEntries(names.map((n) => [n, { radius: 2, shadow: { softness: 0.9 } }])) } }) as BrandInput;
+    const start = async (...names: string[]) => {
+      const f = fileFor([prism3]);
+      await apply(withModes(...names), f);
+      const holds = (n: string): string[] => f.collections.flatMap((c: any) => c.modes.filter((m: any) => m.name === n).map((m: any) => `${c.name} ${m.modeId}`));
+      return { f, holds, modes: holds(names[0]!), own: (f.styles.effect as any[]).filter((s) => s.name.startsWith(`shadow-${names[0]}/`)).length };
+    };
+    const a = await start('promo');
+    const drawer = detailOf(recordAsRenamed(recordOf(themePlans(withModes('promo'))), modeNamesOf(a.f.root as any, withModes('sale'), { sale: ['promo'] }), withModes('sale').customModes!.map((c) => c.name)), recordOf(themePlans(withModes('sale'))));
+    await apply(withModes('sale'), a.f, { sale: ['promo'] });
+    ok(a.modes.length > 0 && a.own === 0 && J(a.holds('sale')) === J(a.modes) && !a.holds('promo').length,
+      `#5828 O: renamed: promo is now sale under the same id (${J([a.modes, a.holds('sale'), a.holds('promo')])})`);
+    ok(!drawer.collections.length, `#5828 O: the Updates drawer lists no variable for a rename alone (${J(drawer.collections.map((c) => c.name))})`);
+    // The write stopped after the rename, so the file's brand still says promo; renamed again, the mode is found by the name
+    // the stopped run gave it.
+    persistInput(a.f.root as any, withModes('promo'));
+    await apply(withModes('deal'), a.f, { deal: ['sale', 'promo'] });
+    ok(J(a.holds('deal')) === J(a.modes) && !a.holds('sale').length, `#5828 O: stopped: renamed again after a run that stopped part-way, it is still found (${J(a.holds('deal'))})`);
+    // Renamed, and another added under its old name: the first keeps its Figma mode, the second gets a new one, on a plan
+    // with room for exactly that.
+    const b = await start('promo');
+    const most = Math.max(...b.f.collections.map((c: any) => c.modes.length));
+    const cap = (f: any, n: number): void => {
+      const limit = (c: any): any => { const add = c.addMode.bind(c); c.addMode = (x: string) => { if (c.modes.length >= n) throw new Error(`in addMode: Limited to ${n} modes only`); return add(x); }; return c; };
+      const make = f.createVariableCollection.bind(f);
+      f.createVariableCollection = (name: string) => limit(make(name));
+      for (const c of f.collections) limit(c);
+    };
+    cap(b.f, most + 1);
+    const g = await tryApplyWere(withModes('sale', 'promo'), b.f, { sale: ['promo'], promo: [] });
+    ok(g.ok && J(b.holds('sale')) === J(b.modes) && b.holds('promo').length === b.modes.length && !b.holds('promo').some((x) => b.modes.includes(x)),
+      `#5828 O: another added under its old name is told apart: sale has the old mode, promo a new one (${J(g.ok ? [b.holds('sale'), b.holds('promo')] : g)})`);
+    const full = await start('promo');
+    cap(full.f, col(full.f, 'brand').modes.length);   // no room for one more brand
+    const lim = await tryApplyWere(withModes('sale', 'promo'), full.f, { sale: ['promo'], promo: [] });
+    ok(!lim.ok && !!lim.limit && J(full.holds('promo')) === J(full.modes), `#5828 O: another added, at the plan's mode limit: refused for the one new mode, before anything is written (${J(lim)})`);
+    // Removed, and another added. Under a new name: promo stays and sale is new. Under its own name: the old one steps aside
+    // with its id, and promo is new. Every value left keeps its own there; a variable only the old mode changed is removed, as
+    // it is for any removed mode, and named in the run log.
+    const c = await start('promo');
+    await apply(withModes('sale'), c.f, { sale: [] });
+    ok(J(c.holds('promo')) === J(c.modes) && c.holds('sale').length === c.modes.length, `#5828 O: removed and another added: promo stays and sale is new (${J([c.holds('promo'), c.holds('sale')])})`);
+    const d = await start('promo'), id = d.modes[0]!.split(' ')[1]!;
+    const look = (): Map<string, string> => new Map(d.f.vars.filter((x: any) => id in x.valuesByMode).map((x: any) => [x.id, J(x.valuesByMode[id])]));
+    const was = look(), other = { ...withModes('promo'), surfaces: { ...prism3.surfaces, promo: { base: 300 } }, modeLevers: { ...prism3.modeLevers, promo: { density: 'compact', weights: { strong: 500 }, radius: 0.5 } } } as BrandInput;
+    const had = new Set(d.f.vars.map((x: any) => x.id));
+    const r = await tryApplyWere(other, d.f, { promo: [] });
+    const moved = [...was].filter(([v0, x]) => look().get(v0) !== x).map(([v0, x]) => [d.f.vars.find((y: any) => y.id === v0)?.name, x, look().get(v0)]);
+    ok(J(d.holds('promo-2')) === J(d.modes) && d.holds('promo').length === 1 && d.holds('promo')[0] !== d.modes[0] && was.size > 100 && moved.every(([n]) => n === undefined) && r.ok && moved.length === (r.result.bl?.removed.length ?? 0),
+      `#5828 O: replaced: the removed mode steps aside as promo-2, under its own id, no value on it moved but the ${moved.length} the run log says no brand needs now, and promo is new (${J([d.holds('promo-2'), d.holds('promo'), was.size, moved.slice(0, 3)])})`);
+    // A brand variable that run made: on the old mode Figma leaves it blank, so it takes the file's own brand's value there.
+    const house = col(d.f, 'brand').modes[0].modeId, made = d.f.vars.filter((x: any) => !had.has(x.id) && house in x.valuesByMode);
+    ok(made.length > 0 && made.every((x: any) => J(x.valuesByMode[id]) === J(x.valuesByMode[house])), `#5828 O: replaced: each of the ${made.length} brand variables the run made has a value on the old mode, never a blank (${J(made.filter((x: any) => J(x.valuesByMode[id]) !== J(x.valuesByMode[house])).slice(0, 2).map((x: any) => [x.name, x.valuesByMode[id]]))})`);
+    ok(r.ok && modesAsideNote(r.result.modeMoves) === '1 removed mode renamed, since a new one has the name (promo→promo-2). Layers set to it stay on it', `#5828 O: replaced: the run says so (${r.ok ? modesAsideNote(r.result.modeMoves) : J(r)})`);
+    const brandCol = col(d.f, 'brand');
+    ok(staleModesOf(brandCol.modes, themePlans(other).brandPlan.flatMap((p) => p.modes), ownedModeIds(brandCol)).some((m) => m.name === 'promo-2'), '#5828 O: replaced: Clean up offers promo-2');
+    // Two modes that swap names, on a host that refuses a name another mode has, as Figma does.
+    const e = await start('promo', 'sale'), sales = e.holds('sale');
+    for (const c of e.f.collections as any[]) { const rename = c.renameMode.bind(c); c.renameMode = (m: string, n: string) => { if (c.modes.some((x: any) => x.name === n && x.modeId !== m)) throw new Error(`in renameMode: "${n}" is taken`); rename(m, n); }; }
+    const sw = await tryApplyWere(withModes('sale', 'promo'), e.f, { sale: ['promo'], promo: ['sale'] });
+    ok(sw.ok && J(e.holds('sale')) === J(e.modes) && J(e.holds('promo')) === J(sales) && !e.f.collections.some((c: any) => c.modes.some((m: any) => /moving/.test(m.name))), `#5828 O: swapped: each keeps its own Figma mode (${J(sw.ok ? [e.modes, e.holds('sale'), sales, e.holds('promo')] : sw)})`);
+    // A file from before every added mode was a brand (#5642) still holds both modes on `color`, where the plan names neither.
+    // The review's case: `sale` removed, `promo` renamed to it. Each step asks for a name, so the count is held down here.
+    const h = await start('promo', 'sale');
+    const color = col(h.f, 'color'), oldPromo = color.addMode('promo'), oldSale = color.addMode('sale');
+    let renamed = 0;
+    for (const c of h.f.collections as any[]) { const rename = c.renameMode.bind(c); c.renameMode = (m: string, n: string) => { if (++renamed > 20) throw new Error('renamed without end'); if (c.modes.some((x: any) => x.name === n && x.modeId !== m)) throw new Error(`in renameMode: "${n}" is taken`); rename(m, n); }; }
+    const old = await tryApplyWere(withModes('sale'), h.f, { sale: ['promo'] });
+    const named = (id: string): string => color.modes.find((m: any) => m.modeId === id)?.name;
+    ok(old.ok && named(oldPromo) === 'sale' && named(oldSale) === 'sale-2' && J(h.holds('sale').filter((x) => x.startsWith('brand '))) === J(h.modes) && h.holds('sale-2').length === 2,
+      `#5828 O: an older file: on color too, promo becomes sale and the removed sale steps aside (${J(old.ok ? [named(oldPromo), named(oldSale), renamed] : old)})`);
+    // A name that never comes free stops with an error, after one spare name at most.
+    const two = { name: 'c', modes: [{ modeId: '1', name: 'a' }, { modeId: '2', name: 'b' }], tries: 0, renameMode(m: string, n: string) { if (++this.tries > 10) throw new Error('renamed without end'); this.modes.find((x) => x.modeId === m)!.name = n; } };
+    let stuck = '';
+    try { renameModes([{ from: 'a', to: 'b', modeId: '1', collection: two as any }]); } catch (e) { stuck = (e as Error).message; }
+    ok(stuck === 'no free name for the mode "a" in "c"' && two.tries === 1, `#5828 O: no free name: it stops, and says which mode (${stuck}, ${two.tries} renames)`);
+    // The rule alone. A mode with no word of its own keeps its name; two never take one; a file that holds promo-2 gives -3.
+    const said = (held: string[], now: string[], names: Record<string, string[]>): string => resolveModes(held, now, new Map(Object.entries(names))).map((x) => `${x.from}>${x.to}`).join();
+    ok(said(['promo'], ['promo'], {}) === '' && said(['promo'], ['a', 'b'], { a: ['promo'], b: ['promo'] }) === 'promo>a' && said(['promo', 'promo-2'], ['promo'], { promo: [] }) === 'promo>promo-3'
+      && said(['promo', 'sale'], ['sale'], { sale: ['promo'] }) === 'sale>sale-2,promo>sale' && said(['promo'], ['promo', 'sale'], { sale: ['promo'] }) === '',
+      `#5828 O: the rule: ${[said(['promo'], ['a', 'b'], { a: ['promo'], b: ['promo'] }), said(['promo', 'promo-2'], ['promo'], { promo: [] }), said(['promo', 'sale'], ['sale'], { sale: ['promo'] })].join(' · ')}`);
+    ok([...modeNamesOf(e.f.root as any, withModes('sale'), { sale: 'promo' })].length === 0 && J([...modeNamesOf(e.f.root as any, withModes('sale'), { sale: [1, 'promo'] })]) === '[["sale",["promo"]]]' && !modeNamesOf(e.f.root as any, withModes('sale'), null).size, '#5828 O: a malformed record names nothing');
   }
 
   // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────
@@ -873,6 +969,15 @@ const main = async () => {
     ok(auroraMoved.length > 0 && auroraMoved.every((k) => /^pds3\/(radius|motion)\//.test(k)), `#4472 P: frames set to it keep every color and font family, and only corners and motion move (${J(auroraMoved.slice(0, 4))})`);
     ok(r2.ok && J(r2.result.lb) === '["aurora"]' && leftoverCoreModesItem('brand', r2.result.lb) === "Leftover mode on brand: aurora. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it",
       `#4472 P: the run log names the mode it left (${J(r2.ok ? r2.result.lb : r2)})`);
+    // Renamed in the panel (#5828, owner decision A): its mode is renamed in place, so frames set to it stay on it.
+    const ren = fileFor([prism3]);
+    await apply(prism3, ren);
+    const renId = modeId(col(ren, 'brand'), 'brand-b')!, renWas = seenBy(ren, renId);
+    const summer = JSON.parse(JSON.stringify(prism3).replaceAll('brand-b', 'summer')) as BrandInput;
+    const rr = (await runApplyTheme(summer, ren as any, undefined, undefined, undefined, { summer: ['brand-b'] })).guarded;
+    const looks = (x: Map<string, string>): string => J([...x].filter(([k]) => /^pds3\/color\//.test(k)).map(([, v]) => v));
+    ok(rr.ok && modeId(col(ren, 'brand'), 'summer') === renId && modeId(col(ren, 'brand'), 'brand-b') === undefined && col(ren, 'brand').modes.length === 2 && looks(renWas) === looks(seenBy(ren, renId)),
+      `#5828 P: a recorded brand renamed in the panel keeps its mode, under the new name, and looks as it did (${J(rr.ok ? col(ren, 'brand').modes : rr)})`);
     // Clean up keeps a mode a layer still pins, and with it the colors that mode shows.
     const cols = two.collections as any[], vars = two.vars.filter((x: any) => !x.removed) as any[];
     const palette = vars.filter((x) => x.name.startsWith('pds3/core/palette/aurora-primary/')).map((x) => x.name);

@@ -39,7 +39,7 @@ import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEF
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
-import { inRedTerritory, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
+import { dangerCopiesPrimary, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
 import { autoPlaceStep, generateRamp, type Step } from './ramp';
 import { SHADOW_TINT_DEFAULT } from './theme-shadow';
 
@@ -238,11 +238,12 @@ const keysOf = <T extends object>(a: T, b: T): (keyof T)[] => [...new Set([...Ob
 /** The palette a role draws from, as the engine resolves it (`theme-brand.ts`). */
 const actionOf = (b: BrandInput): string => b.roleColors?.action ?? b.actionPalette ?? 'primary';
 const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const satisfies Role[];
-/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger, else the
+/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger
+ *  where it sets Delete's step (`dangerCopiesPrimary`), else the
  *  engine's defaults (`theme-brand.ts`). */
 const statusSteps = (b: BrandInput, k: (typeof STATUS_ROLES)[number]): Step[] => {
   const s = b.status?.[k];
-  if (!s && k === 'danger' && inRedTerritory(b.primary.h, b.primary.c))
+  if (k === 'danger' && dangerCopiesPrimary(b))
     return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, hold: holdsStrength(b), ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
   const { h, chroma } = s ?? STATUS_DEFAULTS[k];
   return statusRamp(h, chroma);
@@ -501,12 +502,16 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]));
 
   // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults). A band that names a
-  // palette (#898) names the brand's own copy of it.
-  const ownSurfaces = (sf: SurfaceMode): SurfaceMode => Object.fromEntries(Object.entries(copy(sf)).map(([k, x]) =>
-    [k, x && typeof x === 'object' && 'palette' in x ? { ...x, palette: swapped(x.palette) } : x]));
+  // palette (#898) names the brand's own copy of it. One on a palette the file doesn't hold is named, and the mode keeps the
+  // default there: written, it would refuse the whole file (#5819).
   const surfacesI = (incoming.surfaces ?? {}) as Record<string, SurfaceMode | undefined>;
   for (const key of Object.keys(surfacesI))
     if (!(appearances as readonly string[]).includes(key)) drop(`surfaces.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`);
+  const ownSurfaces = (appearance: string): SurfaceMode => Object.fromEntries(Object.entries(copy(surfacesI[appearance] ?? {})).flatMap(([k, x]): Array<[string, typeof x]> => {
+    if (!x || typeof x !== 'object' || !('palette' in x)) return [[k, x]];
+    if (swap[x.palette] === undefined && !heldPalettes.has(x.palette)) { drop(`surfaces.${appearance}.${k}`, `the engine's default: the file has no ${x.palette} palette for the surface to point at`); return []; }
+    return [[k, { ...x, palette: swapped(x.palette) }]];
+  }));
 
   // Overrides and anchors: each new mode takes the second brand's own for its appearance. An override's palette is
   // swapped as the mode swaps it; one naming a color the file doesn't hold has nothing to point at, so it is named.
@@ -570,7 +575,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   if (Object.keys(anchorsOut).length) input.modeAnchors = { ...(input.modeAnchors ?? {}), ...copy(anchorsOut) } as BrandInput['modeAnchors'];
   for (const m of modes) {
     input.modePalettes[m.name] = { ...swap };
-    input.surfaces[m.name] = ownSurfaces(surfacesI[m.appearance] ?? {});
+    input.surfaces[m.name] = ownSurfaces(m.appearance);
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
   return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, snapped, notAdded, notes };

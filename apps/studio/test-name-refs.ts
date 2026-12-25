@@ -38,6 +38,8 @@ import * as B from './src/state/brand-input';
 import * as FB from './src/state/file-brands';
 
 let executed = 0, failed = 0;
+/** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
+const renamed = (i: number, to: string): boolean => P.renameBrandColor(i, to) === null;
 const ok = (cond: boolean, label: string): void => {
   executed++;
   if (cond) { console.log(`  ✓ ${label}`); return; }
@@ -208,7 +210,7 @@ for (const s of scenarios) {
 
   // Rename the color. Nothing may still say `acc`.
   seeded(s);
-  ok(P.renameBrandColor(0, 'acx'), `${s.field}: renaming acc to acx is taken`);
+  ok(renamed(0, 'acx'), `${s.field}: renaming acc to acx is taken`);
   ok(resolves() === null, `${s.field}: after the rename the brand resolves (${resolves() ?? 'yes'})`);
   ok(!survivors('acc', 'all').length, `${s.field}: after the rename nothing names acc (${survivors('acc', 'all').join(', ') || 'none'})`);
 
@@ -287,7 +289,7 @@ console.log('\nM1: a brand the engine already refused is not the change\'s refus
   };
   const before = preRefused();
   ok(before !== null, `the pre-refused brand is refused before the change (${before})`);
-  ok(P.renameBrandColor(0, 'acx'), 'a pre-refused brand takes the rename of acc to acx');
+  ok(renamed(0, 'acx'), 'a pre-refused brand takes the rename of acc to acx');
   ok(store.brandState.brandColors?.[0]?.name === 'acx' && !survivors('acc', 'all').length,
     `after the rename the brand names acx and nothing names acc (${survivors('acc', 'all').join(', ')})`);
   preRefused();

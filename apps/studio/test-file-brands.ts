@@ -12,6 +12,8 @@
  *   - the PALETTE_REFS loop dropped from `addBrandCopy` → `#4472 copy: its picks name its own colors`
  *   - `storeDark` dropped from `addBrandCopy` → `#4472 copy: its Dark is stored`
  *   - `stillOffered` ignoring `after` → `#4472 undo: offered right after the removal`
+ *   - `modeRenamed` dropped from `renameBrand` → `#5828 follow: a renamed brand`; the entries not put back by Undo remove
+ *     → `#5828 follow: Undo remove`
  *   - the `main` name dropped from `isFree` → `#4472 name: the main brand's shown name is taken`
  */
 import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
@@ -213,7 +215,26 @@ console.log('\n5. What Update file says');
   ok(J(say(['brand-b'], [])) === '["Stops writing Brand B. Frames set to it change to Prism3."]', `#4472 update: the last added brand goes (${J(say(['brand-b'], []))})`);
   ok(J(say(['brand-b', 'harbor'], ['harbor'])) === '["Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up."]',
     `#4472 update: one of several goes (${J(say(['brand-b', 'harbor'], ['harbor']))})`);
-  ok(say(['brand-b'], ['acme']).length === 2 && say(['brand-b'], ['acme'])[0] === 'Adds Acme.', '#4472 update: a renamed brand is one added and one no longer written (docs/44 §9.1)');
+  ok(say(['brand-b'], ['acme']).length === 2 && say(['brand-b'], ['acme'])[0] === 'Adds Acme.', '#4472 update: a brand the file has under a name this panel never saw change is one added and one no longer written');
+  // #5828 (owner decision A): a rename is followed, so it is neither. One removed and another added under its name are two.
+  ok(J(FB.brandChangeLines(['brand-b'], 'Prism3', ['acme'], { acme: ['brand-b'] })) === '[]', '#5828 update: a brand renamed here is neither added nor gone');
+  ok(J(FB.brandChangeLines(['brand-b', 'acme'], 'Prism3', ['acme', 'brand-b'], { acme: ['brand-b'], 'brand-b': ['acme'] })) === '[]', '#5828 update: nor are two that swapped names');
+  const two = FB.brandChangeLines(['brand-b'], 'Prism3', ['brand-b'], { 'brand-b': [] });
+  ok(two.length === 2 && two[0] === 'Adds Brand B.' && two[1]!.startsWith('Stops writing Brand B. Frames set to it keep'), `#5828 update: one removed and another added under its name are two (${J(two)})`);
+}
+
+console.log('\n6. A renamed brand keeps its Figma mode (#5828)');
+{
+  load(structuredClone(ex.prism3));
+  const were = (): string => J(store.earlierModeNames() ?? null);
+  const before = were();
+  FB.renameBrand('brand-b', 'Summer', 'Prism3'); store.rebuild();
+  ok(before === 'null' && were() === '{"summer":["brand-b"]}', `#5828 follow: a renamed brand is looked for under the one name its Light and Dark share in Figma (${before}, ${were()})`);
+  ok(J(FB.brandChangeLines(['brand-b'], 'Prism3')) === '[]' && FB.fileHasBrand(['brand-b'], 'summer') && !FB.fileHasBrand(['harbor'], 'summer'), '#5828 follow: and Update file and Remove both know the file has it');
+  const keep = store.editWithUndo('Summer', () => FB.removeBrand('summer'))!;
+  const gone = were();
+  store.restoreInput(keep.input, keep.provenance, keep.lastGood, true);
+  ok(gone === 'null' && were() === '{"summer":["brand-b"]}', `#5828 follow: Undo remove brings back the name the file has for it (${gone}, ${were()})`);
 }
 
 console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);

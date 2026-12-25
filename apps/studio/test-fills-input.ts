@@ -55,6 +55,8 @@ import * as P from './src/state/palette-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
 let executed = 0, failed = 0;
+/** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
+const renamed = (i: number, to: string): boolean => P.renameBrandColor(i, to) === null;
 const ok = (cond: boolean, label: string): void => {
   executed++;
   if (cond) { console.log(`  ✓ ${label}`); return; }
@@ -1137,7 +1139,7 @@ console.log('\n#6058 the Gradients switch');
   const color = P.addBrandColor(); store.rebuild();
   const at = store.brandState.brandColors!.findIndex((c) => c.name === color);
   offWith(color);
-  P.renameBrandColor(at, 'sky'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
+  renamed(at, 'sky'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'sky primary' && store.lastError === null, `#6058 a color renamed while off is followed when the gradients come back (${palettes()}, ${store.lastError})`);
   F.setGradientsOn(false); store.rebuild();
   const says = P.removalEffects('sky');
@@ -1151,7 +1153,7 @@ console.log('\n#6058 the Gradients switch');
   store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'sky primary', `#6058 the plugin's Reset keeps them (${JSON.stringify(store.brandState.gradients).slice(0, 120)})`);
   F.setGradientsOn(false); store.rebuild();
-  P.renameBrandColor(at, 'sea'); store.rebuild();
+  renamed(at, 'sea'); store.rebuild();
   store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'sky primary' && store.lastError === null, `#6058 a rename that Reset undoes is undone in them too (${palettes()}, ${store.lastError})`);
   F.removeGradient(0); F.setGradientsOn(true);

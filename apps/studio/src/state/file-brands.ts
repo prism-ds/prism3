@@ -14,7 +14,7 @@
  * EVERY WRITE IS ATOMIC (`commitAtomic`, #3697 M1): taken whole, or refused with the brand left as it was.
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
-import { brandState } from './store';
+import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, type ModesWere } from './store';
 import { customModeLabel, modeLabel } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
@@ -114,7 +114,7 @@ export const addBrandCopy = (shownMain: string): string | null => {
   let n = addedBrands().length + 2;
   while (!isFree(brandState, `brand-${n}`, shownMain, colors)) n++;
   const slug = `brand-${n}`, light = brandModeName(ref(slug), 'light');
-  return commitAtomic((b) => {
+  const refused = commitAtomic((b) => {
     const swap = Object.fromEntries(colors.map((c) => [c, brandPaletteName(ref(slug), c)]));
     const copies = colors.map((c) => (c === 'primary'
       ? { oklch: b.primary, ...(b.primaryPins?.length ? { pins: b.primaryPins } : {}) } : b.brandColors!.find((x) => x.name === c)!));
@@ -130,7 +130,10 @@ export const addBrandCopy = (shownMain: string): string | null => {
     b.surfaces = { ...(b.surfaces ?? {}), [light]: b.surfaces?.[light] ?? {} };
     b.customModes = [...(b.customModes ?? []), { name: light, base: 'light', brand: slug }];
     if (!b.modes || b.modes.includes('dark')) storeDark(b, slug, light);
-  }) === null ? slug : null;
+  });
+  if (refused !== null) return null;
+  modeAdded(slug);   // #5828: the file has no mode for it, whatever had this name before
+  return slug;
 };
 
 /** Take `slug` out of `b`: its modes with their settings, then each color it brought that nothing else names. */
@@ -155,7 +158,11 @@ export const brandRemovalLines = (slug: string): string[] => {
     ...(gone.length ? [BRANDS_COPY.colors(gone)] : []), ...(stay.length ? [BRANDS_COPY.colorsStay(stay)] : [])];
 };
 /** Remove a brand whole. Null when it is gone, else the engine's refusal, with the brand left as it was. */
-export const removeBrand = (slug: string): string | null => commitAtomic((b) => { takeOut(b, slug); });
+export const removeBrand = (slug: string): string | null => {
+  const refused = commitAtomic((b) => { takeOut(b, slug); });
+  if (refused === null) modeForgotten(slug);
+  return refused;
+};
 
 /** Rename a brand to what the person typed, everywhere its name is: its modes, its record and its colors. `slug` is the
  *  name it has after, `line` what to say when the name was refused (nothing is then written). */
@@ -177,14 +184,26 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
       renamePalette(b, p, now);
     }
   });
+  if (why === null) modeRenamed(slug, next);   // #5828: so Update file renames the Figma mode, not adds one
   // A color's name starts with a letter, so a brand with colors of its own can't be named from a digit.
   return why === null ? { slug: next, line: null } : stays(/^\d/.test(next) ? BRANDS_COPY.letterFirst : BRANDS_COPY.refused(kept));
 };
 
+/** The name the file has for each brand of `now`, where it has one: found as the plugin finds its mode (`resolveModes`, #5828).
+ *  `held` is the brands the file's own copy has. */
+const heldAs = (held: readonly string[], now: readonly string[], were: ModesWere): Map<string, string> => {
+  const has = new Map(now.filter((s) => !(s in were) && held.includes(s)).map((s) => [s, s]));
+  for (const s of now) { const from = were[s]?.find((n) => held.includes(n) && ![...has.values()].includes(n)); if (from !== undefined) has.set(s, from); }
+  return has;
+};
+/** Whether the file holds `slug`'s brand, under this name or the one it had. */
+export const fileHasBrand = (held: readonly string[], slug: string): boolean => heldAs(held, addedBrands(), earlierModeNames() ?? {}).has(slug);
+
 /** What Update file's Theme step does to the file's brands: `held` is the added brands the file's own copy has, or null
- *  when it isn't known. A renamed brand is one added and one no longer written, which is what Figma gets (docs/44 §9.1). */
-export const brandChangeLines = (held: readonly string[] | null, main: string, now: readonly string[] = addedBrands()): string[] => {
+ *  when it isn't known. A renamed brand is neither added nor gone, since its mode is renamed in place (#5828). */
+export const brandChangeLines = (held: readonly string[] | null, main: string, now: readonly string[] = addedBrands(), were: ModesWere = earlierModeNames() ?? {}): string[] => {
   if (!held) return [];
-  const added = now.filter((s) => !held.includes(s)), gone = held.filter((s) => !now.includes(s));
+  const has = heldAs(held, now, were), kept = new Set(has.values());
+  const added = now.filter((s) => !has.has(s)), gone = held.filter((s) => !kept.has(s));
   return [...(added.length ? [BRANDS_IN_FIGMA.adds(added.map(customModeLabel))] : []), ...gone.map((s) => BRANDS_IN_FIGMA.drops(customModeLabel(s), main, now.length > 0))];
 };

@@ -117,6 +117,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 import { watchMarks } from '../studio/panel-marks.mjs';
 
@@ -170,6 +171,11 @@ const ok = (cond, label) => {
 };
 // #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
 hooks.net({ ok, finish });
+
+// The panel this suite drives must be at least as new as its sources (#2101): rebuilt for the web alone, `ui.html` is the
+// old panel, measured and reported as this one. The check and its roots: `../studio/test-bundle-freshness.mjs`.
+assertBundleFresh({ repo: join(ROOT, '../..'), bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
 
 if (!existsSync(UI)) {
   console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
@@ -2272,6 +2278,39 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok((undone.bar ?? '').includes("This file's saved brand didn't resolve") && allOff(undone) && tried.posted.length === 0,
       `#5979 undo to a brand that did not open: the writes are off again, for the same reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
     ok(errors.length === 0, `#2007 New brand: no console errors (${errors.slice(0, 2).join(' · ')})`);
+    await page.close();
+  }
+
+  // 6. #6159: undone after a step in between. The file's brand is refused; Add a brand starts one from a color, which nobody
+  //    has edited; an example from Start replaces that. Undo load still holds the file's brand, so the writes go off again, for the first reason.
+  //    Mutation: `loadReplacing` keeping `restoreFailure` in place of the reason it kept (`undoFailure`) → `#6159 …`: the
+  //    writes would stay on, and Update file would put the demo brand over the file's.
+  {
+    const { page, errors } = await openPanel();
+    await capture(page);
+    await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
+    const refused = () => page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await refused();
+    const first = (await read(page)).bar;
+    const named = () => page.locator('[data-p3="brand-switcher"]').textContent();
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-go"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 });   // the file's own brand: it asks
+    await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
+    const color = await read(page), was = await named();
+    await hooks.click(page.locator('[data-p3="rail-start"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 });
+    await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent !== n, was, { timeout: 5000 }).catch(() => {});
+    const example = await read(page);
+    ok(allOn(color) && allOn(example) && (await named()) !== was, `#6159 premise: the color, then the example, each turn the writes on, and the example replaced the color's brand — ${JSON.stringify({ was, now: await named(), color: color.apply, example: example.apply })}`);
+    await hooks.click(page.locator('[data-p3="bar-main"] [data-p3="undo-load"]'), { timeout: 4000 });
+    await refused();
+    const undone = await read(page);
+    const tried = await tryWrites(page);
+    ok(!!first && undone.bar === first && allOff(undone) && tried.posted.length === 0,
+      `#6159 undo load after two steps from a file brand that did not open: the writes are off again, for the first reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
+    ok(errors.length === 0, `#6159: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
 

@@ -26,7 +26,7 @@
  * `localStorage` and the plugin writes nothing, and the entry — the one module allowed to know which
  * host it is in — wires that. Unset, a rebuild persists nothing, which is what a Node test wants.
  */
-import { brandTheme, type BrandInput, type GradientInput, type Theme, resolvePreview, type ResolvedPreview } from '@prism3/engine';
+import { brandTheme, fileBrandSlug, modesAsBrands, type BrandInput, type GradientInput, type Theme, resolvePreview, type ResolvedPreview } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { resolvedModes } from './verdict';
 import { stashBefore, stashEdit, type UndoLoad } from './undo-load';
@@ -334,6 +334,7 @@ export const stashForLoad = (name: string, asked?: boolean): UndoLoad | null => 
  *  (#4472: removing a brand). `name` is what the edit took, for the offer's words. */
 export const editWithUndo = (name: string, edit: () => string | null): UndoLoad | null => {
   const keep = stashEdit(brandState, provenance, name, lastGoodInput);
+  entriesBefore.set(keep.input, new Map(entriesNow()));
   if (edit() !== null) return null;
   const after = structuredClone(brandState);
   rebuild();
@@ -350,6 +351,8 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
   // and what is kept beside it (`keptGradients`, #6058).
   if (prov === bootProvenance) bootProvenance = provenanceOf(prov.origin, prov.baseline);
   provenance = prov;
+  const were = entriesBefore.get(input);
+  if (were) modeEntries.set(prov, new Map(were));
   took = false;   // as `loadInput`
   resolve();
   // The brand may be one that arrived refused (review of 6e73dba1): then the resolve above fails
@@ -380,6 +383,48 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
  *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `taken`
  *  is the list as it was; `now` follows each brand color renamed since, as the brand's own gradients do. */
 export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientInput[]; readonly now: GradientInput[] }>();
+
+/**
+ * THE NAME THE FILE LAST HELD FOR EACH ADDED BRAND'S MODE (#5828, owner decision A, 2026-12-24), so Update file can find its Figma
+ * mode and rename it in place (`resolveModes`, `apps/plugin/src/rename-modes.ts`). A mode with no entry has its own name
+ * there. `held` is null for one added since; `tried` are the names a run posted and may have written before it stopped,
+ * newest first. An entry moves with its mode through every rename, so a mode removed and another added under its name are
+ * two. It is no part of the brand: nothing stores or exports it but work kept for the next opening (`kept-work.ts`), and it
+ * is kept by the load the brand came from, as `keptGradients` is.
+ *
+ * Kept by the brand's slug, which is its mode's name in Figma's `brand` collection (#4472): a brand's Light and Dark share
+ * that one mode, and an older custom mode is a brand named after it.
+ */
+type ModeEntry = { held: string | null; tried: string[] };
+const modeEntries = new WeakMap<Provenance, Map<string, ModeEntry>>();
+const entriesNow = (): Map<string, ModeEntry> => { const m = modeEntries.get(provenance) ?? new Map<string, ModeEntry>(); modeEntries.set(provenance, m); return m; };
+const entryOf = (name: string): ModeEntry => { const m = entriesNow(), e = m.get(name) ?? { held: name, tried: [] }; m.set(name, e); return e; };
+export const modeRenamed = (from: string, to: string): void => { const e = entryOf(from), m = entriesNow(); m.delete(from); m.set(to, e); };
+export const modeAdded = (name: string): void => { entriesNow().set(name, { held: null, tried: [] }); };
+/** The slug of each added brand in the working brand, in its order. */
+const brandSlugs = (): string[] => [...new Set(modesAsBrands(brandState.customModes ?? [], fileBrandSlug(brandState.id, brandState.root ?? 'prism')).map((c) => c.brand))];
+/** What a removal's Undo puts back beside the brand, by the copy it keeps (`editWithUndo`): the entries themselves, so a run
+ *  in between still marks them. */
+const entriesBefore = new WeakMap<BrandInput, Map<string, ModeEntry>>();
+export const modeForgotten = (name: string): void => { entriesNow().delete(name); };
+/** For each added brand whose Figma mode may not have its name, the names it can have, newest first (`modesWere`,
+ *  `apps/plugin/src/messages.ts`); absent when every one has its own. */
+export type ModesWere = Readonly<Record<string, readonly string[]>>;
+export const earlierModeNames = (): ModesWere | undefined => {
+  const m = entriesNow(), out = brandSlugs().flatMap((name) => {
+    const e = m.get(name), names = e ? [...new Set([...e.tried, ...(e.held === null ? [] : [e.held])])] : [name];
+    return names[0] === name && names.length === 1 ? [] : [[name, names] as const];
+  });
+  return out.length ? Object.fromEntries(out) : undefined;
+};
+/** Theme is posted: each mode's name rides with it. What came of it is said with `modes` on its result: the file holds those
+ *  names, or the write stopped part-way and may have, or (absent) nothing was written. */
+export const modesPosted = (): ((modes: 'written' | 'part' | null) => void) => {
+  const sent = brandSlugs().map((name) => [entryOf(name), name] as const);
+  return (modes) => { for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
+};
+/** Work kept from an earlier session, on screen again: its modes' names in the file with it. */
+export const bringModeNames = (were: ModesWere | undefined): void => { for (const [name, names] of Object.entries(were ?? {})) entriesNow().set(name, { held: null, tried: [...names] }); };
 
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
  *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,

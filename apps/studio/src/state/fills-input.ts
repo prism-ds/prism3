@@ -39,6 +39,7 @@ import { brandState, getPath, inMode, keptGradients, provenance, setPath, theme 
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf } from './floor-refusal';
+import { groundHexer } from './contrast-pairs';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
@@ -61,6 +62,9 @@ export const stepsOf = (palette: string): string[] => (theme.palettes.find((p) =
 /** A palette step's hex, by its key. */
 export const stepHex = (palette: string, step: string): string | null =>
   theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.key === step)?.hex ?? null;
+/** What a role is measured on, as a hex: a role in `roles`, a palette step, or plain white or black (#6236). */
+export const groundHexOf = (roles: Readonly<Record<string, { readonly hex: string } | undefined>>, ground: string): string | null =>
+  groundHexer(stepHex)({ roles }, ground);
 /** The palette and step a resolved role's path names (`pds3.core.palette.primary.600` → primary, 600), or
  *  null for a fixed primitive with no step (`white`, `transparent`). */
 export const stepOfPath = (path: string | undefined): { palette: string; step: string } | null => {
