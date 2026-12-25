@@ -38,7 +38,7 @@ import { contrast, contrastOnSurface, hexToRgb } from '@prism3/engine';
 import { escapeTip } from '../../shell/dom';
 import { fmtRatio } from '../../ui/step-picker';
 import { groundHexer } from '../../state/contrast-pairs';
-import { glyph } from '../../shell/dom';
+import { glyph, h } from '../../shell/dom';
 import { copyButton } from './copy';
 
 export { fmtRatio };
@@ -174,6 +174,13 @@ export const tokenPillWrapping = (path: string): HTMLElement => {
 export const VIEW_ONLY = 'data-view-only';
 /** Tag `c` as a view-state control and return it, so it can wrap the control at construction. */
 export const viewOnly = <T extends HTMLElement>(c: T): T => { c.setAttribute(VIEW_ONLY, ''); return c; };
+
+/** A preview's select with the chrome's arrow, as `lever-kit.ts`'s `selectField` draws one: `.p3-select` draws none itself. */
+export const caret = (select: HTMLSelectElement): HTMLElement => {
+  const wrap = h('span', 'p3-selwrap');
+  wrap.append(select, glyph('chev'));
+  return wrap;
+};
 
 // ── the section context ──────────────────────────────────────────────────────────────────────────────
 
