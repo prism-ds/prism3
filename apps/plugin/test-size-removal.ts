@@ -13,6 +13,7 @@
  * field, is `test-size-removal-table.ts`.
  *
  * Mutations this fails by name:
+ *   · the sizes left out of the set's row (`sizeParts` out of `besideOf`) → `line/in use`, `line/unused`, `line/with a change`;
  *   · a turned-off size read as a drop (the `sizesOff` branch out of `dryRunSet`) → `check/offered`, `unticked/said`;
  *   · the removal in the update's order, nested sets first → `ticked/removed`;
  *   · the check's answer trusted at the removal (`readSize` not asked again) → `late/mid-run`;
@@ -53,11 +54,12 @@ import { STAMP_KEY } from './src/write-components';
 import { materializerFor, sizePlanFor } from './src/brand-def';
 import { NS } from './src/persist-figma';
 import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
-import { DEPRECATED_MARK, RETAINED_KEY, previewUpdate, previewVerdict, type UpdateHost } from './src/update-plan';
+import { DEPRECATED_MARK, RETAINED_KEY, checkedSetOf, previewUpdate, previewVerdict, type UpdateHost } from './src/update-plan';
 import { sizesLeftOut } from './src/size-removal';
 import { DOC_PANEL_KEY, DOC_PANEL_PRINT, panelPrint } from './src/doc-panel';
 import { SPEC_PANEL_KEY } from './src/spec-tag';
 import { parseCommand } from './src/agent-protocol';
+import { UPDATE_COPY } from '../studio/src/state/update-file';
 import { DEFS, START, below, check, count, drop, finish, flat, j, keep, kids, offer, ofSize, ok, project, retained, row, says, send, set, states, tidy, update, w, withSizes } from './size-removal-world';
 
 /* ── no setting: nothing to say ────────────────────────────────────────────────────────────────────────────── */
@@ -81,6 +83,12 @@ ok(c1.sets.every((x: any) => x.drop === 0 && x.handEdited === 0 && x.add === 0 &
 ok(w.asked() - n1 === 48, `check/quick: only the 48 turned-off variants are asked for their instances (${w.asked() - n1})`);
 ok(w.every().length === before && w.shim._versions.length === v0 && j(count()) === j(START), 'check/writes nothing: no layer moved and no version was saved');
 
+/* ── the row's line (#6351) ─ typed here; `in use/marked`, `untouched unless ticked` and `ticked/removed` below read what the
+ * update then did to each. Mutation: `sizeParts` out of `besideOf` → `line/in use`, `line/unused`, `line/with a change`. */
+const reads = (c: any, def: string): string => UPDATE_COPY.checked(row(c, def));
+ok(reads(c1, 'tag') === '28 variants to move · 15 variants turned off and kept', `line/in use: a set whose turned-off size is in use, which the update marks deprecated, says so (${reads(c1, 'tag')})`);
+ok(reads(c1, 'checkbox-control') === '58 variants to move · 30 variants to be removed by the Sizes setting' && reads(c1, 'tag-group') === '1 variant to be removed by the Sizes setting', `line/unused: and one nothing uses says it can go (${reads(c1, 'checkbox-control')}; ${reads(c1, 'tag-group')})`);
+
 /* ── off unless ticked ─────────────────────────────────────────────────────────────────────────────────────── */
 const u1 = await update(c1, null);
 ok(j(count()) === j(START) && !w.shim._removed.some((x: any) => x.type === 'COMPONENT'), `untouched unless ticked: an update with the removal unticked removes no variant (${j(count())}; ${u1.headline})`);
@@ -89,6 +97,7 @@ ok(u1.ok && u1.lines.some((l: string) => l.startsWith('tag: ') && l.includes('15
 ok(String(placedMain.description).startsWith(DEPRECATED_MARK) && retained('tag').length === 15 && ofSize('checkbox-control', 'large').every((c) => !String(c.description ?? '').startsWith(DEPRECATED_MARK)), `in use/marked: the size in use is marked retired and recorded, and one still to go is not (${retained('tag').length})`);
 ok(j(DEFS.map(tidy)) === j(DEFS.map(() => '0 outside, 0 overlapping, 24 below')), `unticked/laid out: what stays is inside its set and clear of the grid (${j(DEFS.map(tidy))})`);
 { const s1 = await states(); ok(DEFS.every((d) => s1[d] === (d === 'tag' ? 'current' : 'due')), `unticked/still listed: a set with sizes left to remove stays out of date, one whose size is retired does not (${j(s1)})`); }
+{ const c = await check(); ok(reads(c, 'tag') === 'No variant changes' && reads(c, 'tag-group') === '1 variant to be removed by the Sizes setting', `line/after: a size already marked is said no more, one still to go is (${reads(c, 'tag')}; ${reads(c, 'tag-group')})`); }
 
 /* ── ticked ────────────────────────────────────────────────────────────────────────────────────────────────── */
 const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [15, 15, 15], 'tag-group': [1, 1, 0] };
@@ -374,6 +383,35 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     ok(offer(c).includes('{"def":"tag","sizes":["large"],"variants":15}'), `property/unticked: after an update that renames and leaves the sizes, they are still offered (${offer(c)}; ${j(c.sizes?.kept)})`);
     await reset();
   }
+  /* ── a link Prism3 added after it recorded the variant (#6175) ── */
+  {
+    /** Every large Tag recorded as a build leaves it when Figma refuses its property links, then given them, as a later build does. */
+    const linkLate = async (): Promise<number> => {
+      let k = 0;
+      for (const c of ofSize('tag', 'large')) {
+        const l = flat(c).filter((n: any) => Object.keys(n.componentPropertyReferences ?? {}).length) as any[], was = l.map((n) => n.componentPropertyReferences);
+        l.forEach((n) => { n.componentPropertyReferences = {}; });
+        await writeBaseline(c);
+        l.forEach((n, i) => { n.componentPropertyReferences = was[i]; });
+        k += l.length;
+      }
+      return k;
+    };
+    const links = await linkLate();
+    keep(['small', 'medium'], T);
+    const c = await check(T);
+    ok(links >= 15 && offer(c).includes('{"def":"tag","sizes":["large"],"variants":15}'), `late link/offered: a size nobody edited is offered, though its record misses the ${links} links Prism3 added later (${offer(c)}; ${j(c.sizes?.kept)})`);
+    const u = await update(c, T, T);
+    ok(count().tag[2] === 0 && !u.lines.some((l: string) => l.startsWith('tag large')), `late link/removed: and the removal reads it the same way (${count().tag}; ${u.lines.find((l: string) => l.startsWith('tag large')) ?? u.headline})`);
+    await reset();
+    await linkLate();
+    const m = ofSize('tag', 'large')[3];
+    m.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+    keep(['small', 'medium'], T);
+    const d = await check(T), v = await update(d, T, T), want = 'tag large kept (15 variants): edited by hand (1 variant).';
+    ok(j(d.sizes?.kept) === j([want]) && ofSize('tag', 'large').includes(m) && says(v, want), `late link/edited: with one of them recolored, the size is kept for that one alone (${j(d.sizes?.kept)}; ${count().tag})`);
+    await reset();
+  }
   /* A person's edit is never recorded as built by that second record. Each is read again by the next check. */
   const stillEdited = async (label: string, arm: () => (() => void), edited: () => any): Promise<void> => {
     await oldName();
@@ -624,6 +662,12 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   }));
   const r = await previewUpdate(w.shim as unknown as UpdateHost, targets);
   const v = previewVerdict(r);
+  // #6351: a variant the update also redraws doesn't take the sizes off the line. The gap goes to another live variable.
+  // Checked without Tag group, whose large variant nests Tag's, so the size stays.
+  const moved = structuredClone(targets[0].plans);
+  for (const p of moved) for (const k of (p.root as any).children ?? []) if (k.name === 'content') k.bound = { ...k.bound, itemSpacing: 'space/0' };
+  const changed = UPDATE_COPY.checked(checkedSetOf((await previewUpdate(w.shim as unknown as UpdateHost, [{ ...targets[0], plans: moved }])).sets[0], 'tag'));
+  ok(changed === '30 of 45 variants change · 15 variants turned off and kept', `line/with a change: said beside the variants that change (${changed})`);
   ok(v.lines[0].startsWith('tag: 45 variants. 15 to be removed by the Sizes setting') && !v.lines[0].includes('deprecated'), `words/dry run: counted apart from the drops (${v.lines[0]})`);
   ok(v.lines.includes('Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.'), 'words/other files: what the check cannot see is said before anything goes');
   const btn = componentDefs.find((d) => d.id === 'button')!;

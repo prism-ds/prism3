@@ -48,12 +48,13 @@ export const shadowOverride = (mode: string, key: ShadowKey): number | undefined
 export const authoredTint = (): { hue?: number; amount?: number } | undefined => brandState.shadow?.tint;
 
 /** The value `mode` takes for `key` while it is unset. The brand's, except the tint amount in a dark mode that sets no tint
- *  hue: a dark shadow is black unless the mode asks for a tint (#5792), so there it is 0. An added brand's modes hold one
- *  tint between them, the brand's own, so they read it as light does. */
+ *  hue: a dark shadow is black unless the mode asks for a tint (#5792), so there it is 0. An added brand's light and dark
+ *  hold one tint between them, and the engine gives it to light alone, so its dark mode is black whatever hue is set
+ *  (#6218, owner decision A, 2026-12-24). */
 export const inheritedShadow = (mode: string, key: ShadowKey): number | null => {
   const custom = brandState.customModes?.find((m) => m.name === mode);
-  const dark = mode === 'dark' || (custom?.base === 'dark' && custom.brand === undefined);
-  return dark && key === 'tint.amount' && shadowOverride(mode, 'tint.hue') === undefined ? 0 : brandShadowValue(key);
+  const dark = mode === 'dark' || custom?.base === 'dark', tints = custom?.brand === undefined && shadowOverride(mode, 'tint.hue') !== undefined;
+  return dark && key === 'tint.amount' && !tints ? 0 : brandShadowValue(key);
 };
 
 /** One shadow key. In Light: writes `shadow.<key>` (the tint one key at a time, so a partial tint stays

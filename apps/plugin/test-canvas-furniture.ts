@@ -346,7 +346,7 @@ section('draw — the executor places, tags, redraws and clears');
   // #3467 (Q2 A, Q5 A) — A MISSING `_Doc-block` IS A NOTE, WITH THE FIX FOR THIS FILE. Literals throughout: the outcome is
   // a set whose usage panel found no template; the file's state is the `fix` handed in.
   const noBlock = { ...again, def: 'badge', missing: ['_Doc-block'] };
-  const HEAD = 'No usage panels drawn: this file has no _Doc-block component';
+  const HEAD = 'No usage sheets drawn: this file has no _Doc-block component';
   const notedB = withTemplateWarning({ ok: true, headline: '✓ built 50 variants', causes: [] as Cause[] }, [noBlock], 'build', { theme: true, lacks: ['tag', 'divider'] });
   ok(notedB.ok === true && notedB.headline === '✓ built 50 variants' && JSON.stringify(notedB.causes) === JSON.stringify([
     { kind: 'note', subject: null, what: `${HEAD}.`, reasons: ['Build tag, divider, then run Set up file and build again.'] },
@@ -1059,6 +1059,18 @@ section('scrim — Dialog: the backdrop is furniture behind each center, bottom 
   ok(theirs.scrims === 0 && JSON.stringify(theirs.missing) === JSON.stringify(['scrim'])
     && furnitureItems([theirs], 'build')[0] === 'No scrims drawn: this file has no Scrim component. Build Scrim, then build again',
     `scrim/foreign: a designer's Scrim and an unstamped scrim draw no scrim, and the run asks for Scrim (${theirs.scrims}, ${JSON.stringify(theirs.missing)})`);
+  // A SCRIM AN EARLIER BUILD LEFT AS `scrim/Component` (#6201): Prism3's by its stamp, so Dialog draws from it before any
+  // rebuild, and the dry run counts the same 48. Without a stamp it is a designer's. Mutation: the fallback dropped from
+  // `prism3Scrim` → `scrim/old name`.
+  const under = (stamp: string): FurnitureApi => ({ ...legacy, root: { findAllWithCriteria: (c: unknown) => [...legacyRoot.findAllWithCriteria(c),
+    { type: 'COMPONENT', id: 'C:old', name: 'scrim/Component', fills: [], createInstance: backdropInstance, getSharedPluginData: (_ns: string, key: string) => (key === 'memberStamp' ? stamp : '') }] } } as unknown as FurnitureApi);
+  const { plans: pOld, set: sOld } = await buildOnPage('dialog');
+  const dueOld = furnitureDue(under('scrim|0123456789abcdef|95'), sOld, furnitureLayout(pOld), 'dialog');
+  const older = await drawFurniture(under('scrim|0123456789abcdef|95'), sOld, furnitureLayout(pOld), 'dialog');
+  ok(older.scrims === 48 && !older.missing?.includes('scrim') && dueOld.backdrops === 48, `scrim/old name: a Scrim left as scrim/Component is drawn behind all 48 (${older.scrims}, due ${dueOld.backdrops}, ${JSON.stringify(older.missing)})`);
+  const { plans: pTheirs, set: sTheirs } = await buildOnPage('dialog');
+  const theirOld = await drawFurniture(under(''), sTheirs, furnitureLayout(pTheirs), 'dialog');
+  ok(theirOld.scrims === 0 && JSON.stringify(theirOld.missing) === JSON.stringify(['scrim']), `scrim/old name theirs: an unstamped scrim/Component is not Prism3's (${theirOld.scrims})`);
   // THE DRY RUN READS THE SAME SCRIM (#5489 second review): on the same foreign-only file, Update file's dry run counts no
   // scrim as due, or every Update file would offer scrims the draw never places. The stamped Scrim on the same set
   // counts all 48, so the arm is not met by a dry run that counts no scrims at all. (48 since Dialog's `title` axis,
@@ -1216,6 +1228,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     'Toggle button': ['toggle-button', 'toggle-icon-button'],
     Checkbox: ['checkbox-control', 'checkbox-row', 'checkbox-group'],
     Radio: ['radio-control', 'radio-row', 'radio-group'],
+    // #3102: the tile builds first, so the group's slot holds it.
+    'Choice tile': ['choice-tile', 'choice-tile-group'],
     Switch: ['switch-control', 'switch-row'],
     // #2989 Q656 A: the Code cell joins the Code input page, first.
     'Code input': ['code-input-cell', 'code-input'],
@@ -1591,7 +1605,7 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
   const av = applyVerdict(res);
   const bds = furnitureOn(page).filter((n) => tagOf(n).kind === 'backdrop');
   ok(!res.refusedAll && drawn[0]?.backdrops === 1 && bds.length === 1 && members() === membersWas
-    && av.headline === '✓ labels and panels drawn for 1 set' && av.lines[0] === 'button: 1 backdrop drawn.' && (versions ?? []).at(-1) === 'Saved before Prism3 updated button',
+    && av.headline === '✓ labels and usage drawn for 1 set' && av.lines[0] === 'button: 1 backdrop drawn.' && (versions ?? []).at(-1) === 'Saved before Prism3 updated button',
     `due/apply draws: the apply saves a version and draws the backdrop, and every member keeps its id, place and stamp (${res.refusedAll ?? 'applied'}; ${bds.length} backdrop(s); ${av.headline} / ${av.lines[0]}; ${JSON.stringify((versions ?? []).at(-1))})`);
   // #4954: the real draw, credited to its own set.
   ok(av.lines[0] === 'button: 1 backdrop drawn.' && drawn.length === 1 && drawn[0].def === 'button', `#4954 drawn: a backdrop the draw drew is reported as drawn (${av.lines[0]})`);

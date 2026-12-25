@@ -172,13 +172,20 @@
         {
           "name": "theme_brand",
           "title": "Generate a design-token system",
-          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. The `brand` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with `describe` returns a field's full text.",
+          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }, plus { brand, appearance } with brands), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, brands, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. The `brand` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with `describe` returns a field's full text.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "brand": {
                 "$ref": "packages/engine/schema/theme-schema.json",
                 "description": "A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: one-line summaries for each top-level field and beneath the required ones, the rest of the prose left to list_levers describe, every other keyword unchanged."
+              },
+              "brands": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "More brands for the same file, each a BrandInput."
               },
               "include": {
                 "type": "array",
@@ -209,6 +216,12 @@
                   "type": "array",
                   "items": {
                     "type": "string"
+                  }
+                },
+                "brands": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
                   }
                 },
                 "contracts": {
@@ -419,6 +432,12 @@
                     "type": "string"
                   }
                 },
+                "brands": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
                 "contracts": {
                   "type": "object",
                   "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
@@ -509,13 +528,20 @@
         {
           "name": "export_theme",
           "title": "Write the token system to disk",
-          "description": "Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly 440,000 characters for a four-mode brand. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); \"shadcn\" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.",
+          "description": "Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly 440,000 characters for a four-mode brand. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), with `brands` <id>.brands.json, plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); \"shadcn\" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a custom property, per mode). With `brands`, the last three switch on data-brand. `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "brand": {
                 "type": "object",
                 "description": "The BrandInput theme_brand takes: its schema is there."
+              },
+              "brands": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "More brands for the same file, each a BrandInput."
               },
               "outDir": {
                 "type": "string",
@@ -588,6 +614,12 @@
                   "type": "array",
                   "items": {
                     "type": "string"
+                  }
+                },
+                "brands": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
                   }
                 },
                 "contracts": {
@@ -1355,7 +1387,7 @@
         "args": "{ output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }",
         "description": "Which components Docs keeps an output for, usage panels or specs, as its own page sets it. `choice` is `none`, `all` (a component built later included) or `chosen`; `add` and `remove` pick components by id, which makes the choice `chosen`. Update file draws the kept ones that are missing or behind, and under `chosen` updates any other already drawn (#5411); with None, the Updates drawer's Clean up tab offers the drawn ones nobody has changed. The verdict is Docs' settings as kept, as `panels-add`'s.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.docs-select",
-        "writes": "Docs' settings in the file's plugin data: which components usage panels or specs are kept for.",
+        "writes": "Docs' settings in the file's plugin data: which components usage sheets or specs are kept for.",
         "refuses": [
           {
             "message": "docs-select needs args.output: usage-panels or specs",
@@ -1381,7 +1413,7 @@
         "args": "{ def?: string }",
         "description": "Draw the specs of the components Docs › Specs keeps, beside the usage panel or, with none, in its place. No `def` means every kept component whose set is in the file; a `def` draws that one. With Specs on None, or for a component the choice leaves out, it is refused and says how to add it: `docs-select`.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.draw-specs",
-        "writes": "Canvas frames only: a spec panel beside each family's usage panel, replacing its earlier unedited one and keeping an edited one aside as \"(edited)\". Never a component set, a variable or a style.",
+        "writes": "Canvas frames only: a specs sheet beside each family's usage sheet, replacing its earlier unedited one and keeping an edited one aside as \"(edited)\". Never a component set, a variable or a style.",
         "refuses": [
           {
             "message": "draw-specs takes args.def: a component def id, or no def for every family in the file",
@@ -1430,7 +1462,7 @@
         "args": "Record<string, never>",
         "description": "Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws them, and the Updates drawer's Queue lists the sets that have none, under Usage panels. The verdict is Docs' settings as kept: { type: doc-settings, settings: { panels, cover, styleGuide }, error? }.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-add",
-        "writes": "Docs' settings in the file's plugin data: usage panels added.",
+        "writes": "Docs' settings in the file's plugin data: usage sheets added.",
         "refuses": [],
         "devOnly": false
       },
@@ -1439,14 +1471,14 @@
         "args": "{ confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' }",
         "description": "The usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false` (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None, and `of: 'tables'` the style-guide tables, removed only while Docs › Style guides is None (#4994). A count names each one it would remove in the verdict's `sets`, and its data `panelsClean` carries a `previewHash`. `confirm: true` must echo it, and is refused when the list has changed since or another window or file gave it; it then removes each one that still holds what was drawn, never an edited one, and saves a named version first. Tables are removed only where the person can be asked first: over the desktop bridge, in a session that can show them a question.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-clean",
-        "writes": "With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed. With of: specs or tables, the same for the specs or the style-guide tables, only while Docs has that output set to None.",
+        "writes": "With confirm: false (or none), nothing: a count of the live usage sheets and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a sheet edited by hand is never removed. With of: specs or tables, the same for the specs or the style-guide tables, only while Docs has that output set to None.",
         "refuses": [
           {
             "message": "panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
           },
           {
-            "message": "panels-clean takes args.of: specs or tables, or none for the usage panels",
+            "message": "panels-clean takes args.of: specs or tables, or none for the usage sheets",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
           },
           {
@@ -1616,7 +1648,7 @@
       {
         "name": "stop-run",
         "args": "{ id: string }",
-        "description": "Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, which runs to its end. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short.",
+        "description": "Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, a check included: each runs to its end, and `why` says so. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.stop-run",
         "writes": "Nothing. An agent's update or style guide stops at its next safe place, and what it wrote before that stays.",
         "refuses": [
@@ -1632,7 +1664,7 @@
         "args": "StyleGuideOptions",
         "description": "The color style-guide tables (#259) — every field optional, as the panel's Customize options. `tables` draws only the tables named, by key; a title is refused (#5404).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.style-guide",
-        "writes": "Style-guide tables on the canvas.",
+        "writes": "Style guides on the canvas.",
         "refuses": [
           {
             "message": "style-guide takes args.collections: an array of collection names",

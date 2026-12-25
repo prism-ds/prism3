@@ -31,7 +31,7 @@
  *                   the fresh panel and clear of it, and named in the run's clauses; a third draw keeps it once and draws
  *                   one fresh panel. Mutation: the fingerprint check dropped (every earlier panel removed) → `hand edit/kept`.
  *   overlap/…       Tag and Badge built by the executor on one page, each with its labels and its panel: no panel overlaps
- *                   any other node on the page. A layer where the panel goes: no panel is drawn, and the run says why.
+ *                   any other node on the page. A layer where the sheet goes: no panel is drawn, and the run says why.
  *                   Mutation: the overlap check dropped → `overlap/blocked`. The run sends a designer to Update only
  *                   when a Prism3 set later in the row is in the way (`overlap/blocked by a set`), else to move it.
  *   due/…           the dry run's check: due before a draw, not after, due again when the plan or the set's place moves,
@@ -276,7 +276,7 @@ import { readSpecTag } from './src/spec-tag';
 import { fingerprintOf } from './src/style-guide';
 import { docBlockNote, ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureItems, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
-import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
+import { pageSetMoves, previewUpdate, previewVerdict, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { writeUpdatesOff } from './src/updates-off';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
@@ -586,6 +586,8 @@ const prism3Instance = (text: string): N => {
   i.setExplicitVariableModeForCollection = (_c: unknown, modeId: string) => { i.pinned = modeId; };
   return i;
 };
+/** #4900: the example keeps the template's own component whatever it is set to, as the owner's Mac did (JOB 133). */
+let stuckExample = false;
 /** A `_Doc-block` instance of `type`, carrying the layers `LAYERS` names, and its component properties. */
 const blockInstance = (type: string): N => {
   const t = (name: string) => mk('TEXT', name);
@@ -603,6 +605,7 @@ const blockInstance = (type: string): N => {
     'Caption#1:2': { type: 'BOOLEAN', value: true }, 'Specimen#1:3': { type: 'INSTANCE_SWAP', value: 'C:placeholder' },
   };
   const i = mk('INSTANCE', `_Doc-block`, body, { layoutMode: 'VERTICAL', itemSpacing: 8, componentProperties: props, mainComponent: { id: `C:${type}` } });
+  if (type === 'Specimen') { const sp = walk(i).find((c) => c.name === 'specimen')!; sp.getMainComponentAsync = async () => ({ id: stuckExample ? 'C:placeholder' : sp.swapped ?? 'C:placeholder' }); }
   i.setProperties = (p: Record<string, unknown>) => {
     for (const [k, v] of Object.entries(p)) {
       if (!props[k]) throw new Error(`in setProperties: no property ${k}`);
@@ -2310,7 +2313,7 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
         continue;
       }
       landed++;
-      const said0 = r.skipped.some((l) => l.includes('The new usage panel for badge is drawn, but Figma refused the last step. Run Update file again'));
+      const said0 = r.skipped.some((l) => l.includes('The new usage sheet for badge is drawn, but Figma refused the last step. Run Update file again'));
       if (said0) said++;
       if (!r.drawn || now.length !== 1 || !(await panelUnedited(w.api, now[0]))) bad(`${now.length} new panels, drawn ${r.drawn}`);
       if (!edited && was.length === 1 && !was[0].removed) bad('the old panel is still under the new one');
@@ -2396,7 +2399,7 @@ section('overlap/… — a panel lies on nothing');
   const set = fakeSet(q, 'tag', 0, 0, 600, 400);
   q.appendChild!(mk('FRAME', 'Notes', [], { x: 700, y: 100, _w: 300, _h: 300 }));
   const r = await drawDocPanel(host([q]), set, componentDefs.find((d) => d.id === 'tag')!, { names });
-  ok(!r.drawn && panelsOn(q).length === 0 && panelItems(r).join(' ') === 'No usage panel for tag: "Notes" sits right of the set, where the panel goes. Move it, then build again or run Update file',
+  ok(!r.drawn && panelsOn(q).length === 0 && panelItems(r).join(' ') === 'No usage sheet for tag: "Notes" sits right of the set, where the sheet goes. Move it, then build again or run Update file',
     `overlap/blocked: no panel drawn, and the run says to move the layer, not to Update, which never moves it: "${panelItems(r).join(' ')}"`);
   // A backdrop reaching into the panel's spot (#2902): the set's own, tagged as Prism3 draws it, never blocks; one a
   // designer placed, untagged, blocks as Notes does (Q172.5), and so does another set's.
@@ -2416,7 +2419,7 @@ section('overlap/… — a panel lies on nothing');
   const handSet = fakeSet(hand, 'tag', 0, 0, 600, 400);
   bg(hand, handSet, null);
   const rh = await drawDocPanel(host([hand]), handSet, tagDef, { names });
-  ok(!rh.drawn && panelItems(rh).join(' ') === 'No usage panel for tag: "inverse-bg" sits right of the set, where the panel goes. Move it, then build again or run Update file',
+  ok(!rh.drawn && panelItems(rh).join(' ') === 'No usage sheet for tag: "inverse-bg" sits right of the set, where the sheet goes. Move it, then build again or run Update file',
     `overlap/hand backdrop: an untagged inverse-bg still blocks (Q172.5): "${panelItems(rh).join(' ')}"`);
   const other = page('↳ Other backdrop');
   const otherSet = fakeSet(other, 'tag', 0, 0, 600, 400);
@@ -2581,7 +2584,7 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
 };
 {
   const { p, a, b, ra, rb, uh, targets, livePanel } = await roomPage('↳ Room apply');
-  ok(rb.drawn && !ra.drawn && panelItems(ra).join(' ') === 'No usage panel for badge: "divider" sits right of the set, where the panel goes. Run Update file to make room, then the panel is drawn',
+  ok(rb.drawn && !ra.drawn && panelItems(ra).join(' ') === 'No usage sheet for badge: "divider" sits right of the set, where the sheet goes. Run Update file to make room, then the sheet is drawn',
     `overlap/blocked by a set: a Prism3 set later in the row is the one case the run sends to Update ("${panelItems(ra).join(' ')}")`);
   const pre = await previewUpdate(uh, targets);
   const pa = pre.sets.find((x) => x.set === 'badge'), pb = pre.sets.find((x) => x.set === 'divider');
@@ -2622,6 +2625,65 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
     `due/update leaves a blocker: Divider moves to ${pb?.setMove?.to.x}, but "Notes" stays in the way, so Badge's panel is not due (${JSON.stringify(pa?.furniture)})`);
 }
 
+// #6414 (owner decision A, 2026-12-24): the panel sends only a family's lead, so the set beside it is one the run was not asked
+// about. It moves along to make room, and nothing else about it changes. MUTATION: `pageRiders` returning none → every arm.
+{
+  const { a, b, ra, uh, targets, livePanel } = await roomPage('↳ Room rides');
+  const lead = [targets[0]], to = Number(a.width) + 1680;
+  // Everything about Divider but its place: each layer's own fields and data, read before and after.
+  const all = (n: N): string => JSON.stringify(walk(n).map((k) => [k.id, k.type, k.name, k.width, k.height, k === b ? null : [k.x, k.y], k.fills, k.boundVariables, k.characters, k.description, k.getSharedPluginData?.('prism3', 'memberStamp')]));
+  const was = all(b), y = Number(b.y);
+  const pre = await previewUpdate(uh, lead);
+  ok(!ra.drawn && pre.sets.length === 1 && pre.rides?.length === 1 && pre.rides[0].set === 'divider' && pre.rides[0].to.x === to && pre.sets[0].furniture?.panels === 1,
+    `#6414 rides/dry run: asked for Badge alone, the check lists Divider's move to ${to} and Badge's panel as due (${JSON.stringify([pre.rides ?? null, pre.sets[0].furniture ?? null])})`);
+  ok(previewVerdict(pre).lines.includes('divider: the set moves to its place on the page.'), '#6414 rides/dry run said: the check names the set that moves');
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, lead, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names }));
+  const res = await applyUpdate(uh as never, uh as never, lead, previewHashOf(pre), { furnish });
+  const pa = livePanel(a), pb = livePanel(b);
+  ok(!!pa && Number(b.x) === to && Number(b.y) === y && !!pb && Number(pb.x) === to + Number(b.width) + 40,
+    `#6414 rides/apply: one run draws Badge's panel and moves Divider to ${Number(b.x)}, its own panel with it (${pb?.x})`);
+  ok(all(b) === was && res.outcomes.every((o) => o.set !== 'divider'), '#6414 rides/place only: nothing about Divider changed but where it sits');
+  ok(applyVerdict(res).lines.includes('divider: the set moved to its place on the page.') && !!res.version, `#6414 rides/said: the result names the set that moved, and a version was saved first (${JSON.stringify(res.rode ?? null)})`);
+  const next = await previewUpdate(uh, lead);
+  ok(!next.rides && next.sets.every((x) => !x.setMove && !x.furniture), '#6414 rides/settled: the next check lists no move and no panel');
+}
+{
+  // A run that draws no panel still moves nothing it was not asked about (Q245.2 A).
+  const { b, uh, targets } = await roomPage('↳ Room no panel');
+  const plain = [{ ...targets[0], doc: undefined }] as UpdateTarget[], x = Number(b.x);
+  const pre = await previewUpdate(uh, plain);
+  await applyUpdate(uh as never, uh as never, plain, previewHashOf(pre));
+  ok(!pre.rides && Number(b.x) === x, `#6414 rides/no panel: with no panel to draw, the set beside it stays at ${x}`);
+}
+for (const drawn of ['refused before', 'never drawn'] as const) {
+  // A person's frame is in the way too, so the panel still can't be drawn, and nothing is moved for it (review of #6485). By
+  // the last draw's record, and by the page alone when no draw was tried. MUTATION: `clears` always true → both.
+  const { p, b, uh, targets } = await roomPage('↳ Room rides mixed', (q, a) => q.appendChild!(mk('FRAME', 'Notes', [], { x: Number(a.width) + 100, y: 0, _w: 100, _h: 40 })));
+  if (drawn === 'never drawn') p.setSharedPluginData!('prism3', 'docPanelBlocked', '');
+  const lead = [targets[0]], x = Number(b.x);
+  const pre = await previewUpdate(uh, lead);
+  await applyUpdate(uh as never, uh as never, lead, previewHashOf(pre));
+  ok(!pre.rides && !pre.roomFor && Number(b.x) === x, `#6414 rides/in the way (${drawn}): "Notes" stays in the way of Badge's panel, so Divider stays at ${x} (${Number(b.x)})`);
+}
+{
+  // The move is in the hash: Divider placed somewhere else since the check refuses the confirm. MUTATION: `rides` left out of
+  // `previewHashOf` → this.
+  const { b, uh, targets } = await roomPage('↳ Room rides hash');
+  const lead = [targets[0]], hash = previewHashOf(await previewUpdate(uh, lead));
+  b.x = Number(b.x) + 30;
+  const x = Number(b.x), res = await applyUpdate(uh as never, uh as never, lead, hash);
+  ok(!!res.refusedAll && Number(b.x) === x, `#6414 rides/hash: a set moved by hand since the check refuses the confirm and stays at ${x} (${res.refusedAll ?? 'not refused'})`);
+}
+{
+  // A set whose updates are off holds the page still (#2956), and the draw no longer sends the reader back to Update.
+  const { a, b, uh, targets } = await roomPage('↳ Room off');
+  writeUpdatesOff(b as never, 'designer');
+  const pre = await previewUpdate(uh, [targets[0]]);
+  const again = await drawDocPanel(uh, a, componentDefs.find((d) => d.id === 'badge')!, { names });
+  ok(!pre.rides && !pre.sets[0].furniture?.panels && /Move it, then build again or run Update file$/.test(panelItems(again).join(' ')),
+    `#6414 rides/off: Divider's updates are off, so it stays, and the line says to move it ("${panelItems(again).join(' ')}")`);
+}
+
 // #3205 item 4: Update redraws a collapsed usage panel in place.
 {
   // UPDATE REDRAWS AN AFFECTED PANEL IN PLACE (#3205 item 4): Dialog built by the executor, its panel drawn, then aged to
@@ -2654,10 +2716,10 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   // → `#4954 panel not drawn`.
   {
     const skipped = { def: 'dialog', parent: '', columns: 2, rows: 22, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [],
-      panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage panel for dialog: skipped'], misses: [] } };
+      panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage sheet for dialog: skipped'], misses: [] } };
     const v = applyVerdict(await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish: async () => [skipped] }));
     ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 24, backdrops: 0, clear: 0, panels: 1 })
-      && v.lines[0] === 'dialog: 24 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
+      && v.lines[0] === 'dialog: 24 canvas labels drawn, 1 usage sheet to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
       `#4954 panel not drawn: a usage panel the draw returned with drawn: false reads "to draw", never "drawn" (${JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture)}; ${v.lines[0]}; ${v.headline})`);
   }
   const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
@@ -2977,7 +3039,7 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
     for (const sp of walk(old).filter((c) => c.name === 'specimen')) { sp.layoutSizingHorizontal = 'HUG'; hostWrite(() => { sp.minWidth = undefined; }); }
     const was = walk(old).find((c) => c.name === 'specimen')!.absoluteBoundingBox!.width;
     edit?.(old);
-    // #3349 review: a panel whose last draw was BLOCKED. A layer sits where the panel goes, so the redraw that tried to
+    // #3349 review: a panel whose last draw was BLOCKED. A layer sits where the sheet goes, so the redraw that tried to
     // replace the format-5 panel was refused: no panel on the page, the blocked record written (`writeBlocked`).
     if (block) {
       p.appendChild!(mk('FRAME', 'Notes', [], { x: at.x, y: at.y, _w: 400, _h: 200 }));
@@ -3706,7 +3768,7 @@ section('line/… — a file without `_Doc-block`');
   }
   // #3467 (Q2 A): the usage panels have their own line now; the warning templates' line leaves them out.
   const line = docBlockLine(outs, 'build', null);
-  ok(panelsOn(p).length === 0 && line === 'No usage panels drawn: this file has no _Doc-block component. Run Set up file, then build again', `line/once: "${line}"`);
+  ok(panelsOn(p).length === 0 && line === 'No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again', `line/once: "${line}"`);
   ok(templatesLine(outs, 'build') === '', `line/not a warning: the missing-template warning line does not name _Doc-block ("${templatesLine(outs, 'build')}")`);
 }
 
@@ -3820,6 +3882,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS), 'sign-in-button': marks('root', HEIGHTS),
     'tab-item': marks('root', HEIGHTS), 'segmented-control-segment': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
+    'choice-tile': [...marks('root', { ...HEIGHTS, medium: 'size/md/min-height' }), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
     'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS),
     counter: marks('control', HEIGHTS),
@@ -4012,8 +4075,8 @@ const specPage = async (name: string) => {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
   p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(usage.x) + Number(usage.width) + 200, y: Number(usage.y) + 60, _w: 200, _h: 80 }));
   const r = await drawSpecPanel(api, set, def('button'));
-  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes. Move it, then draw specs again',
-    `specs/blocked: a layer where the panel goes keeps it from being drawn ("${specItems(r)[0]}")`);
+  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No specs sheet for button: "Notes" sits where the sheet goes. Move it, then draw specs again',
+    `specs/blocked: a layer where the sheet goes keeps it from being drawn ("${specItems(r)[0]}")`);
 }
 {
   // The usage panel redrawn further right (its set grew wider) pushes the spec panel right, and the spec panel never
@@ -4301,6 +4364,25 @@ section('clean/per set — Clean up names each set\'s panels and keeps a held se
   const left = panelsOn(p).filter((n) => !n.removed).map((n) => tagOf(n).def);
   ok(r.removed === 2 && r.held === 1 && JSON.stringify(left) === '["badge"]',
     `#5198 clean/held set stays: the held set's panel stays and the other two are removed (${JSON.stringify(r)}; left ${JSON.stringify(left)})`);
+}
+
+// #4882 PR 1: a kept hand edit, said in Docs' words (typed here by hand).
+{
+  const bare = { def: 'badge', drawn: true, sets: [], replaced: 0, kept: ['badge (edited)'], skipped: [], misses: [] };
+  const usage = panelItems(bare as never).join(' '), specs = specItems(bare as never).join(' ');
+  ok(usage.startsWith('The usage sheet for badge was edited by hand, so it is kept as "badge (edited)" below the new one.'), `#4882 words: a usage sheet edited by hand is named a usage sheet ("${usage}")`);
+  ok(specs.startsWith('The specs sheet for badge was edited by hand, so it is kept as "badge (edited)" below the new one'), `#4882 words: a specs sheet edited by hand is named a specs sheet ("${specs}")`);
+}
+
+{
+  // #4900 (JOB 133): Figma took the example's new value and kept showing the template's Badge. The run says so.
+  const tag = componentDefs.find((d) => d.id === 'tag')!;
+  const missesWhen = async (stuck: boolean): Promise<string[]> => {
+    stuckExample = stuck;
+    try { const p = page('\u21b3 #4900'), set = fakeSet(p, 'tag'); return (await drawDocPanel(host([p]), set, tag, { names })).misses.filter((m) => m.includes('still shows')); } finally { stuckExample = false; }
+  };
+  const right = await missesWhen(false), stuck = await missesWhen(true);
+  ok(!right.length && stuck.length > 0 && stuck.every((m) => m === 'An example for tag still shows another component'), `#4900 example: one that keeps the template's component is named, and one that follows is not (${right.length} and ${JSON.stringify([...new Set(stuck)])})`);
 }
 
 if (failed) { console.error(`\n✗ ${failed} doc panel check(s) failed`); process.exit(1); }

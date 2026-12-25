@@ -49,8 +49,8 @@
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver, the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
 import { MOTION_PATTERNS, SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
-import { glyph, switchEl } from '../../shell/dom';
-import { el, hook, specimen, viewOnly, type SgCtx } from './kit';
+import { switchEl } from '../../shell/dom';
+import { caret, el, hook, specimen, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 import { MOTION_SLOWMO_OPTIONS } from './motion-transitions';
 
@@ -137,7 +137,6 @@ export type StageCopy = {
 };
 
 /** A select with Studio's caret, as the settings' own have: without it, it reads as a text field. */
-const caret = (sel: HTMLSelectElement): HTMLElement => { const w = el('span', 'p3-selwrap'); w.append(sel, glyph('chev')); return w; };
 
 /** What Compare compares the brand with (#5484, Q-MO5 A): nothing, the brand as it was when Motion opened, or Prism3's default. */
 export type CompareWith = 'off' | 'before' | 'default';

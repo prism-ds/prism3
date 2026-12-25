@@ -33,13 +33,13 @@
  * (`brandHighContrastModes`).
  */
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
-import { ALL_MODES } from './theme-types';
+import { ALL_MODES, holdsStrength } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
 import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS, deriveFamilies } from './theme-type';
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
-import { inRedTerritory, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
+import { dangerCopiesPrimary, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
 import { autoPlaceStep, generateRamp, type Step } from './ramp';
 import { SHADOW_TINT_DEFAULT } from './theme-shadow';
 
@@ -160,7 +160,7 @@ const FIELD_FATE = {
   surfaces: 'mode', overrides: 'mode', modeAnchors: 'mode', modeLevers: 'dropped', modePalettes: 'dropped',
   status: 'mode', disabledStrategy: 'dropped', disabledMin: 'dropped', iconContrast: 'dropped',
   outlineInteraction: 'dropped', outlineHoverFill: 'dropped', outlineWash: 'dropped', neutralEmphasis: 'dropped',
-  raisedSurface: 'dropped', scrimStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
+  raisedSurface: 'dropped', scrimStrength: 'dropped', rampStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped', exactBrandColor: 'dropped',
   glassRoles: 'dropped', radioDot: 'dropped', strictInteractiveContrast: 'dropped', accentPalette: 'dropped',
   interactivePalettes: 'dropped', actionAnchorStep: 'dropped', destructiveAnchorStep: 'dropped', linkStateRungs: 'dropped',
   motionPersonality: 'mode', typography: 'mode', shadow: 'mode', layout: 'dropped', gradients: 'dropped',
@@ -186,8 +186,8 @@ const MOTION_FATE = {
 // #4472 holds this table to it). A field with no default reads as unset, so any value the other brand sets differs.
 export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   root: 'prism', disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text', outlineInteraction: 'overlay-neutral',
-  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', secondaryTextGround: 'floor',
-  interactiveGround: 'floor', interactiveBorder: 'bold', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
+  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', rampStrength: 'held', secondaryTextGround: 'floor',
+  interactiveGround: 'floor', interactiveBorder: 'bold', exactBrandColor: false, radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
   currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
   buttonMinWidthMultiplier: 2.25, buttonLabelWeight: 'emphasis', buttonTextHover: 'text', buttonBorderWeight: 'hairline', statusSubtleInks: false,
@@ -238,12 +238,13 @@ const keysOf = <T extends object>(a: T, b: T): (keyof T)[] => [...new Set([...Ob
 /** The palette a role draws from, as the engine resolves it (`theme-brand.ts`). */
 const actionOf = (b: BrandInput): string => b.roleColors?.action ?? b.actionPalette ?? 'primary';
 const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const satisfies Role[];
-/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger, else the
+/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger
+ *  where it sets Delete's step (`dangerCopiesPrimary`), else the
  *  engine's defaults (`theme-brand.ts`). */
 const statusSteps = (b: BrandInput, k: (typeof STATUS_ROLES)[number]): Step[] => {
   const s = b.status?.[k];
-  if (!s && k === 'danger' && inRedTerritory(b.primary.h, b.primary.c))
-    return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
+  if (k === 'danger' && dangerCopiesPrimary(b))
+    return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, hold: holdsStrength(b), ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
   const { h, chroma } = s ?? STATUS_DEFAULTS[k];
   return statusRamp(h, chroma);
 };
@@ -501,18 +502,27 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]));
 
   // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults). A band that names a
-  // palette (#898) names the brand's own copy of it.
-  const ownSurfaces = (sf: SurfaceMode): SurfaceMode => Object.fromEntries(Object.entries(copy(sf)).map(([k, x]) =>
-    [k, x && typeof x === 'object' && 'palette' in x ? { ...x, palette: swapped(x.palette) } : x]));
+  // palette (#898) names the brand's own copy of it. One on a palette the file doesn't hold is named, and the mode keeps the
+  // default there: written, it would refuse the whole file (#5819).
   const surfacesI = (incoming.surfaces ?? {}) as Record<string, SurfaceMode | undefined>;
   for (const key of Object.keys(surfacesI))
     if (!(appearances as readonly string[]).includes(key)) drop(`surfaces.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`);
+  const ownSurfaces = (appearance: string): SurfaceMode => Object.fromEntries(Object.entries(copy(surfacesI[appearance] ?? {})).flatMap(([k, x]): Array<[string, typeof x]> => {
+    if (!x || typeof x !== 'object' || !('palette' in x)) return [[k, x]];
+    if (swap[x.palette] === undefined && !heldPalettes.has(x.palette)) { drop(`surfaces.${appearance}.${k}`, `the engine's default: the file has no ${x.palette} palette for the surface to point at`); return []; }
+    return [[k, { ...x, palette: swapped(x.palette) }]];
+  }));
 
   // Overrides and anchors: each new mode takes the second brand's own for its appearance. An override's palette is
   // swapped as the mode swaps it; one naming a color the file doesn't hold has nothing to point at, so it is named.
   // An anchor's key is an interactive column (primary, destructive, an interactive palette); the mode holds the
   // primary and destructive columns, and one of the file's own interactive palettes.
   const heldPalettes = new Set<string>(['primary', 'neutral', ...STATUS_ROLES, ...hostColorNames]);
+  // The file's interactive columns as the engine names them (`theme-brand.ts`): an entry's `name`, else its palette; a
+  // bare `accentPalette` is the one column `accent`.
+  const hostColumns = new Set<string>(['primary', 'destructive', ...(Array.isArray(host.interactivePalettes)
+    ? host.interactivePalettes.map((e) => (typeof e === 'string' ? e : e.name ?? e.palette))
+    : host.interactivePalettes === undefined && host.accentPalette !== undefined ? ['accent'] : [])]);
   const overridesOut: Record<string, Record<string, { palette: string; step: string | number }>> = {};
   const overridesI = (incoming.overrides ?? {}) as Record<string, Record<string, { palette: string; step: string | number }> | undefined>;
   for (const key of Object.keys(overridesI)) {
@@ -521,14 +531,12 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     for (const [role, ref] of Object.entries(overridesI[key] ?? {})) {
       const p = swap[ref.palette] ?? ref.palette;
       if (swap[ref.palette] === undefined && !heldPalettes.has(p)) { drop(`overrides.${key}.${role}`, `the engine's step: the file has no ${ref.palette} palette for the override to point at`); continue; }
+      // A color of a button set the file doesn't have would be written and never read (#6376).
+      const column = /^(?:inverse\.)?interactive\.([^.]+)\./.exec(role)?.[1];
+      if (column !== undefined && column !== 'neutral' && !hostColumns.has(column)) { drop(`overrides.${key}.${role}`, `nothing: the file has no ${column} interactive column`); continue; }
       (overridesOut[m.name] ??= {})[role] = { ...ref, palette: p };
     }
   }
-  // The file's interactive columns as the engine names them (`theme-brand.ts`): an entry's `name`, else its palette; a
-  // bare `accentPalette` is the one column `accent`.
-  const hostColumns = new Set<string>(['primary', 'destructive', ...(Array.isArray(host.interactivePalettes)
-    ? host.interactivePalettes.map((e) => (typeof e === 'string' ? e : e.name ?? e.palette))
-    : host.interactivePalettes === undefined && host.accentPalette !== undefined ? ['accent'] : [])]);
   const anchorsOut: Record<string, Record<string, number>> = {};
   const anchorsI = (incoming.modeAnchors ?? {}) as Record<string, Record<string, number> | undefined>;
   for (const key of Object.keys(anchorsI)) {
@@ -567,7 +575,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   if (Object.keys(anchorsOut).length) input.modeAnchors = { ...(input.modeAnchors ?? {}), ...copy(anchorsOut) } as BrandInput['modeAnchors'];
   for (const m of modes) {
     input.modePalettes[m.name] = { ...swap };
-    input.surfaces[m.name] = ownSurfaces(surfacesI[m.appearance] ?? {});
+    input.surfaces[m.name] = ownSurfaces(m.appearance);
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
   return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, snapped, notAdded, notes };
