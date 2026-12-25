@@ -170,7 +170,9 @@ const firstListOf = (def: ComponentDef, id: string): RelatedKey | undefined => R
 /** THE AXES NO PROP SETS (#4529), typed here: a field's one-value `style` is the brand's Field style setting, Image's
  *  `status` follows the file's loading, and Page nav and Menu group have one value each. */
 const UNDRIVEN_AXES: readonly string[] = ['text-field.style', 'textarea.style', 'select.style', 'password-field.style', 'search-field.style',
-  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type'];
+  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type',
+  // #3102: the group owns both, and the tile derives them (Q3102.3 A).
+  'choice-tile.selection', 'choice-tile.indicator'];
 
 /** THE SECTION MAP — written here, never read from the projector. Each value's own section, and for a
  *  table its own row and column. `none` is a field the page deliberately leaves out. */

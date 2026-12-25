@@ -589,6 +589,9 @@ export type Theme = {
   /** The hero and brand palettes with no hue (`HUELESS_HERO_C`), where the brand set no action palette or step. A mode whose
    *  action color is one takes the strong end of gray. */
   huelessPalettes?: string[];
+  /** Set where the engine places danger, not the brand (`dangerPlaced`): Delete then keeps a distance from the main button
+   *  (`modes.ts`, `apartFrom`; #5976, owner Q-R10.5 B). */
+  dangerApart?: true;
   // Optional per-state link override (#1510) — pin how many rungs each engaged link state steps from the
   // resting link, floor-clamped; unset states keep the perceptual walk (#1486). See `LinkStateRungs`.
   linkStateRungs?: LinkStateRungs;

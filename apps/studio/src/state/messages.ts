@@ -10,13 +10,13 @@
  * Pure: no DOM, no store.
  */
 import type { BrandInput } from '@prism3/engine';
+import type { MessageLevel } from '../../../plugin/src/notices';
 import { keptWords, when, type Offer } from './kept-work';
 import { SAVE_FIRST } from './leave-guard';
 
-/** What the message costs the person if they leave it, in the names Prism3's own Banner has for its tones. */
-export type MessageLevel = 'danger' | 'warning' | 'info' | 'success';
-/** `banner`: about the whole brand or file, and it lasts. `confirm`: asked before something is replaced. */
-export type MessageType = 'banner' | 'confirm';
+/** `banner`: about the whole brand or file, and it lasts. `confirm`: asked before something is replaced. `toast`: a run that
+ *  ended, said for six seconds (`shell/toast.ts`). */
+export type MessageType = 'banner' | 'confirm' | 'toast';
 type Button = { readonly label: string; /** The button's `data-p3`. */ readonly hook: string };
 type Words = { readonly title: string; readonly body?: string; /** Technical text, behind Details. */ readonly detail?: string | null;
   /** The closing button's name, where it depends on what is said. */ readonly dismiss?: string };
@@ -59,6 +59,12 @@ const fileMessages = () => list({
     actions: [{ label: 'Undo', hook: 'kept-undo' }], dismiss: { label: 'Close', hook: 'kept-close' } },
   'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer.', body: 'It is still there: close Prism3 and open it again.' }),
     dismiss: { label: 'Close', hook: 'kept-close' } },
+  /** #5866 (Q5866.10 A), DRAFT: a run that finished, or that the person stopped, in the panel's toast, on the spoken line and,
+   *  minimized, in Figma's own. Update file's names what it did; any other write only that it ended. */
+  'run-finished': { type: 'toast', level: 'success', say: (what: string, sets: number, clock: string) => ({ title: `${what}${sets ? ` · ${sets} set${sets === 1 ? '' : 's'}` : ''} · ${clock}` }) },
+  'run-stopped': { type: 'toast', level: 'info', say: (after: string, count: string) => ({ title: `Stopped after ${after}, as you asked · ${count}` }) },
+  'write-finished': { type: 'toast', level: 'success', say: (what: string) => ({ title: `${what} finished.` }) },
+  'write-stopped': { type: 'toast', level: 'info', say: (what: string) => ({ title: `${what} stopped, as you asked.` }) },
 });
 const FILE = typeof PRISM3_HOST === 'undefined' || PRISM3_HOST === 'figma' ? fileMessages() : {} as ReturnType<typeof fileMessages>;
 
@@ -106,5 +112,7 @@ export const message = <K extends MessageId>(id: K, args: Args<K>, ...runs: read
   const all = e.actions ?? [];
   return { id, type: e.type, level: e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null };
 };
+/** A toast's words: it has no button and no Details. */
+export const toastLine = <K extends 'run-finished' | 'run-stopped' | 'write-finished' | 'write-stopped'>(id: K, ...args: Args<K>): string => message(id, args).title;
 /** The message as the one line today's strip draws. */
 export const lineOf = (m: Pick<Message, 'title' | 'body'>): string => (m.body === null ? m.title : `${m.title} ${m.body}`);

@@ -16,7 +16,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### `border-width.hairline`
 
-Type: dimension. Bound by 33 component(s).
+Type: dimension. Bound by 34 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Type: dimension. Bound by 33 component(s).
 | card-number-field | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width` | caret | state: focus-visible (12 of 84) |
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 |  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
+| choice-tile | `unchecked.border-width` | container | selection: unchecked (60 of 120) |
 | code-input-cell | `border-width.disabled`, `border-width.filled`, `border-width.hover`, `border-width.rest`, `caret-width` | caret | state: focus-visible (8 of 48) |
 |  |  | container | state: disabled, filled, hover, rest (32 of 48) |
 | counter | `ghost.inline.border-width.disabled`, `ghost.inline.border-width.focus-visible`, `ghost.inline.border-width.rest`, `outline.block.border-width.disabled`, `outline.block.border-width.rest`, `outline.inline.border-width.disabled`, `outline.inline.border-width.rest` | control | every member (15 of 18) |
@@ -100,11 +101,12 @@ Type: dimension. Bound by 6 component(s).
 
 ### `border-width.thick`
 
-Type: dimension. Bound by 9 component(s).
+Type: dimension. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | checkbox-control | `border-width` | control | every member (90 of 90) |
+| choice-tile | `checked.border-width` | container | selection: checked (60 of 120) |
 | nav-item | `bar-height`, `edge-start.vertical.selected` | bar | orientation: horizontal · selection: selected (12 of 48) |
 |  |  | container | orientation: vertical · selection: selected (12 of 48) |
 | pagination-item | `underline-height` | balance | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
@@ -150,7 +152,7 @@ Type: color. Bound by 1 component(s).
 
 ### `color.border.danger`
 
-Type: color. Bound by 12 component(s).
+Type: color. Bound by 13 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -158,6 +160,7 @@ Type: color. Bound by 12 component(s).
 | banner | `danger.border` | container | tone: danger (2 of 10) |
 | card-number-field | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
 | checkbox-control | `error.checked.border.focus-visible`, `error.checked.border.hover`, `error.checked.border.pressed`, `error.checked.border.rest`, `error.indeterminate.border.focus-visible`, `error.indeterminate.border.hover`, `error.indeterminate.border.pressed`, `error.indeterminate.border.rest`, `error.unchecked.border.focus-visible`, `error.unchecked.border.hover`, `error.unchecked.border.pressed`, `error.unchecked.border.rest` | control | state: focus-visible, hover, pressed, rest · status: error (36 of 90) |
+| choice-tile | `error.checked.border.focus-visible`, `error.checked.border.hover`, `error.checked.border.pressed`, `error.checked.border.rest`, `error.unchecked.border.focus-visible`, `error.unchecked.border.hover`, `error.unchecked.border.pressed`, `error.unchecked.border.rest` | container | state: focus-visible, hover, pressed, rest · status: error (48 of 120) |
 | code-input-cell | `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.rest` | container | state: filled, focus-visible, focus-visible-filled, hover, rest · status: error (20 of 48) |
 | password-field | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
 | radio-control | `error.checked.border.focus-visible`, `error.checked.border.hover`, `error.checked.border.pressed`, `error.checked.border.rest`, `error.unchecked.border.focus-visible`, `error.unchecked.border.hover`, `error.unchecked.border.pressed`, `error.unchecked.border.rest` | control | state: focus-visible, hover, pressed, rest · status: error (24 of 60) |
@@ -302,7 +305,7 @@ Type: color. Bound by 8 component(s).
 
 ### `color.disabled.border`
 
-Type: color. Bound by 24 component(s).
+Type: color. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -311,6 +314,7 @@ Type: color. Bound by 24 component(s).
 | button-neutral | `disabled.border` | container | appearance: outline · inset: default · state: disabled · surface: default (12 of 576) |
 | card-number-field | `disabled.border` | control | state: disabled (12 of 84) |
 | checkbox-control | `disabled.border` | control | selection: unchecked · state: disabled (6 of 90) |
+| choice-tile | `disabled.border` | container | state: disabled (24 of 120) |
 | code-input-cell | `disabled.border` | container | state: disabled (8 of 48) |
 | counter | `disabled.border` | control | appearance: outline · state: disabled (3 of 18) |
 | flush-icon-button | `disabled.border` | container | shape: round · state: disabled · surface: default (3 of 60) |
@@ -357,7 +361,7 @@ Type: color. Bound by 17 component(s).
 
 ### `color.disabled.icon`
 
-Type: color. Bound by 16 component(s).
+Type: color. Bound by 17 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -367,6 +371,7 @@ Type: color. Bound by 16 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: disabled · surface: default · trailing: true (18 of 576) |
 | button-neutral | `disabled.icon` | leadingVisual | appearance: outline, text · leading: true · state: disabled · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: disabled · surface: default · trailing: true (18 of 576) |
+| choice-tile | `disabled.icon` | visual | state: disabled (24 of 120) |
 | flush-icon-button | `disabled.icon` | icon | state: disabled · surface: default (6 of 60) |
 | flush-icon-button-destructive | `disabled.icon` | icon | state: disabled · surface: default (6 of 60) |
 | flush-icon-button-neutral | `disabled.icon` | icon | state: disabled · surface: default (6 of 60) |
@@ -433,7 +438,7 @@ Type: color. Bound by 19 component(s).
 
 ### `color.disabled.text`
 
-Type: color. Bound by 16 component(s).
+Type: color. Bound by 17 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -441,6 +446,8 @@ Type: color. Bound by 16 component(s).
 | button-destructive | `disabled.label` | label | appearance: outline, text · state: disabled · surface: default (36 of 576) |
 | button-neutral | `disabled.label` | label | appearance: outline, text · state: disabled · surface: default (36 of 576) |
 | checkbox-row | `disabled.indicator`, `disabled.label` | (not drawn) | — |
+| choice-tile | `disabled.indicator`, `disabled.label` | description | state: disabled (24 of 120) |
+|  |  | label | state: disabled (24 of 120) |
 | counter | `disabled.label` | value | appearance: ghost · state: disabled (3 of 18) |
 | field-label | `disabled.indicator`, `disabled.label` | indicator | state: disabled (12 of 24) |
 |  |  | label | state: disabled (12 of 24) |
@@ -961,11 +968,12 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.neutral.border.hover`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.border.hover` | container | appearance: outline · inset: default · state: hover · surface: default (12 of 576) |
+| choice-tile | `unchecked.border.hover` | container | selection: unchecked · state: hover · status: default (6 of 120) |
 | icon-button-neutral | `outline.border.hover` | container | appearance: outline · state: hover · surface: default (6 of 216) |
 | tag | `unselected.border.hover` | container | selection: unselected · state: hover (6 of 45) |
 | toggle-button | `unselected.outline.border.hover` | container | appearance: outline · selection: unselected · state: hover (6 of 120) |
@@ -973,11 +981,12 @@ Type: color. Bound by 5 component(s).
 
 ### `color.interactive.neutral.border.pressed`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.border.pressed` | container | appearance: outline · inset: default · state: pressed · surface: default (12 of 576) |
+| choice-tile | `unchecked.border.pressed` | container | selection: unchecked · state: pressed · status: default (6 of 120) |
 | icon-button-neutral | `outline.border.pressed` | container | appearance: outline · state: pressed · surface: default (6 of 216) |
 | tag | `unselected.border.pressed` | container | selection: unselected · state: pressed (6 of 45) |
 | toggle-button | `unselected.outline.border.pressed` | container | appearance: outline · selection: unselected · state: pressed (6 of 120) |
@@ -985,11 +994,12 @@ Type: color. Bound by 5 component(s).
 
 ### `color.interactive.neutral.border.rest`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.border` | container | appearance: outline · inset: default · state: focus-visible, pending, rest · surface: default (36 of 576) |
+| choice-tile | `unchecked.border` | container | selection: unchecked · state: focus-visible, rest · status: default (12 of 120) |
 | icon-button-neutral | `outline.border` | container | appearance: outline · state: focus-visible, pending, rest · surface: default (18 of 216) |
 | tag | `unselected.border` | container | selection: unselected · state: focus-visible, rest (12 of 45) |
 | toggle-button | `unselected.outline.border` | container | appearance: outline · selection: unselected · state: focus-visible, rest (12 of 120) |
@@ -1024,12 +1034,13 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.neutral.icon.hover`
 
-Type: color. Bound by 12 component(s).
+Type: color. Bound by 13 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.icon.hover`, `text.icon.hover` | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: default · trailing: true (18 of 576) |
+| choice-tile | `checked.icon.hover`, `unchecked.icon.hover` | visual | state: hover (24 of 120) |
 | flush-icon-button-neutral | `flush.icon.hover`, `round.icon.hover` | icon | state: hover · surface: default (6 of 60) |
 | icon-button-neutral | `ghost.icon.hover`, `outline.icon.hover` | icon | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 | link | `neutral.icon.hover` | trailingVisual | state: hover · style: standalone · surface: default · tone: neutral (8 of 256) |
@@ -1051,12 +1062,13 @@ Type: color. Bound by 12 component(s).
 
 ### `color.interactive.neutral.icon.pressed`
 
-Type: color. Bound by 12 component(s).
+Type: color. Bound by 13 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.icon.pressed`, `text.icon.pressed` | leadingVisual | appearance: outline, text · leading: true · state: pressed · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: default · trailing: true (18 of 576) |
+| choice-tile | `checked.icon.pressed`, `unchecked.icon.pressed` | visual | state: pressed (24 of 120) |
 | flush-icon-button-neutral | `flush.icon.pressed`, `round.icon.pressed` | icon | state: pressed · surface: default (6 of 60) |
 | icon-button-neutral | `ghost.icon.pressed`, `outline.icon.pressed` | icon | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 | link | `neutral.icon.pressed` | trailingVisual | state: pressed · style: standalone · surface: default · tone: neutral (8 of 256) |
@@ -1078,7 +1090,7 @@ Type: color. Bound by 12 component(s).
 
 ### `color.interactive.neutral.icon.rest`
 
-Type: color. Bound by 13 component(s).
+Type: color. Bound by 14 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -1089,6 +1101,7 @@ Type: color. Bound by 13 component(s).
 | button-neutral | `outline.icon`, `text.icon` | leadingVisual | appearance: outline, text · leading: true · state: focus-visible, rest · surface: default (36 of 576) |
 |  |  | spinner | appearance: outline, text · state: pending · surface: default (36 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: default · trailing: true (45 of 576) |
+| choice-tile | `checked.icon`, `unchecked.icon` | visual | state: focus-visible, rest (48 of 120) |
 | flush-icon-button-neutral | `flush.icon`, `round.icon` | icon | state: focus-visible, rest · surface: default (12 of 60) |
 | icon-button-neutral | `ghost.icon`, `outline.icon` | icon | appearance: ghost, outline · state: focus-visible, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: default (12 of 216) |
@@ -1169,11 +1182,12 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.neutral.overlay.hover`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.overlay.hover` | container | appearance: outline · inset: default · state: hover · surface: default (12 of 576) |
+| choice-tile | `unchecked.overlay.hover` | container | selection: unchecked · state: hover (12 of 120) |
 | flush-icon-button-neutral | `round.overlay.hover` | container | shape: round · state: hover · surface: default (3 of 60) |
 | icon-button-neutral | `ghost.overlay.hover`, `outline.overlay.hover` | container | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 | menu-item | `default.overlay.focus-visible`, `default.overlay.hover`, `destructive.overlay.focus-visible`, `destructive.overlay.hover` | row | state: focus-visible, hover (6 of 15) |
@@ -1185,11 +1199,12 @@ Type: color. Bound by 9 component(s).
 
 ### `color.interactive.neutral.overlay.pressed`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.overlay.pressed` | container | appearance: outline · inset: default · state: pressed · surface: default (12 of 576) |
+| choice-tile | `unchecked.overlay.pressed` | container | selection: unchecked · state: pressed (12 of 120) |
 | flush-icon-button-neutral | `round.overlay.pressed` | container | shape: round · state: pressed · surface: default (3 of 60) |
 | icon-button-neutral | `ghost.overlay.pressed`, `outline.overlay.pressed` | container | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 | menu-item | `default.overlay.pressed`, `destructive.overlay.pressed` | row | state: pressed (3 of 15) |
@@ -1201,11 +1216,13 @@ Type: color. Bound by 9 component(s).
 
 ### `color.interactive.neutral.text.hover`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.label.hover`, `text.label.hover` | label | appearance: outline, text · state: hover · surface: default (36 of 576) |
+| choice-tile | `checked.indicator.hover`, `checked.label.hover`, `unchecked.indicator.hover`, `unchecked.label.hover` | description | state: hover (24 of 120) |
+|  |  | label | state: hover (24 of 120) |
 | link | `neutral.label.hover` | label | state: hover · surface: default · tone: neutral (16 of 256) |
 | menu-item | `default.label.hover` | label | intent: default · state: hover (2 of 15) |
 | nav-item | `label.hover` | label | state: hover (12 of 48) |
@@ -1223,11 +1240,13 @@ Type: color. Bound by 9 component(s).
 
 ### `color.interactive.neutral.text.pressed`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.label.pressed`, `text.label.pressed` | label | appearance: outline, text · state: pressed · surface: default (36 of 576) |
+| choice-tile | `checked.indicator.pressed`, `checked.label.pressed`, `unchecked.indicator.pressed`, `unchecked.label.pressed` | description | state: pressed (24 of 120) |
+|  |  | label | state: pressed (24 of 120) |
 | link | `neutral.label.pressed` | label | state: pressed · surface: default · tone: neutral (16 of 256) |
 | menu-item | `default.label.pressed` | label | intent: default · state: pressed (2 of 15) |
 | nav-item | `label.pressed` | label | state: pressed (12 of 48) |
@@ -1245,12 +1264,14 @@ Type: color. Bound by 9 component(s).
 
 ### `color.interactive.neutral.text.rest`
 
-Type: color. Bound by 10 component(s).
+Type: color. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `label` | label | every member (48 of 48) |
 | button-neutral | `outline.label`, `text.label` | label | appearance: outline, text · state: focus-visible, pending, rest · surface: default (108 of 576) |
+| choice-tile | `checked.indicator`, `checked.label`, `unchecked.label` | description | selection: checked · state: focus-visible, rest (24 of 120) |
+|  |  | label | state: focus-visible, rest (48 of 120) |
 | link | `neutral.label` | label | state: focus-visible, rest · surface: default · tone: neutral (32 of 256) |
 | menu-item | `default.label` | label | intent: default · state: focus-visible, rest (4 of 15) |
 | nav-item | `label` | label | state: focus-visible, rest (24 of 48) |
@@ -1375,10 +1396,11 @@ Type: color. Bound by 4 component(s).
 
 ### `color.interactive.primary.indicator.hover`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| choice-tile | `checked.border.hover` | container | selection: checked · state: hover · status: default (6 of 120) |
 | nav-item | `selected.fill.hover`, `vertical.selected.border.hover` | bar | orientation: horizontal · selection: selected · state: hover (3 of 48) |
 |  |  | container | orientation: vertical · selection: selected · state: hover (3 of 48) |
 | radio-control | `checked.border.hover` | control | selection: checked · state: hover · status: default (3 of 60) |
@@ -1389,10 +1411,11 @@ Type: color. Bound by 6 component(s).
 
 ### `color.interactive.primary.indicator.pressed`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| choice-tile | `checked.border.pressed` | container | selection: checked · state: pressed · status: default (6 of 120) |
 | nav-item | `selected.fill.pressed`, `vertical.selected.border.pressed` | bar | orientation: horizontal · selection: selected · state: pressed (3 of 48) |
 |  |  | container | orientation: vertical · selection: selected · state: pressed (3 of 48) |
 | radio-control | `checked.border.pressed` | control | selection: checked · state: pressed · status: default (3 of 60) |
@@ -1403,10 +1426,11 @@ Type: color. Bound by 6 component(s).
 
 ### `color.interactive.primary.indicator.rest`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| choice-tile | `checked.border` | container | selection: checked · state: focus-visible, rest · status: default (12 of 120) |
 | nav-item | `selected.fill.focus-visible`, `selected.fill.rest`, `vertical.selected.border.focus-visible`, `vertical.selected.border.rest` | bar | orientation: horizontal · selection: selected · state: focus-visible, rest (6 of 48) |
 |  |  | container | orientation: vertical · selection: selected · state: focus-visible, rest (6 of 48) |
 | radio-control | `checked.border` | control | selection: checked · state: focus-visible, rest · status: default (6 of 60) |
@@ -1452,10 +1476,11 @@ Type: color. Bound by 3 component(s).
 
 ### `color.interactive.primary.subtle-fill.selected`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| choice-tile | `checked.overlay` | container | selection: checked · state: focus-visible, hover, pressed, rest (48 of 120) |
 | nav-item | `vertical.selected.overlay.focus-visible`, `vertical.selected.overlay.hover`, `vertical.selected.overlay.pressed`, `vertical.selected.overlay.rest` | container | orientation: vertical · selection: selected (12 of 48) |
 | tag | `selected.overlay` | container | selection: selected · state: focus-visible, hover, pressed, rest · type: select (12 of 45) |
 | toggle-button | `selected.outline.overlay`, `selected.text.overlay` | container | selection: selected · state: focus-visible, hover, pressed, rest (48 of 120) |
@@ -2279,13 +2304,14 @@ Type: color. Bound by 25 component(s).
 
 ### `color.text.secondary`
 
-Type: color. Bound by 20 component(s).
+Type: color. Bound by 21 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 | checkbox-group | `indicator` | description | every member (6 of 6) |
 | checkbox-row | `indicator` | description | every member (6 of 6) |
+| choice-tile | `unchecked.indicator` | description | selection: unchecked · state: focus-visible, rest (24 of 120) |
 | dialog | `indicator` | description | title: both, description (32 of 64) |
 | divider | `label` | label | inset: none · labeled: true (4 of 14) |
 | field-label | `secondary.indicator`, `secondary.label` | indicator | emphasis: secondary · state: rest (6 of 24) |
@@ -2432,7 +2458,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `control.size.lg.height`
 
-Type: dimension. Bound by 4 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2440,6 +2466,8 @@ Type: dimension. Bound by 4 component(s).
 |  |  | control | size: large (30 of 90) |
 |  |  | dashGlyph | selection: indeterminate · size: large (10 of 90) |
 | checkbox-row | `size.large.control` | control | size: large (2 of 6) |
+| choice-tile | `size.large.control` | checkboxControl | indicator: checkbox · size: large (20 of 120) |
+|  |  | radioControl | indicator: radio · size: large (20 of 120) |
 | radio-control | `size.large.control` | control | size: large (20 of 60) |
 | radio-row | `size.large.control` | control | size: large (2 of 6) |
 
@@ -2496,7 +2524,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `control.size.md.height`
 
-Type: dimension. Bound by 4 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2504,6 +2532,8 @@ Type: dimension. Bound by 4 component(s).
 |  |  | control | size: medium (30 of 90) |
 |  |  | dashGlyph | selection: indeterminate · size: medium (10 of 90) |
 | checkbox-row | `size.medium.control` | control | size: medium (2 of 6) |
+| choice-tile | `size.medium.control` | checkboxControl | indicator: checkbox · size: medium (20 of 120) |
+|  |  | radioControl | indicator: radio · size: medium (20 of 120) |
 | radio-control | `size.medium.control` | control | size: medium (20 of 60) |
 | radio-row | `size.medium.control` | control | size: medium (2 of 6) |
 
@@ -2586,7 +2616,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `control.size.sm.height`
 
-Type: dimension. Bound by 4 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2594,6 +2624,8 @@ Type: dimension. Bound by 4 component(s).
 |  |  | control | size: small (30 of 90) |
 |  |  | dashGlyph | selection: indeterminate · size: small (10 of 90) |
 | checkbox-row | `size.small.control` | control | size: small (2 of 6) |
+| choice-tile | `size.small.control` | checkboxControl | indicator: checkbox · size: small (20 of 120) |
+|  |  | radioControl | indicator: radio · size: small (20 of 120) |
 | radio-control | `size.small.control` | control | size: small (20 of 60) |
 | radio-row | `size.small.control` | control | size: small (2 of 6) |
 
@@ -2668,7 +2700,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `focus.ring.offset`
 
-Type: dimension. Bound by 23 component(s).
+Type: dimension. Bound by 24 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2677,6 +2709,7 @@ Type: dimension. Bound by 23 component(s).
 | button-destructive | `ring-offset` | focusRing | state: focus-visible (96 of 576) |
 | button-neutral | `ring-offset` | focusRing | state: focus-visible (96 of 576) |
 | checkbox-control | `ring-offset` | focusRing | state: focus-visible (18 of 90) |
+| choice-tile | `ring-offset` | focusRing | state: focus-visible (24 of 120) |
 | counter | `ring-offset` | focusRing | appearance: ghost · state: focus-visible (3 of 18) |
 | flush-icon-button | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
 | flush-icon-button-destructive | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
@@ -2718,7 +2751,7 @@ Type: strokeStyle. Bound by 1 component(s).
 
 ### `focus.ring.width`
 
-Type: dimension. Bound by 30 component(s).
+Type: dimension. Bound by 31 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2728,6 +2761,7 @@ Type: dimension. Bound by 30 component(s).
 | button-neutral | `ring-width` | focusRing | state: focus-visible (96 of 576) |
 | card-number-field | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
 | checkbox-control | `ring-width` | focusRing | state: focus-visible (18 of 90) |
+| choice-tile | `ring-width` | focusRing | state: focus-visible (24 of 120) |
 | code-input-cell | `border-width.focus-visible`, `border-width.focus-visible-filled` | container | state: focus-visible, focus-visible-filled (16 of 48) |
 | counter | `outline.block.border-width.focus-visible`, `outline.inline.border-width.focus-visible`, `ring-width` | control | appearance: outline · state: focus-visible (3 of 18) |
 |  |  | focusRing | appearance: ghost · state: focus-visible (3 of 18) |
@@ -2825,12 +2859,13 @@ Type: dimension. Bound by 27 component(s).
 
 ### `icon.size.lg`
 
-Type: dimension. Bound by 10 component(s).
+Type: dimension. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | avatar | `size.medium.box` | container | size: medium (6 of 30) |
 |  |  | mask | size: medium (6 of 30) |
+| choice-tile | `size.large.icon` | visual | size: large (40 of 120) |
 | icon | `size.large` | (not drawn) | — |
 | icon-button | `size.large.icon` | icon | size: large · state: disabled, focus-visible, hover, pressed, rest (60 of 216) |
 |  |  | spinner | size: large · state: pending (12 of 216) |
@@ -2847,7 +2882,7 @@ Type: dimension. Bound by 10 component(s).
 
 ### `icon.size.md`
 
-Type: dimension. Bound by 19 component(s).
+Type: dimension. Bound by 20 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2858,6 +2893,7 @@ Type: dimension. Bound by 19 component(s).
 | banner | `glyph-size` | iconCell | tone: danger, info, success, warning (8 of 10) |
 |  |  | toneGlyph | tone: danger, info, success, warning (8 of 10) |
 | card-number-field | `size.large.mark-height` | cardMark | size: large (28 of 84) |
+| choice-tile | `size.medium.icon` | visual | size: medium (40 of 120) |
 | code-input-cell | `size.large.caret-height` | caret | size: large · state: focus-visible (2 of 48) |
 | flush-icon-button | `size.large.flush`, `size.large.icon` | container | shape: flush · size: large (10 of 60) |
 |  |  | icon | size: large (20 of 60) |
@@ -2890,7 +2926,7 @@ Type: dimension. Bound by 19 component(s).
 
 ### `icon.size.sm`
 
-Type: dimension. Bound by 35 component(s).
+Type: dimension. Bound by 36 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2915,6 +2951,7 @@ Type: dimension. Bound by 35 component(s).
 |  |  | trailingVisual | size: large · trailing: true (88 of 576) |
 | card-number-field | `size.large.icon`, `size.medium.mark-height`, `size.small.mark-height` | cardMark | size: medium, small (56 of 84) |
 |  |  | leadingVisual | size: large (28 of 84) |
+| choice-tile | `size.small.icon` | visual | size: small (40 of 120) |
 | code-input-cell | `size.medium.caret-height` | caret | size: medium · state: focus-visible (2 of 48) |
 | flush-icon-button | `size.medium.flush`, `size.medium.icon`, `size.small.flush`, `size.small.icon` | container | shape: flush · size: medium, small (20 of 60) |
 |  |  | icon | size: medium, small (40 of 60) |
@@ -3236,7 +3273,7 @@ Type: dimension. Bound by 3 component(s).
 
 ### `radius.md`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 26 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3246,6 +3283,7 @@ Type: dimension. Bound by 25 component(s).
 | button-destructive | `radius` | container | every member (576 of 576) |
 | button-neutral | `radius` | container | every member (576 of 576) |
 | card-number-field | `radius` | control | every member (84 of 84) |
+| choice-tile | `radius` | container | every member (120 of 120) |
 | code-input-cell | `size.large.radius`, `size.medium.radius`, `size.small.radius` | container | size: large, medium, small (36 of 48) |
 | counter | `radius` | control | every member (18 of 18) |
 | icon-button | `radius.square` | container | shape: square (108 of 216) |
@@ -3354,7 +3392,7 @@ Type: shadow. Bound by 1 component(s).
 
 ### `size.lg.height`
 
-Type: dimension. Bound by 26 component(s).
+Type: dimension. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3364,6 +3402,7 @@ Type: dimension. Bound by 26 component(s).
 | button-neutral | `size.large.height` | container | size: large (192 of 576) |
 | card-number-field | `size.large.height` | control | size: large (28 of 84) |
 | checkbox-row | `size.large.min-height` | row | size: large (2 of 6) |
+| choice-tile | `size.large.min-height` | container | size: large (40 of 120) |
 | counter | `size.large.height` | control | size: large (6 of 18) |
 | flush-icon-button | `size.large.round` | container | shape: round · size: large (10 of 60) |
 | flush-icon-button-destructive | `size.large.round` | container | shape: round · size: large (10 of 60) |
@@ -3427,18 +3466,19 @@ Type: dimension. Bound by 29 component(s).
 
 ### `size.md.min-height`
 
-Type: dimension. Bound by 4 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `size.medium.min-height`, `size.small.min-height` | header | size: medium, small (32 of 48) |
+| choice-tile | `size.medium.min-height` | container | size: medium (40 of 120) |
 | menu-item | `min-height` | row | every member (15 of 15) |
 | nav-item | `min-height` | container | every member (48 of 48) |
 | slider | `control-height` | control | every member (120 of 120) |
 
 ### `size.sm.height`
 
-Type: dimension. Bound by 26 component(s).
+Type: dimension. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3447,6 +3487,7 @@ Type: dimension. Bound by 26 component(s).
 | button-neutral | `size.small.height` | container | size: small (192 of 576) |
 | card-number-field | `size.small.height` | control | size: small (28 of 84) |
 | checkbox-row | `size.small.min-height` | row | size: small (2 of 6) |
+| choice-tile | `size.small.min-height` | container | size: small (40 of 120) |
 | counter | `size.small.height` | control | size: small (6 of 18) |
 | flush-icon-button | `size.small.round` | container | shape: round · size: small (10 of 60) |
 | flush-icon-button-destructive | `size.small.round` | container | shape: round · size: small (10 of 60) |
@@ -3481,7 +3522,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `space.0`
 
-Type: dimension. Bound by 30 component(s).
+Type: dimension. Bound by 31 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3497,6 +3538,7 @@ Type: dimension. Bound by 30 component(s).
 |  |  | descriptionCell | every member (6 of 6) |
 |  |  | items | every member (6 of 6) |
 | checkbox-row | `pad-x` | row | every member (6 of 6) |
+| choice-tile-group | `pad-x`, `pad-y` | container | every member (48 of 48) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
 | counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | every member (15 of 18) |
 |  |  | entry | every member (18 of 18) |
@@ -3549,7 +3591,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 30 component(s).
+Type: dimension. Bound by 31 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3564,6 +3606,7 @@ Type: dimension. Bound by 30 component(s).
 | card-number-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | checkbox-group | `description-gap` | descriptionCell | every member (6 of 6) |
 | checkbox-row | `description-gap` | textStack | every member (6 of 6) |
+| choice-tile | `description-gap` | texts | every member (120 of 120) |
 | counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
 | field-label | `gap` | container | every member (24 of 24) |
 | link | `size.medium.gap`, `size.small.gap`, `size.x-small.gap` | container | size: medium, small, x-small (192 of 256) |
@@ -3595,7 +3638,7 @@ Type: dimension. Bound by 30 component(s).
 
 ### `space.075`
 
-Type: dimension. Bound by 23 component(s).
+Type: dimension. Bound by 24 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3605,6 +3648,7 @@ Type: dimension. Bound by 23 component(s).
 | button-neutral | `size.small.padding-y` | container | size: small (192 of 576) |
 | card-number-field | `size.medium.pad-y` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | checkbox-row | `size.small.pad-y` | row | size: small (2 of 6) |
+| choice-tile | `icon-gap` | textStack | every member (120 of 120) |
 | field-message | `gap` | message | every member (4 of 4) |
 | list-item | `size.small.bullet`, `size.x-small.bullet` | bullet | size: small, x-small · type: unordered (2 of 12) |
 | password-field | `size.medium.pad-y` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
@@ -3626,7 +3670,7 @@ Type: dimension. Bound by 23 component(s).
 
 ### `space.100`
 
-Type: dimension. Bound by 42 component(s).
+Type: dimension. Bound by 44 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3647,6 +3691,9 @@ Type: dimension. Bound by 42 component(s).
 | checkbox-group | `description-end` | descriptionCell | every member (6 of 6) |
 | checkbox-row | `size.medium.pad-y`, `size.small.gap` | content | size: small (2 of 6) |
 |  |  | row | size: medium (2 of 6) |
+| choice-tile | `size.small.gap`, `size.small.pad-y` | container | selection: unchecked · size: small (20 of 120) |
+|  |  | content | size: small (40 of 120) |
+| choice-tile-group | `gap` | container | every member (48 of 48) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
 |  |  | items | every member (48 of 48) |
 | counter | `root-gap`, `size.large.value-pad` | container | every member (18 of 18) |
@@ -3699,7 +3746,7 @@ Type: dimension. Bound by 42 component(s).
 
 ### `space.150`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3715,6 +3762,10 @@ Type: dimension. Bound by 25 component(s).
 | button-neutral | `size.large.gap`, `size.medium.padding-x-visual`, `size.small.padding-x-visual` | container | every member (408 of 576) |
 | checkbox-row | `size.large.gap`, `size.large.pad-y`, `size.medium.gap` | content | size: large, medium (4 of 6) |
 |  |  | row | size: large (2 of 6) |
+| choice-tile | `size.large.gap`, `size.medium.gap`, `size.medium.pad-y`, `size.small.pad-x` | container | selection: unchecked · size: medium, small (40 of 120) |
+|  |  | content | size: large, medium (80 of 120) |
+| choice-tile-group | `tile-gap` | items | every member (48 of 48) |
+|  |  | line | columns: 2, 3, 4 (36 of 48) |
 | counter | `outline.size.medium.pad-x`, `outline.size.small.pad-x` | control | appearance: outline · size: medium, small · state: disabled, rest (4 of 18) |
 | divider | `vertical.gap` | container | inset: middle-inset, none · orientation: vertical (6 of 14) |
 | list | `size.small.gap` | container | size: small (3 of 12) |
@@ -3738,7 +3789,7 @@ Type: dimension. Bound by 25 component(s).
 
 ### `space.200`
 
-Type: dimension. Bound by 24 component(s).
+Type: dimension. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3750,6 +3801,7 @@ Type: dimension. Bound by 24 component(s).
 | button-destructive | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | inset: default (324 of 576) |
 | button-neutral | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | inset: default (324 of 576) |
 | card-number-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
+| choice-tile | `size.large.pad-y`, `size.medium.pad-x` | container | selection: unchecked · size: large, medium (40 of 120) |
 | counter | `outline.size.large.pad-x` | control | appearance: outline · size: large · state: disabled, rest (2 of 18) |
 | dialog | `gap`, `header-gap`, `placement.bottom.pad`, `placement.full.pad` | body | placement: bottom, full (32 of 64) |
 |  |  | footer | footer: fill, inline, stacked · placement: bottom, full (24 of 64) |
@@ -3775,12 +3827,13 @@ Type: dimension. Bound by 24 component(s).
 
 ### `space.250`
 
-Type: dimension. Bound by 5 component(s).
+Type: dimension. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `size.large.pad-x` | content | size: large, hidden at expansion=collapsed (16 of 48) |
 |  |  | header | size: large (16 of 48) |
+| choice-tile | `size.large.pad-x` | container | selection: unchecked · size: large (20 of 120) |
 | list | `size.large.gap` | container | size: large (3 of 12) |
 |  |  | items | size: large (3 of 12) |
 | list-item | `size.small.ordered.marker-column`, `size.small.unordered.marker-column` | markerBox | size: small · type: ordered, unordered (2 of 12) |
@@ -3899,7 +3952,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.md.default`
 
-Type: typography. Bound by 20 component(s).
+Type: typography. Bound by 21 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3911,6 +3964,7 @@ Type: typography. Bound by 20 component(s).
 | card-number-field | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
 | checkbox-row | `size.large.text` | label | size: large (2 of 6) |
+| choice-tile | `size.large.text` | label | size: large (40 of 120) |
 | code-input-cell | `size.small.type` | digit | size: small · state: filled, focus-visible-filled (4 of 48) |
 | counter | `size.medium.type` | value | size: medium (6 of 18) |
 | dialog | `body-type`, `description-type` | description | title: both, description (32 of 64) |
@@ -3946,11 +4000,12 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.md.line-box`
 
-Type: dimension. Bound by 3 component(s).
+Type: dimension. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | checkbox-row | `size.large.control-box` | controlCell | size: large (2 of 6) |
+| choice-tile | `size.large.control-box` | controlCell | size: large (40 of 120) |
 | radio-row | `size.large.control-box` | controlCell | size: large (2 of 6) |
 | skeleton | `size.medium.line-box` | firstLine | shape: text · size: medium (1 of 4) |
 |  |  | lastLine | shape: text · size: medium (1 of 4) |
@@ -3978,7 +4033,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 25 component(s).
+Type: typography. Bound by 26 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3989,6 +4044,8 @@ Type: typography. Bound by 25 component(s).
 | checkbox-group | `description.large.text` | description | size: large (2 of 6) |
 | checkbox-row | `description.large.text`, `size.medium.text` | description | size: large (2 of 6) |
 |  |  | label | size: medium (2 of 6) |
+| choice-tile | `description.large.text`, `size.medium.text` | description | size: large (40 of 120) |
+|  |  | label | size: medium (40 of 120) |
 | counter | `size.small.type` | value | size: small (6 of 18) |
 | field-label | `size.medium.regular.text` | indicator | size: medium · weight: regular (4 of 24) |
 |  |  | label | size: medium · weight: regular (4 of 24) |
@@ -4033,11 +4090,12 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.line-box`
 
-Type: dimension. Bound by 5 component(s).
+Type: dimension. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | checkbox-row | `size.medium.control-box` | controlCell | size: medium (2 of 6) |
+| choice-tile | `size.medium.control-box` | controlCell | size: medium (40 of 120) |
 | radio-row | `size.medium.control-box` | controlCell | size: medium (2 of 6) |
 | skeleton | `size.small.line-box` | firstLine | shape: text · size: small (1 of 4) |
 |  |  | lastLine | shape: text · size: small (1 of 4) |
@@ -4066,13 +4124,15 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.xs.default`
 
-Type: typography. Bound by 10 component(s).
+Type: typography. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | checkbox-group | `description.medium.text`, `description.small.text` | description | size: medium, small (4 of 6) |
 | checkbox-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
 |  |  | label | size: small (2 of 6) |
+| choice-tile | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (80 of 120) |
+|  |  | label | size: small (40 of 120) |
 | field-label | `size.small.regular.text` | indicator | size: small · weight: regular (4 of 24) |
 |  |  | label | size: small · weight: regular (4 of 24) |
 | link | `size.x-small.type.default.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: default (4 of 256) |
@@ -4100,11 +4160,12 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.xs.line-box`
 
-Type: dimension. Bound by 4 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | checkbox-row | `size.small.control-box` | controlCell | size: small (2 of 6) |
+| choice-tile | `size.small.control-box` | controlCell | size: small (40 of 120) |
 | list-item | `size.x-small.line-box` | markerBox | size: x-small · type: ordered, unordered (2 of 12) |
 | radio-row | `size.small.control-box` | controlCell | size: small (2 of 6) |
 | switch-row | `size.small.control-box` | controlCell | size: small (2 of 4) |
@@ -4473,6 +4534,18 @@ Drawn, not declared: `color.border.transparent`
 `color.disabled.text`, `color.text.primary`, `color.text.secondary`, `control.size.lg.height`, `control.size.lg.label-inset`, `control.size.md.height`, `control.size.md.label-inset`, `control.size.sm.height`, `control.size.sm.label-inset`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `type.body.md.default`, `type.body.md.line-box`, `type.body.sm.default`, `type.body.sm.line-box`, `type.body.xs.default`, `type.body.xs.line-box`
 
 Declared, not drawn: `color.disabled.text`
+
+### choice-tile
+
+46 token(s); 120 design-file member(s).
+
+`border-width.hairline`, `border-width.thick`, `color.border.danger`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `color.text.secondary`, `control.size.lg.height`, `control.size.md.height`, `control.size.sm.height`, `focus.ring.offset`, `focus.ring.width`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `radius.md`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.body.md.default`, `type.body.md.line-box`, `type.body.sm.default`, `type.body.sm.line-box`, `type.body.xs.default`, `type.body.xs.line-box`
+
+### choice-tile-group
+
+3 token(s); 48 design-file member(s).
+
+`space.0`, `space.100`, `space.150`
 
 ### code-input
 
