@@ -84,7 +84,7 @@ await cp(DOCS_DIR, resolve(pub, 'docs'), { recursive: true, filter: (src) => !sr
 const DRAWN = drawnPages();
 // Each component's markdown, the engine's own file, beside the page drawn from it.
 const ENGINE_DOCS = engineDocs();
-await mkdir(resolve(pub, 'docs/components'), { recursive: true });
+for (const d of ['components', 'foundations']) await mkdir(resolve(pub, 'docs', d), { recursive: true });
 for (const p of DRAWN) await writeFile(resolve(pub, 'docs', p.path), p.html);
 for (const e of ENGINE_DOCS) await cp(e.file, resolve(pub, 'docs', e.path));
 // The 404 (#5983), at the root, where Vercel looks for the page to serve when nothing is at an address.
