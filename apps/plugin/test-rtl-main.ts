@@ -12,8 +12,8 @@
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
  * `settleRtl` never moving → `B below` and `C`; `seatLoose` returning at once → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`;
- * the build's own-set check dropped, `readPresent` or `isRtlNode` reading the name alone, the update's check dropped → `G`; the update's
- * script mode unread → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
+ * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
+ * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
  */
 import { makeShim, type Node } from './component-shim';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
@@ -198,6 +198,8 @@ console.log('\nE. taken off the list');
   ok(Object.values(rtlOn()).flat().length === kept && JSON.stringify(readLedger(root as never)) === before, 'E nothing was deleted, and no record moved');
   const r = await build('rtl/textarea');
   ok(r?.ok === false && r.completed === false, `E one it doesn't list isn't built (${r?.headline})`);
+  const c = await send({ type: 'update-check-request', defs: ['rtl/textarea'] }, ['update-check']);
+  ok(c?.sets?.length === 0, `E nor updated, even when asked for by name (${JSON.stringify([c?.sets?.length, c?.error])})`);
 }
 
 console.log('\nF. the usage panel that names a set');
@@ -268,8 +270,9 @@ console.log('\nH. an update in a file with no Arabic type');
   await update(['rtl/textarea', 'textarea']);
   ok(set.children.length === n && (setOf('textarea') as any).children.length === l + 1, `H the rest of the update runs (${set.children.length} of ${n + 1}, ${(setOf('textarea') as any).children.length} of ${l + 1})`);
   at.modes = modes;
+  set.clearExplicitVariableModeForCollection(at);
   await update(['rtl/textarea']);
-  ok(set.children.length === n + 1, `H and the set is updated once the type is there (${set.children.length})`);
+  ok(set.children.length === n + 1 && set.explicitVariableModes?.['VC:script'] === 'MODE:arabic', `H and the set is updated once the type is there, in Arabic (${set.children.length}, ${JSON.stringify(set.explicitVariableModes)})`);
 }
 
 console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-left sets');
@@ -279,16 +282,21 @@ console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-lef
   drop(panelOf());
   const top = (): number => edge(page.children.filter(inBlock), 'top');
   const was = top();
-  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', 'designer');
-  await update(['checkbox-row']);
-  ok(!panelOf() && top() === was, `I a set with its updates off holds the block still, and no panel lies on it (${top()})`);
-  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', '');
   const u = await update(['checkbox-row']);
   ok(!!panelOf() && top() >= Number(panelOf()!.y) + 2000 + 160, `I an update draws the panel, and the block goes below it (${panelOf() ? 'drawn' : 'none'}, ${was} to ${top()})`);
   ok((u?.lines ?? []).includes('rtl/checkbox-row: the set moved to its place on the page.'), `I and says it moved (${JSON.stringify(u?.lines?.slice(0, 3))})`);
-  drop(panelOf()); drop(setOf('checkbox-row')); drop(setOf('checkbox-group'));
-  const b = await build('checkbox-row');
-  ok(!!panelOf() && !/No usage panel/.test(JSON.stringify(b?.lines)) && top() >= edge(page.children.filter((n) => !inBlock(n)), 'bottom') + 160, `I a build over the sets draws its panel too (${panelOf() ? 'drawn' : 'none'}, ${top()})`);
+  const down = top() - was;
+  // Its room beside the set is made now, so with the block back where it was, the block alone is in the way.
+  drop(panelOf());
+  for (const n of page.children.filter(inBlock)) n.y = Number(n.y) - down;
+  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', 'designer');
+  const h = await update(['checkbox-row']);
+  ok(!panelOf() && top() === was && /"rtl\/checkbox-(row|group)" sits right of the set/.test(String(h?.lines?.join())), `I a set with its updates off holds the block still, and no panel lies on it (${top()})`);
+  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', '');
+  // A build, on the page that has only its right-to-left set so far: the new set takes the block's place.
+  const field = pageNamed('Text field'), only = field.children.every((n) => n.type !== 'COMPONENT_SET' || RTL.test(String(n.name)));
+  const b = await build('text-field'), at = field.children.filter(inBlock), over = field.children.filter((n) => !inBlock(n));
+  ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage panel/.test(String(b?.lines?.join())) && edge(at, 'top') >= edge(over, 'bottom') + 160, `I a build over a right-to-left set draws its panel too, and the block goes below it (${only}, ${edge(at, 'top')} under ${edge(over, 'bottom')})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
