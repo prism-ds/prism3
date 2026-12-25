@@ -112,6 +112,12 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   const ended = stepEnded(fin, T0 + 112_000);
   const line = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place' }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf });
   ok(J(drawn(line)) === J({ tone: 'ok', what: '12 sets updated', n: '1:52', sub: 'Details in History.' }), `verdict/done: "12 sets updated · 1:52" (${J(line)})`);
+  // #6419: a run that kept a person's edits says the file was updated, and its toast how many it kept; one that wrote no set
+  // for them says so in its own headline, never "0 sets updated". Mutation: `edits` not read → both, by name.
+  const kept = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place', sets: 12 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, edits: 2 });
+  ok(kept.tone === 'ok' && kept.what === 'File updated' && kept.say === 'File updated · 12 sets · 2 edits kept · 1:52', `#6419 verdict/edits kept: "File updated", and the toast counts them (${J(kept)})`);
+  const whole = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ 1 set left as it is, edits kept', sets: 0 }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf, edits: 1 });
+  ok(whole.tone === 'ok' && whole.what === '1 set left as it is, edits kept', `#6419 verdict/nothing written: a run whose only set was left says so (${J(whole)})`);
 }
 
 // ── the stop the person asked for, and a failure ──
@@ -235,6 +241,15 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(J(one.map((v) => [v.tone, v.what])) === J([['warn', 'Cover not drawn'], ['warn', 'File partly set up']]), `#6016 one step: the line is the step's own headline (${J(one.map((v) => v.what))})`);
   const two = say('setup', '⚠ file partly set up', [{ step: 'theme', ok: true, headline: '✓ applied' }]);
   ok(two.tone === 'warn' && two.sub === 'File partly set up, Theme applied. Details in History.', `#6016 two steps: it is said once, beside what did happen (${J(two)})`);
+}
+
+// #4882 PR 1: each of Docs' steps goes by its output's name in Docs.
+{
+  const said = (['guides', 'specs', 'cover'] as const).map((k) => {
+    const v = stripView({ read: null, run: startStripRun(T0), step: { step: k, stopping: false, queue: null }, now: T0 + 1000, nameOf });
+    return v.kind === 'running' ? v.what : v.kind;
+  });
+  ok(J(said) === J(['Style guides', 'Specs', 'Cover']), `#4882 words: a run's Docs steps read Style guides, Specs and Cover (${J(said)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

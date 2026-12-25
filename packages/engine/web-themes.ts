@@ -30,7 +30,7 @@ import { genericClassOf } from './font-class';
 import { cssFontName } from './font-name';
 import { ENGINE_VERSION } from './version';
 import {
-  SHADCN_COLOR_VARS, SHADCN_DIMENSION_VARS, SHADCN_FONT_FALLBACK, SHADCN_MAP_VERSION, SHADCN_THEME_VARS,
+  SHADCN_COLOR_VARS, SHADCN_EXACT_COLOR_VARS, SHADCN_DIMENSION_VARS, SHADCN_FONT_FALLBACK, SHADCN_MAP_VERSION, SHADCN_THEME_VARS,
 } from './projections/shadcn';
 import {
   motionDurationVar, shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_MOTION,
@@ -306,8 +306,16 @@ const brandRules = (h: Handoff, modeRows: (h: Handoff, mode: ShadcnMode) => Rows
 /** A rule tree as CSS text, two spaces a level. */
 const cssText = (tree: CssTree, pad = ''): string => Object.entries(tree).map(([k, v]) =>
   (typeof v === 'string' ? `${pad}${k}: ${v};` : `${pad}${k} {\n${cssText(v, `${pad}  `)}\n${pad}}`)).join('\n');
+/** Whether the brand's filled button keeps the brand color as entered (#5976): its primary set carries an edge. */
+const exactPrimary = (h: Handoff): boolean => at(h.base, `${SHADCN_EXACT_COLOR_VARS['primary-fill-edge']}`) !== undefined;
+/** The color rows of a brand's theme. With the brand color kept as entered, `primary` stays the dark step: shadcn also draws
+ *  it as link text, a checked box and a progress bar, where a bright color can't be read. The button takes the exact color
+ *  through its own variables and one rule (`SHADCN_EXACT_BUTTON_CSS`). */
+export const shadcnColorVars = (h: Handoff): Readonly<Record<string, string>> =>
+  exactPrimary(h) ? { ...SHADCN_COLOR_VARS, ...SHADCN_EXACT_COLOR_VARS } : SHADCN_COLOR_VARS;
+
 /** The color rows, which every file sets per mode, and `radius`, which shadcn sets once. */
-const colorRows = (h: Handoff, mode: ShadcnMode): Rows => Object.entries(SHADCN_COLOR_VARS).map(([k, role]): [string, string] => [k, colorValue(h, role, mode)]);
+const colorRows = (h: Handoff, mode: ShadcnMode): Rows => Object.entries(shadcnColorVars(h)).map(([k, role]): [string, string] => [k, colorValue(h, role, mode)]);
 const radiusRows = (h: Handoff): Rows => Object.entries(SHADCN_DIMENSION_VARS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]);
 
 /** One mode's shadcn variables, in map order: every color row, and `radius` in light only, as shadcn writes it. */
@@ -444,6 +452,7 @@ export const shadcnBaseCss = (h: Handoff): Record<string, unknown> => {
       [SHADCN_RING_SELECTOR]: { '--tw-ring-color': 'var(--ring) !important' },
       [`.focus-visible\\:border-destructive\\/40:focus-visible${NOT_INVALID}`]: { 'border-color': 'var(--ring) !important' },
       [SHADCN_RADIO]: { 'color': 'var(--primary) !important' },
+      ...(exactPrimary(h) ? SHADCN_EXACT_BUTTON_CSS : {}),
       [tinted]: { 'background-color': 'var(--destructive) !important', 'color': 'var(--destructive-foreground) !important' },
       '@media (hover: hover)': {
         [`${tinted}:hover`]: hover('light'),
@@ -452,6 +461,17 @@ export const shadcnBaseCss = (h: Handoff): Record<string, unknown> => {
     },
   };
 };
+
+/** The exact brand color on shadcn's default Button (#5976), added only for a brand whose filled button carries an edge. Like
+ *  the ring rule it is tied to stock names, the Button's `data-slot` and its default variant's `bg-primary`, and is
+ *  `!important` for the same reason. */
+export const SHADCN_EXACT_BUTTON = '[data-slot="button"].bg-primary';
+export const SHADCN_EXACT_BUTTON_CSS = {
+  [SHADCN_EXACT_BUTTON]: {
+    'background-color': 'var(--primary-fill) !important', color: 'var(--primary-fill-foreground) !important', border: '1px solid var(--primary-fill-edge) !important',
+  },
+  [`${SHADCN_EXACT_BUTTON}:hover`]: { 'background-color': 'var(--primary-fill-hover) !important' },
+} as const;
 
 /** The registry item's `docs` line (owner decision 2026-11-24 A on #4575, wording approved; the font sentence is #4636,
  *  approved by the owner 2026-11-28; "sans and mono fonts" → "fonts" is a DRAFT for the owner, #4806, since a brand
@@ -514,7 +534,7 @@ export const tailwindThemeCss = (h: Handoff): string => {
   const shadows = (mode: ShadcnMode): Array<[string, string]> =>
     shadowRows(h, mode);
   const theme: Array<[string, string]> = [
-    ...Object.keys(SHADCN_COLOR_VARS).map((k): [string, string] => [`color-${k}`, `var(--${k})`]),
+    ...Object.keys(shadcnColorVars(h)).map((k): [string, string] => [`color-${k}`, `var(--${k})`]),
     ...TEXT_COLOR_ROWS,
     ...Object.entries(TAILWIND_DIMENSIONS).map(([k, role]): [string, string] => [k, k in SHADCN_THEME_VARS ? themeValue(h, k, role) : dimensionValue(h, role)]),
     ...Object.entries(TAILWIND_FONTS).filter((e) => present(h, e)).map(([k, role]): [string, string] => [k, themeValue(h, k, role)]),

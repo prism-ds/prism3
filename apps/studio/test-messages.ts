@@ -62,6 +62,7 @@ const TODAY: readonly (readonly [label: string, m: Message, level: string, line:
   ['run-finished', message('run-finished', ['File updated', 3, '0:48']), 'toast success', 'File updated · 3 sets · 0:48', null, []],
   ['run-finished, one set', message('run-finished', ['File updated', 1, '0:48']), 'toast success', 'File updated · 1 set · 0:48', null, []],
   ['run-finished, with no set', message('run-finished', ['Theme applied', 0, '0:48']), 'toast success', 'Theme applied · 0:48', null, []],
+  ['run-finished, with edits kept', message('run-finished', ['File updated', 3, '0:48', 2]), 'toast success', 'File updated · 3 sets · 2 edits kept · 0:48', null, []],
   ['run-stopped', message('run-stopped', ['Button', '1 of 3 updated']), 'toast info', 'Stopped after Button, as you asked · 1 of 3 updated', null, []],
   ['write-finished', message('write-finished', ['Specs']), 'toast success', 'Specs finished.', null, []],
   ['write-stopped', message('write-stopped', ['Specs']), 'toast info', 'Specs stopped, as you asked.', null, []],

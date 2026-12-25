@@ -1015,6 +1015,7 @@ const NOTE_SWEEP: [string, Record<string, unknown>][] = [
   ['every opt-in at once', { controlShape: 'hairline', gradients: true, buttonLabelWeight: 'default', typography: { sizeFloor: 8, titleFloor: 16, captionFloor: 10, responsive: { fluid: false } }, disabledStrategy: 'full', outlineInteraction: 'solid-tint', neutralEmphasis: 'strong', strictInteractiveContrast: true, statusSubtleInks: true }],
   ['radiusHairline (retired), no hover, surfaces', { radiusHairline: true, outlineInteraction: 'none', surfaces: { light: { base: 100, floorStep: 200 }, dark: { floorStep: 850 } } }],
   // #1972: a declared second tier, with the floor following it (light) and held by `floorStep` (dark).
+  ['exact brand color', { exactBrandColor: true }],
   ['declared second tiers', { surfaces: { light: { secondary: 200 }, dark: { secondary: 700, floorStep: 850 } } }],
   ['brand inverse band', { brandColors: [{ name: 'navy', oklch: { l: 0.22, c: 0.06, h: 250 } }], surfaces: { light: { inverseBase: { palette: 'navy', step: 900 } } } }],
   ['links on neutral', { linkPalette: 'neutral' }],
@@ -1129,6 +1130,7 @@ const PRODUCERS: Producer[] = [
   { id: 'outlineHoverFill ignored', re: /^outlineHoverFill: set, and read only under outlineInteraction: opaque-fill/, kind: 'site' },
   { id: 'outlineWash ignored', re: /^outlineWash: set, and read only under a wash/, kind: 'site' },
   { id: 'surfaces: page', re: /^surfaces: the \S+ page is /, kind: 'site' },
+  { id: 'exact brand color', re: /^exact brand color: on — /, kind: 'site' },
   { id: 'surfaces: floor', re: /^surfaces: the \S+ contrast floor is set to /, kind: 'site' },
   { id: 'surfaces: second tier, floor follows', re: /^surfaces: the \S+ second tier is .+ — the contrast floor moves with it\.$/, kind: 'site' },
   { id: 'surfaces: second tier, floor declared', re: /^surfaces: the \S+ second tier is .+ — the contrast floor stays at /, kind: 'site' },
@@ -1165,7 +1167,7 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // theme-brand.ts (`brandTheme`, in theme.ts until #3698 R5 split it per axis): 45 note pushes (#3052 added the grid-link notes' spread) + the one that copies vocabulary.ts's notes in. vocabulary.ts: 2.
 // #3284 added a pinned-action note (52). #4133 added the one that copies hex-anchors.ts's notes in (53), and hex-anchors.ts's own push.
 // #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57). #6105 added the weight between two names' (63).
-const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 63, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
+const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 64, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
 // `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
 const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);

@@ -191,6 +191,8 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
     { label: `surfaces.light.base=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { base: n } } } as BrandInput },
   ]),
   { label: 'surfaces.light.base on a palette', input: { ...MINIMAL_BRAND, brandColors: [{ name: 'sand', oklch: { l: 0.6, c: 0.03, h: 65 } }], surfaces: { light: { base: { palette: 'sand', step: 25 } } } } as BrandInput },
+  // A bright brand whose button keeps its color as entered (#5976): the edge carries the fill's bar.
+  { label: 'exactBrandColor, bright primary', input: { ...MINIMAL_BRAND, primary: { l: 0.95, c: 0.19, h: 108 }, exactBrandColor: true } as BrandInput },
   { label: 'surfaces.dark.inverseBase=25', input: { ...MINIMAL_BRAND, surfaces: { dark: { inverseBase: 25 } } } as BrandInput },
   { label: 'surfaces.light.inverseBase=black', input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: 'black' } } } as BrandInput },
   // AN INK WRITTEN BEFORE ITS FILL (#6098), a pair short of its minimum in each: the engine rated the ink on the fill the
@@ -266,10 +268,12 @@ const FLOORS: readonly Floor[] = [
   { what: 'icons beside body text', roles: /^(inverse\.)?icon\.(secondary|brand|success|warning|danger|info|link\.\w+)$/, standard: 4.5, hc: 7, icon: true },
   { what: 'large text and quiet icons', roles: /^(inverse\.)?(text|icon)\.(tertiary|\w+-subtle)$/, standard: 3, hc: 4.5 },
   { what: 'ink on a status fill', roles: /^(text|icon)\.on-\w+$/, standard: 4.5, hc: 4.5 },
-  { what: 'ink on a control fill', roles: /^(inverse\.)?interactive\.\w+\.on-fill$/, standard: 4.5, hc: 4.5 },
+  { what: 'ink on a control fill', roles: /^(inverse\.)?interactive\.\w+\.on-(fill|selected-fill)$/, standard: 4.5, hc: 4.5 },
   { what: 'control text and icons', roles: /^(inverse\.)?interactive\.\w+\.(text|icon)\.\w+$/, standard: 4.5, hc: 7 },
   { what: 'ink over a control wash', roles: /^(inverse\.)?interactive\.\w+\.(overlay\.\w+|subtle-fill\.hover)$/, standard: 4.5, hc: 7 },
   { what: 'control edges and marks', roles: /^(inverse\.)?interactive\.\w+\.(border|indicator)\.\w+$/, standard: 3, hc: 4.5 },
+  { what: 'a selected control on the page', roles: /^interactive\.\w+\.selected-fill\.\w+$/, standard: 3, dark: 2, hc: 7 },
+  { what: 'a selected control on the inverse surface', roles: /^inverse\.interactive\.\w+\.selected-fill\.\w+$/, standard: 3, hc: 4.5 },
   { what: 'a solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.(rest|focused|selected)$/, standard: 3, hc: 7 },
   // 2:1 in dark alone (#5792, owner Q5792.8 B): the fill gets darker under a white label, and the label carries the control.
   { what: 'a hovered or pressed solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.(hover|pressed)$/, standard: 3, dark: 2, hc: 7 },
@@ -282,6 +286,9 @@ const FLOORS: readonly Floor[] = [
   { what: 'the raised inverse surface', roles: /^inverse\.foreground\.tertiary$/, standard: 3, hc: 4.5 },
   { what: 'the track under a value mark', roles: /^track\.fill$/, standard: 3, hc: 3 },
 ];
+/** A fill that keeps the brand color as entered (#5976) hands its bar to its edge, so the two are judged together: the edge
+ *  carries the bar the fill would, and the fill none. An edge with no bar is transparent, and its fill keeps it. */
+const EDGED_FILL = /^(interactive\.\w+)\.fill\.(rest|hover|pressed|focused)$/, FILL_EDGE = /^(?:inverse\.)?interactive\.\w+\.fill-edge$/;
 /** ARM H: the roles that carry no minimum of their own, and why. One that gains a minimum moves to `FLOORS`. */
 const NO_FLOOR: ReadonlyArray<{ roles: RegExp; why: string }> = [
   { roles: /^(inverse\.)?background\.\w+$|^foreground\.(primary|secondary|tertiary|raised)$|^inverse\.foreground\.(primary|secondary)$/, why: 'a surface: the inks on it carry the minimum' },
@@ -316,6 +323,13 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
   const least = (f: { standard: number; hc: number; icon?: true; dark?: number }): number => f.icon && iconAtNonText ? (hc ? 4.5 : 3) : hc ? f.hc : mode === 'dark' && f.dark !== undefined ? f.dark : f.standard;
   const out: string[] = [];
   for (const [key, r] of Object.entries(roles)) {
+    const fill = EDGED_FILL.exec(key), edge = fill ? roles[`${fill[1]}.fill-edge`] : undefined;
+    if (FILL_EDGE.test(key)) {
+      const none = !r.min && r.against === 'self';   // transparent: its fill keeps the bar
+      if (!none && !((r.min ?? 0) >= (hc ? 7 : 3))) out.push(`FLOOR: '${key}' carries a minimum of ${r.min ?? 'nothing'}, and a fill's edge needs ${hc ? 7 : 3}:1, the bar its fill gave up`);
+      continue;
+    }
+    if (edge?.min) { if (r.min) out.push(`FLOOR: '${key}' and its edge both carry a minimum, and the edge is the one that holds it`); continue; }
     const floors = FLOORS.filter((f) => f.roles.test(key)), none = NO_FLOOR.filter((f) => f.roles.test(key));
     for (const f of [...floors, ...none]) used.add(f);
     if (floors.length + none.length !== 1) out.push(`FLOOR: '${key}' matches ${floors.length + none.length} rows of FLOORS and NO_FLOOR, and needs exactly one: say what minimum the role carries, or why it carries none`);
