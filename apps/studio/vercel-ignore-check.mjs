@@ -176,10 +176,10 @@ if (!plantedDefs.some(([p]) => p === 'packages/engine/components/button.ts')) {
 // no third output exists, and `main.js` reaches the chunk only as a run-time `import()` of the sibling file.
 const outputs = Object.keys(res.metafile.outputs).map((o) => o.split('\\').join('/')).filter((o) => o.endsWith('.js'));
 const MAIN_OUT = 'dist/main.js', CHUNK_OUT = `dist/${SPECS_CHUNK_FILE}`;
-const REVIEW_OUT = 'dist/start-review.js';   // Start's review, on demand (#4869)
-const extra = outputs.filter((o) => o !== MAIN_OUT && o !== CHUNK_OUT && o !== REVIEW_OUT);
-if (!outputs.includes(MAIN_OUT) || !outputs.includes(CHUNK_OUT) || !outputs.includes(REVIEW_OUT) || extra.length) {
-  console.error(`\n✗ the web build writes exactly ${MAIN_OUT}, ${CHUNK_OUT} and ${REVIEW_OUT} — it wrote ${outputs.join(', ') || 'nothing'}.`);
+const PART_OUTS = ['dist/start-review.js', 'dist/motion.js'];   // fetched on demand (#4869)
+const extra = outputs.filter((o) => o !== MAIN_OUT && o !== CHUNK_OUT && !PART_OUTS.includes(o));
+if (!outputs.includes(MAIN_OUT) || !outputs.includes(CHUNK_OUT) || !PART_OUTS.every((o) => outputs.includes(o)) || extra.length) {
+  console.error(`\n✗ the web build writes exactly ${MAIN_OUT}, ${CHUNK_OUT}, ${PART_OUTS.join(' and ')} — it wrote ${outputs.join(', ') || 'nothing'}.`);
   process.exit(1);
 }
 const outputOf = (name) => ({ outputs: { [name]: res.metafile.outputs[Object.keys(res.metafile.outputs).find((o) => o.split('\\').join('/') === name)] } });

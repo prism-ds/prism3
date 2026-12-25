@@ -1024,6 +1024,13 @@
     {
       "date": "2026-12-23",
       "issue": 5976,
+      "title": "a bright brand color can stay exact on its light buttons, with an edge that holds the 3:1",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
       "title": "on a gray light page, quiet status backgrounds are the status color at 10%",
       "doc": "docs/06-surface-and-content-color-model.md",
       "section": null
