@@ -2452,6 +2452,205 @@
         }
       ]
     },
+    "choice-tile": {
+      "codeOnly": [
+        {
+          "class": "not-projected",
+          "disposition": "REFUSED",
+          "description": "read-only — not projected: it paints as rest, so a member would repeat rest. In code (readOnly) the control takes aria-readonly and its change is prevented; it keeps full contrast and its place in the tab order."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "The native input — the tile is a <label> wrapping one real <input>, type=\"radio\" or type=\"checkbox\" by the group's selectionMode. The input's aria-labelledby points at the label text alone, and its aria-describedby at the description: without the first, the whole <label> becomes the name and the description is read twice. The drawn control is that input, never a second one, so nothing is announced twice."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "LOWERED",
+          "description": "The ring moves to the tile — the tile draws it with :has(:focus-visible), and the input's own ring is off. Figma draws the nested control at rest on a focused tile for the same reason."
+        },
+        {
+          "class": "live-geometry",
+          "disposition": "UNSUPPORTED",
+          "description": "Height — the control-height rung is a min-block-size, never a height: a wrapped label, 200% text or the reader's own spacing grows the tile. Tiles on one line stretch to the tallest, which the grid does in code and a designer sets by hand in Figma."
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Keep the 1px border at every selection and draw the second pixel inside it as an inset box-shadow, so nothing moves. A contrast theme removes the tint, the shadow and the control's fill, so the control needs the contrast-theme colors in Checkbox.Control and Radio.Control to show the state."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "The small tile — 36px tall on comfortable density. Use medium where touch matters."
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. The icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. Figma members are drawn left to right."
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED",
+          "description": "text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. In code a word longer than the line breaks (min-width: 0 and overflow-wrap: break-word on the text), or it runs past the tile in two columns on a phone. Translations run 30–50% longer, so check four columns first."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "NO KNOWLEDGE-BASE BRIEF YET (Q3102.11 A). The approved page asks for a choice tile brief first; the owner then asked for the build. The card brief lists SelectableTile as an alias and gives a selectable card another screen-reader pattern, so the new brief has to settle that overlap.",
+          "THE ICON'S SIZE at small and large is not on the page, which draws 24px. 20, 24 and 32 are the rungs beside it, and the owner kept them (question 4 A on #5905).",
+          "CONTROL SHAPE does not reach the tile: a pill corner would cut into a tile of several lines (question 5 A on #5905).",
+          "THE ERROR OUTLINE OF THE CONTROL stays under 3:1 on the hover and pressed fills. The tile's own danger outline and the group's message carry the error (question 9 B on #5905)."
+        ],
+        "unverified": [
+          "THE SET IS UNVERIFIED ON A REAL HOST. Look for a nested control that does not change with the tile at checked, hover or disabled, and for two focus rings on one tile."
+        ],
+        "evolution": [
+          "The description takes the label's ink on every fill. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still, and the selected tint reads 3.86:1 on one corpus brand."
+        ],
+        "projection": [
+          "The slot cannot stretch tiles on one line to the same height: no measured host shape vouches for a nested instance filling a hugging row (`lint-fill-under-hug`), so a tile hugs its own text in Figma."
+        ]
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.selection",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
+          "field": "variants.indicator",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.emptyPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.alternativeTo",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        }
+      ]
+    },
+    "choice-tile-group": {
+      "codeOnly": [
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "value / onChange — the group owns the selection, a string at single and an array at multiple, and each tile's checked look is derived from it. Figma shows every tile unchecked, and a designer sets each tile's selection in place."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "name — at single the shared name makes the radios exclusive, so a tile never sets its own."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED",
+          "description": "The keyboard model — single is one tab stop, arrows that move and select in reading order, and Home and End; native radios that share a name need no `tabindex`, and only Home and End are added; multiple is one tab stop per tile and Space. Arrows never follow the columns."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px), 2, 3 and 4 become one column when any tile has a description and two when none does. Figma does not switch by itself: a designer sets columns to 1 or 2 on a phone screen."
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED",
+          "description": "Further lines — code wraps the tiles by itself, and a short last line keeps its column width. At two, three and four columns Figma draws one line; a designer duplicates it, and the tiles of a line with fewer tiles grow wider. At one column a designer adds a tile."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "validationMessage — the text is the consumer's. Figma shows FieldMessage's placeholder at error, which a designer overrides."
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED",
+          "description": "The disabled group — every tile and the label dim from the group's context. Figma has no disabled group; set the tiles' own state."
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED",
+          "description": "The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and adds the message to aria-describedby."
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge. Figma members are drawn left to right."
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED",
+          "description": "text expansion — labels wrap inside equal columns, so a longer language needs fewer columns, not smaller type."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built. This group takes the same one in a follow-up (12 A on #5905): #6509."
+        ],
+        "unverified": [
+          "THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.",
+          "SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over."
+        ],
+        "evolution": [
+          "The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis, for 36 members. One column (question 3 B on #5905) makes it 48."
+        ],
+        "projection": [
+          "The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma's grid layout."
+        ]
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "states",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        }
+      ]
+    },
     "switch-control": {
       "codeOnly": [
         {

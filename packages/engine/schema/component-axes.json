@@ -449,6 +449,69 @@
       "↳ description text": "TEXT"
     }
   },
+  "choice-tile": {
+    "axes": {
+      "indicator": [
+        "checkbox",
+        "radio"
+      ],
+      "selection": [
+        "checked",
+        "unchecked"
+      ],
+      "size": [
+        "large",
+        "medium",
+        "small"
+      ],
+      "state": [
+        "disabled",
+        "focus-visible",
+        "hover",
+        "pressed",
+        "rest"
+      ],
+      "status": [
+        "default",
+        "error"
+      ]
+    },
+    "members": 120,
+    "properties": {
+      "description": "BOOLEAN",
+      "icon": "BOOLEAN",
+      "label": "TEXT",
+      "↳ description text": "TEXT",
+      "↳ swap icon": "INSTANCE_SWAP"
+    }
+  },
+  "choice-tile-group": {
+    "axes": {
+      "columns": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "selection mode": [
+        "multiple",
+        "single"
+      ],
+      "size": [
+        "large",
+        "medium",
+        "small"
+      ],
+      "status": [
+        "default",
+        "error"
+      ]
+    },
+    "members": 48,
+    "properties": {
+      "items": "SLOT"
+    }
+  },
   "code-input": {
     "axes": {
       "size": [

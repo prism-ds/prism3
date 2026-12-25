@@ -615,6 +615,22 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
     'status `error` maps to the `danger` border role — the indeterminate pressed coordinate, so the error edge persists through the interaction states',
   'checkbox-control|error.indeterminate.border.focus-visible':
     'status `error` maps to the `danger` border role — the indeterminate focus-visible coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.rest':
+    'status `error` maps to the `danger` border role — the unchecked rest coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.hover':
+    'status `error` maps to the `danger` border role — the unchecked hover coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.pressed':
+    'status `error` maps to the `danger` border role — the unchecked pressed coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.focus-visible':
+    'status `error` maps to the `danger` border role — the unchecked focus-visible coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.rest':
+    'status `error` maps to the `danger` border role — the checked rest coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.hover':
+    'status `error` maps to the `danger` border role — the checked hover coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.pressed':
+    'status `error` maps to the `danger` border role — the checked pressed coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.focus-visible':
+    'status `error` maps to the `danger` border role — the checked focus-visible coordinate, so the error edge persists through the interaction states',
   'radio-control|error.unchecked.border.rest':
     'status `error` maps to the `danger` border role — the unchecked rest coordinate, so the error edge persists through the interaction states',
   'radio-control|error.unchecked.border.hover':

@@ -230,7 +230,7 @@ const MUST_PROJECT = [
   'toggle-button', 'toggle-icon-button',
   'flush-icon-button',
   'field-label', 'field-message', 'text-field', 'textarea', 'select', 'password-field',
-  'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'switch-control', 'switch-row',
+  'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row',
   'veil', 'scrim', 'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider', '_accordion-indicator', 'accordion',
   'list-item', 'list', 'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'counter', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', 'tooltip',
   'pagination-item', 'pagination',

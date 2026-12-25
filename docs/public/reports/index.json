@@ -1,7 +1,7 @@
 {
   "$schema": "prism3-report/index/1",
   "generated": true,
-  "components": 74,
+  "components": 76,
   "reports": [
     {
       "id": "token-usage",

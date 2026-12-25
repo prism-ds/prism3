@@ -1216,6 +1216,8 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     'Toggle button': ['toggle-button', 'toggle-icon-button'],
     Checkbox: ['checkbox-control', 'checkbox-row', 'checkbox-group'],
     Radio: ['radio-control', 'radio-row', 'radio-group'],
+    // #3102: the tile builds first, so the group's slot holds it.
+    'Choice tile': ['choice-tile', 'choice-tile-group'],
     Switch: ['switch-control', 'switch-row'],
     // #2989 Q656 A: the Code cell joins the Code input page, first.
     'Code input': ['code-input-cell', 'code-input'],

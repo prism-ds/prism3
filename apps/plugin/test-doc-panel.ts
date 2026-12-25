@@ -586,6 +586,8 @@ const prism3Instance = (text: string): N => {
   i.setExplicitVariableModeForCollection = (_c: unknown, modeId: string) => { i.pinned = modeId; };
   return i;
 };
+/** #4900: the example keeps the template's own component whatever it is set to, as the owner's Mac did (JOB 133). */
+let stuckExample = false;
 /** A `_Doc-block` instance of `type`, carrying the layers `LAYERS` names, and its component properties. */
 const blockInstance = (type: string): N => {
   const t = (name: string) => mk('TEXT', name);
@@ -603,6 +605,7 @@ const blockInstance = (type: string): N => {
     'Caption#1:2': { type: 'BOOLEAN', value: true }, 'Specimen#1:3': { type: 'INSTANCE_SWAP', value: 'C:placeholder' },
   };
   const i = mk('INSTANCE', `_Doc-block`, body, { layoutMode: 'VERTICAL', itemSpacing: 8, componentProperties: props, mainComponent: { id: `C:${type}` } });
+  if (type === 'Specimen') { const sp = walk(i).find((c) => c.name === 'specimen')!; sp.getMainComponentAsync = async () => ({ id: stuckExample ? 'C:placeholder' : sp.swapped ?? 'C:placeholder' }); }
   i.setProperties = (p: Record<string, unknown>) => {
     for (const [k, v] of Object.entries(p)) {
       if (!props[k]) throw new Error(`in setProperties: no property ${k}`);
@@ -3879,6 +3882,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS), 'sign-in-button': marks('root', HEIGHTS),
     'tab-item': marks('root', HEIGHTS), 'segmented-control-segment': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
+    'choice-tile': [...marks('root', { ...HEIGHTS, medium: 'size/md/min-height' }), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
     'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS),
     counter: marks('control', HEIGHTS),
@@ -4360,6 +4364,17 @@ section('clean/per set — Clean up names each set\'s panels and keeps a held se
   const left = panelsOn(p).filter((n) => !n.removed).map((n) => tagOf(n).def);
   ok(r.removed === 2 && r.held === 1 && JSON.stringify(left) === '["badge"]',
     `#5198 clean/held set stays: the held set's panel stays and the other two are removed (${JSON.stringify(r)}; left ${JSON.stringify(left)})`);
+}
+
+{
+  // #4900 (JOB 133): Figma took the example's new value and kept showing the template's Badge. The run says so.
+  const tag = componentDefs.find((d) => d.id === 'tag')!;
+  const missesWhen = async (stuck: boolean): Promise<string[]> => {
+    stuckExample = stuck;
+    try { const p = page('\u21b3 #4900'), set = fakeSet(p, 'tag'); return (await drawDocPanel(host([p]), set, tag, { names })).misses.filter((m) => m.includes('still shows')); } finally { stuckExample = false; }
+  };
+  const right = await missesWhen(false), stuck = await missesWhen(true);
+  ok(!right.length && stuck.length > 0 && stuck.every((m) => m === 'An example for tag still shows another component'), `#4900 example: one that keeps the template's component is named, and one that follows is not (${right.length} and ${JSON.stringify([...new Set(stuck)])})`);
 }
 
 if (failed) { console.error(`\n✗ ${failed} doc panel check(s) failed`); process.exit(1); }

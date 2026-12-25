@@ -96,6 +96,14 @@
             "usagePanelLead": "radio-row"
           },
           {
+            "name": "↳ Choice tile",
+            "components": [
+              "choice-tile",
+              "choice-tile-group"
+            ],
+            "usagePanelLead": "choice-tile-group"
+          },
+          {
             "name": "↳ Switch",
             "components": [
               "switch-control",
@@ -1872,6 +1880,129 @@
           }
         ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/radio-group.md"
+      },
+      {
+        "id": "choice-tile",
+        "name": "ChoiceTile",
+        "figmaName": "choice-tile",
+        "kind": "component set",
+        "page": "↳ Choice tile",
+        "section": "Components",
+        "members": 120,
+        "variantProperties": [
+          {
+            "name": "selection",
+            "values": [
+              "unchecked",
+              "checked"
+            ]
+          },
+          {
+            "name": "indicator",
+            "values": [
+              "radio",
+              "checkbox"
+            ]
+          },
+          {
+            "name": "status",
+            "values": [
+              "default",
+              "error"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "small",
+              "large"
+            ]
+          },
+          {
+            "name": "state",
+            "values": [
+              "rest",
+              "hover",
+              "pressed",
+              "focus-visible",
+              "disabled"
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "label",
+            "type": "TEXT"
+          },
+          {
+            "name": "icon",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ swap icon",
+            "type": "INSTANCE_SWAP",
+            "swapTarget": "icon/placeholder"
+          },
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
+        "codeOnly": {
+          "states": [
+            "read-only"
+          ]
+        },
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile.md"
+      },
+      {
+        "id": "choice-tile-group",
+        "name": "ChoiceTile.Group",
+        "figmaName": "choice-tile-group",
+        "kind": "component set",
+        "page": "↳ Choice tile",
+        "section": "Components",
+        "members": 48,
+        "variantProperties": [
+          {
+            "name": "columns",
+            "values": [
+              "3",
+              "1",
+              "2",
+              "4"
+            ]
+          },
+          {
+            "name": "selection mode",
+            "values": [
+              "single",
+              "multiple"
+            ]
+          },
+          {
+            "name": "status",
+            "values": [
+              "default",
+              "error"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "small",
+              "large"
+            ]
+          }
+        ],
+        "properties": [],
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile-group.md"
       },
       {
         "id": "switch-control",
@@ -4288,6 +4419,16 @@
         ]
       },
       {
+        "component": "choice-tile-group",
+        "property": "items",
+        "settings": {
+          "minChildren": 1
+        },
+        "preferred": [
+          "choice-tile"
+        ]
+      },
+      {
         "component": "tag-group",
         "property": "items",
         "settings": {
@@ -4593,6 +4734,8 @@
       "radio-control",
       "radio-row",
       "radio-group",
+      "choice-tile",
+      "choice-tile-group",
       "switch-control",
       "switch-row",
       "select",

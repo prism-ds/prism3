@@ -7010,7 +7010,7 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
 
   // EVERY SET WITH A NATIVE SLOT, not Banner alone: each slot moved into a frame the plan gains.
   const sets = componentDefs.filter((d) => d.figmaProperties && planSetProperties(plansOf(d.id)).some((p) => p.type === 'SLOT')).map((d) => d.id);
-  ok(sets.length === 18 && sets.includes(DEF), `premise: #5789 every slot: ${sets.length} sets hold a native slot (${sets.join(', ')})`);
+  ok(sets.length === 19 && sets.includes(DEF), `premise: #5789 every slot: ${sets.length} sets hold a native slot (${sets.join(', ')})`);
   for (const def of sets) {
     const plans = plansOf(def), to = wrapSlots(plans);
     // The nested components here are plain stand-ins with none of their sets' properties, so a build names each value it could

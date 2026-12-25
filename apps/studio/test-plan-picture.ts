@@ -37,7 +37,7 @@ const inputs = readdirSync(join(engine, 'examples')).filter((f) => f.endsWith('.
     return [f.replace('.design.md', ''), isStandardDesignMd(parseStandardDesignMd(md)) ? standardToBrandInput(parseStandardDesignMd(md)).input : parseDesignMd(md).input];
   });
 ok(inputs.length === 5, `DRAWS: five example brands were read (${inputs.length})`);
-ok(componentDefs.length === 74, `DRAWS: the catalog holds 74 sets (${componentDefs.length}); update this number with the catalog`);
+ok(componentDefs.length === 76, `DRAWS: the catalog holds 76 sets (${componentDefs.length}); update this number with the catalog`);
 
 /** Every member's coordinate, by the names the set shows. */
 const product = (axes: Record<string, readonly string[]>): PictureCoord[] =>

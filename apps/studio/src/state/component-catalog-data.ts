@@ -853,6 +853,87 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ]
   },
   {
+    "id": "choice-tile",
+    "name": "ChoiceTile",
+    "category": "form",
+    "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "size.medium.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.small.pad-x",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.large.pad-x",
+        "ref": "space.250"
+      },
+      {
+        "key": "size.medium.pad-y",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.pad-y",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.pad-y",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.medium.gap",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 120,
+    "nests": [
+      "radio-control",
+      "icon",
+      "focus-ring",
+      "checkbox-control"
+    ]
+  },
+  {
+    "id": "choice-tile-group",
+    "name": "ChoiceTile.Group",
+    "category": "form",
+    "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "tile-gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 48,
+    "nests": [
+      "field-label",
+      "choice-tile",
+      "field-message"
+    ]
+  },
+  {
     "id": "switch-control",
     "name": "Switch.Control",
     "category": "form",

@@ -315,6 +315,8 @@ const EXPECT_ANATOMY = [
   'step-item', 'steps',
   // #2456: the shared title, a box that paints nothing around one text.
   'title',
+  // #3102: the choice tile and its group.
+  'choice-tile', 'choice-tile-group',
 ];
 const EXPECT_PAINTERS = [
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive',
@@ -322,6 +324,8 @@ const EXPECT_PAINTERS = [
   'image', 'badge', 'avatar', 'tag', 'tab-item', 'tabs', 'divider', 'list-item', 'segmented-control-segment', 'segmented-control', 'dialog', 'banner',
   // #2665: the page cell's current-page border or underline and the hover wash.
   'pagination-item',
+  // #3102: the tile's outline, wash and selected tint.
+  'choice-tile',
   // #4112: the toggle's box, Button's slots with Tag's selected tint and outline.
   'toggle-button', 'toggle-icon-button',
   // #2669: the thumb's disc and halo; the Slider's rail and selected bar.

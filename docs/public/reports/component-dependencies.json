@@ -561,6 +561,211 @@
       ]
     },
     {
+      "from": "choice-tile",
+      "to": "checkbox-control",
+      "part": "checkboxControl",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "selection",
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile",
+      "to": "focus-ring",
+      "part": "focusRing",
+      "partKind": "absolute",
+      "relation": "nest-fixed",
+      "variant": {
+        "surface": "default"
+      }
+    },
+    {
+      "from": "choice-tile",
+      "to": "radio-control",
+      "part": "radioControl",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "selection",
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "field-label",
+      "part": "label",
+      "partKind": "nest",
+      "relation": "nest-exposed",
+      "variant": {
+        "size": "medium",
+        "emphasis": "primary",
+        "weight": "bold",
+        "state": "rest"
+      },
+      "follow": [
+        "size"
+      ],
+      "expose": [
+        "emphasis",
+        "weight"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "field-message",
+      "part": "message",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "status": "error"
+      },
+      "follow": [
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "stackedTile1",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "stackedTile2",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "stackedTile3",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "tile1",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "tile2",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "tile3",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "tile4",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
       "from": "code-input",
       "to": "code-input-cell",
       "part": "cell1",
@@ -2408,11 +2613,14 @@
         "focus-ring"
       ],
       "nestedBy": [
-        "checkbox-row"
+        "checkbox-row",
+        "choice-tile"
       ],
       "affectedByChange": [
         "checkbox-group",
-        "checkbox-row"
+        "checkbox-row",
+        "choice-tile",
+        "choice-tile-group"
       ],
       "inheritedBy": []
     },
@@ -2452,6 +2660,43 @@
         "radio-row",
         "switch-row"
       ]
+    },
+    "choice-tile": {
+      "nests": [
+        "checkbox-control",
+        "focus-ring",
+        "radio-control"
+      ],
+      "nestsTransitively": [
+        "checkbox-control",
+        "focus-ring",
+        "radio-control"
+      ],
+      "nestedBy": [
+        "choice-tile-group"
+      ],
+      "affectedByChange": [
+        "choice-tile-group"
+      ],
+      "inheritedBy": []
+    },
+    "choice-tile-group": {
+      "nests": [
+        "choice-tile",
+        "field-label",
+        "field-message"
+      ],
+      "nestsTransitively": [
+        "checkbox-control",
+        "choice-tile",
+        "field-label",
+        "field-message",
+        "focus-ring",
+        "radio-control"
+      ],
+      "nestedBy": [],
+      "affectedByChange": [],
+      "inheritedBy": []
     },
     "code-input": {
       "nests": [
@@ -2533,6 +2778,7 @@
       "nestedBy": [
         "card-number-field",
         "checkbox-group",
+        "choice-tile-group",
         "code-input",
         "counter",
         "password-field",
@@ -2547,6 +2793,7 @@
       "affectedByChange": [
         "card-number-field",
         "checkbox-group",
+        "choice-tile-group",
         "code-input",
         "counter",
         "password-field",
@@ -2566,6 +2813,7 @@
       "nestedBy": [
         "card-number-field",
         "checkbox-group",
+        "choice-tile-group",
         "code-input",
         "counter",
         "password-field",
@@ -2580,6 +2828,7 @@
       "affectedByChange": [
         "card-number-field",
         "checkbox-group",
+        "choice-tile-group",
         "code-input",
         "counter",
         "password-field",
@@ -2630,6 +2879,7 @@
         "button-destructive",
         "button-neutral",
         "checkbox-control",
+        "choice-tile",
         "counter",
         "flush-icon-button",
         "icon-button",
@@ -2662,6 +2912,8 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "counter",
         "dialog",
         "flush-icon-button",
@@ -2970,9 +3222,12 @@
         "focus-ring"
       ],
       "nestedBy": [
+        "choice-tile",
         "radio-row"
       ],
       "affectedByChange": [
+        "choice-tile",
+        "choice-tile-group",
         "radio-group",
         "radio-row"
       ],
@@ -3383,6 +3638,8 @@
     "checkbox-control": 1,
     "checkbox-group": 3,
     "checkbox-row": 2,
+    "choice-tile": 2,
+    "choice-tile-group": 3,
     "code-input": 1,
     "code-input-cell": 0,
     "counter": 2,

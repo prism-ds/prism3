@@ -304,6 +304,8 @@
           "radio-control",
           "radio-row",
           "radio-group",
+          "choice-tile",
+          "choice-tile-group",
           "switch-control",
           "switch-row",
           "select",

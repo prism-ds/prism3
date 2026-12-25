@@ -59,7 +59,7 @@ export const SIZE_CHOICES: Record<string, { sizes: readonly string[]; droppable:
   const add = (ids: string[], sizes: readonly string[], droppable: readonly string[]): void => { for (const id of ids) t[id] = { sizes, droppable }; };
   add(['button', 'button-destructive', 'button-neutral', 'sign-in-button', 'wallet-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
     'toggle-button', 'toggle-icon-button', 'text-field', 'select', 'password-field', 'search-field', 'card-number-field', 'textarea',
-    'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'slider', 'tabs', 'segmented-control',
+    'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile-group', 'slider', 'tabs', 'segmented-control',
     'tag', 'tag-group', 'counter', 'pagination', 'accordion',
     // #5629: one rule for both tones. Small off keeps the neutral small Toast, Banner, Breadcrumb item and Popover nest.
     'flush-icon-button'], three, SL);
@@ -76,7 +76,7 @@ export const SIZE_CHOICES: Record<string, { sizes: readonly string[]; droppable:
 export const SIZE_PARTS: Record<string, string> = {
   '_accordion-indicator': 'accordion', '_slider-thumb': 'slider', 'code-input-cell': 'code-input', 'tab-item': 'tabs',
   'segmented-control-segment': 'segmented-control', 'list-item': 'list', 'pagination-item': 'pagination', 'step-item': 'steps',
-  'breadcrumb-item': 'breadcrumbs',
+  'breadcrumb-item': 'breadcrumbs', 'choice-tile': 'choice-tile-group',
 };
 
 /** No choice. `all`: every size stays. A list: the sizes those components keep, plus medium (and any size none of

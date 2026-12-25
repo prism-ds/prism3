@@ -582,7 +582,8 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     values: ['unchecked', 'checked'],
     // Since #1348 the `selection` axis lives on `radio-control` (the painted circle/dot), not the `radio`
     // ROW (which exposes it). The row no longer declares it — the atom does.
-    defs: ['radio-control'],
+    // #3102: the choice tile nests either control, and neither of its modes has a partial tile.
+    defs: ['radio-control', 'choice-tile'],
     relation: 'subset',
     reason:
       'Checkbox\'s vocabulary minus `indeterminate`, which a mutually-exclusive choice does not have — '
@@ -628,7 +629,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'size',
     values: ['medium', 'small', 'large'],
-    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
+    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
     relation: 'canonical',
     reason:
       'The three-rung ladder, led by `medium` (#2752, owner decision Q1 B, 2026-10-16). Canonical on weight of use: '
@@ -958,7 +959,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'status',
     values: ['default', 'error'],
-    defs: ['checkbox-control', 'checkbox-row', 'checkbox-group', 'switch-control', 'switch-row', 'radio-control', 'radio-row', 'radio-group', 'code-input', 'code-input-cell'],
+    defs: ['checkbox-control', 'checkbox-row', 'checkbox-group', 'switch-control', 'switch-row', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'code-input', 'code-input-cell'],
     relation: 'subset',
     reason:
       'The choice controls\' validation outcome (owner Q354, #2751): every control that can be invalid takes the '
@@ -1335,7 +1336,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     axis: 'indicator',
     values: ['chevron', 'plus-minus'],
     defs: ['_accordion-indicator', 'accordion'],
-    relation: 'sole',
+    relation: 'canonical',
     reason:
       'Which pair of glyphs the accordion\'s indicator shows (#2417, owner Q183): a chevron, down closed and up open, or a '
       + 'plus that becomes a minus. `chevron` LEADS because it is the field\'s default and the code default. An axis of the '
@@ -1357,6 +1358,33 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'and 4:5 and the landscape 3:2 a measured commerce file needed (#2345), ordered tallest to widest '
       + 'after a leading 4:3 (#2752, owner decision Q347 A): the first value is the member Figma inserts, and '
       + 'the code default is 4:3.',
+  },
+  {
+    axis: 'indicator',
+    values: ['radio', 'checkbox'],
+    defs: ['choice-tile'],
+    relation: 'disjoint',
+    reason:
+      'Which control a choice tile draws (#3102, owner Q3102.6 B). The accordion\'s set names a pair of glyphs; this names '
+      + 'the nested control. The group sets it from its `selectionMode`. `radio` LEADS because `single` is that prop\'s default.',
+  },
+  {
+    axis: 'selectionMode',
+    values: ['single', 'multiple'],
+    defs: ['choice-tile-group'],
+    relation: 'sole',
+    reason:
+      'How many of a set can be chosen (#3102, owner Q3102.2 A). `single` draws radios and `multiple` checkboxes. It '
+      + 'LEADS with `single` because that is the code default. Not `selection`, which is whether one thing is checked.',
+  },
+  {
+    axis: 'columns',
+    values: ['3', '1', '2', '4'],
+    defs: ['choice-tile-group'],
+    relation: 'sole',
+    reason:
+      'How many equal columns the tiles take (#3102, owner Q3102.7 A; one column, question 3 B on #5905). `3` LEADS because it is '
+      + 'the code default; the others follow in counting order.',
   },
   {
     axis: 'alignment',

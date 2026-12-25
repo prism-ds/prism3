@@ -161,6 +161,8 @@ section('map — the per-def reaction map, literal (owner decision Q238 A, part 
     // #4112: the toggle pair, selection × appearance × size (× leading icon on ToggleButton), each row with
     // rest → hover, rest → pressed, hover → pressed; disabled and focus-visible carry none.
     'toggle-button': [120, 48, 72], 'toggle-icon-button': [60, 24, 36],
+    // #3102: 24 tiles × 5 states, each tile with the same three links.
+    'choice-tile': [120, 48, 72],
   };
   const got: Record<string, [number, number, number]> = {};
   for (const d of componentDefs) {

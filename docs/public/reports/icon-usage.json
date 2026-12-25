@@ -242,6 +242,12 @@
       ],
       "iconSlots": []
     },
+    "choice-tile": {
+      "glyphs": [],
+      "iconSlots": [
+        "visual"
+      ]
+    },
     "counter": {
       "glyphs": [
         {
@@ -880,6 +886,7 @@
       "button-destructive",
       "button-neutral",
       "card-number-field",
+      "choice-tile",
       "flush-icon-button",
       "icon-button",
       "icon-button-destructive",

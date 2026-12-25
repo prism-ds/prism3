@@ -1444,6 +1444,190 @@
       "sizeDefault": "medium"
     },
     {
+      "id": "choice-tile",
+      "name": "ChoiceTile",
+      "category": "form",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible",
+        "disabled",
+        "read-only"
+      ],
+      "projectedStates": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible",
+        "disabled"
+      ],
+      "axes": {
+        "selection": [
+          "unchecked",
+          "checked"
+        ],
+        "indicator": [
+          "radio",
+          "checkbox"
+        ],
+        "size": [
+          "medium",
+          "small",
+          "large"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "props": [
+        {
+          "name": "value"
+        },
+        {
+          "name": "label"
+        },
+        {
+          "name": "description"
+        },
+        {
+          "name": "icon"
+        },
+        {
+          "name": "validation",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "name": "disabled",
+          "default": false
+        },
+        {
+          "name": "readOnly",
+          "default": false
+        },
+        {
+          "name": "size",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        }
+      ],
+      "sizes": [
+        "medium",
+        "small",
+        "large"
+      ],
+      "sizeDefault": "medium"
+    },
+    {
+      "id": "choice-tile-group",
+      "name": "ChoiceTile.Group",
+      "category": "form",
+      "states": [],
+      "projectedStates": [],
+      "axes": {
+        "columns": [
+          "3",
+          "1",
+          "2",
+          "4"
+        ],
+        "selectionMode": [
+          "single",
+          "multiple"
+        ],
+        "size": [
+          "medium",
+          "small",
+          "large"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "props": [
+        {
+          "name": "label"
+        },
+        {
+          "name": "items"
+        },
+        {
+          "name": "selectionMode",
+          "default": "single",
+          "values": [
+            "single",
+            "multiple"
+          ]
+        },
+        {
+          "name": "columns",
+          "default": "3",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "name": "value"
+        },
+        {
+          "name": "defaultValue"
+        },
+        {
+          "name": "onChange"
+        },
+        {
+          "name": "required",
+          "default": false
+        },
+        {
+          "name": "size",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "name": "name"
+        },
+        {
+          "name": "validation",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "name": "validationMessage"
+        },
+        {
+          "name": "disabled",
+          "default": false
+        }
+      ],
+      "sizes": [
+        "medium",
+        "small",
+        "large"
+      ],
+      "sizeDefault": "medium"
+    },
+    {
       "id": "code-input",
       "name": "CodeInput",
       "category": "form",
@@ -6362,6 +6546,7 @@
       "members": [
         "button-group",
         "checkbox-group",
+        "choice-tile-group",
         "menu-group",
         "radio-group",
         "tag-group"
@@ -6432,6 +6617,7 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "counter",
@@ -6486,6 +6672,7 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "counter",
@@ -6533,6 +6720,7 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "flush-icon-button",
@@ -6595,6 +6783,7 @@
       "button-neutral",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "flush-icon-button",
       "icon-button",
       "icon-button-destructive",
@@ -6618,6 +6807,7 @@
     "read-only": [
       "card-number-field",
       "checkbox-row",
+      "choice-tile",
       "password-field",
       "radio-row",
       "search-field",
@@ -6636,6 +6826,7 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "counter",
@@ -6721,6 +6912,19 @@
         ],
         "components": [
           "toggle-button"
+        ]
+      }
+    ],
+    "columns": [
+      {
+        "values": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "components": [
+          "choice-tile-group"
         ]
       }
     ],
@@ -6858,6 +7062,15 @@
         "components": [
           "_accordion-indicator",
           "accordion"
+        ]
+      },
+      {
+        "values": [
+          "checkbox",
+          "radio"
+        ],
+        "components": [
+          "choice-tile"
         ]
       }
     ],
@@ -7098,6 +7311,16 @@
       {
         "values": [
           "checked",
+          "unchecked"
+        ],
+        "components": [
+          "choice-tile",
+          "radio-control"
+        ]
+      },
+      {
+        "values": [
+          "checked",
           "indeterminate",
           "unchecked"
         ],
@@ -7107,20 +7330,22 @@
       },
       {
         "values": [
-          "checked",
-          "unchecked"
-        ],
-        "components": [
-          "radio-control"
-        ]
-      },
-      {
-        "values": [
           "off",
           "on"
         ],
         "components": [
           "switch-control"
+        ]
+      }
+    ],
+    "selectionMode": [
+      {
+        "values": [
+          "multiple",
+          "single"
+        ],
+        "components": [
+          "choice-tile-group"
         ]
       }
     ],
@@ -7196,6 +7421,8 @@
           "checkbox-control",
           "checkbox-group",
           "checkbox-row",
+          "choice-tile",
+          "choice-tile-group",
           "counter",
           "field-label",
           "flush-icon-button",
@@ -7303,6 +7530,8 @@
           "checkbox-control",
           "checkbox-group",
           "checkbox-row",
+          "choice-tile",
+          "choice-tile-group",
           "code-input",
           "code-input-cell",
           "radio-control",
@@ -8053,6 +8282,18 @@
         ]
       }
     ],
+    "columns": [
+      {
+        "id": "choice-tile-group",
+        "default": "3",
+        "values": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      }
+    ],
     "connector": [
       {
         "id": "step-item",
@@ -8149,6 +8390,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -8197,6 +8441,9 @@
       },
       {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile"
       },
       {
         "id": "dialog"
@@ -8263,6 +8510,14 @@
       },
       {
         "id": "checkbox-row",
+        "default": false
+      },
+      {
+        "id": "choice-tile",
+        "default": false
+      },
+      {
+        "id": "choice-tile-group",
         "default": false
       },
       {
@@ -8670,6 +8925,9 @@
         "id": "banner"
       },
       {
+        "id": "choice-tile"
+      },
+      {
         "id": "field-message"
       },
       {
@@ -8981,6 +9239,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "list"
       },
       {
@@ -9067,6 +9328,12 @@
       },
       {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile"
+      },
+      {
+        "id": "choice-tile-group"
       },
       {
         "id": "code-input"
@@ -9375,6 +9642,9 @@
         "id": "checkbox-row"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -9593,6 +9863,9 @@
       },
       {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile-group"
       },
       {
         "id": "code-input"
@@ -9961,6 +10234,10 @@
         "default": false
       },
       {
+        "id": "choice-tile",
+        "default": false
+      },
+      {
         "id": "password-field",
         "default": false
       },
@@ -10026,6 +10303,10 @@
       },
       {
         "id": "checkbox-row",
+        "default": false
+      },
+      {
+        "id": "choice-tile-group",
         "default": false
       },
       {
@@ -10128,6 +10409,16 @@
       {
         "id": "toggle-icon-button",
         "default": false
+      }
+    ],
+    "selectionMode": [
+      {
+        "id": "choice-tile-group",
+        "default": "single",
+        "values": [
+          "single",
+          "multiple"
+        ]
       }
     ],
     "separator": [
@@ -10427,6 +10718,24 @@
       },
       {
         "id": "checkbox-row",
+        "default": "medium",
+        "values": [
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
+        "id": "choice-tile",
+        "default": "medium",
+        "values": [
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
+        "id": "choice-tile-group",
         "default": "medium",
         "values": [
           "small",
@@ -11363,6 +11672,22 @@
         ]
       },
       {
+        "id": "choice-tile",
+        "default": "default",
+        "values": [
+          "default",
+          "error"
+        ]
+      },
+      {
+        "id": "choice-tile-group",
+        "default": "default",
+        "values": [
+          "default",
+          "error"
+        ]
+      },
+      {
         "id": "code-input",
         "default": "default",
         "values": [
@@ -11485,6 +11810,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -11524,6 +11852,12 @@
       },
       {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile"
+      },
+      {
+        "id": "choice-tile-group"
       },
       {
         "id": "code-input"
@@ -11773,6 +12107,14 @@
     },
     {
       "kind": "state not drawn",
+      "subject": "choice-tile",
+      "components": [
+        "choice-tile"
+      ],
+      "detail": "choice-tile declares the state read-only, which the design-file state axis does not draw"
+    },
+    {
+      "kind": "state not drawn",
       "subject": "code-input",
       "components": [
         "code-input"
@@ -11930,6 +12272,16 @@
     },
     {
       "kind": "axis values",
+      "subject": "axis indicator",
+      "components": [
+        "_accordion-indicator",
+        "accordion",
+        "choice-tile"
+      ],
+      "detail": "the indicator axis takes 2 value sets — [chevron, plus-minus] in _accordion-indicator, accordion; [checkbox, radio] in choice-tile"
+    },
+    {
+      "kind": "axis values",
       "subject": "axis inset",
       "components": [
         "button",
@@ -11985,6 +12337,7 @@
       "subject": "axis selection",
       "components": [
         "checkbox-control",
+        "choice-tile",
         "nav-item",
         "pagination-item",
         "radio-control",
@@ -11995,7 +12348,7 @@
         "toggle-button",
         "toggle-icon-button"
       ],
-      "detail": "the selection axis takes 4 value sets — [selected, unselected] in nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, indeterminate, unchecked] in checkbox-control; [checked, unchecked] in radio-control; [off, on] in switch-control"
+      "detail": "the selection axis takes 4 value sets — [selected, unselected] in nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, unchecked] in choice-tile, radio-control; [checked, indeterminate, unchecked] in checkbox-control; [off, on] in switch-control"
     },
     {
       "kind": "axis values",
@@ -12029,6 +12382,8 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "code-input",
         "code-input-cell",
         "counter",
@@ -12070,7 +12425,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",
@@ -12080,6 +12435,8 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "code-input",
         "code-input-cell",
         "field-message",
@@ -12097,7 +12454,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image"
+      "detail": "the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image"
     },
     {
       "kind": "axis values",
@@ -12271,6 +12628,22 @@
         "checkbox-row"
       ],
       "detail": "checkbox-row declares its sizes as [medium, small, large], not smallest first"
+    },
+    {
+      "kind": "size order",
+      "subject": "choice-tile",
+      "components": [
+        "choice-tile"
+      ],
+      "detail": "choice-tile declares its sizes as [medium, small, large], not smallest first"
+    },
+    {
+      "kind": "size order",
+      "subject": "choice-tile-group",
+      "components": [
+        "choice-tile-group"
+      ],
+      "detail": "choice-tile-group declares its sizes as [medium, small, large], not smallest first"
     },
     {
       "kind": "size order",
@@ -12582,7 +12955,7 @@
       "components": [
         "field-label"
       ],
-      "detail": "field-label defaults size to small; 53 of 54 sized components default to medium"
+      "detail": "field-label defaults size to small; 55 of 56 sized components default to medium"
     },
     {
       "kind": "prop default",
@@ -12760,6 +13133,22 @@
         "checkbox-row"
       ],
       "detail": "checkbox-row has the variant axis status and no prop of that name"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "choice-tile",
+      "components": [
+        "choice-tile"
+      ],
+      "detail": "choice-tile has the variant axes selection, indicator and status and no props of those names"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "choice-tile-group",
+      "components": [
+        "choice-tile-group"
+      ],
+      "detail": "choice-tile-group has the variant axis status and no prop of that name"
     },
     {
       "kind": "axis without prop",
