@@ -23,8 +23,8 @@
  *   dist/prism3/<mode>.css           one file per mode, straight out of Style Dictionary
  *   dist/prism3/mobile.css           the phone type sizes (#4152), below
  *   dist/prism3/reduced-motion.css   the reduced-motion block (#4146), below
- *   dist/prism3.css                  those files joined in order (`:root` first, the two media blocks last), so one
- *                                    import carries every mode
+ *   dist/prism3.css                  those files joined in order (`:root` first, the two media blocks last, then every
+ *                                    `data-brand` rule), so one import carries every mode
  *
  * The base is the WEB flavor (#4155, owner decision B): the conforming base with each typeface's fallback stack
  * as its DTCG array `$value`, so `--pds3-core-font-typeface-inter` reads `Inter, system-ui, …, sans-serif` and a
@@ -58,11 +58,13 @@
  * zoom gives, is a phone and never neither. The query is the owner's literal, the same for every brand.
  * A type style is one value, so restating its size restates its slant and weight. A mode that sets those itself would
  * lose them, so the engine writes `prism3.mobile.<mode>.media.tokens.json` for it, and that becomes a second rule, on
- * that mode's own selectors, after the shared one it ties with. It is joined after every theme block, because it ties
+ * that mode's own selectors, after the shared one it ties with. In such a file the shared rule names the file's themes
+ * rather than any `[data-theme]`, so an unknown name inside a brand keeps that brand's type (#5953). It is joined after every theme block, because it ties
  * with them too, and before reduced motion, with which it shares no name.
  *
  * A BRAND WITH A THEME OF THE SAME NAME. A theme called `mobile` or `reduced-motion` keeps `<mode>.css`, and the media
  * block ships beside it as `mobile.media.css` or `reduced-motion.media.css` (`mediaFile`). The joined file holds both.
+ * `base.css` is always the light defaults, so a theme called `base` ships as `base.theme.css` (`fileOf`, #5806).
  *
  * BRAND AND COLOR MODE, PICKED SEPARATELY (#4472, docs/47 §3 step 8). A file with an added brand also answers
  * `data-brand="<brand>"` beside `data-theme="light|dark|hc-light|hc-dark"`, each on any element, at any depth. An element
@@ -127,6 +129,11 @@ const HOUSE = [BRAND, OUT_ROOT, DIST];
  * switches back (#4135). One stock `selector` option, one rule.
  */
 const BASE_SELECTOR = ':root, [data-theme="light"]';
+/** The light defaults, where a mode's name goes. No mode can take it, since a mode's name is a slug: `base` stood here,
+ *  and a brand with a theme named `base` lost that theme and got the defaults twice (#5806). */
+const DEFAULTS = ':root';
+/** The file a mode ships as. `base.css` is the defaults', so a theme named `base` takes a dotted name of its own. */
+const fileOf = (mode) => (mode === DEFAULTS ? 'base' : mode === 'base' ? 'base.theme' : mode);
 
 /**
  * Modes that also apply by system preference when no `data-theme` is set (#4140): the mode, and the stock nested
@@ -154,8 +161,8 @@ const modesNamed = (inDir, prefix, suffix) => readdirSync(inDir)
   .map((f) => f.slice(prefix.length, -suffix.length))
   .filter((m) => /^[\w-]+$/.test(m))
   .sort();
-/** `base` first, then every overlay the engine emits for the brand, sorted. */
-export const discoverModes = ([brand, inDir] = HOUSE) => ['base', ...modesNamed(inDir, `${brand}.`, '.overlay.tokens.json')];
+/** The light defaults first, then every overlay the engine emits for the brand, sorted. */
+export const discoverModes = ([brand, inDir] = HOUSE) => [DEFAULTS, ...modesNamed(inDir, `${brand}.`, '.overlay.tokens.json')];
 
 /** The file's brands, `[{ name, modes }]`, its own first (#4472). None for a file with one brand. */
 const brandsOf = ([brand, inDir]) => {
@@ -174,7 +181,7 @@ const brandSelectors = (at, mode) => {
   const known = ['light', ...discoverModes(at).slice(1), ...brands.flatMap((b) => Object.keys(b.modes))];
   const anyTheme = [...new Set(known)].map(isTheme).join(', ');
   const appearances = [...new Set(brands.flatMap((b) => Object.keys(b.modes)))];
-  return brands.flatMap((b) => Object.keys(b.modes).filter((a) => b.modes[a] === (mode === 'base' ? 'light' : mode)).flatMap((a) => {
+  return brands.flatMap((b) => Object.keys(b.modes).filter((a) => b.modes[a] === (mode === DEFAULTS ? 'light' : mode)).flatMap((a) => {
     // A brand without one of the file's appearances shows its light there, as a page does for a mode the file hasn't.
     const mine = [a, ...(a === 'light' ? appearances.filter((x) => !(x in b.modes)) : [])];
     const themed = `:is(${[...new Set(mine.flatMap((x) => [x, ...brands.flatMap((o) => o.modes[x] ?? [])]))].map(isTheme).join(', ')})`;
@@ -198,12 +205,12 @@ const brandSelectors = (at, mode) => {
   }));
 };
 
-/** One stock run of a mode's sources: `css/variables` under `selector`, written to `buildPath/<mode>.css`. */
+/** One stock run of a mode's sources: `css/variables` under `selector`, written to `buildPath`, as `fileOf` names it. */
 const runMode = async ([brand, inDir], mode, buildPath, selector, showFileHeader = true) => {
   const sd = new StyleDictionary({
     source: [
       resolve(inDir, `${brand}.web.base.tokens.json`),
-      ...(mode === 'base' ? [] : [resolve(inDir, `${brand}.${mode}.overlay.tokens.json`)]),
+      ...(mode === DEFAULTS ? [] : [resolve(inDir, `${brand}.${mode}.overlay.tokens.json`)]),
       // The CSS-only source (#3510): each spring's `linear()` curve, which DTCG has no type for, so the
       // conforming projection above omits it. Stock Style Dictionary has no transform for its type and writes the
       // string as it stands. Every mode reads it, so every block defines the names; none of them varies by mode.
@@ -216,22 +223,22 @@ const runMode = async ([brand, inDir], mode, buildPath, selector, showFileHeader
       css: {
         transformGroup: 'css',
         buildPath: `${buildPath}/`,
-        files: [{ destination: `${mode}.css`, format: 'css/variables', options: { outputReferences: true, selector, showFileHeader } }],
+        files: [{ destination: `${fileOf(mode)}.css`, format: 'css/variables', options: { outputReferences: true, selector, showFileHeader } }],
       },
     },
   });
   await sd.buildAllPlatforms();
-  return resolve(buildPath, `${mode}.css`);
+  return resolve(buildPath, `${fileOf(mode)}.css`);
 };
 
 const buildMode = async (at, mode, systemDir) => {
-  const file = await runMode(at, mode, resolve(at[2], at[0]), mode === 'base' ? BASE_SELECTOR : `[data-theme="${mode}"]`);
+  const file = await runMode(at, mode, resolve(at[2], at[0]), mode === DEFAULTS ? BASE_SELECTOR : `[data-theme="${mode}"]`);
   const system = SYSTEM_SELECTORS.get(mode);
   if (system) appendFileSync(file, '\n' + readFileSync(await runMode(at, mode, systemDir, system, false), 'utf8'));
   // The brand rules (#4472): what can differ between brands and appearances, as this mode has it.
   for (const [, , selector] of brandSelectors(at, mode)) {
-    const overlays = ['brand-scope.json', ...(mode === 'base' ? [] : [`${mode}.overlay.tokens.json`])];
-    appendFileSync(file, '\n' + readFileSync(await runMedia(at, overlays, systemDir, selector, false, `${mode}.brand`), 'utf8'));
+    const overlays = ['brand-scope.json', ...(mode === DEFAULTS ? [] : [`${mode}.overlay.tokens.json`])];
+    appendFileSync(file, '\n' + readFileSync(await runMedia(at, overlays, systemDir, selector, false, `${fileOf(mode)}.brand`), 'utf8'));
   }
   return file;
 };
@@ -268,9 +275,13 @@ const runMedia = async ([brand, inDir], overlays, buildPath, selector, showFileH
 const buildMobile = async (at, partsDir) => {
   const [brand, inDir, dist] = at;
   const rules = [];
+  // Where a mode has phone values of its own, an element inside it whose `data-theme` the file doesn't know has to keep
+  // them, so the shared rule names the file's themes instead of matching any (#5953). Elsewhere the values are the same.
+  const own = modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json');
+  const shared = own.length ? [':root', ':root:not([data-theme])', ...['light', ...discoverModes(at).slice(1)].map(isTheme)].join(', ') : EVERY_BLOCK;
   if (Object.keys(JSON.parse(readFileSync(resolve(inDir, `${brand}.${MOBILE_FILE}.media.tokens.json`), 'utf8'))).length)
-    rules.push([MOBILE_FILE, [MOBILE_QUERY, EVERY_BLOCK]]);
-  for (const mode of modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json')) {
+    rules.push([MOBILE_FILE, [MOBILE_QUERY, shared]]);
+  for (const mode of own) {
     rules.push([`${MOBILE_FILE}.${mode}`, [MOBILE_QUERY, `[data-theme="${mode}"]`]]);
     const system = SYSTEM_SELECTORS.get(mode);
     if (system) rules.push([`${MOBILE_FILE}.${mode}`, [`${MOBILE_QUERY} and ${system[0].slice('@media '.length)}`, system[1]]]);
@@ -281,7 +292,6 @@ const buildMobile = async (at, partsDir) => {
   const add = async (overlays, selector) => { parts.push(readFileSync(await runMedia(at, overlays, partsDir, selector, !parts.length, MOBILE_FILE), 'utf8')); };
   for (const [overlay, selector] of rules) await add([file(overlay)], selector);
   // The brand rules (#4472): a brand's whole phone set in each of its modes, under the selectors its theme rule takes.
-  const own = modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json');
   for (const mode of discoverModes(at)) for (const [, , selector] of brandSelectors(at, mode)) {
     const [query, ...rest] = selector[0].startsWith('@media ') ? selector : ['', ...selector];
     await add([file(MOBILE_FILE), ...(own.includes(mode) ? [file(`${MOBILE_FILE}.${mode}`)] : [])],
@@ -309,6 +319,8 @@ const buildReduced = async (at, partsDir) => {
   return file;
 };
 
+/** Where each brand rule starts in a finished file, a media query around it included. */
+const BRAND_RULE = /\n(?=(?:@media [^{]*\{\s*)?@scope )/;
 /** Builds one brand, `[brand, inDir, dist]`, the house brand by default. Returns the joined file's path. */
 export const buildShip = async (at = HOUSE) => {
   const [brand, , dist] = at;
@@ -325,7 +337,10 @@ export const buildShip = async (at = HOUSE) => {
   } finally {
     rmSync(systemDir, { recursive: true, force: true });
   }
-  writeFileSync(resolve(dist, `${brand}.css`), files.map((f) => readFileSync(f, 'utf8')).join('\n'));
+  // The brand rules go together after everything else, in the order they had: each is nearly the last one again, which gzip
+  // only sees when they are close (about 6 KB for the house brand).
+  const parts = files.map((f) => readFileSync(f, 'utf8').split(BRAND_RULE));
+  writeFileSync(resolve(dist, `${brand}.css`), [...parts.map(([own]) => own), ...parts.flatMap(([, ...rules]) => rules)].join('\n'));
   return resolve(dist, `${brand}.css`);
 };
 

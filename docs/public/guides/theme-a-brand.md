@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the rail's areas and Update file for #3264). -->
 
-Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#45990f10 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
+Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#036e337a --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
 Everything in this guide works in both places. Writing the brand to a Figma file is covered in [Write the theme to a Figma file](apply-a-theme.md).
 
 ## Start a brand
@@ -21,6 +21,8 @@ The brand menu, at the left of the top bar, lists the brands in this file. **Add
 After another brand replaces yours, **Undo load** appears beside the brand switcher and puts yours back, edits included. It stays until your next edit or load. <!-- src: apps/studio/src/shell/bar.ts@"// #1037: Undo load,".."undo.textContent = '" -->
 
 Studio asks before another brand replaces one you edited, imported or saved in the file. From **New project…**, choose **Replace brand** or **Cancel**; you can keep a copy first with **Download design.md** or **Download tokens**, and a download leaves the question open. From Start, choose **Cancel** to keep your brand, or the button beside it, such as "Discard 1 edit" or "Replace brand", to replace it. <!-- src: apps/studio/src/state/leave-guard.ts@"export const SAVE_FIRST".."} as const;" --> <!-- src: apps/studio/src/shell/bar.ts@"/** The overwrite confirm".."can.type = 'button';" --> <!-- src: apps/studio/src/state/start-input.ts@"  discard: n === 0 ? 'Replace brand'" --> On the web, the browser also asks before you leave the page while the brand has unsaved edits, or holds an import that isn't being saved. It also asks while Start holds a pasted brief you haven't imported, or choices in a scan's review. <!-- src: apps/studio/src/main.ts@"/** #3982 (Q-WS1 A):".."subscribe('origin', "#95e21f64 -->
+
+![Start, with From this Figma file above Start from a color, and Explore an example below them.](img/start-light.png)
 
 ## Set the levers
 

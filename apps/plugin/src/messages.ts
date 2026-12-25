@@ -29,7 +29,7 @@ import type { WriteCmd } from './run-guard';
 type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
 import type { LibraryFile } from './file-kind';
 import type { ScanScope } from './scan-scope';
-import type { LayerScan } from './layer-scan-types';
+import type { LayerScan, RemapEdit, RemapShown } from './layer-scan-types';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -49,7 +49,10 @@ export type UiToMain =
   | { type: 'apply-theme'; input: BrandInput;
     /** #1909 (Q112 A): the person's Skip or Rename for each collision the last refusal named, keyed as that refusal's
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
-    collisions?: Record<string, 'skip' | 'rename'> }
+    collisions?: Record<string, 'skip' | 'rename'>;
+    /** #5828: for each custom mode renamed or added in the panel, the names its Figma mode can have, newest first, so Theme
+     *  renames that one (`resolveModes`): none for a mode added since. Absent when every mode has its own. Never stored. */
+    modesWere?: Readonly<Record<string, readonly string[]>> }
   /** Materialise a COMPONENT SET into this file (#483) — the component tier's own action.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, NOT a flag on it, and that is the decision rather than a
@@ -121,6 +124,12 @@ export type UiToMain =
    *  runs at a time: asked for while this or `scan-file` runs, it is answered with an error. `input` is the open brand, so the
    *  answer can say which bindings are its own. */
   | { type: 'layer-scan'; scope: ScopeChoice; input?: BrandInput }
+  /** #5563: write Remap's matches (`remap-apply.ts`). A write: it holds the file, so while another runs it is `refused`.
+   *  `name` is what was scanned, `read` how many layers that was, and `include` which marked layers were let in. Answered with
+   *  `remap-progress` readings, then one `remap-result`. */
+  | { type: 'remap-apply'; name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[] }
+  /** #5563: stop the running Remap after the layer in hand. What has changed stays. */
+  | { type: 'remap-stop' }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
    *  to stop. */
   | { type: 'scan-stop' }
@@ -192,7 +201,8 @@ export type UiToMain =
    *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
    *  the main thread confirms with the add notice once the save is kept (`add-notice.ts`): `new` when the add changes
    *  the queue, `again` when the queue already holds it. #5817: a `styleGuide` of null, and any field it leaves out, keeps
-   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. */
+   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. #5948:
+   *  `guidesOver` beside it, on an add, is the queue and the list the panel last knew, so the add is laid over the file's own. */
   | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
@@ -222,7 +232,7 @@ export type UiToMain =
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
-  | { type: 'due-request'; input?: BrandInput; seq: number }
+  | { type: 'due-request'; input?: BrandInput; seq: number; /** #5828: as `apply-theme` carries it. */ modesWere?: Readonly<Record<string, readonly string[]>> }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -333,7 +343,13 @@ export type PruneGroups = {
   pages?: string[];
   /** #6010: what is stale and stays because layers use it, one sentence each. Never a row: nothing here is removed. */
   kept?: string[];
+  /** #6140, #6415 (Q-HE7 A): the rows that start unticked, by the row's key (`style=<kind>/<name>`, `col=<collection>`,
+   *  `mode=<collection>/<mode>`), each with why. */
+  why?: Record<string, PruneWhy>;
 };
+/** Why a stale item may be a person's, or in use where Prism3 can't see. `edited`: renamed, or a copy (`of`: what it was copied
+ *  from). `published`: other files may use it. `unchecked`: nothing says Prism3 made it. */
+export type PruneWhy = { w: 'edited' | 'published' | 'unchecked'; of?: string };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
  *  name), a collection (its stale variables, or the stranded collection whole: `collections` names both), a mode of a
@@ -346,6 +362,8 @@ export type PruneHold = {
   furniture?: string[];
   /** #5392: an empty former page, by full page name. */
   pages?: string[];
+  /** #6140: the rows with a `why` that a person ticked, by key. The host keeps every other one, whoever confirms. */
+  also?: string[];
 };
 
 /** #5556 — see `update-check`'s `sizes`. */
@@ -526,6 +544,9 @@ export type MainToUi =
     /** #1909: a refused apply's collisions, one per conflict, so the panel can ask Skip or Rename for each. The panel's
      *  refusal only; absent on a clean apply and on an agent's result. `key` is what a choice is posted back under. */
     collisions?: { key: string; kind: string; name: string; detail: string }[];
+    /** #5828: `written` once the file holds the brand, `part` when the write stopped after it began, so a renamed mode may
+     *  already have its new name. Absent for a refusal, which writes nothing, and on an agent's result. */
+    modes?: 'written' | 'part';
     /** #1909, the review of #3518: with `collisions`, the choices this apply already used, when a choice (a Rename onto a
      *  name someone else holds) made the collisions listed. The panel posts them back with the new choices, so it never
      *  asks the earlier list again. Absent when the apply used none. */
@@ -604,7 +625,7 @@ export type MainToUi =
     lines: string[];
     /** The cleanup offer (Q412 A, #2816): tables the generator no longer draws that the run left in place, by node id
      *  and name. The page offers them for removal and removes nothing until the designer confirms. Absent when none. */
-    retired?: { id: string; name: string }[] }
+    retired?: { id: string; name: string; /** #6140: from before Prism3 kept a print of it, so it can't be checked. */ unrecorded?: true }[] }
   /** The answer to `style-guide-cleanup` (Q412 A): the tables removed, by node id, and the sentence that says so. */
   | { type: 'style-guide-cleanup-result'; ok: boolean; removed: string[]; summary: string }
   /** The answer to `style-guide-catalog-request` (S11.2). `error` is set, and the catalog empty, when the file could
@@ -627,6 +648,10 @@ export type MainToUi =
    *  matched to (`match-targets.ts`), or null when no brand was named. */
   | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
+  /** #5563: how far a Remap run is, in layers, and the version it saved first. Non-terminal. */
+  | { type: 'remap-progress'; done: number; total: number; version: string }
+  /** #5563: a Remap run's end, a verdict in History. `result` is what the page shows; null when it wrote nothing. */
+  | { type: 'remap-result'; ok: boolean; headline: string; summary: string; causes: Cause[]; result: RemapShown | null }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
   | { type: 'scan-scope'; scope: ScanScope }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,
