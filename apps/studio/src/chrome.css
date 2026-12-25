@@ -1576,6 +1576,25 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-curve-add > .p3-field { flex: 1 1 100%; }
+/* #5484: the dot that plays a curve under its plot, and Motion's All details. */
+.p3-curve-plot { display: grid; gap: var(--p3-space-100); }
+.p3-curve-run { position: relative; height: var(--p3-space-100); margin-inline-end: var(--p3-space-100); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-curve-run > i { position: absolute; left: 0; top: 0; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); background: var(--p3-text); }
+.p3-btn.p3-mo-all { justify-self: start; }
+.p3-btn.p3-mo-nav.p3-btn-ghost { justify-self: start; }
+.p3-mo-dhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-mo-dtitle { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); }
+.p3-mo-tracks { display: grid; gap: var(--p3-space-150); }
+.p3-mo-track { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
+.p3-mo-track-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--p3-step-w) * 2)), 1fr)); gap: var(--p3-space-150); }
+.p3-mo-track-field { display: grid; gap: var(--p3-space-050); min-width: 0; align-content: start; }
+.p3-mo-track-wide { grid-column: 1 / -1; }
+.p3-mo-track-field > :is(.p3-select, .p3-text-input) { width: 100%; min-width: 0; }
+.p3-mo-track-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-mo-track-ask[hidden] { display: none; }
+.p3-mo-track-ask > .p3-sub { flex: 1 0 100%; margin: 0; }
+.p3-mo-track-ask > .p3-btn { max-width: 100%; height: auto; white-space: normal; text-align: start; }
+.p3-legacy-card.p3-mo-ref { padding: 0; background: none; }
 /* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
    proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
 .p3-mo-dials { display: grid; gap: var(--p3-rhythm-row) var(--p3-space-200); }
@@ -2967,6 +2986,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* #5484: a tile's time bar is the chrome's, drawn in fills alone, so it takes the system's colors: its length outlined, its time filled. */
   .p3-mo-tile-bar { background-color: Canvas; outline: var(--p3-bw-hairline) solid CanvasText; forced-color-adjust: none; }
   .p3-mo-tile-bar > i { background-color: CanvasText; }
+  /* The dot that plays a curve is a fill alone too. */
+  .p3-curve-run > i { background-color: CanvasText; forced-color-adjust: none; }
   /* The stage's own controls sit on the brand's page, which keeps its colors, and are the chrome's, so they take the system's as every
      other control does. Left with the page, a menu's caret and a switch's knob were the system's ink on the page's white. */
   .mo-stage-wrap :is(.p3-btn, .p3-select, .p3-switch, .p3-selwrap > .p3-ico) { forced-color-adjust: auto; }

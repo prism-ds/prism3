@@ -306,7 +306,7 @@ const siteCode = await build({
 const buildCode = Object.keys(siteCode.metafile.inputs).map((p) => repoRel(resolve(root, p)));
 const docsTree = readdirSync(DOCS_DIR, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile()).map((e) => repoRel(join(e.parentPath, e.name)));
-const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`), ...engineDocs().map((e) => repoRel(e.file)), 'packages/engine/out/components/components.ai.json'];
+const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`), ...engineDocs().map((e) => repoRel(e.file)), 'packages/engine/out/components/components.ai.json', ...['prism3', 'aurora', 'harbor'].flatMap((b) => [`packages/engine/out/${b}.tokens.json`, `packages/engine/out/${b}.ai.json`])];
 // WHAT CONFIGURES THE BUILD WITHOUT BEING IMPORTED (#4925 review). No metafile lists these, yet each can change the
 // site: the command Vercel runs, the workspace and dependency resolution, and the compiler options esbuild applies.
 // Two independent sources, neither read from the skip list (docs/34). CONFIG is typed by hand from what the build

@@ -265,6 +265,12 @@ const main = (): never => {
     console.error(`✗ PRISM3_TODAY="${injected}" is not a YYYY-MM-DD date.`);
     process.exit(1);
   }
+  // #1070: the injected date is for checking this gate by hand. In CI it would decide the verdict: an expired claim passes on
+  // a date before its window ended, in a green log.
+  if (injected && process.env.CI) {
+    console.error(`✗ PRISM3_TODAY="${injected}" is set in CI. The verdict there is read off the real date; unset it.`);
+    process.exit(1);
+  }
   const today = injected ?? new Date().toISOString().slice(0, 10);
 
   const tracked = execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8' })

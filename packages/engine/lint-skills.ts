@@ -46,7 +46,10 @@
  *        is one the engine writes to a file (#2677).
  *   16.  SIDECAR KEY check — a field of the emitted `<brand>.ai.json` that a skill names is one the engine writes, whether
  *        as a path from the file's root (`icons.map`), as a field with its value (`consume: "…"`), or as a bare word in
- *        the paragraph or list item that names the file (#5573). Expected: the keys walked off `buildAiMetadata`.
+ *        the paragraph or list item that names the file (#5573), which `prism3-build-ui` also writes as plain `.ai.json`
+ *        (#6170). Expected: the keys walked off `buildAiMetadata`.
+ *   17.  AGENT COMMAND check — a command in a skill's `Command` table is one the plugin answers, and no hyphenated name in a
+ *        skill is a near miss of one (#5972). Expected: `AGENT_COMMANDS`, read as text from the plugin's protocol.
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -368,7 +371,7 @@ const COUNTER = /\b(?:not|never|rather than|instead of)\s+$/i;
 
 /** How many times each scan actually RAN. See the wiring floor at the bottom of this file — the
  *  self-check can prove a scan works without proving anything still calls it. */
-const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0, rules: 0, sidecar: 0 };
+const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0, rules: 0, sidecar: 0, command: 0 };
 
 /**
  * Scan one skill's TEXT. Split out from `scanSkill` so the self-check can drive **this** function
@@ -392,26 +395,58 @@ const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, lever
  */
 /** What check 5 resolves against. The live run uses the real index and admissions; the self-check passes
  *  fixtures of its own, so a sample never depends on what the live lists happen to hold today. */
+/** 17. The names an agent can send: the plugin's own list, plus the bridge's `scan-facts`, which reads through `run-code`'s
+ *  channel and is not in it. Read as text, since the engine doesn't import the plugin. */
+const COMMAND_LIST = /export const AGENT_COMMANDS = \[([^\]]*)\]/.exec(readFileSync(resolve(repo, 'apps/plugin/src/agent-protocol.ts'), 'utf8'))?.[1] ?? '';
+const AGENT_NAMES = new Set(['scan-facts', ...[...COMMAND_LIST.matchAll(/'([a-z-]+)'/g)].map((m) => m[1])]);
+/** Whether one edit turns `a` into `b`: a letter dropped, added or changed. `component-key` is a near miss of `component-keys`. */
+const oneEdit = (a: string, b: string): boolean => {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  let i = 0;
+  while (i < s.length && s[i] === l[i]) i++;
+  return s.slice(s.length === l.length ? i + 1 : i) === l.slice(i + 1);
+};
+export const commandFindings = (text: string, rel: string): Finding[] => {
+  const out: Finding[] = [];
+  let column = -1;
+  for (const line of text.split('\n')) {
+    const cells = line.startsWith('|') ? line.split('|').slice(1, -1).map((c) => c.trim()) : [];
+    if (!cells.length) { column = -1; continue; }
+    if (cells.includes('Command')) { column = cells.indexOf('Command'); continue; }
+    const name = column < 0 ? undefined : /^`([^`]+)`/.exec(cells[column] ?? '')?.[1];
+    if (name === undefined) continue;
+    ran.command++; // read, right or wrong: a wrong one is named below, not reported as a count short of the floor
+    if (!AGENT_NAMES.has(name)) out.push({ file: rel, kind: 'unknown command', detail: `\`${name}\` is in a \`Command\` table, and the plugin answers no such command` });
+  }
+  for (const m of text.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)) {
+    const near = AGENT_NAMES.has(m[1]) ? undefined : [...AGENT_NAMES].find((c) => c.includes('-') && oneEdit(m[1], c));
+    if (near && !out.some((f) => f.detail.startsWith(`\`${m[1]}\``))) out.push({ file: rel, kind: 'unknown command', detail: `\`${m[1]}\` is one letter from the command \`${near}\`, and the plugin doesn't answer it` });
+  }
+  return out;
+};
 type IdentCtx = { declared: Map<string, Set<string>>; notDeclared: Record<string, string> };
 const LIVE: IdentCtx = { declared: DECLARED, notDeclared: NOT_DECLARED };
 
 export const scanText = (text: string, rel: string, findings: Finding[], ctx: IdentCtx = LIVE): void => {
   ran.text++;
+  findings.push(...commandFindings(text, rel));
   // 16, the two spellings that need their surroundings: a field with its value, and a bare word beside the file's name.
   for (const block of text.split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)|\n(?=\|)/)) {
-    if (!block.includes('`<brand>.ai.json`')) continue;
+    // Plain `.ai.json` counts in `prism3-build-ui` alone (#6170): elsewhere it stands beside real settings of other files.
+    if (!block.includes('`<brand>.ai.json`') && !(rel.startsWith('skills/prism3-build-ui/') && block.includes('`.ai.json`'))) continue;
     for (const m of block.matchAll(/`([^`\n]+)`/g)) {
       if (!/^[a-z][A-Za-z_]*$/.test(m[1]) || COUNTER.test(block.slice(Math.max(0, m.index - 16), m.index))) continue;
       if (SIDECAR.keys.has(m[1])) ran.sidecar++;
-      else if (!BESIDE_SIDECAR.has(m[1])) findings.push({ file: rel, kind: 'dead sidecar key', detail: `\`${m[1]}\` stands beside \`<brand>.ai.json\`, and the engine writes no such key there` });
+      else if (!BESIDE_SIDECAR.has(m[1])) { ran.sidecar++; findings.push({ file: rel, kind: 'dead sidecar key', detail: `\`${m[1]}\` stands beside \`<brand>.ai.json\`, and the engine writes no such key there` }); }
     }
   }
   // A field quoted with its sentence: the words say it is the sidecar's (some entry's text opens with them), so the field has
   // to be the one that holds them. Sentences only (a capital first): `kind: "text"` is another file's.
   for (const m of text.matchAll(/`([a-z][a-z_]*): "([A-Z][^`"]*?)\s*…?"`/g)) {
     const at = SIDECAR.prose.filter(([, t]) => t.startsWith(m[2])).map(([k]) => k);
-    if (at.includes(m[1])) ran.sidecar++;
-    else if (at.length) findings.push({ file: rel, kind: 'dead sidecar key', detail: `\`${m[1]}: "${m[2]}…"\` quotes a sentence the engine writes in \`${at[0]}\`` });
+    if (at.length) ran.sidecar++;
+    if (at.length && !at.includes(m[1])) findings.push({ file: rel, kind: 'dead sidecar key', detail: `\`${m[1]}: "${m[2]}…"\` quotes a sentence the engine writes in \`${at[0]}\`` });
   }
   for (const m of text.matchAll(/`([^`\n]+)`/g)) {
     const raw = m[1].trim();
@@ -432,8 +467,8 @@ export const scanText = (text: string, rel: string, findings: Finding[], ctx: Id
 
     // 16. a path from the sidecar's root must be one the engine writes (#5573)
     if (SIDECAR_PATH.test(raw) && SIDECAR.roots.has(raw.split('.')[0])) {
-      if (SIDECAR.paths.has(raw)) ran.sidecar++;
-      else findings.push({ file: rel, kind: 'dead sidecar path', detail: `\`${raw}\` is not a key the engine writes in \`<brand>.ai.json\`` });
+      ran.sidecar++;
+      if (!SIDECAR.paths.has(raw)) findings.push({ file: rel, kind: 'dead sidecar path', detail: `\`${raw}\` is not a key the engine writes in \`<brand>.ai.json\`` });
       continue;
     }
 
@@ -988,6 +1023,18 @@ const selfCheck = (): string[] => {
   if (sidecar('the `companions` list').length) bad.push('a bare word away from `<brand>.ai.json` is now read as a sidecar key (#5573)');
   if (sidecar('marks them `consume: "Consumable …"`').length) bad.push('a real field quoted with its value is now falsely flagged (#5573)');
   if (!sidecar('marks them `consumes: "Consumable …"`').includes('dead sidecar key')) bad.push('a field quoted with its value that the engine never writes passes (#5573)');
+  // #6170: plain `.ai.json`, in the one skill that writes it so.
+  const plain = (rel: string): boolean => { const f: Finding[] = []; scanText('The `.ai.json` lists `consumption` for each', rel, f); return f.some((x) => x.kind === 'dead sidecar key'); };
+  if (!plain('skills/prism3-build-ui/rules.md')) bad.push('a bare key beside plain `.ai.json` in prism3-build-ui that the engine never writes passes (#6170)');
+  if (plain('skills/prism3-theme/SKILL.md')) bad.push('a word beside plain `.ai.json` outside prism3-build-ui is read as a sidecar key (#6170)');
+  // Check 17 (#5972): in the table, and in prose one letter out.
+  const command = (body: string): number => commandFindings(body, 'self-check').length;
+  const row = (name: string): string => `| To learn | Command |\n|---|---|\n| Keys | \`${name}\`, run in the file |\n`;
+  if (AGENT_NAMES.size < 30) bad.push(`read ${AGENT_NAMES.size} commands from apps/plugin/src/agent-protocol.ts, so the command check compares with almost nothing (#5972)`);
+  if (command(row('component-keys')) || command('run `component-keys`, then `icon-button`')) bad.push('a real agent command, or another hyphenated name, is now falsely flagged (#5972)');
+  if (command(row('list-everything')) !== 1) bad.push('a command table naming a command the plugin lacks passes (#5972)');
+  if (command('run `component-key` there') !== 1) bad.push('a command one letter out in prose passes (#5972)');
+  if (command('| Part | Holds |\n|---|---|\n| Box | `list-everything` |\n')) bad.push('a table with no Command column is now read as commands (#5972)');
   // A missing engine file is check 3, and it runs over the same text — sampled so deleting that loop
   // is not silent either.
   if (!sampleScan('run packages/engine/does-not-exist.ts now').length) bad.push('a missing engine-file reference is no longer detected');
@@ -2555,11 +2602,17 @@ if (ran.placed - before.placed < PLACED_FLOOR) {
   wiring.push(`only ${ran.placed - before.placed} quoted identifier(s) in the real skills carry a placement, below the floor of ${PLACED_FLOOR}. A table row or an "\`X\` in \`file\`" sentence stopped reading as one, so its names fell back to the unplaced rule`);
 }
 // SIDECAR FLOOR (#5573). A literal, counted by hand off prism3-build-ui when this was written: the eight fields its layer
-// list names, the block name and five `icons.*` paths in `controls.md`, and two quoted `consume` sentences. A key respelled
+// list names, the block name and five `icons.*` paths in `controls.md`, and two quoted `consume` sentences. Then four more in `rules.md` and `map-raw-values.md`, beside plain `.ai.json` (#6170). A key respelled
 // in a form no scan reads, or a paragraph that stops naming the file, drops the count and fails here.
-const SIDECAR_FLOOR = 16;
+const SIDECAR_FLOOR = 20;
 if (ran.sidecar - before.sidecar < SIDECAR_FLOOR) {
   wiring.push(`only ${ran.sidecar - before.sidecar} sidecar key(s) in the real skills are read, below the floor of ${SIDECAR_FLOOR} (#5573). A skill respelled one so that no scan reads it, or the scan stopped running`);
+}
+// COMMAND FLOOR (#5972). A literal, counted by hand off prism3-rebind's two command tables when this was written: 5 reads and 7
+// writes. A table whose heading changes stops being read, and fails here.
+const COMMAND_FLOOR = 12;
+if (ran.command - before.command < COMMAND_FLOOR) {
+  wiring.push(`only ${ran.command - before.command} agent command(s) are read from the real skills' \`Command\` tables, below the floor of ${COMMAND_FLOOR} (#5972)`);
 }
 // The enum-row scan reads table rows inside the coverage scan; a theme skill with no row read means the row
 // shape stopped matching, and every row would then pass by never being looked at.
