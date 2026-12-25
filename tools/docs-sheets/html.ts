@@ -17,6 +17,11 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
     let mode = col.defaultModeId;
     for (let p = n; p && p.type !== 'PAGE'; p = p.parent) { const m = p.explicitVariableModes?.[col.id]; if (m) { mode = m; break; } }
     const raw = v.valuesByMode[mode] as Any;
+    // A tint is a color, usually an alias, at an opacity that is a percentage or an alias to one.
+    if (raw?.color && raw.opacity !== undefined) {
+      const c = raw.color.type === 'VARIABLE_ALIAS' ? valueAt(n, raw.color.id, hop + 1) : raw.color, o = raw.opacity?.type === 'VARIABLE_ALIAS' ? valueAt(n, raw.opacity.id, hop + 1) : raw.opacity;
+      return c && { ...c, a: (c.a ?? 1) * (Number(o) / 100) };
+    }
     return raw?.type === 'VARIABLE_ALIAS' ? valueAt(n, raw.id, hop + 1) : raw;
   };
   const color = (n: Any, p: Any): string => {

@@ -475,6 +475,8 @@ export interface StyleGuideCatalogCollection {
   gridStyles?: true;
   /** #4815: the file's animation styles, as one more entry: an item per row of the table, a pattern folder each. */
   animationStyles?: true;
+  /** #4488: the Modes sheet's sections, as one more entry: an item per section, not per variable. */
+  modesSheet?: true;
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
