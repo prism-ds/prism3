@@ -14164,9 +14164,10 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     `standard/two cases: a color this format reads, given twice in two cases, is refused, and an unused one is not (got ${JSON.stringify([refusal('  Primary: "#ff0000"\n'), refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n')])})`);
 }
 // AN ACCENTED NAME KEEPS ITS LETTERS IN THE FILE NAMES (#6210). The ids are typed here.
-// MUTATIONS, each failing here by name: `normalize('NFD')` dropped → `brand id/accents`; `LETTERS` not applied → the same.
+// MUTATIONS, each failing here by name: `normalize('NFD')` dropped → `brand id/accents`; `LETTERS` not applied, or any one letter
+// taken out of it → the same, naming the brand.
 {
-  const IDS: Array<[string, string]> = [['Église', 'eglise'], ['Ünï Cödé', 'uni-code'], ['E\u0301glise', 'eglise'], ['Ångström & Søn', 'angstrom-son'], ['Łódź', 'lodz'], ['Weiß Æther Œuvre', 'weiss-aether-oeuvre'], ['İzmir Işık', 'izmir-isik'],
+  const IDS: Array<[string, string]> = [['Église', 'eglise'], ['Ünï Cödé', 'uni-code'], ['E\u0301glise', 'eglise'], ['Ångström & Søn', 'angstrom-son'], ['Łódź', 'lodz'], ['Weiß Æther Œuvre', 'weiss-aether-oeuvre'], ['İzmir Işık', 'izmir-isik'], ['Þór Ðorđe', 'thor-dorde'], ['Ħal Ŋala', 'hal-nala'],
     ["Joe's Diner", 'joes-diner'], ['Acme Corp', 'acme-corp'], ['  -Acme--2-  ', 'acme-2'], ['日本', 'brand'], ['', 'brand']];
   const off = IDS.filter(([name, id]) => idFromName(name) !== id).map(([name, id]) => `${name}: ${idFromName(name)}, not ${id}`);
   ok(off.length === 0, `brand id/accents: a name's accented letters keep their letter, and a plain name's id is what it was (${off.join('; ') || `all ${IDS.length}`})`);
@@ -60414,7 +60415,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const { buildBrandCss } = await import('./brand-css');
   const file = { id: 'file6026', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, radiusScale: 2, density: 'spacious', modes: ['light', 'dark', 'hc-light', 'hc-dark', 'wireframe'] };
   const second = { id: 'second6026', primary: { l: 0.6, c: 0.2, h: 30 }, neutral: { hue: 30, chroma: 0.008 }, radiusScale: 0, density: 'compact', motionPersonality: { tempo: 'relaxed', easingRoles: { enter: 'expressive' } },
-    typography: { families: { display: 'Georgia' }, italicDefault: ['display'] } };
+    typography: { families: { display: 'Georgia', title: 'Georgia' }, italicDefault: ['display'] } };
   const css = buildBrandCss(buildTree(brandTheme(addBrandAsModes(file as unknown as BrandInput, second as unknown as BrandInput).input)).tree);
   const LINE = /^\s*--prism-([\w-]+): (?:var\(--prism-(?:core-dimension|motion-duration-ms)-(\d+)\)|(\d+(?:\.\d+)?)(?:px|ms)); \/\*\* .*? — (?:interactive target-size floor .*? = )?(\d+(?:\.\d+)?)(?:px|ms)/;
   const off: string[] = [], differ = new Map<string, Set<string>>();
@@ -60435,6 +60436,18 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const title = block.find((l) => /--prism-type-display-lg-[a-z]+:/.test(l)) ?? '', density = block.find((l) => /--prism-size-md-height/.test(l)) ?? '', ease = block.find((l) => /--prism-motion-easing-role-enter:/.test(l)) ?? '';
   ok(/ Georgia,.*, italic,/.test(title) && /density: compact/.test(density) && /→ expressive/.test(ease),
     `#6026 (b): the second brand's display style names its own face and slant, its height its own density and its enter role its own curve (got ${[title, density, ease].map((l) => l.replace(/^.*\/\*\* /, '').slice(0, 70)).join(' | ')})`);
+  // (c) #6112: a note that names something the mode moves while its own value stays: the face of a title that differs in
+  // nothing else, the curve its enter role is on, medium's height. MUTATIONS, each failing on its row: `notesInMode` not
+  // called → title and fade; a link it made itself read as a move → `fade: preset fade`; the floor skipped where its px is the same → height.
+  const note = (re: RegExp): string => /\/\*\* (.*?) \*\//.exec(block.slice(0, block.indexOf('}')).find((l) => re.test(l)) ?? '')?.[1] ?? '';
+  const SAID: Array<[string, RegExp, RegExp]> = [['title', /--prism-type-title-md-[a-z]+:/, / Georgia, /], ['fade easing', /--prism-motion-preset-fade-easing:/, /the enter role \(expressive\)/],
+    ['fade', /--prism-motion-preset-fade-transition:/, /the enter role \(expressive\)/]];
+  const unsaid = SAID.filter(([, line, want]) => !want.test(note(line))).map(([k, line]) => `${k}: ${note(line)}`);
+  // Medium's floor is 44px at both densities here, so only the note tells them apart.
+  const floor = buildTree(brandTheme({ id: 'floor6112', primary: file.primary, neutral: file.neutral, customModes: [{ name: 'small', base: 'light' }], modeLevers: { small: { density: 'compact' } } } as unknown as BrandInput)).tree;
+  const md = (Object.values(floor).find((x: any) => x?.size?.md) as any).size.md['min-height'], small = md.$extensions.prism3.modes?.small;
+  if (!/height` 44, 44\)/.test(md.$description) || small?.$value !== md.$value || !/height` 36, 44\)/.test(small?.description ?? '')) unsaid.push(`height: ${small?.description ?? 'no note of its own'}`);
+  ok(unsaid.length === 0, `#6112 a note in the second brand's block names its own face, curve and height, where the value is the file's (wrong: ${unsaid.join('; ') || 'none'})`);
 }
 
 // ── #5792 — RAISED THINGS IN DARK (owner Q5792.6 B and F, 2026-12-22) ─────────────────────────────────────────────────────
