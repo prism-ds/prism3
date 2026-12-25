@@ -9,7 +9,7 @@ npx tsx tools/docs-sheets/draw.ts <out dir> [brand[+arabic] …]
 It draws with the plugin's own code into a small in-memory Figma file (`apps/plugin/docs-shim.ts`) over a brand's
 committed emission, writes the nodes as HTML (`html.ts`), and screenshots them in Chromium. With no brand named, it draws
 Harbor (quiet, with a tinted page) and Aurora (loud, with a white one). It draws every sheet on every page, one picture each.
-`aurora+arabic` turns Arabic on for that brand first.
+`aurora+arabic` turns Arabic on for that brand first, and `prism3` is a file with a second brand, as Apply Theme leaves it.
 
 **Reading it.** Each picture shows what the plugin asked Figma for: the browser does the auto layout, and each bound
 variable is painted at its value in the mode its layer is pinned to. It isn't Figma. Text wraps by the browser's own

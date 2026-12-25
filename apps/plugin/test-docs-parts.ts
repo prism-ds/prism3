@@ -32,7 +32,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DocsHost, brandFile } from './docs-shim';
-import { badgePart, ensureDocsParts, examplePart, headerPart, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart, type DocsPart } from './src/docs-parts';
+import { badgePart, ensureDocsParts, examplePart, headerPart, modesPart, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart, type DocsPart } from './src/docs-parts';
 
 import { COLOR, TYPE, type ColorRole } from '../studio/docs-look';
 
@@ -43,9 +43,9 @@ const ok = (c: boolean, what: string): void => { run++; if (!c) { failed++; cons
 const eq = (a: unknown, b: unknown, what: string): void => ok(JSON.stringify(a) === JSON.stringify(b), `${what} (got ${JSON.stringify(a)})`);
 
 const fileOf = (b: string): DocsHost => brandFile((f) => JSON.parse(readFileSync(join(OUT, b, f), 'utf8')));
-const ALL: DocsPart[] = ['header', 'section', 'stage', 'example', 'row', 'badge', 'text', 'specimen', 'strip'];
-const DEFS = [headerPart, sectionPart, stagePart, examplePart, rowPart, badgePart, textPart, specimenPart, stripPart];
-const NAMES = ['_Docs-header', '_Docs-section', '_Docs-stage', '_Docs-example', '_Docs-row', '_Docs-badge', '_Docs-text', '_Docs-specimen', '_Docs-strip'];
+const ALL: DocsPart[] = ['header', 'section', 'stage', 'example', 'row', 'badge', 'text', 'specimen', 'strip', 'modes'];
+const DEFS = [headerPart, sectionPart, stagePart, examplePart, rowPart, badgePart, textPart, specimenPart, stripPart, modesPart];
+const NAMES = ['_Docs-header', '_Docs-section', '_Docs-stage', '_Docs-example', '_Docs-row', '_Docs-badge', '_Docs-text', '_Docs-specimen', '_Docs-strip', '_Docs-modes'];
 const names = (p: Any): string[] => p.children.map((n: Any) => n.name);
 const layers = (n: Any): Any[] => [n, ...n.findAll(() => true)];
 
@@ -55,8 +55,8 @@ const layers = (n: Any): Any[] => [n, ...n.findAll(() => true)];
   const one = await ensureDocsParts(host.api, page, [rowPart]);
   eq([one.built, names(page)], [['_Docs-row'], ['_Docs-row']], '1: a run that needs the row builds the row alone');
   const rest = await ensureDocsParts(host.api, page, DEFS);
-  eq(rest.built, NAMES.filter((n) => n !== '_Docs-row'), '1: a run that needs them all builds the other eight');
-  ok(rest.parts.row === one.parts.row && Object.keys(rest.parts).length === 9, '1: and hands back the row that was there');
+  eq(rest.built, NAMES.filter((n) => n !== '_Docs-row'), '1: a run that needs them all builds the other nine');
+  ok(rest.parts.row === one.parts.row && Object.keys(rest.parts).length === 10, '1: and hands back the row that was there');
   const xs = page.children.map((n: Any) => [n.x, n.x + n.width]);
   ok(xs.every(([x]: number[], i: number) => i === 0 || x >= xs[i - 1][1] + 160), '1: each sits 160 clear of the one before it');
   const row = one.parts.row as Any;
@@ -77,7 +77,7 @@ const of = (...roles: ColorRole[]): string[] => roles.map((r) => COLOR[r].token.
 const PAINTS: Record<DocsPart, string[]> = {
   header: of('line', 'ink', 'quiet'), section: of('ink', 'quiet'), stage: of('stage', 'inversePage'), example: of('inverseQuiet', 'quiet'),
   row: of('page', 'line', 'ink', 'quiet'), badge: of('bad', 'ok', 'badInk', 'okInk'), text: of('ink', 'quiet'),
-  specimen: ['foreground/brand', ...of('line', 'ink', 'quiet')], strip: of('line', 'ink', 'quiet'),
+  specimen: ['foreground/brand', ...of('line', 'ink', 'quiet')], strip: of('line', 'ink', 'quiet'), modes: ['core/palette/black', 'core/palette/white', ...of('page', 'line', 'ink', 'quiet')],
 };
 /** What tells one version of a part from another: its own fill, then its text's. */
 const VERSIONS: Partial<Record<DocsPart, Record<string, string[]>>> = {
@@ -89,7 +89,7 @@ for (const brand of ['harbor', 'aurora']) {
   const host = fileOf(brand), page = host.page('↳ File Components');
   const got = await ensureDocsParts(host.api, page, DEFS);
   eq(got.misses, [], `2: ${brand}: nothing is missing`);
-  const nameOf = (id: string): string => host.vars.find((v) => v.id === id)!.name.replace(/^[^/]+\/color\//, '');
+  const nameOf = (id: string): string => host.vars.find((v) => v.id === id)!.name.replace(/^[^/]+\/(color\/)?/, '');
   const paints = Object.fromEntries(ALL.map((k) => [k, [...new Set(layers(got.parts[k]).flatMap((n) => [...n.fills, ...n.strokes]).map((p: Any) => (p.boundVariables ? nameOf(p.boundVariables.color.id) : 'a literal color')))].sort()]));
   eq(paints, Object.fromEntries(Object.entries(PAINTS).map(([k, v]) => [k, [...v].sort()])), `2: ${brand}: every fill and line of every part is one of these variables`);
   const inkOf = (n: Any): string[] => n.fills.map((p: Any) => nameOf(p.boundVariables.color.id));
@@ -118,7 +118,7 @@ for (const brand of ['harbor', 'aurora']) {
   eq([head.paddingLeft, head.paddingRight, head.paddingTop], [80, 80, 80], '3: the header\'s words start 80 in');
   // A text given a width keeps the height its words need, so nothing under it is drawn over it.
   const wrapped = ALL.flatMap((k) => layers(parts[k]).filter((n) => n.type === 'TEXT' && n.textAutoResize !== 'WIDTH_AND_HEIGHT').map((n) => [k, n.name, n.width, n.textAutoResize, n.height > 1]));
-  eq(wrapped.filter(([k]) => k !== 'row' && k !== 'specimen').concat(wrapped.filter(([k]) => k === 'row').slice(0, 2)), [['header', 'Title', 2040, 'HEIGHT', true], ['header', 'Description', 880, 'HEIGHT', true], ['section', 'Title', 1560, 'HEIGHT', true], ['section', 'Description', 1560, 'HEIGHT', true],
+  eq(wrapped.filter(([k]) => k !== 'row' && k !== 'specimen' && k !== 'modes').concat(wrapped.filter(([k]) => k === 'row').slice(0, 2)), [['header', 'Title', 2040, 'HEIGHT', true], ['header', 'Description', 880, 'HEIGHT', true], ['section', 'Title', 1560, 'HEIGHT', true], ['section', 'Description', 1560, 'HEIGHT', true],
     ['text', 'Title', 400, 'HEIGHT', true], ['text', 'Description', 400, 'HEIGHT', true], ['row', 'Name', 280, 'HEIGHT', true], ['row', 'Value 1', 1260, 'HEIGHT', true]], '3: every text with a width of its own is as tall as its words');
   ok(ALL.every((k) => layers(parts[k]).every((n) => n.layoutMode !== 'GRID')), '3: no layer of any part is a grid');
   const fill = rows.children[2];
@@ -168,6 +168,18 @@ for (const brand of ['harbor', 'aurora']) {
   eq([line.findOne((n: Any) => n.name === 'Step 1').characters, line.children.filter((n: Any) => !n.visible).map((n: Any) => n.name)], ['050', ['Show 24']], '5: a place takes a step\'s name, or is left out');
 }
 
+// -- a role in every mode (#4488, PR 5) -----------------------------------------------------------------------------------
+{
+  const host = fileOf('harbor'), page = host.page('↳ File Components'), { parts } = await ensureDocsParts(host.api, page, [modesPart]);
+  const set = parts.modes as Any, [row, brands, head] = set.children;
+  eq([row.name, brands.name, head.name, row.width], ['Type=row', 'Type=brands', 'Type=head', 1560], '7: a row, a line of brands and a line of modes, 1560 wide');
+  ok([row, brands, head].every((v) => v.children.filter((c: Any) => /^Column /.test(c.name)).length === 10), '7: each with ten places');
+  const inst = row.createInstance(), key = (n: string): string => Object.keys(set.componentPropertyDefinitions).find((k) => k.startsWith(`${n}#`))!, words = (i: number): Any[] => inst.children.find((c: Any) => c.name === `Column ${i}`).children[0].children;
+  eq(words(1).map((t: Any) => t.visible), [true, false], '7: a value starts in black');
+  inst.setProperties({ [key('Value 1')]: '#123456', [key('Black 1')]: false, [key('White 1')]: true, [key('Column 10')]: false });
+  eq([words(1).map((t: Any) => [t.characters, t.visible]), inst.children.at(-1).visible], [[['#123456', false], ['#123456', true]], false], '7: one call writes it, turns it white and leaves a place out');
+}
+
 // -- a new part is drawn from once its instances list its properties (#4900, JOB 128) -------------------------------------
 {
   const host = fileOf('harbor'), page = host.page('↳ File Components'), keysOf = (p: Any): number => Object.keys(p.children[0].createInstance().componentProperties).length;
@@ -190,7 +202,7 @@ for (const brand of ['harbor', 'aurora']) {
 {
   const bare = new DocsHost(), page = bare.page('↳ File Components');
   const got = await ensureDocsParts(bare.api, page, DEFS);
-  ok(got.built.length === 9 && layers(got.parts.header).some((n) => n.characters === 'Title'), '4: with no theme every part is still built, with its words');
+  ok(got.built.length === 10 && layers(got.parts.header).some((n) => n.characters === 'Title'), '4: with no theme every part is still built, with its words');
   // With no text style to take, each text is drawn at its role's own size and weight, so this is where the look shows bare.
   const drawnAt = (part: DocsPart, layer: string): [number, number] => { const t = layers(got.parts[part]).find((n) => n.name === layer); return [t?.fontSize, t?.fontName?.style === 'Bold' ? 700 : 400]; };
   for (const [role, part, layer] of [['title', 'header', 'Title'], ['brand', 'header', 'Brand'], ['lede', 'header', 'Description'], ['small', 'header', 'Path'], ['section', 'section', 'Title'], ['heading', 'text', 'Title'], ['body', 'row', 'Name'], ['note', 'row', 'Note 2'], ['badge', 'badge', 'Label']] as const)

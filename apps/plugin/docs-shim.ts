@@ -16,6 +16,9 @@
  */
 import { buildAnimationStylesPlan, buildFigmaTextStyles } from '@prism3/engine/figma';
 import { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript } from '@prism3/engine/harness';
+import { FileShim } from './file-shim';
+import { runApplyTheme, themePlans } from './src/apply-theme';
+import { brandFamilyFaces } from './src/preload-fonts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 export interface DocsVar { id: string; name: string; variableCollectionId: string; resolvedType: string; description: string; valuesByMode: Record<string, unknown>; scopes?: string[] }
@@ -276,3 +279,11 @@ export const animationsOf = (theme: Parameters<typeof buildAnimationStylesPlan>[
 export const arabicFiles = (theme: Parameters<typeof buildFigmaFont>[0]): Record<string, Any> => Object.fromEntries([
   ...[...buildFigmaFont(theme).filter((f) => f.$collection === 'core')].map((f) => ['core.font.json', f]), ...buildFigmaFontFluid(theme).map((f) => [`type-sets.${f.$mode}.json`, f]),
   ...buildFigmaScript(theme).map((f) => [`script.${f.$mode}.json`, f]), ['text-styles.json', buildFigmaTextStyles(theme)]]);
+/** A file as Apply Theme leaves it, which is how a second brand's layer comes to be there: its variables and text styles. */
+export const themedFile = async (brand: Parameters<typeof themePlans>[0]): Promise<DocsHost> => {
+  const f = new FileShim(), p = themePlans(brand);
+  (f as Any).faces = [...p.textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle })), ...brandFamilyFaces(p.brandPlan, p.textPlan)];
+  await runApplyTheme(brand, f as Any);
+  const vars = f.vars.map((v: Any) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, scopes: v.scopes, valuesByMode: { ...v.valuesByMode }, hiddenFromPublishing: v.hiddenFromPublishing }));
+  return new DocsHost(f.collections.map((c: Any) => ({ id: c.id, name: c.name, modes: c.modes.map((m: Any) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.modes[0].modeId })), vars, f.styles.text);
+};

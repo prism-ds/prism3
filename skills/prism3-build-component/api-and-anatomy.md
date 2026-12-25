@@ -87,7 +87,7 @@ from what the component is:
 | 1 | The default pick: the one component an agent reaches for when nothing in the prompt narrows the choice | Button |
 | 2 | A top-level component an agent places on its own | Text field, Select, Counter, Button group, Tabs, Dialog, Icon, Button.Neutral |
 | 3 | A top-level component that supports another (a status, a separator, a wait, a wash), or a sibling that loses the tiebreak to its family's 2 | Badge, Divider, Spinner, IconButton.Destructive, Segmented control |
-| 4–5 | A specialization of a top-level component for a narrower place | the three flush icon buttons |
+| 4–5 | A specialization of a top-level component for a narrower place | the flush icon button |
 | 6 | A part a host nests, placed alone only in the case its `whenToUse` names | the three controls, Field label, Field message, Focus ring |
 | 9 | A part never generated alone: the agent generates its host instead | Tab, List item, the segment, the accordion indicator |
 

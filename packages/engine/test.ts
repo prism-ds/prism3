@@ -119,7 +119,7 @@ import { heightExclusions } from './branded-button';
 import { makeSignInButton } from './components/sign-in-button';
 import { PROVIDER_LOGO_NAMES as SIGN_IN_MARK_NAMES } from './provider-logo-glyphs';
 import { MOTION_PATTERNS, patternProblems, motionProse, reducedKindOf, trackKey, type MotionPattern } from './motion-patterns';
-import { componentDefs, button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, icon, focusRing, fieldLabel, fieldMessage, textField, checkboxControl, checkboxRow, checkboxGroup, radioGroup, textarea, radioControl, radioRow, switchControl, switchRow, select, spinner, tag, tab, divider, counter, searchField, cardNumberField, progress } from './components/index';
+import { componentDefs, button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, icon, focusRing, fieldLabel, fieldMessage, textField, checkboxControl, checkboxRow, checkboxGroup, radioGroup, textarea, radioControl, radioRow, switchControl, switchRow, select, spinner, tag, tab, divider, counter, searchField, cardNumberField, progress } from './components/index';
 import { uncelled } from './fixtures/banner-uncelled';
 // The glyph vocabulary, for #864's geometry assertions. Imported so EXPECTED comes from the set rather
 // than from the projector that read it — the two halves `docs/34` requires.
@@ -9576,8 +9576,8 @@ arm: {
       // Q533.1: ONE action, a text Button, small, the row's only child.
       if (a?.nestTarget !== 'button' || a?.nestPrefer !== 'button-neutral' || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}`);
       if ((row?.children ?? []).length !== 1) wrong.push(`${name} actions row holds ${(row?.children ?? []).map((c: any) => c.name).join('+') || 'nothing'}`);
-      // Q386 (#2808): the dismiss is FlushIconButton.Neutral, flush, small (owner QA 2026-10-19, as Dialog's close), the close glyph fixed.
-      if (d?.nestTarget !== 'flush-icon-button-neutral' || d?.nestVariant?.shape !== 'flush' || d?.nestVariant?.size !== 'small' || d?.nestOverrides?.length !== 1 || d?.nestOverrides?.[0]?.value !== 'icon/close') wrong.push(`${name} dismiss ${d?.nestTarget}/${d?.nestVariant?.shape}/${d?.nestVariant?.size}/${d?.nestOverrides?.map((o: any) => o.value).join('+')}`);
+      // Q386 (#2808): the dismiss is the neutral FlushIconButton, flush, small (owner QA 2026-10-19, as Dialog's close), the close glyph fixed.
+      if (d?.nestTarget !== 'flush-icon-button' || d?.nestVariant?.shape !== 'flush' || d?.nestVariant?.size !== 'small' || d?.nestOverrides?.length !== 1 || d?.nestOverrides?.[0]?.value !== 'icon/close') wrong.push(`${name} dismiss ${d?.nestTarget}/${d?.nestVariant?.shape}/${d?.nestVariant?.size}/${d?.nestOverrides?.map((o: any) => o.value).join('+')}`);
       // Off by default (Q327.6 A, the proposal's §4): the action's row and the dismiss are hidden.
       if (row?.visible !== false || d?.visible !== false) wrong.push(`${name} action/dismiss shown by default`);
       if (find(r, 'titleBox')?.visible === false) wrong.push(`${name} title hidden by default`);
@@ -14939,7 +14939,9 @@ arm: {
   }
   ok(unsaidPx.length === 0 && derived >= 4,
     `#6301 default sizes: every component page that prints a px value worked out from a setting says before its first table that it is the default brand's (${derived} pages)${unsaidPx.length ? ` — not: ${unsaidPx.join(', ')}` : ''}`);
-  ok(unsaid.length === 0 && owing >= 7 && absent.has('color.interactive.primary.overlay.hover'),
+  // The floor is exact and typed: button and icon-button (primary and destructive), flush-icon-button (its primary tone) and
+  // code-input-cell. A brand on the tinted wash emits the neutral washes since #5483, and #5629 folded the flush pages into one.
+  ok(unsaid.length === 0 && owing >= 6 && absent.has('color.interactive.primary.overlay.hover'),
     `#6003 default settings: every component page that names a token some example brand doesn't emit says so before its first table (${owing} pages, ${absent.size} names)${unsaid.length ? ` — ${unsaid.length}: ${unsaid.slice(0, 3).join(' | ')}` : ''}`);
 }
 // #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
@@ -21001,9 +21003,11 @@ arm: {
   // costs at least 91 characters before its summary. The owner chose to scale again (Q-BL4 A, 2026-12-24): an optional
   // top-level field now carries no description inline, which took the list from 54,880 to 48,770. A new optional
   // setting costs its structure alone, about 60 to 120 characters, so the room is for some 50 more.
+  // #6404 (2026-12-24): an optional field with parts of its own now gives its type only, which took the list from 48,758 to
+  // 25,848. The alarm came down with it, from 55,000, so the room can't fill up again unseen: a new setting costs about 60
+  // to 120 characters, so it leaves some 40 more.
   const listChars = JSON.stringify(tools).length;
-  ok(listChars <= 55_000,
-    `MCP: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling (${listChars.toLocaleString()} chars; fails above 55,000)`);
+  ok(listChars <= 30_000, `MCP: tools/list is at most 30,000 characters (${listChars.toLocaleString()})`);
 
   // #1760: the compacted inline schema. Walked against the FILE, in parallel, by this test's own walker
   // (not mcp.ts's compaction): every keyword except `description` must match exactly, and every
@@ -21015,6 +21019,10 @@ arm: {
   // read from mcp.ts: the schema's own, every top-level field's own, everything beneath a REQUIRED field,
   // and everything in a `$defs` entry a required field reaches through `$ref`. Every other description
   // must be absent from the inline copy, and must come back, word for word, from `list_levers describe`.
+  //
+  // #6404: an optional field with parts of its own (it names an object, or a `$defs` shape, anywhere) carries its type
+  // and nothing else, and a `$defs` entry no required field reaches is gone. Which fields those are is read here from the
+  // file's own text, not from mcp.ts, and `describe` must return each one exactly as the file has it.
   {
     const inline = tools.find((t) => t.name === 'theme_brand')?.inputSchema?.properties?.brand;
     const fileRequired = new Set<string>((brandSchema as any).required ?? []);
@@ -21036,6 +21044,7 @@ arm: {
       `MCP: the required fields reach exactly the colorAnchor, hexColor and oklch $defs entries, whose prose stays inline with them (got: ${[...reachedDefs].sort().join(',') || 'none'})`);
     const DATA = new Set(['default', 'enum', 'const', 'examples']);
     const drift: string[] = [], notPrefix: string[] = [], tooLong: string[] = [], midSentence: string[] = [];
+    const nested = Object.entries<any>((brandSchema as any).properties).filter(([name, f]) => !fileRequired.has(name) && /"(\$ref|properties)":|"type":"object"/.test(JSON.stringify(f))).map(([name]) => name);
     const notDropped: string[] = [];
     const dropped: { path: string[]; text: string }[] = [];
     // `keep`: may this node's description stay? `segs`: the JSON path from the schema root.
@@ -21075,8 +21084,10 @@ arm: {
             // and an optional one keeps no prose at all (#6203, owner Q-BL4 A, 2026-12-24); a $defs entry keeps its
             // prose if a required field reaches it.
             const am = a[k] ?? {};
-            if (Object.keys(am).sort().join(',') !== Object.keys(b[k]).sort().join(',')) drift.push(`${path}/${k} (keys)`);
-            for (const name of Object.keys(b[k])) {
+            const wanted = Object.keys(b[k]).filter((name) => k === 'properties' || reachedDefs.has(name));
+            if (Object.keys(am).sort().join(',') !== wanted.sort().join(',')) drift.push(`${path}/${k} (keys)`);
+            for (const name of wanted) {
+              if (k === 'properties' && nested.includes(name)) continue; // its type only, checked below
               const fieldKeep = k === 'properties' ? fileRequired.has(name) : reachedDefs.has(name);
               const fa = am[name], fb = b[k][name];
               walk(fa, fb, `${path}/${k}/${name}`, [k, name], fieldKeep);
@@ -21095,10 +21106,20 @@ arm: {
       const everyField = callTool('list_levers', { describe: Object.keys((brandSchema as any).properties) }, brandSchema);
       const got = everyField.isError ? {} : (everyField.structuredContent as any)?.described ?? {};
       const lost = dropped.filter(({ path, text }) => path.reduce((o: any, seg) => (o == null ? o : o[seg]), got) !== text).map(({ path }) => path.join('/'));
-      ok(dropped.length >= 100 && lost.length === 0,
+      // MUTATION: `isNested` made to answer false → the first arm names every nested field. `describe` cut to a type → the second.
+      const inlineParts = nested.filter((name) => Object.keys(inline?.properties?.[name] ?? {}).join(',') !== 'type');
+      ok(nested.length >= 20 && inlineParts.length === 0, `#6404 an optional field with parts of its own carries its type and nothing else in tools/list (${nested.length} fields; more than a type: ${inlineParts.slice(0, 5).join(', ') || 'none'})`);
+      const notWhole = nested.filter((name) => !isDeepStrictEqual(got.properties?.[name], (brandSchema as any).properties[name]));
+      ok(notWhole.length === 0, `#6404 list_levers describe returns each of those fields as the schema file has it (not whole: ${notWhole.slice(0, 5).join(', ') || 'none'})`);
+      ok(JSON.stringify([inline?.properties?.typography, inline?.properties?.gradients, inline?.properties?.customModes]) === '[{"type":"object"},{"type":["array","boolean"]},{"type":"array"}]',
+        `#6404 the types are the file's: typography an object, gradients a list or a boolean, customModes a list (got ${JSON.stringify([inline?.properties?.typography, inline?.properties?.gradients, inline?.properties?.customModes])})`);
+      // The full schema still judges a call: a wrong value two levels down in a nested field is refused by its path.
+      const deep = callTool('theme_brand', { brand: { id: 'x', primary: { l: 0.5, c: 0.1, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, motionPersonality: { tempo: 'zippy' } } }, brandSchema);
+      ok(deep.isError === true && /motionPersonality\.tempo/.test(deep.content?.[0]?.text ?? ''), `#6404 a wrong value inside a nested field is still refused by its path (got ${String(deep.content?.[0]?.text).slice(0, 120)})`);
+      ok(dropped.length >= 30 && lost.length === 0,
         `MCP: every description tools/list drops comes back word for word from list_levers describe, at its own path (${dropped.length} dropped; not returned: ${lost.slice(0, 5).join(', ') || 'none'})`);
     }
-    ok(drift.length === 0, `MCP: the inline brand schema matches the file in every keyword but description — types, enums, ranges, defaults, $defs, $ref, $id (drift: ${drift.slice(0, 5).join(', ') || 'none'})`);
+    ok(drift.length === 0, `MCP: outside the nested optional fields, the inline brand schema matches the file in every keyword but description — types, enums, ranges, defaults, $defs, $ref, $id (drift: ${drift.slice(0, 5).join(', ') || 'none'})`);
     ok(notPrefix.length === 0, `MCP: every inline schema description is a non-empty prefix of the file's full text (not: ${notPrefix.slice(0, 5).join(', ') || 'none'})`);
     ok(midSentence.length === 0, `MCP: every inline schema summary is the full text or ends at a "." the full text follows with whitespace — never cut mid-word (cut: ${midSentence.slice(0, 5).join(', ') || 'none'})`);
     ok(tooLong.length === 0, `MCP: every inline schema description summary is at most 200 chars — split a longer first sentence (over: ${tooLong.join(', ') || 'none'})`);
@@ -24458,11 +24479,11 @@ arm: {
       // OD-P2 A: no arrow, so one member.
       const members = figmaAnatomySet(pop, { swapTarget: 'placeholder' });
       ok(members.length === 1, `#4008 popover set (OD-P2 A): one member (${members.length})`);
-      // The close button: FlushIconButton.Neutral, flush, small, the close glyph; the footer a Button group, off by default.
+      // The close button: the neutral FlushIconButton, flush, small, the close glyph; the footer a Button group, off by default.
       const close = pop.anatomy.parts.close;
-      ok(close.kind === 'nest' && close.nests === 'flush-icon-button-neutral' && close.nesting?.kind === 'nest-fixed'
+      ok(close.kind === 'nest' && close.nests === 'flush-icon-button' && close.nesting?.kind === 'nest-fixed'
         && (close.nesting as { variant?: Record<string, string> }).variant?.size === 'small' && (close.nesting as { variant?: Record<string, string> }).variant?.shape === 'flush'
-        && close.overrides?.swaps?.icon === 'close', '#4008 popover close: FlushIconButton.Neutral, flush, small, always the close glyph');
+        && close.overrides?.swaps?.icon === 'close', '#4008 popover close: the neutral FlushIconButton, flush, small, always the close glyph');
       const footer = pop.anatomy.parts.footer;
       ok(footer.kind === 'nest' && footer.nests === 'button-group' && pop.figmaProperties?.booleans?.footer?.default === false,
         '#4008 popover footer: a nested Button group behind the footer toggle, off by default');
@@ -27045,7 +27066,7 @@ arm: {
       'icon-button-destructive': 3, 'segmented-control': 3, badge: 3, tag: 3, divider: 3, spinner: 3, progress: 3, skeleton: 3, veil: 3, image: 3,
       // Tooltip (#4009, generation priority 3, decided in Q-FL2): supports another component, as Badge does.
       tooltip: 3,
-      'flush-icon-button-neutral': 4, 'flush-icon-button': 5, 'flush-icon-button-destructive': 5,
+      'flush-icon-button': 4,
       'checkbox-control': 6, 'radio-control': 6, 'switch-control': 6, 'field-label': 6, 'field-message': 6, 'focus-ring': 6,
       'tab-item': 9, 'list-item': 9, 'segmented-control-segment': 9, '_accordion-indicator': 9, 'code-input-cell': 9, 'radio-row': 9, 'pagination-item': 9, '_slider-thumb': 9,
       // Breadcrumbs (#2666): the trail is placed on its own; its step and separator are parts its host places.
@@ -27175,46 +27196,41 @@ arm: {
   //   ROUND (Q287 A): a circle the Counter's height across (36 / 44 / 56 → `size.{sm,md,lg}.height`), full-round, a
   //   DECORATIVE edge (`color.border.secondary`, the decorative rung, #2569) at every enabled state, the family's
   //   overlay wash at hover and pressed and no fill otherwise, and `color.disabled.border` at disabled.
-  //   FAMILIES (Q295.2 B): three components on IconButton's pattern, the bare id primary, each on its own family's
-  //   ghost ink and wash, and all three on the one decorative edge.
-  // ACTUAL is every projected member's plan, per family, so a padding added, a box rebound, a wash keyed on flush, a
-  // round edge dropped, a family's hover without its fill or a family's ink swapped each fail one named arm.
+  //   TONES (#5629 C, over Q295.2 B): one component, neutral first and primary, each on that IconButton's ghost ink and
+  //   wash, and both on the one decorative edge. No destructive tone.
+  // ACTUAL is every projected member's plan, per tone, so a padding added, a box rebound, a wash keyed on flush, a
+  // round edge dropped, a tone's hover without its fill or a tone's ink swapped each fail one named arm.
   {
     const FLUSH_SIDE: Record<string, string> = { small: 'icon/size/sm', medium: 'icon/size/sm', large: 'icon/size/md' };
     const ROUND_SIDE: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
     const ROUND_EDGE = 'color/border/secondary';
-    const FAMILIES: Array<{ def: ComponentDef; id: string; family: string; ink: Record<string, string>; wash: Record<string, string[]> }> = [
+    const TONES: Array<{ id: string; tone: string; ink: Record<string, string>; wash: Record<string, string[]> }> = [
       {
-        def: flushIconButton, id: 'flush-icon-button', family: 'primary',
-        ink: {
-          rest: 'color/interactive/primary/icon/rest', hover: 'color/interactive/primary/icon/hover', pressed: 'color/interactive/primary/icon/pressed',
-          'focus-visible': 'color/interactive/primary/icon/rest', disabled: 'color/disabled/icon',
-        },
-        wash: { rest: [], hover: ['color/interactive/primary/overlay/hover'], pressed: ['color/interactive/primary/overlay/pressed'], 'focus-visible': [], disabled: [] },
-      },
-      {
-        def: flushIconButtonDestructive, id: 'flush-icon-button-destructive', family: 'destructive',
-        ink: {
-          rest: 'color/interactive/destructive/icon/rest', hover: 'color/interactive/destructive/icon/hover', pressed: 'color/interactive/destructive/icon/pressed',
-          'focus-visible': 'color/interactive/destructive/icon/rest', disabled: 'color/disabled/icon',
-        },
-        wash: { rest: [], hover: ['color/interactive/destructive/overlay/hover'], pressed: ['color/interactive/destructive/overlay/pressed'], 'focus-visible': [], disabled: [] },
-      },
-      {
-        def: flushIconButtonNeutral, id: 'flush-icon-button-neutral', family: 'neutral',
+        id: 'flush-icon-button tone=neutral', tone: 'neutral',
         ink: {
           rest: 'color/interactive/neutral/icon/rest', hover: 'color/interactive/neutral/icon/hover', pressed: 'color/interactive/neutral/icon/pressed',
           'focus-visible': 'color/interactive/neutral/icon/rest', disabled: 'color/disabled/icon',
         },
         wash: { rest: [], hover: ['color/interactive/neutral/overlay/hover'], pressed: ['color/interactive/neutral/overlay/pressed'], 'focus-visible': [], disabled: [] },
       },
+      {
+        id: 'flush-icon-button tone=primary', tone: 'primary',
+        ink: {
+          rest: 'color/interactive/primary/icon/rest', hover: 'color/interactive/primary/icon/hover', pressed: 'color/interactive/primary/icon/pressed',
+          'focus-visible': 'color/interactive/primary/icon/rest', disabled: 'color/disabled/icon',
+        },
+        wash: { rest: [], hover: ['color/interactive/primary/overlay/hover'], pressed: ['color/interactive/primary/overlay/pressed'], 'focus-visible': [], disabled: [] },
+      },
     ];
+    const def = flushIconButton;
     const ROUND_EDGE_AT: Record<string, string> = { rest: ROUND_EDGE, hover: ROUND_EDGE, pressed: ROUND_EDGE, 'focus-visible': ROUND_EDGE, disabled: 'color/disabled/border' };
     const SHAPES = ['flush', 'round'];
-    ok(JSON.stringify(FAMILIES.map((f) => f.def.id)) === JSON.stringify(['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral']),
-      `#2457 the three flush icon-button families are registered, the bare id primary (Q295.2 B) — got [${FAMILIES.map((f) => f.def.id).join(', ')}]`);
-    for (const { def, id, family, ink, wash } of FAMILIES) {
-      const allPlans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
+    ok(JSON.stringify(def.variants?.tone) === JSON.stringify(['neutral', 'primary']) && def.props.find((p) => p.name === 'tone')?.default === 'neutral' && figmaAnatomySet(def, { swapTarget: 'placeholder' }).length === 120,
+      `#5629 flush-icon-button is one component of 120 members with a tone axis [neutral, primary], neutral the default (owner decision C) — got ${JSON.stringify(def.variants?.tone)}`);
+    ok(!componentDefs.some((d) => d.id === 'flush-icon-button-neutral' || d.id === 'flush-icon-button-destructive') && !Object.values(def.tokens!).some((v) => v.includes('.destructive.')),
+      '#5629 no flush icon button component is left per color, and the one there is binds no destructive role');
+    for (const { id, tone, ink, wash } of TONES) {
+      const allPlans = figmaAnatomySet(def, { swapTarget: 'placeholder' }).filter((p) => p.coord.tone === tone);
       // The literals below are the default ground's; the inverse members (Q386, #2668) are held in their own arm after.
       const plans = allPlans.filter((p) => p.coord.surface !== 'inverse');
       // SCOPE FLOOR: every owner-decided shape × size × state is a member, so a dropped value cannot shrink what is checked.
@@ -27222,7 +27238,7 @@ arm: {
       const missing = SHAPES.flatMap((sh) => Object.keys(FLUSH_SIDE).flatMap((sz) => Object.keys(ink).map((st) => `${sh}|${sz}|${st}`))).filter((c) => !coords.has(c));
       ok(plans.length === 30 && allPlans.length === 60 && missing.length === 0,
         `#2457 ${id} projects every shape × size × state, 2 × 3 × 5 = 30 members on the default ground and 30 more on the inverse (got ${plans.length} of ${allPlans.length}; missing: [${missing.join(', ')}])`);
-      // THE INVERSE GROUND (Q386, #2668): the glyph walks the family's inverse ink, rest → hover → pressed, and the flush
+      // THE INVERSE GROUND (Q386, #2668): the glyph walks the tone's inverse ink, rest → hover → pressed, and the flush
       // box paints nothing, so the Toast's close is visible on the dark card. EXPECTED is the ink map above, rewritten to
       // `color/inverse/…` as a literal prefix; ACTUAL is the projected glyph.
       const inverseBad = allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').flatMap((p) => {
@@ -27231,7 +27247,7 @@ arm: {
         return glyph?.descendantFills === want && shownPaints(planPaintVars({ ...p.root, children: [] })).length === 0 ? [] : [`${planComponentName(p)} (${glyph?.descendantFills}, want ${want})`];
       });
       ok(inverseBad.length === 0 && allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').length === 15,
-        `#2457 ${id}'s flush glyph on the inverse ground walks the family's color.inverse ink at every state and its box paints nothing (Q386)${inverseBad.length ? ` — ${inverseBad.slice(0, 3).join('; ')}` : ''}`);
+        `#2457 ${id}'s flush glyph on the inverse ground walks the tone's color.inverse ink at every state and its box paints nothing (Q386)${inverseBad.length ? ` — ${inverseBad.slice(0, 3).join('; ')}` : ''}`);
       // THE FOCUS RING FOLLOWS surface (Q436 (a), as IconButton's #1427 arm): every focus-visible member nests the ring
       // on its own ground, so the inverse ring lands on the Toast's dark card. EXPECTED is the member's coordinate.
       const ringPlans = allPlans.filter((p) => p.coord.state === 'focus-visible');
@@ -27240,13 +27256,13 @@ arm: {
         `#2457 ${id}'s focus ring follows surface: each focus-visible member nests the ring on its own ground (Q436 (a))${ringBad.length ? ` — WRONG: ${ringBad.slice(0, 3).join(', ')}` : ''} (${ringPlans.length} of 12 members)`);
       ok(JSON.stringify(def.variants?.shape) === JSON.stringify(SHAPES),
         `#2457 ${id}'s shape axis is [flush, round], flush first (Q287 A) — got ${JSON.stringify(def.variants?.shape)}`);
-      // THE surface AXIS IS APPENDED LAST (Q436 (a), as IconButton's was, #1427): declared after shape and size in the
-      // def's variants and in its Figma variant axes, default first. EXPECTED is typed here from the decision; a reorder
+      // THE surface AXIS IS APPENDED (Q436 (a), as IconButton's was, #1427), then tone (#5629): declared after shape and
+      // size in the def's variants and in its Figma variant axes, default first. EXPECTED is typed here from the decision; a reorder
       // otherwise fails only the component-surface pin, which an `--accept` rewrites.
-      const AXES = ['shape', 'size', 'surface'];
+      const AXES = ['shape', 'size', 'surface', 'tone'];
       ok(JSON.stringify(Object.keys(def.variants ?? {})) === JSON.stringify(AXES) && JSON.stringify(def.figmaProperties?.variantAxes) === JSON.stringify(AXES)
         && JSON.stringify(def.variants?.surface) === JSON.stringify(['default', 'inverse']),
-        `#2457 ${id}'s surface axis is appended last, [default, inverse] (Q436 (a)) — got variants [${Object.keys(def.variants ?? {}).join(', ')}], Figma axes [${(def.figmaProperties?.variantAxes ?? []).join(', ')}], surface ${JSON.stringify(def.variants?.surface)}`);
+        `#2457 ${id}'s surface axis is appended after size, [default, inverse], and tone after it (Q436 (a), #5629) — got variants [${Object.keys(def.variants ?? {}).join(', ')}], Figma axes [${(def.figmaProperties?.variantAxes ?? []).join(', ')}], surface ${JSON.stringify(def.variants?.surface)}`);
       const paddingBound: string[] = [], wrongSide: string[] = [], painted: string[] = [], wrongInk: string[] = [];
       const roundSide: string[] = [], roundEdge: string[] = [], roundWash: string[] = [];
       for (const p of plans) {
@@ -27282,17 +27298,17 @@ arm: {
       ok(paddingBound.length === 0, `#2457 ${id} binds no padding at any member — flush is the glyph, round centers it (Q283.3 A)${paddingBound.length ? ` — padded: ${paddingBound.join('; ')}` : ''}`);
       ok(wrongSide.length === 0, `#2457 ${id}'s glyph is 20 / 20 / 24, and the flush box is the same rung (Q283.13 A)${wrongSide.length ? ` — ${wrongSide.join('; ')}` : ''}`);
       ok(painted.length === 0, `#2457 ${id}'s flush box paints nothing at any state, hover and pressed included — no fill, no wash, no edge (color-only hover, Q283.3 A)${painted.length ? ` — painted: ${painted.join('; ')}` : ''}`);
-      ok(wrongInk.length === 0, `#2457 ${id}'s glyph walks the ${family} ghost ink, rest → hover → pressed, and the disabled icon role at disabled, on both shapes (Q295.2 B)${wrongInk.length ? ` — ${wrongInk.join('; ')}` : ''}`);
+      ok(wrongInk.length === 0, `#2457 ${id}'s glyph walks the ${tone} ghost ink, rest → hover → pressed, and the disabled icon role at disabled, on both shapes (#5629)${wrongInk.length ? ` — ${wrongInk.join('; ')}` : ''}`);
       ok(roundSide.length === 0, `#2457 ${id}'s round box is a circle the Counter's height across, 36 / 44 / 56 (Q287 A)${roundSide.length ? ` — ${roundSide.join('; ')}` : ''}`);
-      ok(roundEdge.length === 0, `#2457 ${id}'s round shape keeps its decorative edge at every state, color.border.secondary (disabled: color.disabled.border) (Q287 A, Q295.2 B)${roundEdge.length ? ` — ${roundEdge.join('; ')}` : ''}`);
-      ok(roundWash.length === 0, `#2457 ${id}'s round shape fills with the ${family} overlay at hover and pressed, and at no other state (Q287 A, Q295.2 B)${roundWash.length ? ` — ${roundWash.join('; ')}` : ''}`);
+      ok(roundEdge.length === 0, `#2457 ${id}'s round shape keeps its decorative edge at every state, color.border.secondary (disabled: color.disabled.border) (Q287 A, #5629)${roundEdge.length ? ` — ${roundEdge.join('; ')}` : ''}`);
+      ok(roundWash.length === 0, `#2457 ${id}'s round shape fills with the ${tone} overlay at hover and pressed, and at no other state (Q287 A, #5629)${roundWash.length ? ` — ${roundWash.join('; ')}` : ''}`);
     }
 
-    // THE GLYPH IDENTIFIES THE CONTROL, so each family's glyph ink clears SC 1.4.11's 3:1 against the page at rest,
+    // THE GLYPH IDENTIFIES THE CONTROL, so each tone's glyph ink clears SC 1.4.11's 3:1 against the page at rest,
     // hover and pressed, in every example brand × mode. The ratio is measured by `resolveAllModes`, which never sees
-    // the def, on the role the family's literal ink above names; the flush box paints nothing, so the page is the ground.
+    // the def, on the role the tone's literal ink above names; the flush box paints nothing, so the page is the ground.
     let inkChecked = 0;
-    for (const { id, ink } of FAMILIES) {
+    for (const { id, ink } of TONES) {
       for (const state of ['rest', 'hover', 'pressed']) {
         const role = ink[state].replace(/^color\//, '').replace(/\//g, '.');
         for (const ex of EXAMPLE_IDS) {
@@ -27307,43 +27323,19 @@ arm: {
         }
       }
     }
-    ok(inkChecked >= 3 * 3 * EXAMPLE_IDS.length, `#2457 the flush icon-button glyph contrast sweep actually ran (${inkChecked} family×state×brand×mode ratios)`);
-
-    // THE FACTORY'S SAFETY (#1225's guard, repeated for `makeFlushIconButton`). The three share every field but the
-    // `color.interactive.<family>` paint and the per-sibling selection fields (the #1697 mask, `sharedPart`).
-    const flushFamily = FAMILIES.map((f) => f.def);
-    for (const field of ['anatomy', 'props', 'states', 'variants', 'paintKeys', 'figmaProperties', 'accessibility', 'content', 'ai', 'composition', 'docs', 'motion', 'notes'] as const) {
-      // #4204 D2: `docs.usage` is per-sibling here too, since its examples are (the C2 arm holds which sibling names them).
-      const part = (d: ComponentDef) => JSON.stringify(field === 'docs' ? { ...d.docs, do: undefined, usage: undefined } : sharedPart(d, field));
-      const ref = part(flushIconButton);
-      const diverged = flushFamily.filter((d) => part(d) !== ref).map((d) => d.id);
-      ok(diverged.length === 0, `#2457 the three flush icon-button components share byte-identical '${field}' — only color may differ (diverged: ${diverged.join(', ') || 'none'})`);
-    }
-    const FIB_FAMILY_RE = /^color\.interactive\.(primary|neutral|destructive)\./;
-    const nonFamily = (d: ComponentDef) => JSON.stringify(Object.fromEntries(Object.entries(d.tokens!).filter(([, v]) => !FIB_FAMILY_RE.test(v as string))));
-    const nfDiverged = flushFamily.filter((d) => nonFamily(d) !== nonFamily(flushIconButton)).map((d) => d.id);
-    ok(nfDiverged.length === 0, `#2457 the three flush icon-buttons share every NON-color token byte-for-byte — boxes, glyph, corner, edge, disabled (diverged: ${nfDiverged.join(', ') || 'none'})`);
-    for (const { def, id, family } of FAMILIES) {
-      const stray = Object.entries(def.tokens!).filter(([, v]) => FIB_FAMILY_RE.test(v as string) && !(v as string).startsWith(`color.interactive.${family}.`)).map(([k]) => k);
-      ok(stray.length === 0, `#2457 ${id} binds ONLY interactive.${family} — no other family's paint (stray: ${stray.join(', ') || 'none'})`);
-      // 8 = the glyph ink, rest + hover + pressed, on each of two shapes (6), and the round wash at hover and pressed (2).
-      const famCount = Object.values(def.tokens!).filter((v) => (v as string).startsWith(`color.interactive.${family}.`)).length;
-      ok(famCount === 8, `#2457 ${id} carries its full interactive.${family} skin — 8 bindings (got ${famCount})`);
-    }
-    const FIB_IB: Record<string, string> = { 'flush-icon-button': 'icon-button', 'flush-icon-button-destructive': 'icon-button-destructive', 'flush-icon-button-neutral': 'icon-button-neutral' };
-    for (const d of flushFamily)
-      ok(d.inherits === FIB_IB[d.id] && d.composition?.alternativeTo?.[0] === FIB_IB[d.id],
-        `#2457 ${d.id} inherits from, and names as its alternative, the IconButton of its own family (${FIB_IB[d.id]}; got ${d.inherits} / ${d.composition?.alternativeTo?.[0]})`);
-    for (const [a, b] of [[flushIconButton, flushIconButtonDestructive], [flushIconButton, flushIconButtonNeutral], [flushIconButtonDestructive, flushIconButtonNeutral]])
-      ok(kwSet(a) !== kwSet(b), `#2457 sibling triggerKeywords differ: ${a.id} vs ${b.id}`);
-    ok(['danger', 'destructive'].every((k) => (flushIconButtonDestructive.ai.triggerKeywords ?? []).some((t) => t.includes(k))),
-      `#2457 flush-icon-button-destructive carries danger / destructive (${JSON.stringify(flushIconButtonDestructive.ai.triggerKeywords)})`);
-    ok(flushIconButtonDestructive.docs.do!.some((l) => /neutral way out/.test(l)) && !flushIconButton.docs.do!.some((l) => /neutral way out/.test(l)) && !flushIconButtonNeutral.docs.do!.some((l) => /neutral way out/.test(l)),
-      '#2457 the confirmation rule is in flush-icon-button-destructive\'s docs.do, and only there');
-    // Q296 A: the spacing is center to center, in the shipped docs.do of all three.
-    for (const d of flushFamily)
-      ok(d.docs.do!.includes('Space two flush icon buttons at least 44px apart, center to center, so their tap areas don\'t overlap'),
-        `#2457 ${d.id}'s docs.do states the 44px spacing center to center (Q296 A)`);
+    ok(inkChecked >= 2 * 3 * EXAMPLE_IDS.length, `#2457 the flush icon-button glyph contrast sweep actually ran (${inkChecked} tone×state×brand×mode ratios)`);
+    // THE TWO TONES DIFFER IN INK AND WASH ALONE (#5629): with those bindings read as one color, each neutral member's plan
+    // is its primary twin's, so a box, a corner or an edge can't drift between them.
+    const flat = (tone: string): string[] => figmaAnatomySet(def, { swapTarget: 'placeholder' }).filter((p) => p.coord.tone === tone)
+      .map((p) => `${p.coord.shape}|${p.size}|${p.coord.surface}|${p.coord.state} ${JSON.stringify(p.root).replace(/interactive\/(neutral|primary)\//g, 'interactive/*/')}`).sort();
+    const nFlat = flat('neutral'), pFlat = flat('primary');
+    const drift = nFlat.filter((x, k) => x !== pFlat[k]).map((x) => x.split(' ')[0]);
+    ok(nFlat.length === 60 && pFlat.length === 60 && drift.length === 0, `#5629 a neutral member and its primary twin differ in ink and wash alone (60 pairs; drifted: ${drift.slice(0, 3).join(', ') || 'none'})`);
+    ok(def.inherits === 'icon-button-neutral' && JSON.stringify(def.composition?.alternativeTo) === JSON.stringify(['icon-button-neutral', 'icon-button']),
+      `#5629 it inherits from IconButton.Neutral, the default tone's, and names both IconButtons it can stand in for (got ${def.inherits} / ${JSON.stringify(def.composition?.alternativeTo)})`);
+    // Q296 A: the spacing is center to center, in the shipped docs.do.
+    ok(def.docs.do!.includes('Space two flush icon buttons at least 44px apart, center to center, so their tap areas don\'t overlap'),
+      "#2457 flush-icon-button's docs.do states the 44px spacing center to center (Q296 A)");
   }
 
   // ---- #2427: THE COUNTER — owner decisions Q283, Q286 A and the wireframe decisions (on #2427), Q287 A (on #2457) ----
@@ -27351,7 +27343,7 @@ arm: {
   // member's plan. Each arm names the decision it holds, so a mutation of the def fails the arm by name:
   //   axes        Q283.4 A `appearance: outline | ghost`; Q283.6 B sizes medium first (Q1 B's rule for every set); state rest / focus-visible / disabled
   //   nests       Q287 A outline → flush, ghost → round; Q283.7 buttons start at rest, disabled only on a disabled Counter;
-  //               both exposing `state`, on FlushIconButton.Neutral, the size followed
+  //               both exposing `state`, on the neutral FlushIconButton, the size followed
   //   row         Q287 A the row is the round button's diameter, 36 / 44 / 56; Q283.13 A insets 12 / 12 / 16 on outline,
   //               0 on ghost, and the value at least 32 wide
   //   paint       outline: the field's fill and edge, the disabled edge at disabled; ghost: no box paint at any state
@@ -27380,8 +27372,8 @@ arm: {
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = { shape: SHAPE[ap], size: sz, surface: 'default', state: st === 'disabled' ? 'disabled' : 'rest' };
-        if (n?.nestTarget !== 'flush-icon-button-neutral' || JSON.stringify(n?.nestVariant) !== JSON.stringify(want) || JSON.stringify(n?.nestExpose) !== JSON.stringify(['state']))
+        const want = { shape: SHAPE[ap], size: sz, surface: 'default', tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
+        if (n?.nestTarget !== 'flush-icon-button' || JSON.stringify(n?.nestVariant) !== JSON.stringify(want) || JSON.stringify(n?.nestExpose) !== JSON.stringify(['state']))
           offNest.push(`${name}/${side}: ${n?.nestTarget} ${JSON.stringify(n?.nestVariant)} exposing ${JSON.stringify(n?.nestExpose)}, want ${JSON.stringify(want)}`);
       }
       // The nested FieldLabel dims with a disabled Counter and rests otherwise (`variantWhen` on the state), held here
@@ -27417,7 +27409,7 @@ arm: {
       const ring = control?.children.find((c) => c.name === 'focusRing');
       if ((st === 'focus-visible' && RING[ap] !== undefined) !== !!ring || (ring && ring.absoluteInset !== RING[ap])) offRing.push(`${name}: ring ${ring ? ring.absoluteInset : 'absent'}`);
     }
-    ok(offNest.length === 0, `#2427 counter/nests: both buttons nest FlushIconButton.Neutral exposing [state], outline → flush and ghost → round (Q287 A), at rest unless the Counter is disabled (Q283.7)${offNest.length ? ` — ${offNest.slice(0, 3).join('; ')}` : ''}`);
+    ok(offNest.length === 0, `#2427 counter/nests: both buttons nest the neutral FlushIconButton exposing [state], outline → flush and ghost → round (Q287 A), at rest unless the Counter is disabled (Q283.7)${offNest.length ? ` — ${offNest.slice(0, 3).join('; ')}` : ''}`);
     ok(offLabel.length === 0, `#2427 counter/label-dims: the nested FieldLabel is primary and regular (#3200) at the Counter's size, disabled on the Counter's disabled members and at rest on the rest${offLabel.length ? ` — ${offLabel.slice(0, 3).join('; ')}` : ''}`);
     ok(offRow.length === 0, `#2427 counter/row: the row is at least 36 / 44 / 56 tall (Q287 A), inset 12 / 12 / 16 on outline and 0 on ghost, the value at least 32 wide (Q283.13 A)${offRow.length ? ` — ${offRow.slice(0, 3).join('; ')}` : ''}`);
     ok(offPaint.length === 0, `#2427 counter/paint: outline draws the field fill and edge (the focus edge at focus-visible, #3399; the disabled fill and edge at disabled, Q-CC10 A), ghost paints no box at any state, the value full contrast until disabled, then on-fill ink on outline and page ink on ghost${offPaint.length ? ` — ${offPaint.slice(0, 3).join('; ')}` : ''}`);
@@ -27459,7 +27451,7 @@ arm: {
       { why: 'a value the axis does not have', vw: { appearance: { filled: { shape: 'round' } } }, want: /'filled' is not a projected value of 'appearance'/ },
       // The fixture states its own `follow`, so this refusal does not lean on the Counter's declaration.
       { why: 'a child axis also followed', vw: { appearance: { ghost: { size: 'large' } } }, want: /also in 'follow'/, follow: ['size'] },
-      { why: 'a child axis the variant does not name', vw: { appearance: { ghost: { tone: 'quiet' } } }, want: /setting the child's 'tone', which its 'variant' does not name/ },
+      { why: 'a child axis the variant does not name', vw: { appearance: { ghost: { weight: 'quiet' } } }, want: /setting the child's 'weight', which its 'variant' does not name/ },
       { why: 'one child axis set from two host axes', vw: { appearance: { ghost: { shape: 'round' } }, state: { disabled: { shape: 'flush' } } }, want: /from both 'appearance' and 'state'/ },
       { why: 'an empty map', vw: {}, want: /EMPTY nesting 'variantWhen'/ },
       { why: 'an axis with no values', vw: { appearance: {} }, want: /'variantWhen\.appearance' with no values/ },
@@ -27652,7 +27644,7 @@ arm: {
       for (const n of oneWord) if (n !== d.name && new RegExp(`(?<![\\w.-]|\\buse )${n}(?![\\w-]|\\.\\w)`).test(s)) mdBad.push(`${d.id} summary names ${n}`);
       if (/\bbuild\b/i.test(s)) mdBad.push(`${d.id} summary carries a build instruction: "${s}"`);
     }
-    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral], [flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral]])
+    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral]])
       if (new Set(fam.map((d) => d.ai.primaryPurpose)).size !== 3) mdBad.push(`${fam[0].id} family shares a primaryPurpose`);
     ok(mdBad.length === 0 && dotted.length > 10 && oneWord.length > 20, `#3555 Q-MD5 summaries name components in plain words with no build instruction, and action siblings each state their own primaryPurpose${mdBad.length ? ` — ${mdBad.join(' | ')}` : ''}`);
   }
@@ -27663,13 +27655,13 @@ arm: {
   {
     const c2Bad: string[] = [];
     const NEUTRAL_EXAMPLES = /\bcounter\b|\bclose\b/i;
-    for (const d of [iconButton, iconButtonDestructive, flushIconButton, flushIconButtonDestructive])
+    for (const d of [iconButton, iconButtonDestructive])
       if (NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse names a neutral-only example: "${d.ai.whenToUse.slice(0, 70)}"`);
-    for (const d of [iconButtonNeutral, flushIconButtonNeutral])
+    for (const d of [iconButtonNeutral, flushIconButton])
       if (!NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse lost the examples the other siblings send it`);
-    for (const d of [iconButton, iconButtonDestructive, flushIconButton, flushIconButtonDestructive])
+    for (const d of [iconButton, iconButtonDestructive])
       if (NEUTRAL_EXAMPLES.test(d.docs.usage ?? '')) c2Bad.push(`${d.id} usage names a neutral-only example`);
-    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral], [flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral]]) {
+    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral]]) {
       if (new Set(fam.map((d) => d.ai.whenToUse)).size !== 3) c2Bad.push(`${fam[0].id} family shares a whenToUse`);
       for (const d of fam) if (/\bdeletes or removes something\b/.test(d.ai.whenToUse) !== d.id.endsWith('-destructive')) c2Bad.push(`${d.id} whenToUse ${d.id.endsWith('-destructive') ? 'does not say' : 'says'} the action deletes or removes something`);
     }
@@ -28930,14 +28922,14 @@ arm: {
         && slashPath !== undefined && canonicalShape(slashPath) === canonicalShape(SLASH),
         `#2666 breadcrumbs/separator-looks (Q382 A, #5519 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/primary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
 
-      // THE OVERFLOW STEP (calls 8 A, 14 A): FlushIconButton.Neutral, flush, small at both sizes, three dots, state exposed.
+      // THE OVERFLOW STEP (calls 8 A, 14 A): the neutral FlushIconButton, flush, small at both sizes, three dots, state exposed.
       const ovOff = itemPlans.filter((p) => {
         const o = find(p.root, 'overflow');
         if (p.kind !== 'overflow') return !!o;
-        return !(o && o.nestTarget === 'flush-icon-button-neutral' && JSON.stringify(o.nestVariant) === '{"shape":"flush","size":"small","surface":"default","state":"rest"}'
+        return !(o && o.nestTarget === 'flush-icon-button' && JSON.stringify(o.nestVariant) === '{"shape":"flush","size":"small","surface":"default","tone":"neutral","state":"rest"}'
           && JSON.stringify(o.nestExpose) === '["state"]' && JSON.stringify(o.nestOverrides) === '[{"property":"swap icon","type":"INSTANCE_SWAP","value":"icon/more-horizontal"}]');
       });
-      ok(ovOff.length === 0, `#2666 breadcrumbs/overflow (calls 8 A, 14 A): the overflow step nests FlushIconButton.Neutral, flush and small on the default surface, showing more-horizontal, state exposed${ovOff.length ? ` — OFF: ${ovOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
+      ok(ovOff.length === 0, `#2666 breadcrumbs/overflow (calls 8 A, 14 A): the overflow step nests the neutral FlushIconButton, flush and small on the default surface, showing more-horizontal, state exposed${ovOff.length ? ` — OFF: ${ovOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
 
       // THE ITEMS SLOT (call 1 A, the proposal's properties table): at least two, Breadcrumb.Item only, two ancestors and
       // the current page by default at the trail's size. Only on the trail.
@@ -29529,13 +29521,13 @@ arm: {
     // They stay out of the opaque fill below, on Tag's reason: a fill on an unselected toggle reads as selected.
     // `_slider-thumb` joined (#5185, 2026-12-09) and left the same day (owner Option A): its halo is its own role pair,
     // `interactive.neutral.indicator.halo.*`, which no outline method reaches, so a no-hover brand keeps it.
-    ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'choice-tile', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
-      `#1608 the wash binders the lever reaches: button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, choice-tile (#3102), the two toggles, and no field (${binders.join(', ')})`);
+    ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'choice-tile', 'flush-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
+      `#1608 the wash binders the lever reaches: button ×3, flush-icon-button (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, choice-tile (#3102), the two toggles, and no field (${binders.join(', ')})`);
     // #3071 (owner Q3071.4 A): the opaque fill reaches Button, Icon button and Flush icon button only. Tag, Segmented
     // control and Pagination keep the neutral wash: a fill on an unselected item reads as selected.
     const opaqueReach = componentDefs.filter((d) => applyOutlineInteraction(d, 'opaque-fill') !== d).map((d) => d.id).sort();
-    ok(JSON.stringify(opaqueReach) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']),
-      `#3071 the opaque fill reaches button ×3, icon-button ×3 and flush-icon-button ×3, and no tag, segment or page (${opaqueReach.join(', ')})`);
+    ok(JSON.stringify(opaqueReach) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']),
+      `#3071 the opaque fill reaches button ×3, icon-button ×3 and flush-icon-button, and no tag, segment or page (${opaqueReach.join(', ')})`);
 
     // #4112 — THE TOGGLE PAIR'S OWNER DECISIONS (OD-T1 to OD-T5, all A, 2026-11-19), each held against a literal typed
   // from the decision, never read off the def. The oracle is the projected plan, the wire the executor writes.
@@ -34329,10 +34321,10 @@ arm: {
             return undefined;
           };
           const bad = dg.filter((pl) => JSON.stringify(findPart(pl.root, 'close')?.nestOverrides) !== '[{"property":"swap icon","type":"INSTANCE_SWAP","value":"icon/close"}]');
-          ok(dg.length === 64 && bad.length === 0, `#2609 dialog: every member's close swaps FlushIconButton.Neutral's 'swap icon' to icon/close (${dg.length} members, ${bad.length} wrong: ${JSON.stringify(bad[0] && findPart(bad[0].root, 'close')?.nestOverrides)})`);
+          ok(dg.length === 64 && bad.length === 0, `#2609 dialog: every member's close swaps the neutral FlushIconButton's 'swap icon' to icon/close (${dg.length} members, ${bad.length} wrong: ${JSON.stringify(bad[0] && findPart(bad[0].root, 'close')?.nestOverrides)})`);
           ok(Object.keys(dDef.figmaProperties?.swaps ?? {}).length === 0, `#2609 dialog: no swap property on Dialog's Figma surface (${JSON.stringify(dDef.figmaProperties?.swaps)})`);
           ok(dDef.anatomy!.parts.close?.nesting?.kind === 'nest-fixed', `#2609 dialog: the close is not exposed, so the nested button's swap does not surface on Dialog (${dDef.anatomy!.parts.close?.nesting?.kind})`);
-          // Q385 A (settling Q377 A): Dialog nests FlushIconButton.Neutral and depends on IconButton.Neutral nowhere, so a
+          // Q385 A (settling Q377 A): Dialog nests the neutral FlushIconButton and depends on IconButton.Neutral nowhere, so a
           // file without the IconButton sets builds it. Read from every surface a dependency reaches: the part's `nests`,
           // each member's projected plan (the plugin's pre-build walks `nestTarget`, `swapTarget` and swap overrides,
           // `build-deps.ts`), and the selection fields an agent and the docs read. Literals, not read off the def (docs/34).
@@ -34350,8 +34342,8 @@ arm: {
               ...(dDef.composition?.composesWith ?? []).filter(onIb).map(() => 'composition.composesWith'),
               ...(dDef.ai?.commonPartners ?? []).filter(onIb).map(() => 'ai.commonPartners'),
             ];
-            ok(findPart(dg[0].root, 'close')?.nestTarget === 'flush-icon-button-neutral' && inPlans.length === 0 && inDef.length === 0,
-              `#2609 dialog (Q385 A): the close nests FlushIconButton.Neutral, and Dialog depends on IconButton.Neutral nowhere (close nests ${findPart(dg[0].root, 'close')?.nestTarget}; ${inPlans.length} plan reference(s); def: ${inDef.join(', ') || 'none'})`);
+            ok(findPart(dg[0].root, 'close')?.nestTarget === 'flush-icon-button' && inPlans.length === 0 && inDef.length === 0,
+              `#2609 dialog (Q385 A): the close nests the neutral FlushIconButton, and Dialog depends on IconButton.Neutral nowhere (close nests ${findPart(dg[0].root, 'close')?.nestTarget}; ${inPlans.length} plan reference(s); def: ${inDef.join(', ') || 'none'})`);
           }
         }
         // THE PASTE EXECUTOR. Only a payload whose plans override ships the writer (the shell budget, `SET_CHUNK_BYTES`).
@@ -37449,7 +37441,7 @@ arm: {
     const EXPECTED_ADMISSIONS = [
       'button:width', 'button:inactive', 'button-destructive:width', 'button-destructive:inactive', 'button-neutral:width', 'button-neutral:inactive',
       'icon-button:inactive', 'icon-button-destructive:inactive', 'icon-button-neutral:inactive',
-      'flush-icon-button:inactive', 'flush-icon-button-destructive:inactive', 'flush-icon-button-neutral:inactive',
+      'flush-icon-button:inactive',
       'icon:tone', 'focus-ring:offset', 'tag:read-only',
       'text-field:style', 'text-field:pending', 'text-field:empty', 'password-field:style', 'password-field:pending', 'password-field:empty',
       'search-field:style', 'search-field:pending', 'search-field:empty',
@@ -38547,15 +38539,15 @@ arm: {
   const SETS_576: Array<[ComponentDef, string]> = [
     [button, 'appearance=outline'], [buttonNeutral, 'appearance=outline'], [buttonDestructive, 'appearance=outline'],
     [iconButton, 'appearance=outline'], [iconButtonNeutral, 'appearance=outline'], [iconButtonDestructive, 'appearance=outline'],
-    [flushIconButton, 'shape=round'], [flushIconButtonNeutral, 'shape=round'], [flushIconButtonDestructive, 'shape=round'],
+    [flushIconButton, 'shape=round'],
   ];
   // (1) SCOPE: across every def, Thick moves exactly the nine sets: the three text-button sets and, since Q6, the six
   //     icon-button sets. Q6 is asserted on its own, so dropping the icon buttons fails by their names.
   const moved576 = componentDefs.filter((d) => JSON.stringify(applyButtonLayout(d, thick, () => 44))
     !== JSON.stringify(applyButtonLayout(d, DEFAULT_BUTTON_LAYOUT, () => 44))).map((d) => d.id).sort();
   // The toggle pair joins (#4353, owner decision 3 A); its selection-led edge is held in the #4353 block.
-  const WANT_576 = ['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive',
-    'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button'];
+  const WANT_576 = ['button', 'button-destructive', 'button-neutral', 'flush-icon-button',
+    'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button'];
   ok(moved576.join(',') === WANT_576.join(','),
     `#576 scope: across all ${componentDefs.length} defs, Outline button border: Thick moves exactly the ${WANT_576.length} button, icon-button and toggle sets (got ${moved576.join(',') || 'none'})`);
   const ICON_576 = WANT_576.filter((id) => id.includes('icon-button') && !id.startsWith('toggle-'));
@@ -44199,7 +44191,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ok(where.def && where.ai && where.page, `#2778 ${id}: the build rule ships in docs.implementation, not docs.do, in the def, components.ai.json and the page's Building it in code (${JSON.stringify(where)})`);
   }
   const WITH = ['_slider-thumb', 'banner', 'button', 'button-destructive', 'button-neutral', 'card-number-field', 'checkbox-control', 'checkbox-group', 'checkbox-row',
-    'code-input', 'counter', 'dialog', 'field-message', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'icon-button',
+    'code-input', 'counter', 'dialog', 'field-message', 'flush-icon-button', 'focus-ring', 'icon-button',
     'icon-button-destructive', 'icon-button-neutral', 'nav-item', 'page-nav', 'pagination', 'pagination-item', 'password-field', 'radio-control', 'radio-group', 'radio-row',
     'search-field', 'segmented-control', 'select', 'slider', 'spinner', 'switch-control', 'switch-row', 'tab-item', 'tag', 'text-field', 'textarea', 'veil',
     // #4113: Image's build rules (the alt contract, the derived status, the reveal) ship as implementation from the start.
@@ -44570,7 +44562,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 // Mutation: drop `INACTIVE_IN_CONTRAST_THEMES` from Menu.Item's list → `#6038 inactive-in-contrast-themes: … menu-item` fails.
 {
   const FAMILY = (id: string) => [id, `${id}-destructive`, `${id}-neutral`];
-  const BUTTONS = [...FAMILY('button'), ...FAMILY('icon-button'), ...FAMILY('flush-icon-button')];
+  const BUTTONS = [...FAMILY('button'), ...FAMILY('icon-button'), 'flush-icon-button'];
   const RULES_CONTRAST: [rule: string, ids: string[], phrase: string][] = [
     ['#6038 checked-in-contrast-themes', ['checkbox-control', 'radio-control', 'switch-control'], 'draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText'],
     ['#6038 disabled-mark-in-contrast-themes', ['checkbox-control', 'radio-control', 'switch-control'], 'Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas'],
@@ -49706,7 +49698,7 @@ arm: {
   // Button's icon slots lead with false, so any mismatch fails. The size ladder is named only for MUST below.
   const SIZED = [
     'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-    'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'checkbox-control', 'checkbox-row',
+    'flush-icon-button', 'checkbox-control', 'checkbox-row',
     'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'switch-control', 'switch-row', 'tag', 'tab-item', 'tabs',
     '_accordion-indicator', 'accordion', 'list-item', 'list', 'segmented-control-segment', 'segmented-control', 'link',
     'text-field', 'textarea', 'select', 'password-field', 'search-field', 'pagination-item', 'pagination',
@@ -50655,17 +50647,17 @@ arm: {
   ok(scrimIn.length === 0 && panelOff.length === 0 && plans.every((p) => (p.root as DN).effectStyle === 'shadow/xl'),
     `#2609 #3049 dialog panel: color/foreground/raised with the shadow.xl effect style on every member, and no scrim, veil or backdrop node anywhere in the set${panelOff.length ? ` — PANEL BINDS: ${panelOff.slice(0, 3).join('; ')}` : ''}${scrimIn.length ? ` — FOUND: ${scrimIn.slice(0, 3).join('; ')}` : ''}`);
 
-  // THE HEADER: the title, the description, and the close (on): FlushIconButton.Neutral, flush, medium (Q385 A; flush per
+  // THE HEADER: the title, the description, and the close (on): the neutral FlushIconButton, flush, medium (Q385 A; flush per
   // owner QA 2026-10-19). Since #5475 the title and the description are drawn per the `title` axis, never hidden.
   const hdrBad = plans.filter((p) => {
     const r = p.root as DN, close = find(r, 'close'), desc = find(r, 'description'), title = find(r, 'title'), t = coord(p).title;
     const wantTitle = t === 'title' || t === 'both', wantDesc = t === 'both' || t === 'description';
-    return !(close?.nestTarget === 'flush-icon-button-neutral' && JSON.stringify(close.nestVariant) === JSON.stringify({ shape: 'flush', size: 'medium', surface: 'default', state: 'rest' })
+    return !(close?.nestTarget === 'flush-icon-button' && JSON.stringify(close.nestVariant) === JSON.stringify({ shape: 'flush', size: 'medium', surface: 'default', tone: 'neutral', state: 'rest' })
       && close.visibleProp === '↳ close' && close.visible !== false
       && (wantDesc ? desc?.visible !== false && desc?.visibleProp === undefined && desc?.paints?.fills === 'color/text/secondary' : !desc)
       && (wantTitle ? title?.visible !== false && title?.paints?.fills === 'color/text/primary' : !title));
   });
-  ok(hdrBad.length === 0, `#2609 #5475 dialog header: the close is FlushIconButton.Neutral flush medium and shown (owner QA 2026-10-19: never round); the title in primary text at title and both, the description in secondary text at both and description, each absent elsewhere and never hidden (${hdrBad.length ? `WRONG: ${hdrBad.map(planComponentName).slice(0, 2).join('; ')}` : 'all 64'})`);
+  ok(hdrBad.length === 0, `#2609 #5475 dialog header: the close is the neutral FlushIconButton flush medium and shown (owner QA 2026-10-19: never round); the title in primary text at title and both, the description in secondary text at both and description, each absent elsewhere and never hidden (${hdrBad.length ? `WRONG: ${hdrBad.map(planComponentName).slice(0, 2).join('; ')}` : 'all 64'})`);
 
   // THE FOOTERS (Q303.6 A; Q363, #2661; Q492 B, #2880): inline, stacked and fill each nest ONE Button group, at the
   // layout of the same name, alone in a footer stretched across and inset like the header; none has no footer and no
@@ -50999,7 +50991,7 @@ arm: {
     const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     type PN = AnatomyPlan['root'];
     const inFlow = (n: PN): PN[] => n.children.filter((c) => c.absoluteInset === undefined && !c.absoluteCenter && !c.atNextStart && !c.pin);
-    const FLUSH = componentDefs.find((d) => d.id === 'flush-icon-button-neutral')!;
+    const FLUSH = componentDefs.find((d) => d.id === 'flush-icon-button')!;
     // The plans do not move with the brand, only the type they are laid out in, so each set is projected once.
     const sets = (['compact', 'comfortable', 'spacious'] as const).flatMap((density) => [...FIELDS, 'counter'].flatMap((id) =>
       (id === 'counter' ? ['outline'] as const : ['outline', 'underline'] as const).map((style) => ({ density, id, style,
@@ -51343,18 +51335,18 @@ arm: {
   ok(msgBad.length === 0, `#2668 toast message: inverse.text.primary, wrapping across the row${msgBad.length ? ` — WRONG: ${msgBad.join(', ')}` : ''}`);
 
   // THE CONTROLS (calls 7, 8, 9): the action a text Button, small, inverse, off, reading "Action"; the close an
-  // FlushIconButton.Neutral, flush, small, on, showing the close glyph (Q386); 4px apart, at the end edge.
+  // the neutral FlushIconButton, flush, small, on, showing the close glyph (Q386); 4px apart, at the end edge.
   const ctlBad = plans.filter((p) => {
     const r = p.root as TN, action = find(r, 'action'), close = find(r, 'close'), ctl = find(r, 'controls');
     return !(action?.nestTarget === 'button' && JSON.stringify(action.nestVariant) === JSON.stringify({ appearance: 'text', size: 'small', surface: 'inverse', inset: 'default', state: 'rest', 'leading icon': 'false', 'trailing icon': 'false' })
       && action.visibleProp === 'action' && action.visible === false && JSON.stringify(action.nestOverrides) === JSON.stringify([{ property: 'label', type: 'TEXT', value: 'Action' }])
-      && close?.nestTarget === 'flush-icon-button-neutral' && JSON.stringify(close.nestVariant) === JSON.stringify({ shape: 'flush', size: 'small', surface: 'inverse', state: 'rest' })
+      && close?.nestTarget === 'flush-icon-button' && JSON.stringify(close.nestVariant) === JSON.stringify({ shape: 'flush', size: 'small', surface: 'inverse', tone: 'neutral', state: 'rest' })
       && close.visibleProp === 'close' && close.visible !== false && JSON.stringify(close.nestOverrides) === JSON.stringify([{ property: 'swap icon', type: 'INSTANCE_SWAP', value: 'icon/close' }])
       && ctl?.bound?.itemSpacing === 'space/050' && JSON.stringify(ctl.children.map((c) => c.name)) === JSON.stringify(['action', 'close']));
   }).map(planComponentName);
-  ok(ctlBad.length === 0, `#2668 toast controls: a text Button small inverse (off, "Action") then FlushIconButton.Neutral flush small (on, close glyph), 4px apart (calls 7 A, 8 A, Q386)${ctlBad.length ? ` — WRONG: ${ctlBad.join(', ')}` : ''}`);
-  ok(JSON.stringify(td.composition?.composesWith) === JSON.stringify(['button', 'flush-icon-button-neutral']),
-    `#2668 toast nests exactly Button and FlushIconButton.Neutral (got ${JSON.stringify(td.composition?.composesWith)})`);
+  ok(ctlBad.length === 0, `#2668 toast controls: a text Button small inverse (off, "Action") then the neutral FlushIconButton flush small (on, close glyph), 4px apart (calls 7 A, 8 A, Q386)${ctlBad.length ? ` — WRONG: ${ctlBad.join(', ')}` : ''}`);
+  ok(JSON.stringify(td.composition?.composesWith) === JSON.stringify(['button', 'flush-icon-button']),
+    `#2668 toast nests exactly Button and the neutral FlushIconButton (got ${JSON.stringify(td.composition?.composesWith)})`);
 
   // THE PROPERTIES (calls 8, 13): message "Status message"; action off; close on. Lowercase names (Q345).
   ok(JSON.stringify(planSetProperties(plans)) === JSON.stringify([
@@ -51816,7 +51808,7 @@ arm: {
     icon: { glyph: 'per-glyph' },
     button: BOTH, 'button-destructive': BOTH, 'button-neutral': BOTH, 'toggle-button': LEAD,
     'icon-button': ONE, 'icon-button-destructive': ONE, 'icon-button-neutral': ONE, 'toggle-icon-button': ONE,
-    'flush-icon-button': ONE, 'flush-icon-button-destructive': ONE, 'flush-icon-button-neutral': ONE,
+    'flush-icon-button': ONE,
     'sign-in-button': { mark: 'never' },
     'text-field': BOTH, 'password-field': LEAD, 'search-field': { leadingVisual: 'never' },
     'card-number-field': { ...LEAD, value: 'never', cardMark: 'never' },   // #5510: the digits and the tile's artwork are never turned around
@@ -52029,7 +52021,7 @@ arm: {
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
     'panel column MIN/MIN pad space/0|space/0',
     '  header row MAX/MIN pad space/300|space/300',
-    '    close -> flush-icon-button-neutral',
+    '    close -> flush-icon-button',
     '    titleBox column MIN/MIN',
     '      title "Dialog title"',
     '  headerDivider -> divider',
@@ -52082,7 +52074,7 @@ arm: {
     'container row MAX/BASELINE pad space/200|space/200',
     '  closeCell row CENTER/CENTER',
     '    closeLine "x"',
-    '    close -> flush-icon-button-neutral',
+    '    close -> flush-icon-button',
     '  content row MAX/CENTER',
     '    actions row MIN/CENTER',
     '      action -> button',
@@ -52170,7 +52162,7 @@ arm: {
   expectTree('Toast', memberOf(rtlSet(defOf('toast')), 'intent=success'), [
     'container row MAX/CENTER pad space/100|space/200',
     '  controls row MIN/CENTER',
-    '    close -> flush-icon-button-neutral',
+    '    close -> flush-icon-button',
     '    action -> button',
     '  content row MAX/MIN',
     '    message "Status message"',
@@ -52189,10 +52181,10 @@ arm: {
     'container column MIN/MAX',
     '  label -> field-label',
     '  control row CENTER/CENTER pad space/150|space/150',
-    '    increment -> flush-icon-button-neutral',
+    '    increment -> flush-icon-button',
     '    entry row CENTER/CENTER pad space/050|space/050',
     '      value "1"',
-    '    decrement -> flush-icon-button-neutral',
+    '    decrement -> flush-icon-button',
     '  message -> field-message',
   ]);
   expectTree('List item, numbered', memberOf(rtlSet(defOf('list-item')), 'type=ordered', 'size=medium'), [
@@ -53512,7 +53504,7 @@ arm: {
       controlShape: ['button', 'button-destructive', 'button-neutral', 'card-number-field', 'checkbox-control', 'code-input-cell', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'password-field', 'search-field', 'select', 'sign-in-button', 'text-field', 'textarea', 'toggle-button', 'toggle-icon-button', 'wallet-button'],
       fieldStyle: ['card-number-field', 'code-input-cell', 'password-field', 'search-field', 'select', 'text-field', 'textarea'],
       tagStyle: ['tag'], buttonLabelWeight: ['tag'], dialogTitleSize: ['dialog'], bannerStyle: ['banner'], currentIndicator: ['nav-item'],
-      outlineInteraction: ['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral'],
+      outlineInteraction: ['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral'],
     };
     const reachBad = Object.entries(REACH).filter(([k, want]) => JSON.stringify(componentDefs.filter((d) => (d.levers as Record<string, unknown> | undefined)?.[k]).map((d) => d.id).sort()) !== JSON.stringify(want))
       .map(([k]) => `${k}: ${componentDefs.filter((d) => (d.levers as Record<string, unknown> | undefined)?.[k]).map((d) => d.id).sort().join(', ')}`);
@@ -56815,7 +56807,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const SLOTS: Record<string, Record<string, string>> = {
     'search-field.trailingVisual': { kind: 'slot', default: 'clear' },
     'button.leadingVisual': { kind: 'slot', default: 'placeholder', mirror: 'per-glyph' },
-    'banner.close': { kind: 'nested', glyph: 'close', nests: 'flush-icon-button-neutral' },
+    'banner.close': { kind: 'nested', glyph: 'close', nests: 'flush-icon-button' },
     'banner.toneGlyph': { kind: 'drawn', glyph: 'status-{tone}-solid', mirror: 'never' },
   };
   for (const [key, want] of Object.entries(SLOTS)) {
@@ -56838,7 +56830,7 @@ import { resolveHexAnchors } from './hex-anchors';
   const NESTED = ['banner.close', 'breadcrumb-item.overflow', 'counter.decrement', 'counter.increment', 'dialog.close', 'popover.close', 'toast.close'];
   const HOLDS = ['button-destructive.leadingVisual', 'button-destructive.trailingVisual', 'button-neutral.leadingVisual', 'button-neutral.trailingVisual',
     'button.leadingVisual', 'button.trailingVisual', 'card-number-field.leadingVisual', 'choice-tile.visual',
-    'flush-icon-button-destructive.icon', 'flush-icon-button-neutral.icon', 'flush-icon-button.icon',
+    'flush-icon-button.icon',
     'icon-button-destructive.icon', 'icon-button-neutral.icon', 'icon-button.icon', 'link.trailingVisual', 'list-item.icon',
     'menu-item.leadingVisual', 'nav-item.leadingVisual', 'password-field.leadingVisual', 'search-field.leadingVisual', 'search-field.trailingVisual',
     'segmented-control-segment.leadingVisual', 'select.leadingVisual', 'tab-item.leadingVisual', 'tag.leadingVisual',
@@ -56847,8 +56839,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 65 && Object.keys(gotSlots).length === 65 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 65 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 63 && Object.keys(gotSlots).length === 63 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 63 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
@@ -59311,7 +59303,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // alone. The oracle is Tooltip's own `kind` prop, not these defs: while label mode exists, each def named here must
 // offer it. Named, never derived, so a family that drops out of the choice fails by id.
 {
-  const ICON_ONLY = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-icon-button'];
+  const ICON_ONLY = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'toggle-icon-button'];
   const tip = componentDefs.find((d) => d.id === 'tooltip')!;
   const labelMode = !!tip.props.find((p) => p.name === 'kind')?.values?.includes('label');
   const bad: string[] = [];
@@ -59837,8 +59829,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'pagination': { on: ['medium'], off: ['small', 'large'] },
     'accordion': { on: ['medium'], off: ['small', 'large'] },
     'flush-icon-button': { on: ['medium'], off: ['small', 'large'] },
-    'flush-icon-button-destructive': { on: ['medium'], off: ['small', 'large'] },
-    'flush-icon-button-neutral': { on: ['small', 'medium'], off: ['large'] },
     'switch-control': { on: ['medium'], off: ['small'] },
     'switch-row': { on: ['medium'], off: ['small'] },
     'link': { on: ['x-small', 'small', 'medium'], off: ['large'] },
@@ -59863,9 +59853,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5420, `componentSizes: the catalog projects 5,420 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, and Choice tile's 120 and its group's 48) — got ${base}`);
+  ok(base === 5360, `componentSizes: the catalog projects 5,360 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1580, `componentSizes: large off everywhere removes 1,580 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1560, `componentSizes: large off everywhere removes 1,560 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);
@@ -59873,10 +59863,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `componentSizes: Toast needs Button small — kept for Banner, PasswordField, Toast (got ${JSON.stringify(plan.keptFor.button)})`);
   ok(JSON.stringify(plan.nestedOnly.button?.small?.appearance) === '["text"]' && !plan.nestedOnly.button?.small?.surface?.includes('x'),
     `componentSizes: Button small kept for nests keeps only the text appearance (got ${JSON.stringify(plan.nestedOnly.button)})`);
-  ok(plan.kept['flush-icon-button-neutral']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
-    'componentSizes: Flush icon button neutral keeps small; Button neutral, which Banner only prefers, drops it');
+  ok(plan.kept['flush-icon-button']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
+    'componentSizes: Flush icon button keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -3060, `componentSizes: every size that can go off, off, removes 3,060 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3030, `componentSizes: every size that can go off, off, removes 3,030 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
   const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
@@ -59894,18 +59884,23 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'radio-row': { sizes: ['medium'], members: 6 },
     'tag': { sizes: ['medium'], members: 45 },
     'switch-control': { sizes: ['medium'], members: 40 },
-    'flush-icon-button-neutral': { sizes: ['small', 'medium'], members: 60 },
   };
   for (const [id, w] of Object.entries(WHOLE)) {
     const got = figmaVariantCount(narrowed({ [id]: w.sizes }).find((d) => d.id === id)!);
     ok(got === w.members, `#5556: ${id} keeps all ${w.members} members when only its own sizes are off, because its parent follows them (got ${got})`);
   }
+  // #5629: Flush icon button is kept for the Counter in the tone it nests, and no other: medium whole (40), and small and
+  // large in neutral alone (20 each), of 120. Saved under its retired ids, a list still reads, and never drops a size one of them kept.
+  const flushAt = (cs: Record<string, string[]>): number => figmaVariantCount(narrowed(cs).find((d) => d.id === 'flush-icon-button')!);
+  ok(flushAt({ 'flush-icon-button': ['medium'] }) === 80 && flushAt({}) === 120, `#5629 componentSizes: Flush icon button at medium only keeps 80 of 120, the nested small and large in neutral alone (got ${flushAt({ 'flush-icon-button': ['medium'] })} of ${flushAt({})})`);
+  ok(flushAt({ 'flush-icon-button': ['medium'], 'flush-icon-button-neutral': ['small', 'medium'], 'flush-icon-button-destructive': ['medium'] }) === 100 && flushAt({ 'flush-icon-button-neutral': ['small', 'medium'] }) === 120,
+    '#5629 componentSizes: a list saved under the retired ids is accepted, and a size either of the two kept is kept');
   // Field label follows the fields and keeps its own default; a part follows its parent.
   const fields = resolveComponentSizes(Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([id]) => id !== 'link').map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')])), componentDefs);
   ok(fields.kept['field-label']?.join() === 'small,medium' && fields.kept['tab-item']?.join() === 'medium,small', `componentSizes: Field label and Tab item follow (got ${fields.kept['field-label']}, ${fields.kept['tab-item']})`);
   // The fixed nests, as the plan listed them.
   const nests = sizeNests(componentDefs);
-  ok(JSON.stringify(nests['flush-icon-button-neutral']?.small) === JSON.stringify(['Banner', 'Breadcrumb.Item', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
+  ok(JSON.stringify(nests['flush-icon-button']?.small) === JSON.stringify(['Banner', 'Breadcrumb.Item', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
     `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
   // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
   const bannerAction = (cs: Record<string, string[]>): string[] => {
@@ -60558,7 +60553,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return pages.get(id)!;
   };
   const colors = (b: string) => [b, `${b}-destructive`, `${b}-neutral`];
-  const BUTTONS = colors('button'), ICONS = colors('icon-button'), FLUSH = colors('flush-icon-button'), TOGGLES = ['toggle-button', 'toggle-icon-button'];
+  const BUTTONS = colors('button'), ICONS = colors('icon-button'), FLUSH = ['flush-icon-button'], TOGGLES = ['toggle-button', 'toggle-icon-button'];
   const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input'];
   /** [the rule, where it is read, what it must say, what it must not say]. */
   const RULES: [string, string[], RegExp, RegExp?][] = [
@@ -60615,7 +60610,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // (a) A pending or inactive button still submits unless its click is canceled. The scope is every def with either prop, held to this list both ways.
   const BLOCKED: Record<string, string> = Object.fromEntries([
     ...['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'sign-in-button'].map((id) => [id, 'onClick']),
+      'flush-icon-button', 'sign-in-button'].map((id) => [id, 'onClick']),
     ...['toggle-button', 'toggle-icon-button'].map((id) => [id, 'onSelectedChange'])]);
   const has = componentDefs.filter((d) => d.props.some((p) => p.name === 'isInactive' || (p.name === 'isPending' && d.props.some((q) => q.name === 'onClick')))).map((d) => d.id);
   // Pagination's item says "does nothing when activated" and is #6036's to reword.

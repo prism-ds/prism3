@@ -70,7 +70,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 
 ## Related components
 
-- **Often used with:** `button`, `button-destructive`, `button-neutral`, `icon-button`, `icon-button-destructive`, `icon-button-neutral`, `checkbox-control`, `radio-control`, `switch-control`, `choice-tile`, `link`, `counter`, `wallet-button`, `sign-in-button`, `flush-icon-button`, `flush-icon-button-destructive`, `flush-icon-button-neutral`, `toggle-button`, `toggle-icon-button`, `tag`, `tab-item`, `accordion`, `segmented-control-segment`, `pagination-item`, `_slider-thumb`, `nav-item`, `menu-item`
+- **Often used with:** `button`, `button-destructive`, `button-neutral`, `icon-button`, `icon-button-destructive`, `icon-button-neutral`, `checkbox-control`, `radio-control`, `switch-control`, `choice-tile`, `link`, `counter`, `wallet-button`, `sign-in-button`, `flush-icon-button`, `toggle-button`, `toggle-icon-button`, `tag`, `tab-item`, `accordion`, `segmented-control-segment`, `pagination-item`, `_slider-thumb`, `nav-item`, `menu-item`
 - **Replaces:**
   - a per-component focus border
   - a box-shadow focus glow

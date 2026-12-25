@@ -16,7 +16,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### `border-width.hairline`
 
-Type: dimension. Bound by 34 component(s).
+Type: dimension. Bound by 32 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -36,9 +36,7 @@ Type: dimension. Bound by 34 component(s).
 |  |  | leadingRule | inset: none · labeled: true (4 of 14) |
 |  |  | rule | labeled: false (10 of 14) |
 |  |  | trailingRule | inset: none · labeled: true (4 of 14) |
-| flush-icon-button | `border-width` | container | every member (60 of 60) |
-| flush-icon-button-destructive | `border-width` | container | every member (60 of 60) |
-| flush-icon-button-neutral | `border-width` | container | every member (60 of 60) |
+| flush-icon-button | `border-width` | container | every member (120 of 120) |
 | icon-button | `border-width` | container | every member (216 of 216) |
 | icon-button-destructive | `border-width` | container | every member (216 of 216) |
 | icon-button-neutral | `border-width` | container | every member (216 of 216) |
@@ -209,16 +207,14 @@ Type: color. Bound by 3 component(s).
 
 ### `color.border.secondary`
 
-Type: color. Bound by 8 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | divider | `bold.border` | leadingRule | emphasis: bold · inset: none · labeled: true (2 of 14) |
 |  |  | rule | emphasis: bold · labeled: false (5 of 14) |
 |  |  | trailingRule | emphasis: bold · inset: none · labeled: true (2 of 14) |
-| flush-icon-button | `round.border` | container | shape: round · state: focus-visible, hover, pressed, rest · surface: default (12 of 60) |
-| flush-icon-button-destructive | `round.border` | container | shape: round · state: focus-visible, hover, pressed, rest · surface: default (12 of 60) |
-| flush-icon-button-neutral | `round.border` | container | shape: round · state: focus-visible, hover, pressed, rest · surface: default (12 of 60) |
+| flush-icon-button | `neutral.round.border`, `primary.round.border` | container | shape: round · state: focus-visible, hover, pressed, rest · surface: default (24 of 120) |
 | menu | `border` | panel | every member (1 of 1) |
 | pagination-item | `selected.border.page.border.focus-visible`, `selected.border.page.border.rest` | container | labeled: false · selection: selected · state: focus-visible, rest · style: border · type: page (6 of 87) |
 | popover | `border` | panel | every member (1 of 1) |
@@ -262,7 +258,7 @@ Type: color. Bound by 4 component(s).
 
 ### `color.border.transparent`
 
-Type: color. Bound by 21 component(s).
+Type: color. Bound by 19 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -272,9 +268,7 @@ Type: color. Bound by 21 component(s).
 | button-neutral | (projection only) | container | appearance: filled, text (432 of 576) |
 | checkbox-control | (projection only) | control | selection: checked, indeterminate (36 of 90) |
 | counter | (projection only) | control | appearance: ghost (9 of 18) |
-| flush-icon-button | (projection only) | container | shape: flush (30 of 60) |
-| flush-icon-button-destructive | (projection only) | container | shape: flush (30 of 60) |
-| flush-icon-button-neutral | (projection only) | container | shape: flush (30 of 60) |
+| flush-icon-button | (projection only) | container | shape: flush (60 of 120) |
 | icon-button | (projection only) | container | appearance: filled, ghost (144 of 216) |
 | icon-button-destructive | (projection only) | container | appearance: filled, ghost (144 of 216) |
 | icon-button-neutral | (projection only) | container | appearance: filled, ghost (144 of 216) |
@@ -305,7 +299,7 @@ Type: color. Bound by 8 component(s).
 
 ### `color.disabled.border`
 
-Type: color. Bound by 25 component(s).
+Type: color. Bound by 23 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -317,9 +311,7 @@ Type: color. Bound by 25 component(s).
 | choice-tile | `disabled.border` | container | state: disabled (24 of 120) |
 | code-input-cell | `disabled.border` | container | state: disabled (8 of 48) |
 | counter | `disabled.border` | control | appearance: outline · state: disabled (3 of 18) |
-| flush-icon-button | `disabled.border` | container | shape: round · state: disabled · surface: default (3 of 60) |
-| flush-icon-button-destructive | `disabled.border` | container | shape: round · state: disabled · surface: default (3 of 60) |
-| flush-icon-button-neutral | `disabled.border` | container | shape: round · state: disabled · surface: default (3 of 60) |
+| flush-icon-button | `disabled.border` | container | shape: round · state: disabled · surface: default (6 of 120) |
 | icon-button | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
 | icon-button-destructive | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
 | icon-button-neutral | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
@@ -361,7 +353,7 @@ Type: color. Bound by 17 component(s).
 
 ### `color.disabled.icon`
 
-Type: color. Bound by 17 component(s).
+Type: color. Bound by 15 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -372,9 +364,7 @@ Type: color. Bound by 17 component(s).
 | button-neutral | `disabled.icon` | leadingVisual | appearance: outline, text · leading: true · state: disabled · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: disabled · surface: default · trailing: true (18 of 576) |
 | choice-tile | `disabled.icon` | visual | state: disabled (24 of 120) |
-| flush-icon-button | `disabled.icon` | icon | state: disabled · surface: default (6 of 60) |
-| flush-icon-button-destructive | `disabled.icon` | icon | state: disabled · surface: default (6 of 60) |
-| flush-icon-button-neutral | `disabled.icon` | icon | state: disabled · surface: default (6 of 60) |
+| flush-icon-button | `disabled.icon` | icon | state: disabled · surface: default (12 of 120) |
 | icon-button | `disabled.icon` | icon | appearance: ghost, outline · state: disabled · surface: default (12 of 216) |
 | icon-button-destructive | `disabled.icon` | icon | appearance: ghost, outline · state: disabled · surface: default (12 of 216) |
 | icon-button-neutral | `disabled.icon` | icon | appearance: ghost, outline · state: disabled · surface: default (12 of 216) |
@@ -867,40 +857,37 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.destructive.icon.hover`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.icon.hover`, `text.icon.hover` | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: default · trailing: true (18 of 576) |
-| flush-icon-button-destructive | `flush.icon.hover`, `round.icon.hover` | icon | state: hover · surface: default (6 of 60) |
 | icon-button-destructive | `ghost.icon.hover`, `outline.icon.hover` | icon | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 | menu-item | `destructive.icon.hover` | checkGlyph | intent: destructive · state: hover · type: action (1 of 15) |
 |  |  | leadingVisual | intent: destructive · state: hover · type: action (1 of 15) |
 
 ### `color.interactive.destructive.icon.pressed`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.icon.pressed`, `text.icon.pressed` | leadingVisual | appearance: outline, text · leading: true · state: pressed · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: default · trailing: true (18 of 576) |
-| flush-icon-button-destructive | `flush.icon.pressed`, `round.icon.pressed` | icon | state: pressed · surface: default (6 of 60) |
 | icon-button-destructive | `ghost.icon.pressed`, `outline.icon.pressed` | icon | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 | menu-item | `destructive.icon.pressed` | checkGlyph | intent: destructive · state: pressed · type: action (1 of 15) |
 |  |  | leadingVisual | intent: destructive · state: pressed · type: action (1 of 15) |
 
 ### `color.interactive.destructive.icon.rest`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.icon`, `text.icon` | leadingVisual | appearance: outline, text · leading: true · state: focus-visible, rest · surface: default (36 of 576) |
 |  |  | spinner | appearance: outline, text · state: pending · surface: default (36 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: default · trailing: true (45 of 576) |
-| flush-icon-button-destructive | `flush.icon`, `round.icon` | icon | state: focus-visible, rest · surface: default (12 of 60) |
 | icon-button-destructive | `ghost.icon`, `outline.icon` | icon | appearance: ghost, outline · state: focus-visible, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: default (12 of 216) |
 | menu-item | `destructive.icon` | checkGlyph | intent: destructive · state: focus-visible, rest · type: action (2 of 15) |
@@ -921,22 +908,20 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.destructive.subtle-fill.hover`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.overlay.hover` | container | appearance: outline · inset: default · state: hover · surface: default (12 of 576) |
-| flush-icon-button-destructive | `round.overlay.hover` | container | shape: round · state: hover · surface: default (3 of 60) |
 | icon-button-destructive | `ghost.overlay.hover`, `outline.overlay.hover` | container | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 
 ### `color.interactive.destructive.subtle-fill.pressed`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.overlay.pressed` | container | appearance: outline · inset: default · state: pressed · surface: default (12 of 576) |
-| flush-icon-button-destructive | `round.overlay.pressed` | container | shape: round · state: pressed · surface: default (3 of 60) |
 | icon-button-destructive | `ghost.overlay.pressed`, `outline.overlay.pressed` | container | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 
 ### `color.interactive.destructive.text.hover`
@@ -1041,7 +1026,7 @@ Type: color. Bound by 13 component(s).
 | button-neutral | `outline.icon.hover`, `text.icon.hover` | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: default · trailing: true (18 of 576) |
 | choice-tile | `checked.icon.hover`, `unchecked.icon.hover` | visual | state: hover (24 of 120) |
-| flush-icon-button-neutral | `flush.icon.hover`, `round.icon.hover` | icon | state: hover · surface: default (6 of 60) |
+| flush-icon-button | `neutral.flush.icon.hover`, `neutral.round.icon.hover` | icon | state: hover · surface: default · tone: neutral (6 of 120) |
 | icon-button-neutral | `ghost.icon.hover`, `outline.icon.hover` | icon | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 | link | `neutral.icon.hover` | trailingVisual | state: hover · style: standalone · surface: default · tone: neutral (8 of 256) |
 | menu-item | `default.icon.hover` | checkGlyph | intent: default · state: hover (2 of 15) |
@@ -1069,7 +1054,7 @@ Type: color. Bound by 13 component(s).
 | button-neutral | `outline.icon.pressed`, `text.icon.pressed` | leadingVisual | appearance: outline, text · leading: true · state: pressed · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: default · trailing: true (18 of 576) |
 | choice-tile | `checked.icon.pressed`, `unchecked.icon.pressed` | visual | state: pressed (24 of 120) |
-| flush-icon-button-neutral | `flush.icon.pressed`, `round.icon.pressed` | icon | state: pressed · surface: default (6 of 60) |
+| flush-icon-button | `neutral.flush.icon.pressed`, `neutral.round.icon.pressed` | icon | state: pressed · surface: default · tone: neutral (6 of 120) |
 | icon-button-neutral | `ghost.icon.pressed`, `outline.icon.pressed` | icon | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 | link | `neutral.icon.pressed` | trailingVisual | state: pressed · style: standalone · surface: default · tone: neutral (8 of 256) |
 | menu-item | `default.icon.pressed` | checkGlyph | intent: default · state: pressed (2 of 15) |
@@ -1102,7 +1087,7 @@ Type: color. Bound by 14 component(s).
 |  |  | spinner | appearance: outline, text · state: pending · surface: default (36 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: default · trailing: true (45 of 576) |
 | choice-tile | `checked.icon`, `unchecked.icon` | visual | state: focus-visible, rest (48 of 120) |
-| flush-icon-button-neutral | `flush.icon`, `round.icon` | icon | state: focus-visible, rest · surface: default (12 of 60) |
+| flush-icon-button | `neutral.flush.icon`, `neutral.round.icon` | icon | state: focus-visible, rest · surface: default · tone: neutral (12 of 120) |
 | icon-button-neutral | `ghost.icon`, `outline.icon` | icon | appearance: ghost, outline · state: focus-visible, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: default (12 of 216) |
 | link | `neutral.icon` | trailingVisual | state: focus-visible, rest · style: standalone · surface: default · tone: neutral (16 of 256) |
@@ -1188,7 +1173,7 @@ Type: color. Bound by 10 component(s).
 |---|---|---|---|
 | button-neutral | `outline.overlay.hover` | container | appearance: outline · inset: default · state: hover · surface: default (12 of 576) |
 | choice-tile | `unchecked.overlay.hover` | container | selection: unchecked · state: hover (12 of 120) |
-| flush-icon-button-neutral | `round.overlay.hover` | container | shape: round · state: hover · surface: default (3 of 60) |
+| flush-icon-button | `neutral.round.overlay.hover` | container | shape: round · state: hover · surface: default · tone: neutral (3 of 120) |
 | icon-button-neutral | `ghost.overlay.hover`, `outline.overlay.hover` | container | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 | menu-item | `default.overlay.focus-visible`, `default.overlay.hover`, `destructive.overlay.focus-visible`, `destructive.overlay.hover` | row | state: focus-visible, hover (6 of 15) |
 | pagination-item | `unselected.border.false.next.overlay.hover`, `unselected.border.false.previous.overlay.hover`, `unselected.page.overlay.hover` | container | labeled: false · selection: unselected · state: hover · style: border · type: next, page, previous (9 of 87) |
@@ -1205,7 +1190,7 @@ Type: color. Bound by 10 component(s).
 |---|---|---|---|
 | button-neutral | `outline.overlay.pressed` | container | appearance: outline · inset: default · state: pressed · surface: default (12 of 576) |
 | choice-tile | `unchecked.overlay.pressed` | container | selection: unchecked · state: pressed (12 of 120) |
-| flush-icon-button-neutral | `round.overlay.pressed` | container | shape: round · state: pressed · surface: default (3 of 60) |
+| flush-icon-button | `neutral.round.overlay.pressed` | container | shape: round · state: pressed · surface: default · tone: neutral (3 of 120) |
 | icon-button-neutral | `ghost.overlay.pressed`, `outline.overlay.pressed` | container | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 | menu-item | `default.overlay.pressed`, `destructive.overlay.pressed` | row | state: pressed (3 of 15) |
 | pagination-item | `unselected.border.false.next.overlay.pressed`, `unselected.border.false.previous.overlay.pressed`, `unselected.page.overlay.pressed` | container | labeled: false · selection: unselected · state: pressed · style: border · type: next, page, previous (9 of 87) |
@@ -1364,7 +1349,7 @@ Type: color. Bound by 4 component(s).
 |---|---|---|---|
 | button | `outline.icon.hover`, `text.icon.hover` | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: default · trailing: true (18 of 576) |
-| flush-icon-button | `flush.icon.hover`, `round.icon.hover` | icon | state: hover · surface: default (6 of 60) |
+| flush-icon-button | `primary.flush.icon.hover`, `primary.round.icon.hover` | icon | state: hover · surface: default · tone: primary (6 of 120) |
 | icon-button | `ghost.icon.hover`, `outline.icon.hover` | icon | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 | tab-item | `selected.icon.hover` | leadingVisual | selection: selected · state: hover (3 of 30) |
 
@@ -1376,7 +1361,7 @@ Type: color. Bound by 4 component(s).
 |---|---|---|---|
 | button | `outline.icon.pressed`, `text.icon.pressed` | leadingVisual | appearance: outline, text · leading: true · state: pressed · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: default · trailing: true (18 of 576) |
-| flush-icon-button | `flush.icon.pressed`, `round.icon.pressed` | icon | state: pressed · surface: default (6 of 60) |
+| flush-icon-button | `primary.flush.icon.pressed`, `primary.round.icon.pressed` | icon | state: pressed · surface: default · tone: primary (6 of 120) |
 | icon-button | `ghost.icon.pressed`, `outline.icon.pressed` | icon | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 | tab-item | `selected.icon.pressed` | leadingVisual | selection: selected · state: pressed (3 of 30) |
 
@@ -1389,7 +1374,7 @@ Type: color. Bound by 4 component(s).
 | button | `outline.icon`, `text.icon` | leadingVisual | appearance: outline, text · leading: true · state: focus-visible, rest · surface: default (36 of 576) |
 |  |  | spinner | appearance: outline, text · state: pending · surface: default (36 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: default · trailing: true (45 of 576) |
-| flush-icon-button | `flush.icon`, `round.icon` | icon | state: focus-visible, rest · surface: default (12 of 60) |
+| flush-icon-button | `primary.flush.icon`, `primary.round.icon` | icon | state: focus-visible, rest · surface: default · tone: primary (12 of 120) |
 | icon-button | `ghost.icon`, `outline.icon` | icon | appearance: ghost, outline · state: focus-visible, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: default (12 of 216) |
 | tab-item | `selected.icon` | leadingVisual | selection: selected · state: focus-visible, rest (6 of 30) |
@@ -1461,7 +1446,7 @@ Type: color. Bound by 3 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `outline.overlay.hover` | container | appearance: outline · inset: default · state: hover · surface: default (12 of 576) |
-| flush-icon-button | `round.overlay.hover` | container | shape: round · state: hover · surface: default (3 of 60) |
+| flush-icon-button | `primary.round.overlay.hover` | container | shape: round · state: hover · surface: default · tone: primary (3 of 120) |
 | icon-button | `ghost.overlay.hover`, `outline.overlay.hover` | container | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
 
 ### `color.interactive.primary.subtle-fill.pressed`
@@ -1471,7 +1456,7 @@ Type: color. Bound by 3 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `outline.overlay.pressed` | container | appearance: outline · inset: default · state: pressed · surface: default (12 of 576) |
-| flush-icon-button | `round.overlay.pressed` | container | shape: round · state: pressed · surface: default (3 of 60) |
+| flush-icon-button | `primary.round.overlay.pressed` | container | shape: round · state: pressed · surface: default · tone: primary (3 of 120) |
 | icon-button | `ghost.overlay.pressed`, `outline.overlay.pressed` | container | appearance: ghost, outline · state: pressed · surface: default (12 of 216) |
 
 ### `color.interactive.primary.subtle-fill.selected`
@@ -1539,26 +1524,22 @@ Type: color. Bound by 1 component(s).
 
 ### `color.inverse.border.secondary`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| flush-icon-button | (projection only) | container | shape: round · state: focus-visible, hover, pressed, rest · surface: inverse (12 of 60) |
-| flush-icon-button-destructive | (projection only) | container | shape: round · state: focus-visible, hover, pressed, rest · surface: inverse (12 of 60) |
-| flush-icon-button-neutral | (projection only) | container | shape: round · state: focus-visible, hover, pressed, rest · surface: inverse (12 of 60) |
+| flush-icon-button | (projection only) | container | shape: round · state: focus-visible, hover, pressed, rest · surface: inverse (24 of 120) |
 
 ### `color.inverse.disabled.border`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | (projection only) | container | appearance: outline · inset: default · state: disabled · surface: inverse (12 of 576) |
 | button-destructive | (projection only) | container | appearance: outline · inset: default · state: disabled · surface: inverse (12 of 576) |
 | button-neutral | (projection only) | container | appearance: outline · inset: default · state: disabled · surface: inverse (12 of 576) |
-| flush-icon-button | (projection only) | container | shape: round · state: disabled · surface: inverse (3 of 60) |
-| flush-icon-button-destructive | (projection only) | container | shape: round · state: disabled · surface: inverse (3 of 60) |
-| flush-icon-button-neutral | (projection only) | container | shape: round · state: disabled · surface: inverse (3 of 60) |
+| flush-icon-button | (projection only) | container | shape: round · state: disabled · surface: inverse (6 of 120) |
 | icon-button | (projection only) | container | appearance: outline · state: disabled · surface: inverse (6 of 216) |
 | icon-button-destructive | (projection only) | container | appearance: outline · state: disabled · surface: inverse (6 of 216) |
 | icon-button-neutral | (projection only) | container | appearance: outline · state: disabled · surface: inverse (6 of 216) |
@@ -1578,7 +1559,7 @@ Type: color. Bound by 6 component(s).
 
 ### `color.inverse.disabled.icon`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -1588,9 +1569,7 @@ Type: color. Bound by 9 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: disabled · surface: inverse · trailing: true (18 of 576) |
 | button-neutral | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: disabled · surface: inverse (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: disabled · surface: inverse · trailing: true (18 of 576) |
-| flush-icon-button | (projection only) | icon | state: disabled · surface: inverse (6 of 60) |
-| flush-icon-button-destructive | (projection only) | icon | state: disabled · surface: inverse (6 of 60) |
-| flush-icon-button-neutral | (projection only) | icon | state: disabled · surface: inverse (6 of 60) |
+| flush-icon-button | (projection only) | icon | state: disabled · surface: inverse (12 of 120) |
 | icon-button | (projection only) | icon | appearance: ghost, outline · state: disabled · surface: inverse (12 of 216) |
 | icon-button-destructive | (projection only) | icon | appearance: ghost, outline · state: disabled · surface: inverse (12 of 216) |
 | icon-button-neutral | (projection only) | icon | appearance: ghost, outline · state: disabled · surface: inverse (12 of 216) |
@@ -1729,36 +1708,33 @@ Type: color. Bound by 2 component(s).
 
 ### `color.inverse.interactive.destructive.icon.hover`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: inverse (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: inverse · trailing: true (18 of 576) |
-| flush-icon-button-destructive | (projection only) | icon | state: hover · surface: inverse (6 of 60) |
 | icon-button-destructive | (projection only) | icon | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.destructive.icon.pressed`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: pressed · surface: inverse (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: inverse · trailing: true (18 of 576) |
-| flush-icon-button-destructive | (projection only) | icon | state: pressed · surface: inverse (6 of 60) |
 | icon-button-destructive | (projection only) | icon | appearance: ghost, outline · state: pressed · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.destructive.icon.rest`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: focus-visible, rest · surface: inverse (36 of 576) |
 |  |  | spinner | appearance: outline, text · state: pending · surface: inverse (36 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: inverse · trailing: true (45 of 576) |
-| flush-icon-button-destructive | (projection only) | icon | state: focus-visible, rest · surface: inverse (12 of 60) |
 | icon-button-destructive | (projection only) | icon | appearance: ghost, outline · state: focus-visible, rest · surface: inverse (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: inverse (12 of 216) |
 
@@ -1777,22 +1753,20 @@ Type: color. Bound by 2 component(s).
 
 ### `color.inverse.interactive.destructive.subtle-fill.hover`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | (projection only) | container | appearance: outline · inset: default · state: hover · surface: inverse (12 of 576) |
-| flush-icon-button-destructive | (projection only) | container | shape: round · state: hover · surface: inverse (3 of 60) |
 | icon-button-destructive | (projection only) | container | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.destructive.subtle-fill.pressed`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | (projection only) | container | appearance: outline · inset: default · state: pressed · surface: inverse (12 of 576) |
-| flush-icon-button-destructive | (projection only) | container | shape: round · state: pressed · surface: inverse (3 of 60) |
 | icon-button-destructive | (projection only) | container | appearance: ghost, outline · state: pressed · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.destructive.text.hover`
@@ -1881,7 +1855,7 @@ Type: color. Bound by 4 component(s).
 |---|---|---|---|
 | button-neutral | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: inverse (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: inverse · trailing: true (18 of 576) |
-| flush-icon-button-neutral | (projection only) | icon | state: hover · surface: inverse (6 of 60) |
+| flush-icon-button | (projection only) | icon | state: hover · surface: inverse · tone: neutral (6 of 120) |
 | icon-button-neutral | (projection only) | icon | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
 | link | (projection only) | trailingVisual | state: hover · style: standalone · surface: inverse · tone: neutral (8 of 256) |
 
@@ -1893,7 +1867,7 @@ Type: color. Bound by 4 component(s).
 |---|---|---|---|
 | button-neutral | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: pressed · surface: inverse (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: inverse · trailing: true (18 of 576) |
-| flush-icon-button-neutral | (projection only) | icon | state: pressed · surface: inverse (6 of 60) |
+| flush-icon-button | (projection only) | icon | state: pressed · surface: inverse · tone: neutral (6 of 120) |
 | icon-button-neutral | (projection only) | icon | appearance: ghost, outline · state: pressed · surface: inverse (12 of 216) |
 | link | (projection only) | trailingVisual | state: pressed · style: standalone · surface: inverse · tone: neutral (8 of 256) |
 
@@ -1906,7 +1880,7 @@ Type: color. Bound by 4 component(s).
 | button-neutral | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: focus-visible, rest · surface: inverse (36 of 576) |
 |  |  | spinner | appearance: outline, text · state: pending · surface: inverse (36 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: inverse · trailing: true (45 of 576) |
-| flush-icon-button-neutral | (projection only) | icon | state: focus-visible, rest · surface: inverse (12 of 60) |
+| flush-icon-button | (projection only) | icon | state: focus-visible, rest · surface: inverse · tone: neutral (12 of 120) |
 | icon-button-neutral | (projection only) | icon | appearance: ghost, outline · state: focus-visible, rest · surface: inverse (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: inverse (12 of 216) |
 | link | (projection only) | trailingVisual | state: focus-visible, rest · style: standalone · surface: inverse · tone: neutral (16 of 256) |
@@ -1931,7 +1905,7 @@ Type: color. Bound by 3 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | (projection only) | container | appearance: outline · inset: default · state: hover · surface: inverse (12 of 576) |
-| flush-icon-button-neutral | (projection only) | container | shape: round · state: hover · surface: inverse (3 of 60) |
+| flush-icon-button | (projection only) | container | shape: round · state: hover · surface: inverse · tone: neutral (3 of 120) |
 | icon-button-neutral | (projection only) | container | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.neutral.overlay.pressed`
@@ -1941,7 +1915,7 @@ Type: color. Bound by 3 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | (projection only) | container | appearance: outline · inset: default · state: pressed · surface: inverse (12 of 576) |
-| flush-icon-button-neutral | (projection only) | container | shape: round · state: pressed · surface: inverse (3 of 60) |
+| flush-icon-button | (projection only) | container | shape: round · state: pressed · surface: inverse · tone: neutral (3 of 120) |
 | icon-button-neutral | (projection only) | container | appearance: ghost, outline · state: pressed · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.neutral.text.hover`
@@ -2033,7 +2007,7 @@ Type: color. Bound by 3 component(s).
 |---|---|---|---|
 | button | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: inverse (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: inverse · trailing: true (18 of 576) |
-| flush-icon-button | (projection only) | icon | state: hover · surface: inverse (6 of 60) |
+| flush-icon-button | (projection only) | icon | state: hover · surface: inverse · tone: primary (6 of 120) |
 | icon-button | (projection only) | icon | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.primary.icon.pressed`
@@ -2044,7 +2018,7 @@ Type: color. Bound by 3 component(s).
 |---|---|---|---|
 | button | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: pressed · surface: inverse (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: pressed · surface: inverse · trailing: true (18 of 576) |
-| flush-icon-button | (projection only) | icon | state: pressed · surface: inverse (6 of 60) |
+| flush-icon-button | (projection only) | icon | state: pressed · surface: inverse · tone: primary (6 of 120) |
 | icon-button | (projection only) | icon | appearance: ghost, outline · state: pressed · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.primary.icon.rest`
@@ -2056,7 +2030,7 @@ Type: color. Bound by 3 component(s).
 | button | (projection only) | leadingVisual | appearance: outline, text · leading: true · state: focus-visible, rest · surface: inverse (36 of 576) |
 |  |  | spinner | appearance: outline, text · state: pending · surface: inverse (36 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: inverse · trailing: true (45 of 576) |
-| flush-icon-button | (projection only) | icon | state: focus-visible, rest · surface: inverse (12 of 60) |
+| flush-icon-button | (projection only) | icon | state: focus-visible, rest · surface: inverse · tone: primary (12 of 120) |
 | icon-button | (projection only) | icon | appearance: ghost, outline · state: focus-visible, rest · surface: inverse (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: inverse (12 of 216) |
 
@@ -2080,7 +2054,7 @@ Type: color. Bound by 3 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | (projection only) | container | appearance: outline · inset: default · state: hover · surface: inverse (12 of 576) |
-| flush-icon-button | (projection only) | container | shape: round · state: hover · surface: inverse (3 of 60) |
+| flush-icon-button | (projection only) | container | shape: round · state: hover · surface: inverse · tone: primary (3 of 120) |
 | icon-button | (projection only) | container | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.primary.subtle-fill.pressed`
@@ -2090,7 +2064,7 @@ Type: color. Bound by 3 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | (projection only) | container | appearance: outline · inset: default · state: pressed · surface: inverse (12 of 576) |
-| flush-icon-button | (projection only) | container | shape: round · state: pressed · surface: inverse (3 of 60) |
+| flush-icon-button | (projection only) | container | shape: round · state: pressed · surface: inverse · tone: primary (3 of 120) |
 | icon-button | (projection only) | container | appearance: ghost, outline · state: pressed · surface: inverse (12 of 216) |
 
 ### `color.inverse.interactive.primary.text.hover`
@@ -2700,7 +2674,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `focus.ring.offset`
 
-Type: dimension. Bound by 24 component(s).
+Type: dimension. Bound by 22 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2711,9 +2685,7 @@ Type: dimension. Bound by 24 component(s).
 | checkbox-control | `ring-offset` | focusRing | state: focus-visible (18 of 90) |
 | choice-tile | `ring-offset` | focusRing | state: focus-visible (24 of 120) |
 | counter | `ring-offset` | focusRing | appearance: ghost · state: focus-visible (3 of 18) |
-| flush-icon-button | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
-| flush-icon-button-destructive | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
-| flush-icon-button-neutral | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
+| flush-icon-button | `ring-offset` | focusRing | state: focus-visible (24 of 120) |
 | focus-ring | `offset.control` | (not drawn) | — |
 | icon-button | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-destructive | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
@@ -2751,7 +2723,7 @@ Type: strokeStyle. Bound by 1 component(s).
 
 ### `focus.ring.width`
 
-Type: dimension. Bound by 31 component(s).
+Type: dimension. Bound by 29 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2765,9 +2737,7 @@ Type: dimension. Bound by 31 component(s).
 | code-input-cell | `border-width.focus-visible`, `border-width.focus-visible-filled` | container | state: focus-visible, focus-visible-filled (16 of 48) |
 | counter | `outline.block.border-width.focus-visible`, `outline.inline.border-width.focus-visible`, `ring-width` | control | appearance: outline · state: focus-visible (3 of 18) |
 |  |  | focusRing | appearance: ghost · state: focus-visible (3 of 18) |
-| flush-icon-button | `ring-width` | focusRing | state: focus-visible (12 of 60) |
-| flush-icon-button-destructive | `ring-width` | focusRing | state: focus-visible (12 of 60) |
-| flush-icon-button-neutral | `ring-width` | focusRing | state: focus-visible (12 of 60) |
+| flush-icon-button | `ring-width` | focusRing | state: focus-visible (24 of 120) |
 | focus-ring | `width` | ring | every member (2 of 2) |
 | icon-button | `ring-width` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-destructive | `ring-width` | focusRing | state: focus-visible (36 of 216) |
@@ -2882,7 +2852,7 @@ Type: dimension. Bound by 11 component(s).
 
 ### `icon.size.md`
 
-Type: dimension. Bound by 20 component(s).
+Type: dimension. Bound by 18 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2895,12 +2865,8 @@ Type: dimension. Bound by 20 component(s).
 | card-number-field | `size.large.mark-height` | cardMark | size: large (28 of 84) |
 | choice-tile | `size.medium.icon` | visual | size: medium (40 of 120) |
 | code-input-cell | `size.large.caret-height` | caret | size: large · state: focus-visible (2 of 48) |
-| flush-icon-button | `size.large.flush`, `size.large.icon` | container | shape: flush · size: large (10 of 60) |
-|  |  | icon | size: large (20 of 60) |
-| flush-icon-button-destructive | `size.large.flush`, `size.large.icon` | container | shape: flush · size: large (10 of 60) |
-|  |  | icon | size: large (20 of 60) |
-| flush-icon-button-neutral | `size.large.flush`, `size.large.icon` | container | shape: flush · size: large (10 of 60) |
-|  |  | icon | size: large (20 of 60) |
+| flush-icon-button | `size.large.flush`, `size.large.icon` | container | shape: flush · size: large (20 of 120) |
+|  |  | icon | size: large (40 of 120) |
 | icon | `size.medium` | (not drawn) | — |
 | icon-button | `size.medium.icon` | icon | size: medium · state: disabled, focus-visible, hover, pressed, rest (60 of 216) |
 |  |  | spinner | size: medium · state: pending (12 of 216) |
@@ -2926,7 +2892,7 @@ Type: dimension. Bound by 20 component(s).
 
 ### `icon.size.sm`
 
-Type: dimension. Bound by 36 component(s).
+Type: dimension. Bound by 34 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2953,12 +2919,8 @@ Type: dimension. Bound by 36 component(s).
 |  |  | leadingVisual | size: large (28 of 84) |
 | choice-tile | `size.small.icon` | visual | size: small (40 of 120) |
 | code-input-cell | `size.medium.caret-height` | caret | size: medium · state: focus-visible (2 of 48) |
-| flush-icon-button | `size.medium.flush`, `size.medium.icon`, `size.small.flush`, `size.small.icon` | container | shape: flush · size: medium, small (20 of 60) |
-|  |  | icon | size: medium, small (40 of 60) |
-| flush-icon-button-destructive | `size.medium.flush`, `size.medium.icon`, `size.small.flush`, `size.small.icon` | container | shape: flush · size: medium, small (20 of 60) |
-|  |  | icon | size: medium, small (40 of 60) |
-| flush-icon-button-neutral | `size.medium.flush`, `size.medium.icon`, `size.small.flush`, `size.small.icon` | container | shape: flush · size: medium, small (20 of 60) |
-|  |  | icon | size: medium, small (40 of 60) |
+| flush-icon-button | `size.medium.flush`, `size.medium.icon`, `size.small.flush`, `size.small.icon` | container | shape: flush · size: medium, small (40 of 120) |
+|  |  | icon | size: medium, small (80 of 120) |
 | icon | `size.small` | (not drawn) | — |
 | icon-button | `size.small.icon` | icon | size: small · state: disabled, focus-visible, hover, pressed, rest (60 of 216) |
 |  |  | spinner | size: small · state: pending (12 of 216) |
@@ -3306,22 +3268,20 @@ Type: dimension. Bound by 26 component(s).
 
 ### `radius.none`
 
-Type: dimension. Bound by 8 component(s).
+Type: dimension. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `inline.count.radius` (not drawn), `inline.dot.radius` (not drawn), `inline.status.radius` | surface | emphasis: subtle · style: inline · type: status (10 of 50) |
 | banner | `edge.full-bleed.radius` | container | edge: full-bleed (5 of 10) |
 | dialog | `placement.bottom.radius-bottom`, `placement.end.radius-bottom`, `placement.end.radius-top`, `placement.full.radius-bottom`, `placement.full.radius-top` | panel | placement: bottom, end, full (48 of 64) |
-| flush-icon-button | `radius.flush` | container | shape: flush (30 of 60) |
-| flush-icon-button-destructive | `radius.flush` | container | shape: flush (30 of 60) |
-| flush-icon-button-neutral | `radius.flush` | container | shape: flush (30 of 60) |
+| flush-icon-button | `radius.flush` | container | shape: flush (60 of 120) |
 | image | `frame-radius` | frame | every member (28 of 28) |
 | slider | `bar-end`, `range.bar-start` | bar | every member (120 of 120) |
 
 ### `radius.round`
 
-Type: dimension. Bound by 16 component(s).
+Type: dimension. Bound by 14 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3333,9 +3293,7 @@ Type: dimension. Bound by 16 component(s).
 |  |  | presenceRing | every member (30 of 30) |
 | badge | `contained.count.radius`, `contained.dot.radius`, `status-dot.radius` | statusDot | emphasis: subtle · style: inline · type: status (10 of 50) |
 |  |  | surface | emphasis: bold · size: medium · style: contained · type: count, dot (10 of 50) |
-| flush-icon-button | `radius.round` | container | shape: round (30 of 60) |
-| flush-icon-button-destructive | `radius.round` | container | shape: round (30 of 60) |
-| flush-icon-button-neutral | `radius.round` | container | shape: round (30 of 60) |
+| flush-icon-button | `radius.round` | container | shape: round (60 of 120) |
 | icon-button | `radius.circular` | container | shape: circular (108 of 216) |
 | icon-button-destructive | `radius.circular` | container | shape: circular (108 of 216) |
 | icon-button-neutral | `radius.circular` | container | shape: circular (108 of 216) |
@@ -3392,7 +3350,7 @@ Type: shadow. Bound by 1 component(s).
 
 ### `size.lg.height`
 
-Type: dimension. Bound by 27 component(s).
+Type: dimension. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3404,9 +3362,7 @@ Type: dimension. Bound by 27 component(s).
 | checkbox-row | `size.large.min-height` | row | size: large (2 of 6) |
 | choice-tile | `size.large.min-height` | container | size: large (40 of 120) |
 | counter | `size.large.height` | control | size: large (6 of 18) |
-| flush-icon-button | `size.large.round` | container | shape: round · size: large (10 of 60) |
-| flush-icon-button-destructive | `size.large.round` | container | shape: round · size: large (10 of 60) |
-| flush-icon-button-neutral | `size.large.round` | container | shape: round · size: large (10 of 60) |
+| flush-icon-button | `size.large.round` | container | shape: round · size: large (20 of 120) |
 | icon-button | `size.large.side` | container | size: large (72 of 216) |
 | icon-button-destructive | `size.large.side` | container | size: large (72 of 216) |
 | icon-button-neutral | `size.large.side` | container | size: large (72 of 216) |
@@ -3428,7 +3384,7 @@ Type: dimension. Bound by 27 component(s).
 
 ### `size.md.height`
 
-Type: dimension. Bound by 29 component(s).
+Type: dimension. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3439,9 +3395,7 @@ Type: dimension. Bound by 29 component(s).
 | checkbox-row | `size.medium.min-height` | row | size: medium (2 of 6) |
 | counter | `size.medium.height` | control | size: medium (6 of 18) |
 | divider | `vertical.false.height` | container | inset: middle-inset, none · labeled: false · orientation: vertical (4 of 14) |
-| flush-icon-button | `size.medium.round` | container | shape: round · size: medium (10 of 60) |
-| flush-icon-button-destructive | `size.medium.round` | container | shape: round · size: medium (10 of 60) |
-| flush-icon-button-neutral | `size.medium.round` | container | shape: round · size: medium (10 of 60) |
+| flush-icon-button | `size.medium.round` | container | shape: round · size: medium (20 of 120) |
 | focus-ring | `nominal-side` | ring | every member (2 of 2) |
 | icon-button | `size.medium.side` | container | size: medium (72 of 216) |
 | icon-button-destructive | `size.medium.side` | container | size: medium (72 of 216) |
@@ -3478,7 +3432,7 @@ Type: dimension. Bound by 5 component(s).
 
 ### `size.sm.height`
 
-Type: dimension. Bound by 27 component(s).
+Type: dimension. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3489,9 +3443,7 @@ Type: dimension. Bound by 27 component(s).
 | checkbox-row | `size.small.min-height` | row | size: small (2 of 6) |
 | choice-tile | `size.small.min-height` | container | size: small (40 of 120) |
 | counter | `size.small.height` | control | size: small (6 of 18) |
-| flush-icon-button | `size.small.round` | container | shape: round · size: small (10 of 60) |
-| flush-icon-button-destructive | `size.small.round` | container | shape: round · size: small (10 of 60) |
-| flush-icon-button-neutral | `size.small.round` | container | shape: round · size: small (10 of 60) |
+| flush-icon-button | `size.small.round` | container | shape: round · size: small (20 of 120) |
 | icon-button | `size.small.side` | container | size: small (72 of 216) |
 | icon-button-destructive | `size.small.side` | container | size: small (72 of 216) |
 | icon-button-neutral | `size.small.side` | container | size: small (72 of 216) |
@@ -4597,27 +4549,11 @@ Declared, not drawn: `color.icon.secondary`
 
 ### flush-icon-button
 
-27 token(s); 60 design-file member(s).
+37 token(s); 120 design-file member(s).
 
-`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.subtle-fill.hover`, `color.interactive.primary.subtle-fill.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
+`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.subtle-fill.hover`, `color.interactive.primary.subtle-fill.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
 
-Drawn, not declared: `color.border.transparent`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`
-
-### flush-icon-button-destructive
-
-27 token(s); 60 design-file member(s).
-
-`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.destructive.icon.hover`, `color.interactive.destructive.icon.pressed`, `color.interactive.destructive.icon.rest`, `color.interactive.destructive.subtle-fill.hover`, `color.interactive.destructive.subtle-fill.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.destructive.icon.hover`, `color.inverse.interactive.destructive.icon.pressed`, `color.inverse.interactive.destructive.icon.rest`, `color.inverse.interactive.destructive.subtle-fill.hover`, `color.inverse.interactive.destructive.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
-
-Drawn, not declared: `color.border.transparent`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.destructive.icon.hover`, `color.inverse.interactive.destructive.icon.pressed`, `color.inverse.interactive.destructive.icon.rest`, `color.inverse.interactive.destructive.subtle-fill.hover`, `color.inverse.interactive.destructive.subtle-fill.pressed`
-
-### flush-icon-button-neutral
-
-27 token(s); 60 design-file member(s).
-
-`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
-
-Drawn, not declared: `color.border.transparent`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`
+Drawn, not declared: `color.border.transparent`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`
 
 ### focus-ring
 

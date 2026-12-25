@@ -7,7 +7,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 - Web Studio: Studio in a browser. <!-- src: apps/studio/build-site.mjs@"/**\n * Site build (#104). Produces the directory Vercel publishes.".."* plus the repo's `docs"#eef7ea11 -->
 - Figma plugin: the same studio inside Figma <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#2eab50d5 -->, plus **Update file**, which writes to the file. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 - Agent, through the agent link: an AI agent driving the open plugin. See [Use the agent link](agent-link.md). <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#6f82c64a -->
-- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#e801f907 -->
+- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#5f655bb2 -->
 
 ✓ means the surface can do it. – means it can't.
 
@@ -42,11 +42,11 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Turn a set's updates off, or back on <!-- feature: updates-off --> | – | ✓ its ⋯ menu in Updates › Components | ✓ `updates-off` | – |
 | Record how a set looks now, so later edits can be told apart <!-- feature: capture-baseline --> | – | – | ✓ `capture-baseline` | – |
 | Bring variants Prism3 did not build into updates <!-- feature: adopt-members --> | – | – | ✓ `adopt-members` | – |
-| [Draw style guides](style-guides.md) <!-- feature: draw-style-guides --> | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `style-guide` | – |
+| [Draw style guides](style-guides.md) <!-- feature: draw-style-guides --> | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#b6a54bfa --> | ✓ `style-guide` | – |
 | [Remove what the brand no longer uses](update-a-file-safely.md#remove-what-the-brand-no-longer-uses), with a preview <!-- feature: prune --> | – | ✓ Updates › Clean up | ✓ `prune` | – |
-| Draw specs <!-- feature: draw-specs --> | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
-| Choose what Docs keeps: usage panels, specs and style-guide tables <!-- feature: docs-settings --> | – | ✓ Docs | ✓ `panels-add`, `docs-select`, `style-guide-select` | – |
-| Remove usage panels once Docs has none added <!-- feature: panels-clean --> | – | ✓ Updates › Clean up | ✓ `panels-clean` | – |
+| Draw specs <!-- feature: draw-specs --> | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#b6a54bfa --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
+| Choose what Docs keeps: style guides, usage sheets and specs <!-- feature: docs-settings --> | – | ✓ Docs | ✓ `panels-add`, `docs-select`, `style-guide-select` | – |
+| Remove usage sheets once Docs has none added <!-- feature: panels-clean --> | – | ✓ Updates › Clean up | ✓ `panels-clean` | – |
 | Keep a list of the built components in the file, for agents <!-- feature: component-manifest --> | – | ✓ on every build and update; Docs › Specs › Export manifest | – | – |
 | [Let an agent drive the plugin](agent-link.md) <!-- feature: agent-link-switch --> | – | ✓ the switch at the left rail's foot | – | – |
 | Read the file back <!-- feature: read-file --> | – | ✓ when the plugin opens | ✓ `readback`, `status` | – |

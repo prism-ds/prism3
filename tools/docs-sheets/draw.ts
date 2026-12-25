@@ -7,11 +7,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { animationsOf, arabicFiles, wholeFile } from '../../apps/plugin/docs-shim';
-import { badgePart, ensureDocsParts, examplePart, headerPart, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from '../../apps/plugin/src/docs-parts';
+import { animationsOf, arabicFiles, themedFile, wholeFile } from '../../apps/plugin/docs-shim';
+import { badgePart, ensureDocsParts, examplePart, headerPart, modesPart, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from '../../apps/plugin/src/docs-parts';
 import { planStyleGuide, readCatalog, runStyleGuide } from '../../apps/plugin/src/style-guide';
 import { isSheet } from '../../apps/plugin/src/style-guide-sheet';
-import { brandTheme, parseDesignMd, resolveAllModes } from '@prism3/engine';
+import { EXAMPLE_BRANDS_JSON, brandTheme, parseDesignMd, resolveAllModes, type BrandInput } from '@prism3/engine';
 import { htmlOf } from './html';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -28,13 +28,14 @@ const [out = 'docs-sheets-out', ...brands] = process.argv.slice(2);
 const STAND = { 'Clash Display': 'Syne' };
 
 const shots: { name: string; html: string }[] = [];
-for (const b of brands.length ? brands : ['harbor', 'aurora', 'aurora+arabic']) {
-  const [id, script] = b.split('+'), { input } = parseDesignMd(readFileSync(join(HERE, '../../packages/engine/examples', `${id}.design.md`), 'utf8'));
+for (const b of brands.length ? brands : ['harbor', 'aurora', 'aurora+arabic', 'prism3']) {
+  const [id, script] = b.split('+'), two = id === 'prism3' ? (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3 : null, input = two ?? parseDesignMd(readFileSync(join(HERE, '../../packages/engine/examples', `${id}.design.md`), 'utf8')).input;
   const files = script ? arabicFiles(brandTheme({ ...input, typography: { ...input.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } })) : {};
-  const host = wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma', id, f), 'utf8')));
+  // Prism3's example holds a second brand, which a committed emission doesn't: its file is themed here.
+  const host = two ? await themedFile(two) : wholeFile((f) => files[f] ?? JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma', id, f), 'utf8')));
   host.animations = animationsOf(brandTheme(input));
   const page = host.page('↳ File Components');
-  const got = await ensureDocsParts(host.api, page, [headerPart, sectionPart, stagePart, examplePart, rowPart, specimenPart, stripPart, badgePart, textPart]);
+  const got = await ensureDocsParts(host.api, page, [headerPart, sectionPart, stagePart, examplePart, rowPart, specimenPart, stripPart, modesPart, badgePart, textPart]);
   if (got.misses.length) console.log(`${b}: not found: ${got.misses.join('; ')}`);
   shots.push({ name: `parts-${b}`, html: `<div style="background:#d4d4d2;padding:40px;display:grid;gap:40px;justify-items:start;width:max-content">${Object.values(got.parts).map((n) => `<div style="background:${b === 'harbor' ? '#E9E9E8' : '#fff'}">${htmlOf(host, n, STAND)}</div>`).join('')}</div>` });
 

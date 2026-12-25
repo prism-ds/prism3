@@ -62,7 +62,7 @@ const main = async (): Promise<void> => {
     'plan/control: the file holds a hidden `brand` collection, and all of `core` is hidden too');
   const fromLayer = plan.tables.filter((t) => t.collectionId === layer.id);
   ok(!fromLayer.length, 'plan/no table is drawn from the `brand` collection', fromLayer.map((t) => t.title).join(', '));
-  const titles = plan.tables.map((t) => t.title).join(', '), want = before.tables.map((t) => t.title).join(', ');
+  const but = (p: typeof plan): string => p.tables.filter((t) => !t.columns).map((t) => t.title).join(', '), titles = but(plan), want = but(before);
   ok(before.tables.length > 40 && titles === want, 'plan/core and the rest draw the tables they do for one brand', titles === want ? `${plan.tables.length} tables` : `${titles}\n      for: ${want}`);
   const byId = new Map<string, Any>(file.vars.map((v: Any) => [v.id, v]));
   const hex = (id: string, mode: string): string => {

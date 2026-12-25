@@ -1220,205 +1220,16 @@
         "unverified": [
           "motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.",
           "The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host's fill it is not measured.",
-          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page per family (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<family>.overlay.*` against the family's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<family>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
+          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page at each tone (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<tone>.overlay.*` against that color's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<tone>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
         ],
         "evolution": [
           "Q283.3 A (2026-10-14): its own small def rather than an `inset` axis on IconButton's ghost appearance, so the three IconButton sets stay as they are.",
           "Q287 A (2026-10-14): one component with two shapes, `flush` and `round`, rather than a second def. The Counter's outlined appearance nests flush and its ghost appearance nests round.",
           "Q295 (2026-10-14): the name `FlushIconButton` / `flush-icon-button` (A); a 44×44 code-side hit area at every size, small included (A); sizes small, medium, large (A); `shape: flush | round` (A); round 36 / 44 / 56 (A); the glyph 20 / 20 / 24 on both shapes (A); the neutral roles as built (A).",
           "Q295.2 B (2026-10-14): primary and destructive beside neutral, on both shapes, as IconButton's three components: the bare id is primary, the siblings `-destructive` and `-neutral`, and each takes its IconButton's ghost ink and wash.",
+          "2026-12-22 (#5629, owner decision C): one component with a `tone` axis, neutral (the default) and primary, replacing the three components of Q295.2 B. Destructive is left out; it can return as a third tone. It stays separate from IconButton (Q283.3 A, Q386 A).",
           "Q296 A (2026-10-14): the 44px spacing between two flush icon buttons is center to center, so their 44×44 hit areas touch without overlapping.",
-          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) on all three families; the glyph carries the family color."
-        ],
-        "projection": []
-      },
-      "docGaps": [
-        {
-          "section": "content",
-          "field": "content.errorPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.emptyPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.dialogPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersedes",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersededBy",
-          "reason": "empty"
-        }
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "codeOnly": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED",
-          "description": "touch-target-expansion — the visible box is the glyph square (20px at small and medium, 24px at large) and carries no padding, so the hit area is at least 44×44px at every size in code: an invisible extension, such as a transparent `::before` inset outward and centered on the glyph, reaches past the glyph into the space around it, while the box stays glyph-sized so the glyph still lines up with the content edge. Figma has no hit areas, so it draws the glyph square only. A host must leave the extension room: two flush icon buttons closer than 44px apart, center to center, overlap their hit areas."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED",
-          "description": "focus-ring-offset — the ring geometry projects (an absolute sibling nesting the shared `focus-ring`), and its position is frozen at paste, as on IconButton: Figma's x and y accept no variable binding, so the build writes the sum of `focus.ring.offset` and `focus.ring.width`."
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED",
-          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED",
-          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled."
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED",
-          "description": "inactive — not projected: as on IconButton, its whole delta from `disabled` is behavioral, so a variant has nothing to encode, and the emitter special-cases `state === 'disabled'` only, so an `inactive` column would read as a normal enabled control. In code (isInactive) it retains tab order, keeps the control in the a11y tree, carries aria-disabled rather than the native attribute, and surfaces the blockage reason on focus."
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED",
-          "description": "RTL mirroring — only a directional glyph flips under RTL (a back or forward chevron); close, minus and plus stay as drawn."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED",
-          "description": "the round focus ring — on the circle, the ring is round too: its radius is the host radius plus the ring offset, derived in code as on IconButton's circular shape, since the shared ring binds no radius of its own."
-        }
-      ],
-      "notes": {
-        "contested": [
-          "TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance's properties under its layer name."
-        ],
-        "unverified": [
-          "motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.",
-          "The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host's fill it is not measured.",
-          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page per family (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<family>.overlay.*` against the family's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<family>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
-        ],
-        "evolution": [
-          "Q283.3 A (2026-10-14): its own small def rather than an `inset` axis on IconButton's ghost appearance, so the three IconButton sets stay as they are.",
-          "Q287 A (2026-10-14): one component with two shapes, `flush` and `round`, rather than a second def. The Counter's outlined appearance nests flush and its ghost appearance nests round.",
-          "Q295 (2026-10-14): the name `FlushIconButton` / `flush-icon-button` (A); a 44×44 code-side hit area at every size, small included (A); sizes small, medium, large (A); `shape: flush | round` (A); round 36 / 44 / 56 (A); the glyph 20 / 20 / 24 on both shapes (A); the neutral roles as built (A).",
-          "Q295.2 B (2026-10-14): primary and destructive beside neutral, on both shapes, as IconButton's three components: the bare id is primary, the siblings `-destructive` and `-neutral`, and each takes its IconButton's ghost ink and wash.",
-          "Q296 A (2026-10-14): the 44px spacing between two flush icon buttons is center to center, so their 44×44 hit areas touch without overlapping.",
-          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) on all three families; the glyph carries the family color."
-        ],
-        "projection": []
-      },
-      "docGaps": [
-        {
-          "section": "content",
-          "field": "content.errorPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.emptyPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.dialogPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersedes",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersededBy",
-          "reason": "empty"
-        }
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "codeOnly": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED",
-          "description": "touch-target-expansion — the visible box is the glyph square (20px at small and medium, 24px at large) and carries no padding, so the hit area is at least 44×44px at every size in code: an invisible extension, such as a transparent `::before` inset outward and centered on the glyph, reaches past the glyph into the space around it, while the box stays glyph-sized so the glyph still lines up with the content edge. Figma has no hit areas, so it draws the glyph square only. A host must leave the extension room: two flush icon buttons closer than 44px apart, center to center, overlap their hit areas."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED",
-          "description": "focus-ring-offset — the ring geometry projects (an absolute sibling nesting the shared `focus-ring`), and its position is frozen at paste, as on IconButton: Figma's x and y accept no variable binding, so the build writes the sum of `focus.ring.offset` and `focus.ring.width`."
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED",
-          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED",
-          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled."
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED",
-          "description": "inactive — not projected: as on IconButton, its whole delta from `disabled` is behavioral, so a variant has nothing to encode, and the emitter special-cases `state === 'disabled'` only, so an `inactive` column would read as a normal enabled control. In code (isInactive) it retains tab order, keeps the control in the a11y tree, carries aria-disabled rather than the native attribute, and surfaces the blockage reason on focus."
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED",
-          "description": "RTL mirroring — only a directional glyph flips under RTL (a back or forward chevron); close, minus and plus stay as drawn."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED",
-          "description": "the round focus ring — on the circle, the ring is round too: its radius is the host radius plus the ring offset, derived in code as on IconButton's circular shape, since the shared ring binds no radius of its own."
-        }
-      ],
-      "notes": {
-        "contested": [
-          "TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance's properties under its layer name."
-        ],
-        "unverified": [
-          "motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.",
-          "The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host's fill it is not measured.",
-          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page per family (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<family>.overlay.*` against the family's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<family>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
-        ],
-        "evolution": [
-          "Q283.3 A (2026-10-14): its own small def rather than an `inset` axis on IconButton's ghost appearance, so the three IconButton sets stay as they are.",
-          "Q287 A (2026-10-14): one component with two shapes, `flush` and `round`, rather than a second def. The Counter's outlined appearance nests flush and its ghost appearance nests round.",
-          "Q295 (2026-10-14): the name `FlushIconButton` / `flush-icon-button` (A); a 44×44 code-side hit area at every size, small included (A); sizes small, medium, large (A); `shape: flush | round` (A); round 36 / 44 / 56 (A); the glyph 20 / 20 / 24 on both shapes (A); the neutral roles as built (A).",
-          "Q295.2 B (2026-10-14): primary and destructive beside neutral, on both shapes, as IconButton's three components: the bare id is primary, the siblings `-destructive` and `-neutral`, and each takes its IconButton's ghost ink and wash.",
-          "Q296 A (2026-10-14): the 44px spacing between two flush icon buttons is center to center, so their 44×44 hit areas touch without overlapping.",
-          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) on all three families; the glyph carries the family color."
+          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) at every color; the glyph carries it."
         ],
         "projection": []
       },
@@ -5333,7 +5144,7 @@
           "Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.",
           "Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.",
           "Owner decision (2026-10-16, #2609): the close button is always the X. It shows the close icon on every member, and Dialog has no icon swap property; a product that needs another X changes the close glyph in its icon set or edits the component.",
-          "Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a FlushIconButton.Neutral, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.",
+          "Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a neutral FlushIconButton, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.",
           "Owner QA (2026-10-19): the close button takes the flush shape, not round. The X is the bare glyph with no edge or fill, and its 44×44px hit area is drawn in code.",
           "Owner decision Q363 (2026-10-16, #2661): the footer is a nested Button group whose native slot holds the buttons, replacing two fixed nested Buttons per layout. Cancel reads \"Cancel\" and Save \"Save\"; Cancel is Button.Neutral when the file has it and the primary Button otherwise (Q363.8 as amended, Q386), and since Q418 that is the Dialog's own preference on its nest of the group, which on its own keeps the primary outline Button; the `actions` prop is a slot of one to three Button elements (Q363.10 A).",
           "Owner decision Q483 A (2026-10-20, #2877), amending Q303.1: a side placement, as a value of `placement` and not a new component, for a sign-in or filter panel that slides in from the edge. Q488 A: it is `end`, the writing direction's end edge. Q489 A: one width, 480px, and no size, so 18 members. Q490 A: every corner square. Q491 A: reduced motion stays instant at every placement, and the contract no longer calls it a fade. Q492 A: the existing footers (an equal-width footer is #2880). Q493 A: the aliases side-sheet and drawer. Still a modal dialog with the scrim behind it.",
@@ -5596,12 +5407,12 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "That the nested Button and FlushIconButton.Neutral carry their prototype reactions into the toast's instances on the canvas, as they do inside Dialog.",
+          "That the nested Button and FlushIconButton (neutral) carry their prototype reactions into the toast's instances on the canvas, as they do inside Dialog.",
           "The live-region timing (one frame after the region exists) and NVDA's behavior, against current assistive technology."
         ],
         "evolution": [
           "The success glyph is the solid circled check, Banner's (owner decision 6 A on #5483, 2026-12-23). Toast was built to match Banner, which moved to the solid glyphs later (#2925).",
-          "Decided: Q436 (a) (#2668): the close nests FlushIconButton.Neutral (Q386, as Dialog), not the proposal's IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton's) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button's text, as Dialog's footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).",
+          "Decided: Q436 (a) (#2668): the close nests FlushIconButton (neutral) (Q386, as Dialog), not the proposal's IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton's) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button's text, as Dialog's footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).",
           "Decided: Q3165.1 A (#3165): with the message at 14px, the card takes a floor at `size.md.height`, so a one-line toast with no action measures 44 at comfortable rather than 37; the alternatives were holding 40 with a 24px floor on the message row, or no floor.",
           "Owner decisions: the proposal and wireframe on #2668, every numbered call A (2026-10-16): toast for the user's own action and safe to miss, errors to a banner; intents neutral and success; no glyph on neutral; bottom center below 768px and the bottom inline-end corner from 768px; one at a time, the newest replacing; 6s with a 5s floor and pauses, no timer with an action; at most one action that also exists elsewhere; close on by default; the inverse surface; F6 in, Escape out; built at 360; named Toast with its aliases; the wording as drafted.",
           "Owner request (#3165, 2026-10-30): the message moves from `type.body.md` (16px) to `type.body.sm` (14px), after the option rows' 14px label (#3153).",
@@ -6842,7 +6653,7 @@
           "#3554 Q-CC26 A (owner decision 2026-11-11): the close button's part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses (\"Dismiss error message\"), because several banners can share a page, while a Toast is one at a time (\"Dismiss\") and a Dialog closes (\"Close\").",
           "#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand's rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body's last word, in a wrapping, baseline-aligned row, never with the action.",
           "#2924 (owner Q693 A, Q707 A): a brand-wide Banner style, Tinted (the default) or Outlined, which moves the four fill bindings and nothing else. Bold, a solid tone fill, is held on #3038.",
-          "Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton.Neutral with the close glyph fixed and no swap, as Dialog's close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.",
+          "Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton (neutral) with the close glyph fixed and no swap, as Dialog's close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.",
           "#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root's `minWidth`; in code clamped to the host.",
           "Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6's two actions; the full width made visibly different (Q533.4).",
           "Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.",
