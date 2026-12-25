@@ -313,6 +313,30 @@
         "sha256": "3fb5156ca7d5d06f82d808298f5694c4e0ce647bad5bbeaede0a91b462f56eda"
       }
     },
+    "choice-tile": {
+      "set": {
+        "members": 120,
+        "assignments": 552,
+        "sha256": "83b283558686141022decd97aad889f06c0dfa1ecb9b2f6844d397a1414b4a91"
+      },
+      "grid": {
+        "members": 144,
+        "assignments": 660,
+        "sha256": "ddd51b9453dc2c28884e91d73293372a4f14217c99e17d88266aa70bc3db7d4d"
+      }
+    },
+    "choice-tile-group": {
+      "set": {
+        "members": 48,
+        "assignments": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "grid": {
+        "members": 48,
+        "assignments": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
     "switch-control": {
       "set": {
         "members": 40,

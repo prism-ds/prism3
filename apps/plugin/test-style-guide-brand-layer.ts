@@ -77,7 +77,10 @@ const main = async (): Promise<void> => {
   };
   const colors = plan.tables.filter((t) => nameOf(t.collectionId) === 'color').flatMap((t) => t.rows.flatMap((r) => r.cells.map((c) => ({ name: r.name, got: c.value.split(' ')[0].toUpperCase(), want: hex(r.variableId, c.modeId) })))).filter((c) => c.want);
   const wrong = colors.filter((c) => c.got !== c.want);
-  ok(colors.length > 1000 && !wrong.length, 'plan/every value is still read through the layer', `${colors.length} colors${wrong.length ? `; ${wrong.slice(0, 3).map((c) => `${c.name} ${c.got} for ${c.want}`).join('; ')}` : ''}`);
+  // Light and Dark of every color role: the sheets show those two (#4488).
+  ok(colors.length > 450 && !wrong.length, 'plan/every value is still read through the layer', `${colors.length} colors${wrong.length ? `; ${wrong.slice(0, 3).map((c) => `${c.name} ${c.got} for ${c.want}`).join('; ')}` : ''}`);
+  const first = plan.tables.find((t) => t.title === 'Text' && nameOf(t.collectionId) === 'color')!.rows.slice(0, 3).map((r) => (r.cells[0] as Any).from).join();
+  ok(first === 'neutral/950,neutral/550,neutral/450', 'plan/a row names the palette step past the layer, not the layer', first);
   const listed = catalogFor(catalog, null, true).collections.map((c) => c.name);
   ok(listed.includes('core') && listed.includes('color') && !listed.includes('brand'), 'page/Docs lists core and color, and not the brand layer', listed.slice(0, 3).join(', '));
 

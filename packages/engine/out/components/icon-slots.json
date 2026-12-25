@@ -594,6 +594,7 @@
         "button-destructive",
         "button-neutral",
         "card-number-field",
+        "choice-tile",
         "flush-icon-button",
         "flush-icon-button-destructive",
         "flush-icon-button-neutral",
@@ -1115,6 +1116,13 @@
       },
       "kind": "drawn",
       "glyph": "minus"
+    },
+    "choice-tile.visual": {
+      "component": "choice-tile",
+      "part": "visual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
     },
     "counter.decrement": {
       "component": "counter",

@@ -5127,7 +5127,12 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
       `#5484 every Add a color is a text button under its color, and Add brand color is the only boxed one (${JSON.stringify(adds)})`);
     // Under the primary the words are said once, by the button, with the lever's ⓘ beside it. MUTATION: the heading kept
     // (`pinList`'s `head?.remove()` dropped) → this arm, by name.
-    const once = await pins.evaluate((el) => ({ said: el.innerText.split('Add a color').length - 1, info: el.querySelector('[data-p3="lever-info"]')?.checkVisibility() ?? false }));
+    // #6510: the block is found and read in one evaluate, since the renames above replace it a moment later and a replaced
+    // element's button is not visible. A button that never shows runs the wait out, and the read then fails by name.
+    const once = await page.waitForFunction(() => {
+      const el = document.querySelector('[data-p3="lever-primary-pins"]');
+      return el?.querySelector('[data-p3="lever-info"]')?.checkVisibility() ? { said: el.innerText.split('Add a color').length - 1, info: true } : null;
+    }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => ({ said: null, info: false }));
     ok(once.said === 1 && once.info, `#5484 the primary says Add a color once, its info button beside it (${JSON.stringify(once)})`);
     await hooks.click(addBtn);
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 1, null, { timeout: 5000 }).catch(() => {});
@@ -23670,7 +23675,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       group: !!document.querySelector('[data-p3="update-row-panels"]'), consequence: !!document.querySelector('[data-p3="clean-consequence"]') }));
     ok(canon(count) === canon({ type: 'panels-clean', confirm: false })
       && canon(cl.rows) === canon([['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off'], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off']])
-      && cl.note === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items',
+      && cl.note === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items. Saves a version first.',
       `${where}: Q3137.7 A, #5198 slice 4: with panels not added, Clean up counts the drawn panels as it opens, one Usage panels row per set, named as the host names it, and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
     // #4927 (owner decision (b), 2026-12-04): the consequence line speaks of styles and variables, so a Clean up holding
     // only usage panels has none. The arm below, with a Styles row, has it once. MUTATION: `cleanConsequenceOf` always
@@ -23716,7 +23721,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
           return [row?.querySelector('.p3-upd-setname')?.textContent ?? null, row?.querySelector('.p3-upd-setline')?.textContent ?? null,
             row?.querySelector('.p3-upd-word')?.textContent ?? null, b.getAttribute('aria-checked'), row?.getAttribute('data-held') ?? null];
         }),
-        master: m?.getAttribute('aria-checked') ?? null, masterText: m?.textContent ?? null, masterCount: m?.querySelector('.p3-upd-count')?.textContent ?? null,
+        why: [...document.querySelectorAll('[data-p3="clean-row-why"]')].map((n) => n.textContent), master: m?.getAttribute('aria-checked') ?? null, masterText: m?.textContent ?? null, masterCount: m?.querySelector('.p3-upd-count')?.textContent ?? null,
         consequence: [...document.querySelectorAll('[data-p3="clean-consequence"]')].map((n) => n.textContent),
         last: [...(document.querySelector('[data-p3="update-body"]')?.children ?? [])].at(-1)?.getAttribute('data-p3') ?? null,
         line: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null,
@@ -23732,24 +23737,24 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         ['color', '3 variables Prism3 no longer writes', '3 stale', 'true', null], ['size', '2 variables Prism3 no longer writes', '2 stale', 'true', null],
         ['Button', '2 canvas labels Prism3 no longer draws', STALE, 'true', null],
         ['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null],
-        ['Elevation', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null], ['Opacity', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null],
-        ['Breakpoints', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null]])
-      && rows.master === 'true' && rows.masterText === 'Remove 41 of 41' && rows.masterCount === '41 of 41'
-      && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.']) && rows.last === 'clean-consequence'
-      && rows.line === 'Removing 41 of 41 items' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 41 items'
+        ['Elevation', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null], ['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null],
+        ['Breakpoints', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]])
+      && rows.master === 'true' && rows.masterText === 'Remove 38 of 41' && rows.masterCount === '38 of 41' && canon(rows.why) === canon(['Edited', 'Edited', 'Edited'])
+      && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it.']) && rows.last === 'clean-consequence'
+      && rows.line === 'Removing 38 of 41 items. Saves a version first.' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 38 items'
       && canon(rows.chevrons) === canon(['Stale variables in color', 'Stale variables in size']) && rows.oneRow && rows.clipped.length === 0 && rows.tab === 'Clean up 41',
-      `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked; "Remove 41 of 41"; the consequence line once, at the end; the foot "Removing 41 of 41 items", Cancel and "Remove 41 items" on one row, none clipped (${JSON.stringify(rows)})`);
-    // Holds: Opacity, size and Slider unchecked.
-    for (const name of ['Opacity', 'size', 'Slider']) {
+      `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked but the three tables somebody changed, marked Edited (#6140); "Remove 38 of 41"; the consequence line once, at the end; the foot "Removing 38 of 41 items", Cancel and "Remove 38 items" on one row, none clipped (${JSON.stringify(rows)})`);
+    // Holds: size and Slider unchecked, and two of the tables ticked, so Opacity alone stays as it opened.
+    for (const name of ['Elevation', 'Breakpoints', 'size', 'Slider']) {
       await hooks.click(page.locator(`[data-p3="clean-pick"][aria-label="${name}"]`));
       await settle(page);
     }
     const held = await list();
     const heldRow = (name) => held.rows.find((x) => x[0] === name);
     const dim = await page.evaluate(() => { const row = document.querySelector('.p3-upd-qrow[data-held="true"]'); return row ? Number(getComputedStyle(row.querySelector('.p3-upd-qtext')).opacity) : null; });
-    ok(held.master === 'mixed' && held.masterText === 'Remove 28 of 41' && held.line === 'Removing 28 of 41 items' && held.label === 'Remove 28 items' && held.tab === 'Clean up 41'
-      && ['Opacity', 'size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
-      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && heldRow('Opacity')?.[2] === 'Retired' && dim === 1,
+    ok(held.master === 'mixed' && held.masterText === 'Remove 28 of 41' && held.line === 'Removing 28 of 41 items. Saves a version first.' && held.label === 'Remove 28 items' && held.tab === 'Clean up 41'
+      && ['size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
+      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && canon(heldRow('Opacity')) === canon(['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]) && dim === 1,
       `${where}: #5198 s4 Clean up holds: an unchecked row stays in place, nothing faded (#5770), "Kept · stays for a later clean-up", its status word kept; the master mixed; the foot counts 28 of 41 (${JSON.stringify({ master: held.master, text: held.masterText, line: held.line, dim, rows: held.rows.filter((x) => x[4]) })})`);
     // The slide-over: color's chevron, then Escape back to the list, focus on the chevron that opened it.
     await page.locator('[data-key="clean-open=color"]').focus();
@@ -23765,7 +23770,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(slid.title === 'color' && slid.sum === '3 stale variables'
       && canon(slid.values) === canon([['pds3/color/surface/raised', STALE], ['pds3/color/surface/sunken', STALE], ['pds3/color/ink/muted', STALE]])
       && slid.note === 'A collection is removed as a whole. Keep it with its checkbox.' && slid.boxes === 0 && slid.focus === 'update-slide-back' && !slid.list
-      && slid.foot === 'Removing 28 of 41 items',
+      && slid.foot === 'Removing 28 of 41 items. Saves a version first.',
       `${where}: #5198 s4 Clean up slide-over: a collection's chevron slides over to its stale variables, each its full path and Stale, no checkboxes, the board's note, the foot kept (${JSON.stringify(slid)})`);
     const ms = await measure(page, `${where} / Clean up, a collection`, 'figma', w);
     check(ms, `${where} / Clean up, a collection`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]'] });
@@ -23794,7 +23799,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
     const s2b = await sent();
-    const PRUNE = 'prune:true:{"styles":[],"collections":["size"],"modes":[],"furniture":[],"pages":[]}';
+    const PRUNE = 'prune:true:{"styles":[],"collections":["size"],"modes":[],"furniture":[],"pages":[],"also":[]}';
     const PANELS = 'panels:true:["s2"]';
     ok(canon(s2b) === canon([PRUNE, PANELS]),
       `${where}: #4927 Clean up rows: opened again while Remove's removals run, it asks for no dry run beside them (${JSON.stringify(s2b)})`);
@@ -23817,12 +23822,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="clean-master"]'));
     await settle(page);
     const none = await list();
-    ok(none.master === 'false' && none.rows.every((x) => x[3] === 'false' && x[4] === 'true') && none.label === 'Remove 0 items'
+    ok(none.master === 'false' && none.rows.every((x) => x[3] === 'false' && x[4] === (x[0] === 'Opacity' ? null : 'true')) && none.label === 'Remove 0 items'
       && await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled === true),
       `${where}: #5198 s4 Clean up master: pressed with every row checked, it holds every row, and Remove is off (${JSON.stringify({ master: none.master, label: none.label })})`);
     await hooks.click(page.locator('[data-p3="clean-master"]'));
     await settle(page);
-    ok((await list()).master === 'true', `${where}: #5198 s4 Clean up master: pressed again, every row is back in`);
+    // #6140: it never ticks a row that may be somebody's. MUTATION: the master's press over `items`, not `plain` → this arm.
+    const back2 = await list();
+    ok(back2.master === 'true' && back2.rows.every((x) => x[3] === (x[0] === 'Opacity' ? 'false' : 'true')), `${where}: #5198 s4 Clean up master: pressed again, every row is back in but the edited table, which only its own tick takes (${JSON.stringify(back2.rows.map((x) => [x[0], x[3]]))})`);
     // #4927 (review nit 2): a prune that fails stops the rest. Remove posts the prune; the host refuses it (`ok:false`, as
     // `main.ts` posts a refusal); no panels and no tables removal follows. MUTATION: `advance` without its stop on a
     // failed prune (`shell/update-file.ts`) → `#4927 Clean up rows: a failed prune stops …`, by name.
@@ -30168,9 +30175,8 @@ for (const w of [1280, 380]) {
     ok(o.title === 'Unused icons' && o.name === 'Remove unused icons' && o.boxName === 'Remove unused icons' && o.tile === 'icon' && JSON.stringify(o.lines) === JSON.stringify([
       'icon/plus, icon/minus, icon/check, icon/eye-filled · Prism3 no longer builds them for this brand',
       'After the update, each one is removed only if nothing in this file uses it.',
-      'Prism3 can’t tell if a glyph was only moved or rotated.',
       'Kept icon/close: 2 instances still use it (Card on Cards).', 'Kept icon/menu, icon/edit: edited by hand.']),
-      `${where}: names every icon it would remove, the rule, what Prism3 can't tell, and each one kept with why (${JSON.stringify(o.lines)})`);
+      `${where}: names every icon it would remove, the rule, and each one kept with why (${JSON.stringify(o.lines)})`);
     ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4100-offer-${w}.png`) });
     step = 'tick';
@@ -30283,7 +30289,7 @@ for (const w of [1280, 380]) {
     ok(o.title === 'Sizes turned off' && o.name === 'Remove sizes turned off' && o.boxName === 'Remove sizes turned off' && JSON.stringify(o.lines) === JSON.stringify([
       'Button: large (192 variants) · removed by the Sizes setting', 'Tag: small (15 variants) · removed by the Sizes setting',
       'Each size is counted again after the update, and removed only if nothing in this file uses it.',
-      'Prism3 can’t tell if a layer in one was only moved, resized, rotated, masked or locked, or given a blend mode, an annotation or a dev status. Look through these sizes before you remove them.',
+      'Prism3 can’t tell if a layer in one was only moved or resized, or if something was changed inside a nested component. Look through these sizes before you remove them.',
       'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.', S_KEPT]),
       `${where}: names each set, its sizes and count, the rule, what Prism3 can't see, and what stays with where (${JSON.stringify(o.lines)})`);
     ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
@@ -32026,6 +32032,53 @@ for (const w of [1280, 380]) {
     ok(false, `${where}: the one-brand case stopped — ${stopped(e)}`);
   } finally { await one.ctx.close(); }
 }
+}
+
+if (runs('5828')) {
+console.log(`\n#5828 — the names a custom mode can have in the file go to the plugin with the theme\n${'='.repeat(78)}`);
+// Mutations: `earlierModeNames()` dropped from Apply's post → `#5828 applied`; from the recount's → `#5828 counted`; from
+// the kept work's → `#5828 kept`.
+const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+try {
+  await page.evaluate(() => { window.__m = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['apply-theme', 'due-request', 'keep-edits'].includes(m.type)) window.__m.push(m);
+    // Each recount answered as the plugin does: the file differs from the panel's brand, so Theme opens ticked.
+    if (m?.type === 'due-request') window.postMessage({ pluginMessage: { type: 'file-due', seq: m.seq, present: ['button'], theme: true, themeDetail: null, due: { button: { state: 'current' } } } }, '*'); }); });
+  await postMsg(page, { type: 'kept-edits', file: 'Shop', session: 's1', ok: true, sets: [] });
+  await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, customModes: [...(BOOT_INPUT.customModes ?? []), { name: 'promo', base: 'light' }] } });
+  await settle(page);
+  await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } }, unpaneled: [], panelLeads: 1 });
+  await goPlace(page, 'brand');
+  const field = page.locator('[data-p3="custom-mode-name"]').last();
+  ok(await field.inputValue() === 'promo', '#5828 premise: the file\'s promo is the last custom mode');
+  for (const name of ['offer', 'sale']) { await hooks.fill(field, name); await field.press('Enter'); await settle(page); }
+  const want = JSON.stringify({ sale: ['promo'] });
+  await page.waitForFunction((w) => window.__m.some((m) => m.type === 'due-request' && JSON.stringify(m.modesWere) === w), want, WAIT).catch(() => {});
+  const counted = await page.evaluate(() => JSON.stringify(window.__m.filter((m) => m.type === 'due-request').at(-1)?.modesWere ?? null));
+  ok(counted === want, `#5828 counted: the badge's recount carries the name the file has for the renamed mode (${counted})`);
+  await page.waitForFunction((w) => window.__m.some((m) => m.type === 'keep-edits' && Object.values(m.own).some((o) => JSON.stringify(o.brand?.modesWere) === w)), want, WAIT).catch(() => {});
+  const kept = await page.evaluate(() => JSON.stringify(Object.values(window.__m.filter((m) => m.type === 'keep-edits').at(-1)?.own ?? {}).map((o) => o.brand?.modesWere ?? null)));
+  ok(kept === `[${want}]`, `#5828 kept: work kept for the next opening carries it (${kept})`);
+  await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+  await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } }, unpaneled: [], panelLeads: 1 });
+  await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+  await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+  await page.waitForFunction(() => window.__m.some((m) => m.type === 'apply-theme'), null, WAIT).catch(() => {});
+  const applied = await page.evaluate(() => { const m = window.__m.find((x) => x.type === 'apply-theme'); return m ? [JSON.stringify(m.modesWere ?? null), (m.input.customModes ?? []).at(-1)?.name, JSON.stringify(m.input).includes('promo')] : null; });
+  ok(applied?.[0] === want && applied[1] === 'sale' && applied[2] === false, `#5828 applied: Theme carries it too, and the brand itself doesn't (${JSON.stringify(applied)})`);
+  // Once the plugin says the file holds the brand, the mode has its own name there. Mutation: `modesLanded` not called → this arm.
+  await page.evaluate(() => { window.__m = []; });
+  await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'done', lines: ['done'], modes: 'written' });
+  await settle(page);
+  await updatesClosed(page);
+  await goPlace(page, 'brand');
+  await hooks.fill(field, 'deal'); await field.press('Enter'); await settle(page);
+  await page.waitForFunction(() => window.__m.some((m) => m.type === 'due-request' && m.modesWere?.deal), null, WAIT).catch(() => {});
+  const after = await page.evaluate(() => JSON.stringify(window.__m.filter((m) => m.type === 'due-request').at(-1)?.modesWere ?? null));
+  ok(after === '{"deal":["sale"]}', `#5828 written: after the run, a second rename is from the name that run wrote (${after})`);
+  ok(errors.length === 0, `#5828: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+} catch (e) {
+  ok(false, `#5828: the case stopped — ${stopped(e)}`);
+} finally { await ctx.close(); }
 }
 
 if (runs('4992-S4')) {
@@ -34372,6 +34425,56 @@ for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4869: the web fetches the review as a file of its own once the page is idle. A scan then opens offline; one opened before the
+// file is here says Start is reading; a file that can't be had says so and is asked for again; and another build's asks for a
+// reload. EXPECTED is typed here. MUTATIONS: the idle fetch dropped (`web-start-review.ts`) → `… offline`; `set({ phase:
+// 'opening' })` dropped (`start-area.ts`) → `… late`; the retry's own address dropped → `… asked for again`; `seal` made a
+// constant (`on-demand.mjs`) → `… another build's`.
+for (const what of ['offline', 'late', 'refused', "another build's"]) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const scan = () => hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
+  const here = (role) => page.waitForSelector(`[data-p3="${role}"]`, WAIT).then(() => true, () => false);
+  const gone = () => hooks.click(page.locator('[data-p3="review-over"]'));
+  const asked = [];
+  let held = null, answer = (route) => route.continue();
+  try {
+    await page.route(/\/dist\/start-review\.js/, (route) => { asked.push(new URL(route.request().url()).search); return answer(route); });
+    if (what === 'late') answer = (route) => new Promise((go) => { held = () => { held = null; go(route.continue()); }; });
+    if (what === 'refused') answer = (route) => route.abort();
+    // What a page left open over a deploy gets: the file of a build whose names have moved.
+    if (what === "another build's") answer = async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/\$[0-9a-f]{12}\b/, '$000000000000') }); };
+    await page.reload({ waitUntil: 'load' });
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-open-scan"]');
+    for (let i = 0; i < 100 && !asked.length; i++) await page.waitForTimeout(50);
+    ok(asked.length === 1 && asked[0] === '', `#4869 the review, ${what}: the page asks for it once by itself, before a scan is opened (${JSON.stringify(asked)})`);
+    if (what === 'offline') { await page.waitForLoadState('networkidle'); await ctx.setOffline(true); }
+    await scan();
+    if (what === 'offline') ok(await here('review-list') && asked.length === 1, '#4869 the review, offline: a scan opens with no network once the page has loaded');
+    if (what === 'late') {
+      const line = await here('review-opening') ? await page.locator('[data-p3="review-opening"]').evaluate((n) => [n.textContent, n.getAttribute('role')]) : null;
+      ok(JSON.stringify(line) === '["Reading this file","status"]', `#4869 the review, late: Start says it is reading until the file is here (${JSON.stringify(line)})`);
+      held?.();
+      ok(await here('review-list') && asked.length === 1, `#4869 the review, late: … then it opens, from the one fetch (${asked.length})`);
+    }
+    if (what === 'refused' || what === "another build's") {
+      const said = await here('review-error') ? (await readStart(page)).error : null;
+      const want = what === 'refused' ? 'The review didn’t load. Check your connection, then open the scan again.' : 'The review didn’t load. Reload the page, then open the scan again.';
+      ok(said === want, `#4869 the review, ${what}: Start says so in words (${JSON.stringify(said)})`);
+      await gone();
+      await hooks.need(page, '[data-p3="review-open-scan"]');
+    }
+    if (what === 'refused') {
+      answer = (route) => route.continue();
+      await scan();
+      ok(await here('review-list') && new Set(asked).size === asked.length, `#4869 the review, refused: it is asked for again at a new address, and opens (${JSON.stringify(asked)})`);
+    }
+    const loose = errors.filter((e) => !e.startsWith('console.error'));   // a failed load is logged, by the browser and by Start
+    ok(loose.length === 0, `#4869 the review, ${what}: nothing is thrown past Start (${loose.join('; ')})`);
+  } catch (e) {
+    ok(false, `#4869 the review, ${what}: the case stopped — ${stopped(e)}`);
+  } finally { held?.(); await ctx.close(); }
+}
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a
 // review with choices in it asks the browser before the page is left. EXPECTED is typed here. MUTATIONS: the `PARTS` check
 // dropped (`state/start-review.ts`) → `#6061 an incomplete scan …`; `reviewTouched` dropped from `syncLeaving` → `#6061
@@ -35286,6 +35389,17 @@ for (const theme of ['light', 'dark']) {
       const lines = await keptIn5262(page);
       ok(canon(lines) === canon(kept), `${where}: ${name}: what stays is named under it (${JSON.stringify(lines)})`);
     }
+    // #6176: usage panels to remove, and no stale styles or variables: the result line isn't drawn over them, whichever answer
+    // lands first. MUTATION: `items.length` out of `cleanBody`'s verdict branch → this arm.
+    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: null } });
+    for (const kept of [[], [KEPT_5262]]) {
+      await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'No stale items.', groups: { ...NO_ROWS_5262, kept } });
+      await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 5, removable: 5, removed: 0, kept: 0, sets: [{ set: 's1', name: 'Checkbox', n: 5 }] });
+      await hooks.need(page, '[data-p3="clean-row-panels"]');
+      const over = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null), stays = await keptIn5262(page);
+      ok(over === null && canon(stays) === canon(kept), `${where}: #6176 panels to remove: no line above them says there is nothing to remove (read ${JSON.stringify(over)}; kept ${JSON.stringify(stays)})`);
+    }
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: null } });
     // #6010: beside rows to remove, the kept style is a line under them, never a row. MUTATION: the `clean-kept` lines dropped from `cleanBody` → this arm.
     await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 1, summary: 's', previewHash: 'h', groups: { ...NO_ROWS_5262, styles: [{ kind: 'text', names: ['body/3xl'], renamed: [] }], kept: [KEPT_5262] } });
     await hooks.need(page, '[data-p3="clean-row-styles"]');
@@ -36350,6 +36464,74 @@ const steady = async (page, sel, post) => {
   } finally { await agent.ctx.close(); }
 }
 } // 6313
+
+if (runs('6502')) {
+console.log(`\n#6502 — a press counts when a progress message lands while it is down\n${'='.repeat(78)}`);
+// A real press, held while three progress messages land, then let go. EXPECTED, typed: the pressed button is the one there on
+// release, so its click counts, and what the messages said is drawn right after. Mutation, failing by name: `paint` without
+// `holdPressed` → Space, Stop and Hide updates; `if (owed) now()` dropped from
+// `release` → the press let go away from Stop.
+{
+  const where = '6502 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const DUE = { state: 'due', reason: 'definition' };
+    const file = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: DUE, tag: DUE } };
+    const set = (def, members, update) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
+    const check = { type: 'update-check', previewHash: 'H-6502', missing: [], refused: [], sets: [set('button', 576, 24), set('tag', 45, 12)] };
+    const onRow = (i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2, fill: { done: i, total: 24 } });
+    const row = () => page.evaluate(() => document.querySelector('[data-p3="update-run-row"][data-state="running"]')?.dataset.id ?? null);
+    /** Hold `sel` down, with the pointer or with Space, through three messages, the last one `last`: whether it is the same button. `off`
+     *  lets the pointer go away from it, so no click follows. */
+    const through = async (sel, last, { key = false, off = false } = {}) => {
+      await hooks.need(page, sel, WAIT);
+      const b = await page.locator(sel).boundingBox();
+      await page.evaluate((q) => { window.__pressed = document.querySelector(q); if (window.__pressed) window.__pressed.focus(); }, sel);
+      if (key) await page.keyboard.down(' ');
+      else { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); }
+      for (const say of [() => onRow(5), () => onRow(6), last]) { await say(); await page.waitForTimeout(30); }
+      const same = await page.evaluate((q) => document.querySelector(q) === window.__pressed, sel);
+      if (off) await page.mouse.move(b.x + b.width / 2, b.y + b.height + 200);
+      if (key) await page.keyboard.up(' '); else await page.mouse.up();
+      await page.waitForTimeout(100);
+      return same;
+    };
+    step = 'the run';
+    await postMsg(page, file);
+    await updatesOpen(page);
+    await postMsg(page, file);
+    await postMsg(page, check);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await hooks.need(page, '[data-p3="update-run-head"]', WAIT);
+    await postMsg(page, check);
+    await onRow(1);
+    step = 'History, by Space';
+    const spaced = await through('[data-p3="update-tab-history"]', () => onRow(7), { key: true });
+    const tab = await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-selected'));
+    ok(spaced && tab === 'true', `${where}: #6502: Space on the History tab counts through three progress messages ([same button, selected]: ${JSON.stringify([spaced, tab])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
+    step = 'let go away from Stop';
+    const before = await row();
+    const tag = () => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
+    await through('[data-p3="update-stop"]', tag, { off: true });
+    const after = await row(), label = await page.evaluate(() => document.querySelector('[data-p3="update-stop"]')?.innerText ?? null);
+    ok(before === 'button' && after === 'tag' && /^Stop after/.test(label ?? ''), `${where}: #6502: a press let go away from Stop stops nothing, and what came meanwhile is drawn (the running row: ${before}, then ${after}; ${label})`);
+    step = 'Stop';
+    const stop = await through('[data-p3="update-stop"]', tag);
+    const said = await page.evaluate(() => document.querySelector('[data-p3="update-stop"]')?.innerText ?? null);
+    ok(stop && /^Stopping/.test(said ?? ''), `${where}: #6502: a press on Stop counts through three progress messages ([same button, what it says]: ${JSON.stringify([stop, said])})`);
+    step = 'Hide updates';
+    const hide = await through('[data-p3="update-collapse"]', () => onRow(8));
+    const gone = await page.evaluate(() => !document.querySelector('[data-p3="update-drawer"]'));
+    ok(hide && gone, `${where}: #6502: a press on Hide updates counts through three progress messages ([same button, hidden]: ${JSON.stringify([hide, gone])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6502 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6502
 
 if (runs('5484-card')) {
 console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.repeat(78)}`);

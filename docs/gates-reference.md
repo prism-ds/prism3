@@ -481,6 +481,10 @@ the new shell's chrome, measured as RENDERED (UI redesign S1.2): host × theme �
 
 studio chrome clears its own contrast floors — STATIC, the token VALUES. Its complement is test:smoke above, which measures what RENDERS; neither subsumes the other (a legal token faded through opacity is invisible to this one, and a token used in a state no sweep visits is invisible to that one)
 
+### `npx tsx apps/studio/lint-messages.ts`
+
+The rationale is in the gate's own header: [`apps/studio/lint-messages.ts`](../apps/studio/lint-messages.ts).
+
 ### `npm run lint:live-css -w @prism3/studio`
 
 no LIVE styles.css rule was removed (#2201) — STATIC against live-css.json, the rules the four browser suites' pages were seen to draw. Keyed per rule, not per selector; property names, not values. The baseline moves only by `-- --accept`, which re-sweeps and refuses to forget a rule the DOM still draws unless it is named with `--allow '<key>'`
