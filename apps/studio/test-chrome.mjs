@@ -37685,8 +37685,6 @@ for (const host of ['web', 'figma']) {
 }
 } // 6064
 
-if (runs('5913')) {
-console.log(`\n#5913 — Export says when a file is being made, and when it could not be\n${'='.repeat(78)}`);
 // #6258 (owner, 12-25): the failed-download line is drawn as a Warning message, in the replace question and on Export: its
 // words in the page's ink, the level on the icon alone. `export-off` shares its class and keeps the danger color. EXPECTED: the
 // inks are typed; the Warning shape is the engine's emitted set, not the chrome's copy (docs/34).
@@ -37703,6 +37701,8 @@ const okWarningLine = async (page, hook, theme, where) => {
   ok(l.text === ink.text, `${where}: #6258 the failed-download line has its words in the page's ink (${l.text}, expected ${ink.text})`);
   ok(l.path === WARNING_ICON && l.icon === ink.icon && l.fill === ink.icon, `${where}: #6258 the failed-download line has the Warning icon, its shape and color, filled (${JSON.stringify([l.path === WARNING_ICON, l.icon, l.fill])}, expected ${ink.icon})`);
 };
+if (runs('5913')) {
+console.log(`\n#5913 — Export says when a file is being made, and when it could not be\n${'='.repeat(78)}`);
 // A download's three outcomes, on both hosts: the busy button, the failure line with Try again, and nothing said when the
 // file arrived. The words, the counts and the file names are typed here. The failures are made outside the product: the
 // component data's request refused (web), the browser refusing the file (`URL.createObjectURL` throwing, both hosts), and
