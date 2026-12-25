@@ -32302,6 +32302,36 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: the step words back to one clipped line (`chrome.css`: `white-space: nowrap`, `text-overflow: ellipsis`) → this arm, by name.
     ok(JSON.stringify(k1) === JSON.stringify([['Updated 1 set · 1 to draw', true, true]]),
       `${where}: #4987: History draws the update's words whole inside the drawer, "Updated 1 set · 1 to draw" (27 characters with its mark, past the old 24) (${JSON.stringify(k1)})`);
+    // ── #6419, #6418: a run that kept a person's edits ──
+    step = '#6419 a run that kept edits';
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await postMsg(page, { ...S4_FILE, queued: [] });
+    await postMsg(page, S4_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await go();
+    await postMsg(page, { type: 'version-saved', title: 'Saved before Prism3 updated 2 sets' });
+    await postMsg(page, { type: 'version-saved', title: 'Saved before Prism3 drew style guides' });
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 2, total: 2 });
+    await postMsg(page, { type: 'component-update-result', ok: true, completed: true, look: true, headline: '✓ updated 23 in place', summary: 'done', lines: ['done'], sets: 1,
+      results: [{ def: 'button', did: 'updated', edits: 2 }, { def: 'tag', did: 'left', edits: 1, turnedOff: true }] });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-receipt"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const keptOf = (root, row) => page.evaluate(([r, x]) => [document.querySelector(`[data-p3="${r}-version"]`)?.textContent ?? null,
+      [...document.querySelectorAll(`[data-p3="${x}"]`)].filter((n) => n.checkVisibility()).map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('.p3-upd-setline')?.textContent ?? null, n.querySelector('.p3-upd-word')?.textContent ?? null])], [root, row]);
+    const KEPT_ROWS = JSON.stringify(['Version saved in Figma: “Saved before Prism3 updated 2 sets”', [['Button', '2 edits kept', 'Updated'], ['Tag', '1 edit kept · Updates off', 'Not updated']]]);
+    const kept0 = await s4Read(page), kept1 = await keptOf('update-receipt', 'update-receipt-row');
+    // MUTATIONS: the run's edits left out of `stripVerdict` (its words back to "1 set updated") → `#6419 the receipt`, by name;
+    // `setOf` always null (a row reads its step's result again) → `#6419 its rows`; a later version replacing the first → `#6419 its rows`.
+    ok(kept0.receipt?.[0] === 'ok' && kept0.receipt?.[1] === 'File updated' && new RegExp(`^2 of 2 done · took ${S4_CLOCK} · your 3 edits were kept$`).test(kept0.receipt?.[2] ?? ''),
+      `${where}: #6419 the receipt: a run that kept edits is "File updated", with the check, and says how many were kept (${JSON.stringify(kept0.receipt)})`);
+    ok(JSON.stringify(kept1) === KEPT_ROWS, `${where}: #6419 its rows: each set says its own edits, a set left whole reads "Not updated" and that its updates are off, and the first saved version is named (${JSON.stringify(kept1)})`);
+    await hooks.click(page.locator('[data-p3="update-receipt-history"]'), WAIT);
+    await settle(page);
+    const kept2 = await s4Read(page), kept3 = await keptOf('history-receipt', 'history-receipt-row');
+    ok(JSON.stringify(kept2.histRows.find((x) => x[0] === 'update')) === '["update","ok","true"]' && JSON.stringify([kept3[0], kept3[1].slice(0, 2)]) === KEPT_ROWS && kept3[1][2]?.[0] === 'Popover',
+      `${where}: #6419 History: the same run reads done, with the same rows and version (${JSON.stringify([kept2.histRows[0], kept3])})`);
     step = '#4987 a stopped run';
     await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
     await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
@@ -34536,7 +34566,7 @@ for (const host of ['web', 'figma']) {
 }
 // #4869: the web fetches the review as a file of its own once the page is idle. A scan then opens offline; one opened before the
 // file is here says Start is reading; a file that can't be had says so and is asked for again; and another build's asks for a
-// reload. EXPECTED is typed here. MUTATIONS: the idle fetch dropped (`web-start-review.ts`) → `… offline`; `set({ phase:
+// reload. EXPECTED is typed here. MUTATIONS: the idle fetch dropped (`web-on-demand.ts`) → `… offline`; `set({ phase:
 // 'opening' })` dropped (`start-area.ts`) → `… late`; the retry's own address dropped → `… asked for again`; `seal` made a
 // constant (`on-demand.mjs`) → `… another build's`.
 for (const what of ['offline', 'late', 'refused', "another build's"]) {
@@ -34582,6 +34612,64 @@ for (const what of ['offline', 'late', 'refused', "another build's"]) {
     ok(loose.length === 0, `#4869 the review, ${what}: nothing is thrown past Start (${loose.join('; ')})`);
   } catch (e) {
     ok(false, `#4869 the review, ${what}: the case stopped — ${stopped(e)}`);
+  } finally { held?.(); await ctx.close(); }
+}
+// #4869: Theme's Motion page is fetched the same way. Opened before its file is here it says so in both panes and mounts when
+// the file lands, unless the person has left; a file that can't be had says so, and opening the page again asks again.
+// EXPECTED is typed here. MUTATIONS: `later(motionSlot …)` fetching nothing by itself (`web-on-demand.ts`) → `… offline`;
+// `openLater`'s `left` never set (`frame.ts`) → `… left`; its `mounted = null` dropped → `… asked for again`; the outdated
+// words dropped → `… another build's: … says so in words`.
+for (const what of ['offline', 'late', 'left', 'refused', "another build's"]) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const press = (role) => hooks.click(page.locator(`[data-p3="${role}"]`));
+  const drawn = () => page.waitForFunction(() => document.querySelector('[data-p3="motion-levers"]')?.checkVisibility() && document.querySelector('[data-p3="motion-stage-block"]')?.checkVisibility(), null, WAIT).then(() => true, () => false);
+  /** The line in each pane, and the role that says it once. */
+  const lines = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="page-opening"]')].map((n) => [n.closest('[data-p3="levers-pane"]') ? 'settings' : 'preview', n.textContent, n.getAttribute('role')]));
+  const asked = [];
+  let held = null, answer = (route) => route.continue();
+  try {
+    await page.route(/\/dist\/motion\.js/, (route) => { asked.push(new URL(route.request().url()).search); return answer(route); });
+    if (what === 'late' || what === 'left') answer = (route) => new Promise((go) => { held = () => { held = null; go(route.continue()); }; });
+    if (what === 'refused') answer = (route) => route.abort();
+    if (what === "another build's") answer = async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/\$[0-9a-f]{12}\b/, '$000000000000') }); };
+    await page.reload({ waitUntil: 'load' });
+    await press('rail-start');
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await hooks.need(page, '[data-p3="tab-motion"]');
+    for (let i = 0; i < 100 && !asked.length; i++) await page.waitForTimeout(50);
+    ok(asked.length === 1 && asked[0] === '', `#4869 Motion, ${what}: the page asks for it once by itself, before Motion is opened (${JSON.stringify(asked)})`);
+    if (what === 'offline') { await page.waitForLoadState('networkidle'); await ctx.setOffline(true); }
+    await press('tab-motion');
+    if (what === 'offline') ok(await drawn() && asked.length === 1, '#4869 Motion, offline: it opens with no network once the page has loaded');
+    if (what === 'late' || what === 'left') {
+      const said = await lines();
+      ok(JSON.stringify(said) === '[["settings","Opening Motion","status"],["preview","Opening Motion",null]]', `#4869 Motion, ${what}: both panes say it is opening, said once (${JSON.stringify(said)})`);
+      if (what === 'left') { await press('tab-shape'); await hooks.need(page, '[data-p3="shape-levers"]'); }
+      const landed = page.waitForResponse(/\/dist\/motion\.js/);
+      held?.();
+      await landed;
+      if (what === 'left') {
+        await page.waitForTimeout(300);
+        ok(await page.evaluate(() => !!document.querySelector('[data-p3="shape-levers"]') && !document.querySelector('[data-p3="motion-levers"]')), '#4869 Motion, left: the page the person went to stays when the file lands');
+        await press('tab-motion');
+      }
+      ok(await drawn() && asked.length === 1 && !(await lines()).length, `#4869 Motion, ${what}: … then it opens, from the one fetch (${asked.length})`);
+    }
+    if (what === 'refused' || what === "another build's") {
+      const want = what === 'refused' ? 'Motion didn’t load. Check your connection, then open Motion again.' : 'Motion didn’t load. Reload the page, then open Motion again.';
+      await page.waitForFunction((w) => document.querySelector('[data-p3="page-opening"]')?.textContent === w, want, WAIT).catch(() => {});
+      const said = await lines();
+      ok(said.length === 2 && said.every((l) => l[1] === want), `#4869 Motion, ${what}: Studio says so in words (${JSON.stringify(said)})`);
+    }
+    if (what === 'refused') {
+      answer = (route) => route.continue();
+      await press('tab-motion');
+      ok(await drawn() && new Set(asked).size === asked.length, `#4869 Motion, refused: it is asked for again at a new address, and opens (${JSON.stringify(asked)})`);
+    }
+    const loose = errors.filter((e) => !e.startsWith('console.error'));   // a failed load is logged, by the browser and by the frame
+    ok(loose.length === 0, `#4869 Motion, ${what}: nothing is thrown past the frame (${loose.join('; ')})`);
+  } catch (e) {
+    ok(false, `#4869 Motion, ${what}: the case stopped — ${stopped(e)}`);
   } finally { held?.(); await ctx.close(); }
 }
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a

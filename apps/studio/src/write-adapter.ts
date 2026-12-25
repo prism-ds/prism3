@@ -17,7 +17,7 @@
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
-import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
+import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, SetResult } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
 import type { LayerScan, RemapShown } from '../../plugin/src/layer-scan-types';
@@ -56,7 +56,11 @@ export type HostMessage =
        *  reach files using this library. Absent when there is none. */
       look?: true;
       /** #4067: the sets the applied update wrote to, its headline's count; absent when the host did not say. */
-      sets?: number }
+      sets?: number;
+      /** #6419: how each set the applied update reached went; absent when the host did not say. */
+      results?: readonly SetResult[] }
+  /** #6419: a named version was saved, before the writes it covers. */
+  | { kind: 'version-saved'; title: string }
   // #1558 — the outcome of a `file-setup` scaffold. A FOURTH kind of the `{ok, headline, summary}`
   // shape, distinct for the same one-kind-per-fact reason `component-result` is: "did the page
   // skeleton get laid" is separately true and separately actionable from a theme or component write,
@@ -503,6 +507,9 @@ const chosenOf = (x: unknown): CollisionChoices | null => {
 /** A verdict's `causes` (#3326): each a `Cause` whose every field has its type, or none at all. Like `linesOf`, a list
  *  with one malformed entry is dropped whole: a cause drawn without its subject or reasons would mark the wrong thing. An
  *  empty list is kept, since it says the writer found none. */
+/** #6419: a host's set results, each that does not read as one dropped alone. */
+const resultsOf = (x: readonly unknown[]): SetResult[] => (x as SetResult[]).filter((r) => !!r && typeof r.def === 'string' && ['updated', 'current', 'check', 'left', 'off', 'failed'].includes(r.did))
+  .map((r) => ({ def: r.def, did: r.did, ...(Number.isInteger(r.edits) && r.edits! > 0 ? { edits: r.edits } : {}), ...(r.turnedOff === true ? { turnedOff: true as const } : {}) }));
 const causesOf = (x: unknown): readonly Cause[] | null => {
   if (!Array.isArray(x)) return null;
   const opt = (v: unknown): boolean => v === undefined || typeof v === 'string';
@@ -728,7 +735,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}) }),
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
-    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}) }),   // #2858, #3326, #3711, #4067
+    ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}), ...(Array.isArray(m.results) ? { results: resultsOf(m.results) } : {}) }),   // #2858, #3326, #3711, #4067
+  'version-saved': (m) => (typeof m.title === 'string' && m.title ? { kind: 'version-saved', title: m.title } : null),   // #6419
   'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {

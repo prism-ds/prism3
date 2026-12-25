@@ -53,7 +53,7 @@ import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-anim
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
-import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles } from './emit-dtcg-overlay';
+import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles, scriptOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories, MOTION_FEELS, feelOf, feelOwnsMove, withFeel } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
@@ -58562,6 +58562,80 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(first.length === 1 && first[0] === 'title.2xl 32}', `[#4152] a mode that re-sizes title.2xl to 36px gets its own mobile overlay, holding that style alone at 32px (got ${first.join(', ') || 'no file'})`);
     emitTheme(brandTheme(seed as any), dir);
     ok(first.length === 1 && !existsSync(darkFile), '[#4152] the mode\'s mobile overlay is cleared when the brand is emitted again without the re-size');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+// #5510 PR 8 (owner decisions Q1 A of 2026-12-21, Q-RC5 A of 2026-12-22, Q-RC12 A of 2026-12-24): a brand's Arabic type in the token
+// files. Sizes and lines are typed here from the approved table; the last arm holds every style to the Figma emission, which
+// is written by another emitter. What the CSS shows is `lint-brand-css.ts`'s. Mutations, each failing by name: `scripts` left
+// on a base leaf → (b); `scriptValues` giving the Latin fluid pair → (c) and (e); the roles left out → (d); a weight
+// written as its role → (f); any group's line height moved in `script-type.ts` → (c); `isScriptFile` always false, or true for all of
+// `<id>.scripts.` → (g).
+{
+  type N = Record<string, any>;
+  const house = readExampleBrand('./examples/prism3.design.md');
+  const on = { ...house, typography: { ...house.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput;
+  const theme = brandTheme(on), tree = buildTree(theme).tree as N, set = buildOverlaySet(tree);
+  const files = new Map([...scriptOverlayFiles(tree, 'p')].map((f) => [f.name, f.tree as N])), web = scriptWebFiles(tree, 'p');
+  const offTree = buildTree(brandTheme(house)).tree;
+  ok(!scriptOverlayFiles(offTree, 'p').length && !scriptWebFiles(offTree, 'p').length && !JSON.stringify(offTree).includes('"scripts"'), '[#5510] Arabic tokens (a): a brand with no scripts gets no file and an unchanged tree');
+  const plain = JSON.stringify([buildOverlaySet(offTree).base, buildOverlaySet(offTree).overlays]);
+  ok(JSON.stringify([buildOverlaySet(tree).base, buildOverlaySet(tree).overlays]).replace(/,"noto-sans-arabic":\{[^}]*\}/, '') === plain && !JSON.stringify([set.base, buildOverlaySet(tree, { metadata: true }).base]).includes('"scripts"') && ![...files.values(), ...web.map((f) => f.tree)].some((t) => JSON.stringify(t).includes('$extensions')),
+    '[#5510] Arabic tokens (b): turning Arabic on adds its typeface to the Latin files and changes nothing else in them, and no file carries build data');
+  const at = (t: N | undefined, path: string): N => path.split('.').reduce((n: N, k) => n?.[k], t?.pds3 as N)?.$value ?? {};
+  const says = (file: string, path: string): string => { const v = at(files.get(file), path); return [v.fontFamily, v.fontSize, v.lineHeight, v.fontWeight, v.fontStyle ?? 'upright', JSON.stringify(v.letterSpacing)].join(' ').replaceAll('pds3.core.font.', ''); };
+  const AR = '{typeface.noto-sans-arabic}', NONE = '{"value":0,"unit":"px"}';
+  const want: [string, string, string][] = [
+    ['p.arabic.script.tokens.json', 'type.title.lg.max', `${AR} {size.32} 1.45 {weight.700} upright ${NONE}`], ['p.mobile.arabic.script.tokens.json', 'type.title.lg.max', `${AR} {size.28} 1.45 {weight.700} upright ${NONE}`],
+    ['p.arabic.script.tokens.json', 'type.title.2xl.max', `${AR} {size.40} 1.45 {weight.700} upright ${NONE}`], ['p.arabic.script.tokens.json', 'type.body.md.default-italic', `${AR} {size.18} 1.45 {weight.400} upright ${NONE}`],
+    // One of each other group, typed by hand: (e) can't see a wrong number that both emitters read from `script-type.ts`.
+    ['p.arabic.script.tokens.json', 'type.label.md.emphasis', `${AR} {size.16} 1.45 {weight.500} upright ${NONE}`], ['p.arabic.script.tokens.json', 'type.eyebrow.sm.emphasis', `${AR} {size.14} 1.45 {weight.500} upright ${NONE}`],
+    ['p.arabic.script.tokens.json', 'type.display.sm.max', `${AR} {size.48} 1.45 {weight.700} upright ${NONE}`],
+    ['p.arabic.script.tokens.json', 'type.caption.md.default', `${AR} {size.12} 1.55 {weight.400} upright ${NONE}`], ['p.arabic.brand-b-light.script.tokens.json', 'type.title.lg.max', `${AR} {size.32} 1.45 {weight.400} upright ${NONE}`],
+  ];
+  const wrong = want.filter(([f, p, w]) => says(f, p) !== w).map(([f, p, w]) => `${f} ${p}: ${says(f, p)}, expected ${w}`);
+  const code = at(files.get('p.arabic.script.tokens.json'), 'type.code.inline.default');
+  ok(!wrong.length && code.fontFamily === '{pds3.core.font.family.code}' && code.fontSize === '{pds3.core.font.size.14}' && code.lineHeight === 1.55, `[#5510] Arabic tokens (c): each style takes the approved size, line, weight and font, and code keeps its font and size${wrong.length ? ` — ${wrong.slice(0, 2).join('; ')}` : ''} (code ${JSON.stringify(code)})`);
+  const roles = files.get('p.arabic.script.tokens.json')!.pds3.core?.font?.['letter-spacing-role'] as N | undefined, latinRoles = Object.keys((set.base as N).pds3.core.font['letter-spacing-role']).filter((k) => !k.startsWith('$'));
+  ok(latinRoles.length > 2 && latinRoles.every((k) => roles?.[k]?.$value === 0), `[#5510] Arabic tokens (d): every letter spacing role is 0 (${JSON.stringify(roles)})`);
+  // (e) and (f): the other emitter.
+  const figma = figmaArtifacts(theme).artifacts, json = (p: string): N => JSON.parse(figma.find((a) => a.path === p)!.content);
+  const script = new Map((json('script.arabic.json').variables as N[]).map((v) => [v.name, v])), sets = ['desktop', 'mobile'].map((m) => new Map((json(`type-sets.${m}.json`).variables as N[]).map((v) => [v.name, v.value])));
+  const px = (name: string, i: number): number => { const v = script.get(name)!; return (v.alias && sets[i]!.get(v.alias.name) as number) ?? v.value; };
+  const num = (ref: string): number => Number(/\.size\.(\d+)\}$/.exec(ref)![1]);
+  const apart: string[] = []; let seen = 0;
+  for (const s of json('text-styles.json').styles as N[]) {
+    const path = `type.${s.name.replaceAll('/', '.')}`, desk = at(files.get('p.arabic.script.tokens.json'), path), phone = at(files.get('p.mobile.arabic.script.tokens.json'), path);
+    for (const [i, v] of [desk, phone.fontSize ? phone : desk].entries()) {
+      if (!v.fontSize) { apart.push(`${path} has no Arabic value`); continue; }
+      seen++;
+      const size = px(s.properties.fontSize.variable, i), line = px(s.properties.lineHeight.variable, i);
+      if (num(v.fontSize) !== size || Math.round(num(v.fontSize) * v.lineHeight) !== line) apart.push(`${path} ${i ? 'phone' : 'desktop'}: ${num(v.fontSize)}/${num(v.fontSize) * v.lineHeight}, Figma ${size}/${line}`);
+    }
+  }
+  ok(seen === 136 && !apart.length, `[#5510] Arabic tokens (e): all 68 styles have Figma's Arabic size and line, at both sizes (${seen} read${apart.length ? `; ${apart.slice(0, 3).join('; ')}` : ''})`);
+  // A mode that raises a role doesn't raise Arabic (#5888 is open on that), so the base number has to survive the role's move.
+  const raised = scriptOverlayFiles(buildTree(brandTheme({ id: 'r', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, modes: ['light', 'dark'], modeLevers: { dark: { weights: { strong: 700 } } }, typography: { weightRoles: { strong: 600 }, scripts: { arabic: { font: 'Cairo' } } } } as unknown as BrandInput)).tree, 'r');
+  const strong = (raised[0]!.tree as N)[Object.keys(raised[0]!.tree as N)[0]!].type.body.md.strong.$value.fontWeight as string;
+  ok(/\.weight\.600\}$/.test(strong) && !raised.some((f) => f.name === 'r.arabic.dark.script.tokens.json'), `[#5510] Arabic tokens (f): a mode that makes a weight role heavier leaves Arabic at the brand's number (${strong}; ${raised.map((f) => f.name).join(', ')})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-5510-'));
+  try {
+    writeFileSync(join(dir, 'notes.script.txt'), 'mine');
+    emitTheme(theme, dir);
+    const had = readdirSync(dir).filter((f) => /script/.test(f)).length;
+    emitTheme(brandTheme(house), dir);
+    const left = readdirSync(dir).filter((f) => /script/.test(f));
+    ok(had > 20 && left.join() === 'notes.script.txt', `[#5510] Arabic tokens (g): turning Arabic off clears its files and nothing else (${had} before; left ${left.join(', ')})`);
+    // A mode called `scripts` in a brand with no Arabic, and files Prism3 never wrote, beside every file Arabic did.
+    const own = { id: 'own', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, modes: ['light', 'dark'], customModes: [{ name: 'scripts', base: 'light' }] };
+    const mine = ['own.scripts.md', 'own.scripts.notes.json', 'own.greek.script.tokens.json'];
+    for (const f of mine) writeFileSync(join(dir, f), 'mine');
+    emitTheme(brandTheme({ ...own, typography: { scripts: { arabic: { font: 'Cairo' } } } } as unknown as BrandInput), dir);
+    const twins = readdirSync(dir).filter((f) => f.startsWith('own.scripts.') && !mine.includes(f)).length;
+    emitTheme(brandTheme(own as unknown as BrandInput), dir);
+    const kept = readdirSync(dir).filter((f) => /^own\..*script/.test(f)).sort();
+    const want = [...mine, 'own.scripts.overlay.tokens.json', 'own.scripts-dark.overlay.tokens.json'].sort();
+    ok(twins > 5 && JSON.stringify(kept) === JSON.stringify(want), `[#5510] Arabic tokens (g): a mode called scripts keeps its file, and so does a file Prism3 didn't write (${twins} before; left ${kept.join(', ')})`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

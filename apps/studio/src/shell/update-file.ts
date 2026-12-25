@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -101,7 +101,7 @@ import { mountToast } from './toast';
 import type { KeptRow } from '../../../plugin/src/history-record';
 import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
-import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
+import type { PruneGroups, PruneHold, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
 import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
@@ -264,7 +264,11 @@ type RunRows = { readonly groups: readonly { readonly title: string; readonly ro
   readonly held: number; readonly blocked: number };
 /** #4992 S4 (board B4): the Done receipt: the rows the run checked out, each with how it went (`skip`: never reached),
  *  the run's tone, its verdict's words and how long it took. `seen` once the Queue tab showed it in an open drawer. */
-type Receipt = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly tone: RowTone | 'skip'; readonly word: string }[] }[];
+type Receipt = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly tone: RowTone | 'skip'; readonly word: string;
+  /** #6419: the row's line, its kept edits. */
+  readonly note: string | null }[] }[];
+  /** #6419: the edits the run kept, and the version it saved first. */
+  readonly edits: number; readonly version: string | null;
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
   /** #5866 (Q5866.10 A): a toast says this run's end, so the button is left alone; and whether the person stopped it. */
   readonly toast: boolean; readonly stopped: boolean };
@@ -810,7 +814,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const st = end?.reading.steps[lastSteps.indexOf(x.step)]?.state;
       return st === 'ok' || st === 'warn' || st === 'bad' ? st : 'skip';
     };
+    // #6419: a due set reads its own result, as the host gave it, and one it gave none for was never reached.
+    const setOf = (x: PlanRow): SetResult | null => (x.key.startsWith('due=') ? end?.reading.results?.find((r) => x.ids.includes(r.def)) ?? null : null);
     const toneOf = (x: PlanRow, was: RowRunState): RowTone | 'skip' => {
+      const own = setOf(x);
+      if (own) return own.did === 'failed' ? 'bad' : own.did === 'check' ? 'warn' : 'ok';
       if (x.step === 'sets') { const b = x.ids.map((id) => end?.built(id) ?? null); return b.includes('bad') ? 'bad' : b.includes('warn') ? 'warn' : b.length && b.every((v) => v === 'ok') ? 'ok' : 'skip'; }
       const st = stepOfRow(x);
       if (x.step !== 'update') return st;
@@ -819,24 +827,33 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (st === 'warn' && !lastStopping) return 'warn';
       return st === 'bad' && was === 'running' ? 'bad' : 'skip';
     };
-    const wordOf = (x: PlanRow, tone: RowTone | 'skip'): string =>
-      tone === 'skip' ? RUN_COPY.notRun : tone !== 'ok' ? UPDATE_COPY.rowTone[tone]
+    const wordOf = (x: PlanRow, tone: RowTone | 'skip'): string => {
+      const did = setOf(x)?.did;
+      if (did === 'left' || did === 'off') return UPDATE_COPY.notUpdated;
+      if (did === 'current') return SET_STATUS_WORD.current;
+      return tone === 'skip' ? RUN_COPY.notRun : tone !== 'ok' ? UPDATE_COPY.rowTone[tone]
         // #4100: Done, never Removed: the verdict says which icons went and which stayed.
         : x.key === 'retire' || x.key === 'sizes' ? UPDATE_COPY.rowState.done
         : x.step === 'sets' ? UPDATE_COPY.receiptWord.added : x.step === 'update' && x.key.startsWith('due=') ? UPDATE_COPY.runState.updated
           : x.step === 'theme' ? UPDATE_COPY.receiptWord.theme : x.step === 'setup' ? UPDATE_COPY.receiptWord.setup : UPDATE_COPY.receiptWord.drawn;
+    };
+    // #6418: a set this run turned off says so on its own row.
+    const noteOf = (x: PlanRow): string | null => {
+      const own = setOf(x);
+      return [own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
+    };
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.
     const titleOf = (x: PlanRow): string => (x.step === 'setup' ? UPDATE_COPY.groupFile : x.step === 'theme' ? UPDATE_COPY.groupTheme
       : x.step === 'sets' ? UPDATE_COPY.groupAdded : x.key.startsWith('due=') ? UPDATE_COPY.groupDue : x.key === 'retire' ? UPDATE_COPY.groupIcons : x.key === 'sizes' ? UPDATE_COPY.groupSizes : UPDATE_COPY.groupDocs);
     const ran = rr.groups.flatMap((g) => g.rows).filter((x) => !x.row.out);
     const groups = [UPDATE_COPY.groupFile, UPDATE_COPY.groupTheme, UPDATE_COPY.groupAdded, UPDATE_COPY.groupDue, UPDATE_COPY.groupDocs, UPDATE_COPY.groupSizes, UPDATE_COPY.groupIcons]
-      .map((title) => ({ title, rows: ran.filter((x) => titleOf(x.row) === title).map(({ row, state }) => { const tone = toneOf(row, state); return { row, tone, word: wordOf(row, tone) }; }) }))
+      .map((title) => ({ title, rows: ran.filter((x) => titleOf(x.row) === title).map(({ row, state }) => { const tone = toneOf(row, state); return { row, tone, word: wordOf(row, tone), note: noteOf(row) }; }) }))
       .filter((g) => g.rows.length);
     const all = groups.flatMap((g) => g.rows);
     const worst: Kind = all.some((x) => x.tone === 'bad') ? 'bad' : all.some((x) => x.tone === 'warn' || x.tone === 'skip') ? 'warn' : 'ok';
     const u = end?.reading;
-    return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null,
+    return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, version: u?.version ?? null,
       done: all.filter((x) => x.tone !== 'skip').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by the button.
       toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped };
@@ -852,7 +869,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (row.out === 'held') return { group: g.title, name: row.name, word: HISTORY_COPY.held, tone: 'held', tile };
       if (row.out === 'blocked') return { group: g.title, name: row.name, word: UPDATE_COPY.word.blocked, tone: 'blocked', tile };
       const x = how.get(row.key);
-      return { group: g.title, name: row.name, word: x?.word ?? RUN_COPY.notRun, tone: x?.tone ?? 'skip', tile };
+      return { group: g.title, name: row.name, word: x?.word ?? RUN_COPY.notRun, tone: x?.tone ?? 'skip', tile, ...(x?.note ? { note: x.note } : {}) };
     }));
   };
   /** #4992 S4 (board B4): the Done receipt in the Queue tab: the run's verdict with its mark, the rows done and how long it
@@ -864,18 +881,20 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     mark.setAttribute('aria-hidden', 'true');
     const title = hook(h('h3', 'p3-upd-receipt-title'), 'update-receipt-verdict');
     title.append(mark, h('span', undefined, rc.verdict));
-    head.append(title, hook(h('p', 'p3-sub', UPDATE_COPY.receiptSub(rc.done, rc.total, rc.took)), 'update-receipt-sub'));
+    head.append(title, hook(h('p', 'p3-sub', UPDATE_COPY.receiptSub(rc.done, rc.total, rc.took, rc.edits)), 'update-receipt-sub'));
+    if (rc.version) head.append(hook(h('p', 'p3-sub', versionWords(rc.version)), 'update-receipt-version'));
     const body: HTMLElement[] = [head];
     // #5867: the receipt's rows are the run's: the status in the checkbox's place, the tile, the name, the word at the end.
     for (const g of rc.groups) {
       const { grp, list } = group('update-receipt-group', g.title);
-      for (const { row: x, tone, word } of g.rows) {
+      for (const { row: x, tone, word, note } of g.rows) {
         const el = hook(h('div', 'p3-upd-qrow p3-upd-pick p3-upd-runpick'), 'update-receipt-row');
         el.dataset.id = x.ids.length === 1 ? x.ids[0] : x.key;
         el.dataset.state = tone === 'skip' ? 'skip' : 'done';
         el.dataset.tone = tone;
         const text = h('div', 'p3-upd-qtext');
         text.append(h('span', 'p3-upd-setname', x.name));
+        if (note) text.append(hook(h('span', 'p3-sub p3-upd-setline', note), 'update-receipt-note'));
         el.append(tone === 'skip' ? statusLead('skip', 'ok') : statusLead('done', tone), tileOf(lend.read().catalog, x.tile), text, hook(h('span', 'p3-upd-word', word), 'update-receipt-word'));
         list.append(el);
       }
