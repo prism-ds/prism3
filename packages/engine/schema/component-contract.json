@@ -2185,6 +2185,180 @@
       },
       "slots": []
     },
+    "choice-tile": {
+      "name": "ChoiceTile",
+      "status": "draft",
+      "props": {
+        "description": {
+          "type": "node"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "icon": {
+          "type": "slot"
+        },
+        "label": {
+          "type": "node",
+          "required": true
+        },
+        "readOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        },
+        "validation": {
+          "type": "enum",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "states": [
+        "disabled",
+        "focus-visible",
+        "hover",
+        "pressed",
+        "read-only",
+        "rest"
+      ],
+      "variants": {
+        "indicator": [
+          "checkbox",
+          "radio"
+        ],
+        "selection": [
+          "checked",
+          "unchecked"
+        ],
+        "size": [
+          "large",
+          "medium",
+          "small"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "slots": [
+        "visual"
+      ]
+    },
+    "choice-tile-group": {
+      "name": "ChoiceTile.Group",
+      "status": "draft",
+      "props": {
+        "columns": {
+          "type": "enum",
+          "default": "3",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        "defaultValue": {
+          "type": "string | string[]"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "items": {
+          "type": "slot",
+          "required": true,
+          "anyOf": [
+            "choice-tile"
+          ],
+          "minItems": 1
+        },
+        "label": {
+          "type": "string | node",
+          "required": true
+        },
+        "name": {
+          "type": "string"
+        },
+        "onChange": {
+          "type": "(value: string | string[], event) => void"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "selectionMode": {
+          "type": "enum",
+          "default": "single",
+          "values": [
+            "multiple",
+            "single"
+          ]
+        },
+        "size": {
+          "type": "enum",
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        },
+        "validation": {
+          "type": "enum",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        "validationMessage": {
+          "type": "string | node"
+        },
+        "value": {
+          "type": "string | string[]"
+        }
+      },
+      "states": [],
+      "variants": {
+        "columns": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "selectionMode": [
+          "multiple",
+          "single"
+        ],
+        "size": [
+          "large",
+          "medium",
+          "small"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "slots": []
+    },
     "code-input": {
       "name": "CodeInput",
       "status": "draft",

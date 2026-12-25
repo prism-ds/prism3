@@ -33,6 +33,7 @@ import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
+import { caret } from './preview/sections/kit';
 import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
@@ -605,7 +606,10 @@ const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | str
   for (const c of cols) thead.append(el('th', 'mcol', c));
   table.append(thead);
   for (const r of rows) {
-    const tr = el('tr'); tr.append(el('td', 'pair mono', r.name));
+    // The name may break after a dot, where the narrow panel lets it wrap (`styles.css`, #5484).
+    const name = el('td', 'pair mono');
+    r.name.split(/(?<=\.)/).forEach((part, i) => { if (i) name.append(el('wbr')); name.append(part); });
+    const tr = el('tr'); tr.append(name);
     if (r.name === target) { hook(tr, 'token-row-target'); tr.tabIndex = -1; tr.classList.add('tok-target'); }
     for (const c of r.cells) { const td = el('td', 'mcol'); if (typeof c === 'string') td.textContent = c; else td.append(c); tr.append(td); }
     table.append(tr);
@@ -884,7 +888,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   // would otherwise be an invisible swatch.
   const sw = el('span', 'sg-surfsw');
   sw.style.background = paint(cur, surf.key);
-  row.append(sw, sel);
+  row.append(sw, caret(sel));
   // The resolved path uses the same token pill as every other path on the page, underneath rather
   // than trailing the control — it describes the selection, so it reads as a caption to it.
   stack.append(row, sgPill(surf.key));

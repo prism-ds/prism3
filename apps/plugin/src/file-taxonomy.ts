@@ -109,6 +109,8 @@ export const TAXONOMY: Taxonomy = {
         { page: 'Sign-in button', defs: ['sign-in-button'], lead: 'sign-in-button' },
         { page: 'Checkbox', defs: ['checkbox-control', 'checkbox-row', 'checkbox-group'], lead: 'checkbox-row' },
         { page: 'Radio', defs: ['radio-control', 'radio-row', 'radio-group'], lead: 'radio-row' },
+        // #3102: the tile and its group, on a page of their own after the two controls it nests. (question 7 A on #5905.)
+        { page: 'Choice tile', defs: ['choice-tile', 'choice-tile-group'], lead: 'choice-tile-group' },
         { page: 'Switch', defs: ['switch-control', 'switch-row'], lead: 'switch-row' },
         { page: 'Select', defs: ['select'] },
         { page: 'Text field', defs: ['text-field'] },

@@ -5128,7 +5128,12 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
       `#5484 every Add a color is a text button under its color, and Add brand color is the only boxed one (${JSON.stringify(adds)})`);
     // Under the primary the words are said once, by the button, with the lever's ⓘ beside it. MUTATION: the heading kept
     // (`pinList`'s `head?.remove()` dropped) → this arm, by name.
-    const once = await pins.evaluate((el) => ({ said: el.innerText.split('Add a color').length - 1, info: el.querySelector('[data-p3="lever-info"]')?.checkVisibility() ?? false }));
+    // #6510: the block is found and read in one evaluate, since the renames above replace it a moment later and a replaced
+    // element's button is not visible. A button that never shows runs the wait out, and the read then fails by name.
+    const once = await page.waitForFunction(() => {
+      const el = document.querySelector('[data-p3="lever-primary-pins"]');
+      return el?.querySelector('[data-p3="lever-info"]')?.checkVisibility() ? { said: el.innerText.split('Add a color').length - 1, info: true } : null;
+    }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => ({ said: null, info: false }));
     ok(once.said === 1 && once.info, `#5484 the primary says Add a color once, its info button beside it (${JSON.stringify(once)})`);
     await hooks.click(addBtn);
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 1, null, { timeout: 5000 }).catch(() => {});
@@ -26103,7 +26108,7 @@ if (runs('2069')) {
     await hooks.click(page.locator('[data-p3="rail-foot"] [data-p3="report-open"]'), WAIT);
     await hooks.need(page, '[data-p3="report-dialog"]', WAIT);
     const d0 = await page.evaluate(() => ({ modal: document.querySelector('[data-p3="report-dialog"]')?.getAttribute('aria-modal'),
-      box: document.querySelector('[data-p3="report-brand"]')?.checked, text: document.querySelector('[data-p3="report-text"]')?.value ?? '',
+      box: document.querySelector('[data-p3="report-brand"]')?.getAttribute('aria-checked') === 'true', text: document.querySelector('[data-p3="report-text"]')?.value ?? '',
       focusIn: !!document.activeElement?.closest('[data-p3="report-dialog"]') }));
     ok(d0.modal === 'true' && d0.focusIn, `#2069 ${where}: Report a problem opens a modal with focus inside it (${JSON.stringify({ modal: d0.modal, focusIn: d0.focusIn })})`);
     ok(d0.box === false && !d0.text.includes('### Brand settings') && !d0.text.includes('pds3') && d0.text.includes('[brand]/color/background/primary'),
@@ -26147,7 +26152,7 @@ if (runs('2069')) {
     ok(back.gone && back.focus === 'report-open', `#2069 ${where}: Escape closes it and focus returns to Report a problem (${JSON.stringify(back)})`);
     step = 'again';
     await hooks.click(page.locator('[data-p3="rail-foot"] [data-p3="report-open"]'), WAIT);
-    const box2 = await page.evaluate(() => document.querySelector('[data-p3="report-brand"]')?.checked);
+    const box2 = await page.evaluate(() => document.querySelector('[data-p3="report-brand"]')?.getAttribute('aria-checked') === 'true');
     ok(box2 === false, `#2069 ${where}: opened again, the box is off again (nothing is remembered)`);
     await page.keyboard.press('Escape');
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -26170,7 +26175,7 @@ if (runs('2069')) {
       await hooks.click(page.locator('[data-p3="rail-foot"] [data-p3="report-open"]'), WAIT);
       await hooks.need(page, '[data-p3="report-dialog"]', WAIT);
       const d0 = await page.evaluate(() => ({ modal: document.querySelector('[data-p3="report-dialog"]')?.getAttribute('aria-modal'),
-        box: document.querySelector('[data-p3="report-brand"]')?.checked, text: document.querySelector('[data-p3="report-text"]')?.value ?? '',
+        box: document.querySelector('[data-p3="report-brand"]')?.getAttribute('aria-checked') === 'true', text: document.querySelector('[data-p3="report-text"]')?.value ?? '',
         focusIn: !!document.activeElement?.closest('[data-p3="report-dialog"]') }));
       ok(d0.modal === 'true' && d0.focusIn && d0.box === false && d0.text.includes('- Host: Web Studio') && d0.text.includes('- Nothing has run in this session.'),
         `#3524 ${where}: the rail's Report a problem opens the dialog, modal, focus inside, the brand's settings off, the host the web Studio (${JSON.stringify({ modal: d0.modal, focusIn: d0.focusIn, box: d0.box })})`);
@@ -26298,7 +26303,7 @@ if (runs('3553-me')) {
       await settle(page);
       const m = await page.evaluate(() => {
         const textLeft = (sel) => { const n = document.querySelector(sel); if (!n) return null; const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
-        return { intro: textLeft('[data-p3="report-intro"]'), row: document.querySelector('[data-p3="report-brand-row"]')?.getBoundingClientRect().left ?? null,
+        return { intro: textLeft('[data-p3="report-intro"]'), row: document.querySelector('[data-p3="report-brand"]')?.getBoundingClientRect().left ?? null,
           text: document.querySelector('[data-p3="report-text"]')?.getBoundingClientRect().left ?? null };
       });
       ok(m.row !== null && Math.abs(m.row - m.text) <= ALIGN_TOLERANCE, `${where}: premise, the checkbox row and the textarea share an edge (${JSON.stringify(m)})`);
@@ -33788,6 +33793,115 @@ try {
   ok(false, `${where}: the case stopped — ${stopped(e)}`);
 } finally { await ctx.close(); }
 } // 5185
+if (runs('5484-rest')) {
+console.log(`\n#5484 — plain defects: Tokens at 380, the Style guides' options, preview menus, the curve name, Specs and Report\n${'='.repeat(78)}`);
+// The plugin UI review on #5484, plain defects 3, 4, 5, 6, 8 and 9. EXPECTED is geometry and words typed here: at 380 the
+// first token table fits its box with rows of three lines at most; a Style guides option's name and control don't overlap;
+// every menu in a preview draws an arrow inside itself; the new curve's name field shows its label; Docs' two Specs cards
+// stand apart; and Report a problem's checkbox is the chrome's, not the browser's.
+// MUTATIONS, each → its arm, by name: `overflow-wrap:break-word` back to `word-break:break-word` on `.tok-hexv`
+// (styles.css) → the token rows at 380 and 640; the narrow `td.pair` wrap dropped → the token box at 380; the
+// `.p3-sg-lever` wrap dropped (chrome.css) → the option arm; a choice in a lever left `width: 100%` → the beside arm; `caret(…)` taken off any preview select → the arrow arm; the
+// curve field's label dropped (domains/motion.ts) → the label arm; the cards' margin dropped → the Specs arm; report.ts as
+// it was → the checkbox arm.
+for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
+  const where = `5484 ${host} ${theme}`;
+  let step = 'tokens';
+  // 3. Tokens. The first table is the core primitives, two columns (its tallest row, a long typeface name, takes three lines; before this, 175px); the second holds the longest names, and before this its
+  // value column was squeezed to a character a line.
+  for (const w of [380, 640, 1280]) {
+    const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+    try {
+      await hooks.click(page.locator('[data-p3="rail-tokens"]'));
+      await hooks.need(page, 'table.toktable');
+      await settle(page);
+      const t = await page.evaluate(() => [...document.querySelectorAll('table.toktable')].slice(0, 2).map((tb) => ({
+        over: tb.scrollWidth - tb.closest('.pv-tscroll').clientWidth,
+        tallest: Math.max(...[...tb.rows].slice(1).map((r) => Math.round(r.getBoundingClientRect().height))),
+      })));
+      if (w === 380) ok(t[0].over <= 1 && t[0].tallest <= 96, `${where} 380: #5484 the palette tokens fit their box, names and values, no row past three lines (${JSON.stringify(t[0])})`);
+      ok(t[1].tallest <= (w === 380 ? 120 : 96), `${where} ${w}: #5484 no value breaks a character a line in the longest names' table (tallest row ${t[1].tallest}px)`);
+      if (w === 1280) ok(t[0].tallest <= 45, `${where} 1280: #5484 a token name keeps one line where the panel is wide (tallest palette row ${t[0].tallest}px)`);
+      ok(errors.length === 0, `${where} ${w} tokens: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where} ${w}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // 5, 6, 9. The preview's menus (every select drawn there, the motion track editor's included), the curve name, Report.
+  {
+    const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+    const bare = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] select')].filter((s) => s.checkVisibility()).map((s) => {
+      const a = s.getBoundingClientRect(), icon = s.parentElement.querySelector(':scope > .p3-ico'), b = icon?.getBoundingClientRect();
+      return { menu: s.dataset.p3, arrow: !!b && b.width > 0 && b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom };
+    }));
+    try {
+      step = 'motion';
+      await openMotion(page);
+      await openTrack(page);
+      await hooks.need(page, '[data-p3="motion-track-preset"]');
+      const motion = await bare();
+      const curve = await page.evaluate(() => {
+        const i = document.querySelector('[data-p3="curve-add-name"]');
+        const l = i && [...i.labels].find((x) => x.checkVisibility());
+        return { label: l?.textContent ?? null, above: l ? Math.round(i.getBoundingClientRect().top - l.getBoundingClientRect().bottom) : null };
+      });
+      ok(curve.label === 'Name of the new curve' && curve.above >= 0, `${where}: #5484 the new curve's name field shows "Name of the new curve" over it (${JSON.stringify(curve)})`);
+      step = 'brand';
+      await goPlace(page, 'brand');
+      await hooks.need(page, '[data-p3="style-guide-ground"]');
+      const menus = [...motion, ...(await bare())];
+      const seen = menus.map((m) => m.menu);
+      ok(['motion-stage-slowmo', 'motion-slowmo', 'motion-track-preset', 'style-guide-ground'].every((m) => seen.includes(m))
+        && menus.every((m) => m.arrow), `${where}: #5484 every menu in the Motion and Brand previews draws an arrow inside itself (${JSON.stringify(menus)})`);
+      step = 'report';
+      await pressFoot(page, 'report-open');
+      await hooks.need(page, '[data-p3="report-dialog"]');
+      const box = await page.evaluate(() => {
+        const d = document.querySelector('[data-p3="report-dialog"]'), b = d.querySelector('[data-p3="report-brand"]'), m = b?.querySelector('.p3-check-box');
+        const words = (n) => { const r = document.createRange(); r.selectNodeContents(n); return Math.round(r.getBoundingClientRect().left); };
+        return { native: d.querySelectorAll('input[type="checkbox"]').length, role: b?.getAttribute('role'), mark: m ? Math.round(m.getBoundingClientRect().width) : 0,
+          words: b?.lastElementChild ? words(b.lastElementChild) : null, notes: [...d.querySelectorAll('.p3-upd-sub')].map(words) };
+      });
+      ok(box.native === 0 && box.role === 'checkbox' && box.mark > 0, `${where}: #5484 Report a problem's checkbox is the panel's, not the browser's (${JSON.stringify(box)})`);
+      ok(box.notes.length === 2 && box.notes.every((x) => Math.abs(x - box.words) <= 1), `${where}: #5484 its two notes hang under the checkbox's words (${JSON.stringify(box)})`);
+      ok(errors.length === 0, `${where} previews: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+  // 4, 8. Docs is the plugin's alone.
+  if (host === 'figma') for (const w of [640, 1280]) {
+    const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+    try {
+      step = 'style guides';
+      await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+      await hooks.need(page, '.p3-sg-lever');
+      await settle(page);
+      const levers = await page.evaluate(() => [...document.querySelectorAll('.p3-sg-lever')].filter((l) => l.checkVisibility()).map((l) => {
+        const name = l.querySelector('.p3-sg-lever-name'), r = document.createRange(); r.selectNodeContents(name);
+        const c = name.nextElementSibling.getBoundingClientRect();
+        return { name: name.textContent, over: [...r.getClientRects()].some((a) => a.left < c.right - 1 && a.right > c.left + 1 && a.top < c.bottom - 1 && a.bottom > c.top + 1),
+          beside: [...r.getClientRects()].some((a) => a.top < c.bottom - 1 && a.bottom > c.top + 1 && a.right <= c.left + 1) };
+      }));
+      ok(['Table header', 'Token names'].every((n) => levers.some((l) => l.name === n)) && levers.every((l) => !l.over),
+        `${where} ${w}: #5484 no Style guides option's name runs behind its control (${JSON.stringify(levers)})`);
+      // Where there is room for both, the switch stays on the name's line.
+      if (w === 1280) ok(['Table header', 'Token names'].every((n) => levers.some((l) => l.name === n && l.beside)),
+        `${where} 1280: #5484 "Table header" and "Token names" stay beside their switches (${JSON.stringify(levers)})`);
+      step = 'specs';
+      if (await page.locator('[data-p3="docs-tab-specs"]').isVisible()) await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
+      else await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
+      await hooks.need(page, '[data-p3="docs-manifest"]');
+      const gap = await page.evaluate(() => Math.round(document.querySelector('[data-p3="docs-manifest"]').getBoundingClientRect().top - document.querySelector('[data-p3="docs-specs"]').getBoundingClientRect().bottom));
+      ok(gap >= 8, `${where} ${w}: #5484 Docs' two Specs cards stand apart (${gap}px between them)`);
+      ok(errors.length === 0, `${where} ${w} docs: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where} ${w}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
+} // 5484-rest
+
 if (runs('2075')) {
 console.log(`\n#2075 S2 — Start: the sources and the review screen, on both hosts\n${'='.repeat(78)}`);
 // The owner's decisions Q-SR1 to Q-SR12 A (2026-12-11, on #2075). What is typed here, not read from the code: Start

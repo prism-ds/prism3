@@ -1566,7 +1566,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-handle:focus-visible { outline: none; stroke: var(--p3-focus-ring); stroke-width: var(--p3-focus-width); }
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
-.p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
+.p3-curve-add > .p3-field { flex: 1 1 100%; }
 /* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
    proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
 .p3-mo-dials { display: grid; gap: var(--p3-rhythm-row) var(--p3-space-200); }
@@ -1910,6 +1910,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-sg-ogroup-title { margin: 0; color: var(--p3-text); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snugger); line-height: var(--p3-lh-compact); }
 .p3-sg-lever { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--p3-space-050) var(--p3-space-200); }
 .p3-sg-lever-wide { grid-template-columns: minmax(0, 1fr); }
+/* #5484: a control that doesn't fit beside its name takes the next line, never the name's room. */
+.p3-sg-lever:not(.p3-sg-lever-wide) { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.p3-sg-lever:not(.p3-sg-lever-wide) > .p3-sg-hint { flex: 1 0 100%; }
+/* A choice is `width: 100%` in its column; beside a name it takes its options' own width, so it stays there when both fit. */
+.p3-sg-lever:not(.p3-sg-lever-wide) > .p3-choice { width: auto; }
 /* L3 (TY2 A, SH1 A, #2215): a lever inside an option group reads as a field (held decision 7, as Interactive's Neutral
    emphasis): fs-14 / fw-emphasis / lh-compact in primary ink. What follows its row (the control under a wide lever's
    name, or the lever's own hint under a name and its control) starts space-050 after it: the lever's row gap. */
@@ -2122,6 +2127,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 }
 .p3-frame[data-w="narrow"] .p3-docs { padding: var(--p3-space-200) var(--p3-space-150); }
 .p3-docs-body > .p3-sg { max-width: none; margin: 0; padding: 0; }
+/* #5484: two cards on one Docs tab stand apart, at the gap the page's other blocks take. */
+.p3-docs-body > .p3-docs-card + .p3-docs-card { margin-top: var(--p3-space-200); }
 /* #3553 M12: the narrow tier's own padding for the guide (`.p3-frame[data-w="narrow"] .p3-sg`, above) outranked the line
    before, so at the plugin's 380 the guide's body sat a space-150 inside the title and the section select over it. */
 .p3-frame[data-w="narrow"] .p3-docs-body > .p3-sg { padding: 0; }
@@ -2370,6 +2377,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-body { flex: 1 1 auto; min-height: 0; padding: var(--p3-space-150) var(--p3-space-300); gap: var(--p3-space-100); overflow: auto; }
 .p3-upd-body p { margin: 0; }
 .p3-upd-sub { padding-left: var(--p3-space-400); }
+/* #5484: Report a problem's notes hang under its checkbox's words (the chrome's check: edge, padding, box, gap). */
+.p3-upd-body > .p3-check ~ .p3-upd-sub { padding-inline: calc(var(--p3-bw-hairline) + var(--p3-space-100) + var(--p3-space-200) + var(--p3-space-150)) 0; }
 .p3-upd-sets { display: grid; gap: var(--p3-space-025); padding-left: var(--p3-space-300); }
 .p3-upd-setname { flex: 1 1 auto; min-width: 0; }
 /* #3133: a due row's name and tag, on one line where they fit (the tag at the line's end, the gap the row had) and on two
