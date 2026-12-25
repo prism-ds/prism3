@@ -983,8 +983,9 @@ const emphasized = async (panel: PNode): Promise<boolean> => {
  * where the panel is from before that record.
  *
  * ONE THE PANEL INHERITS IS NOT ONE, as with a bold (`emphasized`): a layer in a block or a specimen shows what its component
- * holds, and a specimen's prototype links are the documented set's. So each is read against the same layer of the main
- * component, and only what that lacks counts. What can't be read counts as a person's: the safe direction.
+ * holds, and a specimen's prototype links are the documented set's. So each is read against the same layer in the main
+ * component of every instance around it, since a swapped example's layers are in its own main and not the block's (an inline
+ * link's underline is its style's), and only what those lack counts. What can't be read counts as a person's: the safe direction.
  */
 const MARKS = ['annotations', 'exportSettings', 'devStatus', 'locked', 'isMask', 'reactions'] as const;
 const marksOn = (n: PNode, links: string): string[] => {
@@ -1001,23 +1002,23 @@ const markedByHand = async (panel: PNode): Promise<boolean> => {
   const links = panel.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS) ?? '';
   type Main = PNode & { findOne?(p: (n: PNode) => boolean): PNode | null };
   const mainOf = async (i: PNode): Promise<Main | null> => await (i as unknown as { getMainComponentAsync?(): Promise<Main | null> }).getMainComponentAsync?.() ?? null;
-  const walk = async (n: PNode, block?: PNode): Promise<boolean> => {
+  const walk = async (n: PNode, around: readonly PNode[]): Promise<boolean> => {
     const mine = marksOn(n, links);
     if (mine.length) {
       const from: PNode[] = [];
-      if (block) {
-        const layer = String(n.id).slice(`I${block.id};`.length), id = layer.includes(';') ? `I${layer}` : layer;
-        const twin = (await mainOf(block))?.findOne?.((x) => x.id === id);
+      for (const [k, i] of around.entries()) {
+        const layer = String(n.id).slice(`${k ? '' : 'I'}${i.id};`.length), id = layer.includes(';') ? `I${layer}` : layer;
+        const twin = (await mainOf(i))?.findOne?.((x) => x.id === id);
         if (twin) from.push(twin);
       }
       if (n.type === 'INSTANCE') { const m = await mainOf(n); if (m) from.push(m); }
       const theirs = new Set(from.flatMap((x) => marksOn(x, links)));
       if (mine.some((m) => !theirs.has(m))) return true;
     }
-    for (const c of n.children ?? []) if (await walk(c, block ?? (n.type === 'INSTANCE' ? n : undefined))) return true;
+    for (const c of n.children ?? []) if (await walk(c, n.type === 'INSTANCE' ? [...around, n] : around)) return true;
     return false;
   };
-  try { return await walk(panel); } catch { return true; }
+  try { return await walk(panel, []); } catch { return true; }
 };
 /**
  * Whether `n` still prints as `print`, read in the form it was recorded in. A print in the fourth form (#4070) is compared

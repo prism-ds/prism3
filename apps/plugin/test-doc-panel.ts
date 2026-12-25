@@ -828,7 +828,14 @@ const copyLayer = (src: Record<string, unknown>): N => {
   // A text the plan gives no resize mode is auto-width, one line, as the executor writes it (`write-components.ts`
   // sets `textAutoResize` to `WIDTH_AND_HEIGHT` unless the plan says otherwise), not a fixed 48px box.
   if (type === 'TEXT' && typeof src.textAutoResize !== 'string') n.textAutoResize = 'WIDTH_AND_HEIGHT';
+  if (type === 'TEXT') underlined(n, String(src.textStyle ?? src.textStyleId ?? ''));
   return n;
+};
+/** A TEXT READS ITS STYLE'S UNDERLINE AS ITS OWN (#6396), as Figma reports one: `textDecoration` on each run, whoever set it. The
+ *  emitted styles whose name ends `-link` are the underlined ones, typed here. */
+const underlined = (n: N, style: string): void => {
+  n.textStyle = style;
+  n.getStyledTextSegments = (f: string[]) => [{ start: 0, end: String(n.characters ?? '').length, characters: n.characters, ...(f.includes('hyperlink') ? { hyperlink: null } : {}), ...(f.includes('textDecoration') ? { textDecoration: /-link$/.test(style) ? 'UNDERLINE' : 'NONE' } : {}) }];
 };
 /** `sp` as an instance of `member`: its layers copied, and its booleans as the instance's properties, each showing or
  *  hiding the layers that follow it. */
@@ -836,6 +843,12 @@ const copyLayer = (src: Record<string, unknown>): N => {
 const refuseShow = { on: false, n: 0 };
 const instanceOf = (sp: N, member: N): void => {
   for (const c of member.children) sp.appendChild!(copyLayer(c as never));
+  // Each layer named as Figma names one inside an instance, and the main it is a copy of, as `followMain` does for a block's.
+  if (!String(sp.id).includes(';')) { let block = sp.parent as N | undefined; while (block && block.type !== 'INSTANCE') block = block.parent as N | undefined; if (block) sp.id = `I${block.id};${sp.id}`; }
+  const at = `${String(sp.id).includes(';') ? '' : 'I'}${sp.id};`;
+  const pair = (a: N, b: N): void => a.children.forEach((c, i) => { const twin = b.children[i]; c.id = `${at}${String(twin.id).replace(/^I(?=.*;)/, '')}`; if (twin.type === 'TEXT' && !twin.getStyledTextSegments) underlined(twin, String(twin.textStyleId ?? '')); pair(c, twin); });
+  pair(sp, member);
+  sp.getMainComponentAsync = async () => ({ id: stuckExample ? 'C:placeholder' : sp.swapped, findOne: (p: (n: N) => boolean) => member.children.flatMap(walk).find(p) ?? null });
   // The root's own padding, spacing and height floor, as the instance mirrors its main's (#2830's redlines read them).
   const own = copyLayer({ ...(member as unknown as Record<string, unknown>), children: [] });
   for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'minHeight']) if (typeof own[k] === 'number') sp[k] = own[k];
@@ -935,6 +948,7 @@ const leads = withSets.filter((d) => familyOf(d.id).lead === d.id);
 /* ── present: a panel per set, and its sections are the model's ────────────────────────────────────────── */
 section('present/… — every family\'s lead gets one panel, with the model\'s sections; any other member none (#2927)');
 ok(withSets.length >= 40 && leads.length >= 25 && leads.length < withSets.length, `present/coverage: ${withSets.length} defs build a set, ${leads.length} lead a family`);
+const freshEdited: string[] = [];
 for (const def of withSets) {
   const p = page(`↳ ${def.id}`);
   const set = fakeSet(p, def.id);
@@ -948,6 +962,7 @@ for (const def of withSets) {
   const got = panels[0] ? drawnSections(panels[0]) : [];
   ok(r.drawn && panels.length === 1 && tagOf(panels[0]).def === def.id && tagOf(panels[0]).set === set.id && got.join() === want.join(),
     `present/${def.id}: one panel, sections ${got.join(', ')}`, `want [${want.join(', ')}], got ${panels.length} panel(s) [${got.join(', ')}] ${r.skipped.join('; ')}`);
+  if (!panels[0] || !(await panelUnedited(host([p]), panels[0]))) freshEdited.push(def.id);
   // THE FAMILY AS ONE COMPONENT (#2970 Q3 A, Q4 A), when the page holds more than one: the title is the page's name, and
   // "In this family" one bulleted line per member, the lead's first, each its name (the page's own prefix dropped) then
   // its summary's opening, the name linked to its set when the file has one (here only the lead's). THE LEAD'S LINE IS
@@ -2255,6 +2270,33 @@ section('#6396 … — an annotation, an export setting, a lock or a link a pers
     ok(await panelUnedited(w.api, w.panel), '#6396 inherited: a specimen\'s prototype links are its component\'s, not an edit');
     spec.reactions = [{ ...link[0], trigger: { type: 'ON_CLICK' } }];
     ok(!(await panelUnedited(w.api, w.panel)), '#6396 not inherited: one set on the specimen itself is');
+  }
+  // THE UNDERLINE AN EXAMPLE'S OWN COMPONENT GIVES IT (the review of #6526). The block's main holds the example it came with, so a
+  // swapped one's layers are only in the mains nearer to them. Ids typed as Figma writes them. A strikethrough set on the same
+  // layer is a person's. Mutation: the twin looked for in the outermost instance's main alone → each `…/untouched` here, and
+  // `#6396 fresh`.
+  ok(freshEdited.length === 0, `#6396 fresh: no lead's panel, ${leads.length} of them, reads as edited when nobody has touched it (${freshEdited.join(', ') || 'none'})`);
+  type Label = { id: string; on: string };
+  const main = (...held: Label[]) => async () => ({ findOne: (p: (n: N) => boolean) => held.map((h) => { const t = mk('TEXT', 'label', [], { id: h.id }); runs(t, { textDecoration: h.on }); return t; }).find(p) ?? null });
+  for (const [label, nested, example, inner] of [
+    ['a label in the example', false, [{ id: '9:3', on: 'UNDERLINE' }], []],
+    ['a label one component deeper', true, [], [{ id: '4:4', on: 'UNDERLINE' }]],
+    ['a label one deeper, underlined by the example', true, [{ id: 'I9:5;4:4', on: 'UNDERLINE' }], [{ id: '4:4', on: 'NONE' }]],
+  ] as [string, boolean, Label[], Label[]][]) for (const kind of ['panel', 'spec'] as const) {
+    const w = await drawn(), spec = walk(w.panel).find((c) => c.type === 'INSTANCE' && c.name === 'specimen')!;
+    let block = spec.parent as N; while (block.type !== 'INSTANCE') block = block.parent as N;
+    block.id = '70:1'; block.getMainComponentAsync = main({ id: '5:3', on: 'NONE' }) as never;
+    spec.id = 'I70:1;5:2'; spec.getMainComponentAsync = main(...example) as never;
+    const text = mk('TEXT', 'label', [], { id: nested ? 'I70:1;5:2;9:5;4:4' : 'I70:1;5:2;9:3' });
+    runs(text, { textDecoration: 'UNDERLINE' });
+    spec.children.splice(0);
+    spec.appendChild!(nested ? mk('INSTANCE', 'link', [text], { id: 'I70:1;5:2;9:5', getMainComponentAsync: main(...inner) }) : text);
+    if (kind === 'spec') w.panel.setSharedPluginData!('prism3', SPEC_PANEL_PRINT, await panelPrint(w.panel));
+    const unedited = (): Promise<boolean> => (kind === 'spec' ? specPanelUnedited(w.panel as never) : panelUnedited(w.api, w.panel));
+    const calm = await unedited();
+    runs(text, { textDecoration: 'STRIKETHROUGH' });
+    ok(calm, `#6396 ${kind}, ${label}/untouched: its component's underline is no edit`);
+    ok(!(await unedited()), `#6396 ${kind}, ${label}/struck out: a strikethrough there is`);
   }
   {
     const w = await drawn();
