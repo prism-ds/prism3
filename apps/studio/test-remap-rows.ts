@@ -12,7 +12,7 @@
  * `split/…`; the layers' own variable not kept → `edits/…`; `changed` added up row by row → `changed/…`; a skip not remembered →
  * `picks/…`; `closeness` naming a number for a style → `words/…`.
  */
-import { closeness, editsOf, matchRows, roleText, rowNow, tallyOf, valueText, type LayerScan, type MatchRow, type MatchTargets, type Picks } from './src/state/remap';
+import { closeness, editsOf, keepOf, matchRows, roleText, rowNow, savedPicks, tallyOf, valueText, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './src/state/remap';
 
 let failed = 0;
 let executed = 0;
@@ -116,6 +116,23 @@ eq(editsOf(scan, listed, none, true), [
 const gaps = [{ ...targets.variables.find((v) => v.id === 'space/200')!, id: 'gap', name: 'b/space/gap', scopes: ['GAP'] }];
 const sides = scanOf([{ ...val('space', 'gap', 16, [0]), refs: [{ layer: 0, fields: ['itemSpacing'] }] }, { ...val('space', 'padding', 16, [0]), refs: [{ layer: 0, fields: ['paddingTop'] }] }]);
 eq(editsOf(sides, matchRows(sides, new Set(), { ...targets, variables: gaps }, { hidden: false, locked: false }), none, true).flatMap((e) => e.refs.flatMap((r) => r.fields)), ['itemSpacing', 'paddingTop'], '#5563 edits/a layer that holds a value in two fields is written in both');
+
+// The next frame, from what the last one kept.
+const again = (values: Row[], kept: SavedMatch[], t: MatchTargets = targets): MatchRow[] => matchRows(scanOf(values), new Set(), t, { hidden: false, locked: false }, kept);
+const nowOf = (r: MatchRow, rows: MatchRow[]) => { const at = rowNow(r, savedPicks(rows), false); return [at.picked ? roleText(at.picked) : null, closeness(r, at)]; };
+const keep = keepOf(main, new Map([[near.key, 'background/secondary'], [ink.key, 'text/on-danger'], [pink.key, null]]), true);
+eq(keep.map((m) => [m.group, m.value, m.role]), [['fill', '#ffffff', 'b/color/background/primary'], ['fill', '#f0f0f0', 'b/color/background/secondary'], ['ink', '#ffffff', 'b/color/text/on-danger'], ['space', 16, 'b/space/200']], '#5563 saved/a run keeps each match by its role\'s name, and no skip');
+const next = again([val('color', 'frame', '#f0f0f0', [0]), val('color', 'text', '#ffffff', [1]), val('color', 'frame', '#ff00ff', [2])], keep);
+eq(next.map((r) => nowOf(r, next)), [['background/secondary', 'Saved'], [null, closeness(next[1]!, rowNow(next[1]!, new Map(), false))], ['text/on-danger', 'Saved']], '#5563 saved/a close role and a shared one are filled in with no Auto match, and a value never matched is not');
+// White is one role on a light screen and another on a dark one: each keeps its own.
+const twoWhites = rowsOf([val('color', 'frame', '#ffffff', [0, 8])]);
+const both2 = keepOf(twoWhites, none, true), dark = again([val('color', 'frame', '#ffffff', [9])], both2);
+eq([both2.map((m) => m.role), dark.map((r) => nowOf(r, dark)[0])], [['b/color/background/primary', 'b/color/interactive/primary/fill/rest'], ['interactive/primary/fill/rest']], '#5563 saved/a value with a role for each screen gets the one for the screen it is on');
+// In a new place: the one role it has had, or none when it has had two.
+const moved = (m: SavedMatch[]): unknown => { const rows = again([val('color', 'frame', '#f0f0f0', [0])], m.map((x) => ({ ...x, answer: `elsewhere ${x.role}` }))); return nowOf(rows[0]!, rows)[0]; };
+const grey = keep[1]!;
+eq([moved([grey]), moved([grey, { ...grey, role: 'b/color/background/primary' }]), moved([{ ...grey, role: 'b/color/gone' }])], ['background/secondary', null, null], '#5563 saved/in a new place a value takes the one role it has had; with two, or a role that is gone, it waits for somebody');
+eq(savedPicks(next, new Map([[next[0]!.key, null]]), next).size, 1, '#5563 saved/a row already answered or cleared is not filled in again');
 
 eq(rowsOf([val('paint', 'shape', 'IMAGE', [0])]).length, 0, '#5563 rows/an image has no role to match');
 eq(matchRows(scanOf([val('color', 'frame', '#ffffff', [0])]), new Set(), null, { hidden: false, locked: false }).map((r) => [r.state, words(r)]), [['none', 'Nothing close']], '#5563 rows/with no brand to match to, the value is still listed');

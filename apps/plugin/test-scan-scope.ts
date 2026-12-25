@@ -164,7 +164,7 @@ const facts = async (from: string): Promise<any> => { posted.length = 0; send({ 
 
 {
   // Remap's run through the real `main.ts`: a release has no such message, one write holds the file, and the version comes first.
-  const edit = { type: 'remap-apply', name: 'Cart', read: 6, include: { hidden: false, locked: false }, edits: [{ category: 'color', value: '#ffffff', was: null, to: 'v', refs: [{ id: 'gone', fields: ['fills'] }] }] };
+  const edit = { type: 'remap-apply', name: 'Cart', read: 6, include: { hidden: false, locked: false }, keep: [{ group: 'fill', value: '#ffffff', answer: 'exact|v', role: 'b/color/x' }], edits: [{ category: 'color', value: '#ffffff', was: null, to: 'v', refs: [{ id: 'gone', fields: ['fills'] }] }] };
   posted.length = 0;
   send(edit); await settle(40);
   ok(of('remap-result').length === 0 && of('remap-progress').length === 0, '#5563 run/a release writes nothing when asked', posted.map((m) => m?.type));
@@ -177,6 +177,25 @@ const facts = async (from: string): Promise<any> => { posted.length = 0; send({ 
   let1();
   const end = await answer('remap-result');
   ok(end?.ok === true && eq([saves, end.summary, end.result?.unchanged], [['Saved before Prism3 remapped Cart'], 'Cart · 0 layers changed, 5 left, 1 not changed', 1]), '#5563 run/a finished run answers with its counts', end);
+  // The file's own record: written by a run that changed a layer, read back when asked and before each scan's result.
+  const store = new Map<string, string>();
+  fig.root.getSharedPluginData = (ns: string, k: string) => store.get(`${ns}/${k}`) ?? '';
+  fig.root.setSharedPluginData = (ns: string, k: string, v: string) => { store.set(`${ns}/${k}`, v); };
+  fig.saveVersionHistoryAsync = async () => ({ id: 'v' });
+  fig.variables.getVariableByIdAsync = async () => ({ id: 'v', resolveForConsumer: () => ({ value: { r: 1, g: 1, b: 1 } }) });
+  fig.variables.setBoundVariableForPaint = (p: object) => ({ ...p, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: 'v' } } });
+  posted.length = 0;
+  send(edit); await answer('remap-result');
+  ok(!store.has('prism3/remap-matches') && of('remap-saved').length === 0, '#5563 saved/a run that changed nothing keeps nothing', [...store.keys()]);
+  cart.fills = [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 1, b: 1 } }];
+  posted.length = 0;
+  send({ ...edit, edits: [{ ...edit.edits[0], refs: [{ id: '1:1', fields: ['fills'] }] }] });
+  const kept = await answer('remap-result');
+  ok(kept?.result?.changed === 1 && kept.result.kept === 1 && eq(of('remap-saved')[0]?.saved.matches, edit.keep) && eq(of('remap-saved')[0]?.saved.runs.map((r: any) => [r.name, r.changed]), [['Cart', 1]]), '#5563 saved/a run that changed a layer keeps its matches in the file, and says how many', [kept?.result, of('remap-saved')]);
+  posted.length = 0;
+  send({ type: 'remap-saved-read' });
+  send({ type: 'layer-scan', scope: { from: 'current-page' } }); await answer('layer-scan-result');
+  ok(eq(posted.filter((m) => /^(remap-saved|layer-scan-result)$/.test(m?.type)).map((m) => [m.type, m.saved?.matches.length]), [['remap-saved', 1], ['remap-saved', 1], ['layer-scan-result', undefined]]), '#5563 saved/they are read when asked, and again just before a scan answers', posted.map((m) => m?.type));
   posted.length = 0;
   fig.saveVersionHistoryAsync = async () => { throw new Error('not allowed'); };
   send(edit);

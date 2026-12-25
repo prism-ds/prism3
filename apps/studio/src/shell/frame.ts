@@ -246,7 +246,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
   /** #5563: Remap's reads and its scan, or null where there is no Figma file. */
-  readonly remap: Omit<RemapLend, 'openUpdates'> | null;
+  readonly remap: Omit<RemapLend, 'openUpdates' | 'openHistory'> | null;
   /** #2075 S2: Start's reads and acts, in both hosts (Q-SR1 A). */
   readonly start: StartLend;
   /** #3170 part 2: the status strip's reading and its Stop, or null where there is no Figma file. #4992 S4: read by the
@@ -786,7 +786,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       } else if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && want === 'remap' && opts.remap) {
         // #5563: development builds only, until the match and Apply steps exist (`REMAP_AREA`, `pages.ts`).
         menuCleanups = [];
-        mountRemap(menuPage, { ...opts.remap, openUpdates: () => update?.button.click() }, menuCleanups);
+        mountRemap(menuPage, { ...opts.remap, openUpdates: () => update?.button.click(), openHistory: () => update?.openHistory() }, menuCleanups);
       } else if (want === 'export' && exportPage) {
         menuCleanups = [];
         menuPage.append(exportPage);

@@ -58,4 +58,9 @@ export type RemapResult = {
   misses: RemapMiss[];
 };
 /** A run's result as the page shows it: `left` are the layers no match named and those a stopped run never reached. */
-export type RemapShown = Omit<RemapResult, 'misses'> & { left: number; misses: { what: string; detail: string; layers: number }[] };
+export type RemapShown = Omit<RemapResult, 'misses'> & { left: number; /** Matches kept in the file for the next frame. */ kept: number; misses: { what: string; detail: string; layers: number }[] };
+/** One match kept in the file (`remap-saved.ts`): a value in one group of the list, what the brand had for it there, and the role
+ *  it was given, by name. */
+export type SavedMatch = { group: string; value: ValueRow['value']; answer: string; role: string };
+/** `runs`: the newest few, newest first, `at` in ISO 8601. `count`: every run that has saved. */
+export type RemapSaved = { matches: SavedMatch[]; runs: { name: string; changed: number; at: string }[]; count: number };
