@@ -75,7 +75,7 @@ try {
       const h2s = [...main.matchAll(/<h2 id="[^"]+">([^<]*)<\/h2>/g)].map((m) => m[1]);
       ok(status === 200 && main.includes(`<h1>${title}</h1>`) && JSON.stringify(h2s) === JSON.stringify(sections), `${brand}'s ${title} page has its sections, in order`, `${status}: ${h2s.join(', ')}`);
       const said = Number(/<li>Tokens <b>(\d+)<\/b>/.exec(main)?.[1]);
-      const here = [...main.matchAll(/<tr><td>|<li><span class="sw /g)].length;
+      const here = [...main.matchAll(/<tr id="[^"]+"><td>|<li><span class="sw /g)].length;
       ok(said === here && here > 0, `${brand}'s ${title} page says how many tokens it shows`, `says ${said}, shows ${here}`);
       const others = BRANDS.filter((b) => b !== brand).every((b) => new RegExp(`<li class="brands">Brand .*<a href="${address(name, b)}">${b}</a>`, 'i').test(main));
       ok(others && new RegExp(`<li class="brands">Brand .*<b aria-current="true">${brand}</b>`, 'i').test(main), `${brand}'s ${title} page says which brand it shows, and switches brand`);
