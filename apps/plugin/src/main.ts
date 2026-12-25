@@ -99,7 +99,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { BRAND_COPY, brandFault, materializeForBrand, materializerFor, sizePlanFor } from './brand-def';
-import { propertyKeys, readMade, recordMade } from './made-properties';
+import { leftoverSlots, propertyKeys, readMade, recordMade, slotsLeft } from './made-properties';
 import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
@@ -128,6 +128,7 @@ import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
 import { applyRemap, remapVerdict, type RemapHost } from './remap-apply';
+import { SAVED_KEY, keepMatches, readMatches } from './remap-saved';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
 import { matchTargets, type TargetsHost } from './match-targets';
@@ -1228,8 +1229,12 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #5895: the set this build finds, as the build finds it, and what it held before. Read now: after the build, a property
       // it added can't be told from one that was there.
       const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
-      const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
+      const before = prior ? propertyKeys(prior) : [], made = readMade(prior), recordable = !prior || !!made;
+      // #5930: a set with no record gets one here only where a second slot property of Prism3's own is still there: nothing else says whose it is.
+      const leftover = prior ? leftoverSlots(prior, project(target), made) : [];
+      const record = (set: unknown): void => { if (recordable || slotsLeft(set, project(target), before, leftover).length) recordMade(set, project(target), before, leftover); };
       const built = await applyComponentPlan(project(target), once, {
+        made,   // #5930
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
         // #1012: `icon` materializes as separate `icon/<glyph>` components, not one set. Read off the def
@@ -1262,7 +1267,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           // widening the message contract in `messages.ts` never agreed to, and one that reads as intentional.
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
-      }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
+      }).catch((err: unknown) => { if (prior) record(prior); throw err; });
       if (built.id) builtNodes.set(target.id, built.id);
       // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
       const fb = splitFontFallbacks(built.misses, project(target));
@@ -1277,7 +1282,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
       // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
       // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
-      if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
+      if (built.id && !target.figmaProperties?.emitAsComponents) { try { record(await figma.getNodeByIdAsync(built.id)); } catch { /* no record: an update keeps what it can't place */ } }
       // #5984: links an earlier build could not place, added now to members whose record it left alone.
       if (built.refsRelinked) await recordLateLinks(target.id, await figma.getNodeByIdAsync(built.id), project(target));
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
@@ -3063,6 +3068,12 @@ const selectLayers = async (ids: readonly string[]): Promise<void> => {
   page.selection = here;
   figma.viewport.scrollAndZoomIntoView(here);
 };
+/** #5563: the matches earlier Remap runs kept in the file (`remap-saved.ts`), read afresh: a teammate may have added some. */
+const sendSaved = (): void => {
+  let raw = '';
+  try { raw = readRecord(figma.root, SAVED_KEY); } catch { /* unreadable: none */ }
+  postToUi({ type: 'remap-saved', saved: readMatches(raw) });
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
   // Said, not dropped: the page that asked would wait for an answer that never comes.
@@ -3072,6 +3083,7 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   try {
     const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
     const theme = input ? brandTheme(input) : null;
+    if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) sendSaved();
     postToUi({ type: 'layer-scan-result', scan, own: theme ? ownBindings(scan, theme) : [], targets: theme ? await matchTargets(figma as unknown as TargetsHost, theme) : null });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
@@ -3088,7 +3100,17 @@ const remapApply = async (m: Extract<UiToMain, { type: 'remap-apply' }>, sink: A
   remapStop = false;
   try {
     const r = await applyRemap(figma as unknown as RemapHost, m.edits, m.include, { name: m.name, stopped: () => remapStop, progress: (p) => postToUi({ type: 'remap-progress', ...p }) });
-    sink.post(remapVerdict(r, m.name, m.read));
+    const v = remapVerdict(r, m.name, m.read);
+    if (r.changed && v.result) {
+      try {
+        const record = keepMatches(readRecord(figma.root, SAVED_KEY), { name: m.name, changed: r.changed, at: new Date().toISOString() }, m.keep);
+        writeRecord(figma.root, SAVED_KEY, record);
+        // This run's are first in the record, and a full one drops the last.
+        v.result.kept = Math.min(m.keep.length, readMatches(record).matches.length);
+      } catch { /* not kept: the run stands, and the result says nothing of saving */ }
+      sendSaved();
+    }
+    sink.post(v);
   } catch (e) {
     sink.post({ type: 'remap-result', ok: false, headline: REMAP_FAILED, summary: `write failed: ${failureDetail(e)}`, causes: [], result: null });
   }
@@ -3981,6 +4003,9 @@ onUiMessage((msg: UiToMain) => {
     case 'remap-apply':
       // #5563 — Remap's matches, under the file-wide hold. A development build only, as the page that sends it is.
       if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) void guarded('remap', remapApply)(msg, uiSink);
+      return;
+    case 'remap-saved-read':
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) sendSaved();
       return;
     case 'remap-stop':
       remapStop = true;

@@ -34131,7 +34131,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.keyboard.press('Enter');
     await hooks.need(page, '[data-p3="remap-running"]', WAIT);
     const posted = await asked();
-    ok(JSON.stringify(ready) === JSON.stringify(['Apply 1 match', 'A version is saved first. Nothing is detached.']) && JSON.stringify(posted) === JSON.stringify([[{ type: 'remap-apply', name: LONG, read: 4, include: { hidden: false, locked: false }, edits: [{ category: 'space', value: 16, was: null, to: 'space/200', refs: [{ id: 'n0', fields: ['fills'] }, { id: 'n1', fields: ['fills'] }] }] }]]),
+    ok(JSON.stringify(ready) === JSON.stringify(['Apply 1 match', 'A version is saved first. Nothing is detached.']) && JSON.stringify(posted) === JSON.stringify([[{ type: 'remap-apply', name: LONG, read: 4, include: { hidden: false, locked: false }, edits: [{ category: 'space', value: 16, was: null, to: 'space/200', refs: [{ id: 'n0', fields: ['fills'] }, { id: 'n1', fields: ['fills'] }] }], keep: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }] }]]),
       `${where}: Apply sends the matched value, its role and its layers, once, and nothing unmatched (${JSON.stringify([ready, posted])})`);
     await page.evaluate(() => { document.querySelector('[data-p3="remap-stop"]').dataset.kept = 'yes'; });
     await postMsg(page, { type: 'remap-progress', done: 1, total: 2, version: 'Saved before X' });
@@ -34170,7 +34170,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.locator('[data-p3="remap-stop"]').focus();
     await page.keyboard.press('Enter');
     ok(back2 === 'Changing 1 of 2 layers' && JSON.stringify(await asked()) === '[["remap-stop"]]', `${where}: coming back shows the run where it is, and Stop asks once (${back2})`);
-    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Stopped · 1 layer changed', summary: 'done', causes: [], result: { version: 'Saved before X', changed: 1, left: 2, unchanged: 1, partly: 0, notReached: 0, stopped: false, misses: [{ what: 'Font will not load', detail: 'Brand Sans Bold is not on this computer', layers: 1 }] } });
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Stopped · 1 layer changed', summary: 'done', causes: [], result: { version: 'Saved before X', changed: 1, left: 2, unchanged: 1, partly: 0, notReached: 0, stopped: false, kept: 1, misses: [{ what: 'Font will not load', detail: 'Brand Sans Bold is not on this computer', layers: 1 }] } });
     await hooks.need(page, '[data-p3="remap-result"]', WAIT);
     const now = await asked();
     ok(JSON.stringify(now) === '[["layer-scan","ids","string",["9:0"]]]', `${where}: a run ends in a second scan of the same layers (${JSON.stringify(now)})`);
@@ -34180,6 +34180,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     const end = await page.evaluate(() => { const t = (k) => document.querySelector(`[data-p3="${k}"]`)?.textContent; const p = document.querySelector('[data-p3="remap-page"]'); return { said: [t('remap-tile-changed'), t('remap-tile-left'), t('remap-tile-unchanged'), t('remap-why'), t('remap-after')], step: document.querySelector('[data-p3="remap-steps"]').getAttribute('aria-label'), focus: document.activeElement?.getAttribute('data-p3'), fits: p.scrollWidth <= p.clientWidth && document.documentElement.scrollWidth <= innerWidth && document.querySelector('[data-p3="remap-result"]').getBoundingClientRect().top - document.querySelector('.p3-remap-at').getBoundingClientRect().bottom >= 8 && Math.abs(document.querySelector('[data-p3="remap-foot"]').getBoundingClientRect().bottom - innerHeight) <= 1 }; });
     ok(JSON.stringify(end.said) === JSON.stringify(['1Layers changed', '2Left as they are', '1Not changed', 'Not changed, and whyFont will not loadBrand Sans Bold is not on this computer1 layer', 'Scanned againUses to match1 · was 5Uses already on this brand2 · was 1Values from other libraries0 · was 1'])
       && end.step === (side ? 'Result, step 3 of 3' : 'Result, step 5 of 5') && end.focus === 'remap-title' && end.fits, `${where}: the result says what changed, what did not and why, and what a second scan finds (${JSON.stringify(end)})`);
+    ok(w <= 560 || await text('remap-kept') === '1 match saved in this file for the next frame', `${where}: the result says how many matches are saved for the next frame (${await text('remap-kept')})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-result-${theme}-${w}.png`) });
     const upd2 = await updates();
     const toast = () => page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'); return t.hidden ? null : t.textContent; });
@@ -34191,6 +34192,31 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.keyboard.press('Escape');
     await hooks.click(page.locator('[data-p3="remap-next"]'));
     ok(await text('remap-scan') !== null, `${where}: Next frame goes back to choosing what to read`);
+    // SAVED MATCHES (question 8 A). MUTATIONS: `savedPicks` not used for the list (`shell/remap.ts`) → the filled-in arm; the message
+    // not read → the card arm; the tick on every saved row → the tick arm; what a role was not compared (`savedFor`) → the filled-in arm; `openHistory` opening the Queue (`update-file.ts`) → the History arm.
+    ok(await text('remap-in-file') === null, `${where}: a file with no saved matches has no card for them`);
+    const days = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
+    await postMsg(page, { type: 'remap-saved', saved: { count: 5, runs: [{ name: LONG, changed: 96, at: days(1) }, { name: 'Mobile / Cart', changed: 1, at: days(0) }], matches: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }, { group: 'ink', value: '#111111', answer: 'near|color/text/primary', role: 'b/color/text/secondary', gave: ['#5a5a5a'] }, { group: 'space', value: 8, answer: 'none|', role: 'b/space/200', gave: ['8'] }] } });
+    await hooks.need(page, '[data-p3="remap-in-file"]', WAIT);
+    const inFile = await page.evaluate(() => { const c = document.querySelector('[data-p3="remap-in-file"]'), p = document.querySelector('[data-p3="remap-page"]'); return [c.textContent, p.scrollWidth <= p.clientWidth]; });
+    ok(JSON.stringify(inFile) === JSON.stringify([`In this file3 saved matches from 5 earlier runs. They are filled in when the same value turns up.${LONG}96 layers changed · yesterdayMobile / Cart1 layer changed · todayOpen History`, true]), `${where}: the page says what earlier runs saved in this file (${JSON.stringify(inFile)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-saved-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="remap-history"]'));
+    ok(await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-selected')) === 'true', `${where}: Open History opens the Updates drawer on History`);
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    await postMsg(page, { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 2, open: 2, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [0, 1].map((i) => ({ id: `n${i}`, place: 0 })), values: [row('color', 'text', '#111111', { kind: 'raw' }, [0]), row('space', 'gap', 16, { kind: 'raw' }, [1]), row('space', 'gap', 8, { kind: 'raw' }, [0])] } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const filled = (await at()).rows.map((x) => x.slice(0, 5));
+    ok(JSON.stringify(filled.map((x) => [x[0], x[2], x[3]])) === JSON.stringify([['#111111', 'text/secondary', 'Saved'], ['16px', 'space/200', 'Saved'], ['8px', SKIP, filled[2]?.[3]]]) && !/Saved/.test(filled[2]?.[3] ?? ''), `${where}: a value matched before is filled in and marked Saved, before Auto match, and one whose role is another size now waits (${JSON.stringify(filled)})`);
+    const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="remap-close"]')].map((n) => [n.dataset.tone ?? null, !!n.querySelector('svg')]));
+    ok(JSON.stringify(ticks) === '[[null,false],["same",true],[null,false]]', `${where}: a saved match has the tick only where it is the same value (${JSON.stringify(ticks)})`);
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    ok((await at()).matched === '0 of 3 matched', `${where}: Clear matches clears the saved ones from this list too`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await hooks.click(page.locator('[data-p3="remap-change"]'));
     // Another write holds the file: nothing was written, and the matches are kept.
     await hooks.click(page.locator('[data-p3="remap-scan"]'));
     await postMsg(page, { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 1, open: 1, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'n0', place: 0 }], values: [row('space', 'gap', 16, { kind: 'raw' }, [0])] } });
@@ -34212,7 +34238,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.click(page.locator('[data-p3="update-rail-stop"]'));
     const cut = await asked(), stops = (await rail())?.[2];
     ok(JSON.stringify(cut) === '[["remap-stop"]]' && stops === 'Stopping after this layer', `${where}: the rail's Stop stops the run, and says when (${JSON.stringify([cut, stops])})`);
-    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Cart · 1 layer changed', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, misses: [] } });
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Cart · 1 layer changed', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
     await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
     ok(/^Remap finished\./.test(await toast() ?? ''), `${where}: from another page, a toast says the run has finished (${await toast()})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);

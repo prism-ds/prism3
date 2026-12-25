@@ -132,5 +132,5 @@ export type { Band, DraftCheck, EvidenceLine, PickClass, PickKey, PickState, Rev
 // draws. Data with no imports, so the web-safe entry carries it; each def's own tile comes through the catalog.
 export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-draw';
 export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-draw';
-export { MATCH_SETTINGS, matchPlaces, matchValue } from './remap-match';
+export { MATCH_SETTINGS, matchPlaces, matchValue, roleGives } from './remap-match';
 export type { Candidate, EffectSetting, FoundValue, Match, MatchSettings, MatchTargets, MatchUse, Modes, Split, TargetCollection, TargetEffectStyle, TargetTextStyle, TargetVariable, TextSetting } from './remap-match';
