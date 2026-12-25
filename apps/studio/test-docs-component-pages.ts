@@ -21,7 +21,7 @@ import { createServer, get } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { componentDefs } from '../../packages/engine/components/index';
+import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/components');

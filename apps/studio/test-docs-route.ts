@@ -64,7 +64,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { componentDefs } from '../../packages/engine/components/index';
+import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
