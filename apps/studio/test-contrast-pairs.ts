@@ -40,6 +40,15 @@ const build = (input: BrandInput) => {
   return { theme, all, modes, hexOf, pairs: rolePairs(all, modes, hexOf), v: verdictOf(theme, modes) };
 };
 
+// #6236: a second surface of plain white or black is a ground too. The hexes are typed here. MUTATION: `groundHexer` without its
+// white and black line → both arms.
+for (const [mode, tier, hex] of [['dark', 'black', '#000000'], ['light', 'white', '#ffffff']] as const) {
+  const { all, hexOf, pairs } = build({ id: 'second-tier', name: 'Second tier', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 }, surfaces: { [mode]: { secondary: tier } } } as unknown as BrandInput);
+  const link = all.find((m) => m.mode === mode)!.roles['text.link.default']!, cell = pairs.find((p) => p.key === 'text.link.default')?.byMode[mode];
+  ok(link.against === tier && hexOf(all.find((m) => m.mode === mode)!, tier) === hex && cell?.groundHex === hex && Math.abs(wcag(link.hex, hex) - link.ratio) < 0.01,
+    `#6236 ${mode}: a role measured on plain ${tier} has ${hex} as its ground (on ${link.against}, ${JSON.stringify(cell)})`);
+}
+
 const base = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
 const seeded: BrandInput = structuredClone(base);
 (seeded as { overrides: Record<string, Record<string, unknown>> }).overrides.light['text.secondary'] = { palette: 'neutral', step: '300' };

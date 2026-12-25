@@ -26,21 +26,33 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
   const shown = (ps: Any): Any[] => (Array.isArray(ps) ? ps.filter((p) => p?.visible !== false) : []);
   const draw = (n: Any, parent: Any): string => {
     if (n.visible === false) return '';
-    const s: string[] = ['box-sizing:border-box', 'flex:none'];
+    // A layer that fills shares what is left along its parent, up to its own widest.
+    const grows = n.layoutSizingHorizontal === 'FILL' && parent?.layoutMode === 'HORIZONTAL', stretch = n.layoutSizingHorizontal === 'FILL' && parent?.layoutMode === 'VERTICAL';
+    const s: string[] = ['box-sizing:border-box', grows ? `flex:1 1 0;min-width:0${n.maxWidth ? `;max-width:${n.maxWidth}px` : ''}` : stretch ? 'flex:none;align-self:stretch' : 'flex:none'];
     const auto = n.layoutMode === 'HORIZONTAL' || n.layoutMode === 'VERTICAL', inAuto = parent?.layoutMode === 'HORIZONTAL' || parent?.layoutMode === 'VERTICAL';
     if (parent && (!inAuto || n.layoutPositioning === 'ABSOLUTE')) s.push(`position:absolute;left:${n.x}px;top:${n.y}px`); else s.push('position:relative');
     if (n.rotation) s.push(`transform-origin:0 0;transform:rotate(${-n.rotation}deg)`);
     if (n.type === 'TEXT') {
-      const f = n.fontName, lh = n.lineHeight, ls = n.letterSpacing, wraps = n.textAutoResize === 'HEIGHT' || n.textAutoResize === 'NONE';
-      s.push(`font:${/italic/i.test(f.style) ? 'italic ' : ''}${WEIGHT[f.style.replace(/ ?Italic/, '') || 'Regular'] ?? 400} ${n.fontSize}px '${stand[f.family] ?? f.family}',sans-serif`,
+      // A field its style binds is read in the mode the text sits in, as Arabic is.
+      const at = (k: string): Any => { const b = n.boundVariables?.[k]; return b?.id ? valueAt(n, b.id) : undefined; }, px = (k: string, was: Any): Any => { const v = at(k); return v === undefined ? was : { unit: 'PIXELS', value: v }; };
+      const f = { family: at('fontFamily') ?? n.fontName.family, style: String(at('fontStyle') ?? n.fontName.style) }, size = at('fontSize') ?? n.fontSize, lh = px('lineHeight', n.lineHeight), ls = px('letterSpacing', n.letterSpacing), wraps = n.textAutoResize === 'HEIGHT' || n.textAutoResize === 'NONE';
+      s.push(`font:${/italic/i.test(f.style) ? 'italic ' : ''}${at('fontWeight') ?? WEIGHT[f.style.replace(/ ?Italic/, '') || 'Regular'] ?? 400} ${size}px '${stand[f.family] ?? f.family}',sans-serif`,
         `line-height:${lh?.unit === 'PIXELS' ? `${lh.value}px` : lh?.unit === 'PERCENT' ? lh.value / 100 : 1.2}`,
-        `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, wraps ? `width:${n.width}px` : 'white-space:pre');
+        `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, wraps ? `width:${n.width}px` : 'white-space:pre', ...(n.textAlignHorizontal === 'RIGHT' ? ['text-align:right'] : []));
       return `<div style="${esc(s.join(';'))}">${esc(n.characters)}</div>`;
     }
-    const fills = shown(n.fills);
-    if (fills.length) s.push(`background:${fills.map((p) => `linear-gradient(${color(n, p)},${color(n, p)})`).reverse().join(',')}`);
+    const bound = (k: string): Any => (n.boundVariables?.[k] ? valueAt(n, n.boundVariables[k].id) : undefined);
+    const fills = shown(n.fills), layer = (p: Any): string => {
+      if (!p.gradientStops) return `linear-gradient(${color(n, p)},${color(n, p)})`;
+      const stops = p.gradientStops.map((g: Any) => `${color(n, g)} ${g.position * 100}%`).join(',');
+      return p.type === 'GRADIENT_RADIAL' ? `radial-gradient(${stops})` : `linear-gradient(135deg,${stops})`;
+    };
+    const cast = (n.effects as Any[] ?? []).filter((e) => e.visible !== false && /SHADOW/.test(e.type)).map((e) => `${e.type === 'INNER_SHADOW' ? 'inset ' : ''}${e.offset.x}px ${e.offset.y}px ${e.radius}px ${e.spread ?? 0}px ${color(n, { color: e.color })}`);
+    if (n.boundVariables?.opacity) s.push(`opacity:${bound('opacity') / 100}`);
+    if (fills.length) s.push(`background:${fills.map((p) => layer(p)).reverse().join(',')}`);
     const st = shown(n.strokes)[0];
-    if (st) { const w = (k: string): number => Number(n[k] ?? n.strokeWeight ?? 1); s.push(`box-shadow:inset 0 0 0 0`); s.push(`--b:${color(n, st)}`); s.push(`border-style:solid;border-color:${color(n, st)};border-width:${w('strokeTopWeight')}px ${w('strokeRightWeight')}px ${w('strokeBottomWeight')}px ${w('strokeLeftWeight')}px`); }
+    if (st) { const w = (k: string): number => Number(bound('strokeWeight') ?? n[k] ?? n.strokeWeight ?? 1); s.push(`--b:${color(n, st)}`); s.push(`border-style:solid;border-color:${color(n, st)};border-width:${w('strokeTopWeight')}px ${w('strokeRightWeight')}px ${w('strokeBottomWeight')}px ${w('strokeLeftWeight')}px`); }
+    if (cast.length) s.push(`box-shadow:${cast.join(',')}`);
     const r = n.boundVariables?.topLeftRadius ? valueAt(n, n.boundVariables.topLeftRadius.id) : n.cornerRadius;
     if (r) s.push(`border-radius:${r}px`);
     const hug = (axis: 'h' | 'v'): boolean => {
@@ -50,11 +62,12 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
     // A stroke inside takes no room in auto layout, so a frame's padding is counted from its edge.
     const B = (k: string): number => (st ? Number(n[k] ?? n.strokeWeight ?? 1) : 0);
     if (auto) s.push(`display:flex;flex-direction:${n.layoutMode === 'HORIZONTAL' ? 'row' : 'column'}`, `gap:${n.itemSpacing ?? 0}px`,
-      `padding:${(n.paddingTop ?? 0) - B('strokeTopWeight')}px ${(n.paddingRight ?? 0) - B('strokeRightWeight')}px ${(n.paddingBottom ?? 0) - B('strokeBottomWeight')}px ${(n.paddingLeft ?? 0) - B('strokeLeftWeight')}px`,
+      ...(n.layoutWrap === 'WRAP' ? ['flex-wrap:wrap', `row-gap:${n.counterAxisSpacing ?? 0}px`] : []),
+      `padding:${(n.paddingTop ?? 0) - B('strokeTopWeight')}px ${(bound('paddingRight') ?? n.paddingRight ?? 0) - B('strokeRightWeight')}px ${(n.paddingBottom ?? 0) - B('strokeBottomWeight')}px ${(bound('paddingLeft') ?? n.paddingLeft ?? 0) - B('strokeLeftWeight')}px`,
       `align-items:${{ CENTER: 'center', MAX: 'flex-end', BASELINE: 'baseline' }[String(n.counterAxisAlignItems)] ?? 'flex-start'}`,
       `justify-content:${{ CENTER: 'center', MAX: 'flex-end', SPACE_BETWEEN: 'space-between' }[String(n.primaryAxisAlignItems)] ?? 'flex-start'}`);
-    if (!auto || !hug('h')) s.push(`width:${n.width}px`);
-    if (!auto || !hug('v')) s.push(`height:${n.height}px`);
+    if (!grows && !stretch && (!auto || !hug('h'))) s.push(`width:${bound('width') ?? n.width}px`);
+    if (!auto || !hug('v')) s.push(`height:${bound('height') ?? n.height}px`);
     if (n.minHeight) s.push(`min-height:${n.minHeight}px`);
     if (n.clipsContent && n.type !== 'COMPONENT_SET') s.push('overflow:hidden');
     // An absolute child is placed from the padding box, which a CSS border moves in: put back.
