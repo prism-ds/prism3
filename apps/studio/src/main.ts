@@ -2909,6 +2909,7 @@ export const mountResizeGrip = (): void => {
     say();
   };
   grip.addEventListener('keydown', (e) => {
+    if (e.repeat && e.key === 'Enter') { e.preventDefault(); return; }   // #6490: a held Enter is one press
     const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (!by || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
