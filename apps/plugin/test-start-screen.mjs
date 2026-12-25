@@ -52,7 +52,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { firstLineAndWhy, hookGuard, openScan } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openPaste, openScan } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -2363,6 +2363,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
       await post(page, msg);
       await page.waitForTimeout(100);
       await hooks.click(page.locator('[data-p3="rail-start"]'));
+      if (role === 'start-import') await openPaste(hooks, page);
       await hooks.need(page, `[data-p3="${role}"]`);
       const was = await switcherText(page);
       const banner = () => page.evaluate(() => /saved brand (didn't resolve|couldn't be read)/.test(document.body.innerText));
