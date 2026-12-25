@@ -237,7 +237,8 @@ const furniture = () => ({
   rule: `Canvas furniture is drawn around a component set on its page and is never part of the set: label instances for its rows and columns, backdrops behind its inverse members, and instances of the Scrim component behind a dialog's modal members. Each instance carries shared plugin data under namespace "${FURNITURE_NS}", key "${FURNITURE_KEY}", so a reader can skip it.`,
   source: src(FURNITURE_SRC, 'export const FURNITURE_KEY'),
   tag: { namespace: FURNITURE_NS, key: FURNITURE_KEY },
-  components: [...CANVAS_FURNITURE],
+  // The list keeps the ids of retired sets a file may still hold (#5629); the convention names today's components.
+  components: [...CANVAS_FURNITURE].filter((id) => componentDefs.some((d) => d.id === id)),
   templates: [
     { name: LABEL_SET, variantProperties: [{ name: 'Text', values: [...LABEL_PLACEMENTS] }, { name: 'surface', values: [...LABEL_SURFACES] }], properties: [{ name: BRACKET_PROPERTY, type: 'BOOLEAN' }], source: src(TEMPLATES_SRC, 'export const LABEL_SET') },
     { name: BACKDROP_COMPONENT, binds: `<root>/${BACKDROP_VARIABLE}`, source: src(TEMPLATES_SRC, 'export const BACKDROP_COMPONENT') },

@@ -657,7 +657,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   // #4953: Popover and Menu are built with the panels off, so the file holds them with no panel, as one built before
   // #4953 does: their build now draws it.
   const panelsSet = (on: boolean) => send({ type: 'doc-settings-save', settings: { panels: on, cover: true, styleGuide: null, usage: { choice: on ? 'all' : 'none', list: [] } } }, ['doc-settings']);
-  for (const id of ['badge', 'spinner', 'button', 'flush-icon-button-neutral', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
+  for (const id of ['badge', 'spinner', 'button', 'flush-icon-button', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
     if (id === 'popover') await panelsSet(false);
     if (id === 'veil') await panelsSet(true);
     const r = await build(id, true);
