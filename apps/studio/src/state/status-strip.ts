@@ -159,12 +159,12 @@ export const STRIP_COPY = {
     float: 'size and layout variables', color: 'color variables', styles: 'effect and gradient styles', grid: 'grid styles',
     'type-vars': 'type variables', 'text-styles': 'text styles', motion: 'motion variables',
   } as Record<ApplyStageKey, string>,
-  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating sets in place', sets: 'Adding sets', guides: 'Drawing the style guides', specs: 'Drawing specs',
+  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding sets', guides: 'Style guides', specs: 'Specs',
     // #3308 (Q3308.4 A), DRAFT.
-    cover: 'Drawing the cover and About this library' } as Record<StepKey, string>,
+    cover: 'Cover' } as Record<StepKey, string>,
   adding: (name: string): string => `Adding ${name}`,
   /** Each step's name after "Stop after", "Stopped after" and "Stopped at". */
-  stopName: { setup: 'Set up file', theme: 'Theme', update: 'the update', sets: 'To add', guides: 'Style guides', specs: 'Specs', cover: 'the cover' } as Record<StepKey, string>,
+  stopName: { setup: 'Set up file', theme: 'Theme', update: 'the update', sets: 'To add', guides: 'Style guides', specs: 'Specs', cover: 'Cover' } as Record<StepKey, string>,
   theCheck: 'the check',
   of: (n: number, of: number): string => `${n} of ${of}`,
   still: (what: string): string => `Still working on ${what}`,
