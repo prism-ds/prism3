@@ -117,6 +117,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 import { watchMarks } from '../studio/panel-marks.mjs';
 
@@ -170,6 +171,11 @@ const ok = (cond, label) => {
 };
 // #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
 hooks.net({ ok, finish });
+
+// The panel this suite drives must be at least as new as its sources (#2101): rebuilt for the web alone, `ui.html` is the
+// old panel, measured and reported as this one. The check and its roots: `../studio/test-bundle-freshness.mjs`.
+assertBundleFresh({ repo: join(ROOT, '../..'), bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
 
 if (!existsSync(UI)) {
   console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
@@ -1396,15 +1402,15 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const fresh = await openPanel();
   await hooks.click(fresh.page.locator('[data-p3="search-open"]'));
   await hooks.fill(fresh.page.locator('[data-p3="search-input"]'), 'neutral');
-  await fresh.page.waitForFunction(() => document.querySelectorAll('[data-p3="cp-member"]').length >= 3, null, { timeout: 4000 }).catch(() => {});
+  await fresh.page.waitForFunction(() => document.querySelectorAll('[data-p3="cp-member"]').length >= 2, null, { timeout: 4000 }).catch(() => {});
   const opened = await fresh.page.evaluate(() => ({
     folds: [...document.querySelectorAll('[data-p3="cp-fold"]')].map((f) => `${f.dataset.key.slice(5)}:${f.getAttribute('aria-expanded')}`),
-    shown: ['button-neutral', 'icon-button-neutral', 'flush-icon-button-neutral'].filter((id) => !!document.querySelector(`[data-p3="cp-member"][data-set="${id}"]`)),
+    shown: ['button-neutral', 'icon-button-neutral'].filter((id) => !!document.querySelector(`[data-p3="cp-member"][data-set="${id}"]`)),
   }));
   // #2905 (Q8 A): Button.Neutral's family is the Buttons section, which has no fold, so its match is always shown.
-  // #5391: FlushIconButton.Neutral sits in Icon button's family now, so one fold opens for both of theirs.
-  ok(JSON.stringify(opened.folds) === JSON.stringify(['components|Icon button:true']) && opened.shown.length === 3,
-    `#2812 call 7 a search for "neutral" opens the one folded family its two folded matches sit in, and shows each of the three matches — read ${JSON.stringify(opened)}`);
+  // IconButton.Neutral's is Icon button's, which opens. FlushIconButton sits there too (#5391), but neutral is its tone, not its name (#5629).
+  ok(JSON.stringify(opened.folds) === JSON.stringify(['components|Icon button:true']) && opened.shown.length === 2,
+    `#2812 call 7 a search for "neutral" opens the one folded family its two folded matches sit in, and shows both matches — read ${JSON.stringify(opened)}`);
   ok(fresh.errors.length === 0, `#2812: no console errors (${fresh.errors.slice(0, 2).join(' · ')})`);
   await fresh.page.close();
 }
@@ -2022,7 +2028,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 //   · Export back to `lastGoodInput` → `#1994 rejected: Export design.md writes the file's brand that failed …`.
 //   · Export left enabled with nothing readable → `#1994 unreadable: Export design.md is off …`.
 //   · the "nothing chosen yet" guard removed → `#1994 guard: an unreadable restore after a brand was chosen …`.
-//   · Design tokens left enabled after a failed restore (#2007) → `#2007 <kind>: Export's Design tokens is off …`,
+//   · Design tokens left enabled after a failed restore (#2007) → `#2007 <kind>: Export's Token files is off …`,
 //     one per failure.
 //   · a load not clearing `rejected` → `#2007 rejected: choosing an example … turns the writes back on …`.
 //   · `rejected`/`unreadable` cleared on any `origin` change again (so "New brand" clears them) → `#2007 New brand: …`.
@@ -2066,49 +2072,48 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.waitForTimeout(500);
     return { deleteOff, posted: await writes(page) };
   };
-  /** Export, an area of its own since #2909: the rail's Export tile, then Brand brief: the Download button's state, the
-   *  note, and (if enabled) the file. The area is a page: no scrim, no Cancel. */
-  const toExport = async (page, artifact) => {
+  /** Export, an area of its own since #2909: the rail's Export tile, then one row (#5484): its Download button's state, its
+   *  own note, the line over the cards, and (if enabled) the file. The area is a page: no scrim, no Cancel. */
+  const toExport = async (page, id) => {
     await hooks.click(page.locator('[data-p3="rail-export"]'), { timeout: 4000 }).catch(() => {});
     await hooks.need(page, '[data-p3="export-page"]', { timeout: 4000 }).catch(() => {});
-    // Anchored (callers pass `/^…$/`), so the match is the artifact's own button and no other that merely contains its name.
-    await hooks.click(page.locator('[data-p3="export-page"] button', { hasText: artifact }), { timeout: 4000 }).catch(() => {});
     // #4950: the rail click is a section change, so it closes an open Activity drawer (#4888), and the drawer's body keeps
-    // its room until its hide (a `display` transition, `motion-fast`) ends, when the Download button drops 151px. A forced
-    // click skips Playwright's stability wait, so a press aimed before that end lands where the button was, and downloads
-    // nothing: the control arm failed that way under the live-css sweep's load. The layout is final once motion settles.
-    await settleMotion(page, `#2007 Export › ${artifact.source.replace(/[\^$]/g, '')}`);
-    return page.evaluate(() => ({
-      off: document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]')?.disabled ?? null,
-      note: document.querySelector('[data-p3="export-restore-note"]')?.textContent ?? null,
-    }));
+    // its room until its hide (a `display` transition, `motion-fast`) ends. A forced click skips Playwright's stability
+    // wait, so a press aimed before that end could land where the button was, and download nothing.
+    await settleMotion(page, `#2007 Export › ${id}`);
+    return page.evaluate((k) => ({
+      off: document.querySelector(`[data-p3="export-go"][data-export="${k}"]`)?.disabled ?? null,
+      note: document.querySelector(`[data-p3="export-row"][data-export="${k}"] [data-p3="export-restore-note"]`)?.textContent ?? null,
+      top: document.querySelector('[data-p3="export-off"]:not([hidden])')?.textContent ?? null,
+      file: document.querySelector(`[data-p3="export-row"][data-export="${k}"] [data-p3="export-file"]`)?.textContent ?? null,
+    }), id);
   };
   const exportBrief = async (page) => {
-    const st = await toExport(page, /^Brand brief$/);
+    const { off, note } = await toExport(page, 'design-md');
     let file = null;
-    if (st.off === false) {
+    if (off === false) {
       const [dl] = await Promise.all([
         page.waitForEvent('download', { timeout: 5000 }).catch(() => null),
-        hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'), { timeout: 4000 }).catch(() => {}),
+        hooks.click(page.locator('[data-p3="export-go"][data-export="design-md"]'), { timeout: 4000 }).catch(() => {}),
       ]);
       file = dl ? { name: dl.suggestedFilename(), text: await readFile(await dl.path(), 'utf8').catch(() => '') } : null;
       // #2909: Export is an area now, not a dialog that closes on its action: after a download it still shows its content.
-      const still = await page.evaluate(() => !!document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+      const still = await page.evaluate(() => !!document.querySelector('[data-p3="export-go"][data-export="design-md"]'));
       ok(!!file && still, `#2909 after a Download the Export area still shows its content — downloaded ${JSON.stringify(file?.name ?? null)}, content shown ${still}`);
     }
-    return { ...st, file };
+    return { off, note, file };
   };
-  /** Export on Design tokens, its Download FORCED: its state, the note, and whether a file arrived.
+  /** Export's token files, their Download FORCED: its state, the line over the cards, and whether a file arrived.
    *  Forced, so a disabled button that still downloaded would be caught rather than skipped. */
   const exportTokensTry = async (page) => {
-    const st = await toExport(page, /^Design tokens$/);
+    const st = await toExport(page, 'dtcg');
     const [dl] = await Promise.all([
       page.waitForEvent('download', { timeout: 2500 }).catch(() => null),
-      hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'), { force: true, timeout: 4000 }).catch(() => {}),
+      hooks.click(page.locator('[data-p3="export-go"][data-export="dtcg"]'), { force: true, timeout: 4000 }).catch(() => {}),
     ]);
-    return { ...st, file: dl ? dl.suggestedFilename() : null };
+    return { off: st.off, top: st.top, listed: st.file, file: dl ? dl.suggestedFilename() : null };
   };
-  const tokensOff = (t) => t.off === true && t.file === null && (t.note ?? '').includes("these tokens would be the demo brand's");
+  const tokensOff = (t) => t.off === true && t.file === null && t.listed === null && (t.top ?? '').includes("these files would be the demo brand's");
   /** Choose an example, through Start (#5345 step 2: the brand menu no longer lists them; its "Add a brand…" opens Start),
    *  answering Start's overwrite confirm when edits are at risk. */
   const chooseExample = async (page) => {
@@ -2147,7 +2152,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(ex.off === false && !!ex.file && ex.file.name === 'refused-brand.design.md' && ex.file.text.includes('background.secondary'),
       `#1994 unresolved: Export design.md writes the file's brand that failed, not the demo — file ${JSON.stringify(ex.file?.name ?? null)}, keeps the override ${!!ex.file?.text.includes('background.secondary')}`);
     const tk = await exportTokensTry(page);
-    ok(tokensOff(tk), `#2007 unresolved: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
+    ok(tokensOff(tk), `#2007 unresolved: Export's Token files is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
     const example = await chooseExample(page);
     const on = await read(page);
     ok(on.bar === null && allOn(on),
@@ -2200,7 +2205,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       && (ex.note ?? '').includes("This is the file's saved brand"),
       `#1994 ${c.label}: Export design.md writes the file's brand that failed, and says so — file ${JSON.stringify(ex.file?.name ?? null)}, keeps it ${!!ex.file?.text.includes(c.kept)}, note ${JSON.stringify(ex.note)}`);
     const tk = await exportTokensTry(page);
-    ok(tokensOff(tk), `#2007 ${c.label}: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
+    ok(tokensOff(tk), `#2007 ${c.label}: Export's Token files is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
     // A LOAD is what turns them back on (review of #2007: untested for this kind until now).
     const example = await chooseExample(page);
     const on = await read(page);
@@ -2231,7 +2236,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(ex.off === true && (ex.note ?? '').includes('Nothing to export'),
       `#1994 unreadable: Export design.md is off, with the reason — Download disabled ${ex.off}, note ${JSON.stringify(ex.note)}`);
     const tk = await exportTokensTry(page);
-    ok(tokensOff(tk), `#2007 unreadable: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
+    ok(tokensOff(tk), `#2007 unreadable: Export's Token files is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
     const example = await chooseExample(page);
     const on = await read(page);
     ok(on.bar === null && allOn(on), `#1994 unreadable: choosing an example (${JSON.stringify(example)}) turns the writes back on — ${JSON.stringify(on)}`);
@@ -2275,6 +2280,39 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.close();
   }
 
+  // 6. #6159: undone after a step in between. The file's brand is refused; Add a brand starts one from a color, which nobody
+  //    has edited; an example from Start replaces that. Undo load still holds the file's brand, so the writes go off again, for the first reason.
+  //    Mutation: `loadReplacing` keeping `restoreFailure` in place of the reason it kept (`undoFailure`) → `#6159 …`: the
+  //    writes would stay on, and Update file would put the demo brand over the file's.
+  {
+    const { page, errors } = await openPanel();
+    await capture(page);
+    await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
+    const refused = () => page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await refused();
+    const first = (await read(page)).bar;
+    const named = () => page.locator('[data-p3="brand-switcher"]').textContent();
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-go"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 });   // the file's own brand: it asks
+    await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
+    const color = await read(page), was = await named();
+    await hooks.click(page.locator('[data-p3="rail-start"]'), { timeout: 4000 });
+    await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 });
+    await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent !== n, was, { timeout: 5000 }).catch(() => {});
+    const example = await read(page);
+    ok(allOn(color) && allOn(example) && (await named()) !== was, `#6159 premise: the color, then the example, each turn the writes on, and the example replaced the color's brand — ${JSON.stringify({ was, now: await named(), color: color.apply, example: example.apply })}`);
+    await hooks.click(page.locator('[data-p3="bar-main"] [data-p3="undo-load"]'), { timeout: 4000 });
+    await refused();
+    const undone = await read(page);
+    const tried = await tryWrites(page);
+    ok(!!first && undone.bar === first && allOff(undone) && tried.posted.length === 0,
+      `#6159 undo load after two steps from a file brand that did not open: the writes are off again, for the first reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
+    ok(errors.length === 0, `#6159: no console errors (${errors.slice(0, 2).join(' · ')})`);
+    await page.close();
+  }
+
   // 4. The guard: once a designer has chosen a brand, a late unreadable restore is not a reason to turn
   //    the writes off. They post the chosen brand, not the demo.
   {
@@ -2292,8 +2330,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       `#2007 guard: a rejected restore after a brand was chosen leaves the writes on too — ${JSON.stringify(st2)}`);
     // CONTROL for the no-download arms above: with nothing failed, the same forced click does download.
     const tk = await exportTokensTry(page);
-    ok(tk.off === false && !!tk.file && tk.note === null,
-      `#2007 control: with no failed restore, Design tokens is on and the same click downloads a file — ${JSON.stringify(tk)}`);
+    ok(tk.off === false && !!tk.file && tk.top === null,
+      `#2007 control: with no failed restore, Token files is on and the same click downloads a file — ${JSON.stringify(tk)}`);
     ok(errors.length === 0, `#1994 guard: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -2693,9 +2731,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 // In the plugin a motion edit is not stored anywhere until Update file's Theme step posts `apply-theme` with the brand,
 // which the main thread writes as variables and animation styles and stores in the file (`persistInput`). So the
 // panel's own end of that path is the subject here: a preset slot picked on the levers, a brand curve added, and a
-// track override set from the stage's timeline, each through its own control, must all be in the brand the Theme step
-// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow and the stage sits behind
-// Preview. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
+// track override set under All details, each through its own control, must all be in the brand the Theme step
+// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
 //
 // Independence (docs/34): EXPECTED is the `motionPersonality` typed here: each edit's path and value, from the
 // approved writes (#4701, #4724: a track key written whole, a new curve a copy of `standard`, [0.2, 0, 0, 1]). ACTUAL is
@@ -2717,7 +2754,8 @@ for (const w of [1280, 380]) {
   if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
   else await hooks.click(page.locator('[data-p3="tab-motion"]'));
   await hooks.need(page, '[data-p3="motion-levers"]');
-  // A preset slot, from its picker.
+  // A preset slot, from its picker, under All details (#5484, Q-MO7 A).
+  await hooks.click(page.locator('[data-p3="motion-details"]'));
   await hooks.click(page.locator('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]'));
   await hooks.need(page, '[data-p3="value-picker"]');
   await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
@@ -2726,13 +2764,8 @@ for (const w of [1280, 380]) {
   await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'brisk');
   await hooks.click(page.locator('[data-p3="curve-add"]'));
   await hooks.need(page, '[data-p3="curve-row"]');
-  // A track override, from the stage's timeline: toast enter's transform slides 32px.
-  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="fade"]'));
-  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-  await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="fade"]');
-  if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
-  else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
-  await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+  // A track override: toast enter's transform slides 32px, and the stage shows the toast.
+  await hooks.selectOption(page.locator('[data-p3="motion-track-pattern"]'), 'toast/enter');
   await hooks.need(page, '[data-p3="motion-track-distance"]');
   await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
   await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
@@ -2748,6 +2781,46 @@ for (const w of [1280, 380]) {
   const WANT = { presets: { surface: { duration: 'duration.slow' } }, curves: { brisk: [0.2, 0, 0, 1] }, patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } };
   ok(sent.length === 1 && JSON.stringify(sent[0]) === JSON.stringify(WANT),
     `${at}: Update file's Theme step posts the motion edits made in the panel: a preset slot, a brand curve and a track override — posted ${JSON.stringify(sent)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #5484: Motion's first view, in the panel: Speed, Feel and a tile's stepper are what Apply Theme writes ───────────────────
+//
+// The three controls a person meets first, each pressed once at the panel's default size and at its 380 floor, must all be in the
+// brand Update file's Theme step posts; the steps before them that only choose (a tile, All details and back) must not be.
+// Independence (docs/34): EXPECTED is the `motionPersonality` typed here: Snappy, the approved Lively set, and pop one step
+// longer than its default (fast → normal). ACTUAL is the message the bundle posts toward the main thread.
+// MUTATION: the stepper writing nothing, or Feel's set written without its spring → `#5484 <w>: Update file's Theme step posts …`.
+for (const w of [1280, 380]) {
+  const at = `#5484 ${w}`;
+  const { page, errors } = await openPanel();
+  await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
+  await page.evaluate(() => {
+    window.__applied = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage; if (m && m.type === 'apply-theme') window.__applied.push(JSON.parse(JSON.stringify(m.input))); });
+  });
+  const narrow = w === 380;
+  await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="rail-theme"]'));
+  if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
+  else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="motion-wall"]');
+  // Only choosing: a tile, then All details and back.
+  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
+  await hooks.click(page.locator('[data-p3="motion-details"]'));
+  await hooks.click(page.locator('[data-p3="motion-details-back"]'));
+  await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+  await hooks.click(page.locator('[data-p3="feel-lively"]'));
+  await hooks.click(page.locator('[data-p3="preset-longer-own"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="preset-tweak-reset"]'), null, { timeout: 5000 }).catch(() => {});
+  await openUpdate(page);
+  await tickTheme(page);
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__applied.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const sent = await page.evaluate(() => window.__applied.map((i) => { const m = i.motionPersonality ?? {}; return { tempo: m.tempo ?? null, easingRoles: m.easingRoles ?? null, move: m.presets?.move ?? null, pop: m.presets?.pop ?? null, others: Object.keys(m.presets ?? {}).length }; }));
+  const WANT = [{ tempo: 'snappy', easingRoles: { default: 'expressive' }, move: { easing: 'spring.bouncy' }, pop: { duration: 'duration.normal' }, others: 2 }];
+  ok(JSON.stringify(sent) === JSON.stringify(WANT), `${at}: Update file's Theme step posts Speed, Feel and the stepper's step, and nothing for a tile chosen — posted ${JSON.stringify(sent)}`);
   ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

@@ -70,7 +70,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 
 ## Related components
 
-- **Often used with:** `button`, `button-destructive`, `button-neutral`, `icon-button`, `icon-button-destructive`, `icon-button-neutral`, `checkbox-control`, `radio-control`, `switch-control`, `link`, `counter`, `wallet-button`, `sign-in-button`, `flush-icon-button`, `flush-icon-button-destructive`, `flush-icon-button-neutral`, `toggle-button`, `toggle-icon-button`, `tag`, `tab-item`, `accordion`, `segmented-control-segment`, `pagination-item`, `_slider-thumb`, `nav-item`, `menu-item`
+- **Often used with:** `button`, `button-destructive`, `button-neutral`, `icon-button`, `icon-button-destructive`, `icon-button-neutral`, `checkbox-control`, `radio-control`, `switch-control`, `choice-tile`, `link`, `counter`, `wallet-button`, `sign-in-button`, `flush-icon-button`, `toggle-button`, `toggle-icon-button`, `tag`, `tab-item`, `accordion`, `segmented-control-segment`, `pagination-item`, `_slider-thumb`, `nav-item`, `menu-item`
 - **Replaces:**
   - a per-component focus border
   - a box-shadow focus glow
@@ -92,7 +92,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 
 Generated from the plan that builds the design-file component: 2 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

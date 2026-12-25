@@ -345,7 +345,8 @@ const CASES: Case[] = [
   },
   {
     gate: 'lint-contract-version', label: 'a listed PR lands with the number it took (#5976)',
-    parent: [], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('', LISTED[0])],
+    // The replay has to add that note, so it goes first when the PR itself, or `main` before the next fold, already holds it.
+    parent: [(dir) => rmSync(join(dir, `packages/engine/changes/${LISTED[0]}.md`), { force: true })], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('', LISTED[0])],
     expect: 'passes',
   },
   {

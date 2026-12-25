@@ -441,9 +441,42 @@ const state = (on = true): AgentLinkState => ({
 /** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
  *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones and `scan-facts` (#2075
  *  S2, Q-SA11 A); a dev build adds `run-code` before it. Moving a command means editing this list, which is the point. */
-const STABLE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
-  'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'];
+const STABLE_COMMANDS = [
+  'activity',
+  'add-queue',
+  'adopt-members',
+  'annotate',
+  'apply-theme',
+  'audit-frames',
+  'build-components',
+  'capture-baseline',
+  'component-keys',
+  'context',
+  'docs-select',
+  'draw-specs',
+  'file-setup',
+  'inspect',
+  'panels-add',
+  'panels-clean',
+  'prune',
+  'readback',
+  'rename-layers',
+  'restyle-text',
+  'set-layout',
+  'set-override',
+  'set-properties',
+  'set-text',
+  'size-usage',
+  'snapshot',
+  'status',
+  'stop-run',
+  'style-guide',
+  'style-guide-select',
+  'swap-instances',
+  'update-components',
+  'update-file',
+  'updates-off',
+];
 const RELEASE_COMMANDS = [...STABLE_COMMANDS, 'scan-facts'];
 const DEV_BUILD_COMMANDS = [...STABLE_COMMANDS, 'run-code', 'scan-facts'];
 
@@ -2590,7 +2623,7 @@ section('elicitation — the person is asked before update-components overwrites
   ok(cDeclined.isError && !cDeclined.reached && cDeclined.value?.error === "The person declined, so panels-clean wasn't sent and nothing was written. Don't send it again unless they ask.",
     `#4994 clean/decline: a decline sends the plugin nothing (${JSON.stringify(cDeclined.value)})`);
   const cAccepted = await confirm({ confirm: true, previewHash: 'h-clean-panels' }, { action: 'accept', content: {} }, false, 'panels-clean');
-  ok(cAccepted.reached && !cAccepted.isError && /^Remove usage panels from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
+  ok(cAccepted.reached && !cAccepted.isError && /^Remove usage sheets from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
   // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
   // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {
