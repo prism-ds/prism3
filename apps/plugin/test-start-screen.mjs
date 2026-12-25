@@ -982,9 +982,10 @@ console.log('\n4d, on Start. An agent writes a brand before anything is chosen (
   ok(a.opened, `#6310 nothing chosen: the agent's brand opens on Theme in place of Start, and the host is told (${JSON.stringify(a.at)})`);
   ok(a.errors.length === 0, `no console errors (${a.errors[0] ?? 'none'})`);
   await a.page.close();
-  const b = await onStart(async (p) => { await hooks.fill(p.locator('[data-p3="start-paste"]'), 'half a brief'); await hooks.fill(p.locator('[data-p3="start-hex"]'), '#12ab34'); });
+  const b = await onStart(async (p) => { await openPaste(hooks, p); await hooks.fill(p.locator('[data-p3="start-paste"]'), 'half a brief'); await hooks.fill(p.locator('[data-p3="start-hex"]'), '#12ab34'); });
   await hooks.click(b.page.locator('[data-p3="rail-start"]'));
   await waitStart(b.page, true);
+  await openPaste(hooks, b.page);
   const kept = [await b.page.locator('[data-p3="start-paste"]').inputValue(), await b.page.locator('[data-p3="start-hex"]').inputValue()];
   ok(b.opened && JSON.stringify(kept) === '["half a brief","#12ab34"]', `#6310 something typed: the agent's brand opens too, and what was typed is still on Start (${JSON.stringify(b.at)}, ${JSON.stringify(kept)})`);
   await b.page.close();
