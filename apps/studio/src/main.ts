@@ -58,7 +58,7 @@ import { firstBreakpointFix } from './domains/layout';
 // every file, with the error naming its line (owner decision S7).
 import { HOME_COPY, libraryTitle, type HomeView } from './shell/home';
 import {
-  BLANK_BRAND, guardText, storedInput,
+  BLANK_BRAND, guardText, unreadGuardText, storedInput,
 } from './state/start-input';
 // The Style guide's shared color sections and the helpers they draw with (UI redesign S4a, owner decision Q5):
 // Color › Surfaces & fills draws the same five sections from the same modules.
@@ -104,6 +104,7 @@ import {
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords, putInput,
   type Mode,
+  bringModeNames, earlierModeNames, modesPosted,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
 
@@ -226,14 +227,14 @@ type Stem<T extends string> = T extends `${infer A}-${string}` ? A : T;
  *  stylesheet rather than trusting this comment (the #544 lesson, kept). Keep this list at two. */
 const UTILITIES = ['mono', 'faint'] as const;
 /** State and modifier classes — the other half of the shared vocabulary. Every one of these owns NO
- *  top-level rule of its own; each appears only in a compound (`.select.sm`, `.panchor.dia`), which
+ *  top-level rule of its own; each appears only in a compound (`.tpw-mark.yes`), which
  *  is what makes them safe to wear alongside any scope: a compound cannot fire without its anchor.
  *  `installStyles` enforces exactly that, so this list cannot silently grow a name that carries a
  *  declaration. Adding a name here whose rule keys on it alone fails at boot. */
 const STATES = [
-  'active', 'authored', 'bad', 'cap', 'cs-nudge', 'cur', 'dark', 'derived', 'dia', 'disabled',
-  'fill', 'fixed', 'inline', 'is-anchor', 'mtbl-spec', 'no', 'none', 'note', 'ok',
-  'on', 'open', 'pin', 'primary', 'r', 'ro', 'set', 'sg-inv', 'sg-l', 'sg-r', 'sg-t', 'show-hex',
+  'active', 'authored', 'bad', 'cap', 'cs-nudge', 'cur', 'dark', 'derived', 'disabled',
+  'fill', 'fixed', 'inline', 'mtbl-spec', 'no', 'none', 'note', 'ok',
+  'on', 'open', 'pin', 'primary', 'set', 'sg-inv', 'sg-l', 'sg-r', 'sg-t', 'show-hex',
   'slider', 'sm', 'stuck', 'unbound', 'unknown', 'warn', 'yes', 'zero',
 ] as const;
 type Utility = (typeof UTILITIES)[number];
@@ -415,7 +416,9 @@ const startLend = (): StartLend => ({
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
-  guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
+  // #6160: a file brand that never loaded is asked about first, whatever stands on screen in its place.
+  guardFor: (c, adding) => (PRISM3_HOST === 'figma' && restoreFailure && restoreFailure.kind !== 'unresolved' ? unreadGuardText(originLabel(c.origin, 'arriving'))
+    : replaceAsks(brandState, provenance, lastApplied, adding)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
   open: () => !firstRun(),
@@ -481,7 +484,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
-  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
+  if (m.kind === 'apply-result') { modesLanded?.(m.modes ?? null); modesLanded = null; if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
@@ -560,9 +563,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
 
 // `palSection` lives in `preview/sections/kit.ts` (UI redesign S4a), shared with the Style guide's sections.
 
-// A labeled control column (Source / Hue / Chroma / Anchor). `right` aligns it to the row's end.
-const pfield = (label: string, control: HTMLElement, right = false): HTMLElement => {
-  const f = el('div', 'pfield' + (right ? ' r' : ''));
+// A labeled control column.
+const pfield = (label: string, control: HTMLElement): HTMLElement => {
+  const f = el('div', 'pfield');
   f.append(el('span', 'pfk', label), control);
   return f;
 };
@@ -814,7 +817,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
         // own target" would be a fresh inaccuracy in place of the old one. What varies is underneath it.
         : `${s.leaves.length} semantics — ${s.modeSource === 'own' ? 'each mode aliases its own target'
           : s.modeSource === 'ref' ? 'one alias set; what those aliases resolve to varies per mode'
-          : 'mode-invariant, one value'}.`);
+          : 'mode-invariant, one value'}.`, 2);
     const rows = s.leaves.map((l) => ({ name: l.path, cells: (s.hasModes ? modes : [baseMode]).map((m) => tokCell(l.node, m, canShort)) }));
     const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols, targetRow)); sec.append(scroll);
     // #6337: each table is named by its group's title, so a list of the page's tables tells them apart.
@@ -944,6 +947,8 @@ let sgGroundCaps = 0;
 let app: HTMLElement;
 export const mountApp = (root: HTMLElement): void => { app = root; };
 /** The new frame (S1.2), mounted by the first `build()` and kept; the start window opens in its layer (S12). */
+/** The message cards (#5484), while the shell is up. */
+export const messageCardsNow = (): Frame['cards'] | null => frame?.cards ?? null;
 let frame: Frame | null = null;   // top of the WORKSPACE — the mode bar sits with what it scopes (#432)
 let chromeHost: HTMLElement;      // the sticky header, measured into --chrome-h
 
@@ -1247,6 +1252,7 @@ let resetAsked = false;
  *  (the web, or no brand this build takes) means the last load. */
 let lastApplied: BrandInput | null = null;
 let applyPosted: BrandInput | null = null;
+let modesLanded: ReturnType<typeof modesPosted> | null = null;   // #5828: what came of the modes that post named
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1381,7 +1387,7 @@ const unsavedWork = (): KeptWork | null => {
   const brand = !firstRun() && !restoreFailure && replaceAsks(brandState, provenance, lastApplied) && !isSaved(lastGoodInput, lastApplied);
   const start = startWork();
   return brand || start ? { v: 1, at: Date.now(), file: keptRead?.file ?? '',
-    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied } } : {}), ...(start ? { start } : {}) } : null;
+    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied, ...(earlierModeNames() ? { modesWere: earlierModeNames() } : {}) } } : {}), ...(start ? { start } : {}) } : null;
 };
 let keepTimer: ReturnType<typeof setTimeout> | null = null;
 let keptText: string | null = null;   // what was last sent; the first keep of a session is always sent
@@ -1414,7 +1420,7 @@ const showOffer = (o: Offer): void => {
       // kept as well, since Undo load ends with the next edit.
       const mine = standingUndo() ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied));
       home = null;
-      replaceWorking(() => restoreInput(opens.input, opens.provenance, opens.input));
+      replaceWorking(() => { restoreInput(opens.input, opens.provenance, opens.input); bringModeNames(o.brand!.modesWere); });
       undoLoad = mine;
       undoBy = 'load';
       if (here?.brand) undoAside = book.aside({ v: 1, at: here.at, file: here.file, from: hereFrom, brand: here.brand });
@@ -2121,7 +2127,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), undefined, earlierModeNames()); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2131,7 +2137,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all, earlierModeNames()); modesLanded = modesPosted();
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
@@ -2507,7 +2513,7 @@ const recountDue = (): void => {
   dueTimer = setTimeout(() => {
     dueTimer = null;
     if (!liveShown()) return;
-    commit.requestDue(posted(), ++dueSeq);
+    commit.requestDue(posted(), ++dueSeq, earlierModeNames());
   }, DUE_DEBOUNCE_MS);
 };
 /** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before
@@ -2847,6 +2853,17 @@ export const installStyles = (css: string): void => {
  *  the corner, so the dragged size is the pointer position plus this — the same small offset
  *  Figma's own resize sample uses. */
 const GRIP_INSET = 5;
+/** How far a held pointer moves before it is a drag and not a press. */
+const GRIP_SLOP = 4;
+/** What one arrow key press adds or takes away. */
+const GRIP_KEY_STEP = 40;
+/** #6333 (Q-AX2 A, owner decision 2026-12-24): what a press on the grip steps through. DRAFT sizes: the narrow layout,
+ *  the widest window that shows one pane, and the size the plugin opens at (`DEFAULT_SIZE`, `apps/plugin/src/main.ts`). */
+const WINDOW_SIZES = [
+  { name: 'Small', width: 380, height: 640 },
+  { name: 'Medium', width: 820, height: 720 },
+  { name: 'Large', width: 1280, height: 900 },
+] as const;
 
 /** Mount the plugin window's resize grip (#144). Attached to `body`, not `#app`, because `#app` is
  *  re-rendered wholesale on every state change and the grip must outlive that. Pointer capture is
@@ -2857,32 +2874,79 @@ const GRIP_INSET = 5;
  *  #4859 (the owner's decision on the issue): its mark is a chrome glyph in the chrome's glyph ink, where a legacy
  *  two-border corner read as a cropped icon; since #4879 (the owner's Q2) the conventional two diagonal lines (`gripGlyph`). */
 export const mountResizeGrip = (): void => {
-  const grip = el('div', 'p3-resize-grip');
+  const grip = el('button', 'p3-resize-grip');
+  grip.setAttribute('type', 'button');
   grip.dataset.p3 = 'resize-grip';
-  grip.title = 'Drag to resize the plugin window';
+  grip.setAttribute('aria-label', 'Resize the plugin window');
+  grip.title = 'Drag, press or use the arrow keys to resize the plugin window';
   grip.append(gripGlyph());
-  let dragging = false;
+  // The new size, said once the window has it: nothing else tells someone who can't see it move.
+  const said = el('div', 'p3-sr p3-live');
+  said.dataset.p3 = 'resize-said';
+  said.setAttribute('role', 'status');
+  let timer = 0;
+  const say = (name = ''): void => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { said.textContent = `${name && `${name}, `}${innerWidth} by ${innerHeight}`; }, 300);
+  };
+  let from: [number, number] | null = null;   // where a held pointer went down
+  let dragged = false;
+  let step: number | null = null;   // the last size pressed for, until a drag or a key picks another
   const sizeFrom = (e: PointerEvent): [number, number] => [e.clientX + GRIP_INSET, e.clientY + GRIP_INSET];
   grip.addEventListener('pointerdown', (e) => {
-    dragging = true;
+    from = [e.clientX, e.clientY];
+    dragged = false;
     grip.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
   grip.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!from) return;
+    if (!dragged && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < GRIP_SLOP) return;
+    dragged = true;
+    step = null;
     const [w, h] = sizeFrom(e);
     commit.requestResize(w, h, false);
   });
   // Pointer-up AND pointer-cancel both end the drag: cancel fires if the browser takes the
-  // gesture back, and without it `dragging` would stay true and the next hover would resize.
+  // gesture back, and without it `from` would stay set and the next hover would resize.
   const end = (e: PointerEvent): void => {
-    if (!dragging) return;
-    dragging = false;
+    if (!from) return;
+    from = null;
     if (grip.hasPointerCapture(e.pointerId)) grip.releasePointerCapture(e.pointerId);
+    if (!dragged) return;   // a press, which `click` answers
     const [w, h] = sizeFrom(e);
     commit.requestResize(w, h, true);   // commit → the host persists this size
   };
   grip.addEventListener('pointerup', end);
   grip.addEventListener('pointercancel', end);
+  // #6333 (Q-AX2 A): a press steps to the next size up, then round to small. The step is remembered, not read back from the
+  // window, because Figma stops the window at the screen: on a small one, large would otherwise be asked for forever.
+  grip.addEventListener('click', (e) => {
+    if (dragged && e.detail > 0) return;   // the click that ends a drag; Enter and Space carry no detail
+    const wider = WINDOW_SIZES.findIndex((x) => x.width > innerWidth);
+    step = step === null ? Math.max(0, wider) : (step + 1) % WINDOW_SIZES.length;
+    const { name, width, height } = WINDOW_SIZES[step];
+    commit.requestResize(width, height, true);
+    say(name);
+  });
+  // The arrow keys move the corner, as a drag does. A held key resizes as it repeats and is kept once, as it lifts.
+  let keyed: [number, number] | null = null;
+  const keep = (): void => {
+    if (!keyed) return;
+    commit.requestResize(...keyed, true);
+    keyed = null;
+    say();
+  };
+  grip.addEventListener('keydown', (e) => {
+    const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (!by || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    step = null;
+    keyed = [innerWidth + by[0] * GRIP_KEY_STEP, innerHeight + by[1] * GRIP_KEY_STEP];
+    commit.requestResize(...keyed, false);
+  });
+  grip.addEventListener('keyup', (e) => { if (e.key.startsWith('Arrow')) keep(); });
+  grip.addEventListener('blur', keep);
+  document.body.append(said);
   document.body.append(grip);
 };

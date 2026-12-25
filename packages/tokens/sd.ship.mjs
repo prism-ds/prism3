@@ -23,8 +23,8 @@
  *   dist/prism3/<mode>.css           one file per mode, straight out of Style Dictionary
  *   dist/prism3/mobile.css           the phone type sizes (#4152), below
  *   dist/prism3/reduced-motion.css   the reduced-motion block (#4146), below
- *   dist/prism3.css                  those files joined in order (`:root` first, the two media blocks last), so one
- *                                    import carries every mode
+ *   dist/prism3.css                  those files joined in order (`:root` first, the two media blocks last, then every
+ *                                    `data-brand` rule), so one import carries every mode
  *
  * The base is the WEB flavor (#4155, owner decision B): the conforming base with each typeface's fallback stack
  * as its DTCG array `$value`, so `--pds3-core-font-typeface-inter` reads `Inter, system-ui, …, sans-serif` and a
@@ -351,6 +351,8 @@ const buildScripts = async (at, partsDir) => {
   return files;
 };
 
+/** Where each brand rule starts in a finished file, a media query around it included. */
+const BRAND_RULE = /\n(?=(?:@media [^{]*\{\s*)?@scope )/;
 /** Builds one brand, `[brand, inDir, dist]`, the house brand by default. Returns the joined file's path. */
 export const buildShip = async (at = HOUSE) => {
   const [brand, , dist] = at;
@@ -368,7 +370,10 @@ export const buildShip = async (at = HOUSE) => {
   } finally {
     rmSync(systemDir, { recursive: true, force: true });
   }
-  writeFileSync(resolve(dist, `${brand}.css`), files.map((f) => readFileSync(f, 'utf8')).join('\n'));
+  // The brand rules go together after everything else, in the order they had: each is nearly the last one again, which gzip
+  // only sees when they are close (about 6 KB for the house brand).
+  const parts = files.map((f) => readFileSync(f, 'utf8').split(BRAND_RULE));
+  writeFileSync(resolve(dist, `${brand}.css`), [...parts.map(([own]) => own), ...parts.flatMap(([, ...rules]) => rules)].join('\n'));
   return resolve(dist, `${brand}.css`);
 };
 

@@ -48,7 +48,7 @@ Shown on the default member: type `action`, intent `default`.
 
 Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a destructive action with the destructive intent, and put it last or in its own group.
 
-**In RTL.** The layout mirrors: the start edge is on the right. The chevron glyph flips to point the other way.
+**In RTL.** The layout mirrors: the start edge is on the right. The chevron glyph flips to point the other way. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
@@ -92,6 +92,17 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 - **Labels:** Start with a verb for an action ("Rename", "Move to folder"); name the option for a checkbox or radio item ("Show grid"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more ("Rename…").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `shortcut` | `text` | — | `grow`: stays on one line, and the component widens |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `focus-ring`
@@ -101,6 +112,7 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 ## Building it in code
 
+- Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece
 - A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
@@ -124,7 +136,7 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 Generated from the plan that builds the design-file component: 15 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

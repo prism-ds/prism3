@@ -276,7 +276,7 @@ import { readSpecTag } from './src/spec-tag';
 import { fingerprintOf } from './src/style-guide';
 import { docBlockNote, ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureItems, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
-import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
+import { pageSetMoves, previewUpdate, previewVerdict, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { writeUpdatesOff } from './src/updates-off';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
@@ -586,6 +586,8 @@ const prism3Instance = (text: string): N => {
   i.setExplicitVariableModeForCollection = (_c: unknown, modeId: string) => { i.pinned = modeId; };
   return i;
 };
+/** #4900: the example keeps the template's own component whatever it is set to, as the owner's Mac did (JOB 133). */
+let stuckExample = false;
 /** A `_Doc-block` instance of `type`, carrying the layers `LAYERS` names, and its component properties. */
 const blockInstance = (type: string): N => {
   const t = (name: string) => mk('TEXT', name);
@@ -603,6 +605,7 @@ const blockInstance = (type: string): N => {
     'Caption#1:2': { type: 'BOOLEAN', value: true }, 'Specimen#1:3': { type: 'INSTANCE_SWAP', value: 'C:placeholder' },
   };
   const i = mk('INSTANCE', `_Doc-block`, body, { layoutMode: 'VERTICAL', itemSpacing: 8, componentProperties: props, mainComponent: { id: `C:${type}` } });
+  if (type === 'Specimen') { const sp = walk(i).find((c) => c.name === 'specimen')!; sp.getMainComponentAsync = async () => ({ id: stuckExample ? 'C:placeholder' : sp.swapped ?? 'C:placeholder' }); }
   i.setProperties = (p: Record<string, unknown>) => {
     for (const [k, v] of Object.entries(p)) {
       if (!props[k]) throw new Error(`in setProperties: no property ${k}`);
@@ -2622,6 +2625,65 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
     `due/update leaves a blocker: Divider moves to ${pb?.setMove?.to.x}, but "Notes" stays in the way, so Badge's panel is not due (${JSON.stringify(pa?.furniture)})`);
 }
 
+// #6414 (owner decision A, 2026-12-24): the panel sends only a family's lead, so the set beside it is one the run was not asked
+// about. It moves along to make room, and nothing else about it changes. MUTATION: `pageRiders` returning none → every arm.
+{
+  const { a, b, ra, uh, targets, livePanel } = await roomPage('↳ Room rides');
+  const lead = [targets[0]], to = Number(a.width) + 1680;
+  // Everything about Divider but its place: each layer's own fields and data, read before and after.
+  const all = (n: N): string => JSON.stringify(walk(n).map((k) => [k.id, k.type, k.name, k.width, k.height, k === b ? null : [k.x, k.y], k.fills, k.boundVariables, k.characters, k.description, k.getSharedPluginData?.('prism3', 'memberStamp')]));
+  const was = all(b), y = Number(b.y);
+  const pre = await previewUpdate(uh, lead);
+  ok(!ra.drawn && pre.sets.length === 1 && pre.rides?.length === 1 && pre.rides[0].set === 'divider' && pre.rides[0].to.x === to && pre.sets[0].furniture?.panels === 1,
+    `#6414 rides/dry run: asked for Badge alone, the check lists Divider's move to ${to} and Badge's panel as due (${JSON.stringify([pre.rides ?? null, pre.sets[0].furniture ?? null])})`);
+  ok(previewVerdict(pre).lines.includes('divider: the set moves to its place on the page.'), '#6414 rides/dry run said: the check names the set that moves');
+  const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, lead, (set, id) => drawDocPanel(uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names }));
+  const res = await applyUpdate(uh as never, uh as never, lead, previewHashOf(pre), { furnish });
+  const pa = livePanel(a), pb = livePanel(b);
+  ok(!!pa && Number(b.x) === to && Number(b.y) === y && !!pb && Number(pb.x) === to + Number(b.width) + 40,
+    `#6414 rides/apply: one run draws Badge's panel and moves Divider to ${Number(b.x)}, its own panel with it (${pb?.x})`);
+  ok(all(b) === was && res.outcomes.every((o) => o.set !== 'divider'), '#6414 rides/place only: nothing about Divider changed but where it sits');
+  ok(applyVerdict(res).lines.includes('divider: the set moved to its place on the page.') && !!res.version, `#6414 rides/said: the result names the set that moved, and a version was saved first (${JSON.stringify(res.rode ?? null)})`);
+  const next = await previewUpdate(uh, lead);
+  ok(!next.rides && next.sets.every((x) => !x.setMove && !x.furniture), '#6414 rides/settled: the next check lists no move and no panel');
+}
+{
+  // A run that draws no panel still moves nothing it was not asked about (Q245.2 A).
+  const { b, uh, targets } = await roomPage('↳ Room no panel');
+  const plain = [{ ...targets[0], doc: undefined }] as UpdateTarget[], x = Number(b.x);
+  const pre = await previewUpdate(uh, plain);
+  await applyUpdate(uh as never, uh as never, plain, previewHashOf(pre));
+  ok(!pre.rides && Number(b.x) === x, `#6414 rides/no panel: with no panel to draw, the set beside it stays at ${x}`);
+}
+for (const drawn of ['refused before', 'never drawn'] as const) {
+  // A person's frame is in the way too, so the panel still can't be drawn, and nothing is moved for it (review of #6485). By
+  // the last draw's record, and by the page alone when no draw was tried. MUTATION: `clears` always true → both.
+  const { p, b, uh, targets } = await roomPage('↳ Room rides mixed', (q, a) => q.appendChild!(mk('FRAME', 'Notes', [], { x: Number(a.width) + 100, y: 0, _w: 100, _h: 40 })));
+  if (drawn === 'never drawn') p.setSharedPluginData!('prism3', 'docPanelBlocked', '');
+  const lead = [targets[0]], x = Number(b.x);
+  const pre = await previewUpdate(uh, lead);
+  await applyUpdate(uh as never, uh as never, lead, previewHashOf(pre));
+  ok(!pre.rides && !pre.roomFor && Number(b.x) === x, `#6414 rides/in the way (${drawn}): "Notes" stays in the way of Badge's panel, so Divider stays at ${x} (${Number(b.x)})`);
+}
+{
+  // The move is in the hash: Divider placed somewhere else since the check refuses the confirm. MUTATION: `rides` left out of
+  // `previewHashOf` → this.
+  const { b, uh, targets } = await roomPage('↳ Room rides hash');
+  const lead = [targets[0]], hash = previewHashOf(await previewUpdate(uh, lead));
+  b.x = Number(b.x) + 30;
+  const x = Number(b.x), res = await applyUpdate(uh as never, uh as never, lead, hash);
+  ok(!!res.refusedAll && Number(b.x) === x, `#6414 rides/hash: a set moved by hand since the check refuses the confirm and stays at ${x} (${res.refusedAll ?? 'not refused'})`);
+}
+{
+  // A set whose updates are off holds the page still (#2956), and the draw no longer sends the reader back to Update.
+  const { a, b, uh, targets } = await roomPage('↳ Room off');
+  writeUpdatesOff(b as never, 'designer');
+  const pre = await previewUpdate(uh, [targets[0]]);
+  const again = await drawDocPanel(uh, a, componentDefs.find((d) => d.id === 'badge')!, { names });
+  ok(!pre.rides && !pre.sets[0].furniture?.panels && /Move it, then build again or run Update file$/.test(panelItems(again).join(' ')),
+    `#6414 rides/off: Divider's updates are off, so it stays, and the line says to move it ("${panelItems(again).join(' ')}")`);
+}
+
 // #3205 item 4: Update redraws a collapsed usage panel in place.
 {
   // UPDATE REDRAWS AN AFFECTED PANEL IN PLACE (#3205 item 4): Dialog built by the executor, its panel drawn, then aged to
@@ -4301,6 +4363,17 @@ section('clean/per set — Clean up names each set\'s panels and keeps a held se
   const left = panelsOn(p).filter((n) => !n.removed).map((n) => tagOf(n).def);
   ok(r.removed === 2 && r.held === 1 && JSON.stringify(left) === '["badge"]',
     `#5198 clean/held set stays: the held set's panel stays and the other two are removed (${JSON.stringify(r)}; left ${JSON.stringify(left)})`);
+}
+
+{
+  // #4900 (JOB 133): Figma took the example's new value and kept showing the template's Badge. The run says so.
+  const tag = componentDefs.find((d) => d.id === 'tag')!;
+  const missesWhen = async (stuck: boolean): Promise<string[]> => {
+    stuckExample = stuck;
+    try { const p = page('\u21b3 #4900'), set = fakeSet(p, 'tag'); return (await drawDocPanel(host([p]), set, tag, { names })).misses.filter((m) => m.includes('still shows')); } finally { stuckExample = false; }
+  };
+  const right = await missesWhen(false), stuck = await missesWhen(true);
+  ok(!right.length && stuck.length > 0 && stuck.every((m) => m === 'An example for tag still shows another component'), `#4900 example: one that keeps the template's component is named, and one that follows is not (${right.length} and ${JSON.stringify([...new Set(stuck)])})`);
 }
 
 if (failed) { console.error(`\n✗ ${failed} doc panel check(s) failed`); process.exit(1); }

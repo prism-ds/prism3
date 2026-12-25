@@ -82,6 +82,16 @@ Q-R10.9 B and Q5792.13 A. In `light`, where a colored button's rest step takes a
 
 A dark label is left where one step is not enough, where the brand set the rest step itself, or where it holds its controls to the page alone. There, if the usual darker states would take the label under 4.5:1, hover and pressed are the next two visible lighter steps, and may stand at 2:1 on the page, as in dark. A pastel, whose label never fades, keeps its darker states. This ends the last page exemption from that minimum; the inverse band keeps its own. Both are defaults: a step or a state color the brand sets stays.
 
+#### Decided (2026-12-23, #5976): a red brand's Delete steps away from its Save
+
+Q-R10.5 B and Q-R10.6 B. A red brand's danger used to copy its primary, so Save and Delete were one button. Every brand that places no danger of its own now gets the standard red, hue 27. In each mode, Delete steps darker until it is 15 ΔE (CIEDE2000) from the main button, no darker than 750 and never under the red chroma floor. On a dark page, where darker runs out, it steps lighter. Where no step reaches 15, it takes the furthest. An outline or text Delete is judged on its own the same way, against its Save's label, on the page and the inverse band. Danger's messages, words and icons follow the filled button's step, and the focus ring also clears the danger message behind it in dark.
+
+"Red" is now within 12° of hue 27; it was 20°, which took in orange. The distance, not the hue, decides whether Delete moves.
+
+It is a default. `status.danger`, `roleColors.danger`, `destructiveAnchorStep` and a destructive `modeAnchors` step each turn it off for the whole brand, which then keeps what it had, a red primary's copied ramp included. In a file with an added brand, that brand's own danger color or Delete step stands in its modes alone.
+
+High contrast can't always reach the distance: both buttons must clear 7:1 there, which leaves only near-black or near-white reds.
+
 #### Decided (2026-12-22, #4159): a pressed label clears its minimum on the wash under it
 
 A on both questions. In dark and high contrast, an outline or text control's pressed label is measured on the neutral or
