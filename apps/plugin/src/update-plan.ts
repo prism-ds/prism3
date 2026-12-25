@@ -78,6 +78,7 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
+import { setByHand } from './by-hand';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
 /** One member of a set as the dry run reads it. */
@@ -183,8 +184,8 @@ export type HostSetView = {
   /** #4929 — the members an earlier update already kept and marked deprecated, by coordinate (`retainedOf`). Absent
    *  when none. */
   retained?: ReadonlySet<string>;
-  /** #5556 — the coordinates the brand's Sizes setting leaves out (`sizesLeftOut`). Absent when it takes none. */
-  sizesOff?: ReadonlySet<string>;
+  /** #5556 — the coordinates the brand's Sizes setting leaves out, each with its plan (`sizesLeftOut`). Absent when it takes none. */
+  sizesOff?: SizesLeftOut['off'];
   /** #5556 — the members carrying the deprecation mark, by id (`markedIn`). Absent when none. */
   marked?: ReadonlySet<string>;
 };
@@ -802,7 +803,8 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
  * WHY A TURNED-OFF VARIANT'S OWN RECORD KEEPS ITS SIZE (#5556), or null. When in doubt it does: one variant too many is a
  * click to delete, and a person's work is gone. So this is stricter than an update's read of the same record.
  *   · Any difference from the record counts, one an unfinished update left or on a damaged part included: an update may
- *     write over those, but which of them is a person's can't be told.
+ *     write over those, but which of them is a person's can't be told. A link Prism3 added after the record is none (#6175):
+ *     the caller reads `m` through `linkedLate`, with the plan of the size turned off.
  *   · So does a record that can't show an edit: taken after the build, over an edit or a variant a person made
  *     (`UNPROVEN_KEY`: accepted as baseline, captured, adopted), upgraded over what it never held, or with no word on
  *     links the variant has.
@@ -817,7 +819,10 @@ const recordKeeps = (m: HostMember): string | null => {
     : differs || m.unproven || b.unproven?.length || (m.snap.reactions?.length && b.reactions === undefined) ? RETIRE_COPY.early : null;
 };
 /** The same, read afresh off the live variant: the removal asks again, as the check asked. */
-export const recordKeepsNow = async (c: unknown, name: string): Promise<string | null> => recordKeeps(await readMember(c, name));
+export const recordKeepsNow = async (c: unknown, name: string, t: { def: string; sizes?: SizesLeftOut }, ledger?: readonly ComponentRename[]): Promise<string | null> => {
+  const m = await readMember(c, name);
+  return recordKeeps(linkedLate(t.def, m, baselineOf(m.snap), t.sizes?.off.get(coordKey(name) ?? ''), partRenames(t.def, ledger), ledger));
+};
 
 export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
@@ -906,7 +911,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #4929: a member an earlier update already kept and marked deprecated is done, unless the plan now renames it.
     if (!planned.has(target) && read.sizesOff?.has(target)) {
       for (const { m } of ours) {
-        const why = recordKeeps(m);
+        const why = recordKeeps(linkedLate(defId, m, baselineOf(m.snap), read.sizesOff.get(target), layerMap, ledger));
         sizesOff.push({ member: m.name, id: m.id, ...(why ? { why } : {}) });
       }
       continue;
@@ -1353,14 +1358,14 @@ const pageOf = (n: unknown): string => {
 /** A set as plain data: every coordinate child snapshotted with its stamp and stored baseline. Reads
  *  only; each host read is guarded, so a getter that throws is a fact in the view rather than a crash. */
 /** What a person put on a member that its record doesn't hold (#5556): a description other than the one Prism3 recorded
- *  writing (none on a set's variants; a component with no set, such as Spinner's, has one), a documentation link, or a
- *  bold, italic or underline over a text style, on a text of the member's own. */
+ *  writing (none on a set's variants; a component with no set, such as Spinner's, has one), a documentation link, a
+ *  bold, italic or underline over a text style, on a text of the member's own, or a field Prism3 never sets (`setByHand`). */
 const theirsOn = (c: { description?: unknown; documentationLinks?: readonly unknown[]; getSharedPluginData?: (ns: string, k: string) => string }): boolean => {
   const over = (n: unknown): boolean => {
     const x = n as { type?: string; children?: readonly unknown[] };
     return x.type === 'TEXT' ? !!overStyle(x) : x.type !== 'INSTANCE' && (x.children ?? []).some(over);
   };
-  return ownDescription(String(c.description ?? '')).trim() !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() || !!c.documentationLinks?.length || over(c);
+  return ownDescription(String(c.description ?? '')).trim() !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() || !!c.documentationLinks?.length || over(c) || setByHand(c);
 };
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
