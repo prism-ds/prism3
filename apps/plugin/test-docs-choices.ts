@@ -576,7 +576,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   const own = shim.createFrame() as any; own.name = 'Notes'; own.resize(200, 80); set.parent.appendChild(own); own.x = at.x; own.y = at.y;
   at.remove();
   const seen = (await agent('update-file')).data?.updateFile, v = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
-  ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /"Notes" sits where the panel goes/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
+  ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /"Notes" sits where the sheet goes/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
 }
 
 /* -- 7b. a spec draw Figma refuses partway (#5821) -- */
@@ -850,7 +850,7 @@ for (const tags of ['with an id', 'from before'] as const) {
 
   // Clean up, with the originals tagged as this pass tags them.
   if (tags === 'from before') { drop(mine(readPanelTag as never)[0], 'docPanel'); drop(mine(readSpecTag as never)[0], 'specPanel'); }
-  for (const [output, of, read, title] of [['usage-panels', {}, readPanelTag, 'Saved before Prism3 removed usage panels'], ['specs', { of: 'specs' }, readSpecTag, 'Saved before Prism3 removed specs']] as const) {
+  for (const [output, of, read, title] of [['usage-panels', {}, readPanelTag, 'Saved before Prism3 removed usage sheets'], ['specs', { of: 'specs' }, readSpecTag, 'Saved before Prism3 removed specs']] as const) {
     await agent('docs-select', { output, choice: 'none' });
     const n = await send({ type: 'panels-clean', ...of }, ['panels-clean-result']);
     ok(n?.drawn === 1 && n.removable === 1, `${at}: Clean up counts Prism3's own alone (${output}: ${n?.removable} of ${n?.drawn})`);
