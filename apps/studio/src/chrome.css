@@ -2216,6 +2216,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
 .p3-remap-choose { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: var(--p3-space-200); align-items: start; }
+.p3-remap-left { display: grid; gap: var(--p3-space-200); }
+.p3-remap-ran { display: flex; align-items: center; gap: var(--p3-space-100); }
+.p3-remap-ran > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-ok-icon); }
+.p3-remap-ranname { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .p3-frame[data-w="narrow"] .p3-remap-choose { grid-template-columns: minmax(0, 1fr); }
 .p3-remap-choose .p3-scope-frames { max-height: calc(var(--p3-ctl-h) * 10); }
 .p3-remap-body { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-200); }
