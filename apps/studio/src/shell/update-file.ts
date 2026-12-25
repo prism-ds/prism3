@@ -227,9 +227,11 @@ export const watchUpdateRun = (fn: (line: string | null) => void): (() => void) 
  *  operation in words, how far it has got when its operation counts its work, and, when it has a safe place to stop
  *  (B9), what it stops after: an update after the set it is on, a style guide after the table it is drawing. */
 export type AgentRunView = { readonly id: string; readonly title: string; readonly progress: { readonly done: number; readonly total: number } | null;
-  readonly stopsAfter: 'set' | 'table' | null;
+  readonly stopsAfter: 'set' | 'table' | 'layer' | null;
   /** #5823: the set it is on, by name, when it says; how long it has run; and a person's own write, never an agent's. */
   readonly item: string | null; readonly clock: string; readonly own?: true;
+  /** #5563 (R5 A): the page on screen shows this run itself, so the rail holds off until that page is left. */
+  readonly onPage?: true;
   /** #5621: how long ago it last moved, once it has counted some work and then said nothing for a minute. */
   readonly moved?: string | null };
 
@@ -291,7 +293,7 @@ const RAIL_LINGER_MS = 1000;
 /** Mount the button and the drawer. The bar places `button`; the frame places `layer`, whose drawer is fixed to the
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
 export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], activity: Activity | null = null, strip: (() => StripView) | null = null):
-  { readonly button: HTMLButtonElement; readonly layer: HTMLElement; readonly status: HTMLElement; readonly toast: HTMLElement } => {
+  { readonly button: HTMLButtonElement; readonly layer: HTMLElement; readonly status: HTMLElement; readonly toast: HTMLElement; /** #5563: open the drawer on History, for a page that asks for it. */ readonly openHistory: () => void } => {
   const button = hook(h('button', 'p3-btn p3-btn-primary p3-upd-btn'), 'update-file');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
@@ -427,6 +429,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let jobWas: string | null = null;
   let railWait: ReturnType<typeof setTimeout> | null = null;
   const jobOf = (r: ReturnType<UpdateFileLend['read']>): string | null => (r.run ? 'run' : r.agent?.id ?? r.own?.id ?? null);
+  /** The write the rail shows: the one out now, unless the page on screen shows it. The drawer's own card shows either. */
+  const railJobOf = (r: ReturnType<UpdateFileLend['read']>): string | null => (!r.run && !r.agent && r.own?.onPage ? null : jobOf(r));
   const endWait = (): void => { if (railWait !== null) { clearTimeout(railWait); railWait = null; } };
   cleanups.push(endWait);
   /** #5823: the rail's run has ended and the rail stays a moment (`RAIL_LINGER_MS`): the wait that then takes it, or null. */
@@ -511,7 +515,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (!open) return;
     open = false;
     // #5823: closed during a run, the drawer leaves the rail, which does not say again the row the drawer said.
-    railed = jobOf(lend.read()) !== null;
+    railed = railJobOf(lend.read()) !== null;
     if (railed) railSaid = said;
     // #4992 S4: a receipt seen goes with the close; the next opening shows the Queue.
     if (receipt?.seen) receipt = null;
@@ -523,6 +527,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  said again by the rail. #5823: an agent's run, and a person's other write, fold the same way. */
   const collapse = (): void => {
     if (!open || !(jobOf(lend.read()) || openRead())) return;
+    if (!railJobOf(lend.read()) && !openRead()) { close(); return; }
     open = false;
     railed = true;
     railSaid = said;
@@ -854,7 +859,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const worst: Kind = all.some((x) => x.tone === 'bad') ? 'bad' : all.some((x) => x.tone === 'warn' || x.tone === 'skip') ? 'warn' : 'ok';
     const u = end?.reading;
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, version: u?.version ?? null,
-      done: all.filter((x) => x.tone !== 'skip').length, total: all.length, seen: false,
+      done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by the button.
       toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped };
   };
@@ -1314,13 +1319,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.update.has(id);
       counted.push(on);
       const name = nameOf(id);
-      // The second line: the check's ("4 of 30 members change") once it has read the set; while it reads, "Checking…";
+      // The second line: the check's ("4 of 30 variants change") once it has read the set; while it reads, "Checking…";
       // before it, nothing (#3302 Q3302.2 A). #5867: why it is due heads the line, unless that is the brand's settings, the
       // usual reason, which goes unsaid.
       const held = !!shown?.blocked && t.theme && !!shown.themeBlocked;
       const text = shown ? UPDATE_COPY.checked(shown, t.theme, nameOf) : prog?.next === id ? UPDATE_COPY.checkingSet : '';
       const sw = statusWordOf(d, shown?.handEdited ?? r.handEdits.get(id)?.edited ?? 0);
-      const why = sw && sw !== 'hand' && sw !== 'settings' ? hook(h('span', undefined, UPDATE_COPY.word[sw]), 'update-set-due') : null;
+      const why = sw && sw !== 'hand' && sw !== 'settings' && !text.startsWith(UPDATE_COPY.word[sw]) ? hook(h('span', undefined, UPDATE_COPY.word[sw]), 'update-set-due') : null;
       const check = hook(h('p', 'p3-sub p3-upd-setline'), 'update-set-check');
       check.append(...(why ? [why] : []), ...(why && text && !held ? [' · '] : []), ...(text && !held ? [text] : []));
       check.dataset.state = shown ? 'checked' : prog?.next === id ? 'checking' : chk === 'pending' ? 'waiting' : 'none';
@@ -2108,13 +2113,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     readWas = !!rv;
     // #5823: a write starts or ends. Its end leaves the rail a moment, then takes it; a start takes over a rail still up, its
     // own first row said afresh, or, with the drawer closed and no rail, waits and brings it.
-    const job = jobOf(r);
+    const job = railJobOf(r);
     if (job !== jobWas) {
       if (job !== null) toast.hide();
       endWait();
       endLinger();
       if (railed) railSaid = null;
-      if (job === null && railed) railLinger = setTimeout(() => { railLinger = null; railed = false; paint(); }, RAIL_LINGER_MS);
+      // Its own page has opened: that shows it from here, so the rail goes at once.
+      if (job === null && jobOf(r) !== null) railed = false;
+      else if (job === null && railed) railLinger = setTimeout(() => { railLinger = null; railed = false; paint(); }, RAIL_LINGER_MS);
       if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job) { railed = true; paint(); } }, RAIL_WAIT_MS);
       jobWas = job;
     }
@@ -2453,5 +2460,5 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   activity?.watch(paint);
   cleanups.push(() => layer.replaceChildren());
   paint();
-  return { button, layer, status, toast: toast.node };
+  return { button, layer, status, toast: toast.node, openHistory: () => { show(); if (activity) { tab = 'history'; paint(); focusTab(); } } };
 };

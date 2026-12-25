@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-22",
+  "issue": 5629,
+  "title": "Flush icon button is one component with a `tone`, neutral or primary (C)",
+  "doc": "docs/28-component-anatomy-schema.md",
+  "section": "5.7.39"
+}

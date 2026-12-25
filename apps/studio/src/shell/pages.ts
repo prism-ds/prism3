@@ -615,7 +615,7 @@ export const THEME_TABS = TABS.filter((t) => t.id !== 'components');
  *  #2830. Labels are the round-4 drafts (Q2909.10 A). */
 export const DOC_TABS = [
   { id: 'guides', label: 'Style guides' },
-  { id: 'panels', label: 'Usage panels' },
+  { id: 'panels', label: 'Usage' },
   { id: 'cover', label: 'Cover' },
   { id: 'specs', label: 'Specs' },
 ] as const;

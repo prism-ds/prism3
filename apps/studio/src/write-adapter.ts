@@ -20,7 +20,7 @@ import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choic
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, SetResult } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
-import type { LayerScan, RemapShown } from '../../plugin/src/layer-scan-types';
+import type { LayerScan, RemapSaved, RemapShown } from '../../plugin/src/layer-scan-types';
 import type { MatchTargets } from '@prism3/engine';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
@@ -92,6 +92,7 @@ export type HostMessage =
   | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[]; targets: MatchTargets | null }
   | { kind: 'layer-scan-error'; message: string }
   | { kind: 'remap-progress'; done: number; total: number; version: string }
+  | { kind: 'remap-saved'; saved: RemapSaved }
   | { kind: 'remap-result'; ok: boolean; headline: string; summary: string; causes: readonly Cause[] | null; result: RemapShown | null }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
@@ -206,6 +207,8 @@ export type IconOfferView = { readonly offer: readonly { readonly id: string; re
 export type CheckedSetView = {
   readonly def: string; readonly hash: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
   readonly handEdited: number; readonly noBaseline: number; readonly blocked: boolean; readonly upToDate: boolean;
+  /** #6351 — the sizes turned off, and what the update does beside its variants when it updates none. */
+  readonly beside?: readonly string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes: a run with Theme updates it after Theme. */
   readonly themeBlocked?: true;
   /** #3713 — a blocked set's reasons, as the check's dry run wrote them. Absent when the set is not blocked. */
@@ -287,6 +290,8 @@ export interface HostCommit {
   scanLayers(scope: ScopeRead | { from: 'ids'; ids: string[] }, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
   /** #5563: write Remap's matches (Figma only). Answered by `remap-progress`, then `remap-result`, or `refused`. */
   applyRemap(run: Omit<Extract<UiToMain, { type: 'remap-apply' }>, 'type'>): void;
+  /** #5563: read the file's saved matches (Figma only). Answered by `remap-saved`. */
+  readSaved(): void;
   /** #5563: stop the running Remap after the layer in hand (Figma only). */
   stopRemap(): void;
   /** #5563: stop the running scan; its result is what was read by then (Figma only). */
@@ -644,7 +649,7 @@ const checkedSet = (x: unknown): CheckedSetView[] => {
   const n = (['members', 'update', 'add', 'drop', 'handEdited', 'noBaseline'] as const).map((k) => count(c[k]));
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
-  return [{ def: c.def, hash: c.hash, members, update, add, drop, handEdited, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
+  return [{ def: c.def, hash: c.hash, members, update, add, drop, handEdited, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
     ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}),
     ...changesOf(c.changes) }];
 };
@@ -712,7 +717,7 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
     const modes = Array.isArray(x.modes) ? (x.modes as unknown[]).filter(str) : [];
     return [{ id: x.id, name: x.name, modes, ...(x.textStyles === true ? { textStyles: true as const } : {}),
       ...(x.effectStyles === true ? { effectStyles: true as const } : {}), ...(x.gradientStyles === true ? { gradientStyles: true as const } : {}),
-      ...(x.gridStyles === true ? { gridStyles: true as const } : {}), ...(x.animationStyles === true ? { animationStyles: true as const } : {}), items }];
+      ...(x.gridStyles === true ? { gridStyles: true as const } : {}), ...(x.animationStyles === true ? { animationStyles: true as const } : {}), ...(x.modesSheet === true ? { modesSheet: true as const } : {}), items }];
   });
   const notes = Array.isArray(o.notes) ? (o.notes as unknown[]).filter(str) : [];
   return { setUp: o.setUp === true, collections, tables, notes };
@@ -785,10 +790,14 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const [done, total] = [count(m.done), count(m.total)];
     return done !== null && total !== null ? { kind: 'remap-progress', done, total, version: str(m.version) ? m.version : '' } : null;
   } : null,
+  'remap-saved': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const s = m.saved as Partial<RemapSaved> | null | undefined;
+    return s && Array.isArray(s.matches) && Array.isArray(s.runs) && count(s.count) !== null ? { kind: 'remap-saved', saved: s as RemapSaved } : null;
+  } : null,
   // A result with a count missing is shown as one that said nothing, never as zeros.
   'remap-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
     const r = m.result as Partial<RemapShown> | null | undefined;
-    const whole = r && [r.changed, r.left, r.unchanged, r.partly, r.notReached].every((x) => count(x) !== null) && Array.isArray(r.misses);
+    const whole = r && [r.changed, r.left, r.unchanged, r.partly, r.notReached, r.kept].every((x) => count(x) !== null) && Array.isArray(r.misses);
     return { ...verdict('remap-result', m, '✓ remapped', '✗ nothing was remapped'), causes: causesOf(m.causes), result: whole ? r as RemapShown : null };
   } : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
@@ -1043,6 +1052,9 @@ const figmaCommit = (): HostCommit => ({
   applyRemap(run) {
     post({ type: 'remap-apply', ...run });
   },
+  readSaved() {
+    post({ type: 'remap-saved-read' });
+  },
   stopRemap() {
     post({ type: 'remap-stop' });
   },
@@ -1158,6 +1170,7 @@ const webCommit = (): HostCommit => ({
   scanLayers() {/* no file on web (#5563) */},
   selectLayers() {/* no canvas on web (#5563) */},
   applyRemap() {/* no canvas on web (#5563) */},
+  readSaved() {/* no file on web (#5563) */},
   stopRemap() {/* no canvas on web (#5563) */},
   stopScan() {/* no file on web (#5563) */},
   watchScope() {/* no file on web (#5563) */},

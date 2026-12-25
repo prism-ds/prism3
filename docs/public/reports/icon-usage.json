@@ -320,18 +320,6 @@
         "icon"
       ]
     },
-    "flush-icon-button-destructive": {
-      "glyphs": [],
-      "iconSlots": [
-        "icon"
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "glyphs": [],
-      "iconSlots": [
-        "icon"
-      ]
-    },
     "icon": {
       "glyphs": [
         {
@@ -900,8 +888,6 @@
       "card-number-field",
       "choice-tile",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",

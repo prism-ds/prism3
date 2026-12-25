@@ -1,17 +1,17 @@
 # 45 — The style-guide generator
 
-**Status:** phase 1 (color) built in `apps/plugin/src/style-guide.ts` + `style-guide-cells.ts`, with the tables filter and host yielding of #1778. **Phase 2 (dimension, font variables, text styles) built** in the same two files, offline-tested, with the review of `4faeb98a` and the owner's live run of it folded in (the owner's spacing and radius cell structure, a variable's kind, fonts loaded and pinned before binding), awaiting the owner's next live check (§6, "How phase 2 decides"; §7). **Phase 3 partly built:** the border-width and opacity variable tables (#2353, batch 1), the Effect and Gradient style tables (#2584, batch 2a) and the Grids table (#3171) are in `PHASE_TYPES` (`style-guide.ts`). Motion (duration and easing variables), unbound font-style variables, paragraph spacing and indent, and effect or gradient *variables* are still not built; a run's note names them as a later phase (`LATER_KIND`).
+**Status:** drawn as sheets by `apps/plugin/src/style-guide.ts`, `style-guide-sheet.ts` and `docs-parts.ts` (#4488). Before that, phase 1 (color) was built in `style-guide.ts` and a cell file since removed, with the tables filter and host yielding of #1778. **Phase 2 (dimension, font variables, text styles) built** in the same two files, offline-tested, with the review of `4faeb98a` and the owner's live run of it folded in (the owner's spacing and radius cell structure, a variable's kind, fonts loaded and pinned before binding), awaiting the owner's next live check (§6, "How phase 2 decides"; §7). **Phase 3 partly built:** the border-width and opacity variable tables (#2353, batch 1), the Effect and Gradient style tables (#2584, batch 2a) and the Grids table (#3171) are in `PHASE_TYPES` (`style-guide.ts`). Motion (duration and easing variables), unbound font-style variables, paragraph spacing and indent, and effect or gradient *variables* are still not built; a run's note names them as a later phase (`LATER_KIND`).
 **Issue:** #259. **Why a plugin feature, not a separate tool:** `docs/09` §4 — the tables document the variables a theme write left in *this* file, so they read `figma.variables` rather than the engine's emission, and they live where the designer already works.
 
 This is the design record for every phase. Section 2 holds the owner's decisions, verbatim in substance and closed. Anything this document adds beyond them is marked **proposed, owner to confirm**. The list of those items is §8.
 
 ---
 
-**Since #4488 the semantic colors are sheets, not tables.** See "Decided (2026-12-22, #4488)" in section 2. Everything below about color tables, their contrast column, the specimen by role, Semantic colors and Inverse colors describes the look before it, which files drawn earlier still hold. Palettes and every other type are still tables.
+**Since #4488 every style guide is a sheet, not a table.** See the two decisions dated 2026-12-22 in section 2. Everything below about tables, columns, headers, the name cell, the grid that hugs, the cell sets and the pictures in them describes the look before it, which files drawn earlier still hold. What a run plans, how it finds, keeps and removes what it drew, and how it shares the host's thread are as written.
 
 ## 1. What it is
 
-The generator draws one table per token group onto the file's token pages, built from instances of three cell component sets. The tables are *documentation of the file*: every specimen is bound to the variable it shows, so a changed value repaints the specimen with no rerun, and a rerun refreshes the static text (values, aliases, contrast) and reports what moved.
+The generator draws one table per token group onto the file's token pages, each a section of a sheet built from the shared Docs parts. The tables are *documentation of the file*: every specimen is bound to the variable it shows, so a changed value repaints the specimen with no rerun, and a rerun refreshes the static text (values, aliases, contrast) and reports what moved.
 
 Two halves, the shape every executor in the plugin takes:
 
@@ -138,6 +138,50 @@ The owner approved one look for style guides, usage panels and specs (the drawin
 - **Superseded by this:** the inverse guides' column alignment under Semantic colors, and moving them out of a frame a designer made (2026-10-19, Q412 A). A frame a designer made around the old color tables stays theirs, without them.
 
 The part names, the sheets' words and "Earlier docs" are DRAFT.
+
+### Decided (2026-12-22, #4488): every style guide as a sheet
+
+The rest of the approved look: what was still a table is a section of a sheet, drawn by `style-guide-sheet.ts` from the same parts, and the old table drawing is gone. Everything decided above for the color sheets holds for each of these.
+
+- **The sheets.** On `↳ Primitive tokens`, side by side: **Palettes**, **Dimensions** (the raw sizes, with border widths and opacity while they are raw) and **Fonts** (Q4488.8). On `↳ Semantic tokens`, after the color sheets: **Overlays**, **Type**, **Space and size**, **Shape and depth** and **Motion**. On `↳ Grids & layouts`, one sheet, **Grids and layouts**, with the content widths under the grids.
+- **Scrim and Veil** have a sheet of their own after Inverse color (#2964, Q596 A), so Color and Inverse color pair one to one.
+- **A palette is a strip:** each step a swatch over its number, in one instance. The hex and the roles that use a step are on the variable.
+- **Type.** A row is a style's name, its sample in the style, its size and line height, and its font style. Where the file sets Arabic, a row is the Latin sample and the Arabic one side by side (Q4488.7 A, #5818): the same style, the Arabic one pinned to its script's mode in the component. The narrow column names the fonts and says what changes in Arabic.
+- **Bars** are four times their size, twice or once where the longest would pass the column, each half bound to the variable as its left padding (§6: the one width a plugin can set inside an instance). A size drawn at its own size stands on a stage instead: control heights, icon sizes, radii, border widths, opacity, shadows, gradients, grids and motion cards. A stage's shapes are layers of its own, not instances, so each is bound straight to its variable or style. The shadows for a dark mode stand on that mode's page color.
+- **Radii moved.** A radius outside `core` is a role, so its table is on Semantic tokens, in Shape and depth, even where no radius aliases another. A run moves a table drawn on Primitive tokens there, and a table Prism3 moved doesn't read as moved by hand.
+- **An old group goes with its last table only while it is as Prism3 left it.** One whose title or layer name was changed, whose description was turned on, or that carries a note, a link, a lock or a dev status stays, empty.
+- **One form of name** (#4318): every group's layer is "Style guide — <title>", as every table's is. A group still named the older way is renamed on the next run.
+- **A new part is waited for.** Figma lists a new component's properties on its instances only from its next turn (#4900, JOB 128), so the run that builds the parts hands the thread back until an instance lists them. Without it a file's first sheets showed the parts' own sample words.
+- **Not on the sheets:** the raw step behind a space, a size, a border width, a line height or a letter spacing. A weight role and a color still name theirs.
+- **No longer used:** the table header, description, name cell, token names, dimension display, font sample, paragraph spacing and text decoration options, and the three `_style-guide-*` cell sets, which stay in a file that has them. A frame a designer made around Prism3's tables is no longer adopted as a group: it stays theirs, without the tables.
+
+The sheets' words, the sample words and "Overlays" are DRAFT. The Arabic sample needs a reader's check.
+
+### Decided (2026-12-22, #4488): the Modes sheet
+
+Light and Dark are on every color sheet, and every other mode and brand is on one Modes sheet (Q4488.4 A, for #2807), drawn after Overlays.
+
+- **When there is one.** Where a color collection has more modes than the color sheets show, or the file has more than one brand. A file in Light and Dark alone has none.
+- **What it holds.** Every semantic color role, a block for each family. A row is the end of the role's path and a wide swatch for each mode, with its value on it, in white where that holds 4.5:1 and else in black. Contrast stays on the color sheets.
+- **Brands.** A brand is a mode of the hidden brand layer (#5904), which the roles are read through. With more than one, the roles that differ between them are a section with a column for each mode of each brand, under a line that names the brands. The others follow with the first brand's columns alone. Roles are compared by the color they make in each mode.
+- **Each swatch is bound and pinned,** to its mode and, where there are brands, to its brand. The pins and the widths are the part's (`pinModes`), so a row writes neither. A see-through color is drawn over that mode's page color.
+- **Ten fit a row.** Whole brands share a row while they fit. Past ten, the next brand, or a brand's other modes, are blocks of their own below, pinned row by row.
+- **In Docs,** each section is one thing to pick, under "Modes". A role stays listed under the color sheet that draws it.
+- **The color sheets' "Other modes" text** points here once the file has this sheet.
+- **A tint** held as a step at an opacity (#1646) is now read as the color it makes. The color sheets printed "—" for it.
+- **A brand's own variable is never bound.** Its path ends as the role's does, so the sheets' page color and parts could take it, and then stayed in Light in every mode (`boundable`).
+
+It shows colors only. A brand's own radii, fonts and shadows aren't on it. The sheet's words are DRAFT.
+
+### Decided (2026-12-24, #6524): a redrawn row keeps the notes and links on it
+
+A run draws every row of a sheet again. What people put on the old ones is written onto the new ones first (`style-guide-notes.ts`).
+
+- **What is kept.** An annotation with its formatting, category and pinned properties; a web or layer link on a text or part of it, with its underline; a prototype link; a link added in Dev Mode. On a row, on a layer in it, on a shape, a stage, a head or a block. Locks, added layers and recolors on a row aren't.
+- **A row is matched by what it shows,** never by its place or its layer's name: the token's id, and for a note on one swatch the mode, brand or palette step it stands for. Each block records that for its rows. A layer the record doesn't know, as on a copy, goes by its name, and one that can't be told is named if it holds a note. A row that has gone to another section takes its notes there, and the section it goes to is drawn first.
+- **Copied, not moved.** The old rows are only read, so a run Figma refuses, or one that is stopped or closed, leaves them as they were. Where the section a row goes to is refused, or is on the page but outside a run of chosen tables, the one it leaves isn't drawn either, and the result says why. Where rows swap sections, the old block a note is on stays beside the new ones until the note is written, so a run that ends between the two leaves it there for the next one.
+- **What can't be kept is named,** with its words, its row and why: the row is gone, its mode or brand is, its whole group is, the linked words are, or Figma refused it twice running. These words are DRAFT.
+- **A section with a note still reads as edited,** as before (#6316): that is what stops Prism3 from removing somebody's note with a table it no longer draws. The print leaves notes and links out, so the section reads as untouched as soon as they are taken off.
 
 ### Decided (2026-10-28, #3135): Effect styles and Gradient styles each in a group frame
 

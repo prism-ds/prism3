@@ -5,7 +5,7 @@
   const root = document.documentElement;
   // Served as a folder without its trailing slash (Vercel answers /docs as well as /docs/), a page's relative links would
   // resolve one level up. The 404 page is served at any address and links by full path, so it stays where it is.
-  if (/^\/docs(\/(guides|releases|reports))?$/.test(location.pathname)) { location.replace(location.pathname + '/' + location.search + location.hash); return; }
+  if (/^\/docs(\/(components|guides|releases|reports))?$/.test(location.pathname)) { location.replace(location.pathname + '/' + location.search + location.hash); return; }
   root.classList.add('js');
 
   // The theme: Auto follows the system, Light and Dark pin one. The button steps through the three.
@@ -35,6 +35,10 @@
     for (const b of document.querySelectorAll('[data-menu="close"]')) b.addEventListener('click', () => set(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
     matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) set(false, false); });
+
+    // A table wider than its column scrolls inside itself, so it takes focus while it does, for the arrow keys.
+    const reach = new ResizeObserver((seen) => { for (const { target } of seen) target.scrollWidth > target.clientWidth ? target.setAttribute('tabindex', '0') : target.removeAttribute('tabindex'); });
+    for (const t of document.querySelectorAll('.tw')) reach.observe(t);
 
     // "On this page": the dot sits on the section last jumped to, the first until then.
     const tabs = [...document.querySelectorAll('.tabs a')];
