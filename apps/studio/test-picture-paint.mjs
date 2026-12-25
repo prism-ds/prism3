@@ -8,7 +8,7 @@
  * minimum.
  *
  * WHAT IT ASSERTS, each failure starting with the name a mutation must produce:
- *   SHOWS     every one of the 76 sets, at rest and in each state, in each hosted brand, paints something a person can
+ *   SHOWS     every one of the 78 sets, at rest and in each state, in each hosted brand, paints something a person can
  *             see on the brand's own page: words, an outline, or a box in another color.
  *   BUTTON, BAR, SWITCH, RING, IMAGE, DIVIDER, ICON BUTTON, FIELD: the box and the paint equal numbers TYPED below, read by
  *             a person from `out/<brand>.tokens.json` on 2026-12-24 and never from the function under test (docs/34).

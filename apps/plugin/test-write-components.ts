@@ -6643,7 +6643,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
 // its header (#3203 mutation E) → `#3200 label leads`, EMPTY on every brand's slider cell, since the label of the Text
 // field Slider's value input nests is not Slider's own (#3222).
 {
-  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'segmented-control', 'slider'];
+  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'choice-tile-group', 'segmented-control', 'slider'];
   // The hosts that draw a placeholder layer, typed here: an empty field shows it in the quieter ink.
   const WITH_PLACEHOLDER = ['card-number-field', 'password-field', 'search-field', 'select', 'text-field', 'textarea'];
   // The corpus: every example brand the engine emits, the public three (`exampleBrands`) and the two client fixtures.
