@@ -14,6 +14,6 @@
 
 ### Frames on this page is held while Prism3 writes to the file (#6212)
 
-**What changed.** Picking a frame while Prism3 wrote to the file did nothing, said nothing and moved the choice back to Selection. The list is now held until the write ends, with a line saying why, and the choice stays.
+**What changed.** Picking a frame while Prism3 wrote to the file did nothing, said nothing and moved the choice back to Selection. The list is now held until the write ends, with a line saying why, and the choice stays. With no frames listed there is no line.
 
 **What a diff cannot show.** The host still refuses the pick, which is right: moving the selection could fight the write's own page moves. The panel now knows the same thing from its own readings, so the plugin's main thread doesn't change. The line is DRAFT.

@@ -117,7 +117,7 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
     }
     // #6212: held in place, focus kept, with why over them.
     const off = lend.held();
-    if (off && !heldLine.isConnected) frames.prepend(heldLine); else if (!off) heldLine.remove();
+    if (off && at.frames.length) { if (!heldLine.isConnected) frames.prepend(heldLine); } else heldLine.remove();
     const on = new Set(at.selection.ids);
     for (const b of frames.querySelectorAll<HTMLElement>('[data-id]')) {
       if (off) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-describedby', heldLine.id); } else { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-describedby'); }
@@ -143,7 +143,7 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
   paint();
   paints.add(paint);
   if (paints.size === 1) lend.watch(true);
-  const subs = (['host', 'host:run', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide'] as const).map((t) => subscribe(t, paint));
+  const subs = (['host', 'host:run', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage'] as const).map((t) => subscribe(t, paint));
   return {
     choices, frames, count,
     destroy: () => { for (const f of subs) f(); if (paints.delete(paint) && !paints.size) { now = null; lend.watch(false); } },

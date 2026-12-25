@@ -36988,6 +36988,59 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
 }
 } // 6065
 
+if (runs('6212')) {
+console.log(`\n#6212 — the frame list is released when the write ends, and says nothing over an empty list\n${'='.repeat(78)}`);
+// A style guide table's removal in Clean up, whose result repaints only the style guide topic. MUTATIONS: `host:sgpage` out
+// of the control's topics (`shell/scan-scope.ts`) → `released`; the line drawn with no frames → `no frames`.
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6212 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 800 });
+  const scope = (frames) => postMsg(page, { type: 'scan-scope', scope: { pages: 1, page: 'Checkout', frames, frameCount: frames.length, selection: { count: 0, frames: false, first: null, ids: [] } } });
+  const read = () => page.evaluate(() => ({ off: document.querySelector('[data-p3="scan-frame"]')?.getAttribute('aria-disabled') ?? null, why: !!document.querySelector('[data-p3="scan-frames-held"]') }));
+  const remove = async () => {
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 0, removable: 0, removed: 0, kept: 0, sets: [] });
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: '', previewHash: 'h6212', groups: { styles: [], variables: [], modes: [], collections: [], furniture: [], colorCollections: [] } });
+    await postMsg(page, { type: 'style-guide-result', ok: true, lines: [], retired: [{ id: 't1', name: 'Elevation' }] });
+    await hooks.need(page, '[data-p3="clean-pick"]', WAIT);
+    if ((await page.locator('[data-p3="clean-pick"][aria-checked="false"]').count()) > 0) await hooks.click(page.locator('[data-p3="clean-pick"]'));
+    await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
+    await settle(page);
+  };
+  const done = async () => {
+    await postMsg(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['t1'], summary: '1 table removed' });
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, { timeout: 5000 });
+  };
+  let step = 'Remap';
+  try {
+    await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await hooks.need(page, '[data-p3="remap-scan"]', WAIT);
+    await scope([{ id: '9:0', name: 'Checkout', width: 1440, height: 900 }]);
+    await hooks.need(page, '[data-p3="scan-frame"]', WAIT);
+    step = 'held';
+    await remove();
+    const during = await read();
+    await done();
+    const after = await read();
+    ok(during.off === 'true' && during.why && after.off === null && !after.why, `${where}: #6212 released: a table's removal holds the list, and its result releases it (${JSON.stringify([during, after])})`);
+    step = 'no frames';
+    await scope([]);
+    await remove();
+    const empty = await read();
+    await done();
+    ok(!empty.why, `${where}: #6212 no frames: with no frames listed, a write says nothing over the list (${JSON.stringify(empty)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6212 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6212
+
 if (runs('5950')) {
 console.log(`\n#5950 — the Updates button counts every row the Queue lists, the cover and specs among them\n${'='.repeat(78)}`);
 // EXPECTED, typed: with only a cover due, 1; with the specs of two sets due too, 2, since each group is one item. MUTATION:
