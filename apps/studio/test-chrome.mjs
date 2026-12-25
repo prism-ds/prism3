@@ -37925,6 +37925,32 @@ for (const [host, w] of [['web', 1280], ['figma', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6565: a file whose saved brand can't be read, or is refused, shows the example; the question's design.md is the example as
+// edited, the brand it names. MUTATION: `saveBrief` writing `exportDesignMd` again (main.ts) → both arms.
+for (const [what, msg] of [['unreadable', { type: 'restore-input-error', message: 'saved by a newer Prism3' }], ['refused', { type: 'restore-input', input: { id: 'acme' } }]]) {
+  const where = `6258 figma light 1280, ${what}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 800 });
+  let step = 'the file';
+  try {
+    await postMsg(page, msg);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="tab-shape"]'));
+    await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
+    step = 'the question';
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.need(page, '[data-p3="overwrite-confirm"]');
+    step = 'design.md';
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), hooks.click(page.locator('[data-p3="overwrite-save-brief"]'))]);
+    const text = dl ? readFileSync(await dl.path(), 'utf8') : '';
+    const line = await page.locator('[data-p3="overwrite-failed"]').count();
+    ok(!!dl && /compact/.test(text) && !/acme/.test(`${dl?.suggestedFilename()}${text}`) && line === 0,
+      `${where}: #6565 ${what}: design.md holds the edited example the question names (${dl?.suggestedFilename() ?? 'no download'}, ${text.length} chars)`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6258 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 6258
 
 if (runs('5913-draft')) {

@@ -1541,9 +1541,12 @@ const slug = (): string => brandSlug(lastGoodInput.id);
 /** The brand Export design.md writes: the last-good one, except after a failed restore (#1994), when it is
  *  the file's brand that failed (the brand worth rescuing), and null where nothing readable arrived. */
 const briefInput = (): BrandInput | null => (restoreFailure ? restoreFailure.brand : lastGoodInput);
-const briefSlug = (): string => { const b = briefInput(); return String(b?.id || 'brand').trim().replace(/\s+/g, '-') || 'brand'; };
-/** Export the brief as design.md — round-trips straight back into Import. */
-const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
+const slugFor = (b: BrandInput | null): string => String(b?.id || 'brand').trim().replace(/\s+/g, '-') || 'brand';
+const briefSlug = (): string => slugFor(briefInput());
+/** One brand, downloaded as design.md. It round-trips straight back into Import. */
+const downloadBrief = (b: BrandInput): void => download(`${slugFor(b)}.design.md`, toDesignMd(b), 'text/markdown');
+/** Export design.md: the brief's brand, or nothing where none arrived readable. */
+const exportDesignMd = (): void => { const b = briefInput(); if (b) downloadBrief(b); };
 
 /** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
@@ -1760,7 +1763,8 @@ const barActions: BarActions = {
   // #3982 (Q-WS1 A): the Export area's own downloads, of the brand at risk. They touch neither `pendingLoad` nor the
   // menu, so the confirm stays open and nothing loads until the designer answers it.
   // #6258: one that fails says so in the box, about the last one pressed (`runExport`'s one key for both).
-  saveBrief: () => { void runExport(SAVE_FIRST_KEY, exportDesignMd, barChanged); },
+  // #6565: it writes the brand on screen, which the question names, not the file's own after a failed restore.
+  saveBrief: () => { void runExport(SAVE_FIRST_KEY, () => downloadBrief(lastGoodInput), barChanged); },
   saveTokens: () => { void runExport(SAVE_FIRST_KEY, exportTokens, barChanged); },
   undoLoad: () => undoLastLoad(),
   reset: () => resetBrand(),
