@@ -66,6 +66,7 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
+import { AGENT_PROTOCOL_VERSION, parseCommand } from '../plugin/src/agent-protocol';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
@@ -323,6 +324,9 @@ try {
     ok(commands.length >= 35 && JSON.stringify(rows.map((x) => x.name)) === JSON.stringify(commands.map((c) => c.name)), `commands.html has a row for each of the ${commands.length} agent-link commands (floor 35)`, `got ${rows.length}`);
     const wrong = commands.filter((c, i) => { const first = c.refuses.find((x) => x.message)?.message; return !rows[i]?.text.includes(said(c.writes)) || (first !== undefined && !rows[i].text.includes(said(first))) || (c.refuses.length > 1 && first !== undefined && !rows[i].text.endsWith(`and ${c.refuses.length - 1} more`)); });
     ok(wrong.length === 0, 'commands.html says what each command writes, and its first refusal', wrong.map((c) => c.name).join(', '));
+    // The plugin's own parser is the oracle here: a row may say a command never refuses only if it accepts no args.
+    const needs = rows.filter((x) => x.text.endsWith('No refusal of its own.') && !parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'docs', cmd: x.name, args: {}, issuedAt: '2026-01-01T00:00:00Z' }).ok);
+    ok(rows.length > 0 && needs.length === 0, 'commands.html says no command never refuses when the plugin refuses it', needs.map((x) => x.name).join(', '));
     const tools = ref.mcp.flatMap((s) => s.tools), mcpText = said(text(part('mcp')));
     ok(tools.length >= 13 && tools.every((t) => mcpText.includes(said(t.description))) && ref.mcp.every((s) => mcpText.includes(s.run)), `commands.html describes each of the ${tools.length} MCP tools (floor 13), and how each server starts`);
     const cli = [...part('cli').matchAll(/<h3><code>([^<]+)<\/code><\/h3>\n<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => [m[1], text(m[2])]);

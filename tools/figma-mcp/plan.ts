@@ -1,8 +1,8 @@
 /**
  * `plan.ts` — write the numbered `use_figma` scripts for one brand, plus a manifest (#111 / #1553).
  *
- *   npx tsx tools/figma-mcp/plan.ts --brand <file.design.md | example id> [--apply] [--build all|<id>,<id>]
- *                                   --out <dir> [--ledger <ledger.json>] [--cleanup]
+ *   npx tsx tools/figma-mcp/plan.ts --brand <file.design.md | example id> --out <dir> [--apply]
+ *                                   [--build all|<id>,<id>] [--ledger <ledger.json>] [--cleanup]
  *
  *   --brand     a `.design.md` path (either dialect), or an example id: `aurora`, `harbor`, `ref-legacy-redesign`,
  *               `ref-standard` (packages/engine/examples/), or an `example-brands.json` id.

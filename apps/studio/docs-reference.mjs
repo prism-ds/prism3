@@ -31,10 +31,11 @@ const page = (name, draw) => (docsDir) => shell(docsDir, {
 
 const commands = page('commands', ({ mcp, agentLink, cli }, word, heads) => {
   /** A command's refusals: the first message, and how many more there are. A refusal whose message is put together when it
-   *  happens has none to quote, and counts. */
-  const refusals = ({ refuses }) => {
+   *  happens has none to quote, and counts. A command that takes args and lists none still refuses bad ones: the emitter
+   *  reads only the refusals written in the command's own case. */
+  const refusals = ({ args, refuses }) => {
     const first = refuses.find((r) => r.message);
-    if (!first) return refuses.length ? word('refuses-computed') : word('refuses-never');
+    if (!first) return refuses.length || args !== 'Record<string, never>' ? word('refuses-computed') : word('refuses-never');
     return prose(first.message) + (refuses.length > 1 ? `<small>${word('refuses-more', { n: refuses.length - 1 })}</small>` : '');
   };
   return {
