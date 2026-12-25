@@ -628,17 +628,18 @@ export const mountFrame = (app: HTMLElement, opts: {
   /** #6328: how far a pane is scrolled. In a short window the frame scrolls in its place, so it is how far the pane's top
    *  has gone up past the bar. */
   const paneTop = (n: HTMLElement): number => ('short' in root.dataset ? Math.max(0, bar.getBoundingClientRect().bottom - n.getBoundingClientRect().top) : n.scrollTop);
-  /** Turn the short layout on or off, and keep the pane on screen where it was. The frame scrolls for as long as `data-short`
-   *  is on, so the place can still be read once the window shows both panes. */
+  /** Turn the short layout on or off, and keep the chosen pane where it was. The frame scrolls for as long as `data-short`
+   *  is on, so the place can still be read once the window shows both panes. Both are drawn by then, so it asks for the
+   *  pane the person chose, never the first one drawn. */
   const syncShort = (): void => {
     if (!drawn(root)) return;   // minimized: the strip's own window is short, and the frame is not in it
     const short = root.dataset.panes === 'one' && innerHeight < SHORT_BELOW;
     if (short === 'short' in root.dataset) return;
-    const n = [levers, previewBody].find(drawn), top = n ? paneTop(n) : 0;
+    const n = pane === 'preview' ? previewBody : levers, top = drawn(n) ? paneTop(n) : 0;
     root.scrollTop = 0;
     root.toggleAttribute('data-short', short);
     syncSticky();
-    if (n && top) if (short) root.scrollTop = top + n.getBoundingClientRect().top - bar.offsetHeight; else n.scrollTop = top;
+    if (top) if (short) root.scrollTop = top + n.getBoundingClientRect().top - bar.offsetHeight; else n.scrollTop = top;
   };
   const unmountPanes = (): void => {
     if (mounted) {

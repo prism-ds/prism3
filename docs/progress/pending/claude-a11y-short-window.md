@@ -11,3 +11,4 @@ their place as the window crosses 400. A window that shows both panes keeps its 
 preview away from the edit it shows.
 The frame scrolls for as long as `data-short` is on, whatever the panes do, so the place can still be read as the window splits into two. Tied to one pane,
 it had stopped scrolling by then and read 0, which is what zooming back out from 400% did in review.
+Zooming out from the preview keeps the preview's place too: the chosen pane is the one read, since a split window draws both (review finding).
