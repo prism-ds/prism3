@@ -25,7 +25,7 @@ import {
   GROUPS, REMAP_COPY as C, closeness, editsOf, foundIn, keepOf, leftOutLine, matchRows, nothingLine, readingLine, roleText, rowNow, savedPicks, tallyOf, unreadLine, usesOf, valueText,
   type Candidate, type FoundKey, type GroupId, type Include, type LayerScan, type MatchRow, type MatchTargets, type Picks, type RemapEdit, type RemapSaved, type RemapShown, type SavedMatch,
 } from '../state/remap';
-import { createLeftBook, decidedOf, leftBack, leftOf, readAgain, type Left, type ReadAgain, type Unread } from '../state/remap-left';
+import { WIDE, allOf, createLeftBook, decidedOf, leftBack, leftOf, readAgain, type Left, type ReadAgain, type Unread } from '../state/remap-left';
 import { SCOPE_COPY, SCOPE_READS, scopeName, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, chipChoice, infoTip, paintSwatch } from '../ui/lever-kit';
 import { dayLabel } from './run-time';
@@ -66,6 +66,8 @@ type FoundState = {
   readonly phase: 'found'; readonly asked: Asked; readonly scan: LayerScan; readonly own: ReadonlySet<string>; readonly targets: MatchTargets | null; readonly include: Include;
   /** Every row under `include`, worked out when that changes and not at each tick. */
   readonly rows: readonly MatchRow[];
+  /** The rows with hidden and locked layers both let in, so a match is kept when its tick is taken off. */
+  readonly wide: readonly MatchRow[];
   readonly off: ReadonlySet<FoundKey>; readonly picks: Picks; readonly auto: boolean; readonly filter: Filter;
   /** The step in a window too narrow for the three side by side. */
   readonly step: Step;
@@ -136,7 +138,7 @@ const runMessage = (m: RunMessage): void => {
   if (m.kind === 'remap-progress') { state = { ...state, at: m }; sayRun?.(m); return; }
   if (m.kind === 'refused') { if (m.cmd === 'remap' && !m.agent) set({ phase: 'result', asked, from, shown: null, why: m.message, after: null }); return; }
   // What a stopped scan didn't reach wasn't in the run, so it stays.
-  if (m.result?.changed) { book.keep(from.key, leftOf({ ...from, rows: [], picks: new Map() }, Date.now())); keepLeft(); }
+  if (m.result?.changed) { book.keep(from.key, leftOf({ ...from, rows: [], wide: [], picks: new Map() }, Date.now())); keepLeft(); }
   set({ phase: 'result', asked, from, shown: m.result, why: m.summary, after: null });
   if (m.result) scanAgain?.(readAgain(from.scan));
 };
@@ -167,10 +169,10 @@ export const remapHostMessage = (m: ({ kind: 'layer-scan-progress' } & At) | { k
   else {
     const { again, ...plain } = asked, left = again?.left ?? null;
     const own = new Set(m.own), include = left?.include ?? { hidden: false, locked: false };
-    const rows = matchRows(m.scan, own, m.targets, include, saved.matches);
-    const back = left ? leftBack(left, m.scan, own, m.targets, rows) : { picks: savedPicks(rows), lost: 0, unread: NONE };
-    // With no entry, nothing was decided that the file doesn't hold.
-    set({ phase: 'found', asked: plain, scan: m.scan, own, targets: m.targets, include, rows, key: again?.key ?? null, changed: false, lost: back.lost, unread: again?.key ? back.unread : NONE,
+    const rows = matchRows(m.scan, own, m.targets, include, saved.matches), wide = matchRows(m.scan, own, m.targets, WIDE, saved.matches);
+    const back = left ? leftBack(left, m.scan, own, m.targets, allOf(rows, wide)) : { picks: savedPicks(rows), lost: 0, unread: NONE };
+    // With no entry, nothing was decided that the file doesn't hold: what wasn't reached is still in the file, and stays on the list.
+    set({ phase: 'found', asked: plain, scan: m.scan, own, targets: m.targets, include, rows, wide, key: again?.key ?? null, changed: false, lost: back.lost, unread: { ...back.unread, held: !again?.key },
       off: new Set(left?.off), picks: back.picks, auto: left?.auto ?? false, filter: 'all', step: 'found', folded: new Set(['will-alike', 'will-left']) });
   }
 };

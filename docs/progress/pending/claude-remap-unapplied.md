@@ -8,6 +8,8 @@
 
 **A fresh scan never writes over what was kept.** One that was stopped, or ran under another brand, can bring back fewer matches. The kept ones stay until somebody makes or changes a match. On a list from Continue or Scan again that was stopped, they stay after that too: a match with no row in what was read is said to be unreached, not to no longer fit, and is saved with each answer (`Unread`), whatever categories are ticked. A run of the shorter list leaves it kept.
 
+**Taking a tick off no longer lets matches go.** An entry used to go once every match on it was in an unticked category, and matches on hidden layers went when hidden layers were left out again. Then Scan again, stopped early, lost them with no word, and closing the plugin did too. Three reviews in a row found one more way in, so the rule moved to the cause: what is kept and counted is every match made on the scan, whatever is ticked (`decidedOf`, `leftOf`). An entry now goes only when nothing is matched, when a run has changed a layer, when it is discarded, when new matches on that frame replace it, or after its days. `test-remap-left.ts` crosses each way with a whole scan, a stopped one, a run, and closing and coming back.
+
 **A change during a run is held for the way back.** The main thread says it once, so the page marks the list it would return to if the run is refused or fails.
 
 **The change is heard from the pages that were read,** with `nodechange`. The document's own event needs every page loaded, which freezes a large file.

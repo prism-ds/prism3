@@ -24,8 +24,6 @@ export type FoundKey = (typeof FOUND_KEYS)[number];
  *  not a text's. */
 export const GROUPS = ['fill', 'ink', 'line', 'icon', 'text', 'space', 'radius', 'stroke-width', 'effect'] as const;
 export type GroupId = (typeof GROUPS)[number];
-/** The category a group's rows are under. */
-export const groupCategory = (g: string): FoundKey => (g === 'fill' || g === 'ink' || g === 'line' || g === 'icon' ? 'color' : g as FoundKey);
 const groupOf = (r: ValueRow): GroupId => (r.category !== 'color' ? r.category as Exclude<FoundKey, 'color'> : r.use === 'text' ? 'ink' : r.use === 'stroke' ? 'line' : r.use === 'icon' ? 'icon' : 'fill');
 /** The marks somebody can let in. The other three always stay out. */
 export type Include = { readonly hidden: boolean; readonly locked: boolean };
