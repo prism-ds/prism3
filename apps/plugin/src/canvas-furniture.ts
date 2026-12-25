@@ -941,7 +941,7 @@ export const docBlockParts = (outcomes: readonly FurnitureOutcome[], action: 'bu
   if (!outcomes.some((o) => o.missing?.includes(DOC_BLOCK_SET))) return null;
   // #4184: Update file by its whole name, never the short "update".
   const again = action === 'build' ? 'build again' : 'run Update file again';
-  const head = `No usage panels drawn: this file has no ${DOC_BLOCK_SET} component`;
+  const head = `No usage sheets drawn: this file has no ${DOC_BLOCK_SET} component`;
   if (fix && !fix.theme) return [`${head}, and it is built from the theme`, `Run Update file with Theme ticked, then ${again}`];
   if (fix?.lacks.length) return [head, `Build ${fix.lacks.join(', ')}, then run Set up file and ${again}`];
   return [head, `Run Set up file, then ${again}`];

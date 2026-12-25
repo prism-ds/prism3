@@ -170,8 +170,8 @@ ok(JSON.stringify(order) === JSON.stringify(['button', 'button-destructive', 'bu
 // 3. Each set, posted once, straight after the last answer. Every one completes, clean (#3467 Q2 A). Button, Link, Badge,
 //    Checkbox.Group and Checkbox.Row, the owner's five with problems, each say no usage panel was drawn, as a note with
 //    the fix for the file as its build left it: Badge is in the file from its own build on, so the later lines drop it.
-const NOTE_BEFORE_BADGE = 'No usage panels drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
-const NOTE_AFTER_BADGE = 'No usage panels drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
+const NOTE_BEFORE_BADGE = 'No usage sheets drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
+const NOTE_AFTER_BADGE = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
 const NOTED: Record<string, string> = { button: NOTE_BEFORE_BADGE, link: NOTE_BEFORE_BADGE, badge: NOTE_AFTER_BADGE, 'checkbox-group': NOTE_AFTER_BADGE, 'checkbox-row': NOTE_AFTER_BADGE };
 // Posted in the run's order, as the panel posts them: `startRun` puts each set after the queued sets it nests (#3320).
 let run = startRun('selection', order, catalog);
@@ -205,7 +205,7 @@ const verdict = runVerdict(run, catalog);
 ok(verdict.ok === true && verdict.headline === 'Built 9 sets',
   `run/verdict: the queue's verdict is clean, "Built 9 sets" (${JSON.stringify({ ok: verdict.ok, headline: verdict.headline })})`);
 // #3467: the run keeps the latest note, a clean set's, so Activity says it once with the file's current fix.
-ok(JSON.stringify(verdict.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage panels drawn: this file has no _Doc-block component.', reasons: ['Build tag, list-item, divider, then run Set up file and build again.'] }]),
+ok(JSON.stringify(verdict.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage sheets drawn: this file has no _Doc-block component.', reasons: ['Build tag, list-item, divider, then run Set up file and build again.'] }]),
   `#3467 run/note: the run carries one note, the last build's (${JSON.stringify(verdict.causes)})`);
 let u = startUpdate(['setup', 'sets', 'guides'], order);
 u = stepDone(u, setup?.ok === true, String(setup?.headline ?? ''));

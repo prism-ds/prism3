@@ -471,7 +471,7 @@ let full = startRun('subcomponents', ['focus-ring', 'icon'], catalog);
 full = record(full, { id: 'focus-ring', result: 'ok', headline: '' });
 // The set's own build sent its cause (the template line), and one about a set it built first: both kept, the set's
 // reasons carried whole. (mutation: `runCauses` dropping a set's own causes → `causes/run reasons`)
-const iconCause = { kind: 'warn' as const, subject: 'icon', what: 'built with problems', reasons: ['No usage panels drawn: this file has no _Doc-block component. Run Set up file, then build again.'] };
+const iconCause = { kind: 'warn' as const, subject: 'icon', what: 'built with problems', reasons: ['No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again.'] };
 const nested = { kind: 'warn' as const, subject: 'focus-ring', what: 'built with problems', reasons: ['2 misses'] };
 full = record(full, { id: 'icon', result: 'issues', headline: '', causes: [iconCause, nested] });
 const fv = runVerdict(full, catalog);
