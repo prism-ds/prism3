@@ -37687,6 +37687,22 @@ for (const host of ['web', 'figma']) {
 
 if (runs('5913')) {
 console.log(`\n#5913 — Export says when a file is being made, and when it could not be\n${'='.repeat(78)}`);
+// #6258 (owner, 12-25): the failed-download line is drawn as a Warning message, in the replace question and on Export: its
+// words in the page's ink, the level on the icon alone. `export-off` shares its class and keeps the danger color. EXPECTED: the
+// inks are typed; the Warning shape is the engine's emitted set, not the chrome's copy (docs/34).
+// MUTATIONS, each → its arms by name: the text rule's color back to `--p3-bad-text` → `words in the page's ink`; `failedLine`
+// drawing `LEVELS.danger` → `Warning icon`; the level rule's selector losing `[data-level="warning"]` → `export-off`.
+const DOWNLOAD_INK = { light: { text: 'rgb(13, 13, 14)', icon: 'rgb(142, 95, 0)', off: 'rgb(181, 65, 58)' }, dark: { text: 'rgb(233, 233, 233)', icon: 'rgb(219, 153, 43)', off: 'rgb(230, 144, 134)' } };
+const WARNING_ICON = /'status-warning-solid': "([^"]+)"/.exec(readFileSync(join(REPO, 'packages/engine/icon-glyphs.ts'), 'utf8'))?.[1] ?? 'none in the engine';
+const lineLook = (page, hook) => page.evaluate((h) => {
+  const line = document.querySelector(`[data-p3="${h}"]`), ico = line.querySelector('svg');
+  return { text: getComputedStyle(line.querySelector('span')).color, icon: getComputedStyle(ico).color, fill: getComputedStyle(ico).fill, path: ico.querySelector('path').getAttribute('d') };
+}, hook);
+const okWarningLine = async (page, hook, theme, where) => {
+  const l = await lineLook(page, hook), ink = DOWNLOAD_INK[theme];
+  ok(l.text === ink.text, `${where}: #6258 the failed-download line has its words in the page's ink (${l.text}, expected ${ink.text})`);
+  ok(l.path === WARNING_ICON && l.icon === ink.icon && l.fill === ink.icon, `${where}: #6258 the failed-download line has the Warning icon, its shape and color, filled (${JSON.stringify([l.path === WARNING_ICON, l.icon, l.fill])}, expected ${ink.icon})`);
+};
 // A download's three outcomes, on both hosts: the busy button, the failure line with Try again, and nothing said when the
 // file arrived. The words, the counts and the file names are typed here. The failures are made outside the product: the
 // component data's request refused (web), the browser refusing the file (`URL.createObjectURL` throwing, both hosts), and
@@ -37776,6 +37792,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
     ok(f.line === LINE && f.role === 'alert' && f.again === 'Try again' && f.againName === 'Try again: Token files' && f.go === 'Download' && f.busy === null && f.focus === 'its Download',
       `${where}: #5913 a file the browser refuses: the line says nothing was downloaded, as an alert, with Try again, and focus stays on Download (${JSON.stringify(f)})`);
     ok(fits(f), `${where}: #5913 the line, Try again and Download all fit the page (${JSON.stringify(f.boxes)}, ${f.wide}px over)`);
+    await okWarningLine(page, 'export-failed', theme, where);
     await shot('failed');
     const m = await measure(page, `${where} / Export failed`, host, w);
     check(m, `${where} / Export failed`, `${host} ${w === 380 ? 'narrow' : 'wide'}`, w === 1280 ? PLACE_FLOOR : INSPECT_NARROW_FLOOR, { state: 'area', extra: ['[data-p3="export-again"]'], only: ['[data-p3="brand-switcher"]'] });
@@ -37878,9 +37895,9 @@ console.log(`\n#6258 — the replace question says when its safety download fail
 // Unsaved edits, then New project…, on both hosts, with the browser refusing every file. The words are typed here.
 // MUTATIONS, each → its arms by name: `saveBrief` calling its export directly again (main.ts) → `design.md refused`; `saveTokens`
 // the same → `tokens refused`; the line not drawn in the box (bar.ts) → both; `forgetFailed` off `barChanged` → `asked again`.
-for (const [host, w] of [['web', 1280], ['figma', 380]]) {
-  const where = `6258 ${host} light ${w}`;
-  const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 800, scale: SHOTS ? 2 : 1 });
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `6258 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 800, scale: SHOTS ? 2 : 1 });
   const read = () => page.evaluate(() => {
     const line = document.querySelector('[data-p3="brand-menu"] [data-p3="overwrite-failed"]');
     const top = (q) => document.querySelector(`[data-p3="${q}"]`)?.getBoundingClientRect().top ?? null;
@@ -37906,6 +37923,7 @@ for (const [host, w] of [['web', 1280], ['figma', 380]]) {
       await page.waitForSelector('[data-p3="overwrite-failed"]', { timeout: 5000 }).catch(() => {});
       const f = await read();
       ok(f.line === LINE && f.role === 'alert' && f.between && f.asked && f.focus === role, `${where}: #6258 ${what} refused: the box says so, above Replace brand, and stays open with focus where it was (${JSON.stringify(f)})`);
+      await okWarningLine(page, 'overwrite-failed', theme, `${where} ${what}`);
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `6258-${host}-${w}-${role}.png`) });
       // Each is judged alone: one that works takes the line away, so the next starts with none.
       await page.evaluate(() => { window.__p3Refuse = URL.createObjectURL; URL.createObjectURL = window.__p3Make; });
@@ -37951,6 +37969,12 @@ for (const [what, msg] of [['unreadable', { type: 'restore-input-error', message
     const line = await page.locator('[data-p3="overwrite-failed"]').count();
     ok(!!dl && /density: compact/.test(text) && !/acme/.test(`${dl?.suggestedFilename()}${text}`) && line === 0,
       `${where}: #6258 ${what}: design.md holds the edited example the question names (#6565) (${dl?.suggestedFilename() ?? 'no download'}, ${text.length} chars)`);
+    step = 'export-off';
+    await hooks.click(page.locator('[data-p3="overwrite-cancel"]'));
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-off"]');
+    const off = await lineLook(page, 'export-off'), red = DOWNLOAD_INK.light.off;
+    ok(off.text === red && off.icon === red && off.path !== WARNING_ICON, `${where}: #6258 ${what}: export-off, which is not a failed download, keeps its look (${JSON.stringify([off.text, off.icon])}, expected ${red})`);
   } catch (e) {
     ok(false, `${where}: #6258 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }

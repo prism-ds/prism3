@@ -460,6 +460,9 @@
 .p3-export-failed { display: flex; align-items: center; gap: var(--p3-space-075); margin: 0; min-width: 0; color: var(--p3-bad-text); }
 .p3-export-failed[hidden] { display: none; }
 .p3-export-failed > .p3-ico { color: var(--p3-bad-icon); }
+/* A download that made no file, as a Warning message is drawn (#6258). `export-off` shares the class and carries no level. */
+.p3-export-failed[data-level="warning"] { color: var(--p3-text); }
+.p3-export-failed[data-level="warning"] > .p3-ico { color: var(--p3-warn-icon); }
 .p3-export-wrong { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-200); }
 /* The Export page (#5484 Q-EX1 A): one column of cards on the soft gray, a row for each download. The caption's class keeps
    the menu's inner padding, so here it starts at the column's edge (#3553 M9). */
@@ -2941,6 +2944,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-msgcard, .p3-btn.p3-cards-more { border-color: CanvasText; }
   .p3-msgcard[data-level]::before { background: CanvasText; forced-color-adjust: none; }
   .p3-msgcard > .p3-ico { color: CanvasText; }
+  .p3-export-failed[data-level] > .p3-ico { color: CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
   /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
      is a hairline under the full-width arc, so the two differ by weight as well as color. */

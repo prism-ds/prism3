@@ -30,7 +30,8 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, tile, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, solidGlyph, tile, unleave } from './dom';
+import { LEVELS } from './message-cards';
 import { must } from '../must';
 import { afterFrame } from '../ui/next-task';
 
@@ -357,7 +358,9 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   const failedLine = (role: string): HTMLElement => {
     const line = hook(h('p', 'p3-export-failed'), role);
     line.setAttribute('role', 'alert');
-    line.append(glyph('warn'), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
+    // The message rules' look (#5484, Q6258.1 A): the words in the page's ink, the level on the icon alone.
+    line.dataset.level = 'warning';
+    line.append(solidGlyph(LEVELS.warning.d, null), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
     return line;
   };
 
