@@ -346,7 +346,7 @@ section('draw — the executor places, tags, redraws and clears');
   // #3467 (Q2 A, Q5 A) — A MISSING `_Doc-block` IS A NOTE, WITH THE FIX FOR THIS FILE. Literals throughout: the outcome is
   // a set whose usage panel found no template; the file's state is the `fix` handed in.
   const noBlock = { ...again, def: 'badge', missing: ['_Doc-block'] };
-  const HEAD = 'No usage panels drawn: this file has no _Doc-block component';
+  const HEAD = 'No usage sheets drawn: this file has no _Doc-block component';
   const notedB = withTemplateWarning({ ok: true, headline: '✓ built 50 variants', causes: [] as Cause[] }, [noBlock], 'build', { theme: true, lacks: ['tag', 'divider'] });
   ok(notedB.ok === true && notedB.headline === '✓ built 50 variants' && JSON.stringify(notedB.causes) === JSON.stringify([
     { kind: 'note', subject: null, what: `${HEAD}.`, reasons: ['Build tag, divider, then run Set up file and build again.'] },
@@ -1150,7 +1150,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     button: 360, 'button-destructive': 360, 'button-neutral': 360,
     'icon-button': 180, 'icon-button-destructive': 180, 'icon-button-neutral': 180,
     link: 192,
-    'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
+    'flush-icon-button': 60,
     title: 21,
   };
   // THE DEFS WITH A BACKDROP: the ones above, the only ones whose rows split by `surface`. Focus ring has `surface`
@@ -1223,7 +1223,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     Buttons: ['button', 'button-destructive', 'button-neutral', 'button-group'],
     // #5391 (owner decision 2026-12-14): the flush icon button's three families follow IconButton's on its page; they
     // had a page of their own under Subcomponents (#2457 Q295.2 B).
-    'Icon button': ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'],
+    'Icon button': ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button'],
     // #4112: the toggle pair on its own page.
     'Toggle button': ['toggle-button', 'toggle-icon-button'],
     Checkbox: ['checkbox-control', 'checkbox-row', 'checkbox-group'],
@@ -1605,7 +1605,7 @@ section('due — furniture the page lacks is listed by the dry run, drawn by the
   const av = applyVerdict(res);
   const bds = furnitureOn(page).filter((n) => tagOf(n).kind === 'backdrop');
   ok(!res.refusedAll && drawn[0]?.backdrops === 1 && bds.length === 1 && members() === membersWas
-    && av.headline === '✓ labels and panels drawn for 1 set' && av.lines[0] === 'button: 1 backdrop drawn.' && (versions ?? []).at(-1) === 'Saved before Prism3 updated button',
+    && av.headline === '✓ labels and usage drawn for 1 set' && av.lines[0] === 'button: 1 backdrop drawn.' && (versions ?? []).at(-1) === 'Saved before Prism3 updated button',
     `due/apply draws: the apply saves a version and draws the backdrop, and every member keeps its id, place and stamp (${res.refusedAll ?? 'applied'}; ${bds.length} backdrop(s); ${av.headline} / ${av.lines[0]}; ${JSON.stringify((versions ?? []).at(-1))})`);
   // #4954: the real draw, credited to its own set.
   ok(av.lines[0] === 'button: 1 backdrop drawn.' && drawn.length === 1 && drawn[0].def === 'button', `#4954 drawn: a backdrop the draw drew is reported as drawn (${av.lines[0]})`);

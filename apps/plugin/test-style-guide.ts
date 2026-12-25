@@ -920,12 +920,12 @@ const main = async (): Promise<void> => {
   const byTitle = (kind: string, title: string): SgTable | undefined => plan.tables.find((t) => t.kind === kind && t.title === title);
   {
     const sem = plan.tables.filter((t) => t.kind === 'semantic');
-    ok(JSON.stringify(sem.map((t) => t.title)) === JSON.stringify(['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interactive', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', 'Track', ...SEM_INVERSE]), '3: color groups by family, in file order, each inverse family its own table (#2801)');
+    ok(JSON.stringify(sem.map((t) => t.title)) === JSON.stringify(['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interactive', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', 'Track', ...SEM_INVERSE, 'Colors in every mode']), '3: color groups by family, in file order, each inverse family its own table (#2801)');
     ok(sem.every((t) => t.page === SEM), '3: semantic tables go on ↳ Semantic tokens');
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 273 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (273 + 164; #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
+    ok(sem.filter((t) => !t.columns).reduce((n, t) => n + t.rows.length, 0) === 273 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.filter((t) => !t.columns).reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (273 + 164; #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.modes.map((m) => m.name)) === JSON.stringify(['light', 'dark']), '3: a semantic table shows Light and Dark (#4488)');
     const tp = text.rows.find((r) => r.token === 'primary')!;
@@ -977,11 +977,11 @@ const main = async (): Promise<void> => {
   const idOf = (name: string): string => f.vars.find((v) => v.name === name)!.id;
   const first = await draw(f.api, contract);
   {
-    ok(tablesOn(f.sem).length === 20 && tablesOn(f.prim).length === 11, '5: 20 semantic and 11 primitive tables');
+    ok(tablesOn(f.sem).length === 21 && tablesOn(f.prim).length === 11, '5: 21 semantic and 11 primitive tables');
     ok(first.tables.every((t) => t.status === 'created'), '5: every table created on a first run');
     // A SEMANTIC TABLE IS A SECTION OF A SHEET (#4488): a row an instance of the Docs row, its words and its two swatches.
     const colorId = 'VariableCollectionId:color', secText = tableFrame(f.sem, 'Text');
-    ok(JSON.stringify(pageFrames(f.sem).sort((a, b) => a.x - b.x).map((n) => n.name)) === JSON.stringify(['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays']), `5: the semantic colors are four sheets, side by side (${pageFrames(f.sem).map((n) => n.name).join(', ')})`);
+    ok(JSON.stringify(pageFrames(f.sem).sort((a, b) => a.x - b.x).map((n) => n.name)) === JSON.stringify(['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays', 'Style guide — Modes']), `5: the semantic colors are five sheets, side by side (${pageFrames(f.sem).map((n) => n.name).join(', ')})`);
     ok(rowsIn(secText).length === 18 && JSON.stringify(wordsOf(rowsIn(secText)[0])) === JSON.stringify(['primary', '#0D0D0E', 'neutral/950', '19.42:1, needs 7', '#E9E9E9', 'neutral/050', '14.75:1, needs 7']), `5: Text is 18 rows, each with its short name, its values and their contrast (${rowsIn(secText).length}: ${wordsOf(rowsIn(secText)[0]).join(' | ')})`);
     const swatchesOf = (k: N | undefined): N[] => k?.findAll((x) => x.name === 'Mark') ?? [];
     const marks = swatchesOf(rowsIn(secText)[0]);
@@ -1067,7 +1067,7 @@ const main = async (): Promise<void> => {
     f.vars.push({ id: 'VariableID:color:new', name: 'pds3/color/text/quaternary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: 'New', valuesByMode: { 'color:0': { r: 0, g: 0, b: 0, a: 1 }, 'color:1': { r: 1, g: 1, b: 1, a: 1 }, 'color:2': { r: 0, g: 0, b: 0, a: 1 }, 'color:3': { r: 1, g: 1, b: 1, a: 1 } } });
     for (let i = f.vars.length - 1; i >= 0; i--) if (f.vars[i].name.startsWith('pds3/color/scrim/')) f.vars.splice(i, 1);
     const again = await draw(f.api, contract);
-    ok(tablesOn(f.sem).length === 19, '6: rerun: 19 tables on the semantic page — none duplicated, the emptied Scrim deleted');
+    ok(tablesOn(f.sem).length === 20, '6: rerun: 20 tables on the semantic page — none duplicated, the emptied Scrim deleted');
     ok(tableFrame(f.sem, 'Text')?.id === wrapId, '6: the Text table is updated in place');
     ok(tableFrame(f.sem, 'Text')!.children.length === 1 && bodyOf(tableFrame(f.sem, 'Text'))!.children.filter((c) => c.pluginData['prism3-style-guide-part'] === 'header').length === 1, '6: one block and one heading after the rerun');
     const t = again.tables.find((x) => x.title === 'Text') as Extract<TableOutcome, { status: 'updated' }>;
@@ -1115,21 +1115,21 @@ const main = async (): Promise<void> => {
     const { cols: c2, vars: v2 } = prism3Variables();
     const s = makeShim([prim, fc], c2, v2);
       const r = await draw(s.api, contract);
-    ok(r.tables.filter((t) => t.status === 'skipped' && t.reason === 'no-page').length === 20, '7: no Semantic tokens page — 20 tables skipped');
+    ok(r.tables.filter((t) => t.status === 'skipped' && t.reason === 'no-page').length === 21, '7: no Semantic tokens page — 21 tables skipped');
     ok(!s.pages.some((p) => p.name === SEM), '7: the missing page is not created');
     ok(r.tables.filter((t) => t.status === 'created').length === 11, '7: the primitive tables are still drawn');
-    ok(styleGuideSummary(r).summary.includes('20 tables skipped — this file has no Semantic tokens page'), '7: the skip is named in the summary');
+    ok(styleGuideSummary(r).summary.includes('21 tables skipped — this file has no Semantic tokens page'), '7: the skip is named in the summary');
     const partial = styleGuideSummary(r);
-    ok(!partial.ok && partial.headline === '⚠ 11 drawn, 20 skipped', `7: a partial run is not a pass — headline "${partial.headline}"`);
+    ok(!partial.ok && partial.headline === '⚠ 11 drawn, 21 skipped', `7: a partial run is not a pass — headline "${partial.headline}"`);
     // #2177: the Activity drawer's lines are the summary's items, the created tables, the skip and the group drawn (#2801),
     // each in the summary's words, and joined by `. ` they are the summary, byte for byte.
-    ok(partial.lines.length >= 3 && partial.lines[0].startsWith('11 tables created (') && partial.lines[1] === '20 tables skipped — this file has no Semantic tokens page, and Set up file adds it'
+    ok(partial.lines.length >= 3 && partial.lines[0].startsWith('11 tables created (') && partial.lines[1] === '21 tables skipped — this file has no Semantic tokens page, and Set up file adds it'
       && partial.lines[2] === '1 sheet drawn: Palettes' && partial.summary === partial.lines.join('. '),
       `7 #2177: the summary's items are its lines (${JSON.stringify(partial.lines)})`);
 
     const bare = makeShim([page(PRIM), page(SEM)], c2, v2);
     const r2 = await draw(bare.api, contract);
-    ok(r2.tables.length === 31 && r2.tables.every((t) => t.status === 'skipped' && t.reason === 'no-cells'), '7: no cell sets — every table skipped');
+    ok(r2.tables.length === 32 && r2.tables.every((t) => t.status === 'skipped' && t.reason === 'no-cells'), '7: no cell sets — every table skipped');
     const s2 = styleGuideSummary(r2);
     ok(!s2.ok && s2.headline === '✗ style guide skipped' && s2.summary.includes('this file has no File Components page for the parts style guides are drawn from, and Set up file adds it'), '7: with nowhere to build the cells, the verdict says what adds the page');
 
@@ -1141,7 +1141,7 @@ const main = async (): Promise<void> => {
       return `${said.join(',')}:${r.tables.filter((t) => t.status === 'created').length}`;
     };
     const firstRun = await order([page(PRIM), page(SEM), page(FC)]), nowhere = await order([page(FC)]);
-    ok(firstRun === 'version,parts,tables:31', `7 #5826 order: the first run saves a version, builds the parts, then draws every table (${firstRun})`);
+    ok(firstRun === 'version,parts,tables:32', `7 #5826 order: the first run saves a version, builds the parts, then draws every table (${firstRun})`);
     ok(nowhere === 'tables:0' || nowhere === ':0', `7 #5826 no page: with no page to draw a table on, it builds no parts and saves no version (${nowhere})`);
 
     const nohdr = page(FC);
@@ -1187,7 +1187,7 @@ const main = async (): Promise<void> => {
     const two = twoRootVariables();
     const p2 = planStyleGuide({ collections: two.cols, variables: two.vars }, contract);
     const fams = ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interactive', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', 'Track', ...SEM_INVERSE];
-    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'semantic').map((t) => t.title)) === JSON.stringify([...fams.map((x) => `${x} — refds`), ...fams.map((x) => `${x} — pds3`)]), '9: a two-root color collection groups by family within each root, the root named in the title');
+    ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'semantic').map((t) => t.title)) === JSON.stringify([...fams.map((x) => `${x} — refds`), ...fams.map((x) => `${x} — pds3`), 'Colors in every mode — refds', 'Colors in every mode — pds3']), '9: a two-root color collection groups by family within each root, the root named in the title');
     const pal = ['Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha'];
     ok(JSON.stringify(p2.tables.filter((t) => t.kind === 'primitive').map((t) => t.title)) === JSON.stringify(['Core — refds base', ...pal.map((x) => `${x} — refds`), 'Core — pds3 base', ...pal.map((x) => `${x} — pds3`), 'Legacy']), '9: the two Primary palettes are told apart by their root; a one-root collection names none');
     const t9 = (title: string): SgTable => p2.tables.find((t) => t.title === title)!;
@@ -1199,10 +1199,10 @@ const main = async (): Promise<void> => {
     const f9 = await fullFile(two);
     const id9 = (name: string): string => f9.vars.find((v) => v.name === name)!.id;
     const r9 = await draw(f9.api, contract);
-    ok(tablesOn(f9.sem).length === 40 && tablesOn(f9.prim).length === 21, '9: 40 semantic and 21 primitive tables');
+    ok(tablesOn(f9.sem).length === 42 && tablesOn(f9.prim).length === 21, '9: 42 semantic and 21 primitive tables');
     const ground = (root: string): string | undefined => boundId(markOf(tableFrame(f9.sem, `Text — ${root}`), 'primary').ground?.fills);
     ok(ground('refds') === id9('refds/color/background/primary') && ground('pds3') === id9('pds3/color/background/primary'), "9: each root's text is drawn on its own root's background");
-    ok(styleGuideSummary(r9).headline === '✓ style guide: 61 tables', `9: headline "✓ style guide: 61 tables" (got "${styleGuideSummary(r9).headline}")`);
+    ok(styleGuideSummary(r9).headline === '✓ style guide: 63 tables', `9: headline "✓ style guide: 63 tables" (got "${styleGuideSummary(r9).headline}")`);
 
     // A RERUN over the live run's tables: one per root for a semantic collection, keyed at the root, and primitive
     // tables titled without their root. Planted as that build left them.
@@ -1213,7 +1213,7 @@ const main = async (): Promise<void> => {
     const neu = tableFrame(f9.prim, 'Neutral — refds')!, word = Object.keys(bodyOf(neu)!.children[0].componentProperties!).find((k) => k.startsWith('Title'))!;
     bodyOf(neu)!.children[0].setProperties({ [word]: 'Grays' });
     const again = await draw(f9.api, contract);
-    ok(tablesOn(f9.sem).length === 41 && tablesOn(f9.prim).length === 21 && again.tables.every((t) => t.status === 'updated'), '9: rerun: every table updated in place, no duplicates');
+    ok(tablesOn(f9.sem).length === 43 && tablesOn(f9.prim).length === 21 && again.tables.every((t) => t.status === 'updated'), '9: rerun: every table updated in place, no duplicates');
     ok(JSON.stringify(again.replaced) === JSON.stringify(['Style guide — Refds']) && again.stale.length === 0, '9: the per-root table is reported as replaced, not stale');
     ok(old.parent === f9.sem && JSON.stringify(again.kept) === JSON.stringify([{ name: 'Style guide — Refds', reason: 'unrecorded' }]), '9: the per-root table has no fingerprint, so it is left in place');
     ok(styleGuideSummary(again).summary.includes('1 table Prism3 no longer draws was left in place — drawn before edits were tracked, so Prism3 never deletes it; delete it by hand if no longer needed: Style guide — Refds'), '9: the summary names the kept table and why it is kept');
@@ -1409,14 +1409,14 @@ const main = async (): Promise<void> => {
     await draw(g0.api, contract);
     g0.vars.splice(0);
     const r0 = await draw(g0.api, contract);
-    ok(r0.deleted.length === 0 && r0.kept.length === 31 && r0.kept.every((k) => k.reason === 'nothing-drawn') && tablesOn(g0.prim).length + tablesOn(g0.sem).length === 31, `11: a run that draws nothing deletes nothing: 31 tables kept (${r0.deleted.length} deleted)`);
-    ok(summaryOf(r0).includes('31 tables Prism3 no longer draws were left in place — nothing was drawn this run: ') && summaryOf(r0).includes(' and 28 more'), '11: the summary gives the reason and caps the list at three names');
+    ok(r0.deleted.length === 0 && r0.kept.length === 32 && r0.kept.every((k) => k.reason === 'nothing-drawn') && tablesOn(g0.prim).length + tablesOn(g0.sem).length === 32, `11: a run that draws nothing deletes nothing: 32 tables kept (${r0.deleted.length} deleted)`);
+    ok(summaryOf(r0).includes('32 tables Prism3 no longer draws were left in place — nothing was drawn this run: ') && summaryOf(r0).includes(' and 29 more'), '11: the summary gives the reason and caps the list at three names');
     // The variables moved to a library: no local collection, no local variable. Every table's collection is gone.
     const lib = await fullFile();
     await draw(lib.api, contract);
     lib.cols.splice(0); lib.vars.splice(0);
     const rl = await draw(lib.api, contract);
-    ok(rl.deleted.length === 0 && rl.kept.length === 31 && rl.kept.every((k) => k.reason === 'no-collection'), '11: variables moved to a library: every table kept, its collection not in this file');
+    ok(rl.deleted.length === 0 && rl.kept.length === 32 && rl.kept.every((k) => k.reason === 'no-collection'), '11: variables moved to a library: every table kept, its collection not in this file');
     // One collection gone while the rest still draw: the plan is not empty, and only the collection check keeps it.
     const g1 = await fullFile();
     await draw(g1.api, contract);
@@ -1431,7 +1431,7 @@ const main = async (): Promise<void> => {
     await draw(many.api, contract, { collections: ['color'] });
     for (let i = many.vars.length - 1; i >= 0; i--) if (/^pds3\/color\/(scrim|veil|field|disabled)\//.test(many.vars[i].name)) many.vars.splice(i, 1);
     const rm = await draw(many.api, contract, { collections: ['color'] });
-    ok(rm.deleted.length === 4 && summaryOf(rm).includes('4 tables Prism3 no longer draws were deleted, unedited: ') && summaryOf(rm).includes(' and 1 more') && styleGuideSummary(rm).headline === '✓ 16 tables, 4 deleted', `11: four deleted: three named and "and 1 more"; headline "✓ 16 tables, 4 deleted" (got "${styleGuideSummary(rm).headline}", ${rm.deleted.length})`);
+    ok(rm.deleted.length === 4 && summaryOf(rm).includes('4 tables Prism3 no longer draws were deleted, unedited: ') && summaryOf(rm).includes(' and 1 more') && styleGuideSummary(rm).headline === '✓ 17 tables, 4 deleted', `11: four deleted: three named and "and 1 more"; headline "✓ 17 tables, 4 deleted" (got "${styleGuideSummary(rm).headline}", ${rm.deleted.length})`);
   }
   console.log("12. the owner's grid model: a table dragged wider");
   console.log('13. the tables filter: one table, or a few (#1778)');
@@ -1466,14 +1466,14 @@ const main = async (): Promise<void> => {
     const p500 = f13.vars.find((v) => v.name === 'refds/core/palette/primary/500')!;
     p500.valuesByMode['core:0'] = { r: 0.1, g: 0.2, b: 0.3, a: 1 };
     const r1 = await draw(f13.api, contract, { tables: [PRIMARY] });
-    ok(others.length === 60 && r1.tables.length === 1 && r1.tables[0].title === PRIMARY && r1.tables[0].status === 'updated', `13: tables: ["${PRIMARY}"] draws that one table (${r1.tables.map((t) => `${t.title} ${t.status}`).join(', ')})`);
+    ok(others.length === 62 && r1.tables.length === 1 && r1.tables[0].title === PRIMARY && r1.tables[0].status === 'updated', `13: tables: ["${PRIMARY}"] draws that one table (${r1.tables.map((t) => `${t.title} ${t.status}`).join(', ')})`);
     const d1 = (r1.tables[0] as Extract<TableOutcome, { status: 'updated' }>).diff;
     ok(tableFrame(f13.prim, PRIMARY) === target && bodyOf(target)!.id !== targetGrid && JSON.stringify(d1.changed) === JSON.stringify(['refds/core/palette/primary/500']),
       '13: a filtered rerun updates its table in place: the same frame, a new grid, primary/500 reported changed');
     ok(r1.stale.length === 0 && r1.replaced.length === 0 && r1.deleted.length === 0 && r1.kept.length === 0,
       `13: the tables a filtered run skips are not stale, not replaced, not deleted and not reported (stale ${r1.stale.length}, deleted ${r1.deleted.length}, kept ${r1.kept.length})`);
     const touched = [...snap].filter(([n, x]) => n.parent !== x.page || bodyId(n) !== x.grid || n.pluginData[PRINT] !== x.print);
-    ok(tablesOn(f13.prim).length + tablesOn(f13.sem).length === 61 && touched.length === 0, `13: every other table is untouched: all 61 still drawn, each with its own rows and fingerprint (${touched.length} touched)`);
+    ok(tablesOn(f13.prim).length + tablesOn(f13.sem).length === 63 && touched.length === 0, `13: every other table is untouched: all 63 still drawn, each with its own rows and fingerprint (${touched.length} touched)`);
     // THE REVIEW'S PROBE (S1): a run that does not change its table's height moves nothing and records nothing: no
     // guide changes its cell, no frame on either page moves, and the guides a designer dragged out stay where they are.
     const movedAt = (m: typeof snap): N[] => [...m].filter(([n, x]) => n.x !== x.x || n.y !== x.y || placeIn(n) !== x.cell).map(([n]) => n);
@@ -1512,12 +1512,12 @@ const main = async (): Promise<void> => {
     const r4 = await draw(f13.api, contract, { tables: [PRIMARY, 'Primry — refds'] });
     const s4 = styleGuideSummary(r4);
     const first8 = 'Core — refds base, Primary — refds, Neutral — refds, Accent — refds, Success — refds, Warning — refds, Info — refds, Danger — refds';
-    ok(JSON.stringify(r4.unmatched) === JSON.stringify(['Primry — refds']) && s4.summary.includes(`No table is titled or keyed "Primry — refds"; the tables this run can draw are ${first8} and 53 more`),
+    ok(JSON.stringify(r4.unmatched) === JSON.stringify(['Primry — refds']) && s4.summary.includes(`No table is titled or keyed "Primry — refds"; the tables this run can draw are ${first8} and 55 more`),
       `13: an unknown name is reported by name, with the first 8 titles this run can draw and "and 53 more" (${s4.summary.slice(0, 160)})`);
     ok(!s4.ok && s4.headline === '⚠ 1 drawn, 1 not found', `13: an unknown name is not a pass: "⚠ 1 drawn, 1 not found" (got "${s4.headline}")`);
     const r5 = await draw(f13.api, contract, { tables: ['Nope'] });
     const s5 = styleGuideSummary(r5);
-    ok(r5.tables.length === 0 && !s5.ok && s5.headline === '✗ no table matched' && r5.deleted.length === 0 && tablesOn(f13.prim).length + tablesOn(f13.sem).length === 61,
+    ok(r5.tables.length === 0 && !s5.ok && s5.headline === '✗ no table matched' && r5.deleted.length === 0 && tablesOn(f13.prim).length + tablesOn(f13.sem).length === 63,
       `13: a filter that matches nothing draws nothing, deletes nothing and says so: "✗ no table matched" (got "${s5.headline}")`);
     const p13 = planStyleGuide({ collections: f13.cols, variables: f13.vars }, contract, { types: ['dimension'], tables: [PRIMARY] });
     ok(JSON.stringify(p13.unmatched) === JSON.stringify([PRIMARY]) && p13.notes.includes(`No table is titled or keyed "${PRIMARY}"; this run draws no tables`), '13: a name asked for in a run that draws no color is still reported');
@@ -1550,10 +1550,10 @@ const main = async (): Promise<void> => {
       await fastYield();
     };
     await draw(y.api, contract, {}, { yieldTo, onProgress: (p) => { readings.push(p); reading = p.done; } });
-    ok(INV >= 0 && JSON.stringify(readings.map((p) => `${p.done}/${p.total}`)) === JSON.stringify(Array.from({ length: 32 }, (_, i) => `${i}/31`)),
-      `14: progress reads 0 of 31, then after each table 1 of 31 … 31 of 31 (${readings.slice(0, 3).map((p) => `${p.done}/${p.total}`).join(', ')}…)`);
+    ok(INV >= 0 && JSON.stringify(readings.map((p) => `${p.done}/${p.total}`)) === JSON.stringify(Array.from({ length: 33 }, (_, i) => `${i}/32`)),
+      `14: progress reads 0 of 32, then after each table 1 of 32 … 32 of 32 (${readings.slice(0, 3).map((p) => `${p.done}/${p.total}`).join(', ')}…)`);
     ok(readings[INV + 1]?.title === 'Interactive' && readings.slice(1).every((p) => p.tableMs >= 0), '14: each reading names the table just drawn and what it cost');
-    const silent = Array.from({ length: 31 }, (_, i) => i + 1).filter((k) => !perReading.get(k));
+    const silent = Array.from({ length: 32 }, (_, i) => i + 1).filter((k) => !perReading.get(k));
     ok(silent.length === 0, `14: the host gets control back after every table (none after table ${silent.join(', ')})`);
     const gaps = rowsAt.map((n, i) => n - (i ? rowsAt[i - 1] : 0));
     // 64 rows since #3346 (55 before), 54 since #4604 (Hover fill None dropped the nine overlay rows and the selected
@@ -1587,10 +1587,10 @@ const main = async (): Promise<void> => {
       `15: a run asked for while another is mid-yield is refused, in the guard's words (${JSON.stringify(second && (second.ran ? 'ran' : second.message))})`);
     const wraps = [...tablesOn(f15.prim), ...tablesOn(f15.sem)];
     const keys = new Set(wraps.map((w) => w.pluginData['prism3-style-guide']));
-    ok(wraps.length === 31 && keys.size === 31 && wraps.every((w) => w.parent?.type !== 'PAGE' && (w.name.endsWith('Interactive') || w.name.endsWith('Inverse interactive') || w.children.filter((c) => c.pluginData['prism3-style-guide-part'] === 'table').length === 1))
-      && first.ran && first.value.tables.length === 31 && first.value.tables.every((t) => t.status === 'created')
-      && pageFrames(f15.prim).length === 1 && pageFrames(f15.sem).length === 4,
-      `15: exactly one set of tables results: 31, each key once, the palettes on one sheet and the roles on four, each with one set of rows (${wraps.length} tables, ${keys.size} keys)`);
+    ok(wraps.length === 32 && keys.size === 32 && wraps.every((w) => w.parent?.type !== 'PAGE' && (w.name.endsWith('Interactive') || w.name.endsWith('Inverse interactive') || w.name.endsWith('every mode') || w.children.filter((c) => c.pluginData['prism3-style-guide-part'] === 'table').length === 1))
+      && first.ran && first.value.tables.length === 32 && first.value.tables.every((t) => t.status === 'created')
+      && pageFrames(f15.prim).length === 1 && pageFrames(f15.sem).length === 5,
+      `15: exactly one set of tables results: 32, each key once, the palettes on one sheet and the roles on five, each with one set of rows (${wraps.length} tables, ${keys.size} keys)`);
     const third = await request(() => draw(f15.api, contract, { collections: ['legacy'] }));
     ok(third.ran && !guard.busy('style-guide'), '15: once that run reports, the next is let through');
   }
@@ -1734,13 +1734,13 @@ const main = async (): Promise<void> => {
   {
     // THE TABLES THE PAGE OFFERS, typed here: the prism3 file's 31, in draw order (section 14 counts the same run).
     const PRISM3_TITLES = ['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha',
-      'Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interactive', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', 'Track', ...SEM_INVERSE, 'Legacy'];
+      'Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interactive', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', 'Track', ...SEM_INVERSE, 'Colors in every mode', 'Legacy'];
     const f25 = await fullFile();
     const cat = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, isSetUp(f25.api.root));
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
-      && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 20 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
-      `26: the page is offered the 31 tables in draw order, all color, 20 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:273', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
+      && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 21 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
+      `26: the page is offered the 32 tables in draw order, all color, 21 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:273', 'legacy:Value:4', 'Modes::1']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'
@@ -1750,14 +1750,14 @@ const main = async (): Promise<void> => {
     // (mutation: `drawnOf` answering `current` for a key the file does not hold → `26 #4762 undrawn`)
     const pages25 = f25.api.root.children as unknown as Parameters<typeof catalogFor>[3];
     const before = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
-    ok(before.tables.length === 31 && before.tables.every((t) => t.drawn === undefined),
+    ok(before.tables.length === 32 && before.tables.every((t) => t.drawn === undefined),
       `26 #4762 undrawn: on a file that holds no style guide, no table reads as drawn (${before.tables.filter((t) => t.drawn).map((t) => t.title).join(', ')})`);
     // THE TREE AGREES WITH THE RUN: draw the file, then read each drawn table's rows back off the frame's own record
     // (the variable IDs the executor wrote), never off the plan. Every variable sits under the table that drew it.
     await draw(f25.api, contract);
     const byId = new Map(f25.vars.map((v) => [v.id, v.name]));
     const wrong: string[] = [];
-    for (const w of [...tablesOn(f25.prim), ...tablesOn(f25.sem)]) {
+    for (const w of [...tablesOn(f25.prim), ...tablesOn(f25.sem).filter((w) => !w.name.endsWith('every mode'))]) {
       const title = w.name.replace('Style guide — ', '');
       for (const id of Object.keys(JSON.parse(w.pluginData['prism3-style-guide-rows'] || '{}'))) {
         const it = item(byId.get(id) ?? '');
@@ -1770,7 +1770,7 @@ const main = async (): Promise<void> => {
     // matches (one row dropped from it, as a variable added since would) reads as changed, that table alone. Literals.
     // (mutation: `catalogFor` reading every drawn table as current → `26 #4762 changed`, alone)
     const after = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
-    ok(after.tables.length === 31 && after.tables.every((t) => t.drawn === 'current'),
+    ok(after.tables.length === 32 && after.tables.every((t) => t.drawn === 'current'),
       `26 #4762 current: just drawn, every table reads as current (${after.tables.filter((t) => t.drawn !== 'current').map((t) => `${t.title}:${t.drawn}`).join(', ')})`);
     const textTable = tablesOn(f25.sem).find((w) => w.name === 'Style guide — Text')!;
     const textRows = textTable.pluginData['prism3-style-guide-rows'];
@@ -1779,7 +1779,7 @@ const main = async (): Promise<void> => {
     textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(rec);
     const stale = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
     ok(JSON.stringify(stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text'])
-      && stale.tables.filter((t) => t.drawn === 'current').length === 30,
+      && stale.tables.filter((t) => t.drawn === 'current').length === 31,
       `26 #4762 changed: a table whose rows a run would redraw reads as changed, and only it (${stale.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')})`);
     // #4762 (review nit 2): a table stale only because a variable was renamed, its values the same, reads as changed too:
     // the record's name for one row differs from the plan's. The record the run wrote is put back first, so only the rename differs.
@@ -1792,7 +1792,7 @@ const main = async (): Promise<void> => {
     textTable.pluginData['prism3-style-guide-rows'] = JSON.stringify(renamedRec);
     const renamed = catalogFor({ collections: f25.cols, variables: f25.vars }, contract, true, pages25);
     ok(restored.tables.every((t) => t.drawn === 'current')
-      && JSON.stringify(renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text']) && renamed.tables.filter((t) => t.drawn === 'current').length === 30,
+      && JSON.stringify(renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title)) === JSON.stringify(['Text']) && renamed.tables.filter((t) => t.drawn === 'current').length === 31,
       `26 #4762 renamed: a table whose only difference is a renamed variable reads as changed, and only it (${renamed.tables.filter((t) => t.drawn === 'changed').map((t) => t.title).join(', ')}; restored ${restored.tables.filter((t) => t.drawn !== 'current').length} not current)`);
     // A designer's copy on a token page carries the record, but its mark names the table it was copied from: not the
     // table. A frame marked as its own on a page no table is drawn on is not one either.
@@ -1835,9 +1835,9 @@ const main = async (): Promise<void> => {
     const events: string[] = [];
     let listed: string[] = [];
     await draw(f26.api, contract, {}, { onPlan: (ts) => { listed = ts.map((t) => t.title); }, onTable: (e) => events.push(`${e.index}:${e.status}`) });
-    const want = Array.from({ length: 31 }, (_, i) => [`${i}:drawing`, `${i}:done`]).flat();
-    ok(listed.length === 31 && listed[0] === 'Core — base' && listed[30] === 'Legacy' && JSON.stringify(events) === JSON.stringify(want),
-      `27: the run lists its 31 tables first, then each one drawing and then done, in order (${events.slice(0, 4).join(', ')}… ${events.length} moves)`);
+    const want = Array.from({ length: 32 }, (_, i) => [`${i}:drawing`, `${i}:done`]).flat();
+    ok(listed.length === 32 && listed[0] === 'Core — base' && listed[31] === 'Legacy' && JSON.stringify(events) === JSON.stringify(want),
+      `27: the run lists its 32 tables first, then each one drawing and then done, in order (${events.slice(0, 4).join(', ')}… ${events.length} moves)`);
   }
   console.log('28. one failed table does not stop the run, and Draw it again redraws that table alone (S11.2, owner decision P6)');
   {
@@ -1862,12 +1862,12 @@ const main = async (): Promise<void> => {
     const accent = 3;
     const failedT = r.tables.filter((t) => t.status === 'failed');
     ok(failedT.length === 1 && failedT[0].title === 'Accent' && (failedT[0] as Extract<TableOutcome, { status: 'failed' }>).reason === 'Error: Accent refused'
-      && r.tables.filter((t) => t.status === 'created').length === 30,
-      `28: the Accent table fails with the host's words, and the run goes on to draw the other 30 (${r.tables.map((t) => t.status).filter((x) => x !== 'created').join(', ')}; ${r.tables.filter((t) => t.status === 'created').length} created)`);
-    ok(events[accent * 2] === '3:drawing' && events[accent * 2 + 1] === '3:failed(Error: Accent refused)' && events[accent * 2 + 2] === '4:drawing' && events.length === 62,
+      && r.tables.filter((t) => t.status === 'created').length === 31,
+      `28: the Accent table fails with the host's words, and the run goes on to draw the other 31 (${r.tables.map((t) => t.status).filter((x) => x !== 'created').join(', ')}; ${r.tables.filter((t) => t.status === 'created').length} created)`);
+    ok(events[accent * 2] === '3:drawing' && events[accent * 2 + 1] === '3:failed(Error: Accent refused)' && events[accent * 2 + 2] === '4:drawing' && events.length === 64,
       `28: the Accent table's moves read drawing, then failed with its reason, and the next table starts (${events.slice(6, 9).join(', ')})`);
     const v = styleGuideSummary(r);
-    ok(!v.ok && v.headline === '⚠ 30 drawn, 1 failed' && v.summary.startsWith('Accent: Error: Accent refused. '),
+    ok(!v.ok && v.headline === '⚠ 31 drawn, 1 failed' && v.summary.startsWith('Accent: Error: Accent refused. '),
       `28: the verdict is "⚠ 30 drawn, 1 failed", not a pass, and the summary opens on the failed table and its reason (${v.headline}; ${v.summary.slice(0, 40)}…)`);
     // DRAW IT AGAIN: the host now takes the binding, and the page redraws the one table by its key.
     refuse = false;
@@ -1891,20 +1891,20 @@ const main = async (): Promise<void> => {
     for (const v of legacy) f28.vars.splice(f28.vars.indexOf(v), 1);
     let done = 0;
     const r = await draw(f28.api, contract, {}, { onTable: (e) => { if (e.status === 'done') done++; }, stop: () => done >= 3 });
-    ok(r.tables.length === 3 && JSON.stringify(r.stopped) === JSON.stringify({ done: 3, total: 30 }) && done === 3,
-      `29: a stop read after the third table ends the run there: 3 of 30 reached (${r.tables.length} outcomes; ${JSON.stringify(r.stopped)})`);
+    ok(r.tables.length === 3 && JSON.stringify(r.stopped) === JSON.stringify({ done: 3, total: 31 }) && done === 3,
+      `29: a stop read after the third table ends the run there: 3 of 31 reached (${r.tables.length} outcomes; ${JSON.stringify(r.stopped)})`);
     ok(r.deleted.length === 0 && r.stale.length === 0 && !!tableFrame(f28.prim, 'Legacy'),
       `29: a stopped run judges no superseded table: the emptied Legacy table stays (deleted ${r.deleted.length}, stale ${r.stale.length})`);
     const v = styleGuideSummary(r);
-    ok(v.ok && v.headline === '✓ style guide: 3 tables' && v.summary.includes('Stopped after table 3 of 30. The tables already drawn stay'),
+    ok(v.ok && v.headline === '✓ style guide: 3 tables' && v.summary.includes('Stopped after table 3 of 31. The tables already drawn stay'),
       `29: the verdict counts the 3 tables and says where it stopped (${v.headline}; ${v.summary.slice(0, 120)})`);
     // The control: the same file, run to the end, deletes the Legacy table, so the stop is what kept it.
     const full = await draw(f28.api, contract);
     ok(!full.stopped && full.deleted.includes('Style guide — Legacy'), `29: run to the end, the same file deletes the Legacy table (${full.deleted.join(', ')})`);
     // A stop read after the LAST table is no stop.
     let n = 0;
-    const last = await draw(f28.api, contract, {}, { onTable: (e) => { if (e.status === 'done') n++; }, stop: () => n >= 30 });
-    ok(!last.stopped && last.tables.length === 30, `29: a stop that turns true only after the last table is not a stop (${JSON.stringify(last.stopped)})`);
+    const last = await draw(f28.api, contract, {}, { onTable: (e) => { if (e.status === 'done') n++; }, stop: () => n >= 31 });
+    ok(!last.stopped && last.tables.length === 31, `29: a stop that turns true only after the last table is not a stop (${JSON.stringify(last.stopped)})`);
   }
   console.log('30. the Ref Legacy master QA (2026-10-06): font-size rows, the palette swatch, the skip count, a filtered run (#2267, #2268, #2261, #2269)');
   console.log('31. inverse samples (#2331): only an inverse text, border or icon sample sits on the inverse background; every fill swatch fills its cell');
@@ -2420,7 +2420,7 @@ const main = async (): Promise<void> => {
       && styleGuideGroupOf({ type: 'color', tier: 'semantic', inverse: true }) === 'inverse-colors' && styleGuideGroupOf({ type: 'color', tier: 'semantic', interactive: true }) === 'interactive-colors'
       && styleGuideGroupOf({ type: 'color', tier: 'semantic', inverse: true, interactive: true }) === 'inverse-colors' && styleGuideGroupOf({ type: 'color', tier: 'semantic', overlay: true }) === 'overlays' && styleGuideGroupOf({ type: 'animation', tier: 'semantic' }) === 'motion' && styleGuideGroupOf({ type: 'later-type', tier: 'semantic' }) === null,
       '37: the engine table groups by type and tier (#2801, #4488): scrim and veil are Overlays (#2964), radii and shadows Shape and depth, gradients Color; a later type has none');
-    ok(JSON.stringify(STYLE_GUIDE_GROUPS.map((g) => `${g.tier[0]}:${g.title}`)) === JSON.stringify(['p:Palettes', 'p:Dimensions', 'p:Fonts', 's:Color', 's:Interactive color', 's:Inverse color', 's:Overlays', 's:Type',
+    ok(JSON.stringify(STYLE_GUIDE_GROUPS.map((g) => `${g.tier[0]}:${g.title}`)) === JSON.stringify(['p:Palettes', 'p:Dimensions', 'p:Fonts', 's:Color', 's:Interactive color', 's:Inverse color', 's:Overlays', 's:Modes', 's:Type',
       's:Space and size', 's:Shape and depth', 's:Motion', 'l:Grids and layouts', 's:Earlier docs']), `37: the sheets in the order they stand, Earlier docs last (${STYLE_GUIDE_GROUPS.map((g) => g.title).join(', ')})`);
     // Through the plan, on a file with another brand's families: an `accent` ramp under a foreign root, a semantic `link`
     // family, an icon-size collection and a border-width collection the prism3 emission does not have.
@@ -2573,15 +2573,15 @@ const main = async (): Promise<void> => {
     const edited = find('Neutral'), dragged = find('Accent'), source = find('Success');
     const pages = f.api.root.children as unknown as Parameters<typeof untouchedTables>[0];
     const before = await untouchedTables(pages);
-    ok(before.length === all.length && all.length === 31, `38b fixture: just drawn, all 31 tables are untouched (${before.length} of ${all.length})`);
+    ok(before.length === all.length && all.length === 32, `38b fixture: just drawn, all 32 tables are untouched (${before.length} of ${all.length})`);
     const word = bodyOf(edited)!.children[1].findOne((k) => k.name === 'Step 3')!;
     word.characters = 'my own note';
     f.prim.appendChild(dragged); dragged.x = -4000;   // out of its sheet, onto the page
     const copy = new N('FRAME'); copy.name = 'Style guide — Success copy'; copy.pluginData = { ...source.pluginData };
     f.prim.appendChild(copy);
     const free = await untouchedTables(pages), names = free.map((t) => t.name);
-    ok(!names.includes(edited.name) && !names.includes(dragged.name) && !free.some((t) => t.id === String(copy.id)) && free.length === 29,
-      `38b edits: a table with an edited word, a dragged one and a copy are not offered (${free.length} of 32)`);
+    ok(!names.includes(edited.name) && !names.includes(dragged.name) && !free.some((t) => t.id === String(copy.id)) && free.length === 30,
+      `38b edits: a table with an edited word, a dragged one and a copy are not offered (${free.length} of 33)`);
     Object.defineProperty(source.children[0], 'annotations', { configurable: true, writable: true, value: [{ label: 'ask legal' }] });
     ok(!(await untouchedTables(pages)).some((t) => t.name === source.name), '38b notes #6316: a table somebody annotated is not offered');
     Object.defineProperty(source.children[0], 'annotations', { configurable: true, writable: true, value: [] });
@@ -2593,13 +2593,13 @@ const main = async (): Promise<void> => {
     group.name = 'Dark band';
     const done = await removeRetiredTables(f.api, contract, ids, true);
     const left = [...all, copy].filter((w) => !w.removed).map((w) => w.name).sort();
-    ok(done.removed.length === 29 && JSON.stringify(left) === JSON.stringify([edited.name, dragged.name, copy.name].sort()),
-      `38b removed: on None, the 29 untouched tables go, and the three a designer changed stay, asked for or not (${JSON.stringify(left)})`);
+    ok(done.removed.length === 30 && JSON.stringify(left) === JSON.stringify([edited.name, dragged.name, copy.name].sort()),
+      `38b removed: on None, the 30 untouched tables go, and the three a designer changed stay, asked for or not (${JSON.stringify(left)})`);
     ok(word.characters === 'my own note' && !group.removed, '38b group: the words typed are still there, and so is a sheet a designer renamed');
     // None, then All again: the missing tables are drawn.
     await draw(f.api, contract);
     const back = [...tablesOn(f.prim), ...tablesOn(f.sem)].filter((w) => !w.removed);
-    ok(back.length === 32 && !edited.removed, `38b back: drawn again after None, the file holds every table (${back.length})`);
+    ok(back.length === 33 && !edited.removed, `38b back: drawn again after None, the file holds every table (${back.length})`);
     // #5413: the copy's original was removed above, so it is the only frame with that key. The table is drawn anew beside it.
     // (mutation: the run taking any frame with the key → `38b #5413 copy`)
     ok(!copy.removed && copy.name === 'Style guide — Success copy' && !!tableFrame(f.prim, 'Success') && copy.pluginData['prism3-style-guide-mark'].endsWith(`|${String(source.id)}`),

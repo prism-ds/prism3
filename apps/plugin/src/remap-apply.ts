@@ -208,6 +208,6 @@ export const remapVerdict = (r: RemapResult, name: string, read: number): Extrac
   const left = read - r.changed - r.unchanged;
   const summary = `${name} · ${count(r.changed)} ${r.changed === 1 ? 'layer' : 'layers'} changed, ${count(left)} left, ${count(r.unchanged)} not changed`;
   const misses = r.misses.map((m) => { const [what, detail] = MISS_WORDS[m.why](m.detail); return { what, detail, layers: m.layers }; });
-  return { type: 'remap-result', ok: true, headline: r.stopped ? `Stopped · ${summary}` : summary, summary, result: { version: r.version, changed: r.changed, left, unchanged: r.unchanged, partly: r.partly, notReached: r.notReached, stopped: r.stopped, misses },
+  return { type: 'remap-result', ok: true, headline: r.stopped ? `Stopped · ${summary}` : summary, summary, result: { version: r.version, changed: r.changed, left, unchanged: r.unchanged, partly: r.partly, notReached: r.notReached, stopped: r.stopped, kept: 0, misses },
     causes: misses.map((m) => ({ kind: 'note' as const, subject: null, what: `${m.what}: ${count(m.layers)} ${m.layers === 1 ? 'layer' : 'layers'}`, reasons: m.detail ? [m.detail] : [] })) };
 };

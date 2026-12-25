@@ -97,10 +97,10 @@ export const TAXONOMY: Taxonomy = {
         // LEADS (#2927, Q551 A): the owner named Button, and the Row for Checkbox, Radio and Switch. The other pages'
         // leads (the plain variant, or the composite over its building block) are DRAFT, held for the owner in the PR.
         { page: 'Buttons', defs: ['button', 'button-destructive', 'button-neutral', 'button-group'], lead: 'button' },
-        // #5391 (owner decision, 2026-12-14): the flush icon button's three families join Icon Button's page, after its own
-        // three, in the order listed (Q295.2 B). They were under Subcomponents (Q283.14 A, #2427); a file built then has
+        // #5391 (owner decision, 2026-12-14): the flush icon button joins Icon Button's page, after its own
+        // three (one component since #5629). They were under Subcomponents (Q283.14 A, #2427); a file built then has
         // them moved here (`FORMER_PAGES`). Flush Icon Button stays its own component (Q283.3 A).
-        { page: 'Icon button', defs: ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'], lead: 'icon-button' },
+        { page: 'Icon button', defs: ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button'], lead: 'icon-button' },
         // #4112: the toggle pair on its own page beside Button's. DRAFT, held for the owner (the proposal leaves the page open).
         { page: 'Toggle button', defs: ['toggle-button', 'toggle-icon-button'], lead: 'toggle-button' },
         // #2343 PR 4: the express-checkout button a wallet provider draws. Its own page, DRAFT, held for the owner (Q-W4).
@@ -160,13 +160,13 @@ export const TAXONOMY: Taxonomy = {
         // Neutral IconButton, the Divider and the Button, which the build places first wherever their pages sort.
         { page: 'Dialog', defs: ['dialog'] },
         // Popover (#4008, owner Q-FL2) — its own page under Components, beside Dialog (owner decision 5 on #4252,
-        // 2026-11-19). It nests FlushIconButton.Neutral and the Button group.
+        // 2026-11-19). It nests FlushIconButton and the Button group.
         { page: 'Popover', defs: ['popover'] },
         // Menu (#4007, owner Q-FL2) — its own page under Components, its item and group beside it (Q656 A: a part only its
         // family nests shares that family's page). The item builds first, then the group, so both slots resolve on the page.
         { page: 'Menu', defs: ['menu-item', 'menu-group', 'menu'], lead: 'menu' },
         // Banner (#2579, Q327) — its own page under Components. The proposal named a feedback section; none exists, so the
-        // section is held as an owner item in the PR, as Link's was. It nests Button.Neutral and FlushIconButton.Neutral.
+        // section is held as an owner item in the PR, as Link's was. It nests Button.Neutral and FlushIconButton.
         { page: 'Banner', defs: ['banner'] },
         // Breadcrumbs (#2666, owner call 15 A) — its own page under Components. Its step and the step's separator share it
         // (#2989, owner decision Q656 A: a part only one component nests sits on that component's page); they build first,
@@ -181,13 +181,13 @@ export const TAXONOMY: Taxonomy = {
         // wherever its page sorts. Which section it sits in is held for the owner on the PR, as Page navigation's was.
         { page: 'Steps', defs: ['step-item', 'steps'], lead: 'steps' },
         // Toast (#2668, owner call 12 A) — its own page under Components, sorted alphabetically (Q260 A). It nests the
-        // Button and the FlushIconButton.Neutral, which the build places first wherever their pages sort.
+        // Button and the FlushIconButton, which the build places first wherever their pages sort.
         { page: 'Toast', defs: ['toast'] },
         // Tooltip (#4009) — its own page under Components, sorted alphabetically (Q260 A). It nests nothing. Its own page is
         // owner decision OD-TB3 A (2026-11-19).
         { page: 'Tooltip', defs: ['tooltip'] },
         // Counter (#2427, owner decision Q283.14 A) — its own page, alphabetical under Components (between Checkbox and
-        // Divider). It nests FlushIconButton.Neutral, whose sets sit on the Icon button page (#5391).
+        // Divider). It nests FlushIconButton, whose sets sit on the Icon button page (#5391).
         { page: 'Counter', defs: ['counter'] },
         // Pagination (#2665, owner call 16 A) — its own page under Components, Pagination.Item beside it. The item builds
         // first, so the row's slot items resolve against it on the same page; IconButton and Button build wherever their
@@ -262,7 +262,7 @@ export const STANDALONE_NESTED: Readonly<Record<string, string>> = {
  * (`page-moves.ts`); a set on any other page is where a designer put it, and stays. A move never deletes a page: one left
  * empty is reported as safe to delete, and Clean up offers it as removable while it stays truly empty (#5392).
  */
-export const FORMER_PAGES: readonly { readonly page: string; readonly defs: readonly string[]; readonly by: string }[] = [
+export const FORMER_PAGES: readonly { readonly page: string; readonly defs: readonly string[]; readonly by: string; readonly home?: string }[] = [
   { page: 'Breadcrumb Item', defs: ['_breadcrumb-separator', 'breadcrumb-item'], by: '#2989' },
   { page: 'Code Cell', defs: ['code-input-cell'], by: '#2989' },
   // The provider logos' own page (#2343) until they joined the icons on Icons & assets (#3148). The page stays.
@@ -270,8 +270,9 @@ export const FORMER_PAGES: readonly { readonly page: string; readonly defs: read
   // Image placeholder's page until it became Image (#4113, OD-I1 A): the set moves to the Image page, and the old one stays.
   { page: 'Image Placeholder', defs: ['image'], by: '#4113' },
   // The flush icon button's own page under Subcomponents (#2457, Q283.14 A) until it joined Icon Button's page (#5391,
-  // owner decision 2026-12-14): its three sets move there, and the old page stays, named as safe to delete.
-  { page: 'Flush Icon Button', defs: ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'], by: '#5391' },
+  // owner decision 2026-12-14): it moves there, and the old page stays, named as safe to delete.
+  // Named by set, since a file built then holds the sets #5629 combined: `home` is the component they go beside.
+  { page: 'Flush Icon Button', defs: ['flush-icon-button', 'flush-icon-button-primary', 'flush-icon-button-destructive', 'flush-icon-button-neutral'], by: '#5391', home: 'flush-icon-button' },
 ];
 
 /**

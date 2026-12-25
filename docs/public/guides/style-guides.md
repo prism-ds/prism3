@@ -5,7 +5,7 @@
 Style guides are sheets that show the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. Each group of tokens is a table, drawn as a section of its sheet. A rerun updates each one in place. <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_INTRO = '"#dff07d61 --> <!-- src: apps/studio/src/shell/style-guides.ts@"const KIND_LABEL: Record"#1c1d3984 -->
 They are in the Figma plugin only. You choose what to draw in the **Docs** area, and **Update file** draws it. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," --> <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" -->
 
-Because the tables read the file rather than Studio, they show what the file holds right now, including anything you changed by hand. <!-- src: apps/plugin/src/style-guide.ts@"/**\n * THE STYLE-GUIDE GENERATOR (#259, phases 1–2: COLOR; DIMENSION, FONT VARIABLES, TEXT STYLES) — a table per token".."import { contrast, composite"#03df865a -->
+Because the tables read the file rather than Studio, they show what the file holds right now, including anything you edited by hand. <!-- src: apps/plugin/src/style-guide.ts@"/**\n * THE STYLE-GUIDE GENERATOR (#259, phases 1–2: COLOR; DIMENSION, FONT VARIABLES, TEXT STYLES) — a table per token".."import { contrast, composite"#03df865a -->
 
 ## Before you draw
 
@@ -33,7 +33,7 @@ To choose tables:
 ## Draw the tables
 
 1. Choose **Updates** in the top bar.
-2. Make sure **Style guides** is checked, under **Docs**: "Drawn with the settings in Docs. A rerun updates each table in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables you added that Update file hasn't drawn since, a table the file keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
+2. Make sure **Style guides** is checked, under **Docs**: "Drawn with the settings in Docs. A rerun updates each one in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables you added that Update file hasn't drawn since, a table the file keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
 3. Choose **Update file** at the drawer's foot.
    A table it draws leaves the Queue, and the file goes on keeping it. <!-- src: apps/studio/src/state/style-guides.ts@"export const addedAfter"#012123d6 -->
 
@@ -43,17 +43,18 @@ The drawer's receipt says "Style guides drawn" when the run ends, and History li
 
 ## What you get
 
-Each sheet is 2200px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#5f1fd0ff -->
+Each sheet is 2200px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#a9f0eef3 -->
 
 | Page | Sheets |
 |---|---|
 | `↳ Primitive tokens` | Palettes, Dimensions, Fonts |
-| `↳ Semantic tokens` | Color, Interactive color, Inverse color, Overlays, Type, Space and size, Shape and depth, Motion |
+| `↳ Semantic tokens` | Color, Interactive color, Inverse color, Overlays, Modes, Type, Space and size, Shape and depth, Motion |
 | `↳ Grids & layouts` | Grids and layouts |
 
-- The color sheets have a row for each role: its short name, then its value in Light and in Dark, with a swatch, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" --> Other modes, such as high contrast, aren't on the sheets. Their values are on each variable. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const columnOf"#6251e24c --> Overlays holds the scrim and veil.
+- The color sheets have a row for each role: its short name, then its value in Light and in Dark, with a swatch, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" --> Overlays holds the scrim and veil.
+- Modes shows every color role in every mode, such as high contrast. With more than one brand, the roles that change with the brand come first, with each brand's modes side by side. A file with Light and Dark alone, and one brand, doesn't need this sheet and doesn't get it. <!-- src: apps/plugin/src/style-guide.ts@"const planModes = (".."return [];"#6bb779e8 -->
 - Palettes shows each palette as a line of swatches in the order of its steps.
-- Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#a7c380ea -->
+- Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#f3a113cb -->
 - Space and size draws bars at four times their size, so small steps can be told apart. A long set of steps is drawn at a smaller scale, and its first line says so.
 - Shape and depth, Motion, and Grids and layouts show each corner, line, shadow, animation and grid on a stage, with its name and value under it.
 

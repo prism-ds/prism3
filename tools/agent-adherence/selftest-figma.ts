@@ -902,7 +902,7 @@ console.log('\nsetup\'s build (#3466)');
   const furniture = (def: string, missing: string[]) => ({ def, parent: 'section', columns: 4, rows: 4, backdrops: 0, scrims: 0, cleared: 0, skipped: [], missing, fontMisses: [] });
   const verdict = (headline: string, summary: string, completed = true) => ({ type: 'component-result', ok: false, completed, headline, summary });
   const reply = (v: unknown, build: unknown) => ({ v: 1, id: 'c4', cmd: 'build-components', ok: false, engineVersion: '0.0.0', transport: 'bridge', result: { verdict: v, data: { build }, logs: [] } });
-  const NO_PANELS = "No usage panels drawn: this file has no _Doc-block component. Run Set up file, then build again.";
+  const NO_PANELS = "No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again.";
   const present = Array.from({ length: 576 }, (_, i) => `member Button ${i} -> ALREADY PRESENT (skipped; this set has been written before)`);
   // 1. A used file: every member already present, and no `_Doc-block` (the warning is what turned it `ok:false`).
   const alreadyBuilt = reply(verdict('⚠ already built', `set 'button': 576 variants (+0 built, 576 already present), grid 24×24, 2400×1800px. ${NO_PANELS}`),

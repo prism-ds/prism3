@@ -111,7 +111,7 @@ export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
-  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
+  combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
   slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';
@@ -132,5 +132,5 @@ export type { Band, DraftCheck, EvidenceLine, PickClass, PickKey, PickState, Rev
 // draws. Data with no imports, so the web-safe entry carries it; each def's own tile comes through the catalog.
 export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-draw';
 export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-draw';
-export { MATCH_SETTINGS, matchPlaces, matchValue } from './remap-match';
+export { MATCH_SETTINGS, matchPlaces, matchValue, roleGives } from './remap-match';
 export type { Candidate, EffectSetting, FoundValue, Match, MatchSettings, MatchTargets, MatchUse, Modes, Split, TargetCollection, TargetEffectStyle, TargetTextStyle, TargetVariable, TextSetting } from './remap-match';

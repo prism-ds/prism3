@@ -87,7 +87,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openPaste } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS, PLUGIN_UI_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { filesIn } from './test-unpack.mjs';
 
@@ -214,7 +214,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
     else if (src.chip) {
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: src.chip }));
     } else {
-      await hooks.need(page, '[data-p3="start-paste"]');
+      await openPaste(hooks, page);
       await hooks.fill(page.locator('[data-p3="start-paste"]'), src.text ?? readFileSync(join(EXAMPLES, src.paste), 'utf8'));
       await hooks.click(page.locator('[data-p3="start-import"]'));
     }

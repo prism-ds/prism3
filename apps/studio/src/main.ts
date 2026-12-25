@@ -456,7 +456,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
-  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'remap-progress' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'remap-progress' || m.kind === 'remap-saved' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
@@ -1139,7 +1139,7 @@ const mountView = (view: RootView): void => {
         brandMoved: PRISM3_HOST === 'figma' ? brandMovedLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
         remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids),
-          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(),
+          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(), readSaved: () => commit.readSaved(),
           // The Updates rail shows a run while this page doesn't, so it is told as the page comes and goes.
           shown: () => { if (host.remapState === 'pending') queueMicrotask(() => invalidate('host:run')); } } : null,
         start: startLend(),
@@ -1481,7 +1481,11 @@ const undoLastLoad = (): void => {
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
   const failed = undoFailure, set = undoAside;
   if (PRISM3_HOST === 'figma' && set) book.back(set);
+  // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
+  // is on offer in its turn, whichever way the person goes.
+  const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
   // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
   if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
 };
@@ -1677,6 +1681,7 @@ const brandSwatch = (slug: string, mode: string): string =>
 const barRead = (): BarView => ({
   // #2915: the display name the Brand name field edits, else the id as written.
   brand: { name: shownName(brandState), hex: hex(oklchToRgb(brandState.primary)) },
+  none: firstRun(),
   menuOpen: brandMenuOpen,
   // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
   brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
@@ -1821,7 +1826,7 @@ const closeOpenDetail = (): void => { if (host.openDetail === null) return; setH
 
 /** The static pending texts, one per write that has one: the page rows' pills and the Activity drawer's
  *  phase line read the same words. */
-const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing the style guide…', specs: 'Drawing specs…', remap: 'Changing layers…' } as const;
+const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing style guides…', specs: 'Drawing specs…', remap: 'Changing layers…' } as const;
 /** The style guide's live pending text (#1778), for the Activity drawer: the table being drawn, counted from 1. Before
  *  the first reading, and from a host build older than this one, the pre-#1778 string. The reading is the panel's own
  *  run's, or else an agent's (owner decision Q19 b): one text for both. */

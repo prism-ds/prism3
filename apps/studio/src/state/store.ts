@@ -367,9 +367,17 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
 };
 
 /** The gradients the Gradients switch took out of a brand, for the rest of the session (#6058), by the load the brand came
- *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `taken`
- *  is the list as it was; `now` follows each brand color renamed since, as the brand's own gradients do. */
-export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientInput[]; readonly now: GradientInput[] }>();
+ *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `now`
+ *  follows each brand color renamed or removed since, as the brand's own gradients do; `before` is the list as it was before
+ *  each of those, newest first, so a Reset can find the name a color had in the brand it puts back (#6183). */
+export const keptGradients = new WeakMap<Provenance, { now: GradientInput[]; before: GradientInput[][] }>();
+/** A brand color is renamed or removed: the kept gradients drawn in `from` move to `to`. */
+export const moveKept = (from: string, to: string): void => {
+  const kept = keptGradients.get(provenance);
+  if (!kept?.now.some((g) => g.stops.some((s) => s.palette === from))) return;
+  kept.before.unshift(structuredClone(kept.now));
+  for (const g of kept.now) for (const s of g.stops) if (s.palette === from) s.palette = to;
+};
 
 /**
  * THE NAME THE FILE LAST HELD FOR EACH CUSTOM MODE (#5828, owner decision A, 2026-12-24), so Update file can find its Figma
@@ -410,18 +418,28 @@ export const bringModeNames = (were: ModesWere | undefined): void => { for (cons
  *  saves as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it. Unlike a load or Undo
  *  load, it keeps the page and mode in view (`keepView`, owner decision 2026-12-03).
  *
- *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), or null when the
- *  reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
+ *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), even when it
+ *  matches the brand that was loaded (#5936), or null when the reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
  *  loaded and equals the one the file holds, so the reset only makes the file's brand the baseline. */
 export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
-  const to = resetProvenance(provenance, saved);
-  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058).
-  const kept = keptGradients.get(provenance);
-  if (kept && !to.baseline.gradients) keptGradients.set(to, kept);
-  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
+  // With no saved brand the baseline stays, but the load is a new one all the same (#6183), so what is kept beside it can move
+  // and an Undo goes back to its own. The modes' names in the file (#5828) stay with both.
+  const was = provenance, reset = resetProvenance(was, saved), to = reset === was ? { ...was } : reset;
+  const kept = keptGradients.get(was), modes = modeEntries.get(was);
+  if (reset === was && modes) modeEntries.set(to, modes);
+  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput, true) : null;
   // #5509: the baseline can itself be one the engine refuses (a file that opened on it), so what the screen falls back to
   // is the brand it shows now, never the baseline, which would throw here. The refusal reads as it did on load.
   restoreInput(to.baseline, to, lastGoodInput, true);
+  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058), each stop
+  // on the color's name in the brand put back (#6183): the newest it has had that the brand holds. Primary is passed over, since
+  // a removal leaves it, and is what a stop falls to when no other name is there.
+  if (kept && !to.baseline.gradients) {
+    const before = structuredClone([kept.now, ...kept.before]);
+    const has = (p: string | undefined): p is string => p !== 'primary' && theme.palettes.some((x) => x.palette === p);
+    keptGradients.set(to, { before, now: kept.now.map((g, gi) => ({ ...structuredClone(g),
+      stops: g.stops.map((s, si) => ({ ...s, palette: before.map((l) => l[gi]?.stops[si]?.palette).find(has) ?? 'primary' })) })) });
+  }
   return keep;
 };
 
@@ -446,8 +464,10 @@ export const setPage = (k: PageKey): void => { page = k; invalidate('page'); };
 export let searchQuery = '';
 /** How many settings the query matched on the page in view, or null when nothing has been searched. */
 export let searchHits: number | null = null;
+/** #6350: how many component sets it matched, on Components, whose list is sets; null on every other page. */
+export let searchSets: number | null = null;
 export const setSearch = (q: string): void => { searchQuery = q; invalidate('search'); };
-export const setSearchHits = (n: number | null): void => { searchHits = n; invalidate('search:hits'); };
+export const setSearchHits = (n: number | null, sets: number | null = null): void => { searchHits = n; searchSets = sets; invalidate('search:hits'); };
 
 // ---- paths into the input --------------------------------------------------------------------------
 

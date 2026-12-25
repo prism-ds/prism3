@@ -1723,13 +1723,39 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-start-row > .p3-colorfield { flex: 0 1 auto; }
 .p3-colorfield[data-refused="true"] { border-color: var(--p3-bad-icon); }
 .p3-frame[data-w="narrow"] .p3-start-row > .p3-start-go { margin-left: 0; }
-/* Owner decision 2026-11-20: a wider column gap than row gap, so the examples' lines, side by side on one row, read as
-   three lines and not one sentence (they ran together at 8px). */
-.p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100) var(--p3-space-300); margin-top: var(--p3-space-150); }
-/* #3977: each example is its chip with its few muted words beneath (`.p3-review-hint`, Start's own secondary text). */
-/* Q5484.6 A: an example's question takes the line under it; the examples after it go below. */
-.p3-start-chips > .p3-docs-card { flex: 1 0 100%; }
-.p3-start-ex { display: grid; justify-items: start; align-content: start; gap: var(--p3-space-050); min-width: 0; }
+/* Q-FR2 A: the brand color, then the other ways as one quiet list, with what the color makes beside them, or under them where
+   one pane shows. */
+.p3-start-cols, .p3-start-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-200); align-items: start; }
+.p3-frame[data-panes="two"] .p3-start-cols { grid-template-columns: minmax(0, 9fr) minmax(0, 4fr); gap: var(--p3-space-300); }
+.p3-start-lead { color: var(--p3-text-2); }
+.p3-start-ways { display: grid; margin: 0; padding: 0; list-style: none; }
+.p3-start-way { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--p3-space-150); padding-block: var(--p3-space-150); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-start-way:first-child { border-top: 0; padding-top: var(--p3-space-050); }
+.p3-start-way:last-child { padding-bottom: 0; }
+.p3-start-way > :not(.p3-ico) { grid-column: 2; }
+.p3-start-way > .p3-ico { width: calc(var(--p3-icon-md) - var(--p3-space-050)); height: calc(var(--p3-icon-md) - var(--p3-space-050)); color: var(--p3-icon-2); }
+.p3-start-wayhead, .p3-start-wayend { display: flex; align-items: center; gap: var(--p3-space-100); }
+.p3-start-wayhead { justify-content: space-between; gap: var(--p3-space-200); }
+.p3-start-wayend { flex: none; }
+.p3-start-wayend > [hidden], .p3-start-under[hidden] { display: none; }
+.p3-start-wayname { min-width: 0; }
+.p3-frame[data-w="narrow"] .p3-start-wayhead { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-start-wayname { flex: 1 1 calc(var(--p3-ctl-h) * 3); }
+.p3-frame[data-w="narrow"] .p3-start-wayend { margin-left: auto; }
+.p3-start-waytitle { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
+.p3-start-way[data-off="true"] .p3-start-waytitle { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
+.p3-start-under { display: grid; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
+.p3-start-under > .p3-start-paste, .p3-start-under > .p3-start-row { margin-top: 0; }
+.p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); margin-top: var(--p3-space-100); }
+/* The preview's colors are the brand's, set on its nodes and never by this stylesheet. */
+.p3-start-art { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-150) var(--p3-space-100); padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
+/* The question a choice raises, under its row. */
+:is(.p3-start-chips, .p3-start-row, .p3-start-wayhead) + .p3-docs-card { margin-top: var(--p3-space-150); }
+.p3-start-pbtn, .p3-start-pfield { display: inline-flex; align-items: center; min-height: var(--p3-ctl-h); padding: 0 var(--p3-space-150); border: var(--p3-bw-hairline) solid; border-radius: var(--p3-radius-lg); font-weight: var(--p3-fw-strong); }
+.p3-start-pfield { flex: 1 0 100%; box-sizing: border-box; font-weight: var(--p3-fw-default); }
+.p3-start-ptag { padding: var(--p3-space-025) var(--p3-space-100); border-radius: var(--p3-radius-pill); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); }
+.p3-start-shades { display: flex; flex: 1 0 100%; height: var(--p3-space-200); overflow: hidden; border-radius: var(--p3-radius-md); }
+.p3-start-shades > span { flex: 1 1 0; }
 .p3-btn.p3-start-chip { border-radius: var(--p3-radius-pill); padding: 0 var(--p3-space-150) 0 var(--p3-space-100); font-weight: var(--p3-fw-default); }
 .p3-start-dot { flex: none; width: var(--p3-space-150); height: var(--p3-space-150); border-radius: var(--p3-radius-pill); }
 .p3-start-paste {
@@ -1747,8 +1773,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* Discard (owner decision S5): Prism3's destructive button, filled, at rest exactly; its edge carries hover. */
 .p3-btn.p3-btn-danger { background-color: var(--p3-danger-fill); color: var(--p3-danger-on); border-color: var(--p3-danger-fill); }
 .p3-btn.p3-btn-danger:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-danger-edge-hover); }
-/* The import card (the owner's review of #2142): its heading row holds the title and Upload. */
-.p3-start-headrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--p3-space-200); }
 /* ── the Build style guides page (S11.2, plugin only): a page no tab shows, full width ─────── */
 /* Its own layout (`data-layout="page"`): the head, the page scrolling under it, the drawer at the foot. */
 .p3-sgpage { display: none; }
@@ -2192,6 +2216,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
 .p3-remap-choose { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: var(--p3-space-200); align-items: start; }
+.p3-remap-left { display: grid; gap: var(--p3-space-200); }
+.p3-remap-ran { display: flex; align-items: center; gap: var(--p3-space-100); }
+.p3-remap-ran > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-ok-icon); }
+.p3-remap-ranname { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .p3-frame[data-w="narrow"] .p3-remap-choose { grid-template-columns: minmax(0, 1fr); }
 .p3-remap-choose .p3-scope-frames { max-height: calc(var(--p3-ctl-h) * 10); }
 .p3-remap-body { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-200); }
@@ -2922,9 +2950,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-track { background-color: Canvas; border-color: GrayText; }
   .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-knob { background-color: GrayText; }
   /* The brand's color specimens keep their colors: the brand switcher's swatch, Palettes' squares, heroes and role
-     dots, each fill row's swatch (the scrim's checkerboard with it), the step picker's chips, the start window's
-     example dots, Build style guides' swatches, Layout's samples, Motion's tile scenes, and the previews' specimen grounds. */
-  .p3-swatch > span, .p3-sg-swatch > span, .p3-hero, .p3-rolechip-dot, .p3-sqs, .p3-fill-sw, .p3-floor-sw, .p3-step-chip, .p3-start-dot,
+     dots, each fill row's swatch (the scrim's checkerboard with it), the step picker's chips, Start's
+     example dots and its preview, Build style guides' swatches, Layout's samples, Motion's tile scenes, and the previews' specimen grounds. */
+  .p3-swatch > span, .p3-sg-swatch > span, .p3-hero, .p3-rolechip-dot, .p3-sqs, .p3-fill-sw, .p3-floor-sw, .p3-step-chip, .p3-start-dot, .p3-start-art,
   .p3-lsamp-bar, .p3-lsamp-gap, .p3-mo-tile-scene, .p3-legacy-card .sg-ground {
     forced-color-adjust: none;
   }
