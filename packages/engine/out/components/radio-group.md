@@ -97,7 +97,7 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Built from:** `radio-row`, `field-label`, `field-message`
-- **Instead, consider:** `checkbox-group`, `select`, `switch-row`, `segmented-control`, `tag`, `slider`
+- **Instead, consider:** `checkbox-group`, `select`, `switch-row`, `segmented-control`, `tag`, `slider`, `choice-tile-group`
 - **Often used with:** `radio-control`
 - **Replaces:**
   - a bare set of \<input type="radio"> with no shared label or group wiring

@@ -60,13 +60,11 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
-import { saveBeforeBuild, saveVersion } from './version-title';
+import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, fallbackLine, otherMisses, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
-import { ensureStyleGuideCells } from './style-guide-cells';
-import type { CellsApi } from './style-guide-cells';
 import { ensureDocsParts } from './docs-parts';
 import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
 import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
@@ -398,6 +396,7 @@ const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, lin
  *  (`activity-log.ts`). The panel's verdicts are recorded as `uiSink` posts them, an agent's as `forward` does. */
 const buildId = parseBuildId(BUILD_LABEL);
 const activityLog = createActivityLog({ now: () => new Date(), commit: buildId.kind === 'tree' ? buildId.commit : buildId.kind === 'commit' ? buildId.commit : null, build: BUILD_LABEL });
+onVersion.say = (title) => postToUi({ type: 'version-saved', title });
 const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', null); } catch { /* a reader */ } postToUi(m); }, data: () => undefined };
 
 // THE PRIMARY CHANNEL — measured, not assumed, and this ordering is the opposite of how #836 framed it.
@@ -2977,26 +2976,20 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     const panel = sink === uiSink;
     // One table at a time, yielding to the host between them and within a big one (#1778). Each reading goes to
     // the pending pill and, logged, to the console: a hung run's last line names the table it hung on, and
-    // `tableMs` is the live figure `CELLS_PER_YIELD` is calibrated against. Pages first, one per turn (#3110):
+    // `tableMs` is the live figure `ROWS_PER_YIELD` is set from. Pages first, one per turn (#3110):
     // `runStyleGuide`'s own `loadAllPagesAsync` then has nothing left to load.
     // #4476: the run's hand-back, taken once `PACE_MS` of work has run and spaced out while a hidden window throttles it.
     const hand = handBack();
     await loadPagesYielding(undefined, hand.every);
-    let cells = null as Awaited<ReturnType<typeof ensureStyleGuideCells>> | null;
     let docsParts = null as DocsPartsResult | null;
     const result = await runStyleGuide(figma, contract, options, {
       yieldTo: hand,
       // A NAMED VERSION BEFORE THE FIRST WRITE (#2828); a host that refuses ends the run in the catch below.
       beforeWrite: (tables) => saveVersion(figma, { run: 'style-guide', tables }).then(() => undefined),
-      // #5826: the cells the tables are made from, on the first run that draws one. Adopted wherever the file has them.
-      buildCells: async () => {
-        const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
-        if (page) cells = await ensureStyleGuideCells(figma, page as unknown as Parameters<typeof ensureStyleGuideCells>[1]);
-      },
-      // #4488: the shared parts the color sheets are drawn from, the same way.
+      // #4488, #5826: the shared parts the sheets are drawn from, on the first run that draws one. Kept wherever the file has them.
       parts: async (want) => {
         const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
-        return page ? (docsParts = await ensureDocsParts(figma as unknown as DocsPartsApi, page as unknown as DocsPartsPage, want)) : null;
+        return page ? (docsParts = await ensureDocsParts(figma as unknown as DocsPartsApi, page as unknown as DocsPartsPage, want, hand)) : null;
       },
       brand,
       onProgress: (p) => {
@@ -3011,8 +3004,8 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     // #4992 S5 (B9): an agent's style guide stopped after a table because a person asked: its result says so.
     if (!panel && result.stopped) agentStop.took();
     sink.data({ styleGuide: result });
-    // The contract note is one more item, joined by `. ` like the rest (#2177), and so are the cells this run built (#5826).
-    const notes = [...(docsParts?.built.length ? [`Built ${docsParts.built.join(', ')}`] : []), ...(cells?.built.length ? [`Built ${cells.built.join(', ')}${cells.fontMisses.length ? ` (⚠ ${cells.fontMisses.slice(0, 2).join('; ')})` : ''}`] : []), ...(contractNote ? [contractNote] : [])];
+    // The contract note is one more item, joined by `. ` like the rest (#2177), and so are the parts this run built (#5826).
+    const notes = [...(docsParts?.built.length ? [`Built ${docsParts.built.join(', ')}`] : []), ...(contractNote ? [contractNote] : [])];
     const summary = [v.summary, ...notes].join('. ');
     const lines = withBuildLine([...v.lines, ...notes]);
     sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}),

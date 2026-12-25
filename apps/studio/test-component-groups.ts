@@ -105,7 +105,9 @@ const WIRE_RADIOS: [string, string[]][] = [['Radio', ['Radio.Control', 'Radio.Gr
 const WIRE_COMPONENTS: [string, string[]][] = [
   // Avatar (#4110) joins after the wireframe: its own page beside Badge.
   ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['Breadcrumb.Item', 'Breadcrumb.Separator', 'Breadcrumbs']],
-  ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']], ['Counter', ['Counter']], ['Divider', ['Divider']],
+  ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']],
+  // #3102: Choice tile and its group, on their own page.
+  ['Choice tile', ['ChoiceTile', 'ChoiceTile.Group']], ['Counter', ['Counter']], ['Divider', ['Divider']],
   // #5391 (owner decision 2026-12-14): the flush icon button's three sets join Icon button's page and row, alphabetical
   // by component name as every family's sets are (note 2).
   ['Icon button', ['FlushIconButton', 'FlushIconButton.Destructive', 'FlushIconButton.Neutral', 'IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
@@ -184,9 +186,12 @@ const nestsOf = (d: ComponentDef): string[] => Object.values(d.anatomy.parts).ma
 const dotDefs = componentDefs.filter((d) => Object.values(d.tokens ?? {}).some((t) => /^control\.size\.(sm|md|lg)\.dot$/.test(String(t))));
 const radioReach = new Set(dotDefs.filter((d) => d.name.startsWith('Radio')).map((d) => d.id));
 for (let grew = true; grew;) { grew = false; for (const d of componentDefs) if (!radioReach.has(d.id) && nestsOf(d).some((n) => radioReach.has(n))) { radioReach.add(d.id); grew = true; } }
+// #3102: a choice tile draws a radio, so the dot setting reaches it, but it is its own component: in this section, Radio's
+// one add box would queue it with the family. It sits under Other components.
+for (const id of ['choice-tile', 'choice-tile-group']) ok(radioReach.delete(id), `#3102: ${id} nests the Radio control, and is not listed as Radio`);
 const radioIds = (groups.find((g) => g.kind === 'radios')?.rows ?? []).flatMap((r) => r.ids).sort();
 ok(JSON.stringify(drawn('radios')) === JSON.stringify(WIRE_RADIOS) && JSON.stringify(radioIds) === JSON.stringify([...radioReach].sort()),
-  `#3086: Radio holds the sets Radio dot size reaches, the Radio def binding control.size.*.dot and every def nesting it (${[...radioReach].sort().join(', ')}), on the Radio page's row (${JSON.stringify(drawn('radios'))})`);
+  `#3086: Radio holds the sets Radio dot size reaches, the Radio def binding control.size.*.dot and every def nesting it but Choice tile (${[...radioReach].sort().join(', ')}), on the Radio page's row (${JSON.stringify(drawn('radios'))})`);
 ok(JSON.stringify(dotDefs.map((d) => d.id).sort()) === JSON.stringify(['radio-control']),
   `#3086, #3155, #3226: the one def that binds control.size.*.dot is Radio.Control, the one Radio dot size moves (${dotDefs.map((d) => d.id).sort().join(', ')})`);
 // #2952 (#2905 Q5 A, Q7 A): a section holds an ordered LIST of settings blocks, not one. Typed from the decisions: Fields

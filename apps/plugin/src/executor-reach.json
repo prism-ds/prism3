@@ -75,6 +75,8 @@
     "93": ["title"],
     "94": ["banner"],
     "95": ["checkbox-row", "radio-row", "tab-item"],
-    "96": []
+    "96": [],
+    "97": ["choice-tile", "choice-tile-group"],
+    "98": ["scrim"]
   }
 }

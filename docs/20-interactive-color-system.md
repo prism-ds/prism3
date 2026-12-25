@@ -486,6 +486,23 @@ light and dark mode. Hover and pressed thumbs are momentary and carry no floor o
 switch Off fill stay pale (`foreground.secondary`), and the switch Off stroke stays `field.border.*`. The leaf path is
 DRAFT until the owner confirms it.
 
+### Decided (2026-12-23, #5976): a bright brand color can stay exact on its light buttons, with an edge that holds the 3:1
+
+Owner decisions Q-P4.1 A to .6 A. In light a fill has to stand 3:1 off the page, so a bright color was walked down its ramp:
+neon yellow became olive. With `exactBrandColor` on ("Exact brand color", off by default):
+
+- **The fill** is the color as entered. Its label is dark and clears 4.5:1 at rest, hover and pressed. Hover and pressed are
+  one and two steps darker, or both lighter where darker would take the label under its bar.
+- **The edge,** `interactive.<c>.fill-edge`, is the step the fill would have taken. It carries the 3:1 the fill gives up, on
+  every page tier. It is 1px, on the stroke a filled button already had for contrast themes (#5637), and is transparent in
+  every other mode and on the inverse band.
+- **Selected controls don't change.** They keep `fill.selected`, with hover, pressed and mark roles of their own:
+  `selected-fill.hover`, `selected-fill.pressed` and `on-selected-fill`. The button's roles no longer hold those values.
+- **Where it acts.** Light, on a color set whose entered color misses 3:1 on a page tier. A step the brand pins, or sets with
+  an override, wins. A brand it changes nothing for gets none of the names, so off is today's output exactly.
+- **shadcn/ui and Tailwind.** `--primary` keeps the dark step, because shadcn also uses it as link text, a checked box and a
+  progress bar. The default Button takes the exact color through `--primary-fill` and three variables beside it.
+
 ---
 
 *Cross-refs: `14` (component-data layer + calibration components), `19` (code library / delivery), `10` (Figma materialisation — the interactive family emits like any colour axis). KB: `components/button.md` (the calibration brief this redesign answers), `components/_schema.md` (§15 shape), `03 §7` (component `.ai.json`). Supersedes the ad-hoc scavenged bindings recorded as findings in `components/button.ts`.*

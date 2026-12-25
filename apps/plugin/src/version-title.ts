@@ -68,6 +68,10 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
 
 export type VersionHost = { saveVersionHistoryAsync?(title: string, description?: string): Promise<unknown> };
 
+/** #6419: told each version's title once Figma has saved it, so the panel can name the way back. `main.ts` sets it. An agent's
+ *  node write names its own to the agent. */
+export const onVersion: { say: ((title: string) => void) | null } = { say: null };
+
 /** Save the version for `run`, or throw: a host that cannot save one, or refuses, leaves the caller to write nothing. */
 export const saveVersion = async (host: VersionHost, run: VersionRun): Promise<{ title: string; description: string; id: string | null }> => {
   if (!host.saveVersionHistoryAsync) throw new Error('this host cannot save a version');
@@ -75,6 +79,7 @@ export const saveVersion = async (host: VersionHost, run: VersionRun): Promise<{
   const saved = await host.saveVersionHistoryAsync(v.title, v.description);
   // #5316: the host's `VersionHistoryResult` carries the version's id; an agent's node write returns it.
   const id = saved && typeof saved === 'object' && typeof (saved as { id?: unknown }).id === 'string' ? (saved as { id: string }).id : null;
+  if (run.run !== 'agent-write') onVersion.say?.(v.title);
   return { ...v, id };
 };
 
