@@ -1065,11 +1065,13 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   // #5913: a browser may keep a failed import for the page's life, so a load after a failure asks for the same chunk at a
   // new address, which only run time knows. That one computed import is allowed, in the loader, and its address is typed
   // here. MUTATION: point `again` at another file, or add a third `import()` → this arm.
-  const [first, again, ...more] = dynamicEdges.map((e) => e.replace(/:\d+ /, ' ')).sort();
+  // #4869 adds the parts the web fetches on demand, one import each, and one more that asks for a part again after a failure.
+  const [first, again, motion, review, partAgain, ...more] = dynamicEdges.map((e) => e.replace(/:\d+ /, ' ')).sort((a, b) => Number(a.includes('web-on-demand')) - Number(b.includes('web-on-demand')) || (a < b ? -1 : 1));
   const loaderSrc = readFileSync(LOADER, 'utf8');
-  ok(first === `src/web-component-specs.ts ${CHUNK_SPEC}` && again === 'src/web-component-specs.ts <computed>' && more.length === 0
+  ok(first === `src/web-component-specs.ts ${CHUNK_SPEC}` && again === 'src/web-component-specs.ts <computed>' && motion === 'src/web-on-demand.ts ./domains/motion-page.js' && review === 'src/web-on-demand.ts ./shell/start-review-view.js' && partAgain === 'src/web-on-demand.ts <computed>'
+    && readFileSync(join(SRC, 'web-on-demand.ts'), 'utf8').includes('const again = `./${file}?again=${failed}`;') && more.length === 0
     && loaderSrc.includes('await import(again)') && loaderSrc.split('const again = `./component-specs.js?again=${failed}`;').length === 2,
-    `#3429 the web's static graph has one run-time import, src/web-component-specs.ts loading ${CHUNK_SPEC}, and the same chunk again after a failure (got ${JSON.stringify(dynamicEdges)})`);
+    `#3429 the web's static graph has three run-time imports, the two on-demand parts and src/web-component-specs.ts loading ${CHUNK_SPEC}, and each again after a failure (got ${JSON.stringify(dynamicEdges)})`);
   const chunkSrc = readFileSync(CHUNK, 'utf8');
   ok(imports(chunkSrc, 'component-specs-chunk.ts').some((i) => i.spec === '@prism3/engine/components'),
     '#3429 src/component-specs-chunk.ts is the carrier: it imports the definitions from @prism3/engine/components');
@@ -1086,7 +1088,7 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
       if (to && to !== '<computed>' && to.startsWith(SRC + sep) && !entryReach.has(to)) { entryReach.add(to); q2.push(to); }
     }
   }
-  ok(!entryReach.has(LOADER) && !entryReach.has(WEB_ENTRY), '#3429 src/entry.ts, which the plugin bundles, never reaches the web loader');
+  ok(!entryReach.has(LOADER) && !entryReach.has(WEB_ENTRY) && !entryReach.has(join(SRC, 'web-on-demand.ts')), '#3429 src/entry.ts, which the plugin bundles, never reaches the web loader');
 }
 
 // ── the Links callout stays short and true (owner request 2026-12-21) ───────────────────────────────────

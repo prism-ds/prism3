@@ -12,8 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `font/family/release` or `copy/increase` exported as an easing curve,
   `[0, 0, 1, 1]`, because "ease" matched inside another word. A font scope now
   comes first, and a value that isn't a curve stays text. A value that could
-  be either, `linear` or `ease`, is a curve only when the name holds `ease`,
-  `easing`, `timing`, `curve` or `bezier` as a word.
+  be either, `linear` or `ease`, is a curve only when the name says easing:
+  it holds `ease`, `easing`, `timing`, `curve` or `bezier` as a word, starts a
+  word as a curve's name does (`easeinquad`, `easelinear`), or holds an easing
+  word under `motion/`.
+- **Text that quotes a curve keeps its text.** "Uses cubic-bezier(0.2, 0, 0, 1)
+  now" exported as that curve. The curve now has to be the whole value.
 - **A font style bound to a variable keeps its name.** A text style bound to
   a style like `Light Condensed` exported only the weight, 300, and could
   point at another style's variable of the same weight. The exact name and the

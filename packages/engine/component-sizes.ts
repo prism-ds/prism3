@@ -28,7 +28,8 @@
  * A conflict is never refused and never drops a parent: the child keeps the needed size, and `keptFor` records who
  * needs it, which a surface shows as "kept for Toast, Banner". A size a FIXED nest alone brings back keeps only the
  * coordinate the nests ask for (Button small "nested only": the text appearance, on both surfaces and both insets);
- * a size a FOLLOW nest brings back is kept whole, because the parent can be any of its own members.
+ * a size a FOLLOW nest brings back is kept whole, because the parent can be any of its own members — except a `tone` the
+ * parent fixes (#5629): Counter's buttons are always neutral, so Flush icon button's large is kept in neutral alone.
  *
  * A PREFERENCE IS NOT A NEED (owner, 2026-12-22): Banner's action prefers Button.Neutral small and nests Button small.
  * With Button.Neutral small off, no size is kept for it: the preference is dropped and the action is a default Button.
@@ -58,10 +59,10 @@ export const SIZE_CHOICES: Record<string, { sizes: readonly string[]; droppable:
   const add = (ids: string[], sizes: readonly string[], droppable: readonly string[]): void => { for (const id of ids) t[id] = { sizes, droppable }; };
   add(['button', 'button-destructive', 'button-neutral', 'sign-in-button', 'wallet-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
     'toggle-button', 'toggle-icon-button', 'text-field', 'select', 'password-field', 'search-field', 'card-number-field', 'textarea',
-    'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'slider', 'tabs', 'segmented-control',
-    'tag', 'tag-group', 'counter', 'pagination', 'accordion', 'flush-icon-button', 'flush-icon-button-destructive'], three, SL);
-  // Neutral small is always kept: Toast, Banner, Breadcrumb item and Popover nest it.
-  add(['flush-icon-button-neutral'], three, ['large']);
+    'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile-group', 'slider', 'tabs', 'segmented-control',
+    'tag', 'tag-group', 'counter', 'pagination', 'accordion',
+    // #5629: one rule for both tones. Small off keeps the neutral small Toast, Banner, Breadcrumb item and Popover nest.
+    'flush-icon-button'], three, SL);
   add(['switch-control', 'switch-row'], ['small', 'medium'], ['small']);
   add(['link'], ['x-small', 'small', 'medium', 'large'], ['large']);
   add(['avatar'], ['x-small', 'small', 'medium', 'large', 'x-large'], ['x-small', 'small', 'large', 'x-large']);
@@ -75,7 +76,7 @@ export const SIZE_CHOICES: Record<string, { sizes: readonly string[]; droppable:
 export const SIZE_PARTS: Record<string, string> = {
   '_accordion-indicator': 'accordion', '_slider-thumb': 'slider', 'code-input-cell': 'code-input', 'tab-item': 'tabs',
   'segmented-control-segment': 'segmented-control', 'list-item': 'list', 'pagination-item': 'pagination', 'step-item': 'steps',
-  'breadcrumb-item': 'breadcrumbs',
+  'breadcrumb-item': 'breadcrumbs', 'choice-tile': 'choice-tile-group',
 };
 
 /** No choice. `all`: every size stays. A list: the sizes those components keep, plus medium (and any size none of
@@ -96,6 +97,18 @@ const label = (def: ComponentDef): string => def.name;
  *  lib is ES2020. */
 const own = <T,>(table: Record<string, T>, id: string): T | undefined => (Object.prototype.hasOwnProperty.call(table, id) ? table[id] : undefined);
 
+/**
+ * #5629 — A LIST SAVED UNDER A RETIRED ID, read as today's. Flush icon button was three components, and a brand saved then
+ * may list any of them, so each stays valid. The combined component keeps every size either of the two that joined it
+ * kept (one not listed kept them all); the destructive one's list says nothing now.
+ */
+const RETIRED_SIZE_IDS = ['flush-icon-button-neutral', 'flush-icon-button-destructive'];
+const currentSizes = (input: ComponentSizesInput | undefined): ComponentSizesInput | undefined => {
+  if (!input || !RETIRED_SIZE_IDS.some((id) => own(input, id))) return input;
+  const { 'flush-icon-button': primary, 'flush-icon-button-neutral': neutral, 'flush-icon-button-destructive': _gone, ...rest } = input;
+  return primary && neutral ? { ...rest, 'flush-icon-button': [...new Set([...primary, ...neutral])] } : rest;
+};
+
 /** Every refusal for the field, by name; empty when it is valid. Pure over the tables above (no defs needed), so
  *  the brand build refuses a bad list before any component is touched. */
 export const componentSizesErrors = (input: unknown): string[] => {
@@ -104,7 +117,7 @@ export const componentSizesErrors = (input: unknown): string[] => {
   const e: string[] = [];
   for (const [id, list] of Object.entries(input as Record<string, unknown>)) {
     const at = `componentSizes.${id}`;
-    const choice = own(SIZE_CHOICES, id);
+    const choice = own(SIZE_CHOICES, RETIRED_SIZE_IDS.includes(id) ? 'flush-icon-button' : id);
     if (!choice) {
       const parent = own(SIZE_PARTS, id);
       if (parent) e.push(`${at}: '${id}' is part of '${parent}' and keeps its sizes; set '${parent}' instead`);
@@ -154,9 +167,10 @@ const needsOf = (def: ComponentDef, kept: Record<string, string[]>): Need[] => {
 
 /** The setting resolved over `defs`. Throws on an invalid field (`componentSizesErrors`). Absent → every def keeps
  *  every size, and the plan narrows nothing. */
-export const resolveComponentSizes = (input: ComponentSizesInput | undefined, defs: readonly ComponentDef[]): SizePlan => {
-  const errors = componentSizesErrors(input);
+export const resolveComponentSizes = (given: ComponentSizesInput | undefined, defs: readonly ComponentDef[]): SizePlan => {
+  const errors = componentSizesErrors(given);
   if (errors.length) throw new Error(errors.join('\n'));
+  const input = currentSizes(given);
   const byId = new Map(defs.map((d) => [d.id, d]));
   const kept: Record<string, string[]> = {};
   const keptFor: SizePlan['keptFor'] = {};
@@ -192,7 +206,7 @@ export const resolveComponentSizes = (input: ComponentSizesInput | undefined, de
     }
   }
   // 3. Who needs each size the closure brought back. One a FIXED nest alone brought back keeps only the coordinate
-  // those nests ask for; a FOLLOW nest needs it whole.
+  // those nests ask for; a FOLLOW nest needs it whole, but for the tone it fixes (#5629).
   const brought = new Map<string, Need[]>();
   for (const parent of defs) for (const need of needsOf(parent, kept)) {
     if (!kept[need.child] || chosen.get(need.child)?.has(need.size) || SIZE_DERIVED[need.child]) continue;
@@ -203,9 +217,9 @@ export const resolveComponentSizes = (input: ComponentSizesInput | undefined, de
     if (!who.includes(label(need.parent))) who.push(label(need.parent));
   }
   for (const [k, needs] of brought) {
-    if (needs.some((n) => n.kind === 'follow')) continue;
+    const followed = needs.some((n) => n.kind === 'follow');
     const [child, size] = k.split('\u0000') as [string, string];
-    const axes = (byId.get(child)!.figmaProperties?.variantAxes ?? []).filter((a) => a !== 'size');
+    const axes = (byId.get(child)!.figmaProperties?.variantAxes ?? []).filter((a) => (followed ? a === 'tone' : a !== 'size'));
     const restrict: Record<string, string[]> = {};
     // An axis any nest leaves open stays open.
     for (const a of axes) if (needs.every((n) => n.variant[a] !== undefined)) restrict[a] = [...new Set(needs.map((n) => n.variant[a]!))];

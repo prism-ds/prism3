@@ -24,7 +24,7 @@ Shown on the default member: placement `center`, footer `inline`, title `title`.
 3. **Title box** — The title and the description under it. It fills the header beside the close button.
 4. **Title** — The title: the dialog's accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.
 5. **Description** — The optional description under the title, in secondary text. Hidden by default.
-6. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.
+6. **Close** (optional) — The close button: a neutral FlushIconButton, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.
 7. **Header divider** (optional) — The rule under the header, edge to edge. Off by default; in code it shows only while the body scrolls.
 8. **Body** — The body: a slot that holds whatever the dialog needs, and the part that scrolls. Its inline inset matches the header.
 9. **Placeholder** — Placeholder content. Replace it with the text or components the dialog holds.
@@ -116,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `flush-icon-button-neutral`, `divider`, `button-group`
+- **Built from:** `flush-icon-button`, `divider`, `button-group`
 - **Instead, consider:** `accordion`, `toast`, `banner`, `popover`
 - **Often used with:** `button`, `button-neutral`, `button-destructive`, `text-field`, `select`, `checkbox-group`, `radio-group`
 - **Replaces:**
@@ -155,7 +155,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 64 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -750,7 +750,7 @@ Keyed by `placement`, `footer`, `title`.
 
 ### Nesting and properties
 
-- `panel/header/close` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`
+- `panel/header/close` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`
 - `panel/headerDivider` nests `divider` at `orientation=horizontal, inset=none, labeled=false, emphasis=subtle`
 - `panel/body` is a slot
 - `panel/footerDivider` nests `divider` at `orientation=horizontal, inset=none, labeled=false, emphasis=subtle`
