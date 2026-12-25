@@ -15,7 +15,8 @@
  *     are `state/remap.ts`'s.
  *
  * THE PAGE KEEPS ITS PLACE for the session (R5 A): leaving mid-scan lets the scan go on, and coming back shows it, or what it
- * found. A run goes on too, and its result waits here.
+ * found. A run goes on too, and its result waits here. Matches not applied yet are kept on this computer as they are made, and
+ * offered before a scan (`state/remap-left.ts`); a list whose layers have changed since its scan says so.
  *
  *   · Apply writes the matches (`apps/plugin/src/remap-apply.ts`), and shows how far it is, with Stop. The result says how many
  *     layers changed, which did not and why, and what a second scan of the same layers finds.
@@ -24,6 +25,7 @@ import {
   GROUPS, REMAP_COPY as C, closeness, editsOf, foundIn, keepOf, leftOutLine, matchRows, nothingLine, readingLine, roleText, rowNow, savedPicks, tallyOf, unreadLine, usesOf, valueText,
   type Candidate, type FoundKey, type GroupId, type Include, type LayerScan, type MatchRow, type MatchTargets, type Picks, type RemapEdit, type RemapSaved, type RemapShown, type SavedMatch,
 } from '../state/remap';
+import { createLeftBook, leftBack, leftOf, readAgain, type Left, type ReadAgain } from '../state/remap-left';
 import { SCOPE_COPY, SCOPE_READS, scopeName, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, chipChoice, infoTip, paintSwatch } from '../ui/lever-kit';
 import { dayLabel } from './run-time';
@@ -33,13 +35,15 @@ import { scopeControl, stopButton, type ScopeLend } from './scan-scope';
 export type RemapLend = {
   /** Whether the open file holds this brand's variables: `null` until the host has said. */
   readonly themed: () => boolean | null;
-  readonly scan: (scope: ScopeRead | { from: 'ids'; ids: string[] }) => void;
+  readonly scan: (scope: ScopeRead | ReadAgain) => void;
   readonly stopScan: () => void;
   readonly scope: ScopeLend;
   readonly openUpdates: () => void;
   readonly openHistory: () => void;
-  /** Ask for the matches kept in the file. */
+  /** Ask for the matches kept in the file, and, once, for the ones left unapplied on this computer. */
   readonly readSaved: () => void;
+  /** Keep the unapplied ones on this computer. */
+  readonly keepLeft: (own: Readonly<Record<string, Left>>, gone: readonly string[]) => void;
   /** Select layers on the canvas, by id. */
   readonly showLayers: (ids: readonly string[]) => void;
   readonly startRun: (run: { name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[]; keep: SavedMatch[] }) => void;
@@ -50,7 +54,11 @@ export type RemapLend = {
 
 type At = { pages: number; page: number; layers: number };
 /** What was asked: the choice, and the name to call it by. */
-type Asked = { readonly scope: Scope; readonly name: string };
+type Asked = {
+  readonly scope: Scope; readonly name: string;
+  /** What was read before, to read again, and what had been decided then, with the entry that keeps it. */
+  readonly again?: { readonly read: ReadAgain; readonly left: Pick<Left, 'matches' | 'skips' | 'include' | 'off' | 'auto'> | null; readonly key: string | null };
+};
 type Step = 'found' | 'match' | 'preview';
 type Filter = 'all' | 'needs' | 'skipped';
 type FoundState = {
@@ -62,6 +70,12 @@ type FoundState = {
   readonly step: Step;
   /** The groups folded away: the match list's, and the preview's (`will-…`), of which only the first starts open. */
   readonly folded: ReadonlySet<string>;
+  /** The entry that keeps these matches until they are applied, once there is something to keep. */
+  readonly key: string | null;
+  /** The layers have changed since the scan. */
+  readonly changed: boolean;
+  /** Matches made before this scan that no longer fit. */
+  readonly lost: number;
 };
 type RunAt = { readonly done: number; readonly total: number; readonly version: string };
 /** What a scan counts, before a run and after it. */
@@ -84,7 +98,30 @@ let say: ((line: string) => void) | null = null;
 let sayRun: ((at: RunAt) => void) | null = null;
 /** The page's own scan, for the second one a run ends in: it may end while the page is away. */
 let scanAgain: RemapLend['scan'] | null = null;
-const set = (next: State): void => { state = next; draw?.(); };
+/** The banner over a found list, shown in place, so an open menu or a list being read is left alone. */
+let sayChanged: (() => void) | null = null;
+/** The matches not applied yet, on this computer (`state/remap-left.ts`), and how they are sent to be kept. */
+const book = /* @__PURE__ */ createLeftBook();
+let sendLeft: RemapLend['keepLeft'] | null = null;
+/** What was last sent; a session starts with nothing of its own. */
+let sentLeft = '{"own":{},"gone":[]}';
+const keepLeft = (): void => {
+  const now = book.state(), text = JSON.stringify(now);
+  if (!now || text === sentLeft) return;
+  sentLeft = text;
+  sendLeft?.(now.own, now.gone);
+};
+/** Closing the plugin can't wait or ask, so every answer is kept as it is given. Only an answer changes what is kept: a scan that
+ *  was stopped, or one under another brand, can bring back fewer matches than were left, and they stay until somebody goes on. */
+const set = (next: State): void => {
+  const was = state;
+  if (next.phase === 'found' && was.phase === 'found' && !(was.rows === next.rows && was.picks === next.picks && was.auto === next.auto && was.off === next.off)) {
+    next = { ...next, key: book.keep(next.key, leftOf(next, Date.now())) };
+    keepLeft();
+  }
+  state = next;
+  draw?.();
+};
 const countsOf = (scan: LayerScan, own: ReadonlySet<string>, include: Include, rows: readonly MatchRow[]): Counts => {
   const f = foundIn(scan, own, include, rows);
   return { uses: usesOf(rows), own: f.ownUses, libraries: f.libraries };
@@ -95,14 +132,17 @@ const runMessage = (m: RunMessage): void => {
   const { asked, from } = state;
   if (m.kind === 'remap-progress') { state = { ...state, at: m }; sayRun?.(m); return; }
   if (m.kind === 'refused') { if (m.cmd === 'remap' && !m.agent) set({ phase: 'result', asked, from, shown: null, why: m.message, after: null }); return; }
+  if (m.result?.changed) { book.drop(from.key); keepLeft(); }
   set({ phase: 'result', asked, from, shown: m.result, why: m.summary, after: null });
-  if (m.result) scanAgain?.(from.scan.scope.from === 'whole-file' ? { from: 'whole-file' } : { from: 'ids', ids: from.scan.scope.ids });
+  if (m.result) scanAgain?.(readAgain(from.scan));
 };
 
 type RunMessage = ({ kind: 'remap-progress' } & RunAt) | { kind: 'remap-result'; summary: string; result: RemapShown | null } | { kind: 'refused'; cmd: string; agent: boolean; message: string };
 /** `main.ts` hands over each message of the scan and of the run. */
-export const remapHostMessage = (m: ({ kind: 'layer-scan-progress' } & At) | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[]; targets: MatchTargets | null } | { kind: 'layer-scan-error'; message: string } | { kind: 'remap-saved'; saved: RemapSaved } | RunMessage): void => {
+export const remapHostMessage = (m: ({ kind: 'layer-scan-progress' } & At) | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[]; targets: MatchTargets | null } | { kind: 'layer-scan-error'; message: string } | { kind: 'layer-scan-changed' } | { kind: 'remap-left'; file: string; session: string; sets: readonly unknown[] } | { kind: 'remap-saved'; saved: RemapSaved } | RunMessage): void => {
   if (m.kind === 'remap-saved') { const had = JSON.stringify(saved); saved = m.saved; if (state.phase === 'choose' && JSON.stringify(saved) !== had) draw?.(); return; }
+  if (m.kind === 'remap-left') { book.hear(m); keepLeft(); if (state.phase === 'choose') draw?.(); return; }
+  if (m.kind === 'layer-scan-changed') { if (state.phase === 'found') { state = { ...state, changed: true }; sayChanged?.(); } return; }
   if (m.kind === 'remap-progress' || m.kind === 'remap-result' || m.kind === 'refused') { runMessage(m); return; }
   if (state.phase === 'result' && !state.after && m.kind !== 'layer-scan-progress') {
     const { include } = state.from;
@@ -116,10 +156,12 @@ export const remapHostMessage = (m: ({ kind: 'layer-scan-progress' } & At) | { k
   // Stopped before it had read a layer: there is nothing to list, so the page is where it was.
   else if (m.scan.partial && !m.scan.coverage.layers) set({ phase: 'choose' });
   else {
-    const own = new Set(m.own), include = { hidden: false, locked: false };
+    const { again, ...plain } = asked, left = again?.left ?? null;
+    const own = new Set(m.own), include = left?.include ?? { hidden: false, locked: false };
     const rows = matchRows(m.scan, own, m.targets, include, saved.matches);
-    set({ phase: 'found', asked, scan: m.scan, own, targets: m.targets, include, rows,
-      off: new Set(), picks: savedPicks(rows), auto: false, filter: 'all', step: 'found', folded: new Set(['will-alike', 'will-left']) });
+    const back = left ? leftBack(left, m.scan, own, m.targets, rows) : { picks: savedPicks(rows), lost: 0 };
+    set({ phase: 'found', asked: plain, scan: m.scan, own, targets: m.targets, include, rows, key: again?.key ?? null, changed: false, lost: back.lost,
+      off: new Set(left?.off), picks: back.picks, auto: left?.auto ?? false, filter: 'all', step: 'found', folded: new Set(['will-alike', 'will-left']) });
   }
 };
 /** Under this height, in px, the line that says what Remap does gives its room to the page (S3 A). */
@@ -145,7 +187,8 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
   /** What the rows on screen put on the document: an open menu's listener. Let go at each redraw. */
   let rowCleanups: (() => void)[] = [];
   const wide = matchMedia(`(min-width: ${SIDE_BY_SIDE}px)`);
-  const start = (asked: Asked): void => { set({ phase: 'scanning', asked, at: null }); lend.scan(SCOPE_READS[asked.scope]); };
+  const start = (asked: Asked): void => { book.settle(); keepLeft(); set({ phase: 'scanning', asked, at: null }); lend.scan(asked.again?.read ?? SCOPE_READS[asked.scope]); };
+  sendLeft = lend.keepLeft;
   const control = scopeControl(lend.scope, 'remap-scan', (_, scope, now) => start({ scope, name: scopeName(scope, now) }));
   readThemed = lend.themed;
   scanAgain = lend.scan;
@@ -204,9 +247,32 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const title = h('h2', 'p3-review-sectitle', `${SCOPE_COPY.frames} `);
     title.append(control.count);
     list.append(title, h('p', 'p3-review-hint', SCOPE_COPY.framesHint), control.frames);
-    return [box('p3-remap-choose', [box('p3-remap-left', [what, savedCard()]), list])];
+    return [box('p3-remap-choose', [box('p3-remap-left', [what, leftCard(), savedCard()]), list])];
   };
 
+  /** The day something was done, as it reads after other words. */
+  const dayOf = (at: Date): string => dayLabel(at, new Date()).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase());
+  /** Matches made and never applied (R5 A), on this computer: each frame's, to go on with or to discard. */
+  const leftCard = (): HTMLElement | null => {
+    const list = book.list();
+    if (!list.length) return null;
+    const card = hook(h('section', 'p3-docs-card'), 'remap-not-applied');
+    card.append(h('h2', 'p3-review-sectitle', C.notApplied), h('p', 'p3-review-hint', C.leftHint), ...list.map(({ key, left, from, gone }) => {
+      const act = (role: string, label: string, cls: P3Class, does: () => void): HTMLButtonElement => {
+        const b = btn(role, label, cls);
+        b.dataset.key = key;
+        b.setAttribute('aria-label', C.forName(label, left.name));
+        b.onclick = does;
+        return b;
+      };
+      const redo = (does: () => void) => (): void => { does(); keepLeft(); draw?.(); };
+      const line = hook(box('p3-remap-leftrow', [box('p3-remap-words', [h('span', 'p3-remap-ranname', left.name), h('span', 'p3-review-hint', gone ? (from ? C.aside : C.discarded) : C.leftLine(left.count, dayOf(new Date(left.at)), from))]),
+        ...(gone ? [act('remap-undo-discard', C.undo, 'p3-btn p3-btn-ghost', redo(book.putBack))]
+          : [act('remap-discard', from ? C.later : C.discard, 'p3-btn p3-btn-ghost', redo(() => book.discard(key))), act('remap-continue', C.resume, 'p3-btn', () => start({ scope: left.scope, name: left.name, again: { read: left.read, left, key } }))])]), 'remap-left-row');
+      return line;
+    }));
+    return card;
+  };
   /** What earlier runs left in the file (R3 A): how many matches, and the last runs. Nothing on a first visit. */
   const savedCard = (): HTMLElement | null => {
     if (!saved.matches.length && !saved.runs.length) return null;
@@ -214,7 +280,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const history = btn('remap-history', C.openHistory, 'p3-btn p3-btn-ghost');
     history.onclick = () => lend.openHistory();
     card.append(h('h2', 'p3-review-sectitle', C.inFile), h('p', 'p3-review-hint', C.savedLine(saved)),
-      ...saved.runs.map((r) => box('p3-remap-ran', [glyph('check'), h('span', 'p3-remap-ranname', r.name), h('span', 'p3-review-hint', C.runLine(r.changed, dayLabel(new Date(r.at), new Date()).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())))])), box('p3-review-actions', [history]));
+      ...saved.runs.map((r) => box('p3-remap-ran', [glyph('check'), h('span', 'p3-remap-ranname', r.name), h('span', 'p3-review-hint', C.runLine(r.changed, dayOf(new Date(r.at))))])), box('p3-review-actions', [history]));
     return card;
   };
   const scanning = (s: Extract<State, { phase: 'scanning' }>): Node[] => {
@@ -409,10 +475,23 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
   };
   /** Which step a found page is on: 2 of 3 side by side, else Found, Match and Preview are 2, 3 and 4 of 5. */
   const stepOf = (s: FoundState): number => (wide.matches ? 2 : { found: 2, match: 3, preview: 4 }[s.rows.length ? s.step : 'found']);
+  /** The same layers read again, whatever is selected by now, with what has been decided. */
+  const rescan = (s: FoundState): void => start({ ...s.asked, again: { read: readAgain(s.scan), key: s.key, left: { matches: keepOf(s.rows, s.picks, s.auto), skips: s.rows.filter((r) => s.picks.get(r.key) === null).map((r) => r.key), include: s.include, off: [...s.off], auto: s.auto } } });
+  /** What has happened to the list since it was made: matches a fresh scan left out, and layers changed since the scan. */
+  const since = (s: FoundState): HTMLElement => {
+    const el = hook(h('div', 'p3-remap-since'), 'remap-since');
+    el.setAttribute('role', 'status');
+    const go = btn('remap-again-changed', C.again);
+    go.onclick = () => rescan(s);
+    const lost = s.lost ? hook(h('p', 'p3-review-hint', C.lost(s.lost)), 'remap-lost') : null;
+    sayChanged = () => { el.hidden = false; el.replaceChildren(box('p3-remap-changed', [glyph('warn'), hook(h('span', 'p3-remap-ranname', C.sinceScan), 'remap-changed'), go]), ...(lost ? [lost] : [])); };
+    if (s.changed) sayChanged(); else { el.hidden = !lost; if (lost) el.append(lost); }
+    return el;
+  };
   const found = (s: FoundState): { cards: Node[]; foot: Node[] } => {
     const rows = s.rows.filter((r) => !s.off.has(r.category)), t = tallyOf(rows, s.picks, s.auto);
     const again = btn('remap-again', C.again);
-    again.onclick = () => start(s.asked);
+    again.onclick = () => rescan(s);
     if (!s.rows.length) return { cards: [foundCard(s)], foot: [again] };
     const m = t.matched.length;
     const tell = (text: string): HTMLElement => hook(h('span', 'p3-review-hint p3-remap-says', text), 'remap-says');
@@ -483,6 +562,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     themedNow = lend.themed();
     say = null;
     sayRun = null;
+    sayChanged = null;
     const s = state;
     // A tick redraws the list it is in, and focus stays on it: on the control of the same row, where there are many. A new step
     // takes focus from the control that led to it: Scan hands it to Stop, and any other step takes it at the title.
@@ -497,7 +577,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const now = s.phase === 'found' ? found(s) : s.phase === 'result' ? result(s) : null;
     const last = (wide.matches ? C.steps.wide : C.steps.one).length;
     top.replaceChildren(...head(s.phase === 'choose' ? null : s.asked, s.phase === 'found' || s.phase === 'error', s.phase === 'found' ? stepOf(s) : s.phase === 'applying' || s.phase === 'result' ? last : 1, s.phase === 'found' ? s.scan.coverage.layers : null));
-    page.replaceChildren(about(),
+    page.replaceChildren(about(), ...(s.phase === 'found' ? [since(s)] : []),
       ...(now ? now.cards : s.phase === 'choose' ? choose() : s.phase === 'scanning' ? scanning(s) : s.phase === 'applying' ? applying(s) : s.phase === 'error' ? failed(s) : []));
     foot.replaceChildren(...(now ? [box('p3-remap-finish', now.foot)] : []));
     foot.hidden = !now;
@@ -510,7 +590,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const to = moved ? undefined : (key === undefined ? same[0] : same.find((n) => n.dataset.key === key) ?? [...page.querySelectorAll<HTMLElement>('[data-p3="remap-pick"]')].find((n) => n.dataset.key === key));
     (to ?? into.querySelector<HTMLElement>(`[data-p3="${s.phase === 'scanning' || s.phase === 'applying' ? 'remap-stop' : 'remap-title'}"]`))?.focus({ preventScroll: !!to });
   };
-  cl.push(() => { draw = null; say = null; sayRun = null; readThemed = null; short.removeEventListener('change', says); wide.removeEventListener('change', resized); for (const c of rowCleanups) c(); control.destroy(); lend.shown(); });
+  cl.push(() => { draw = null; say = null; sayRun = null; sayChanged = null; book.settle(); keepLeft(); readThemed = null; short.removeEventListener('change', says); wide.removeEventListener('change', resized); for (const c of rowCleanups) c(); control.destroy(); lend.shown(); });
   draw();
   lend.shown();
   lend.readSaved();

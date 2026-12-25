@@ -329,6 +329,21 @@ export const REMAP_COPY = {
   savedLine: (s: RemapSaved): string => `${plural(s.matches.length, 'saved match', 'saved matches')} from ${plural(s.count, 'earlier run', 'earlier runs')}. ${s.matches.length === 1 ? 'It is' : 'They are'} filled in when the same value turns up.`,
   runLine: (changed: number, day: string): string => `${layers(changed)} changed · ${day}`,
   openHistory: 'Open History',
+  notApplied: 'Not applied yet',
+  // The days are `KEEP_DAYS` (`apps/plugin/src/kept-edits.ts`), typed here so the website's build doesn't take that file in; a test holds them equal.
+  leftHint: 'Kept on this computer for 30 days. Continue scans the same layers again first.',
+  leftLine: (count: number, day: string, from: { file: string; same: boolean } | null): string => [plural(count, 'match', 'matches'), day, !from ? '' : from.same ? `may be from another file named “${from.file}”` : `made in “${from.file}”`].filter(Boolean).join(' · '),
+  resume: 'Continue',
+  discard: 'Discard',
+  discarded: 'Discarded',
+  // One that may be another file's is only put aside: it is never deleted from this one.
+  later: 'Not now',
+  aside: 'Put aside',
+  undo: 'Undo',
+  /** A button named with the frame it is for, for a screen reader. */
+  forName: (act: string, name: string): string => `${act}, ${name}`,
+  sinceScan: 'Changed since the scan. Your matches stay.',
+  lost: (x: number): string => `${plural(x, 'match no longer fits', 'matches no longer fit')} these layers, so ${x === 1 ? 'it was' : 'they were'} left out.`,
   kept: (x: number): string => `${plural(x, 'match', 'matches')} saved in this file for the next frame`,
   other: 'To match',
   own: 'This brand',

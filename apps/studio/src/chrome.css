@@ -2220,6 +2220,12 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-remap-ran { display: flex; align-items: center; gap: var(--p3-space-100); }
 .p3-remap-ran > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-ok-icon); }
 .p3-remap-ranname { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.p3-remap-leftrow, .p3-remap-changed { display: flex; align-items: center; justify-content: flex-end; gap: var(--p3-space-100); }
+.p3-remap-leftrow { flex-wrap: wrap; }
+.p3-remap-leftrow > .p3-remap-words { flex: 1 1 calc(var(--p3-ctl-h) * 5); }
+.p3-remap-since:not([hidden]) { display: grid; gap: var(--p3-space-100); }
+.p3-remap-changed { padding: var(--p3-space-100) var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
+.p3-remap-changed > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-warn-icon); }
 .p3-frame[data-w="narrow"] .p3-remap-choose { grid-template-columns: minmax(0, 1fr); }
 .p3-remap-choose .p3-scope-frames { max-height: calc(var(--p3-ctl-h) * 10); }
 .p3-remap-body { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-200); }
@@ -2246,6 +2252,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-remap-at { justify-content: space-between; }
 /* Found, Match and Preview fill the window over the bar at its foot, and each scrolls in itself. */
 .p3-remap[data-phase="found"] { box-sizing: border-box; flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); align-content: stretch; width: 100%; max-width: none; min-height: 0; padding-block-end: var(--p3-space-200); }
+.p3-remap[data-phase="found"]:has(> .p3-remap-since:not([hidden])) { grid-template-rows: auto minmax(0, 1fr); }
 .p3-remap-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 11fr) minmax(0, 6fr); gap: var(--p3-space-200); min-height: 0; }
 .p3-remap-panel { grid-template-rows: auto minmax(0, 1fr); gap: 0; min-height: 0; padding: 0; overflow: hidden; }
 .p3-remap-top { display: grid; gap: var(--p3-space-100); padding: var(--p3-space-150) var(--p3-space-200); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
@@ -2307,6 +2314,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-remap-to { grid-area: 2 / 1 / auto / -1; }
 .p3-frame[data-w="narrow"] .p3-remap-finish > .p3-btn-primary { flex: 1 1 auto; }
 .p3-frame[data-w="narrow"] .p3-remap-says { display: none; }
+.p3-frame[data-w="narrow"] .p3-remap-changed + .p3-review-hint { display: none; }
 
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */

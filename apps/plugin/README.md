@@ -648,6 +648,14 @@ never stands unless picked. While a control is on screen the panel sends `scan-s
 with `scan-scope`: names, types and sizes, now and as the selection moves, and never what a frame holds. So nothing is read
 until Scan is pressed, and the control states no layer count. `select-frame` selects a picked frame.
 
+**Matches not applied yet stay on this computer** (R5 A), in `figma.clientStorage`, by the rules of the panel's unsaved work
+(`src/kept-edits.ts`, under `prism3:remap-left:`): 30 days, and nothing written to the file. The panel sends its own with
+`remap-keep` as each match is made, since closing a plugin can't wait. The first `remap-saved-read` of a session is also answered
+with `remap-left`, what earlier sessions left. Studio's `state/remap-left.ts` decides what is kept and what still fits.
+
+**`layer-scan-changed`** says once that what the last layer scan read has changed (`src/scan-changed.ts`), from `nodechange` on
+the pages it read. Moving or resizing a layer doesn't count. Development builds only.
+
 **Remap's page is in the development build only.** `apps/studio/src/shell/remap.ts` is the rail's seventh area, after Docs:
 the scope control, the scan with Stop, the matches with their preview, Apply with Stop, and the result. `PRISM3_DEV` guards its rail
 entry (`shell/pages.ts`) and its page (`shell/frame.ts`, `main.ts`), and the write itself (`src/main.ts`). esbuild drops them from the two releases, and
