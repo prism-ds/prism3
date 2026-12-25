@@ -16,7 +16,7 @@
  */
 import { KEEP_DAYS } from '../plugin/src/kept-edits';
 import { REMAP_COPY, closeness, matchRows, rowNow, savedPicks, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './src/state/remap';
-import { WIDE, allOf, createLeftBook, decidedOf, leftBack, leftOf, readAgain, type Left, type Unread } from './src/state/remap-left';
+import { WIDE, allOf, createLeftBook, decidedOf, hadNow, leftBack, leftOf, readAgain, unreached, type Left, type Unread } from './src/state/remap-left';
 
 let failed = 0, executed = 0;
 const eq = (a: unknown, b: unknown, label: string): void => {
@@ -41,7 +41,7 @@ const include = { hidden: false, locked: false };
 const values = [val('frame', '#ffffff', [0, 1]), val('frame', '#f0f0f0', [2]), val('text', '#101010', [3])];
 const list = (vs = values, saved: SavedMatch[] = [], t = brand()) => { const scan = scanOf(vs); return { scan, t, rows: matchRows(scan, new Set(), t, include, saved) }; };
 const [white, near, ink] = list().rows as [MatchRow, MatchRow, MatchRow];
-const decided = (picks: Picks, auto = false, l = list(), off: ReadonlySet<'color'> = new Set(), unread: Unread = { matches: [], skips: [] }) => leftOf({ asked: { scope: 'selection', name: 'Cart' }, scan: l.scan, include, rows: l.rows, wide: l.rows, off, picks, auto, unread }, 1000);
+const decided = (picks: Picks, auto = false, l = list(), off: ReadonlySet<'color'> = new Set(), unread: Unread = { matches: [], skips: [] }) => leftOf({ asked: { scope: 'selection', name: 'Cart' }, scan: l.scan, include, rows: l.rows, wide: l.rows, off, picks, auto, unread, had: [] }, 1000);
 const used: Picks = new Map([[near.key, 'V:background/secondary'], [white.key, null]]);
 
 const left = decided(used, true)!;
@@ -79,7 +79,7 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
   eq([ran?.count, ran?.matches.map((m) => m.value)], [2, ['#f0f0f0', '#101010']], '#5563 stopped/and so does a run with it unticked');
   eq(decided(new Map([[ink.key, 'V:text/primary']]), false, first, new Set(), skip.unread)?.skips, [white.key], '#5563 stopped/a skip it did not reach is kept with an answer too');
   const all = list();
-  eq(decidedOf({ rows: all.rows, wide: all.rows, picks: new Map([[near.key, null], [ink.key, 'V:text/secondary']]), auto: false, include, off: new Set(), unread: got.unread }).matches.map((m) => [m.value, m.role]), [['#101010', 'b/color/text/secondary']], '#5563 stopped/a row that turns up later goes by its own answer');
+  eq(decidedOf({ rows: all.rows, wide: all.rows, picks: new Map([[near.key, null], [ink.key, 'V:text/secondary']]), auto: false, include, off: new Set(), unread: got.unread, had: [] }).matches.map((m) => [m.value, m.role]), [['#101010', 'b/color/text/secondary']], '#5563 stopped/a row that turns up later goes by its own answer');
   eq(decided(new Map(), true, { ...l, rows: [] }, new Set(), got.unread)?.matches.length, 2, '#5563 stopped/a run of the shorter list leaves them kept');
   eq([1, 2].map(REMAP_COPY.unread), ["1 match wasn't reached before the scan stopped, so it's still kept.", "2 matches weren't reached before the scan stopped, so they're still kept."], '#5563 stopped/the page says they are kept');
 }
@@ -88,7 +88,7 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
 // wiring is held by the Chrome section. The 24 is on a hidden layer. Every expected value is typed.
 {
   type Page = Parameters<typeof leftOf>[0] & { key: string | null; lost: number };
-  const file = (value: string, name: string): SavedMatch => { const l = list(); const r = l.rows.find((x) => x.value === value)!; return decidedOf({ rows: l.rows, wide: l.rows, picks: new Map([[r.key, `V:${name}`]]), auto: false, include, off: new Set(), unread: { matches: [], skips: [] } }).matches[0]!; };
+  const file = (value: string, name: string): SavedMatch => { const l = list(); const r = l.rows.find((x) => x.value === value)!; return decidedOf({ rows: l.rows, wide: l.rows, picks: new Map([[r.key, `V:${name}`]]), auto: false, include, off: new Set(), unread: { matches: [], skips: [] }, had: [] }).matches[0]!; };
   const page = (saved: SavedMatch[] = []) => {
     const book = createLeftBook(), t = brand();
     book.hear({ file: 'Shop', session: 's1', sets: [] });
@@ -98,11 +98,11 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
       const left = was ? ('rows' in was ? decidedOf(was) : was) : null, inc = left?.include ?? include;
       const rows = matchRows(sc, new Set(), t, inc, saved), wide = matchRows(sc, new Set(), t, WIDE, saved);
       const back = left ? leftBack(left, sc, new Set(), t, allOf(rows, wide)) : { picks: savedPicks(rows), lost: 0, unread: { matches: [], skips: [] } };
-      return { asked: { scope: 'selection', name: 'Cart' }, scan: sc, include: inc, rows, wide, off: new Set(left?.off), picks: back.picks, auto: left?.auto ?? false, unread: { ...back.unread, held: !was?.key }, key: was?.key ?? null, lost: back.lost };
+      return { asked: { scope: 'selection', name: 'Cart' }, scan: sc, include: inc, rows, wide, off: new Set(left?.off), picks: back.picks, auto: left?.auto ?? false, unread: { ...back.unread, held: !was?.key }, had: [...(left?.matches ?? []), ...saved], key: was?.key ?? null, lost: back.lost };
     };
-    const answer = (s: Page, over: Partial<Page>): Page => { const n = { ...s, ...over }; return { ...n, key: book.keep(n.key, leftOf(n, 1)) }; };
+    const answer = (s: Page, over: Partial<Page>): Page => { const now = { ...s, ...over }, n = { ...now, unread: unreached(now) }; return { ...n, key: book.keep(n.key, leftOf(n, 1)) }; };
     const pick = (s: Page, value: string, to: string | null): Page => answer(s, { picks: new Map([...s.picks, [allOf(s.rows, s.wide).find((r) => r.value === value)!.key, to && `V:${to}`]]) });
-    const hidden = (s: Page, on: boolean): Page => { const i = { hidden: on, locked: false }, rows = matchRows(s.scan, new Set(), t, i, saved); return answer(s, { include: i, rows, picks: savedPicks(rows, s.picks, s.rows) }); };
+    const hidden = (s: Page, on: boolean): Page => { const i = { hidden: on, locked: false }, rows = matchRows(s.scan, new Set(), t, i, saved); return answer(s, { include: i, rows, picks: savedPicks(rows, s.picks, s.rows), had: hadNow(s) }); };
     const kept = (): unknown => book.list().map((e) => [e.left.count, e.left.matches.map((m) => m.value)]);
     /** A run that changed a layer. */
     const run = (s: Page): unknown => { book.keep(s.key, leftOf({ ...s, rows: [], wide: [], picks: new Map() }, 1)); return kept(); };
@@ -148,7 +148,7 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
 // TWO ROWS OF ONE VALUE given one role, and only the first of them read: the second was not reached.
 {
   const two = [val('frame', '#ffffff', [0]), val('button', '#ffffff', [1])];
-  const l = list(two), a = l.rows[0]!, other = { ...a, key: `${a.key}2` }, own = decidedOf({ rows: [a, other], wide: [], picks: new Map([[a.key, 'V:background/primary'], [other.key, 'V:background/primary']]), auto: false, include, off: new Set(), unread: { matches: [], skips: [] } });
+  const l = list(two), a = l.rows[0]!, other = { ...a, key: `${a.key}2` }, own = decidedOf({ rows: [a, other], wide: [], picks: new Map([[a.key, 'V:background/primary'], [other.key, 'V:background/primary']]), auto: false, include, off: new Set(), unread: { matches: [], skips: [] }, had: [] });
   const got = (partial: boolean) => { const b = leftBack(own, { ...l.scan, partial }, new Set(), l.t, [a]); return [b.unread.matches.length, b.lost]; };
   eq([got(true), got(false)], [[1, 0], [0, 0]], '#5563 stopped/two rows of one value with one role: the one it did not reach is kept, though the other is back');
 }
@@ -158,11 +158,23 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
   const t: MatchTargets = { ...brand(), collections: [{ id: 'c', defaultModeId: 'l', modes: [{ modeId: 'l', name: 'light' }, { modeId: 'd', name: 'dark' }] }], variables: [dual('background/primary', '#ffffff', '#101010'), dual('background/inverse', '#fafafa', '#fafafa')] };
   const read = (layers: number[], partial: boolean) => { const scan: LayerScan = { ...scanOf([val('frame', '#ffffff', layers)]), partial, places: [{ page: 'p', modes: { c: 'l' }, marks: [] }, { page: 'p', modes: { c: 'd' }, marks: [] }], layers: [0, 1].map((place) => ({ id: `n${place}`, place })) }; return { scan, rows: matchRows(scan, new Set(), t, include) }; };
   const all = read([0, 1], false), light = all.rows.find((r) => r.layers[0] === 0)!, dark = all.rows.find((r) => r.layers[0] === 1)!;
-  const own = (rows: readonly MatchRow[], picks: Picks, unread: Unread = { matches: [], skips: [] }) => decidedOf({ rows, wide: rows, picks, auto: false, include, off: new Set(), unread });
+  const own = (rows: readonly MatchRow[], picks: Picks, unread: Unread = { matches: [], skips: [] }) => decidedOf({ rows, wide: rows, picks, auto: false, include, off: new Set(), unread, had: [] });
   const cut = read([1], true), got = leftBack(own(all.rows, new Map([[light.key, 'V:background/inverse']])), cut.scan, new Set(), t, cut.rows);
   eq([[...got.picks], got.unread.matches.map((m) => m.role), got.lost], [[], ['b/color/background/inverse'], 0], '#5563 stopped/a match on light layers is said to be unreached, and is not put on dark ones of the same value');
   const back = (picks: Picks) => leftBack(own(cut.rows, picks, got.unread), all.scan, new Set(), t, all.rows).picks;
   eq([back(got.picks).get(light.key), back(new Map([[dark.key, null]])).get(light.key), back(new Map([[dark.key, null]])).get(dark.key)], ['V:background/inverse', 'V:background/inverse', null], '#5563 stopped/a whole scan after it has the light match back, whatever was answered on the dark ones');
+}
+// ONE ROW OVER A LIGHT LAYER AND A DARK ONE, since no role is near its value. A stopped scan reads the light one alone.
+{
+  const t: MatchTargets = { ...brand(), collections: [{ id: 'c', defaultModeId: 'l', modes: [{ modeId: 'l', name: 'light' }, { modeId: 'd', name: 'dark' }] }], variables: [{ ...role('background/primary', '#ffffff'), valuesByMode: { l: rgb('#ffffff'), d: rgb('#101010') } }] };
+  const read = (layers: number[], partial: boolean) => { const scan: LayerScan = { ...scanOf([val('frame', '#ff0055', layers)]), partial, places: [{ page: 'p', modes: { c: 'l' }, marks: [] }, { page: 'p', modes: { c: 'd' }, marks: [] }], layers: [0, 1].map((place) => ({ id: `n${place}`, place })) }; return { scan, rows: matchRows(scan, new Set(), t, include) }; };
+  const on = (l: ReturnType<typeof read>, picks: Picks, had: readonly SavedMatch[]) => decidedOf({ rows: l.rows, wide: l.rows, picks, auto: false, include, off: new Set(), unread: { matches: [], skips: [] }, had });
+  const again = (was: ReturnType<typeof on>, l: ReturnType<typeof read>) => { const b = leftBack(was, l.scan, new Set(), t, l.rows); return { lost: b.lost, now: on(l, b.picks, was.matches) }; };
+  const whole = read([0, 1], false), cut = read([0], true), made = on(whole, new Map([[whole.rows[0]!.key, 'V:background/primary']]), []);
+  const one = again(made, cut), two = again(one.now, cut), back = again(two.now, whole);
+  eq([one.now.matches[0]?.gave, two.now.matches[0]?.gave, back.lost, back.now.matches.length], [['#ffffff', '#101010'], ['#ffffff', '#101010'], 0, 1], '#5563 stopped/one row over two modes keeps what its role was on both, through two stopped scans, and is back after a whole one');
+  const late = again(on(cut, new Map([[cut.rows[0]!.key, 'V:background/primary']]), []), whole);
+  eq([late.lost, late.now.matches.length], [1, 0], '#5563 stopped/one first made when only the light layer was read goes, as a saved match does: nobody saw the role on dark');
 }
 
 eq(REMAP_COPY.leftHint.includes(` ${KEEP_DAYS} days`), true, '#5563 kept/the page says how many days, as the storage has it');

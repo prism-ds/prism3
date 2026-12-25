@@ -47,6 +47,8 @@ export type MatchRow = {
   readonly note: string | null;
   /** The role an earlier run gave this value here, by id: one of `options`. */
   readonly saved: string | null;
+  /** Any role every layer of the row can take, by id, offered or not: other layers of the row can bring other roles to the menu. */
+  readonly role: (id: string) => Candidate | null;
   /** What a role is on these layers: one thing for each different value it has among them. */
   readonly gives: (id: string) => string[];
 };
@@ -115,7 +117,7 @@ export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: Ma
     const before = savedFor(kept.get(same) ?? [], answer, options, gives);
     rows.push({
       key: `${same}|${answer}`, group: j.group, category: j.r.category as FoundKey, value: j.r.value, state: j.state, library: j.parts.some((p) => p.library),
-      layers: [...new Set(j.parts.flatMap((p) => [...p.layers]))], refs: j.parts.flatMap((p) => p.refs), options: before && !listed.includes(before) ? [...listed, before] : listed, saved: before?.id ?? null, gives,
+      layers: [...new Set(j.parts.flatMap((p) => [...p.layers]))], refs: j.parts.flatMap((p) => p.refs), options: before && !listed.includes(before) ? [...listed, before] : listed, saved: before?.id ?? null, role: (id) => j.options.get(id) ?? null, gives,
       note: joins.size > 1 ? noteOf(j.parts, [...joins.values()].filter((x) => x !== j).flatMap((x) => x.parts), targets) : null,
     });
   }
@@ -136,11 +138,19 @@ export const savedPicks = (rows: readonly MatchRow[], picks: Picks = new Map(), 
   const seen = new Set(had.map((r) => r.key));
   return new Map([...picks, ...rows.filter((r) => r.saved !== null && !seen.has(r.key) && !picks.has(r.key)).map((r) => [r.key, r.saved] as const)]);
 };
-/** What a run keeps in the file: each matched row's role, and what it is there. */
-export const keepOf = (rows: readonly MatchRow[], picks: Picks, auto: boolean): SavedMatch[] => rows.flatMap((r) => {
-  const to = rowNow(r, picks, auto).picked;
-  return to ? [{ group: r.group, value: r.value, answer: r.key.slice(`${r.group}|${JSON.stringify(r.value)}|`.length), role: to.name, gave: r.gives(to.id) }] : [];
-});
+/** The row a match was made on (`MatchRow.key`). */
+export const rowOf = (m: SavedMatch): string => `${m.group}|${JSON.stringify(m.value)}|${m.answer}`;
+/** Each matched row as a match to keep: its role, and what that is there. `had` is the matches the scan began with, and one still on its
+ *  row with its role keeps what it `gave`: a stopped scan, or layers left out, show only some of the layers it was made for. This is
+ *  the one place `gave` is made. */
+export const keepOf = (rows: readonly MatchRow[], picks: Picks, auto: boolean, had: readonly SavedMatch[]): SavedMatch[] => {
+  const id = (row: string, role: string): string => `${row}|${role}`, gave = new Map<string, readonly string[]>();
+  for (const m of had) { const k = id(rowOf(m), m.role); gave.set(k, [...(gave.get(k) ?? []), ...m.gave]); }
+  return rows.flatMap((r) => {
+    const to = rowNow(r, picks, auto).picked;
+    return to ? [{ group: r.group, value: r.value, answer: r.key.slice(`${r.group}|${JSON.stringify(r.value)}|`.length), role: to.name, gave: [...new Set([...r.gives(to.id), ...(gave.get(id(r.key, to.name)) ?? [])])] }] : [];
+  });
+};
 /** What sets a row's layers apart from the other rows of its value: what they are, else the mode they are in, else the variable
  *  they were on. DRAFT words. */
 const USE_NAME: Partial<Record<ValueRow['use'], string>> = { frame: 'frames', button: 'buttons', shape: 'shapes', gap: 'gaps', 'wrap-gap': 'gaps between rows', padding: 'padding', shadow: 'shadows', blur: 'blurs' };
@@ -170,7 +180,7 @@ export type RowNow = {
  *  without being asked (questions 1 A and 5 A). */
 export const rowNow = (r: MatchRow, picks: Picks, auto: boolean): RowNow => {
   const said = picks.get(r.key);
-  if (said !== undefined) return { picked: r.options.find((c) => c.id === said) ?? null, suggested: null, needs: false };
+  if (said !== undefined) return { picked: said === null ? null : r.role(said), suggested: null, needs: false };
   if (!auto || r.state === 'none') return { picked: null, suggested: null, needs: false };
   return r.state === 'exact' ? { picked: r.options[0]!, suggested: null, needs: false } : { picked: null, suggested: r.state === 'near' ? r.options[0]! : null, needs: true };
 };

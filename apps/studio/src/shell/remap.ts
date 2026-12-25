@@ -25,7 +25,7 @@ import {
   GROUPS, REMAP_COPY as C, closeness, editsOf, foundIn, keepOf, leftOutLine, matchRows, nothingLine, readingLine, roleText, rowNow, savedPicks, tallyOf, unreadLine, usesOf, valueText,
   type Candidate, type FoundKey, type GroupId, type Include, type LayerScan, type MatchRow, type MatchTargets, type Picks, type RemapEdit, type RemapSaved, type RemapShown, type SavedMatch,
 } from '../state/remap';
-import { WIDE, allOf, createLeftBook, decidedOf, leftBack, leftOf, readAgain, type Left, type ReadAgain, type Unread } from '../state/remap-left';
+import { WIDE, allOf, createLeftBook, decidedOf, hadNow, leftBack, leftOf, readAgain, unreached, type Left, type ReadAgain, type Unread } from '../state/remap-left';
 import { SCOPE_COPY, SCOPE_READS, scopeName, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, chipChoice, infoTip, paintSwatch } from '../ui/lever-kit';
 import { dayLabel } from './run-time';
@@ -81,6 +81,8 @@ type FoundState = {
   readonly lost: number;
   /** What was decided before this scan, on rows it was stopped before it reached. */
   readonly unread: Unread;
+  /** The matches this scan began with, this computer's and the file's. */
+  readonly had: readonly SavedMatch[];
 };
 type RunAt = { readonly done: number; readonly total: number; readonly version: string };
 /** What a scan counts, before a run and after it. */
@@ -121,6 +123,7 @@ const keepLeft = (): void => {
 const set = (next: State): void => {
   const was = state;
   if (next.phase === 'found' && was.phase === 'found' && !(was.rows === next.rows && was.picks === next.picks && was.auto === next.auto && was.off === next.off)) {
+    next = { ...next, unread: unreached(next) };
     next = { ...next, key: book.keep(next.key, leftOf(next, Date.now())) };
     keepLeft();
   }
@@ -172,7 +175,7 @@ export const remapHostMessage = (m: ({ kind: 'layer-scan-progress' } & At) | { k
     const rows = matchRows(m.scan, own, m.targets, include, saved.matches), wide = matchRows(m.scan, own, m.targets, WIDE, saved.matches);
     const back = left ? leftBack(left, m.scan, own, m.targets, allOf(rows, wide)) : { picks: savedPicks(rows), lost: 0, unread: NONE };
     // With no entry, nothing was decided that the file doesn't hold: what wasn't reached is still in the file, and stays on the list.
-    set({ phase: 'found', asked: plain, scan: m.scan, own, targets: m.targets, include, rows, wide, key: again?.key ?? null, changed: false, lost: back.lost, unread: { ...back.unread, held: !again?.key },
+    set({ phase: 'found', asked: plain, scan: m.scan, own, targets: m.targets, include, rows, wide, key: again?.key ?? null, changed: false, lost: back.lost, unread: { ...back.unread, held: !again?.key }, had: [...(left?.matches ?? []), ...saved.matches],
       off: new Set(left?.off), picks: back.picks, auto: left?.auto ?? false, filter: 'all', step: 'found', folded: new Set(['will-alike', 'will-left']) });
   }
 };
@@ -339,7 +342,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
       const row = checkRow(`p3-remap-${mark}`, `remap-include-${mark}`, C[mark], (on) => {
         const include = { ...s.include, [mark]: on };
         const rows = matchRows(s.scan, s.own, s.targets, include, saved.matches);
-        set({ ...s, include, rows, picks: savedPicks(rows, s.picks, s.rows) });
+        set({ ...s, include, rows, picks: savedPicks(rows, s.picks, s.rows), had: hadNow(s) });
       });
       row.set(s.include[mark], C.layers(f.canJoin[mark]));
       ticks.append(row.el);
@@ -414,8 +417,9 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     // Filled as it opens: a long list has hundreds of rows, and one menu is open at a time.
     const fill = (): void => {
       const role = (c: Candidate, i: number): HTMLElement => item('remap-role', [sample(r.category, c.value), h('span', 'p3-remap-name', roleText(c)), i === 0 && !c.exact ? h('span', 'p3-menu-note', C.closest) : null], () => decide(c.id), now.picked?.id === c.id);
-      const rule = r.options.length ? h('div', 'p3-menu-div') : null;
-      menu.replaceChildren(...[...r.options.map(role), rule, item('remap-skip', [document.createTextNode(C.skip)], () => decide(null), !now.picked && !now.suggested),
+      const { picked } = now, roles = picked && !r.options.some((c) => c.id === picked.id) ? [...r.options, picked] : r.options;
+      const rule = roles.length ? h('div', 'p3-menu-div') : null;
+      menu.replaceChildren(...[...roles.map(role), rule, item('remap-skip', [document.createTextNode(C.skip)], () => decide(null), !now.picked && !now.suggested),
         item('remap-show', [document.createTextNode(C.onCanvas(r.layers.length))], () => lend.showLayers(r.layers.map((l) => s.scan.layers[l]!.id)))].filter((n): n is HTMLElement => !!n));
     };
     /** The list scrolls, so the menu is placed on the window, under its field or over it, whichever has the room. */
@@ -510,7 +514,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const change = m ? C.willChange(m, t.changed, s.scan.coverage.layers) : C.nothingYet;
     const go = btn('remap-apply', C.applyThem(m), 'p3-btn p3-btn-primary');
     go.disabled = !m;
-    go.onclick = () => { set({ phase: 'applying', asked: s.asked, from: s, at: null }); lend.startRun({ name: s.asked.name, read: s.scan.coverage.layers, include: s.include, edits: editsOf(s.scan, rows, s.picks, s.auto), keep: keepOf(rows, s.picks, s.auto) }); };
+    go.onclick = () => { set({ phase: 'applying', asked: s.asked, from: s, at: null }); lend.startRun({ name: s.asked.name, read: s.scan.coverage.layers, include: s.include, edits: editsOf(s.scan, rows, s.picks, s.auto), keep: keepOf(rows, s.picks, s.auto, s.had) }); };
     if (wide.matches) return { cards: [box('p3-remap-cols', [foundCard(s), matchCard(s, rows, t), previewCard(s, t)])], foot: [tell(change), again, go] };
     const to = (step: Step, role: string, label: string, cls?: P3Class): HTMLButtonElement => { const b = btn(role, label, cls); b.onclick = () => set({ ...s, step }); return b; };
     if (s.step === 'match') return { cards: [matchCard(s, rows, t)], foot: [tell(C.matched(m, rows.length)), to('found', 'remap-back', C.back), to('preview', 'remap-next', C.toPreview(m), 'p3-btn p3-btn-primary')] };
