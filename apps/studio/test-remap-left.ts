@@ -152,6 +152,18 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
   const got = (partial: boolean) => { const b = leftBack(own, { ...l.scan, partial }, new Set(), l.t, [a]); return [b.unread.matches.length, b.lost]; };
   eq([got(true), got(false)], [[1, 0], [0, 0]], '#5563 stopped/two rows of one value with one role: the one it did not reach is kept, though the other is back');
 }
+// ONE VALUE ON A LIGHT LAYER AND A DARK ONE, two rows. The light one is matched, and a stopped scan reads only the dark one.
+{
+  const dual = (name: string, light: string, dark: string) => ({ ...role(name, light), valuesByMode: { l: rgb(light), d: rgb(dark) } });
+  const t: MatchTargets = { ...brand(), collections: [{ id: 'c', defaultModeId: 'l', modes: [{ modeId: 'l', name: 'light' }, { modeId: 'd', name: 'dark' }] }], variables: [dual('background/primary', '#ffffff', '#101010'), dual('background/inverse', '#fafafa', '#fafafa')] };
+  const read = (layers: number[], partial: boolean) => { const scan: LayerScan = { ...scanOf([val('frame', '#ffffff', layers)]), partial, places: [{ page: 'p', modes: { c: 'l' }, marks: [] }, { page: 'p', modes: { c: 'd' }, marks: [] }], layers: [0, 1].map((place) => ({ id: `n${place}`, place })) }; return { scan, rows: matchRows(scan, new Set(), t, include) }; };
+  const all = read([0, 1], false), light = all.rows.find((r) => r.layers[0] === 0)!, dark = all.rows.find((r) => r.layers[0] === 1)!;
+  const own = (rows: readonly MatchRow[], picks: Picks, unread: Unread = { matches: [], skips: [] }) => decidedOf({ rows, wide: rows, picks, auto: false, include, off: new Set(), unread });
+  const cut = read([1], true), got = leftBack(own(all.rows, new Map([[light.key, 'V:background/inverse']])), cut.scan, new Set(), t, cut.rows);
+  eq([[...got.picks], got.unread.matches.map((m) => m.role), got.lost], [[], ['b/color/background/inverse'], 0], '#5563 stopped/a match on light layers is said to be unreached, and is not put on dark ones of the same value');
+  const back = (picks: Picks) => leftBack(own(cut.rows, picks, got.unread), all.scan, new Set(), t, all.rows).picks;
+  eq([back(got.picks).get(light.key), back(new Map([[dark.key, null]])).get(light.key), back(new Map([[dark.key, null]])).get(dark.key)], ['V:background/inverse', 'V:background/inverse', null], '#5563 stopped/a whole scan after it has the light match back, whatever was answered on the dark ones');
+}
 
 eq(REMAP_COPY.leftHint.includes(` ${KEEP_DAYS} days`), true, '#5563 kept/the page says how many days, as the storage has it');
 const offer = (over: object = {}): object => ({ ...left, file: 'Shop', key: 's0.1', sure: true, ...over });

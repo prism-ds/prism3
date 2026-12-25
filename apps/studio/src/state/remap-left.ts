@@ -58,18 +58,18 @@ export const leftOf = (s: Decided, at: number): Omit<Left, 'file'> | null => {
 /** What was left, over a fresh scan's `rows` (`allOf`): each match that still fits and each skip, how many matches don't, and, of a scan that was
  *  stopped, the ones it read no layer for. */
 export const leftBack = (left: Pick<Left, 'matches' | 'skips' | 'include'>, scan: LayerScan, own: ReadonlySet<string>, targets: MatchTargets | null, rows: readonly MatchRow[]): { picks: Picks; lost: number; unread: Unread } => {
-  const fits = new Map(allOf(matchRows(scan, own, targets, left.include, left.matches), matchRows(scan, own, targets, WIDE, left.matches)).map((r) => [r.key, r.saved]));
+  // After a stopped scan a match answers only for what was read: its value may be on a row that was too, and nobody matched that one.
+  const read = new Set(rows.map((r) => r.key)), from = scan.partial ? left.matches.filter((m) => read.has(rowOf(m))) : left.matches;
+  const fits = new Map(allOf(matchRows(scan, own, targets, left.include, from), matchRows(scan, own, targets, WIDE, from)).map((r) => [r.key, r.saved]));
   const picks = new Map<string, string | null>();
   for (const r of rows) {
     const to = fits.get(r.key);
     if (left.skips.includes(r.key)) picks.set(r.key, null);
     else if (to && r.options.some((c) => c.id === to)) picks.set(r.key, to);
   }
-  // A match is back on a row of its own, or on another of the same value: its layers may be told apart another way now. After a stopped
-  // scan a row with a match of its own answers only for that one, since the other's row may be what wasn't reached.
-  const taken = new Set(scan.partial ? left.matches.map(rowOf) : []), read = new Set(rows.map((r) => r.key)), id = (m: Pick<SavedMatch, 'group' | 'value' | 'role'>): string => JSON.stringify([m.group, m.value, m.role]);
-  const on = keepOf(rows, picks, false), got = new Set(on.filter((m) => !taken.has(rowOf(m))).map(id)), there = new Set(on.map((m) => rowOf(m) + id(m)));
-  const missing = left.matches.filter((m) => !got.has(id(m)) && !there.has(rowOf(m) + id(m)));
+  // A match is back on a row of its own, or, in a whole scan, on another of the same value: its layers may be told apart another way now.
+  const id = (m: Pick<SavedMatch, 'group' | 'value' | 'role'>): string => JSON.stringify([m.group, m.value, m.role]), on = keepOf(rows, picks, false), got = new Set(on.map(id)), there = new Set(on.map((m) => rowOf(m) + id(m)));
+  const missing = left.matches.filter((m) => (scan.partial || !got.has(id(m))) && !there.has(rowOf(m) + id(m)));
   const unread = scan.partial ? { matches: missing.filter((m) => !read.has(rowOf(m))), skips: left.skips.filter((k) => !read.has(k)) } : { matches: [], skips: [] };
   return { picks, lost: missing.length - unread.matches.length, unread };
 };
