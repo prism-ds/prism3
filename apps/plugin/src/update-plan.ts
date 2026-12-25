@@ -2540,13 +2540,21 @@ const besideVariants = (p: SetPreview): string[] => {
     p.setRename ? `renamed from ${p.setRename.from}` : '',
   ].filter(Boolean);
 };
+/** #5556: the turned-off variants with work left, in the dry run's words: to remove, and to keep because something uses them. */
+const sizeParts = (p: SetPreview, of: (k: number) => string = String): string[] => {
+  const k = removable(p).length, kept = (p.counts.sizesOff ?? 0) - k;
+  return [k ? SIZES_COPY.due(of(k)) : '', kept > 0 ? SIZES_COPY.kept(of(kept)) : ''].filter(Boolean);
+};
+/** #6351: what the set's row adds to its counts of variants. The turned-off sizes always, since `update` never counts them and
+ *  the update marks the ones in use; the rest only when the update redraws no variant. */
+const besideOf = (p: SetPreview): string[] => (p.blockers.length ? [] : [...(p.counts.update ? [] : besideVariants(p)), ...sizeParts(p, (k) => n(k, 'variant'))]);
 /** One set as Update file's scoped check posts it (#2909): its counts, whether it is blocked (and, #3713, why) or up to date, and, on a
  *  published set, its consumer-breaking line (#2831). `def` is the target's id, which the preview's set name may not
  *  be. */
 export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   def, hash: p.previewHash, members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: p.counts.handEdited, noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
-  ...(!p.blockers.length && !p.counts.update && besideVariants(p).length ? { beside: besideVariants(p) } : {}),
+  ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
@@ -2650,7 +2658,7 @@ export const previewLine = (p: SetPreview): string => {
     c.add ? `${c.add} to add` : '',
     c.drop ? `${c.drop} to mark deprecated` : '',
     // #5556: counted apart from the drops: to remove, and to keep because something uses it.
-    ...((k) => [k ? SIZES_COPY.due(k) : '', c.sizesOff && c.sizesOff > k ? SIZES_COPY.kept(c.sizesOff - k) : ''])(removable(p).length),
+    ...sizeParts(p),
     p.restored ? `${p.restored.length} no longer deprecated` : '',
     c.rename ? `${c.rename} to rename` : '',
     // DRAFT wording for the owner (#3392): members an axis the ledger merges collapses, removed once their placed

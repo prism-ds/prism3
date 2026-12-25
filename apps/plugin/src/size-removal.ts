@@ -131,8 +131,8 @@ const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`
 export const notOurs = (name: string): string => `“${name}” isn’t one Prism3 built, or its name can’t be read`;
 /** DRAFT wording, pre-approved on #5556. */
 export const SIZES_COPY = {
-  due: (k: number): string => `${k} to be removed by the Sizes setting`,
-  kept: (k: number): string => `${k} turned off and kept`,
+  due: (k: number | string): string => `${k} to be removed by the Sizes setting`,
+  kept: (k: number | string): string => `${k} turned off and kept`,
   done: (k: number): string => `${k} removed by the Sizes setting`,
   left: (k: number): string => `${k} turned off and left in the file`,
   otherFiles: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',

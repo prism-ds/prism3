@@ -304,7 +304,8 @@ export type CheckedSet = {
    *  checked can tell the file moved under one of them since. */
   def: string; hash: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
   blocked: boolean; upToDate: boolean;
-  /** #6351 — what the update does beside its variants (`besideVariants`), when it updates none. Absent when there is none. */
+  /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
+   *  no variant, what it does instead. Absent when there is none. */
   beside?: string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes (`SetPreview.themeBlocked`). */
   themeBlocked?: true;

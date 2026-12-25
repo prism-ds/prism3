@@ -202,7 +202,7 @@ export type IconOfferView = { readonly offer: readonly { readonly id: string; re
 export type CheckedSetView = {
   readonly def: string; readonly hash: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
   readonly handEdited: number; readonly noBaseline: number; readonly blocked: boolean; readonly upToDate: boolean;
-  /** #6351 — what the update does beside its variants, when it updates none. */
+  /** #6351 — the sizes turned off, and what the update does beside its variants when it updates none. */
   readonly beside?: readonly string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes: a run with Theme updates it after Theme. */
   readonly themeBlocked?: true;
