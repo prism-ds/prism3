@@ -26,7 +26,7 @@
  *
  * The tone glyph (one vector part templated on the tone, `status-{tone}-solid`: FieldMessage's mark per status in the
  * solid form, so a danger banner and an errored field show the same shape), the content (a text column holding the title and the
- * body, then the action beside it or under it, #5047 below), and a close button (FlushIconButton.Neutral, flush, small, always the `close` glyph with no swap: Q386 on
+ * body, then the action beside it or under it, #5047 below), and a close button (FlushIconButton (neutral), flush, small, always the `close` glyph with no swap: Q386 on
  * #2808; flush per owner QA 2026-10-19, as Dialog's close). The action is ONE nested text Button, small, off by default
  * (owner QA Q533.1: no second action, no outline button, no Button group; the owner's research found no banner with
  * two actions). It is made from Button.Neutral when the file has it (`prefersWhenBuilt`, never a requirement: Q386 on
@@ -349,12 +349,12 @@ export const banner: ComponentDef = {
       },
       close: {
         kind: 'nest',
-        nests: 'flush-icon-button-neutral',
+        nests: 'flush-icon-button',
         stackCentered: true,
         optional: true,
-        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'default', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'default', tone: 'neutral', state: 'rest' } },
         overrides: { swaps: { icon: 'close' } },
-        // Maintainer detail, out of the reader caption (#3610): The close button: a FlushIconButton.Neutral, flush,
+        // Maintainer detail, out of the reader caption (#3610): The close button: a neutral FlushIconButton, flush,
         // small (the bare glyph, no edge or fill, as Dialog's close; owner QA 2026-10-19), always the close glyph,
         // with no swap (Q386).
         note: 'The close button, a bare close icon with no edge or fill, as on a dialog; off by default.',
@@ -575,7 +575,7 @@ export const banner: ComponentDef = {
   },
 
   composition: {
-    composesWith: ['button', 'flush-icon-button-neutral', 'link'],
+    composesWith: ['button', 'flush-icon-button', 'link'],
     alternativeTo: ['dialog', 'field-message', 'badge', 'toast'],
     replacesPatterns: ['a colored div with an icon and `role="alert"` on a message present at load', 'an error shown as a toast that disappears'],
     supersededBy: [],
@@ -610,7 +610,7 @@ export const banner: ComponentDef = {
       '#3554 Q-CC26 A (owner decision 2026-11-11): the close button\'s part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses ("Dismiss error message"), because several banners can share a page, while a Toast is one at a time ("Dismiss") and a Dialog closes ("Close").',
       '#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand\'s rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body\'s last word, in a wrapping, baseline-aligned row, never with the action.',
       '#2924 (owner Q693 A, Q707 A): a brand-wide Banner style, Tinted (the default) or Outlined, which moves the four fill bindings and nothing else. Bold, a solid tone fill, is held on #3038.',
-      'Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton.Neutral with the close glyph fixed and no swap, as Dialog\'s close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.',
+      'Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton (neutral) with the close glyph fixed and no swap, as Dialog\'s close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.',
       '#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root\'s `minWidth`; in code clamped to the host.',
       'Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6\'s two actions; the full width made visibly different (Q533.4).',
       'Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.',

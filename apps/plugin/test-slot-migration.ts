@@ -45,6 +45,7 @@
  *               migration's capture is part of the set's preview hash.
  *   #5892 …    a value Figma refuses leaves the slot at its defaults, the labels saved and named, and the next run puts them in.
  *   #5893 …    a slot, body or button changed since an unfinished run stays as it is, named with what wasn't put back.
+ *   #5890 …    an instance worked on while the update runs keeps what was typed, before its variant's turn and after.
  *   dialog/…    #2661 — the footer's two fixed Buttons move into a nested Button.Group's slot, which holds the same two by
  *               default: a designer's changed labels land on those defaults in order, an unchanged instance is left
  *               out, and a swapped or hidden button is named. Driven on a hand-built model of the placed instances
@@ -698,6 +699,31 @@ section('changed since — after a close, a slot the designer has since changed 
     `#5893 already filled: a slot the closed run had filled is not remade, and isn't called changed (${JSON.stringify(labelsIn(inst))})`);
 }
 
+section('changed meanwhile — an instance on a page, worked on while the update runs (#5890)');
+{
+  // EXPECTED is the label typed here. Mutations: the read of the placed instances before a variant's turn dropped
+  // (`edits.guard`) → `#5890 before its turn/kept`; the read before the fill dropped → `#5890 after its turn/kept`.
+  const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
+  const row = (i: Placed): Model => i.children.find((c) => c.name === 'row1')!;
+  const typed = { 'Label#1:0': 'Typed meanwhile' } as never;
+  const go = async (at: number, edit: (last: Placed, first: Placed) => void) => {
+    const w = await world(LEGACY['checkbox-group'](), target.plans);
+    const placed = (w.set().children as Node[]).map((m, i) => w.put(place(`On page ${i + 1}`, m, w.set(), {}, { row1: { props: { 'Label#1:0': `Email ${i + 1}` } } }), m));
+    let k = 0;
+    const r = await applyUpdate(w.host, w.api as any, [target], previewHashOf(await previewUpdate(w.host, [target])), { chunk: 1, yieldTo: async () => { if (++k === at) edit(placed.at(-1)!, placed[0]); } });
+    return { w, placed, r, lines: applyVerdict(r).lines, last: placed.at(-1)!, first: placed[0] };
+  };
+  const b = await go(2, (last) => { row(last).setProperties!(typed); });
+  ok(!slotOf(b.last) && (row(b.last).componentProperties as Record<string, { value: Val }>)['Label#1:0'].value === 'Typed meanwhile', '#5890 before its turn/kept: a label typed on an instance before its variant is written stays on it');
+  const line = b.lines.find((l) => l.includes('an instance of it changed while the update was running')) ?? '';
+  ok(line.includes('1 variant left') && b.placed.slice(0, -1).every((p, i) => labelsIn(p)[0] === `Email ${i + 1}`), `#5890 before its turn/named: the variant is left and named, and the other instances are carried (${line})`);
+  await applyUpdate(b.w.host, b.w.api as any, [target], previewHashOf(await previewUpdate(b.w.host, [target])));
+  ok(labelsIn(b.last)[0] === 'Typed meanwhile' && setUpToDate((await previewUpdate(b.w.host, [target])).sets[0]), `#5890 before its turn/next run: the next run carries the label typed then (${JSON.stringify(labelsIn(b.last))})`);
+  const a2 = await go(5, (_, first) => { slotOf(first)!.children[0].setProperties!(typed); });
+  const said = a2.lines.find((l) => l.includes('On page 1"')) ?? '';
+  ok(labelsIn(a2.first)[0] === 'Typed meanwhile' && said.includes('changed while the update was running') && said.includes('"Email 1"'), `#5890 after its turn/kept: a label typed into the new slot before it's filled stays, and what it held before is named (${said})`);
+}
+
 // ---- stopped, slot text (#3225) ------------------------------------------------------------------------------------
 
 section('stopped/text — a Banner set that stops part-way still fills each body whose properties exist, and names the rest (#3697 H1)');
@@ -724,7 +750,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
       body: { kind: 'box', role: 'presentation', contentSlot: true, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } }, crossAxisFill: true, children: ['placeholder'] },
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } as Record<string, PartDef> },
-    composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button-neutral'] },
+    composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button'] },
     figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } as never },
   };
   // The shim declares no property on the base's nested Button and FlushIconButton, so their overrides report themselves.

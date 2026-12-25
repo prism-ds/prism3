@@ -324,8 +324,7 @@ const accept = async () => {
   const byKey = new Map(current.rules.map((r) => [r.key, r]));
   for (const [key, was] of Object.entries(old.live)) if (!byKey.has(key)) byKey.set(key, { key, sel: was.sel, conds: was.conds, props: [], gone: true });
   const keys = [...byKey.values()];
-  // Build first: the plugin suites do not check their bundle's freshness (#2101), and a sweep over a stale
-  // bundle records the old UI.
+  // Build first: every suite refuses a bundle older than its sources (#2037, #2067, #2101), so a stale one would end the sweep.
   for (const w of ['@prism3/studio', '@prism3/plugin']) if (run('npm', ['run', '-w', w, 'build'], { stdio: 'ignore' }) !== 0) { console.error(`✗ live-css --accept: ${w} build failed`); process.exit(1); }
   const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'live-css-'));
   const keyFile = join(tmp, 'keys.json');

@@ -57,7 +57,7 @@ const BRAND = o({
   id: T, name: T, root: T,
   modes: [T],
   customModes: [o({ 'name*': T, 'base*': T, brand: T })],
-  overrides: every(every(o({ palette: T, '*': ANY }))),
+  overrides: every(every(o({ palette: T, step: T }))),
   modeAnchors: every(every(N)),
   modePalettes: every(every(T)),
   modeLevers: every(o({
@@ -77,7 +77,7 @@ const BRAND = o({
   // Settings with a list of choices, each refused by name where it is read.
   ...each('disabledStrategy rampStrength iconContrast outlineInteraction outlineHoverFill outlineWash neutralEmphasis raisedSurface scrimStrength secondaryTextGround interactiveGround interactiveBorder glassRoles radioDot statusSubtleInks', ANY),
   ...each('density controlShape fieldStyle searchFieldStyle tagStyle dialogTitleSize bannerStyle componentSizes rtlComponents currentIndicator buttonIcons buttonContentSize buttonLabelWeight buttonTextHover buttonBorderWeight personality', ANY),
-  disabledMin: { min: 3, max: 4.5 }, strictInteractiveContrast: B, radiusHairline: B,
+  disabledMin: { min: 3, max: 4.5 }, strictInteractiveContrast: B, exactBrandColor: B, radiusHairline: B,
   interactivePalettes: [o({ name: T, 'palette*': T, anchorStep: N })],
   actionAnchorStep: N, destructiveAnchorStep: N, linkStateRungs: o(each('hover pressed visited', COUNT)),
   motionPersonality: o({
@@ -96,7 +96,7 @@ const BRAND = o({
   }),
   shadow: o({ softness: or(N, T), tint: o({ hue: N, amount: N }) }),
   layout: o({ breakpoints: [or(N, 'null')], columns: N, columnOverrides: every(N), gutterOverrides: every(N), marginOverrides: every(N), containerMax: or(N, T), containerNarrow: or(N, T) }),
-  gradients: or(B, [o({ 'name*': T, kind: T, angle: N, center: [UNIT], shape: T, interpolation: T, samples: { min: 2, whole: true }, 'stops*': [o({ 'palette*': T, 'step*': N, 'position*': UNIT })] })]),
+  gradients: or(B, [o({ 'name*': T, kind: T, angle: N, center: [UNIT], shape: T, interpolation: T, samples: { min: 2, max: 32, whole: true }, 'stops*': [o({ 'palette*': T, 'step*': N, 'position*': UNIT })] })]),
   radiusScale: or(N, T), baseMd: N, buttonMinWidthMultiplier: N,
   icons: o({ map: OPEN, glyphs: every(o({ path: ANY, fillRule: ANY })) }),
 });
