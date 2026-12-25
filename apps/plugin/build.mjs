@@ -283,9 +283,9 @@ const buildUiHtml = async (id) => {
     // the plugin ships inside a versioned manifest and so has no commit to claim. True, and it made the
     // field unfalsifiable: `plugin` is the same string in every checkout, so the one panel chip that could
     // have answered "which tree is Figma running?" answered "a plugin" (#836).
-    // PRISM3_TEST_HOOKS (#2098): the web smoke suite's hook, never in the plugin; defined so no bare identifier is left.
+    // PRISM3_TEST_HOOKS (#2098): the suite's hooks, on a URL parameter Figma's window never has (#5484), and never in a release.
     // PRISM3_NETWORK (#3138): false only in the offline variant, where every network branch (the web-font loader) drops.
-    define: { PRISM3_HOST: '"figma"', PRISM3_BUILD: JSON.stringify(id), PRISM3_TEST_HOOKS: 'false', PRISM3_DEV: String(!release), PRISM3_NETWORK: String(!offline) },
+    define: { PRISM3_HOST: '"figma"', PRISM3_BUILD: JSON.stringify(id), PRISM3_TEST_HOOKS: String(!release), PRISM3_DEV: String(!release), PRISM3_NETWORK: String(!offline) },
     minifySyntax: release,   // as `mainOpts` (#2530): a dead dev branch is dropped, not kept as text
     minifyWhitespace: release,   // as `mainOpts` (#4232): names kept, whitespace gone
     // The studio chrome stylesheet is a real .css file since #769, imported by the studio's entry.ts as TEXT.

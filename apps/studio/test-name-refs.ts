@@ -37,6 +37,8 @@ import * as I from './src/state/interactive-input';
 import * as B from './src/state/brand-input';
 
 let executed = 0, failed = 0;
+/** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
+const renamed = (i: number, to: string): boolean => P.renameBrandColor(i, to) === null;
 const ok = (cond: boolean, label: string): void => {
   executed++;
   if (cond) { console.log(`  ✓ ${label}`); return; }
@@ -107,7 +109,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
       promo: { sets: { acc: { hover: 'neutral.100' } } },
     } as BrandInput['outlineHoverFill'];
   } },
-  outlineWash: 'numbers', neutralEmphasis: 'an enum', raisedSurface: 'an enum', scrimStrength: 'an enum', secondaryTextGround: 'an enum', interactiveGround: 'an enum', interactiveBorder: 'an enum',
+  outlineWash: 'numbers', neutralEmphasis: 'an enum', raisedSurface: 'an enum', scrimStrength: 'an enum', rampStrength: 'an enum', secondaryTextGround: 'an enum', interactiveGround: 'an enum', interactiveBorder: 'an enum', exactBrandColor: 'a boolean',
   glassRoles: [
     { heldOnRemove: true, seed: (b) => { b.glassRoles = { card: { palette: 'acc.100', alpha: 60 } }; } },
     // A semantic role path under the color's column (#3710 review): it names the column, so it follows a rename and
@@ -207,7 +209,7 @@ for (const s of scenarios) {
 
   // Rename the color. Nothing may still say `acc`.
   seeded(s);
-  ok(P.renameBrandColor(0, 'acx'), `${s.field}: renaming acc to acx is taken`);
+  ok(renamed(0, 'acx'), `${s.field}: renaming acc to acx is taken`);
   ok(resolves() === null, `${s.field}: after the rename the brand resolves (${resolves() ?? 'yes'})`);
   ok(!survivors('acc', 'all').length, `${s.field}: after the rename nothing names acc (${survivors('acc', 'all').join(', ') || 'none'})`);
 
@@ -286,7 +288,7 @@ console.log('\nM1: a brand the engine already refused is not the change\'s refus
   };
   const before = preRefused();
   ok(before !== null, `the pre-refused brand is refused before the change (${before})`);
-  ok(P.renameBrandColor(0, 'acx'), 'a pre-refused brand takes the rename of acc to acx');
+  ok(renamed(0, 'acx'), 'a pre-refused brand takes the rename of acc to acx');
   ok(store.brandState.brandColors?.[0]?.name === 'acx' && !survivors('acc', 'all').length,
     `after the rename the brand names acx and nothing names acc (${survivors('acc', 'all').join(', ')})`);
   preRefused();

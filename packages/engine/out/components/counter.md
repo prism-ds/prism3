@@ -101,7 +101,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `field-label`, `flush-icon-button-neutral`, `focus-ring`, `field-message`
+- **Built from:** `field-label`, `flush-icon-button`, `focus-ring`, `field-message`
 - **Instead, consider:** `select`, `segmented-control`, `text-field`
 - **Often used with:** `button`
 - **Replaces:**
@@ -140,7 +140,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 18 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -367,8 +367,8 @@ Keyed by `appearance`, `state`.
 ### Nesting and properties
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
-- `container/control/decrement` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
-- `container/control/increment` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/decrement` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/increment` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
 - `container/message` nests `field-message` at `status=default`
 - `container/control/focusRing` nests `focus-ring` at `surface=default`
 
