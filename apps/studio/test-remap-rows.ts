@@ -8,10 +8,11 @@
  * brand; this one holds what the page does with its answers.
  *
  * Mutations this fails by name (`state/remap.ts`): a near role picked by Auto match → `auto/…`; rows not split by their answer →
- * `split/…`; the furthest difference not kept → `joined/…`; `changed` added up row by row → `changed/…`; a skip not remembered →
+ * `split/…`; the furthest difference not kept → `joined/…`; the state left out of the answer, or the nearest role left in it with nothing close →
+ * `split/…`; the layers' own variable not kept → `edits/…`; `changed` added up row by row → `changed/…`; a skip not remembered →
  * `picks/…`; `closeness` naming a number for a style → `words/…`.
  */
-import { closeness, matchRows, roleText, rowNow, tallyOf, valueText, type LayerScan, type MatchRow, type MatchTargets, type Picks } from './src/state/remap';
+import { closeness, editsOf, matchRows, roleText, rowNow, tallyOf, valueText, type LayerScan, type MatchRow, type MatchTargets, type Picks } from './src/state/remap';
 
 let failed = 0;
 let executed = 0;
@@ -88,6 +89,34 @@ eq(both.map((r) => [r.layers.length, words(r)]), [[2, 'Close · 2px']], '#5563 s
 const shades = matchRows(scanOf([val('color', 'frame', '#181818', [0, 8])]), new Set(), { ...targets, variables: [color('background/primary', FILLS, '#1a1a1a', '#101010')] }, { hidden: false, locked: false });
 // ΔE 0.6 from the light screen's #1a1a1a, 2.2 from the dark one's #101010.
 eq([shades.length, words(shades[0]!)], [1, 'Close · ΔE 2.2'], '#5563 joined/a role near on two screens says how far off it is on the worse one');
+// Nothing close on either screen, and the nearest role is a different one on each: no one has been asked to choose, so it is one row.
+const far = { ...targets, variables: [color('background/primary', FILLS, '#000000', '#ff8800'), color('background/secondary', FILLS, '#ff8800', '#000000')] };
+const near1 = (layer: number): string | undefined => matchRows(scanOf([val('color', 'frame', '#ff00ff', [layer])]), new Set(), far, { hidden: false, locked: false })[0]?.options[0]?.id;
+eq([near1(0), near1(8)], ['background/primary', 'background/secondary'], '#5563 split/premise: the nearest role differs by screen');
+eq(matchRows(scanOf([val('color', 'frame', '#ff00ff', [0, 8])]), new Set(), far, { hidden: false, locked: false }).map((r) => [r.state, r.layers.length, r.note]), [['none', 2, null]], '#5563 split/a value with nothing close is one row, whatever its nearest role is on each screen');
+// One role, the same value on the light screen and close to it on the dark one: only one of the two is matched by Auto match.
+const partly = matchRows(scanOf([val('color', 'frame', '#1a1a1a', [0, 8])]), new Set(), { ...targets, variables: [color('background/primary', FILLS, '#1a1a1a', '#1c1c1c')] }, { hidden: false, locked: false });
+eq(partly.map((r) => [r.state, r.layers, r.note]), [['exact', [0], 'light'], ['near', [8], 'dark']], '#5563 split/the same role is two rows where it is the value on one screen and only close on the other');
+// A button has its own role on the dark screen only; everywhere else both take the page's. Neither the use nor the mode sets the two apart.
+const crossed = { ...targets, variables: [color('background/primary', FILLS, '#777777', '#777777'), color('interactive/primary/fill/rest', FILLS, '#000000', '#777777')] };
+eq(matchRows(scanOf([val('color', 'frame', '#777777', [0, 8]), val('color', 'button', '#777777', [1, 9])]), new Set(), crossed, { hidden: false, locked: false }).map((r) => [r.options[0]!.id, [...r.layers].sort(), r.note]),
+  [['background/primary', [0, 1, 8], 'frames, light; frames, dark; buttons, light'], ['interactive/primary/fill/rest', [9], 'buttons, dark']], '#5563 split/every row of a split value says which layers it is, by use and mode together when neither is enough');
+
+// What Apply is told.
+const old = { kind: 'variable', id: 'old', name: 'Ink', collection: 'x', remote: true } as const;
+const scan = scanOf([val('color', 'frame', '#ffffff', [0, 1]), val('color', 'frame', '#ffffff', [2], old), val('color', 'frame', '#f0f0f0', [3]), { ...val('color', 'text', '#101010', [5]), refs: [{ layer: 5, fields: ['fills'], at: [0, 4] }] }]);
+const listed = matchRows(scan, new Set(), targets, { hidden: false, locked: false });
+eq(editsOf(scan, listed, none, false), [], '#5563 edits/nothing matched asks for nothing');
+eq(editsOf(scan, listed, none, true), [
+  { category: 'color', value: '#ffffff', was: null, to: 'background/primary', refs: [{ id: 'n0', fields: ['x'] }, { id: 'n1', fields: ['x'] }] },
+  { category: 'color', value: '#ffffff', was: 'old', to: 'background/primary', refs: [{ id: 'n2', fields: ['x'] }] },
+  { category: 'color', value: '#101010', was: null, to: 'text/primary', refs: [{ id: 'n5', fields: ['fills'], at: [0, 4] }] },
+], '#5563 edits/each matched value, its layers and fields, apart by what held it, and no value that waits for Use');
+// A layer whose gap and padding hold one value but become different roles is asked for once under each, with its own field.
+const gaps = [{ ...targets.variables.find((v) => v.id === 'space/200')!, id: 'gap', name: 'b/space/gap', scopes: ['GAP'] }];
+const sides = scanOf([{ ...val('space', 'gap', 16, [0]), refs: [{ layer: 0, fields: ['itemSpacing'] }] }, { ...val('space', 'padding', 16, [0]), refs: [{ layer: 0, fields: ['paddingTop'] }] }]);
+eq(editsOf(sides, matchRows(sides, new Set(), { ...targets, variables: gaps }, { hidden: false, locked: false }), none, true).flatMap((e) => e.refs.flatMap((r) => r.fields)), ['itemSpacing', 'paddingTop'], '#5563 edits/a layer that holds a value in two fields is written in both');
+
 eq(rowsOf([val('paint', 'shape', 'IMAGE', [0])]).length, 0, '#5563 rows/an image has no role to match');
 eq(matchRows(scanOf([val('color', 'frame', '#ffffff', [0])]), new Set(), null, { hidden: false, locked: false }).map((r) => [r.state, words(r)]), [['none', 'Nothing close']], '#5563 rows/with no brand to match to, the value is still listed');
 

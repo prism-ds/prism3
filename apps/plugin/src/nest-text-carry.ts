@@ -44,7 +44,8 @@ export type NestNode = {
  *  from `lost` because it has its own approved line. A down arrow on show is a value: `expansion` (`ARROW`). */
 export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true;
   /** #5718: the label already written, kept only to name the item (`reportOnly`). Never a value to write. */ named?: string;
-  /** #5893: read back from an unfinished run, the values changed since, by property. Read each time, never written. */ changed?: string[] };
+  /** #5893: read back from an unfinished run, the values changed since, by property. Read each time, never written. */ changed?: string[];
+  /** #5890: changed while the update was running. */ meanwhile?: true };
 export type NestTextCarry = { nests: string[]; instances: NestTextCapture[] };
 
 const bare = (k: string): string => k.split('#')[0];
@@ -240,7 +241,7 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
     const where = `${setName} instance "${c.name}"`;
     if (!inst) { out.misses.push(`${where}: no longer in the file`); continue; }
     const on = c.page ? `${where} on ${c.page}` : where;
-    if (c.changed?.length) out.left.push(changedLine(on, savedValues(c, c.changed)));
+    if (c.changed?.length) out.left.push(changedLine(on, savedValues(c, c.changed), c.meanwhile));
     const keys = Object.keys(inst.componentProperties ?? {});
     const want: Record<string, string> = {};
     for (const [to, v] of Object.entries(c.values)) {

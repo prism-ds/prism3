@@ -45,16 +45,15 @@
  * becomes a select, only the top row stays sticky, and the bar's text buttons drop to their glyphs.
  *
  * THE BAR'S FIT (#2214, the owner's BL1 A+B, BL2 A, BL3 A). Above the narrow tier, when the full bar would not fit on
- * one row, the tile labels, then the product name, then the plugin's file row, then the brand name (cut short, Q83 A)
- * give way, each by a measured check that sets `data-bar-fit`, reusing the narrow tier's rules where it has them. At the
- * narrow tier (#2262, the owner's A), whose rows are its own, only the last step applies: the brand name is cut. See
- * `fitBar`.
+ * one row, the brand name is cut short (Q83 A), by a measured check that sets `data-bar-fit`. The narrow tier (#2262,
+ * the owner's A) does the same. See `fitBar`.
  */
 import { redrawKept } from '../ui/lever-kit';
 import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
 import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
+import { messageCards, type MessageCards } from './message-cards';
 import { mountRail } from './rail';
 import { mountDocumentation, type DocumentationLend } from './documentation';
 import { mountRemap, type RemapLend } from './remap';
@@ -153,6 +152,9 @@ const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 
 export const NARROW_MAX = 560;
 /** Q5484.7 A: up to this frame width one pane shows at a time. The frame is the window less the 60px rail, so an 820px window. */
 export const ONE_PANE_MAX = 760;
+/** #6328 (Q-AX1 A): in a window under this height with one pane showing, everything under the top bar scrolls together
+ *  (`data-short`). At 400% zoom the title row and Color's sub-pages held 143 of 256px, and the settings had 80. */
+export const SHORT_BELOW = 400;
 /** #1975: the levers pane width below which it is `data-fit="snug"`, a width class for the same reason as narrow mode.
  *  #3553 M2 A raised it from 360 to 480: a fill row (swatch | name | step picker) does not fit one line until the pane is
  *  about 480 wide, so between 360 and 480 the picker squeezed the name to 20–40px. The two panes reach 480 at a 1200 web
@@ -171,6 +173,8 @@ export type Frame = {
   readonly verdict: HTMLElement;
   /** Slot: the notices row, under the top bar: the error strip (`notices.ts`). */
   readonly notices: HTMLElement;
+  /** The message cards (#5484): `put` a message, or `drop` it by its id. */
+  readonly cards: MessageCards;
   /** Publish the sticky region's height as `--chrome-h`. */
   readonly syncSticky: () => void;
   /** The layer a window opens in, over everything the frame draws (S12: the start window and its guard). Empty, and
@@ -540,6 +544,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
+  // #5484: before the drawer's and the windows' layers, so each covers the cards and holds them inert with the page.
+  const cards = messageCards(cleanups, host === 'figma');
+  root.append(cards.node);
+  document.body.append(...cards.lines);
   if (update) root.append(update.layer, update.toast);
   // #6323, #6329: the writes' polite lines sit on the body, as the levers' do (`choice-live-holder`): the open Updates drawer
   // holds the frame before it inert, and the minimized strip hides the frame whole, and either would silence a line inside.
@@ -617,12 +625,28 @@ export const mountFrame = (app: HTMLElement, opts: {
    *  hidden one at narrow widths reads 0) keeps what it had. Nothing persists it: a reload starts afresh. */
   const scrollMemo = new Map<NewPageKey, { levers: number; preview: number }>();
   const drawn = (n: HTMLElement): boolean => n.getClientRects().length > 0;
+  /** #6328: how far a pane is scrolled. In a short window the frame scrolls in its place, so it is how far the pane's top
+   *  has gone up past the bar. */
+  const paneTop = (n: HTMLElement): number => ('short' in root.dataset ? Math.max(0, bar.getBoundingClientRect().bottom - n.getBoundingClientRect().top) : n.scrollTop);
+  /** Turn the short layout on or off, and keep the chosen pane where it was. The frame scrolls for as long as `data-short`
+   *  is on, so the place can still be read once the window shows both panes. Both are drawn by then, so it asks for the
+   *  pane the person chose, never the first one drawn. */
+  const syncShort = (): void => {
+    if (!drawn(root)) return;   // minimized: the strip's own window is short, and the frame is not in it
+    const short = root.dataset.panes === 'one' && innerHeight < SHORT_BELOW;
+    if (short === 'short' in root.dataset) return;
+    const n = pane === 'preview' ? previewBody : levers, top = drawn(n) ? paneTop(n) : 0;
+    root.scrollTop = 0;
+    root.toggleAttribute('data-short', short);
+    syncSticky();
+    if (top) if (short) root.scrollTop = top + n.getBoundingClientRect().top - bar.offsetHeight; else n.scrollTop = top;
+  };
   const unmountPanes = (): void => {
     if (mounted) {
       const was = scrollMemo.get(mounted);
       scrollMemo.set(mounted, {
-        levers: drawn(levers) ? levers.scrollTop : was?.levers ?? 0,
-        preview: drawn(previewBody) ? previewBody.scrollTop : was?.preview ?? 0,
+        levers: drawn(levers) ? paneTop(levers) : was?.levers ?? 0,
+        preview: drawn(previewBody) ? paneTop(previewBody) : was?.preview ?? 0,
       });
     }
     // A glide in flight belongs to the page being released, and so does any edit note.
@@ -865,64 +889,40 @@ export const mountFrame = (app: HTMLElement, opts: {
   const syncSticky = (): void => {
     const sticky = getComputedStyle(head).display === 'contents' ? bar : head;
     document.documentElement.style.setProperty('--chrome-h', `${sticky.offsetHeight}px`);
+    // #6328: the short layout's first row, and what a scroll into view stops under, are the bar's own height.
+    const short = 'short' in root.dataset && root.dataset.layout === 'panes';
+    root.style.scrollPaddingTop = short ? `${bar.offsetHeight + 8}px` : '';   // and room for the focus ring
+    root.style.gridTemplateRows = short ? `${bar.offsetHeight}px repeat(5, max-content)` : '';
   };
   // ── the bar's fit (#2214; the owner's BL1 A+B, BL2 A and BL3 A, 2026-10-06) ─────────────────────────────────────
-  // Above the narrow tier, on both hosts, the bar is one row whenever it fits. When the full bar would not, these give
-  // way in order, each by a measured fit check (`data-bar-fit`): every tile label together (`glyphs`; Apply Theme keeps
-  // its text), then the product name beside the logo (`logo`, the logo kept, as at the narrow tier), then the narrow
-  // tier's two rows (`rows`: Pages, Figma and Apply Theme on the second, Apply Theme at the right; only where the bar
-  // has that file row), then the brand switcher's name, cut short with an ellipsis (`trim`, the owner's Q83 A), so the
-  // first row still holds. While it is cut, the full name stays its accessible name (its text) and its tooltip
-  // (`title`). The bar is never wrapped any other way. Each step's width is derived from ONE measurement of
-  // the full bar, everything shown, so it never depends on the step that happens to be drawn and the state cannot
-  // flap; it is taken once per content change (a mutation in the bar's controls, a font load, a change of tier) and
-  // reused while only the width moves. A breakpoint would not hold: a longer brand name needs the steps sooner.
-  // At the narrow tier only the cut name applies (#2262); see `fitBar`.
-  type FitWidths = { readonly full: number; readonly glyphs: number; readonly logo: number; readonly rows: number | null };
-  let fitWidths: FitWidths | null = null;
-  const measureFit = (): FitWidths => {
+  // The bar is one row whenever it fits. When it would not, by a measured check, the brand switcher's name is cut short
+  // with an ellipsis (`data-bar-fit="trim"`, the owner's Q83 A; at the narrow tier too, #2262). While it is cut, the full
+  // name stays its accessible name (its text) and its tooltip (`title`). The width is derived from ONE measurement of the
+  // full bar, so it never depends on what is drawn and the state cannot flap; it is taken once per content change (a
+  // mutation in the bar's controls, a font load, a change of tier) and reused while only the width moves. A breakpoint
+  // would not hold: a longer brand name needs the cut sooner. (The steps before it dropped the tiles' labels, the product
+  // name and a second row, and left with them, #3010.)
+  let fullWidth: number | null = null;
+  const measureFit = (): number => {
     delete root.dataset.barFit;   // everything shown; the step is set again before anything is drawn
-    const w = (n: Element | null): number => (n ? n.getBoundingClientRect().width : 0);
-    const gap = parseFloat(getComputedStyle(barMain).columnGap);
-    const rowBreak = barMain.querySelector(':scope > .p3-bar-break');
-    let full = 0, first = 0, n = 0, nFirst = 0, beforeBreak = true, labels = 0, name = 0;
+    let full = 0, n = 0;
     for (const c of barMain.children) {
-      if (c === rowBreak) beforeBreak = false;
       if (c.getClientRects().length === 0) continue;   // not drawn, or a box-less layer (`display: contents`)
       const cs = getComputedStyle(c);
       if (cs.position === 'absolute' || cs.position === 'fixed') continue;
       n++;
-      if (beforeBreak) nFirst++;
       // A spacer grows into the free space and asks for none, so it adds only its gaps, less any margin that takes one
       // back (#4808: the narrow bar's spacer, `chrome.css`).
-      const own = (parseFloat(cs.flexGrow) > 0 ? 0 : w(c)) + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
-      full += own;
-      if (beforeBreak) first += own;
+      full += (parseFloat(cs.flexGrow) > 0 ? 0 : c.getBoundingClientRect().width) + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
     }
-    // A tile is a column, as wide as its widest child: without its label, as wide as its mark.
-    for (const t of barMain.querySelectorAll('.p3-tile')) {
-      if (t.getClientRects().length === 0) continue;
-      labels += Math.max(0, w(t.querySelector('.p3-tile-label')) - w(t.querySelector('.p3-tile-mark')));
-    }
-    const nameNode = barMain.querySelector('.p3-mark-name');
-    if (nameNode && nameNode.getClientRects().length) name = w(nameNode) + parseFloat(getComputedStyle(nameNode.parentElement!).columnGap);
-    full += Math.max(0, n - 1) * gap;
-    first += Math.max(0, nFirst - 1) * gap;
-    return { full, glyphs: full - labels, logo: full - labels - name, rows: rowBreak ? first - labels - name : null };
+    return full + Math.max(0, n - 1) * parseFloat(getComputedStyle(barMain).columnGap);
   };
   const fitBar = (): void => {
     const room = barMain.getBoundingClientRect().width;
     if (!room) return;   // not laid out yet: the observer calls again once it is
-    fitWidths ??= measureFit();
-    const fits = (x: number): boolean => x <= room + 0.01;
-    const f = fitWidths;
-    // The narrow tier (#2262, the owner's A, 2026-10-09) already draws its own rows: the labels and the product name
-    // dropped, and on the plugin the file row below. Its one step is Q83 A's: when its first row would not fit, the
-    // brand switcher's name is cut, by the same measured check, so a long name never wraps that row anywhere else. The
-    // measurement is taken under the narrow rules (a change of tier clears it), so the labels and name add nothing.
-    const step = root.dataset.w === 'narrow' ? (fits(f.rows ?? f.full) ? null : 'trim')
-      : fits(f.full) ? null : fits(f.glyphs) ? 'glyphs' : fits(f.logo) ? 'logo' : f.rows !== null && fits(f.rows) ? 'rows' : 'trim';
-    if (step) root.dataset.barFit = step; else delete root.dataset.barFit;
+    fullWidth ??= measureFit();
+    const trim = fullWidth > room + 0.01;
+    if (trim) root.dataset.barFit = 'trim'; else delete root.dataset.barFit;
     const sw = barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]');
     const nameEl = sw?.querySelector<HTMLElement>('.p3-brand-name');
     const full = nameEl?.textContent ?? '';
@@ -931,7 +931,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     // drawn name, `trim` already set: its text's own width (a Range) past its box, beyond one layout unit, to the
     // fraction of a pixel that whole-pixel `scrollWidth` and `clientWidth` round away.
     let cut = false;
-    if (nameEl && step === 'trim') {
+    if (nameEl && trim) {
       const r = document.createRange();
       r.selectNodeContents(nameEl);
       cut = r.getBoundingClientRect().width > nameEl.getBoundingClientRect().width + 1 / 64;
@@ -956,7 +956,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (!fits) paneToggle.dataset.icons = 'true';
   };
   const measure = document.createElement('canvas');
-  const refit = (): void => { fitWidths = null; fitBar(); fitSwitch(); };
+  const refit = (): void => { fullWidth = null; fitBar(); fitSwitch(); };
   const mo = new MutationObserver(refit);
   mo.observe(barMain, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-busy', 'disabled'] });
   document.fonts.addEventListener('loadingdone', refit);
@@ -966,8 +966,9 @@ export const mountFrame = (app: HTMLElement, opts: {
     // goes by itself, and must not turn the page to the other layout as it does.
     const w = app.getBoundingClientRect().right - root.getBoundingClientRect().left;
     const tier = w <= NARROW_MAX ? 'narrow' : 'wide';
-    if (root.dataset.w !== tier) { root.dataset.w = tier; fitWidths = null; }
+    if (root.dataset.w !== tier) { root.dataset.w = tier; fullWidth = null; }
     root.dataset.panes = w <= ONE_PANE_MAX ? 'one' : 'two';
+    syncShort();
     fitBar();
     fitSwitch();
     syncSticky();
@@ -984,6 +985,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   cleanups.push(() => leversFit.disconnect());
   root.dataset.w = app.getBoundingClientRect().width <= NARROW_MAX ? 'narrow' : 'wide';
   root.dataset.panes = app.getBoundingClientRect().width <= ONE_PANE_MAX ? 'one' : 'two';
+  syncShort();
 
   render();
 
@@ -997,7 +999,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   };
 
   return {
-    head, bar: barSlot, barMain, notices, verdict, syncSticky, layer,
+    head, bar: barSlot, barMain, notices, cards, verdict, syncSticky, layer,
     setHome,
   };
 };

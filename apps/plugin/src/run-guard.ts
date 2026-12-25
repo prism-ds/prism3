@@ -33,7 +33,7 @@ export const NODE_WRITE_COMMANDS = ['set-properties', 'swap-instances', 'restyle
 export type NodeWriteCmd = typeof NODE_WRITE_COMMANDS[number];
 
 /** The operations that write, by the agent command's name (the wire's names for them). */
-export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'style-guide' | 'prune' | 'set-properties';
+export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'style-guide' | 'prune' | 'set-properties' | 'remap';
 
 /** Each operation's title, as the Activity drawer shows it (`apps/studio/src/shell/activity.ts` `OP_TITLE`). Two copies, because the
  *  plugin's main thread does not bundle the shell; `test-agent-link.ts`'s `busy/titles` keeps them equal (#1995). */
@@ -42,6 +42,8 @@ export const TITLE: Readonly<Record<WriteCmd, string>> = {
   // #5329 Q5316.1 A (approved title): the agent's node writes, one operation. The refusal `busyMessage`
   // fills with it, "Layer edits is already running. Try again when it finishes.", is approved (2026-12-13).
   'set-properties': 'Layer edits',
+  // #5563: the panel's Remap run. No agent command has the name.
+  remap: 'Remap',
 };
 
 export const isWriteCmd = (cmd: string): cmd is WriteCmd => Object.prototype.hasOwnProperty.call(TITLE, cmd);

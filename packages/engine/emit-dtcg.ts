@@ -30,6 +30,7 @@ import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFi
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { nearest } from './nearest';
+import { overrideNameErrors } from './override-names';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
 import { iconSuccessor } from './icon-set';
@@ -328,7 +329,11 @@ export const contractReportRow = (roleKey: string, r: { path: string; ratio: num
 };
 const brandSchema = JSON.parse(readFileSync(resolve(here, './schema/theme-schema.json'), 'utf8'));
 /** Validate a parsed BrandInput against the canonical theme-schema.json contract. */
-export const validateBrandInput = (input: unknown): string[] => validate(input, brandSchema, brandSchema.$defs ?? {});
+export const validateBrandInput = (input: unknown): string[] => {
+  const errors = validate(input, brandSchema, brandSchema.$defs ?? {});
+  // Which colors a brand has depends on its settings, so the names under `overrides` are held here, not by the schema (#6376).
+  return errors.length ? errors : overrideNameErrors(input as BrandInput);
+};
 /** One schema node's refusals for `data`, read against the brand schema's `$defs`: how `test.ts` reaches a nested
  *  `pattern` without building a whole brand around it (#4200). */
 export const validateSchemaNode = (data: unknown, schema: unknown, path = 'the value', schemaPath = ''): string[] => validate(data, schema, brandSchema.$defs ?? {}, path, schemaPath);
