@@ -9,7 +9,7 @@
  * the subject's is read. The modes and the pages' sections are typed here. The rows' data has its own test
  * (`test-docs-tokens.ts`); `test-docs-route.ts` checks that every link resolves.
  *
- * Mutations this fails by name: a text sample drawn on the page's color → `… stand on the color their ratio names`;
+ * Mutations this fails by name: one sentence for all modes → `… says of each role what the engine says in each mode`;\n * capitals read from the wrong field → `… samples have their style's faces, slant, underline and capitals`; a gradient\n * built from its stops → `… draws each gradient as the engine's CSS has it`; a text sample drawn on the page's color → `… stand on the color their ratio names`;
  * a name's break left out of the count → `… says how many tokens it shows`; the dark cell drawn from the light value → `prism3 shows each color as its file has it, in
  * each mode`; a ratio left off → `prism3 prints every ratio its file records for a role`; a section not drawn → `prism3's
  * pages show every token, once`; a composite value not written out → `prism3 writes every value out`; a sample using a
@@ -137,6 +137,52 @@ try {
       return !layers.every((l) => words(cell).includes(`${l.offsetY} ${l.blur}`) && words(cell).includes(l.color));
     }).map(([, label]) => `${p} in ${label}`));
     ok(shades.length >= 3 && unshaded.length === 0, `${brand} draws each shadow as its file has it, in each mode (${shades.length}, floor 3)`, some(unshaded));
+
+    // What a row says of its token is true of every mode it shows: the engine's sentence for that mode, named where the
+    // modes' sentences differ, and no floor in it that the mode's ratio doesn't clear.
+    type Said = Token & { $description?: string; $extensions?: { prism3?: { modes?: Record<string, { description?: string }>; fallbackStack?: string[]; css?: string } } };
+    const bare = (s: string): string => s.replace(/[`\s]/g, '').toLowerCase();
+    const unsaidModes: string[] = [], unmet: string[] = [];
+    let varying = 0, floors = 0;
+    for (const p of want.filter((x) => x.startsWith('color.'))) {
+      const t = tokens.get(p) as Said;
+      const of = (mode: string): string => (t.$extensions?.prism3?.modes?.[mode]?.description ?? t.$description ?? '').replace(/^`[^`]+` — /, '');
+      const cell = bare(words((drawn.get(p)?.[0] ?? '').split('</td>')[0]));
+      const differ = new Set(MODES.map(([mode]) => of(mode))).size > 1;
+      if (differ) varying++;
+      for (const [mode, label] of MODES) {
+        const named = MODES.filter(([m]) => of(m) === of(mode)).map(([, l]) => l).join(', ');
+        if (!cell.includes(bare(differ ? `${named}: ${of(mode)}` : of(mode)))) unsaidModes.push(`${p} in ${label}`);
+        const own = t.$extensions?.prism3 as Mode & { modes?: Record<string, Mode> };
+        const ratio = (mode === 'light' ? own : own.modes?.[mode] ?? own).contrast;
+        for (const [, floor] of of(mode).matchAll(/clears ([\d.]+):1/g)) if (ratio !== undefined) { floors++; if (ratio < Number(floor)) unmet.push(`${p} in ${label}: says ${floor}:1, measures ${ratio}:1`); }
+      }
+    }
+    ok(varying >= 50 && unsaidModes.length === 0, `${brand} says of each role what the engine says in each mode (${varying} differ by mode, floor 50)`, some(unsaidModes));
+    ok(floors >= 100 && unmet.length === 0, `${brand}'s sentences name no floor their mode misses (${floors}, floor 100)`, some(unmet));
+
+    // A text style's sample is set as its file has it: the faces with their fallbacks, slant, underline and capitals.
+    const styleOf = (row: string): string => (/<span style="([^"]*)">/.exec(row)?.[1] ?? '').replace(/&#39;|&#x27;/g, "'");
+    const family = (v: unknown): string[] => { const to = typeof v === 'string' ? /^\{[^.}]+\.(.+)\}$/.exec(v)?.[1] : undefined; if (!to) return []; const t = tokens.get(to) as Said | undefined; return t?.$extensions?.prism3?.fallbackStack ?? family(t?.$value); };
+    let cased = 0;
+    const unset = styles.filter((p) => {
+      const raw = at(p, 'light') as { fontFamily: string; textCase?: string; textDecoration?: string; fontStyle?: string };
+      const css = styleOf(drawn.get(p)?.[0] ?? '');
+      if (raw.textCase) cased++;
+      const faces = [...[deep(raw.fontFamily)].flat() as string[], ...family(raw.fontFamily)].map((f) => (/\s/.test(f) ? `'${f}'` : f)).join(',');
+      return !(css.includes(` ${faces};`) && css.startsWith(`font:${raw.fontStyle ?? 'normal'} `)
+        && css.includes(`text-transform:${raw.textCase}`) === Boolean(raw.textCase) && css.includes(`text-decoration:${raw.textDecoration}`) === Boolean(raw.textDecoration));
+    });
+    ok(cased >= 3 && unset.length === 0, `${brand}'s samples have their style's faces, slant, underline and capitals (${cased} in capitals, floor 3)`, some(unset.map((p) => `${p}: ${styleOf(drawn.get(p)?.[0] ?? '')}`)));
+
+    // A gradient is written and drawn as the engine's own CSS for it.
+    const gradients = want.filter((p) => p.startsWith('gradient.'));
+    const redrawn = gradients.filter((p) => {
+      const css = (tokens.get(p) as Said).$extensions?.prism3?.css ?? '';
+      const row = drawn.get(p)?.[0] ?? '';
+      return !(css && row.includes(`<code>${css}</code>`) && row.includes(`style="background:${css}"`));
+    });
+    ok(redrawn.length === 0, `${brand} draws each gradient as the engine's CSS has it (${gradients.length})`, some(redrawn));
 
     // A text or border sample stands on the color its ratio was measured against: measured again here, by WCAG's formula.
     const lum = (hex: string): number => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);

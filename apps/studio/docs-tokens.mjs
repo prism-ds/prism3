@@ -73,17 +73,25 @@ const solid = (brand, value) => {
   if (Array.isArray(value)) return value.map((v) => solid(brand, v));
   return value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, solid(brand, v)])) : value;
 };
+/** The engine's fallback faces for a family: the list on the typeface its alias ends at. */
+const fallbacks = (brand, value) => {
+  const at = brand.at.get(aliasOf(value));
+  return at ? at.values.light.fallback ?? fallbacks(brand, at.values.light.value) : [];
+};
 const shadowCss = (layers) => [layers].flat().map((l) => `${l.inset ? 'inset ' : ''}${l.offsetX} ${l.offsetY} ${l.blur} ${l.spread} ${l.color}`).join(', ');
 /** A value as a person writes it in CSS. */
 const written = (type, v) => (type === 'transition' ? `${v.duration} cubic-bezier(${v.timingFunction.join(', ')}) ${v.delay}`
   : type === 'cubicBezier' ? `cubic-bezier(${v.join(', ')})` : type === 'shadow' ? shadowCss(v)
-  : type === 'gradient' ? v.map((s) => `${s.color} ${s.position * 100}%`).join(', ') : type === 'spring' ? Object.entries(v).map(([k, x]) => `${k} ${x}`).join(', ') : Array.isArray(v) ? v.join(', ') : String(v));
+  : type === 'spring' ? Object.entries(v).map(([k, x]) => `${k} ${x}`).join(', ') : Array.isArray(v) ? v.join(', ') : String(v));
 
 /** A token's name, with its purpose under it. The engine opens some purposes with the name again. A name is one long word,
- *  so it may break after a dot, as on a component's specs page; without that it runs under the swatch beside it. */
-const nameCell = (r) => {
-  const said = r.words.description.replace(/^`[^`]+` — /, '');
-  return `${code(r.path).replace(/\./g, '.<wbr>')}<small>${esc(said[0].toUpperCase() + said.slice(1)).replace(/`([^`]+)`/g, '<code>$1</code>')}</small>`;
+ *  so it may break after a dot, as on a component's specs page; without that it runs under the swatch beside it.
+ *  Where the engine says something else of a mode, such as a lower floor in dark, each sentence names its modes. */
+const nameCell = (brand, r, word) => {
+  const sentence = (text) => { const said = text.replace(/^`[^`]+` — /, ''); return esc(said[0].toUpperCase() + said.slice(1)).replace(/`([^`]+)`/g, '<code>$1</code>'); };
+  const said = Map.groupBy(brand.modes.filter((m) => r.values[m]), (m) => r.values[m].words ?? r.words.description);
+  const under = said.size < 2 ? `<small>${sentence(r.words.description)}</small>` : [...said].map(([text, modes]) => `<small>${modes.map((m) => word(`mode-${m}`)).join(', ')}: ${sentence(text)}</small>`).join('');
+  return `${code(r.path).replace(/\./g, '.<wbr>')}${under}`;
 };
 
 const table = (cls, heads, rows) => `<div class="tw wrap ${cls}"><table><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, c) => (c ? `<td data-label="${heads[c]}"><div>${v}</div></td>` : `<td>${v}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -116,27 +124,28 @@ const DRAW = {
   },
   /** Color roles, one cell a mode. The larger families are headed by what they are part of. */
   swatch: (brand, rows, word) => [...Map.groupBy(rows, (r) => r.path.split('.').slice(1, r.path.split('.')[1] === 'inverse' ? 3 : 2).join('.'))].map(([family, list], _, all) =>
-    `${all.length > 1 ? `<h3>${code(`color.${family}`)}</h3>` : ''}${table('roles', [word('col-role'), ...brand.modes.map((m) => word(`mode-${m}`))], list.map((r) => [nameCell(r), ...brand.modes.map((m) => swatch(brand, r, m, word))]))}`).join(''),
-  gradient: (brand, rows, word) => table('shown', [word('col-token'), word('col-value'), word('col-shown')], rows.map((r) => { const v = written('gradient', solid(brand, r.values.light.value)); return [nameCell(r), code(v), `<span class="wide-sw" style="background:linear-gradient(135deg,${v})" aria-hidden="true"></span>`]; })),
+    `${all.length > 1 ? `<h3>${code(`color.${family}`)}</h3>` : ''}${table('roles', [word('col-role'), ...brand.modes.map((m) => word(`mode-${m}`))], list.map((r) => [nameCell(brand, r, word), ...brand.modes.map((m) => swatch(brand, r, m, word))]))}`).join(''),
+  // A gradient's CSS is the engine's: its stops alone say neither its kind (linear or radial) nor the space it mixes in.
+  gradient: (brand, rows, word) => table('shown', [word('col-token'), word('col-value'), word('col-shown')], rows.map((r) => { const v = r.values.light.css; return [nameCell(brand, r, word), code(v), `<span class="wide-sw" style="background:${esc(v)}" aria-hidden="true"></span>`]; })),
   type: (brand, rows, word) => {
     const styles = rows.filter(isStyle), lengths = rows.filter((r) => !isStyle(r));
     return `${table('styles', [word('col-style'), word('col-set'), word('col-shown')], styles.map((r) => {
       const v = solid(brand, r.values.light.value), px = parseFloat(v.fontSize) * (String(v.fontSize).endsWith('rem') ? 16 : 1);
-      const face = [v.fontFamily].flat().map((f) => `'${f}'`).join(',');
-      const css = `font:${v.fontStyle ?? 'normal'} ${v.fontWeight} ${Math.min(px, 48)}px/${v.lineHeight} ${face},sans-serif;letter-spacing:${typeof v.letterSpacing === 'number' ? `${v.letterSpacing}em` : v.letterSpacing}${v.textDecoration ? `;text-decoration:${v.textDecoration}` : ''}${v.textTransform ? `;text-transform:${v.textTransform}` : ''}`;
-      return [nameCell(r), `${esc([v.fontFamily].flat()[0])}<small>${px}px, ${word('weight')} ${v.fontWeight}, ${word('line')} ${v.lineHeight}, ${word('tracking')} ${typeof v.letterSpacing === 'number' ? `${v.letterSpacing}em` : esc(String(v.letterSpacing))}</small>`, `<span style="${esc(css)}">${word('sample')}</span>`];
+      const face = [...[v.fontFamily].flat(), ...fallbacks(brand, r.values.light.value.fontFamily)].map((f) => (/\s/.test(f) ? `'${f}'` : f)).join(',');
+      const css = `font:${v.fontStyle ?? 'normal'} ${v.fontWeight} ${Math.min(px, 48)}px/${v.lineHeight} ${face};letter-spacing:${typeof v.letterSpacing === 'number' ? `${v.letterSpacing}em` : v.letterSpacing}${v.textDecoration ? `;text-decoration:${v.textDecoration}` : ''}${v.textCase ? `;text-transform:${v.textCase}` : ''}`;
+      return [nameCell(brand, r, word), `${esc([v.fontFamily].flat()[0])}<small>${px}px, ${word('weight')} ${v.fontWeight}, ${word('line')} ${v.lineHeight}, ${word('tracking')} ${typeof v.letterSpacing === 'number' ? `${v.letterSpacing}em` : esc(String(v.letterSpacing))}</small>`, `<span style="${esc(css)}">${word('sample')}</span>`];
     }))}${lengths.length ? `<h3>${word('type-lengths')}</h3>${DRAW.plain(brand, lengths, word)}` : ''}`;
   },
-  plain: (brand, rows, word) => table('plain-rows', [word('col-token'), word('col-value')], rows.map((r) => [nameCell(r), `${code(written(r.type, solid(brand, r.values.light.value)))}${aliasOf(r.values.light.value) ? `<small>${esc(aliasOf(r.values.light.value))}</small>` : ''}`])),
+  plain: (brand, rows, word) => table('plain-rows', [word('col-token'), word('col-value')], rows.map((r) => [nameCell(brand, r, word), `${code(written(r.type, solid(brand, r.values.light.value)))}${aliasOf(r.values.light.value) ? `<small>${esc(aliasOf(r.values.light.value))}</small>` : ''}`])),
   bar: (brand, rows, word) => shown(brand, rows, word, (px) => `<span class="bar" style="width:${px}px" aria-hidden="true"></span>`),
   height: (brand, rows, word) => shown(brand, rows, word, (px) => `<span class="hbox" style="height:${px}px" aria-hidden="true"></span>`),
   radius: (brand, rows, word) => shown(brand, rows, word, (px) => `<span class="hbox corner" style="border-radius:${px}px" aria-hidden="true"></span>`),
-  shadow: (brand, rows, word) => table('roles shades', [word('col-token'), ...brand.modes.map((m) => word(`mode-${m}`))], rows.map((r) => [nameCell(r), ...brand.modes.map((m) => { const css = written('shadow', solid(brand, (r.values[m] ?? r.values.light).value)); return `<span class="shade" style="background:${pageIn(brand, m)}" aria-hidden="true"><span style="background:${brand.at.get('color.foreground.raised').values[m].literal};box-shadow:${css}"></span></span><small>${esc(css)}</small>`; })])),
+  shadow: (brand, rows, word) => table('roles shades', [word('col-token'), ...brand.modes.map((m) => word(`mode-${m}`))], rows.map((r) => [nameCell(brand, r, word), ...brand.modes.map((m) => { const css = written('shadow', solid(brand, (r.values[m] ?? r.values.light).value)); return `<span class="shade" style="background:${pageIn(brand, m)}" aria-hidden="true"><span style="background:${brand.at.get('color.foreground.raised').values[m].literal};box-shadow:${css}"></span></span><small>${esc(css)}</small>`; })])),
 };
 /** A length, its value, and the length itself. */
 const shown = (brand, rows, word, draw) => table('shown', [word('col-token'), word('col-value'), word('col-shown')], rows.map((r) => {
   const v = solid(brand, r.values.light.value);
-  return [nameCell(r), `<span class="num">${esc(String(v))}</span>`, parseFloat(v) > 0 || r.path.startsWith('radius.') ? draw(parseFloat(v)) : ''];
+  return [nameCell(brand, r, word), `<span class="num">${esc(String(v))}</span>`, parseFloat(v) > 0 || r.path.startsWith('radius.') ? draw(parseFloat(v)) : ''];
 }));
 
 /** A scale by size: the engine writes `space.100` before `space.025`. Any other group keeps the engine's order. */
