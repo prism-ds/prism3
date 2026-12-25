@@ -64,7 +64,7 @@ import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, panelSpotBlockers, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -1711,6 +1711,8 @@ export const readSingleView = async (host: UpdateHost, t: UpdateTarget, breathe?
   let comps = under(component);
   let from: string | undefined;
   if (!comps.length) for (const id of formerDefIds(component, ledger)) { const old = under(id); if (old.length) { comps = old; from = id; break; } }
+  // BUILT BEFORE #6201: the one component is under `<id>/Component`, and the apply renames it in place as a renamed def's.
+  if (lone && !comps.length) { const old = earlierLone(all as { id?: unknown; name?: unknown }[], component, STAMP_KEY); if (old) { comps = [old]; from = earlierLoneName(component); } }
   const prefix = `${from ?? component}/`;
   const members: HostMember[] = [];
   const others: string[] = [];
