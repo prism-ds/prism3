@@ -74,7 +74,7 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
 {
   const f = file('aurora'), r = await run(f);
   eq([r.misses, r.unbound, r.tables.filter((t) => t.status !== 'created').length], [[], 0, 0], '1: every table is drawn, every specimen bound, nothing missed');
-  eq([across(f.prim), across(f.sem), across(f.grids)], [['Palettes', 'Dimensions', 'Fonts'], ['Color', 'Interactive color', 'Inverse color', 'Overlays', 'Type', 'Space and size', 'Shape and depth', 'Motion'], ['Grids and layouts']], '1: the sheets of each page, in order');
+  eq([across(f.prim), across(f.sem), across(f.grids)], [['Palettes', 'Dimensions', 'Fonts'], ['Color', 'Interactive color', 'Inverse color', 'Overlays', 'Modes', 'Type', 'Space and size', 'Shape and depth', 'Motion'], ['Grids and layouts']], '1: the sheets of each page, in order');
   ok([f.prim, f.sem, f.grids].every((p) => p.children.every((n: Any) => n.type === 'FRAME' && n.width === 2200 && n.y === 0 && n.x % 2400 === 0)), '1: each 2200 wide, side by side, 200 apart');
   ok([f.prim, f.sem, f.grids].every((p) => p.findAll((n: Any) => n.layoutMode === 'GRID').length === 0), '1: no sheet holds a grid');
   eq(['Type', 'Space and size', 'Shape and depth', 'Motion'].map((s) => sectionsOf(f.sem, s)), [['Text styles', 'Font weight roles', 'Line height roles', 'Letter spacing roles'], ['Space', 'Control height', 'Icon size', 'Control'], ['Radius', 'Border width', 'Effect styles'], ['Animation styles']], '1: the semantic page\'s sections');

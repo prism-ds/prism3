@@ -23,6 +23,7 @@
  * EVERY GROUP BUT EARLIER DOCS IS A SHEET (#4488), side by side on its page. On the semantic page Type, Space and size,
  * Shape and depth, and Motion follow the color sheets. A radius table sits with Shape and depth, and gradient styles with Color. Scrim and Veil have a sheet of their own, Overlays, after
  * Inverse color, so Color and Inverse color pair one to one (#2964, Q596 A). "Overlays" is DRAFT.
+ * MODES (#4488, Q4488.4 A) shows the color roles in every mode and brand, which the sheets before it stop short of.
  *
  * INVERSE HAS ITS OWN GROUP (owner decision, 2026-10-19, superseding the second row of #2801 and #2818): each inverse
  * family is its own guide (the owner's change on #2801, 2026-10-16), and the inverse guides sit in a group of their
@@ -54,6 +55,7 @@ export const STYLE_GUIDE_GROUPS: readonly StyleGuideGroup[] = [
   { id: 'interactive-colors', tier: 'semantic', title: 'Interactive color' },
   { id: 'inverse-colors', tier: 'semantic', title: 'Inverse color' },
   { id: 'overlays', tier: 'semantic', title: 'Overlays' },
+  { id: 'modes', tier: 'semantic', title: 'Modes' },
   { id: 'semantic-fonts', tier: 'semantic', title: 'Type' },
   { id: 'space-size', tier: 'semantic', title: 'Space and size' },
   { id: 'shape-depth', tier: 'semantic', title: 'Shape and depth' },
@@ -77,6 +79,8 @@ export interface StyleGuideGuideFacts {
   interactive?: boolean;
   /** The guide is the `scrim` or `veil` family (#2964). Read for a semantic `color` guide only. */
   overlay?: boolean;
+  /** The guide shows the color roles in every mode and brand (#4488, #2807). Read for a semantic `color` guide only. */
+  modes?: boolean;
   /** Every row is a `container/*` width (#3171). Read for a `dimension` guide only. */
   container?: boolean;
 }
@@ -84,7 +88,7 @@ export interface StyleGuideGuideFacts {
 /**
  * The group a guide is drawn in on a fresh file, by type and tier, or null for a type with no group.
  *   • color: Palettes (primitive) · Color (semantic) · Interactive color (semantic, the interactive family) · Inverse
- *     color (semantic, an inverse family) · Overlays (semantic, scrim and veil);
+ *     color (semantic, an inverse family) · Overlays (semantic, scrim and veil) · Modes (semantic, every mode and brand);
  *   • dimension, border width, opacity: Dimensions (primitive); semantic: Shape and depth for a border width or a guide
  *     of radii, Space and size for the rest (space, size, icon size, control, opacity);
  *   • a font kind: Fonts (primitive), Type (semantic); text styles: Type;
@@ -96,7 +100,7 @@ export interface StyleGuideGuideFacts {
 export const styleGuideGroupOf = (g: StyleGuideGuideFacts): string | null => {
   const primitive = g.tier === 'primitive';
   if (g.type === 'grid' || (g.type === 'dimension' && g.container)) return 'grids';
-  if (g.type === 'color') return primitive ? 'palettes' : g.inverse ? 'inverse-colors' : g.interactive ? 'interactive-colors' : g.overlay ? 'overlays' : 'semantic-colors';
+  if (g.type === 'color') return primitive ? 'palettes' : g.modes ? 'modes' : g.inverse ? 'inverse-colors' : g.interactive ? 'interactive-colors' : g.overlay ? 'overlays' : 'semantic-colors';
   if (g.type === 'dimension' || g.type === 'borderWidth' || g.type === 'opacity') {
     if (primitive) return 'dimensions';
     return g.type === 'borderWidth' || (g.type === 'dimension' && g.allRadius) ? 'shape-depth' : 'space-size';
