@@ -25,7 +25,7 @@
  * the notice once the file has kept the save, never for a refused one. View updates restores the window if it was minimized
  * since, then asks the panel to open Update file (`open-update-file`, read by the plugin's UI entry).
  *
- * Pure: no `figma`. `main.ts` passes `figma.notify`; `test-agent-link.ts` drives it through the main thread.
+ * Pure: no `figma`. The list (`notices.ts`) says these; `main.ts` cancels the one before; `test-agent-link.ts` drives it through the main thread.
  */
 /** The notice's lines and its button, approved verbatim (the owner's decisions on #4926, 2026-12-04). */
 export const ADD_NOTICE = 'Added for the next file update.';
@@ -36,14 +36,3 @@ export const ADD_NOTICE_MS = 5000;
 
 /** Which add a save is: `new` changes the queue; `again` re-adds what it already holds. */
 export type AddKind = 'new' | 'again';
-
-type Handle = { cancel: () => void };
-type Notify = (message: string, options: { timeout: number; button: { text: string; action: () => void } }) => Handle;
-
-/** Cancel `prev`, the last add's notice, and show this add's; returns its handle, or null when the host refused it. A
- *  notice never fails the save it confirms. */
-export const showAddNotice = (notify: Notify, prev: Handle | null, kind: AddKind, open: () => void): Handle | null => {
-  try { prev?.cancel(); } catch { /* already gone */ }
-  const line = kind === 'again' ? ADD_NOTICE_AGAIN : ADD_NOTICE;
-  try { return notify(line, { timeout: ADD_NOTICE_MS, button: { text: ADD_NOTICE_ACTION, action: open } }); } catch { return null; }
-};

@@ -108,7 +108,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `button`, `flush-icon-button-neutral`, `link`
+- **Built from:** `button`, `flush-icon-button`, `link`
 - **Instead, consider:** `dialog`, `field-message`, `badge`, `toast`
 - **Often used with:** `list`, `button-neutral`
 - **Replaces:**
@@ -142,7 +142,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 10 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -325,7 +325,7 @@ Keyed by `tone`, `edge`.
 - `container/content/textColumn/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/textColumn/body content` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=flush, state=rest, leading icon=false, trailing icon=false`
-- `container/closeCell/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
+- `container/closeCell/close` nests `flush-icon-button` at `shape=flush, size=small, surface=default, tone=neutral, state=rest`
 
 | Property | Type | Default |
 | --- | --- | --- |

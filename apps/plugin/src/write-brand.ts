@@ -63,6 +63,25 @@ export const writeBrandTwins = async (plans: readonly VarCollectionPlan[], vars:
   return applyVarCollectionPlan(literalOnly(plans), vars, mig, tick, bindIn);
 };
 
+/** The `brand` collection's variables before the write, and the modes it holds that this plan doesn't write: a brand removed, or
+ *  one that stepped aside (`resolveModes`), kept until Clean up. Null when it holds none. */
+export const keptModesOf = async (plans: readonly VarCollectionPlan[], vars: VariablesApi): Promise<{ had: ReadonlySet<string>; modeIds: readonly string[]; house: string } | null> => {
+  const plan = plans[0], col = plan && (await vars.getLocalVariableCollectionsAsync()).find((c) => c.name === plan.name);
+  const modeIds = col ? col.modes.filter((m) => !plan!.modes.includes(m.name)).map((m) => m.modeId) : [];
+  const house = col?.modes.find((m) => m.name === plan!.modes[0])?.modeId;
+  return modeIds.length && house ? { had: new Set((await vars.getLocalVariablesAsync()).map((v) => v.id)), modeIds, house } : null;
+};
+/** #5828: a twin made by this run holds Figma's blank value (0, white) on each kept mode, and the row it stands behind reads it
+ *  from now on. A layer on that mode read the file's own brand there until now, so it is given that brand's value. */
+export const fillKeptModes = async (kept: Awaited<ReturnType<typeof keptModesOf>>, plans: readonly VarCollectionPlan[], vars: VariablesApi): Promise<void> => {
+  if (!kept) return;
+  const names = new Set(plans.flatMap((p) => p.rows.map((r) => r.name)));
+  for (const v of await vars.getLocalVariablesAsync()) {
+    const value = !kept.had.has(v.id) && names.has(v.name) ? v.valuesByMode?.[kept.house] : undefined;
+    if (value !== undefined && value !== null) for (const id of kept.modeIds) v.setValueForMode(id, value as Parameters<typeof v.setValueForMode>[1]);
+  }
+};
+
 /** The variable ids some variable in the file aliases, in any mode: a plain alias, or a wash's color or opacity. */
 const aliasedIds = async (vars: VariablesApi): Promise<Set<string>> => {
   const out = new Set<string>();

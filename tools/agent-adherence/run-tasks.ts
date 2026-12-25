@@ -13,7 +13,7 @@
  * that opens a file or a URL. `checkInit` reads the session's own first event and voids a run that has any other tool, skill or
  * server. `export_theme` is denied: it writes files, and this session could not read them back.
  *
- * CAPS (#6288): 48 sessions and 5,000,000 tokens, counted in `ledger.json` over every session ever started, crashed and
+ * CAPS (#6288): 48 sessions and 11,000,000 tokens (5,000,000 until the owner raised it on 2026-12-24), counted in `ledger.json` over every session ever started, crashed and
  * void ones included. A session starts only when its
  * reserve still fits (`RESERVE`). Tokens are input, cache writes, cache reads and output, as in run 1.
  *
@@ -31,7 +31,7 @@ import type { RoundRun } from './score-tasks';
 import { isEntry } from '../../packages/engine/entry-point';
 
 export const MODEL = 'claude-sonnet-5-6';
-export const CAP = { sessions: 48, tokens: 5_000_000 };
+export const CAP = { sessions: 48, tokens: 11_000_000 };
 const SERVER = 'prism3';
 
 export type LedgerEntry = { id: string; at: string; tokens: number; costUsd: number; outcome: string };
@@ -98,7 +98,7 @@ const one = (dir: string, r: RoundRun): Promise<LedgerEntry> => new Promise((don
     const files = extractFiles(end.result), shas: Record<string, string> = {};
     mkdirSync(resolve(at, 'out'), { recursive: true });
     for (const f of [taskById(r.task).output, 'REPORT.md']) if (files[f] !== undefined) { writeFileSync(resolve(at, 'out', f), files[f]); shas[f] = sha256(files[f]); }
-    writeFileSync(resolve(at, 'final-message.md'), end.result);
+    writeFileSync(resolve(at, 'final-message.txt'), end.result);
     const contamination = [...checkInit(init, r.layer, box), ...probeContamination(transcript, packet)];
     const calls = events.flatMap((e) => (e.type === 'assistant' ? e.message?.content ?? [] : [])).filter((c: any) => c.type === 'tool_use').map((c: any) => c.name.replace(`mcp__${SERVER}__`, ''));
     writeFileSync(resolve(at, 'record.json'), JSON.stringify({ id: r.id, pin: loadRoundPin().commit, packetSha256: r.packetSha256, model: init.model, models: Object.keys(end.modelUsage ?? {}), cli: init.claude_code_version, files: shas, contamination, transcriptSha256: sha256(transcript), turns: end.num_turns, seconds: Math.round((end.duration_ms ?? 0) / 1000), costUsd: end.total_cost_usd, tokens, tokenParts: parts, calls: Object.fromEntries([...new Set(calls as string[])].map((n) => [n, calls.filter((c: string) => c === n).length])) }, null, 1) + '\n');

@@ -23,7 +23,7 @@ Shown on the default member: placement `bottom`.
 2. **Header** (optional) — The header: the title, then the close button at the end edge. Shown by default.
 3. **Title box** — Holds the title, filling the header beside the close button.
 4. **Title** (optional) — The title: the popover's accessible name when it is shown. It wraps rather than truncating.
-5. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, small, labeled "Close", always showing the close icon. Shown by default.
+5. **Close** (optional) — The close button: a neutral FlushIconButton, flush, small, labeled "Close", always showing the close icon. Shown by default.
 6. **Body** — The body: a slot that holds whatever the popover needs, and the only part that scrolls.
 7. **Placeholder** — Placeholder content. Replace it with the text or components the popover holds.
 8. **Footer** (optional) — The footer: a Button group, inline, at the end edge. Off by default.
@@ -99,7 +99,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `flush-icon-button-neutral`, `button-group`
+- **Built from:** `flush-icon-button`, `button-group`
 - **Instead, consider:** `dialog`, `tooltip`, `menu`
 - **Often used with:** `button`, `button-neutral`, `icon-button`, `icon-button-neutral`, `link`, `text-field`, `select`, `checkbox-group`
 - **Replaces:**
@@ -133,7 +133,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 1 member. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -184,7 +184,7 @@ Keyed by `placement`.
 
 ### Nesting and properties
 
-- `panel/header/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
+- `panel/header/close` nests `flush-icon-button` at `shape=flush, size=small, surface=default, tone=neutral, state=rest`
 - `panel/body` is a slot
 - `panel/footer` nests `button-group` at `layout=inline`
 
