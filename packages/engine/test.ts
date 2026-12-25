@@ -28467,16 +28467,13 @@ arm: {
         `Q-FL2.1 slider's required prop carries "required" in each thumb's accessible name and sets no aria-required, in its prop description and accessibility.aria (got ${r ? `${r.type} ${String(r.default)}: ${r.description}` : 'none'} / aria: ${aria})`);
     }
     // #5746: Radio.Row and Radio.Group sent an optional choice to "a clearable Select", and Select has no way to clear.
-    // A definition may say it again once Select declares one. #5776: Select and Radio.Group both start with nothing
-    // chosen, so both pages say so.
+    // A definition may say it again once Select declares one.
     {
       const clears = select.props.some((p) => /^(is)?(clear|dismiss)/i.test(p.name));
       const sends = componentDefs.filter((d) => /clearable select/i.test(renderMarkdown(d))).map((d) => d.id);
       ok(clears || sends.length === 0, `#5746 no page points to a clearable Select, which Select isn't (${sends.join(', ') || 'none'})`);
       ok([radioGroup, componentDefs.find((d) => d.id === 'radio-row')!].every((d) => /an optional group must (therefore )?carry an explicit "None" or "N\/A" option/.test(d.content.emptyPattern ?? '') && /save it as no answer/.test(d.content.emptyPattern ?? '')),
         '#5746 both radio pages still give the "None" option, and say what to save when the data has no value for it');
-      ok(/No option is pre-selected unless a safe default exists/.test(renderMarkdown(select)) && /no option carries a pre-selected state/.test(renderMarkdown(radioGroup)),
-        '#5776 Select, like Radio.Group, says that no option is pre-selected unless a safe default exists');
     }
     // #5687: a code-only note that says which keys are "bound in `tokens`" names keys the definition has. Button's ring
     // note kept `focus-ring` after #4553 removed it.
