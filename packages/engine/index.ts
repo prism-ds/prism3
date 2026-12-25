@@ -50,7 +50,7 @@ export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
-export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
+export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, exactColorSets, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';

@@ -2903,6 +2903,7 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
 const SEARCH_NOT_SURFACED = {
   componentSizes: 'the Sizes control is parked (#5556, owner Q7 C)',
   rtlComponents: 'its Languages section waits for the plugin to build the sets (#5510 PR 11b)',
+  exactBrandColor: 'its switch, on the Primary set\'s card, is the next PR (owner Q-P4.3 A)',
 };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
 const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
