@@ -43,17 +43,18 @@ The drawer's receipt says "Style guides drawn" when the run ends, and History li
 
 ## What you get
 
-Each sheet is 2200px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#5f1fd0ff -->
+Each sheet is 2200px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#a9f0eef3 -->
 
 | Page | Sheets |
 |---|---|
 | `↳ Primitive tokens` | Palettes, Dimensions, Fonts |
-| `↳ Semantic tokens` | Color, Interactive color, Inverse color, Overlays, Type, Space and size, Shape and depth, Motion |
+| `↳ Semantic tokens` | Color, Interactive color, Inverse color, Overlays, Modes, Type, Space and size, Shape and depth, Motion |
 | `↳ Grids & layouts` | Grids and layouts |
 
-- The color sheets have a row for each role: its short name, then its value in Light and in Dark, with a swatch, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" --> Other modes, such as high contrast, aren't on the sheets. Their values are on each variable. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const columnOf"#6251e24c --> Overlays holds the scrim and veil.
+- The color sheets have a row for each role: its short name, then its value in Light and in Dark, with a swatch, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" --> Overlays holds the scrim and veil.
+- Modes shows every color role in every mode, such as high contrast. With more than one brand, the roles that change with the brand come first, with each brand's modes side by side. A file with Light and Dark alone, and one brand, doesn't need this sheet and doesn't get it. <!-- src: apps/plugin/src/style-guide.ts@"const planModes = (".."return [];"#6bb779e8 -->
 - Palettes shows each palette as a line of swatches in the order of its steps.
-- Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#a7c380ea -->
+- Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#f3a113cb -->
 - Space and size draws bars at four times their size, so small steps can be told apart. A long set of steps is drawn at a smaller scale, and its first line says so.
 - Shape and depth, Motion, and Grids and layouts show each corner, line, shadow, animation and grid on a stage, with its name and value under it.
 

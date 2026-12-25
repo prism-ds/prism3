@@ -67,6 +67,7 @@ import { ENGINE_VERSION, formerDefIds } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { reaches } from './executor-reach';
 import { stampBuild } from './build-stamp';
+import { leafForDef } from './file-taxonomy';
 import { ownCopy, setOwnCopy, sharedCopy, writeRecord, type RecordNode } from './file-record';
 
 /** The root plugin-data key. */
@@ -299,6 +300,11 @@ export const recordSets = (root: DataRoot, entries: Ledger): void => {
   const was = readLedger(root);
   const merged = Object.fromEntries(Object.entries(entries).map(([id, e]) => [id, e.panel === undefined && was[id]?.panel !== undefined
     ? { ...e, panel: was[id].panel, ...(was[id].changed !== undefined ? { changed: was[id].changed } : {}), ...(was[id].line !== undefined ? { line: was[id].line } : {}), ...(e.text === undefined && was[id].text !== undefined ? { text: was[id].text } : {}) } : e]));
+  // #5968: a member recorded with a new def while its family's panel stays as it was. An entry that doesn't name its panel's words
+  // could only tell by that def, so it says here that they may have moved, as `quietOf` does.
+  for (const [id, e] of Object.entries(entries)) if (was[id] && was[id].def !== e.def && was[id].engine === e.engine) for (const m of familyOf(id)) {
+    if (!entries[m] && was[m]?.panel !== undefined && was[m].text === undefined) merged[m] = { ...was[m], text: '' };
+  }
   // #4162: the further parts first, then the first key, which names how many there are; then any part an earlier,
   // larger record left past the new count is cleared. A refused write still throws, for the caller to catch.
   const values = ledgerParts({ ...was, ...merged });
@@ -347,8 +353,15 @@ export type SetDue = { readonly state: 'current' | 'unrecorded' }
   | { readonly state: 'off'; readonly by: 'auto' | 'designer' | 'list' };
 
 /** #5918: whether the words `was`'s usage panel was checked with are not today's. An entry that doesn't name them can't
- *  say, so it is read as moved when its def moved under the same version. After a fold `changed` answers, as before. */
-const wordsMoved = (was: LedgerEntry, is: LedgerEntry): boolean => (was.text !== undefined ? was.text !== is.text : was.def !== is.def && was.engine === is.engine);
+ *  say, so it is read as moved when its def moved under the same version, or, since the panel shows the Do and Don't items of
+ *  its whole family, another member's did (#5968). After a fold `changed` answers, as before. */
+const wordsMoved = (id: string, ledger: Ledger, now: (def: string) => LedgerEntry | null): boolean => {
+  const text = ledger[id]?.text;
+  if (text !== undefined) return text !== now(id)?.text;
+  return familyOf(id).some((m) => { const was = ledger[m], is = was && now(m); return !!is && was.def !== is.def && was.engine === is.engine; });
+};
+/** The defs whose Do and Don't items one panel shows, `id` first: the ones on its page. */
+const familyOf = (id: string): readonly string[] => [id, ...(leafForDef(id)?.leaf.defs ?? []).filter((m) => m !== id)];
 
 /** #3770: the entry a set has under an id its def was renamed from, nearest first; null when it has none. */
 export const formerEntry = (ledger: Ledger, id: string): LedgerEntry | null => {
@@ -434,7 +447,7 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
     const was = ledger[id];
     const is = now(id);
     if (out[id].state === 'current' && is?.panel !== undefined && (was?.panel !== is.panel || (is.changed !== undefined && was?.changed !== is.changed)
-      || (is.line !== undefined && was?.line !== is.line) || (is.text !== undefined && !!was && wordsMoved(was, is)))) out[id] = { state: 'due', reason: 'panel' };
+      || (is.line !== undefined && was?.line !== is.line) || (is.text !== undefined && !!was && wordsMoved(id, ledger, now)))) out[id] = { state: 'due', reason: 'panel' };
   }
   // KEPT EDITS (#3421, Q39 A): a set its last update recorded with changes held back by kept hand edits is never read as
   // current: it is listed under Kept edits until a later update writes those changes or accepts the edits. A set due for
@@ -462,7 +475,7 @@ export const quietOf = (ledger: Ledger, due: Readonly<Record<string, SetDue>>, n
     if (d.state !== 'current' || !was) continue;
     const e = now(id);
     // #5918: the entry takes today's def, so one that never named its panel's words says here that they may have moved.
-    if (e && outdated(was, e)) out[id] = e.panel === undefined && was.panel !== undefined && was.text === undefined && wordsMoved(was, e) ? { ...e, text: '' } : e;
+    if (e && outdated(was, e)) out[id] = e.panel === undefined && was.panel !== undefined && was.text === undefined && wordsMoved(id, ledger, now) ? { ...e, text: '' } : e;
   }
   return out;
 };

@@ -202,7 +202,8 @@ ok(!!c1?.previewHash && recheckHolds([...IDS], c0?.sets ?? [], c1?.sets ?? []) &
 // visibility on one variant, one linked to nothing. Prism3's own four are typed. Each must outlive the stopped update and
 // the finished one below.
 const tagProps = (): string[] => Object.entries((setOf('tag') as any).componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k.split('#')[0]).sort();
-const madeOnTag = (): string[] => JSON.parse((setOf('tag') as any).getSharedPluginData('prism3', 'madeProperties') || '[]');
+// The record's last entry names the set (#6143): `set:<id>`, no property.
+const madeOnTag = (): string[] => (JSON.parse((setOf('tag') as any).getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).filter((k) => !k.startsWith('set:'));
 const ownBefore = tagProps();
 const badgeKey = (setOf('tag') as any).addComponentProperty('Show my badge', 'BOOLEAN', true) as string;
 (setOf('tag') as any).addComponentProperty('My note', 'TEXT', 'x');
@@ -343,7 +344,7 @@ ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.ta
 await send({ type: 'build-components', def: 'divider' }, ['component-result']);
 const divider = pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && String(n.name) === 'divider') as any;
 const dividerProps = Object.entries((divider?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k).sort();
-const dividerMade = (JSON.parse(divider?.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).sort();
+const dividerMade = (JSON.parse(divider?.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).filter((k) => !k.startsWith('set:')).sort();
 ok(dividerProps.length > 0 && JSON.stringify(dividerMade) === JSON.stringify(dividerProps), `#5895 main/build recorded: main.ts records every property a build made (${dividerMade.join(', ')} of ${dividerProps.join(', ')})`);
 // A Build over that set (#5915 review, finding 2): what it adds back is recorded, and a designer's own under one of
 // Prism3's names is not. Mutations: the keys read after the build → `#5895 main/rebuild recorded`; every property there

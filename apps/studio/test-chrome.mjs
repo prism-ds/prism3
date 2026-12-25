@@ -505,7 +505,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion, WHY } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, openScan, settleMotion, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
@@ -1311,7 +1311,7 @@ const loadGapWitness = async (page) => {
     .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { display: Helvetica, title: Helvetica,');
   if (!brief.includes('id: gap-witness') || !brief.includes('  families: { display: Helvetica,')) throw new Error('#5224: the gap witness could not be made from prism3.design.md');
   await hooks.click(page.locator('[data-p3="rail-start"]'));
-  await hooks.need(page, '[data-p3="start-paste"]');
+  await openPaste(hooks, page);
   await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
   await hooks.click(page.locator('[data-p3="start-import"]'));
   await page.waitForTimeout(150);
@@ -2942,7 +2942,7 @@ for (const place of SEARCH_PLACES) {
     for (const q of RAISED_QUERIES) {
       const r = await shows(q, ['lever-raised-surface']);
       const status = await page.evaluate(() => document.querySelector('[data-p3="search-status"]')?.textContent ?? '');
-      ok(r['lever-raised-surface'] && /^\d+ settings? match/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
+      ok(r['lever-raised-surface'] && /\b[1-9]\d* settings?\b/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
     }
   }
   await hooks.fill(page.locator('[data-p3="search-input"]'), '');
@@ -6084,7 +6084,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
         .replace(/^typography:$/m, 'rtlComponents: [text-field, checkbox-group]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 } }, lineHeights: { body: 1.55 } } }');
       await hooks.click(q('rail-start'));
-      await hooks.need(page, '[data-p3="start-paste"]');
+      await openPaste(hooks, page);
       await hooks.fill(q('start-paste'), src);
       await hooks.click(q('start-import'));
       await page.waitForTimeout(150);
@@ -7837,7 +7837,7 @@ for (const theme of ['light', 'dark']) {
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the edits');
     // A brief whose floor is off its grounds, through the brand menu's paste.
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: floor-off\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.006 }\nsurfaces:\n  light: { floorStep: 400 }\n---\n');
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await hooks.need(page, '[data-p3="start-import-error"]');
@@ -16215,6 +16215,7 @@ for (const host of ['web', 'figma']) {
         ok(!on.rest.off && on.moved, `${where}: control: ${label} (${r.hook}) switched on answers hover, so the probe sees a hover`);
         if (natural) await page.evaluate(SET_OFF, [sel, 'native', true]);
       };
+      await openPaste(hooks, page);
       await one('Import', '[data-p3="start-import"]', true);
       await one('Start from this color', '[data-p3="start-go"]', false);
       // Load the example, make one edit, and reopen the start: Close is drawn, and an example now asks first.
@@ -24069,7 +24070,7 @@ const MOVED_WITNESS = (() => {
 /** Load a brief through Start's paste (#5345: the menu's import box is gone), and wait for its name on the switcher. */
 const loadBrief = async (page, brief, name) => {
   await hooks.click(page.locator('[data-p3="rail-start"]'));
-  await hooks.need(page, '[data-p3="start-paste"]');
+  await openPaste(hooks, page);
   await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
   await hooks.click(page.locator('[data-p3="start-import"]'));
   await page.waitForTimeout(150);
@@ -24079,7 +24080,7 @@ const loadBrief = async (page, brief, name) => {
 /** Load CUT_WITNESS through Start's paste, and wait for its name on the switcher. */
 const loadCutWitness = async (page) => {
   await hooks.click(page.locator('[data-p3="rail-start"]'));
-  await hooks.need(page, '[data-p3="start-paste"]');
+  await openPaste(hooks, page);
   await hooks.fill(page.locator('[data-p3="start-paste"]'), CUT_WITNESS);
   await hooks.click(page.locator('[data-p3="start-import"]'));
   await page.waitForTimeout(150);
@@ -26951,7 +26952,8 @@ if (runs('3553-q1')) {
 // its words do. MUTATION (after a `wip:` commit): New brand back to the text
 // "+ New brand" → `#3553 Q-UI8 … brand-menu-new draws the plus icon`.
 // #5345 step 2: the menu's New brand became Add a brand… (plus), and its Import design.md… and import box went to Start, whose Upload… is held below. New project… draws no icon.
-const ICON_ACTIONS = [['brand-menu-add', 'plus'], ['export-go', 'download'], ['start-upload', 'upload']];
+const ICON_ACTIONS = [['brand-menu-add', 'plus'], ['export-go', 'download']];
+// #5484 (Q-FR2 A, the approved drawing): Start's design.md is a row with an icon of its own, so its Upload… is words alone.
 if (runs('3553-icons')) {
   console.log(`\nThe actions draw the vendored icons (#3553 Q-UI8)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
@@ -26981,11 +26983,14 @@ if (runs('3553-icons')) {
       await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
       await hooks.need(page, '[data-p3="start-upload"]');
       seen['start-upload'] = await read('start-upload');
+      const rowIcon = await page.evaluate(() => document.querySelector('[data-p3="start-source-import"] > svg')?.dataset.icon ?? null);
       for (const [hk, icon] of ICON_ACTIONS) {
         const s = seen[hk];
         ok(!!s && s.icons[0] === icon && !/[+↑↓]/.test(s.text) && s.text.length > 0 && s.inkMatch,
           `#3553 Q-UI8 ${where}: ${hk} draws the ${icon} icon first, its words with no text glyph (${JSON.stringify(s)})`);
       }
+      ok(rowIcon === 'file-upload' && seen['start-upload']?.icons.length === 0 && seen['start-upload'].text === 'Upload…',
+        `#5484 ${where}: Start's design.md row draws the upload icon, and its button words alone (${JSON.stringify([rowIcon, seen['start-upload']])})`);
       ok(!!seen['brand-menu-new-project'] && seen['brand-menu-new-project'].icons.length === 0 && seen['brand-menu-new-project'].text === 'New project…',
         `#5345 ${where}: New project… draws words and no icon (${JSON.stringify(seen['brand-menu-new-project'])})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -27833,56 +27838,32 @@ if (runs('4235')) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 4235
-// #3977 (owner decision 2026-11-18, Q-EB1 A, copy APPROVED): A FEW WORDS UNDER EACH EXAMPLE BRAND, so a designer knows
-// what an example is before opening it. Held on both hosts, both themes, at 1280, in both places the examples are listed
-// (the brand menu, and the start window "+ New brand" opens):
+// #3977 (owner decision 2026-11-18, Q-EB1 A, copy APPROVED): A FEW WORDS FOR EACH EXAMPLE BRAND, so a designer knows what an
+// example is before opening it. Since Q-FR2 A (2026-12-24) Start's list is quiet, as its drawing has it: the words are heard,
+// not drawn. Held on both hosts and both themes at 1280:
 //   · the listed examples are exactly the three below, each once (REPRESENTED: a list that lost one, or grew one with
 //     no approved line, fails by name);
-//   · each example's line reads the approved copy, sits under its name, and is muted: the chrome's secondary text ink
-//     (a `.p3-sub` probe's), not the name's, at no larger a size (recessive, voice-standard §1);
-//   · in the start window, the line describes the chip (`aria-describedby`), so a screen reader hears it too.
+//   · each example's words are the approved copy, and describe its chip (`aria-describedby`);
+//   · they are not drawn: clipped to a dot, as every heard-only line is.
 // The approved strings are typed here, never read from `example-registry.ts`: a line deleted or reworded there fails
 // here by its example's name (docs/34). A mutation that drops the line → `#3977 … aurora has its line`.
-const EXAMPLE_LINE_GAP = 20;   // px, the least gap between two examples' lines on one row (owner decision 2026-11-20)
 const EXAMPLE_LINES = { prism3: 'The default. Saturated blue, balanced.', aurora: 'Soft purple, rounder, quick.', harbor: 'Muted teal, calm, square.' };
 if (runs('3977')) {
   console.log(`\nA few words under each example brand (#3977)\n${'='.repeat(78)}`);
-  /** Each listed example: its name, its line, where the line sits and how it is set. `at` is the list read: the brand
-   *  menu's items, whose line is inside the item, or the start window's chips, whose line sits beside the chip. */
-  const readLines = (page, at) => page.evaluate((menu) => {
-    const items = document.querySelectorAll('[data-p3="start-example"]');
-    // The chrome's secondary text ink, read off a probe in the list's own theme: `.p3-sub`, the muted line under a lever.
-    const probe = document.createElement('span');
-    probe.className = 'p3-sub';
-    probe.textContent = 'probe';
-    (items[0]?.closest('[data-theme]') ?? document.querySelector('[data-p3="frame"]') ?? document.body).append(probe);
-    const secondary = getComputedStyle(probe).color;
-    probe.remove();
-    return [...items].filter((n) => n.getClientRects().length > 0).map((item) => {
-      const name = menu ? item.querySelector('.p3-menu-label') : item.querySelector('span:not(.p3-start-dot)');
-      const desc = item.parentElement?.querySelector('[data-p3="start-example-desc"]') ?? null;
-      const nb = name?.getBoundingClientRect(), db = desc?.getBoundingClientRect();
-      const ncs = name && getComputedStyle(name), dcs = desc && getComputedStyle(desc);
-      return {
-        // #4191 T3: the label reads the brand's name; the example's id, which EXAMPLE_LINES keys on, is the item's data.
-        name: item.dataset.example ?? null, desc: desc?.textContent ?? null,
-        below: !!nb && !!db && db.width > 0 && db.top >= nb.bottom - 0.5,
-        muted: !!ncs && !!dcs && dcs.color !== ncs.color && dcs.color === secondary && parseFloat(dcs.fontSize) <= parseFloat(ncs.fontSize),
-        ink: dcs ? `${dcs.color} ${dcs.fontSize}` : null, nameInk: ncs ? `${ncs.color} ${ncs.fontSize}` : null, secondary,
-        describes: item.getAttribute('aria-describedby') ? document.getElementById(item.getAttribute('aria-describedby')) === desc : null,
-      };
-    });
-  }, at === 'brand menu');
-  const hold = (where, at, rows, { describes }) => {
+  /** Each listed example, and the words that describe it. */
+  const readLines = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="start-example"]')].filter((n) => n.getClientRects().length > 0).map((item) => {
+    const desc = document.getElementById(item.getAttribute('aria-describedby') ?? '');
+    // #4191 T3: the label reads the brand's name; the example's id, which EXAMPLE_LINES keys on, is the item's data.
+    return { name: item.dataset.example ?? null, desc: desc?.textContent ?? null, drawn: !!desc && desc.getBoundingClientRect().width > 2 };
+  }));
+  const hold = (where, at, rows) => {
     const names = rows.map((r) => r.name);
     ok(JSON.stringify([...names].sort()) === JSON.stringify(Object.keys(EXAMPLE_LINES).sort()),
       `#3977 ${where} / ${at}: lists exactly the examples with an approved line, each once — lists ${JSON.stringify(names)}`);
     for (const ex of Object.keys(EXAMPLE_LINES)) {
       const r = rows.find((x) => x.name === ex);
-      ok(!!r && r.desc === EXAMPLE_LINES[ex], `#3977 ${where} / ${at}: ${ex} has its line, "${EXAMPLE_LINES[ex]}" — reads ${JSON.stringify(r?.desc ?? null)}`);
-      ok(!!r && r.below, `#3977 ${where} / ${at}: ${ex}'s line sits under its name (${JSON.stringify(r)})`);
-      ok(!!r && r.muted, `#3977 ${where} / ${at}: ${ex}'s line is muted, the chrome's secondary ink (${r?.secondary}) and no larger than its name — line ${r?.ink}, name ${r?.nameInk}`);
-      if (describes) ok(!!r && r.describes === true, `#3977 ${where} / ${at}: ${ex}'s chip is described by its line (aria-describedby) — ${JSON.stringify(r?.describes ?? null)}`);
+      ok(!!r && r.desc === EXAMPLE_LINES[ex], `#3977 ${where} / ${at}: ${ex}'s chip is described by its line, "${EXAMPLE_LINES[ex]}" — reads ${JSON.stringify(r?.desc ?? null)}`);
+      ok(!!r && !r.drawn, `#3977 ${where} / ${at}: ${ex}'s line is heard, not drawn (${JSON.stringify(r)})`);
     }
   };
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
@@ -27896,26 +27877,8 @@ if (runs('3977')) {
       ok(await page.locator('[data-p3="brand-menu"] .p3-menu-item').filter({ hasText: /aurora|harbor/i }).count() === 0, `#5345 ${where} / brand menu: lists no examples`);
       step = 'start window';
       await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
-      await hooks.need(page, '[data-p3="start-example-desc"]');
-      hold(where, 'start window', await readLines(page, 'start window'), { describes: true });
-      // Owner decision 2026-11-20 (A): the examples' lines must not run together across a row into one sentence (they
-      // did at 8px). Read from the rendered boxes: every pair of lines side by side on one row is at least
-      // EXAMPLE_LINE_GAP apart. 20px is over 1.5em of the 12px line, well past a sentence's space (a few px), so the
-      // eye reads a new column, not the next clause; it sits under the chrome's 24px step so sub-pixel layout can't flake.
-      const pairs = await page.evaluate(() => {
-        const rs = [...document.querySelectorAll('[data-p3="start-example-desc"]')].filter((n) => n.getClientRects().length > 0)
-          .map((n) => { const b = n.getBoundingClientRect(); return { text: n.textContent, left: b.left, right: b.right, top: b.top }; });
-        const out = [];
-        for (const a of rs) for (const b of rs) {
-          if (a === b || Math.abs(a.top - b.top) > 2 || b.left < a.right - 0.5) continue;
-          if (rs.some((c) => c !== a && c !== b && Math.abs(c.top - a.top) <= 2 && c.left >= a.right - 0.5 && c.right <= b.left + 0.5)) continue;
-          out.push({ from: a.text, to: b.text, gap: Math.round((b.left - a.right) * 10) / 10 });
-        }
-        return out;
-      });
-      const tightest = pairs.reduce((m, p) => (!m || p.gap < m.gap ? p : m), null);
-      ok(!!tightest && tightest.gap >= EXAMPLE_LINE_GAP,
-        `#3977 ${where} / start window: adjacent example lines on one row are at least ${EXAMPLE_LINE_GAP}px apart, so they don't read as one sentence — ${tightest ? `tightest ${tightest.gap}px, "${tightest.from}" → "${tightest.to}"` : 'NOT MEASURED: no two lines shared a row'}`);
+      await hooks.need(page, '[data-p3="start-example"]');
+      hold(where, 'start window', await readLines(page));
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -33872,7 +33835,7 @@ const readStart = (page) => page.evaluate(() => {
     place: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3') ?? null,
     brand: txt(document.querySelector('[data-p3="brand-switcher"]')),
     first: document.querySelector('[data-p3="rail-areas"] .p3-tile')?.getAttribute('data-p3') ?? null,
-    title: txt(q('review-title')), fromFile: !!q('review-from-file'), themed: txt(q('review-themed')), openScan: !!q('review-open-scan'),
+    title: txt(q('review-title')), fromFile: !!q('start-source-scan') && !q('review-open-scan'), themed: txt(q('review-themed')), openScan: !!q('review-open-scan'),
     scope: txt(q('review-scope')), coverage: txt(q('review-coverage')), error: txt(q('review-error')),
     sections: [...document.querySelectorAll('[data-p3^="review-section-"]')].map((n) => [n.getAttribute('data-p3'), n.tagName === 'DETAILS' ? (n.open ? 'open' : 'closed') : 'shown']),
     picks: [...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => [n.dataset.pick, n.dataset.state, n.closest('[data-p3^="review-section-"]')?.getAttribute('data-p3')]),
@@ -34180,6 +34143,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       ok(JSON.stringify([c2.on, c2.off, c2.go]) === JSON.stringify([[false, true, false], [true, false, false], 'Scan this page']) && c2.why, `#5563 ${where}: with nothing selected, This page is chosen, never Whole file, and Selection says why it is off in readable text (${JSON.stringify(c2)})`);
       ok(c2.typed === '#12', `#5563 ${where}: a move on the canvas leaves what is being typed on Start alone (${c2.typed})`);
       await hooks.fill(page.locator('[data-p3="start-hex"]'), hexWas);   // Start keeps it for the session (#6061), and later steps press its button
+      await openScan(hooks, page, null);
       await hooks.click(page.locator('[data-p3="scan-frames-fold"] summary'));
       await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
       const c3 = await readScope();
@@ -34221,6 +34185,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.click(page.locator('[data-p3="review-over"]'));
       await page.evaluate(() => { window.__2075.length = 0; });
       step = 'the scan';
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await page.waitForFunction(() => window.__2075.includes('scan-file'), null, WAIT).catch(() => {});
       await postMsg(page, { type: 'scan-progress', from: 'selection', frames: 2, layers: 5 });
@@ -34351,6 +34316,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       step = 'a failed scan';
       await postMsg(page, { type: 'restore-input-empty' });
       await hooks.click(page.locator('[data-p3="rail-start"]'));
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await postMsg(page, { type: 'scan-error', message: 'the page could not be loaded' });
       await hooks.need(page, '[data-p3="review-error"]', WAIT);
@@ -34413,9 +34379,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const at3 = await under('[data-p3="start-blank"]');
     ok(near(at3), `#5484 ${where}: Start blank's question opens under its button, in view (${JSON.stringify(at3)})`);
     await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), { name: 'uploaded.design.md', mimeType: 'text/markdown', buffer: Buffer.from('---\nname: Uploaded\nid: uploaded\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n') });
-    await page.waitForFunction(() => document.querySelector('[data-p3="start-guard"]')?.getBoundingClientRect().top > document.querySelector('[data-p3="start-upload"]').getBoundingClientRect().top, null, WAIT).catch(() => {});
+    // The file is read before its question is drawn, and Start blank's question, still up, is below Upload too: 103px at 380,
+    // and 69 at 1280, which `near` would take. So Upload's own is the one that ends above Start blank.
+    const mine = await page.waitForFunction(() => { const r = (k) => document.querySelector(`[data-p3="${k}"]`)?.getBoundingClientRect(), g = r('start-guard'), up = r('start-upload'), blank = r('start-blank'); return !!g && g.top >= up.bottom && g.bottom <= blank.top; }, null, WAIT).then(() => true, () => false);
     const at5 = await under('[data-p3="start-upload"]');
-    ok(near(at5), `#5484 ${where}: Upload's question opens under its button, in view (${JSON.stringify(at5)})`);
+    ok(mine && near(at5), `#5484 ${where}: Upload's question opens under its button, in view (${JSON.stringify([mine, at5])})`);
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
     // S5 (owner): Discard wears Prism3's destructive button, its fill and label read from the emission. MUTATION: the
@@ -34429,6 +34397,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     // #6061: a pasted brief is still there after Cancel, and after a look at Export. MUTATION: `paste.value = draft.paste`
     // dropped in `start-area.ts` → this arm, by name.
     const md61 = '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n';
+    await openPaste(hooks, page);
     const box61 = page.locator('[data-p3="start-paste"]');
     await hooks.fill(box61, md61);
     await hooks.click(page.locator('[data-p3="start-import"]'));
@@ -34500,7 +34469,7 @@ for (const host of ['web', 'figma']) {
     if (host === 'figma') await postMsg(page, { type: 'restore-input-empty' });
     await hooks.need(page, '[data-p3="start-source-examples"]');
     const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
-    ok(said === (host === 'figma' ? 'The Figma file changes only when you update it.' : null), `${where}: Explore an example claims no open brand (${JSON.stringify(said)})`);
+    ok(said === '', `${where}: Explore an example claims no open brand (${JSON.stringify(said)})`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
@@ -34626,6 +34595,7 @@ for (const what of ['offline', 'late', 'left', 'refused', "another build's"]) {
     await hooks.need(page, '[data-p3="review-page"]');
     // A pasted brief not yet loaded asks before the page is left too, and stops asking once it has loaded.
     const clean = await asks();
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
     const pasted = await asks();
     await hooks.click(page.locator('[data-p3="start-import"]'));
@@ -34688,7 +34658,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
       window.__hear = async () => { const { sets, ok } = await k.read(); window.postMessage({ pluginMessage: { type: 'kept-edits', file, session, ok, sets } }, '*'); };
     }, { file, id, session: `s${clock++}` });
     await postMsg(page, input ? { type: 'restore-input', input } : { type: 'restore-input-empty' });
-    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste"]');
+    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]');
     if (hear) await page.evaluate(() => window.__hear());
     return page;
   };
@@ -34710,6 +34680,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await a.evaluate(() => window.__hear());
     await rename(a, 'Work A');
     await press(a, 'rail-start');
+    await openPaste(hooks, a);
     await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Pasted\n---\n');
     const both = await holds('Work A+start');
     ok(early === 0 && both, `${where}: nothing is sent until the kept work is heard, then an edit and a pasted brief are kept, with no button pressed (${JSON.stringify([early, kept()])})`);
@@ -34818,6 +34789,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     store = new Map();
     const picks = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((r) => [r.dataset.pick, r.dataset.state ?? r.textContent]));
     const r1 = await launch({ input: null });
+    await openScan(hooks, r1);
     await press(r1, 'review-from-file');
     await postMsg(r1, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout' });
     await hooks.need(r1, '[data-p3="review-pick"]');
@@ -34840,9 +34812,11 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await hooks.need(x, '[data-p3="kept-close"]');
     const s8 = await strip(x);
     await press(x, 'kept-close');
+    await openPaste(hooks, x);
     await hooks.fill(x.locator('[data-p3="start-paste"]'), 'new');
     const off = await until(async () => /none/.test(JSON.stringify(await x.evaluate(() => window.__kept))));
     broken = false;
+    await openPaste(hooks, x);
     await hooks.fill(x.locator('[data-p3="start-paste"]'), 'newer');
     const added = await holds('+start | +start');
     ok(/couldn’t read the work kept/.test(s8?.line ?? '') && off && added, `${where}: work that can't be read is said, and nothing kept after it touches it (${JSON.stringify([s8, off, before, kept()])})`);
@@ -34869,7 +34843,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   ];
   try {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     const was = (await readStart(page)).brand, box = page.locator('[data-p3="start-paste"]');
     for (const [what, text, want] of CASES) {
       await hooks.fill(box, text);
@@ -34877,7 +34851,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
       await page.waitForFunction((w) => document.querySelector('[data-p3="start-import-error"]')?.textContent === w, want, WAIT).catch(() => {});
       const got = [await page.evaluate(() => document.querySelector('[data-p3="start-import-error"]')?.textContent ?? null), (await readStart(page)).brand === was, await box.inputValue().catch(() => null) === text];
       ok(JSON.stringify(got) === JSON.stringify([want, true, true]), `#6059 ${what} is refused with its line, and the brand and the text stay (${JSON.stringify(got)})`);
-      if (!(await box.count())) { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-paste"]'); }
+      if (!(await box.count())) { await hooks.click(page.locator('[data-p3="rail-start"]')); await openPaste(hooks, page); }
     }
     await hooks.fill(box, brief('density: compact'));
     await hooks.click(page.locator('[data-p3="start-import"]'));
@@ -35171,6 +35145,127 @@ for (const [host, w, run] of [...[380, 640, 760, 820, 821].flatMap((x) => [['fig
 }
 } // 5484-row
 
+if (runs('5484-start')) {
+console.log(`\n#5484 — Start in an empty file: the brand color leads, the other ways are one quiet list\n${'='.repeat(78)}`);
+// Q-FR2 A (the owner, 2026-12-24). EXPECTED is typed here from the approved drawing: one filled button, on the color; four
+// ways under it, each with its own icon at one size; the scan offered only once the file has something to read; no brand in
+// the top bar until one is chosen; and what the color makes, drawn beside the list, or under it where one pane shows.
+// MUTATIONS, each → its arm, by name: the list before the color (`sources`, start-area.ts) → the order arm; `canScan` always
+// true (state/scan-scope.ts) → the no-frames arm; Start drawn again when the host speaks (`paintScan = redraw`) → the
+// in-place arm; `paintPreview` not called as the color is typed → the preview arm; `none: false` (`barRead`, main.ts) → the
+// top bar arm; the narrow row's wrap dropped (chrome.css) → the room arm.
+const startScope = (frames, more = {}) => ({ type: 'scan-scope', scope: { pages: 1, page: 'Page 1', frameCount: frames, frames: Array.from({ length: frames }, (_, i) => ({ id: `f${i}`, name: `Screen ${i}`, width: 1440, height: 900 })), selection: { count: 0, frames: false, first: null, ids: [] }, ...more } });
+const startRead = (page) => page.evaluate(() => {
+  const q = (k) => document.querySelector(`[data-p3="${k}"]`), drawn = (n) => !!n && n.checkVisibility();
+  const at = (n) => n.getBoundingClientRect(), root = q('review-page');
+  const ways = [...root.querySelectorAll('.p3-start-way')];
+  const icon = (w) => { const g = w.querySelector(':scope > .p3-ico'); return [g.dataset.icon, Math.round(at(g).width)]; };
+  return {
+    ways: ways.map((w) => [w.querySelector('h3').textContent, ...icon(w)]), order: at(q('start-source-color')).top < at(q('start-others')).top,
+    filled: [...root.querySelectorAll('.p3-btn-primary')].filter(drawn).map((b) => b.dataset.p3), lead: q('start-lead')?.textContent ?? null,
+    bar: ['brand-switcher', 'update-file'].map((k) => drawn(q(k))), scan: [q('start-scan-hint')?.textContent ?? null, drawn(q('start-scan-open')), drawn(q('review-from-file'))],
+    beside: at(q('start-preview')).left >= at(q('start-others')).right, under: at(q('start-preview')).top >= at(q('start-others')).bottom,
+    out: [...root.querySelectorAll('button, input:not([type="file"]), h2, h3, p')].filter(drawn).filter((n) => { const r = at(n); return r.left < at(root).left || r.right > at(root).right + 0.5 || n.scrollWidth > n.clientWidth + 1; }).map((n) => n.textContent.slice(0, 30)),
+    thin: ways.map((w) => at(w.querySelector('.p3-start-wayname')).width).filter((x) => x < 100).length,
+    focus: document.activeElement?.dataset.p3 ?? null, hex: q('start-hex').value,
+    art: { color: q('start-preview-art').dataset.color, role: q('start-preview-art').getAttribute('role'), name: q('start-preview-art').getAttribute('aria-label'), ground: getComputedStyle(q('start-preview-art')).backgroundColor, shades: q('start-preview-art').querySelectorAll('.p3-start-shades > span').length, fill: getComputedStyle(q('start-preview-art').querySelector('.p3-start-pbtn')).backgroundColor },
+  };
+});
+for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark'], ['figma', 380, 'light'], ['figma', 340, 'dark'], ['web', 1280, 'dark'], ['web', 380, 'light']]) {
+  const where = `#5484 5484-start ${host} ${theme} ${w}`;
+  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let step = 'opening';
+  try {
+    await page.goto(host === 'web' ? `${ORIGIN}/index.html` : `${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    if (host === 'figma') { await postMsg(page, { type: 'restore-input-empty' }); await hooks.need(page, '[data-p3="start-source-scan"]', WAIT); await postMsg(page, startScope(0)); }
+    await hooks.need(page, '[data-p3="start-preview-art"]', WAIT);
+    await settle(page);
+    step = 'an empty file';
+    const a = await startRead(page);
+    ok(a.order && JSON.stringify(a.filled) === '["start-go"]', `${where}: the brand color leads, with the page's one filled button (${JSON.stringify([a.order, a.filled])})`);
+    ok(JSON.stringify(a.ways) === JSON.stringify([['Explore an example', 'palette', 20], ['Import a design.md', 'file-upload', 20], ['Start blank', 'circle', 20], [host === 'figma' ? 'From this Figma file' : 'Open a scan', 'frame', 20]]), `${where}: the other ways are one list, each with its icon at one size (${JSON.stringify(a.ways)})`);
+    ok(a.lead === (host === 'figma' ? 'Make a brand, then add it to this file.' : 'Make a brand, then export it.'), `${where}: a line says what Start is for (${a.lead})`);
+    ok(!a.bar[0] && a.bar[1] === (host === 'figma'), `${where}: the top bar names no brand before one is chosen (${JSON.stringify(a.bar)})`);
+    ok(w > 820 ? a.beside : a.under, `${where}: the preview is ${w > 820 ? 'beside' : 'under'} the ways to start`);
+    ok(a.out.length === 0 && a.thin === 0, `${where}: every row has room for its words (${JSON.stringify([a.out, a.thin])})`);
+    step = 'typing a color';
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
+    const b = await startRead(page);
+    ok(b.art.color === '#e4572e' && b.art.fill !== a.art.fill && b.art.shades === 7 && b.art.role === 'img' && !!b.art.name && b.art.ground === 'rgb(255, 255, 255)', `${where}: the preview follows the color as it is typed, on the brand's light ground (${JSON.stringify([a.art.fill, b.art])})`);
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e457');
+    const half = await startRead(page);
+    ok(half.art.color === '#e4572e', `${where}: half a color leaves the preview as it was (${half.art.color})`);
+    if (host === 'figma') {
+      step = 'the scan';
+      ok(JSON.stringify(a.scan) === '["This file has no frames to read yet.",false,false]', `${where}: with no frames the scan isn't offered, and the row says why (${JSON.stringify(a.scan)})`);
+      await page.locator('[data-p3="start-hex"]').evaluate((n) => { n.focus(); n.setSelectionRange(2, 2); });
+      await postMsg(page, startScope(2));
+      await settle(page);
+      const c = await startRead(page), caret = await page.locator('[data-p3="start-hex"]').evaluate((n) => n.selectionStart);
+      ok(c.scan[1] && c.hex === '#e457' && c.focus === 'start-hex' && caret === 2, `${where}: a frame drawn meanwhile offers the scan in place, the typed color, focus and cursor kept (${JSON.stringify([c.scan, c.hex, c.focus, caret])})`);
+      await page.locator('[data-p3="start-scan-open"]').focus();
+      await page.keyboard.press('Enter');
+      const d = await startRead(page);
+      ok(d.scan[2] && JSON.stringify(d.filled) === '["start-go"]' && d.focus === 'start-scan-open' && (await page.locator('[data-p3="start-scan-open"]').getAttribute('aria-expanded')) === 'true', `${where}: Scan… opens what to scan, still with one filled button (${JSON.stringify([d.scan, d.filled, d.focus])})`);
+      await postMsg(page, startScope(0));
+      await settle(page);
+      const e = await startRead(page);
+      ok(!e.scan[1] && !e.scan[2], `${where}: with the frames gone the scan goes (${JSON.stringify(e.scan)})`);
+      await postMsg(page, startScope(0, { pages: 3 }));
+      await settle(page);
+      const f = await startRead(page);
+      ok(f.scan[1], `${where}: a file with other pages may hold frames there, so the scan is offered (${JSON.stringify(f.scan)})`);
+    }
+    step = 'pasting';
+    await page.locator('[data-p3="start-paste-open"]').focus();
+    await page.keyboard.press('Enter');
+    const g = [await startRead(page), await page.locator('[data-p3="start-paste-open"]').getAttribute('aria-expanded')];
+    ok(g[0].focus === 'start-paste' && g[1] === 'true', `${where}: Paste opens the box with the cursor in it (${JSON.stringify([g[0].focus, g[1]])})`);
+    step = 'choosing';
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
+    await hooks.click(page.locator('[data-p3="start-go"]'), WAIT);
+    await hooks.need(page, '[data-p3="brand-switcher"]', WAIT);
+    ok(await page.evaluate(() => document.activeElement?.dataset.p3) === 'brand-switcher', `${where}: once a brand is chosen the top bar names it, with focus on it`);
+    ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The review of #6455: the preview keeps its colors where the system draws its own, the replace question stands off its row,
+// and the add page's rows follow its title. MUTATIONS, each → its arm: `.p3-start-art` dropped from the specimens' rule; the
+// question's margin dropped (chrome.css); the rows' `h2` back to `h3` in the add mode (`way`, start-area.ts).
+{
+  const where = '#5484 5484-start figma light 1280';
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    const adds = async () => { await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT); await hooks.click(page.locator('[data-p3="brand-menu-add"]'), WAIT); await hooks.need(page, '[data-p3="start-add-hint"]', WAIT); };
+    await page.emulateMedia({ forcedColors: 'active' });
+    const forced = await page.evaluate(() => { const a = document.querySelector('[data-p3="start-preview-art"]'); return [getComputedStyle(a.querySelector('.p3-start-pbtn')).backgroundColor, new Set([...a.querySelectorAll('.p3-start-shades > span')].map((n) => getComputedStyle(n).backgroundColor)).size]; });
+    await page.emulateMedia({ forcedColors: 'none' });
+    const plain = await page.evaluate(() => getComputedStyle(document.querySelector('.p3-start-pbtn')).backgroundColor);
+    ok(forced[0] === plain && forced[1] === 7, `${where}: in forced colors the preview still shows the color (${JSON.stringify([forced, plain])})`);
+    await adds();
+    const heads = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-page"] :is(h2, h3)')].filter((n) => n.checkVisibility()).map((n) => n.tagName));
+    ok(heads.length > 3 && heads[0] === 'H2' && heads.every((x) => x === 'H2'), `${where}: on "Add a brand to this file" no heading level is skipped (${heads.join(' ')})`);
+    const gaps = {};
+    for (const role of ['start-blank', 'start-example', 'start-go']) {
+      await hooks.click(page.locator(`[data-p3="${role}"]`).first(), WAIT);
+      await hooks.need(page, '[data-p3="start-guard"]', WAIT);
+      gaps[role] = await page.evaluate(() => { const g = document.querySelector('[data-p3="start-guard"]'); return Math.round(g.getBoundingClientRect().top - g.previousElementSibling.getBoundingClientRect().bottom); });
+    }
+    ok(Object.values(gaps).every((g) => g >= 12), `${where}: the replace question stands off the row that raised it (${JSON.stringify(gaps)})`);
+  } catch (e) {
+    ok(false, `${where}: the review's three stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-start
+
 if (runs('5484')) {
 console.log(`\n#5484 — plain defects: Start's file review\n${'='.repeat(78)}`);
 // The plugin UI review on #5484, plain defects 1 and 7. (2, the Download bar at the foot, went with the bar: Export is one list, #5484 Q-EX1 A.) EXPECTED is typed here or read off the panel's own surfaces,
@@ -35195,6 +35290,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     await hooks.need(page, '[data-p3="review-page"]');
     if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_5484 ?? '{}') });
     else {
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_5484 ?? '{}'), fileName: 'Checkout Redesign' });
     }
@@ -35396,7 +35492,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
     await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
     if (await page.locator('[data-p3="review-over"]').count()) await hooks.click(page.locator('[data-p3="review-over"]'), WAIT);
     if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(report)) });
-    else { await hooks.click(page.locator('[data-p3="review-from-file"]'), WAIT); await postMsg(page, { type: 'scan-result', report, fileName: 'Checkout Redesign' }); }
+    else { await openScan(hooks, page); await hooks.click(page.locator('[data-p3="review-from-file"]'), WAIT); await postMsg(page, { type: 'scan-result', report, fileName: 'Checkout Redesign' }); }
     await hooks.need(page, '[data-p3="review-overview-bar"]', WAIT);
     await settle(page);
   };
@@ -35904,6 +36000,42 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
   } finally { await ctx.close(); }
 }
 } // 6118
+
+if (runs('6350')) {
+console.log(`\n#6350 — Components' search counts sets as sets\n${'='.repeat(78)}`);
+// EXPECTED is typed here, and its number is counted off the list on screen, never read from the page's own count.
+// MUTATION → every status arm, by name: `sets` not passed to `setSearchHits` (domains/components.ts).
+for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['figma', 'light', 1280], ['figma', 'dark', 760], ['figma', 'light', 380]]) {
+  const where = `6350 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, scale: SHOTS ? 2 : 1 });
+  try {
+    await goPlace(page, 'components');
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.need(page, '[data-p3="search-input"]');
+    const find = async (q) => {
+      await hooks.fill(page.locator('[data-p3="search-input"]'), q);
+      await settle(page);
+      return page.evaluate(() => ({ status: document.querySelector('[data-p3="search-status"]')?.textContent, whole: ((n) => n.scrollWidth <= n.clientWidth)(document.querySelector('[data-p3="search-input"]')), sets: [...document.querySelectorAll('[data-p3="components-list"] [data-set]')].filter((n) => n.checkVisibility()).map((n) => n.dataset.set),
+        levers: [...document.querySelectorAll('[data-p3="components-list"] .p3-lever')].filter((n) => n.checkVisibility()).map((n) => n.dataset.p3) }));
+    };
+    const nav = await find('breadcrumb');
+    ok(nav.sets.length > 1 && nav.sets.every((x) => x.includes('breadcrumb')) && !nav.levers.length && nav.status === `${nav.sets.length} sets match`, `${where}: searching "breadcrumb" counts the sets it lists, as sets (${JSON.stringify(nav)})`);
+    // "tab" is in one setting's words too, which shows the shared settings beside the two Tabs sets. The block counts once, as it did.
+    const tabs = await find('tab');
+    ok(JSON.stringify(tabs.sets) === '["tab-item","tabs"]' && tabs.levers.length > 0 && tabs.whole && tabs.status === '2 sets, 1 setting', `${where}: searching "tab" counts the two sets and the setting apart, and the field still shows the word (${JSON.stringify(tabs)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6350-${host}-${w}-${theme}.png`) });
+    const one = await find('avatar');
+    ok(one.status === '1 set matches', `${where}: one set reads "1 set matches" (${JSON.stringify(one)})`);
+    const both = await find('dialog surface');
+    ok(both.status === (both.sets.length ? `${both.sets.length} set${both.sets.length === 1 ? '' : 's'}, 1 setting` : '1 setting matches'), `${where}: a setting that matched is counted as a setting (${JSON.stringify(both)})`);
+    const none = await find('zqxj');
+    ok(none.status === 'No set on this page matches' && !none.sets.length, `${where}: with no match the line speaks of sets (${JSON.stringify(none)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6350
 
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
@@ -37251,6 +37383,7 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     const scan = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await openScan(hooks, page);
     await hooks.click(page.locator('[data-p3="review-from-file"]'));
     await postMsg(page, { type: 'scan-result', report: JSON.parse(scan.stdout), fileName: 'Checkout Redesign' });
     await hooks.need(page, '[data-p3="review-foot"] [data-p3="review-use"]', WAIT);
@@ -37524,11 +37657,12 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 800 });
   try {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
     await hooks.click(page.locator('[data-p3="start-import"]'));
     const said = await page.locator('[data-p3="start-import-error"]').textContent();
     ok(said.includes('shadow.tint.hue: "cool" is invalid — must be a number'), `${where}: #6059 the brief is refused, and Start names the field (${JSON.stringify(said)})`);
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief.replace('tint: { hue: cool', 'tint: { hue: 262'));
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForFunction(() => /tinted/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
@@ -37568,6 +37702,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await hooks.need(page, '[data-p3="review-page"]');
     if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE) });
     else {
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE), fileName: 'Checkout Redesign' });
     }
@@ -37591,7 +37726,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     sent[host] = got[0] ? readFileSync(await got[0].path()).toString('hex') : null;
     step = 'the draft back in';
     await hooks.click(page.locator('[data-p3="review-over"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), draft);
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForTimeout(300);
