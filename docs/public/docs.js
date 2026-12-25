@@ -1,4 +1,4 @@
-// Every /docs page's behavior (#3176, #5983): the theme, the Menu drawer, "On this page", and a folder address with no
+// Every /docs page's behavior (#3176, #5983): the theme, the Menu drawer, "On this page", search, and a folder address with no
 // trailing slash. Loaded in <head> without defer, so a pinned theme is set before the first paint. The colors are docs.css's.
 (() => {
   'use strict';
@@ -46,6 +46,61 @@
     if (tabs.length) { mark(); addEventListener('hashchange', mark); }
     // Choosing a section on a phone closes the list, so the section isn't pushed down by it.
     for (const a of document.querySelectorAll('.on-page a')) a.addEventListener('click', () => { a.closest('details').open = false; });
+    search();
+  };
+
+  // Search (Q-DS7). The index is one file, fetched the first time it opens. A result matches every word typed: in its name
+  // first, then in a heading, which it lands on, then in its one line.
+  const search = () => {
+    const box = document.querySelector('dialog.search'), open = document.querySelector('[data-search="open"]');
+    const input = box.querySelector('input'), say = box.querySelector('.search-say'), out = box.querySelector('.search-results');
+    const LIMIT = 5;
+    let index = null;
+    const line = (href, name, note) => { const li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span'); a.href = box.dataset.root + href; b.textContent = name; s.textContent = note; a.append(b, s); li.append(a); return li; };
+    /** How well a name holds the words: 0 not at all, up to 4 for the name itself. */
+    const rank = (name, words) => { const n = name.toLowerCase(), all = words.join(' '); return !words.every((w) => n.includes(w)) ? 0 : n === all ? 4 : n.startsWith(all) ? 3 : n.split(/[^a-z0-9]+/).some((p) => p.startsWith(words[0])) ? 2 : 1; };
+    const pageHits = (list, words) => list.flatMap((e) => {
+      const named = rank(e.t, words);
+      if (named) return [[named + 2, e.p, e.t, e.s]];
+      const at = (e.h || []).find(([, t]) => rank(t, words));
+      if (at) return [[2, `${e.p}#${at[0]}`, e.t, at[1]]];
+      return words.every((w) => `${e.t} ${e.s}`.toLowerCase().includes(w)) ? [[1, e.p, e.t, e.s]] : [];
+    });
+    const draw = () => {
+      const typed = input.value.trim(), words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+      out.replaceChildren();
+      if (!index) return;
+      if (!words.length) { say.textContent = say.dataset.start; return; }
+      const groups = [['components', pageHits(index.components, words)], ['pages', pageHits(index.pages, words)], ['tokens', index.tokens.flatMap(([n, v, p]) => { const r = rank(n, words); return r ? [[r, p, n, v]] : []; })]];
+      // The group whose best result is nearest what was typed leads.
+      groups.sort((a, b) => Math.max(0, ...b[1].map((h) => h[0])) - Math.max(0, ...a[1].map((h) => h[0])));
+      let total = 0;
+      for (const [name, hits] of groups) {
+        if (!hits.length) continue;
+        total += hits.length;
+        const h = document.createElement('h2'), n = document.createElement('span'), ul = document.createElement('ul');
+        h.textContent = out.dataset[name]; n.textContent = String(hits.length); h.append(n);
+        const rows = hits.sort((a, b) => b[0] - a[0] || a[2].length - b[2].length).map(([, p, t, s]) => line(p, t, s));
+        ul.append(...rows.slice(0, LIMIT));
+        out.append(h, ul);
+      }
+      say.textContent = total ? `${total} ${total === 1 ? say.dataset.one : say.dataset.found}` : `${say.dataset.none} "${typed}". ${say.dataset.hint}`;
+      out.parentElement.classList.toggle('found', total > 0);
+    };
+    const show = async () => {
+      if (box.open || root.classList.contains('menu-open')) return;
+      box.showModal(); input.select(); draw();
+      if (index) return;
+      say.textContent = say.dataset.loading;
+      try { const r = await fetch(`${box.dataset.root}search.json`); if (!r.ok) throw 0; index = await r.json(); draw(); } catch { say.textContent = say.dataset.failed; }
+    };
+    open.addEventListener('click', show);
+    box.querySelector('[data-search="close"]').addEventListener('click', () => box.close());
+    box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('a')) box.close(); });
+    input.addEventListener('input', draw);
+    // In a search field the browser keeps the first Escape to empty it.
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); box.close(); } else if (e.key === 'Enter') { const first = out.querySelector('a'); if (first) { e.preventDefault(); first.click(); } } });
+    document.addEventListener('keydown', (e) => { if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); show(); } });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })();

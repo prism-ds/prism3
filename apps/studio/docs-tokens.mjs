@@ -60,6 +60,12 @@ const brands = new Map(HOSTED.map((b) => {
   return [b, { ...data, at }];
 }));
 
+/** Where a Prism3 token is on the site: its row, or, for a palette step, its strip. */
+export const tokenPage = (path) => {
+  const [name] = Object.entries(PAGES).find(([, sections]) => sections.some(([, , paths]) => paths.some((p) => path.startsWith(p))));
+  return `${tokenPath(name, 'prism3')}#${path.startsWith('core.palette.') ? 'palette' : path}`;
+};
+
 /** The page's address for a brand: Prism3's has the plain one. */
 export const tokenPath = (name, brand) => `foundations/${name}${brand === 'prism3' ? '' : `-${brand}`}.html`;
 
@@ -94,7 +100,8 @@ const nameCell = (brand, r, word) => {
   return `${code(r.path).replace(/\./g, '.<wbr>')}${under}`;
 };
 
-const table = (cls, heads, rows) => `<div class="tw wrap ${cls}"><table><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, c) => (c ? `<td data-label="${heads[c]}"><div>${v}</div></td>` : `<td>${v}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+/** A table of tokens. Each row's id is its token's path, which search lands on. */
+const table = (cls, heads, rows) => `<div class="tw wrap ${cls}"><table><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr id="${/^<code>([^<]+)/.exec(r[0].replaceAll('<wbr>', ''))[1]}">${r.map((v, c) => (c ? `<td data-label="${heads[c]}"><div>${v}</div></td>` : `<td>${v}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 /** The page's color in a mode, which a see-through color, a text color or a border stands on where nothing else is named. */
 const pageIn = (brand, mode) => brand.at.get('color.background.primary').values[mode].literal;
