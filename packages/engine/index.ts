@@ -111,7 +111,7 @@ export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
-  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
+  combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
   slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';

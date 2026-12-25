@@ -3,6 +3,7 @@
   "shards": 4,
   "suites": [
     { "file": "test-write.ts", "floor": 100, "shard": 2 },
+    { "file": "test-set-combine.ts", "floor": 32, "shard": 3 },
     { "file": "test-apply-interrupted.ts", "floor": 7, "shard": 4 },
     { "file": "test-theme-record.ts", "floor": 22, "shard": 3 },
     { "file": "test-newer-build.ts", "floor": 30, "shard": 1 },
@@ -54,7 +55,7 @@
     { "file": "test-file-setup.ts", "floor": 145, "shard": 4 },
     { "file": "test-file-components.ts", "floor": 113, "shard": 2 },
     { "file": "test-page-header.ts", "floor": 44, "shard": 4 },
-    { "file": "test-canvas-furniture.ts", "floor": 741, "shard": 2 },
+    { "file": "test-canvas-furniture.ts", "floor": 738, "shard": 2 },
     { "file": "test-cover-frame.ts", "floor": 118, "shard": 2 },
     { "file": "test-library-about.ts", "floor": 74, "shard": 4 },
     { "file": "test-release-index-slim.ts", "floor": 13, "shard": 4 },

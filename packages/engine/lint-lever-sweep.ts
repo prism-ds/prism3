@@ -175,7 +175,7 @@ const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; ruled?
 const OBJECT_SAMPLES: Record<string, Value[]> = {
   componentSizes: [
     { button: ['medium', 'small'], 'icon-button': ['medium', 'small'], 'text-field': ['small', 'medium'], link: ['x-small', 'small', 'medium'], avatar: ['medium'] } as unknown as Value,
-    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button-neutral': ['small', 'medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
+    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button': ['medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
   ],
 };
 const valuesOf = (l: Lever): Value[] => {

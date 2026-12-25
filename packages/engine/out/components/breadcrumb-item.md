@@ -22,7 +22,7 @@ Shown on the default member: kind `ancestor`, separator `chevron`, size `medium`
 1. **Container** — The item: a row that hugs its link, text or button and the separator after it, with no padding and no fill.
 2. **Crumb** — An ancestor: a Link, inline and default weight, underlined at every state, at the item's size. Its state is set on the item.
 3. **Label** — The current page: plain text in the primary text color, not a link. In code a long label wraps and the row grows taller.
-4. **Overflow** — The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.
+4. **Overflow** — The collapsed steps: a neutral FlushIconButton, flush and small, showing three dots. Its state is set on the item.
 5. **Separator** — The separator, chevron look: a 16px chevron pointing toward the current page, in the primary icon color. Absent after the current page.
 6. **Separator slash** — The separator, slash look: a 16px slash in the primary icon color. Absent after the current page.
 
@@ -95,7 +95,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `_breadcrumb-separator`, `link`, `flush-icon-button-neutral`
+- **Built from:** `_breadcrumb-separator`, `link`, `flush-icon-button`
 - **Often used with:** `breadcrumbs`
 - **Replaces:**
   - a separator typed as text between links
@@ -172,7 +172,7 @@ Keyed by `kind`, `separator`.
 - `container/crumb` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`; follows `size`; exposes `state`
 - `container/separator` nests `_breadcrumb-separator` at `type=chevron`
 - `container/separatorSlash` nests `_breadcrumb-separator` at `type=slash`
-- `container/overflow` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`; exposes `state`
+- `container/overflow` nests `flush-icon-button` at `shape=flush, size=small, surface=default, tone=neutral, state=rest`; exposes `state`
 
 | Property | Type | Default |
 | --- | --- | --- |

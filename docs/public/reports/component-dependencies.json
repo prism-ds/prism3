@@ -110,7 +110,7 @@
     },
     {
       "from": "banner",
-      "to": "flush-icon-button-neutral",
+      "to": "flush-icon-button",
       "part": "close",
       "partKind": "nest",
       "relation": "nest-fixed",
@@ -118,6 +118,7 @@
         "shape": "flush",
         "size": "small",
         "surface": "default",
+        "tone": "neutral",
         "state": "rest"
       }
     },
@@ -159,7 +160,7 @@
     },
     {
       "from": "breadcrumb-item",
-      "to": "flush-icon-button-neutral",
+      "to": "flush-icon-button",
       "part": "overflow",
       "partKind": "nest",
       "relation": "nest-exposed",
@@ -167,6 +168,7 @@
         "shape": "flush",
         "size": "small",
         "surface": "default",
+        "tone": "neutral",
         "state": "rest"
       },
       "expose": [
@@ -891,7 +893,7 @@
     },
     {
       "from": "counter",
-      "to": "flush-icon-button-neutral",
+      "to": "flush-icon-button",
       "part": "decrement",
       "partKind": "nest",
       "relation": "nest-exposed",
@@ -899,6 +901,7 @@
         "shape": "flush",
         "size": "medium",
         "surface": "default",
+        "tone": "neutral",
         "state": "rest"
       },
       "follow": [
@@ -920,7 +923,7 @@
     },
     {
       "from": "counter",
-      "to": "flush-icon-button-neutral",
+      "to": "flush-icon-button",
       "part": "increment",
       "partKind": "nest",
       "relation": "nest-exposed",
@@ -928,6 +931,7 @@
         "shape": "flush",
         "size": "medium",
         "surface": "default",
+        "tone": "neutral",
         "state": "rest"
       },
       "follow": [
@@ -999,7 +1003,7 @@
     },
     {
       "from": "dialog",
-      "to": "flush-icon-button-neutral",
+      "to": "flush-icon-button",
       "part": "close",
       "partKind": "nest",
       "relation": "nest-fixed",
@@ -1007,6 +1011,7 @@
         "shape": "flush",
         "size": "medium",
         "surface": "default",
+        "tone": "neutral",
         "state": "rest"
       }
     },
@@ -1038,32 +1043,6 @@
     },
     {
       "from": "flush-icon-button",
-      "to": "focus-ring",
-      "part": "focusRing",
-      "partKind": "absolute",
-      "relation": "nest-fixed",
-      "variant": {
-        "surface": "default"
-      },
-      "follow": [
-        "surface"
-      ]
-    },
-    {
-      "from": "flush-icon-button-destructive",
-      "to": "focus-ring",
-      "part": "focusRing",
-      "partKind": "absolute",
-      "relation": "nest-fixed",
-      "variant": {
-        "surface": "default"
-      },
-      "follow": [
-        "surface"
-      ]
-    },
-    {
-      "from": "flush-icon-button-neutral",
       "to": "focus-ring",
       "part": "focusRing",
       "partKind": "absolute",
@@ -1624,7 +1603,7 @@
     },
     {
       "from": "popover",
-      "to": "flush-icon-button-neutral",
+      "to": "flush-icon-button",
       "part": "close",
       "partKind": "nest",
       "relation": "nest-fixed",
@@ -1632,6 +1611,7 @@
         "shape": "flush",
         "size": "small",
         "surface": "default",
+        "tone": "neutral",
         "state": "rest"
       }
     },
@@ -2347,7 +2327,7 @@
     },
     {
       "from": "toast",
-      "to": "flush-icon-button-neutral",
+      "to": "flush-icon-button",
       "part": "close",
       "partKind": "nest",
       "relation": "nest-fixed",
@@ -2355,6 +2335,7 @@
         "shape": "flush",
         "size": "small",
         "surface": "inverse",
+        "tone": "neutral",
         "state": "rest"
       }
     },
@@ -2484,12 +2465,12 @@
     "banner": {
       "nests": [
         "button",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "link"
       ],
       "nestsTransitively": [
         "button",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring",
         "link",
         "spinner"
@@ -2501,12 +2482,12 @@
     "breadcrumb-item": {
       "nests": [
         "_breadcrumb-separator",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "link"
       ],
       "nestsTransitively": [
         "_breadcrumb-separator",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring",
         "link"
       ],
@@ -2526,7 +2507,7 @@
       "nestsTransitively": [
         "_breadcrumb-separator",
         "breadcrumb-item",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring",
         "link"
       ],
@@ -2747,13 +2728,13 @@
       "nests": [
         "field-label",
         "field-message",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring"
       ],
       "nestsTransitively": [
         "field-label",
         "field-message",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring"
       ],
       "nestedBy": [],
@@ -2764,13 +2745,13 @@
       "nests": [
         "button-group",
         "divider",
-        "flush-icon-button-neutral"
+        "flush-icon-button"
       ],
       "nestsTransitively": [
         "button",
         "button-group",
         "divider",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring",
         "spinner"
       ],
@@ -2868,30 +2849,6 @@
       "nestsTransitively": [
         "focus-ring"
       ],
-      "nestedBy": [],
-      "affectedByChange": [],
-      "inherits": "icon-button",
-      "inheritedBy": []
-    },
-    "flush-icon-button-destructive": {
-      "nests": [
-        "focus-ring"
-      ],
-      "nestsTransitively": [
-        "focus-ring"
-      ],
-      "nestedBy": [],
-      "affectedByChange": [],
-      "inherits": "icon-button-destructive",
-      "inheritedBy": []
-    },
-    "flush-icon-button-neutral": {
-      "nests": [
-        "focus-ring"
-      ],
-      "nestsTransitively": [
-        "focus-ring"
-      ],
       "nestedBy": [
         "banner",
         "breadcrumb-item",
@@ -2925,8 +2882,6 @@
         "choice-tile",
         "counter",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -2962,8 +2917,6 @@
         "counter",
         "dialog",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -3018,9 +2971,7 @@
       "nestedBy": [],
       "affectedByChange": [],
       "inherits": "button",
-      "inheritedBy": [
-        "flush-icon-button"
-      ]
+      "inheritedBy": []
     },
     "icon-button-destructive": {
       "nests": [
@@ -3034,9 +2985,7 @@
       "nestedBy": [],
       "affectedByChange": [],
       "inherits": "button-destructive",
-      "inheritedBy": [
-        "flush-icon-button-destructive"
-      ]
+      "inheritedBy": []
     },
     "icon-button-neutral": {
       "nests": [
@@ -3051,7 +3000,7 @@
       "affectedByChange": [],
       "inherits": "button-neutral",
       "inheritedBy": [
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "toggle-icon-button"
       ]
     },
@@ -3228,12 +3177,12 @@
     "popover": {
       "nests": [
         "button-group",
-        "flush-icon-button-neutral"
+        "flush-icon-button"
       ],
       "nestsTransitively": [
         "button",
         "button-group",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring",
         "spinner"
       ],
@@ -3607,11 +3556,11 @@
     "toast": {
       "nests": [
         "button",
-        "flush-icon-button-neutral"
+        "flush-icon-button"
       ],
       "nestsTransitively": [
         "button",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "focus-ring",
         "spinner"
       ],
@@ -3699,8 +3648,6 @@
     "field-label": 0,
     "field-message": 0,
     "flush-icon-button": 1,
-    "flush-icon-button-destructive": 1,
-    "flush-icon-button-neutral": 1,
     "focus-ring": 0,
     "icon": 0,
     "icon-button": 1,

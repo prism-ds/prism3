@@ -228,7 +228,7 @@ const MUST_PROJECT = [
   'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button',
   'icon-button', 'icon-button-destructive', 'icon-button-neutral',
   'toggle-button', 'toggle-icon-button',
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral',
+  'flush-icon-button',
   'field-label', 'field-message', 'text-field', 'textarea', 'select', 'password-field',
   'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row',
   'veil', 'scrim', 'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider', '_accordion-indicator', 'accordion',
