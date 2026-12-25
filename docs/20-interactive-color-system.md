@@ -178,7 +178,7 @@ It is a default. A brand that sets `actionPalette`, `roleColors.action`, `action
 
 Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
 
-It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links take the same rule (Q-BL2.6 A): where the ramp runs out and hover and pressed would split, all three link states take one side, spaced to be seen where there is room (#1486). A brand that spaces its link states itself (`linkStateRungs`) keeps them.
+It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links take the same rule (Q-BL2.6 A): where the ramp runs out and hover and pressed would split, all three link states take one side, spaced to be seen where there is room (#1486). Where neither side has that room, the steps furthest apart win, on either side, so hover still shows; a side with only two gives them to hover and pressed, and visited comes from the other. A brand that spaces its link states itself (`linkStateRungs`) keeps them.
 
 ### 8.3 Decided (2026-11-18, #1043): the scrim's steps are declared taste, not a derivation
 
