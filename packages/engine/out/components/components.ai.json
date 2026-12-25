@@ -756,6 +756,7 @@
           "checkbox-control",
           "radio-control",
           "switch-control",
+          "choice-tile",
           "link",
           "counter",
           "wallet-button",
@@ -4535,6 +4536,7 @@
           "select",
           "checkbox-group",
           "radio-group",
+          "choice-tile-group",
           "segmented-control",
           "counter",
           "code-input",
@@ -4725,6 +4727,7 @@
           "icon",
           "checkbox-group",
           "radio-group",
+          "choice-tile-group",
           "password-field",
           "progress",
           "search-field",
@@ -5715,7 +5718,8 @@
         "commonPartners": [
           "checkbox-row",
           "focus-ring",
-          "checkbox-group"
+          "checkbox-group",
+          "choice-tile"
         ],
         "triggerKeywords": [
           "checkbox control",
@@ -6261,7 +6265,8 @@
           "switch-row",
           "select",
           "tag",
-          "tag-group"
+          "tag-group",
+          "choice-tile-group"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -6441,7 +6446,8 @@
         "commonPartners": [
           "radio-row",
           "focus-ring",
-          "radio-group"
+          "radio-group",
+          "choice-tile"
         ],
         "triggerKeywords": [
           "radio control",
@@ -6946,7 +6952,8 @@
           "switch-row",
           "segmented-control",
           "tag",
-          "slider"
+          "slider",
+          "choice-tile-group"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -6984,6 +6991,552 @@
         {
           "class": "deferred",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED"
+        }
+      ]
+    },
+    "choice-tile": {
+      "id": "choice-tile",
+      "name": "ChoiceTile",
+      "aliases": [
+        "choice-card",
+        "radio-card",
+        "checkbox-card",
+        "radio-tile",
+        "checkbox-tile",
+        "selectable-card"
+      ],
+      "category": "form",
+      "status": "draft",
+      "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
+      "description": "One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and description. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The option's identity in its group. Selection is derived from it: the tile is checked when the group's value is this value (single) or includes it (multiple)."
+        },
+        {
+          "name": "label",
+          "type": "node",
+          "required": true,
+          "description": "The option's name, and the accessible name of its radio or checkbox. Keep labels parallel and brief across the group. A long label wraps."
+        },
+        {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby."
+        },
+        {
+          "name": "icon",
+          "type": "slot",
+          "required": false,
+          "description": "An optional icon above the label. Decorative: the label carries the name. Give every tile in a group an icon, or none."
+        },
+        {
+          "name": "validation",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "error"
+          ],
+          "description": "Set by the group, never by one tile alone: the group passes its validation status to every tile, and error draws the danger border on each."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Native disabled: this option is out of play while the others work. It leaves the tab order and is not submitted."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Shows the choice without letting it change. A native radio or checkbox has no working readonly, so it needs aria-readonly plus a prevented change, or static text instead."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Scales the padding, the control, the icon and the type. Set by the group."
+        }
+      ],
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible",
+        "disabled",
+        "read-only"
+      ],
+      "variants": {
+        "selection": {
+          "values": [
+            "unchecked",
+            "checked"
+          ],
+          "kind": "runtime"
+        },
+        "indicator": {
+          "values": [
+            "radio",
+            "checkbox"
+          ],
+          "kind": "authoring"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
+        },
+        "status": {
+          "values": [
+            "default",
+            "error"
+          ],
+          "kind": "runtime"
+        }
+      },
+      "accessibility": {
+        "role": "radio or checkbox, by the group's selectionMode: a native `<input type=\"radio\">` sharing the group's name, or a native `<input type=\"checkbox\">`",
+        "wcag": [
+          "1.4.1 Use of Color (a checked tile fills its control and doubles its outline, so color is never the only cue)",
+          "1.4.3 Contrast (Minimum) (the label and the description, at every state but disabled)",
+          "1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (the box, the control and the focus ring, as intent)",
+          "2.5.8 Target Size (Minimum) (the whole tile is the target)",
+          "3.3.1 Error Identification (the group's, announced once; the danger border is never the only signal)",
+          "4.1.2 Name, Role, Value (the native input carries the role and checked)"
+        ],
+        "keyboard": "The group sets the model. Single: the group is one tab stop, and arrow keys move and select. Multiple: each tile is its own tab stop, and Space toggles it. Never override Enter, which submits the form.",
+        "focus": "The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.",
+        "aria": "Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden=\"true\"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does."
+      },
+      "content": {
+        "labelPattern": "Parallel, brief and in sentence case, with no end punctuation: \"Standard\", \"Express\", \"Pick up\". Put the detail in the description.",
+        "errorPattern": "Never on one tile. The group shows one message under the tiles."
+      },
+      "contentModel": {
+        "label": {
+          "kind": "richText",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        }
+      },
+      "docs": {
+        "usage": "Use inside a ChoiceTile.Group when options need comparing or a large target helps: a delivery method with a price and a wait, or a set of interests with icons. The tile takes more space than a row, so keep Radio.Row and Checkbox.Row for plain form questions.",
+        "do": [
+          "Give every tile in a group the same parts: an icon on all or none, a description on all or none",
+          "Put the fact that decides the choice in the description, such as the price or the wait"
+        ],
+        "dont": [
+          "Place a tile outside a group; a lone opt-in is a Checkbox.Row",
+          "Put a link, a button or another control inside a tile — the whole tile is one press, so a second control in it has nowhere to be pressed",
+          "Use the icon alone to say what the option is — people read icons differently, and a screen reader skips this one"
+        ],
+        "implementation": [
+          "Render one native input per tile, inside the tile's `<label>`, named by the label text alone through `aria-labelledby`",
+          "Let a long word break onto the next line inside the tile, and give the text no minimum width, or the word runs past the edge on a phone",
+          "Derive the checked look from the group's value; never hold it on the tile",
+          "Draw the thicker selected outline inside the box, so selecting a tile moves nothing",
+          "Keep the radio or checkbox in its hover color while the tile is pressed; its resting outline is too faint on the pressed fill"
+        ],
+        "contentGuidelines": "Labels are short and parallel. The description holds one or two facts, not a paragraph."
+      },
+      "ai": {
+        "primaryPurpose": "Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.",
+        "whenToUse": "Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.",
+        "avoidWhen": "The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.",
+        "commonPartners": [
+          "choice-tile-group",
+          "icon",
+          "radio-control",
+          "checkbox-control"
+        ],
+        "triggerKeywords": [
+          "choice tile",
+          "selectable tile",
+          "selectable card",
+          "radio card",
+          "checkbox card",
+          "option tile",
+          "option card"
+        ],
+        "generationPriority": 9
+      },
+      "motion": {
+        "enter": "None of its own on mount. The tint and outline change color on motion.duration.fast; the nested control draws its own mark.",
+        "exit": "None of its own.",
+        "reduceMotion": "No layout motion at any setting. Under prefers-reduced-motion, the color change fades on motion.duration-reduced.fast."
+      },
+      "composition": {
+        "composesWith": [
+          "radio-control",
+          "checkbox-control",
+          "focus-ring"
+        ],
+        "alternativeTo": [],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [
+          "card"
+        ],
+        "replacesPatterns": [
+          "a clickable div styled as a selected card with no radio or checkbox behind it"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "not-projected",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "live-geometry",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED"
+        }
+      ]
+    },
+    "choice-tile-group": {
+      "id": "choice-tile-group",
+      "name": "ChoiceTile.Group",
+      "aliases": [
+        "choice-tiles",
+        "choice-cards",
+        "radio-cards",
+        "checkbox-cards",
+        "tile-group"
+      ],
+      "category": "form",
+      "status": "draft",
+      "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
+      "description": "A labeled set of ChoiceTile options in equal-width columns, for picking exactly one or any number. Its selectionMode decides which: single behaves as a Radio.Group, multiple as a Checkbox.Group. The group owns the value, the name, required and validation, announced once. Use for 2 to 6 options that need comparing or a large target. Past that, or for a plain form question, use Radio.Group, Checkbox.Group or Select.",
+      "props": [
+        {
+          "name": "label",
+          "type": "string | node",
+          "required": true,
+          "description": "The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby."
+        },
+        {
+          "name": "items",
+          "type": "slot",
+          "required": true,
+          "anyOf": [
+            "choice-tile"
+          ],
+          "minItems": 1,
+          "description": "The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines."
+        },
+        {
+          "name": "selectionMode",
+          "type": "enum: 'single' | 'multiple'",
+          "default": "single",
+          "required": false,
+          "values": [
+            "single",
+            "multiple"
+          ],
+          "description": "Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it."
+        },
+        {
+          "name": "columns",
+          "type": "enum: '1' | '2' | '3' | '4'",
+          "default": "3",
+          "required": false,
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only."
+        },
+        {
+          "name": "value",
+          "type": "string | string[]",
+          "required": false,
+          "description": "The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile's checked look is derived from it. Pair with onChange."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | string[]",
+          "required": false,
+          "description": "Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string | string[], event) => void",
+          "required": false,
+          "description": "Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Whether a choice must be made. Drives the FieldLabel's required marker and, at single, aria-required on the group. An optional single group needs a \"None\" option, because a radio cannot be deselected."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Scales the label and every tile together."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field."
+        },
+        {
+          "name": "validation",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "error"
+          ],
+          "description": "The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile."
+        },
+        {
+          "name": "validationMessage",
+          "type": "string | node",
+          "required": false,
+          "description": "The error text under the tiles at error, added to the group's aria-describedby. Say how to fix it: \"Choose a delivery option\", never \"Invalid\"."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Disables the whole set. To take one option out of play, set disabled on its tile."
+        }
+      ],
+      "states": [],
+      "variants": {
+        "columns": {
+          "values": [
+            "3",
+            "1",
+            "2",
+            "4"
+          ],
+          "kind": "authoring"
+        },
+        "selectionMode": {
+          "values": [
+            "single",
+            "multiple"
+          ],
+          "kind": "authoring"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
+        },
+        "status": {
+          "values": [
+            "default",
+            "error"
+          ],
+          "kind": "runtime"
+        }
+      },
+      "accessibility": {
+        "role": "radiogroup at single, group at multiple, on the container, with `aria-labelledby` pointing at the FieldLabel; each tile is a native radio or checkbox",
+        "wcag": [
+          "1.3.1 Info and Relationships (the group role and the shared label)",
+          "1.4.10 Reflow (the columns drop on a small screen and at 200% text)",
+          "2.4.13 Focus Appearance (as intent, on each tile)",
+          "2.5.8 Target Size (Minimum) (each tile is its own target)",
+          "3.3.1 Error Identification / 3.3.3 Error Suggestion (one message for the group, saying how to fix it)",
+          "3.3.2 Labels or Instructions (the question, announced once)",
+          "4.1.2 Name, Role, Value (the group's name; each tile carries its own checked)"
+        ],
+        "keyboard": "Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.",
+        "focus": "The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.",
+        "aria": "Put `role=\"radiogroup\"` (single) or `role=\"group\"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces \"radio button, 1 of 3\" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile."
+      },
+      "content": {
+        "labelPattern": "Ask the question or name the decision: \"How should we send it?\", \"What are your interests?\". Sentence case, no trailing colon.",
+        "errorPattern": "One message for the group, saying what to do: \"Choose a delivery option\", \"Choose at least one interest\".",
+        "emptyPattern": "Starts with nothing selected. At single a choice cannot be undone, so an optional group needs a \"None\" option."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "choice-tile"
+          ],
+          "min": 1,
+          "overflow": "wrap"
+        }
+      },
+      "docs": {
+        "usage": "Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.",
+        "do": [
+          "Word the question so it says whether to pick one or several",
+          "Choose one or two columns when tiles have descriptions, and three or four for short labels",
+          "Give an optional single group a \"None\" option, because a radio cannot be deselected"
+        ],
+        "dont": [
+          "Use past about six options; Radio.Group, Checkbox.Group or Select scans better",
+          "Use for a choice that changes the view at once; that is a SegmentedControl",
+          "Use to filter a list; that is a Tag.Group",
+          "Pre-select a consent option — agreeing has to be the person's own choice"
+        ],
+        "implementation": [
+          "Let the group own the value, the name, required and validation; a tile never manages its own",
+          "Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile",
+          "On a small screen use one column when any tile has a description, and two when none does",
+          "Move the arrow keys in reading order, not by row and column"
+        ],
+        "contentGuidelines": "The label asks the question and the tiles answer it. Errors say what to choose."
+      },
+      "ai": {
+        "primaryPurpose": "Ask for one choice or several from a small set of comparable options, drawn as equal-width pressable tiles with the group owning the value and validation.",
+        "whenToUse": "Two to six options that carry a price, a wait, an icon or another fact to compare, or an onboarding question where a large target helps. Set selectionMode to single or multiple.",
+        "avoidWhen": "The options are plain text in a form (Radio.Group for one, Checkbox.Group for several), there are more than about six (Select for one), the choice switches a view at once (SegmentedControl), it filters a list (Tag.Group), it is one yes-or-no setting (Switch.Row or Checkbox.Row), or each box opens a page or holds its own buttons.",
+        "commonPartners": [
+          "choice-tile",
+          "field-label",
+          "field-message",
+          "icon"
+        ],
+        "triggerKeywords": [
+          "choice tiles",
+          "choice cards",
+          "radio cards",
+          "checkbox cards",
+          "selectable cards",
+          "onboarding question",
+          "plan picker",
+          "delivery options",
+          "interests"
+        ],
+        "generationPriority": 3
+      },
+      "motion": {
+        "enter": "None. Each tile and its control animate their own selection, on motion.duration.fast.",
+        "exit": "None. Tiles do not animate in or out.",
+        "reduceMotion": "No layout motion at any setting. Under prefers-reduced-motion, each tile fades its color change on motion.duration-reduced.fast."
+      },
+      "composition": {
+        "composesWith": [
+          "choice-tile",
+          "field-label",
+          "field-message"
+        ],
+        "alternativeTo": [
+          "radio-group",
+          "checkbox-group"
+        ],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [
+          "card"
+        ],
+        "replacesPatterns": [
+          "a grid of clickable div cards with a selected class and no group semantics",
+          "cards that each repeat the same radio name with no shared label"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED"
         },
         {
           "class": "composition",
@@ -13970,13 +14523,13 @@
           "kind": "text",
           "required": false,
           "part": "previousText",
-          "overflow": "grow"
+          "overflow": "wrap"
         },
         "nextLabel": {
           "kind": "text",
           "required": false,
           "part": "nextText",
-          "overflow": "grow"
+          "overflow": "wrap"
         }
       },
       "docs": {
@@ -13990,6 +14543,7 @@
         ],
         "implementation": [
           "Let Pagination set the current page and each ellipsis",
+          "Let long previous and next words wrap inside their cells, as in some translations. Keep a page number on one line",
           "A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
@@ -14557,6 +15111,24 @@
         "labelPattern": "Name the work with an active verb, in sentence case: \"Uploading photo.jpg\", \"Saving your changes\". Keep one label for the whole task rather than cycling through technical steps (\"Resolving…\", \"Connecting…\"), which flickers on screen and floods a screen reader.",
         "errorPattern": "Name what failed and the next step: \"Upload failed. The connection dropped. Try again.\" Not a bare \"Error\"."
       },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        },
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "valueText": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use Progress for system work that takes more than a few seconds: a determinate bar when the work can be measured (bytes, items, a known length), an indeterminate bar when it cannot. Use a ring when the space is small, such as a row in a list: determinate when the amount is known, indeterminate when it is not. Choose a ring over a Spinner when the work is a task with an outcome: the ring is named by its label, ends in complete or error with a message, and turns determinate once the amount is known. Use a Spinner for a short wait inside a control, such as a button's pending state, where there is no outcome to report. For a first load of content, use a placeholder in the layout's shape. Use the bar for work the user waits on; for long background work, show a status line, or let the user hide the bar.",
         "do": [
@@ -14576,6 +15148,7 @@
         ],
         "implementation": [
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "Let a long value wrap, as the label does, such as \"45 MB of 100 MB, about 3 minutes left\". Kept on one line, it runs past the edge of a narrow bar",
           "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
         ],
         "contentGuidelines": "Label: what is happening, with an active verb (\"Uploading photo.jpg\"), one label for the whole task. Value: a concrete amount where there is one (\"45 MB of 100 MB\", \"Step 3 of 5\"), otherwise a percentage. End: past tense when done (\"Upload complete\"); when it fails, what failed and the next step (\"Upload failed. The connection dropped. Try again.\")."
@@ -18334,6 +18907,30 @@
       "content": {
         "labelPattern": "Start with a verb for an action (\"Rename\", \"Move to folder\"); name the option for a checkbox or radio item (\"Show grid\"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more (\"Rename…\")."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
+        "shortcut": {
+          "kind": "text",
+          "required": false,
+          "part": "shortcut",
+          "overflow": "grow"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a destructive action with the destructive intent, and put it last or in its own group.",
         "do": [
@@ -18348,6 +18945,7 @@
           "Hide a disabled item's reason. Say why in the description, or enable it and explain on use."
         ],
         "implementation": [
+          "Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Labels are short, start with a verb for an action, and use sentence case. A description is one short line."

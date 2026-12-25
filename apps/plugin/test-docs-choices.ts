@@ -96,6 +96,8 @@ const shim = makeShim({
   get refuseVersion() { return refuseVersion; },
   // The sets on the pages themselves, whose parent and place a spec needs (#5412).
   liveSets: true,
+  // The style guides' samples are styled inside an instance of the part.
+  instanceLayers: /^_Docs-/,
   liveVars: themeVars,
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
@@ -161,7 +163,7 @@ const said = (r: any): string => (r ? JSON.stringify({ type: r.type, ok: r.ok, c
 
 /** Every node on the file's pages. */
 const onPages = (): Node[] => { const out: Node[] = []; const walk = (n: Node) => { out.push(n); for (const c of (n.children as Node[] | undefined) ?? []) walk(c); }; for (const p of pages) for (const c of p.children) walk(c); return out; };
-const setNamed = (name: string): boolean => onPages().some((n) => n.type === 'COMPONENT_SET' && n.name === name);
+const setNamed = (name: string): boolean => onPages().some((n) => /^COMPONENT/.test(String(n.type)) && n.name === name);
 /** Back to a fresh file: one empty page, no data. The shim keeps its own counters, which no assertion reads. */
 const freshFile = (): void => {
   pages.splice(0);
@@ -420,6 +422,23 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await post({ styleGuide: { ...mine, choice: 'chosen', added: ['a', 'b', 'c'], list: ['a', 'b', 'c'] } });
   await post({ styleGuide: { ...mine, added: [] }, guidesDrawn: ['a'] });
   ok(guide().choice === 'chosen' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b', 'c']), `stale save: a run: the file's queue loses the table it drew, and nothing else changes (${JSON.stringify(guide())})`);
+  // #5948: B added `b`; A, opened before that, knew only `a`, and adds `c`. Both stay chosen and queued, and B's stays ticked.
+  // (mutations: `guidesOver` not read → `an add keeps`; the add sent as a whole list → `an add narrows`; the ticks left as sent →
+  // `an add ticks`; the file's None or All not read → `an add over None`, `an add over All`)
+  const file = async (over: object): Promise<void> => { await post({ styleGuide: { ...mine, choice: 'chosen', added: ['b'], list: ['a', 'b'], tables: ['a', 'b'], ...over } }); };
+  const adds = (over: { added: string[]; list: string[] }, sent: object) => post({ styleGuide: { choice: 'chosen', ...sent }, guidesOver: over });
+  await file({});
+  const kept = await adds({ added: [], list: ['a'] }, { tables: ['a', 'c'], added: ['a', 'c'], list: ['a', 'c'] });
+  ok(eq(guide().added, ['b', 'a', 'c']) && eq(guide().list, ['b', 'a', 'c']) && guide().choice === 'chosen' && eq(kept?.settings?.styleGuide, guide()), `stale save: an add keeps the table another panel added, chosen and queued (${JSON.stringify(guide())})`);
+  ok(eq(guide().tables, ['a', 'c', 'b']), `stale save: an add ticks the other panel's table too, so the next add keeps it (${JSON.stringify(guide().tables)})`);
+  await adds({ added: ['b', 'a', 'c'], list: ['b', 'a', 'c'] }, { tables: ['a'], added: ['a'], list: ['a'] });
+  ok(eq(guide().added, ['a']) && eq(guide().list, ['a']) && eq(guide().tables, ['a']), `stale save: an add narrows the queue and the list this panel knew, as before (${JSON.stringify(guide())})`);
+  await file({ choice: 'none', added: [] });
+  await adds({ added: [], list: ['a', 'b'] }, { tables: ['c'], added: ['c'], list: ['a', 'b', 'c'] });
+  ok(guide().choice === 'chosen' && eq(guide().list, ['c']) && eq(guide().added, ['c']), `stale save: an add over None, set in another panel, keeps the tables added and no other (${JSON.stringify(guide())})`);
+  await file({ choice: 'all', added: ['b'] });
+  await adds({ added: [], list: ['a'] }, { tables: ['c'], added: ['c'], list: ['a', 'c'] });
+  ok(guide().choice === 'all' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b']), `stale save: an add over All, set in another panel, leaves the file on All (${JSON.stringify(guide())})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
 }
@@ -710,8 +729,8 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
     return v?.ok || v?.completed ? [] : [said(v)];
   };
   const SET_IDS = ['badge', 'divider', 'focus-ring', 'tag'];
-  /** The parts only Docs' drawings use: the panels' and specs' blocks, and the style guides' cells (#5826). */
-  const DOCS_PARTS = ['_Doc-block', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells'];
+  /** The parts only Docs' drawings use: the panels' and specs' blocks, and the parts their sheets are drawn from (#5826, #4488). */
+  const DOCS_PARTS = ['_Doc-block', '_Docs-header', '_Docs-section', '_Docs-text', '_Docs-specimen', '_Docs-row', '_Docs-stage', '_Docs-example'];
   for (const [who, run] of [['person', person], ['agent', byAgent]] as const) for (const age of ['new', 'older'] as const) {
     const at = `together, ${who}, ${age} file`;
     freshFile();
@@ -738,7 +757,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
       `${at}: everything due: all four are listed, the panel's and an agent's lists the same (${JSON.stringify(all4.rows)})`);
     ok(eq(all4.steps, ['update', 'guides', 'specs', 'cover']), `${at}: steps: the run goes panels, style guides, specs, cover (${all4.steps.join(', ')})`);
     const bad = await run(), left = (await listed()).rows;
-    ok(DOCS_PARTS.every((n) => onPages().filter((x) => x.type === 'COMPONENT_SET' && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
+    ok(DOCS_PARTS.every((n) => onPages().filter((x) => /^COMPONENT/.test(String(x.type)) && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
     ok(!bad.length && covers().length === 1 && eq(Object.keys(guides()).sort(), [...GUIDES].sort()) && names(usagePanels()) === SET_IDS.join(',') && names(specs()) === SET_IDS.join(',') && eq(left, { cover: null, guides: [], panels: [], specs: [] }),
       `${at}: everything due: one run draws all four and leaves nothing listed (${JSON.stringify({ bad, left, covers: covers().length, guides: Object.keys(guides()), panels: names(usagePanels()), specs: names(specs()) })})`);
 

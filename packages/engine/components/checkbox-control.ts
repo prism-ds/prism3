@@ -381,7 +381,7 @@ export const checkboxControl: ComponentDef = {
     primaryPurpose: 'Render the atomic checkbox control — the painted square with its check or dash glyph and focus ring — for a host row to nest.',
     whenToUse: 'Inside Checkbox.Row, the common case. On its own only when a host with a separate label names it and the collection owns the selection, such as a table select-all, a selectable card or a selectable list row, with its own ARIA wiring.',
     avoidWhen: 'You want the labeled case (that is Checkbox.Row), a mutually-exclusive one-of-many (Radio.Control), or an immediate-effect toggle (Switch.Control). Never place a bare control square as the clickable element — the hit target is the labeled row.',
-    commonPartners: ['checkbox-row', 'focus-ring', 'checkbox-group'],
+    commonPartners: ['checkbox-row', 'focus-ring', 'checkbox-group', 'choice-tile'],
     triggerKeywords: ['checkbox control', 'checkbox box', 'check box atom', 'checkbox square'],
     generationPriority: 6,
   },

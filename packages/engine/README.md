@@ -437,7 +437,7 @@ best rendering practice (Tailwind v4 / CSS Color 4), fixing what others got wron
   kind, angle/transform and stop positions are baked. REST can neither create nor
   read Paint values — plugin-only, matching the export pipeline.
 - **Worst-case-stop contrast** is computed for text-on-gradient (the lowest
-  contrast across the sampled stops, vs white and black) and flagged in the
+  contrast at the brand's stops and along each blend, vs white and black) and flagged in the
   `a11y` extension — text over a gradient must clear its ratio at the *worst*
   point, not the average. No surveyed system does this.
 
@@ -448,6 +448,8 @@ gradient round-trip research.
 ## What it currently does / doesn't
 
 **Does:** exact anchor preservation; anchor-pinned L interpolation; chroma arc;
+**held color strength on brand ramps** (#5976: the primary and each added brand color keep the brand
+color's strength through the middle of the ramp, at the arc's luminance step for step; `rampStrength: classic` keeps the arc alone);
 gamut-aware chroma; **contrast-role-targeted placement** (Mid-Tone 500 pinned to
 the dual-side AA luminance pivot so all band contracts pass); band classification;
 WCAG contract checks; **the dimension axis** (grid + numbered space + radius +
