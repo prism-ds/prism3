@@ -60,7 +60,9 @@ Each sheet is 2200px wide, on the brand's own page color, and the sheets sit sid
 
 Samples are bound to the brand's variables and styles, so a new brand repaints the sheets without a rerun. A rerun refreshes the values.
 
-Words you change stay. A title or a text you retype on a sheet is kept by every rerun. Rows are drawn again each time.
+Words you change stay. A title or a text you retype on a sheet is kept by every rerun.
+
+Rows are drawn again each time, and keep the notes and links people put on them: annotations, web links on a row's text, prototype links, and links added in Dev Mode. Each one follows its token, so it stays with the row when the row moves. If the token, mode or brand it was on is gone, the run's result names the note or link it couldn't keep. <!-- src: apps/plugin/src/style-guide-notes.ts@"export const writeCarried".."return lost;"#e1deece4 --> A lock, a color or a layer of your own on a row isn't kept.
 
 If your file has tables drawn by an earlier version, nothing changes until you run **Update file**, which lists them as ready to draw again. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," --> The run draws the sheets where the tables were and removes each table nobody changed. A table someone edited, moved or renamed rows in is kept whole in a frame called "Earlier docs", at the bottom of the page. <!-- src: packages/engine/style-guide-groups.ts@"title: 'Earlier docs'" --> The Updates drawer's **Clean up** tab then offers to remove it. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> If the run stops partway, the tables it didn't reach stay, and the next one finishes.
 
