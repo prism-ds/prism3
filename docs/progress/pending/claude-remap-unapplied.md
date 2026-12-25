@@ -6,7 +6,7 @@
 
 **Kept by the rules the panel's unsaved work already has** (`kept-edits.ts`), under keys of its own. So work found only by a file's name says it may be another file's, and "Not now" puts it aside without deleting it.
 
-**A fresh scan never writes over what was kept.** One that was stopped, or ran under another brand, can bring back fewer matches. The kept ones stay until somebody makes or changes a match. On a list from Continue or Scan again that was stopped, they stay after that too: a match with no row in what was read is said to be unreached, not to no longer fit, and is saved with each answer (`Unread`). A run of the shorter list leaves it kept.
+**A fresh scan never writes over what was kept.** One that was stopped, or ran under another brand, can bring back fewer matches. The kept ones stay until somebody makes or changes a match. On a list from Continue or Scan again that was stopped, they stay after that too: a match with no row in what was read is said to be unreached, not to no longer fit, and is saved with each answer (`Unread`), whatever categories are ticked. A run of the shorter list leaves it kept.
 
 **A change during a run is held for the way back.** The main thread says it once, so the page marks the list it would return to if the run is refused or fails.
 

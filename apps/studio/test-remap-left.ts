@@ -10,7 +10,8 @@
  * file's own saved matches filled in on the way back → `back/a value cleared …`; `lost` always 0 → `back/…`; an offer in the same place left
  * listed → `book/one for each frame …`; one of another file taken for this one's → `book/another file …`; `state` before the session is known →
  * `book/early …`; a discard that can't be undone → `book/discard …`; a malformed entry read → `book/what does not read …`; a stopped scan's unread matches
- * counted as lost → `stopped/what it did not reach …`; `unread` left out of `decidedOf` → `stopped/one answer …`; an answered row's old match kept beside
+ * counted as lost → `stopped/what it did not reach …`; `unread` left out of `decidedOf` → `stopped/one answer …`, its skips → `stopped/a skip … with an answer too`; unread matches counted only where ticked →
+ * `stopped/unticking …`; an answered row's old match kept beside
  * the new one → `stopped/a row that turns up …`.
  */
 import { KEEP_DAYS } from '../plugin/src/kept-edits';
@@ -72,7 +73,11 @@ eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f
   eq([one.count, one.matches.map((m) => [m.value, m.role]), one.skips], [3, [['#ffffff', 'b/color/background/primary'], ['#f0f0f0', 'b/color/background/secondary'], ['#101010', 'b/color/text/primary']], []], '#5563 stopped/one answer on the shorter list keeps every match it did not reach');
   eq(decided(new Map(), false, l, new Set(), got.unread)?.count, 2, '#5563 stopped/and so does clearing that list');
   eq(come(list(), { ...one, file: 'Shop' } as Left)[1], 0, '#5563 stopped/a whole scan after it has them all again');
-  eq(decided(used, false, list(), new Set(['color']), got.unread), null, '#5563 stopped/the count leaves out an unticked category there too');
+  const unticked = decided(new Map([[white.key, 'V:background/primary']]), false, l, new Set(['color']), got.unread);
+  eq([unticked?.count, unticked?.matches.map((m) => m.value)], [2, ['#ffffff', '#f0f0f0', '#101010']], '#5563 stopped/unticking their category keeps what it did not reach, and counts it');
+  const ran = decided(new Map(), false, { ...l, rows: [] }, new Set(['color']), got.unread);
+  eq([ran?.count, ran?.matches.map((m) => m.value)], [2, ['#f0f0f0', '#101010']], '#5563 stopped/and so does a run with it unticked');
+  eq(decided(new Map([[ink.key, 'V:text/primary']]), false, first, new Set(), skip.unread)?.skips, [white.key], '#5563 stopped/a skip it did not reach is kept with an answer too');
   const all = list();
   eq(decidedOf({ rows: all.rows, picks: new Map([[near.key, null], [ink.key, 'V:text/secondary']]), auto: false, include, off: new Set(), unread: got.unread }).matches.map((m) => [m.value, m.role]), [['#101010', 'b/color/text/secondary']], '#5563 stopped/a row that turns up later goes by its own answer');
   eq(decided(new Map(), true, { ...l, rows: [] }, new Set(), got.unread)?.matches.length, 2, '#5563 stopped/a run of the shorter list leaves them kept');

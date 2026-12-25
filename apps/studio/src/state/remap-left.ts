@@ -40,7 +40,8 @@ export const decidedOf = (s: Pick<Decided, 'rows' | 'picks' | 'auto' | 'include'
 export const leftOf = (s: Decided, at: number): Omit<Left, 'file'> | null => {
   if (!s.auto && !s.unread.matches.length && s.rows.every((r) => !s.picks.has(r.key) || s.picks.get(r.key) === r.saved)) return null;
   const own = decidedOf(s);
-  const count = own.matches.filter((m) => !s.off.has(groupCategory(m.group))).length;
+  // Unticking a category takes its rows off the list. What a stopped scan didn't reach was never on it, so it counts whatever is ticked.
+  const unread = new Set(s.unread.matches), count = own.matches.filter((m) => unread.has(m) || !s.off.has(groupCategory(m.group))).length;
   if (!count) return null;
   return { v: 1, at, name: s.asked.name, scope: s.asked.scope, read: readAgain(s.scan), count, ...own };
 };
