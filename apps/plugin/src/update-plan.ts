@@ -44,14 +44,14 @@
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
-import { tailOf } from '@prism3/engine/figma';
+import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
 import { captureSlotText, holdsSlotText, keptTextLive, slotSince, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
-import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, keptAxisValue, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
+import { ENGINE_VERSION, colorVariablesOutOfOrder, combineOf, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, keptAxisValue, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
@@ -61,7 +61,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, panelSpotBlockers, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -263,6 +263,10 @@ export type SetPreview = {
   updatesOff?: UpdatesOff;
   /** #2759 — the set is in the file under an earlier def id, which the apply renames to the current one in place. */
   setRename?: { from: string; to: string };
+  /** #5629 — the old sets a combined set leaves in the file (the ledger's `combine`), while there is work on one: placed
+   *  instances to move here (`instances`), and those that stay because someone edited their variant by hand (`stay`). Each
+   *  is kept, named `as`, and marked deprecated. In the set's `previewHash`. Absent when none is due. */
+  combine?: { set: string; as: string; instances: number; stay: number; unbuilt?: number; own?: number; marked?: true }[];
   /** #2831 — what this update breaks for library consumers (`breakingOf`). Absent for a set that is not published, or
    *  where nothing breaks. */
   breaking?: Breaking[];
@@ -860,6 +864,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const hostAxes = [...new Set(host.members.flatMap((m) => coordPairs(coordKey(m.name)!).map(([a]) => a)))].sort();
   const firstHost = host.members[0] ? coordKey(host.members[0].name)! : null;
   const hostDefault = new Map(firstHost ? coordPairs(firstHost) : []);
+  // #5629: the old set that held the combined id is that id's `own` value on the new axis, never the axis's first.
+  const cb = combineOf(defId, ledger);
+  if (cb && read.name === defId && !hostAxes.includes(cb.axis)) planDefault.set(cb.axis, cb.own);
 
   // ---- where each lands -----------------------------------------------------------------------------------
   /** `reused` (#4017): the member an older plan built under a name this plan gives another size; it takes its new name. */
@@ -1648,6 +1655,59 @@ export const renamedSnap = <T extends { name?: unknown; type?: unknown; children
 export const withSetSlots = <P extends ReadPorts>(ports: P, definitions: Record<string, unknown> | null | undefined): P =>
   ({ ...ports, slotProperty: (k: string) => ((definitions ?? {}) as Record<string, Record<string, unknown>>)[k] ?? null });
 
+const hasAxis = (set: unknown, axis: string): boolean => ((set as { children?: readonly { name?: unknown }[] }).children ?? []).some((c) => coordPairs(coordKey(String(c.name ?? '')) ?? '').some(([a]) => a === axis));
+/** #5629 — the old sets of a combined def in the file, `live` (the set the update writes) aside: the one still under the
+ *  combined id, the one that stepped aside from it, and those the combined set has no value for. Prism3's own only. */
+export const oldSetsOf = (host: { root: { findAllWithCriteria(c: { types: string[] }): readonly unknown[] } }, def: string, live: unknown, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): { set: LiveSet; name: string; as: string }[] => {
+  const c = combineOf(def, ledger);
+  if (!c) return [];
+  const id = (n: unknown): string => String((n as { id?: unknown } | null)?.id ?? '');
+  return (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[])
+    .map((set) => { const name = String((set as { name?: unknown }).name ?? ''); return { set, name, as: name === def ? c.aside : name }; })
+    .filter((x) => [def, c.aside, ...c.left].includes(x.name) && id(x.set) !== id(live) && prism3Set(x.set as unknown as PNode));
+};
+
+/** #5629 — EVERY member of the old set that stepped aside, with the coordinate its instances move to: the same one at the
+ *  combined axis's `own`. `to` is null where they can't move, and `why` says which: `unbuilt` (the plan has no such
+ *  variant, such as a size the brand turned off) or `own` (a variant Prism3 did not build). None is dropped from the
+ *  list, so no placed instance is left behind without being counted. */
+export type AsideMember = { id: string; to: string | null; edited: boolean; why?: 'unbuilt' | 'own' };
+export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], own: readonly [string, string], breathe?: () => Promise<void>): Promise<AsideMember[]> => {
+  const planned = new Map(plans.map((p) => [coordKey(planComponentName(p)), p] as const));
+  const layers = partRenames(plans[0]?.component ?? '');
+  const read = new Map(ownedView(await readSetView(set, breathe)).members.map((m) => [m.id, m] as const));
+  return (set.children ?? []).map((k) => {
+    const id = String((k as { id?: unknown }).id);
+    const m = read.get(id);
+    if (!m?.stamp) return { id, to: null, edited: false, why: 'own' };
+    const to = coordKey(`${m.name}, ${own.join('=')}`);
+    if (to === null || !planned.has(to)) return { id, to: null, edited: false, why: 'unbuilt' };
+    const e = editsOn(m, baselineOf(m.snap), planned.get(to), layers);
+    return { id, to, edited: !!e && e.changed.length + e.added.length + e.removed.length > 0 };
+  });
+};
+
+/** #5629 — the work a combined set's old sets leave: see `SetPreview.combine`. One already marked deprecated is done,
+ *  unless an instance on it can move now: a size turned back on gives a button left behind its variant again. */
+const combineDue = async (host: UpdateHost, t: UpdateTarget, live: LiveSet, ledger: readonly ComponentRename[], breathe?: () => Promise<void>): Promise<{ due: NonNullable<SetPreview['combine']>; off: string[] }> => {
+  const c = combineOf(t.def, ledger);
+  const due: NonNullable<SetPreview['combine']> = [], off: string[] = [];
+  for (const x of oldSetsOf(host, t.def, live, ledger)) {
+    const marked = x.name === x.as && markedOnce(String((x.set as { description?: unknown }).description ?? ''));
+    if (marked && x.as !== c!.aside) continue;
+    let instances = 0, stay = 0, unbuilt = 0, own = 0;
+    if (x.as === c!.aside) for (const m of await asideMembers(x.set, t.plans, [c!.axis, c!.own], breathe)) {
+      const node = (x.set.children ?? []).find((k) => String((k as { id?: unknown }).id) === m.id) as { getInstancesAsync?(): Promise<unknown[]> };
+      const k = ((await node.getInstancesAsync?.()) ?? []).length;
+      if (m.why === 'own') own += k; else if (m.why === 'unbuilt') unbuilt += k; else if (m.edited) stay += k; else instances += k;
+    }
+    if (marked && !instances) continue;
+    if (readUpdatesOff(x.set)) { if (x.as === c!.aside) off.push(x.name); continue; }
+    due.push({ set: x.name, as: x.as, instances, stay, ...(unbuilt ? { unbuilt } : {}), ...(own ? { own } : {}), ...(marked ? { marked: true as const } : {}) });
+  }
+  return { due, off };
+};
+
 type Located = { found: LiveSet[]; name: string; from?: string };
 /** A target's set, by the def's id. A file built before a def rename (#2759) holds the set under an earlier id: when
  *  no set has the current one, each id the ledger renames into it is tried, nearest first, and `from` names the one
@@ -1657,7 +1717,12 @@ export const locateSets = (host: { root: { findAllWithCriteria(c: { types: strin
   const sets = host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[];
   const named = (n: string): LiveSet[] => sets.filter((s) => (s as { name?: unknown }).name === n);
   const found = named(name);
-  if (found.length) return { found, name };
+  // #5629: the combined id on a set without the combined axis is one of the old sets. The set renamed into it is the one
+  // updated, when the file has it.
+  const old = combineOf(name, ledger);
+  const aside = old && found.length === 1 && !hasAxis(found[0], old.axis) && prism3Set(found[0] as unknown as PNode)
+    && formerDefIds(name, ledger).some((id) => named(id).length);
+  if (found.length && !aside) return { found, name };
   for (const from of formerDefIds(name, ledger)) {
     const old = named(from);
     if (old.length) return { found: old, name, from };
@@ -1891,6 +1956,11 @@ export const pageSetMoves = (found: readonly PageSet[], snug: ReadonlySet<string
   return out;
 };
 
+/** #5629 — a combined def's old sets, as sets the page's re-spacing may move: the update knows them, so the page they share
+ *  with it is still spaced. No target writes them. */
+export const pageOldSets = (host: Parameters<typeof oldSetsOf>[0], targets: readonly UpdateTarget[], found: readonly LiveSet[], ledger?: readonly ComponentRename[]): PageSet[] =>
+  targets.flatMap((t) => oldSetsOf(host, t.def, null, ledger)).filter((x) => !found.includes(x.set)).map((x) => ({ name: x.as, set: x.set, blocked: false, lead: false }));
+
 /** The sets, by name, that sit at exactly `SET_GAP` from their left neighbor on their pages (`snugSets`, #2734), on the
  *  pages `pageSetMoves` would re-space. Read by the apply just before it redraws the furniture. */
 export const pageSnugSets = (found: readonly PageSet[], reach: PanelReach = 0): Set<string> => {
@@ -2039,6 +2109,11 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (retire?.size && isIconName(name)) icons.push(n);
     return name;
   }), ...renamedInto]);
+  // #5629: a combined def this run leaves out, whose id is still on an old set: the component itself is not in the file yet,
+  // so a set nesting it is refused by name rather than written with nothing in its place.
+  const waits: string[] = [];
+  for (const c of ledger) if (c.kind === 'combine' && !targets.some((t) => t.def === c.def)
+    && (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]).some((s) => (s as { name?: unknown }).name === c.def && !hasAxis(s, c.axis))) { have.delete(c.def); waits.push(c.def); }
   // Its old name → its new one, so a set nesting it reads an instance of it as the planned set's, not the wrong one.
   const renames = new Map(viewed.flatMap(({ v }) => (v.kind === 'found' && v.from ? [[v.from, v.name] as const] : [])));
   // A single-component def's nodes are `<id>/<value>` (#3148): an instance of `<old id>/<value>` is the renamed one's.
@@ -2100,7 +2175,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // (`prebuildDependencies`); an update does not build other components.
     // #3313's names, read once, plus what an unblocked target earlier in this run adds (#3343): no host read per set.
     const had = preview.blockers.length;
-    const lacks = await fileBlockers(host, t.plans, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have);
+    const lacks = await fileBlockers(host, t.plans, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
@@ -2148,6 +2223,12 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       // #5094: a nested instance's text that moves onto the set's own TEXT property lists every placed instance it carries.
       const nmig = await nestTextCarryFor(t, v.set as NestNode, ledger, breathe);
       if (nmig) { preview.nestTextCarry = nmig.carry; preview.previewHash = fnv(JSON.stringify([preview.previewHash, nmig.carry])); }
+      // #5629: the old sets a combined set takes over from. One whose updates are off is left alone, so the set waits for it.
+      if (!preview.blockers.length && combineOf(t.def, ledger)) {
+        const { due, off: held } = await combineDue(host, t, v.set, ledger, breathe);
+        for (const name of held) preview.blockers.push(`${name} is part of this component now, and its updates are off. Turn them on first`);
+        if (due.length) { preview.combine = due; preview.previewHash = fnv(JSON.stringify([preview.previewHash, due])); }
+      }
       const unreadable = carryUnreadable(v.set);
       if (unreadable.length) preview.carryUnreadable = unreadable;
     }
@@ -2180,7 +2261,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
   // #2542: the sets that move on their pages, read once every set has been.
-  const asked: PageSet[] = found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead }));
+  const asked: PageSet[] = [...found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead })), ...pageOldSets(host, targets, found.map((f) => f.set), ledger)];
   // #6414: and the other sets on a page where a lead's panel is to be drawn and its place is taken. A panel redrawn where
   // it sits needs no room, so then no set the run wasn't asked about is read or moved.
   const crowd = new Map<LiveSet, readonly PNode[]>(blockedPanels.map((b) => [b.set, b.by] as const));
@@ -2363,14 +2444,24 @@ const firstFewSets = (xs: readonly string[]): string => {
   const sets = [...new Set(xs.map(setOf))];
   return `${sets.slice(0, 3).flatMap((s) => xs.filter((x) => setOf(x) === s)).join(', ')}${sets.length > 3 ? `, and ${sets.length - 3} more` : ''}`;
 };
-const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>): Promise<{ lines: string[]; theme: number }> => {
+const REUSED = renameMap().variables.filter((r) => r.reused);
+const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>, waits: readonly string[] = []): Promise<{ lines: string[]; theme: number }> => {
   const out: string[] = [];
   // #3421: how many of `out` are a variable or a text or effect style the plans name: what Apply Theme writes.
   let theme = 0;
-  const absent = absentNests(have, plans);
+  const lacks = absentNests(have, plans);
+  const absent = lacks.filter((a) => !waits.includes(a));
+  for (const a of lacks) if (waits.includes(a)) out.push(`It nests ${a}, which this file holds as an earlier component. Update ${a} in the same run`);
   if (absent.length) out.push(`Not in this file: ${absent.join(', ')}. Build ${[...new Set(absent.map((a) => a.split('/')[0]))].join(', ')} first, then run Update file again`);
   const roots = plans.map((x) => x.root);
-  const vars = new Set((await host.variables.getLocalVariablesAsync()).map((v) => tailOf(v.name)).filter(Boolean) as string[]);
+  const local = await host.variables.getLocalVariablesAsync();
+  const vars = new Set(local.map((v) => tailOf(v.name)).filter(Boolean) as string[]);
+  // #5903: a name Prism3 gave to another step (`REASSIGNED_PATHS`) is there while the file's still holds the old step's size,
+  // and a layer bound to it would be that size. Theme renames the old one and writes the new, so until then it is missing.
+  for (const { from, to, reused } of REUSED) {
+    const v = local.find((x) => tailOf(x.name) === from), px = v && floatOf(v as Named, local as readonly Named[]);
+    if (typeof px === 'number' && px !== reused!.now && (!vars.has(to) || px === reused!.was)) vars.delete(from);
+  }
   const noVar = [...new Set(roots.flatMap((r) => [...planBoundVars(r), ...planPaintVars(r)]))].filter((v) => !vars.has(v));
   if (noVar.length) theme++;
   if (noVar.length) out.push(`${noVar.length} variable${noVar.length === 1 ? '' : 's'} Prism3 binds ${noVar.length === 1 ? 'is' : 'are'} not in this file (${noVar.slice(0, 3).join(', ')})`);
@@ -2385,7 +2476,7 @@ const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set
   if (noEffect.length) theme++;
   if (noEffect.length) out.push(`effect style${noEffect.length === 1 ? '' : 's'} not in this file: ${firstFew(noEffect)}`);
   // Nests are named above, with what to build first; a swap target is named here.
-  const noSwap = planTargets(plans).filter((n) => !have.has(n) && !absent.includes(n));
+  const noSwap = planTargets(plans).filter((n) => !have.has(n) && !lacks.includes(n));
   if (noSwap.length) out.push(`component${noSwap.length === 1 ? '' : 's'} Prism3 swaps to ${noSwap.length === 1 ? 'is' : 'are'} not in this file: ${firstFewSets(noSwap)}`);
   if (!host.loadFontAsync) return { lines: out, theme };
   const fonts = new Map<string, { family: string; style: string }>();
@@ -2484,7 +2575,7 @@ const propChanges = (p: SetPreview): number => Object.values(p.properties).reduc
  *  (the owner's own icons, #2325), so a set whose only other members are those reads as having no changes, and the
  *  set's line still counts them. Counted as a change, a file holding them could never read up to date. A member to
  *  rename is a change (#2592): it reads current, and the apply renames it, so a set of renames is never up to date. */
-const noChanges = (p: SetPreview): boolean => p.counts.current + p.counts.revisionUnknown + p.counts.unstamped + (p.counts.retained ?? 0) === p.counts.members && !p.counts.add && !p.counts.rename && !p.counts.move && !p.setMove && !p.setRename && !furnitureDueCount(p.furniture) && !propChanges(p) && !carryDue(p) && !p.description && !p.restored;
+const noChanges = (p: SetPreview): boolean => p.counts.current + p.counts.revisionUnknown + p.counts.unstamped + (p.counts.retained ?? 0) === p.counts.members && !p.counts.add && !p.counts.rename && !p.counts.move && !p.setMove && !p.setRename && !p.combine && !furnitureDueCount(p.furniture) && !propChanges(p) && !carryDue(p) && !p.description && !p.restored;
 /** #2865 (owner decision A): the description the update replaces, and the ones it keeps. The nodes are the set, or a
  *  single-component def's components. A node counts as Prism3's only on a set Prism3 built (some member stamped), or,
  *  for a single-component def, where that component is stamped: an unbuilt node is never written. */
@@ -2642,8 +2733,25 @@ export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'update
  *  What is left over to clear is named only when nothing is drawn: a redraw clears the old instances anyway. */
 export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear: string): string[] => {
   if (!d) return [];
-  const parts = [d.labels ? `${n(d.labels, 'canvas label')} ${draw}` : '', d.backdrops ? `${n(d.backdrops, 'backdrop')} ${draw}` : '', d.panels ? `${n(d.panels, 'usage panel')} ${draw}` : ''].filter(Boolean);
+  const parts = [d.labels ? `${n(d.labels, 'canvas label')} ${draw}` : '', d.backdrops ? `${n(d.backdrops, 'backdrop')} ${draw}` : '', d.panels ? `${n(d.panels, 'usage sheet')} ${draw}` : ''].filter(Boolean);
   return parts.length ? parts : d.clear ? [`${n(d.clear, 'canvas label or backdrop', 'canvas labels or backdrops')} ${clear}`] : [];
+};
+
+/** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */
+export const combineParts = (c: NonNullable<SetPreview['combine']>, move: string, mark: string): string[] => {
+  const moves = c.reduce((k, x) => k + x.instances, 0);
+  const left = (key: 'stay' | 'unbuilt' | 'own', why: string): string => {
+    const k = c.reduce((sum, x) => sum + (x[key] ?? 0), 0);
+    return k ? `${n(k, 'placed instance')} left on ${c.find((x) => x[key])!.as}, ${why}` : '';
+  };
+  const unmarked = c.filter((x) => !x.marked);
+  return [
+    moves ? `${n(moves, 'placed instance')} of ${c.find((x) => x.instances)!.as} ${move}` : '',
+    left('stay', 'whose variant was edited by hand'),
+    left('unbuilt', 'whose variant Prism3 does not build for this brand now'),
+    left('own', 'on a variant Prism3 did not build'),
+    unmarked.length ? `${unmarked.map((x) => x.as).join(' and ')} kept, ${mark}` : '',
+  ].filter(Boolean);
 };
 
 /** #5556 — the turned-off members nothing uses, which a chosen removal takes. */
@@ -2677,6 +2785,7 @@ export const previewLine = (p: SetPreview): string => {
     c.unstamped ? `${c.unstamped} not built by Prism3` : '',
   ].filter(Boolean);
   if (propChanges(p)) parts.push(n(propChanges(p), 'property change'));
+  if (p.combine) parts.push(...combineParts(p.combine, 'to move here', 'to mark deprecated'));
   // DRAFT wording for the owner (#2865): the description an update rewrites from the def's summary.
   if (p.description) parts.push(p.description.nodes > 1 ? `${p.description.nodes} descriptions to update` : 'description to update');
   parts.push(...furnitureParts(p.furniture, 'to draw', 'to clear'));
@@ -2707,6 +2816,7 @@ export const breakingOf = (p: SetPreview): Breaking[] => {
     ...p.properties.remove.map((x) => ({ kind: 'property' as const, name: x.name, change: 'removed' as const })),
     ...p.properties.retype.map((x) => ({ kind: 'property' as const, name: x.name, change: 'retyped' as const, from: x.from, to: x.to })),
     ...p.drops.map((member) => ({ kind: 'drop' as const, member })),
+    ...(p.combine ?? []).filter((x) => !x.marked).map((x) => ({ kind: 'drop' as const, member: x.as })),
     ...(p.merges ?? []).map((x) => ({ kind: 'merge' as const, ...x })),
     ...(p.replacedLayers ?? []).filter((r) => r.path !== '.').map((r) => ({ kind: 'replace' as const, ...r })),
     ...removedLayers(p),

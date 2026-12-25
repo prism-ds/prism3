@@ -12,10 +12,10 @@
  *
  * Every word is a DRAFT for the owner (#5563), but what is marked approved.
  */
-import { MATCH_SETTINGS, matchValue, type Candidate, type FoundValue, type MatchTargets, type Modes } from '@prism3/engine';
-import type { LayerRef, LayerScan, Mark, RemapEdit, RemapShown, TextValue, ValueCategory, ValueRow } from '../../../plugin/src/layer-scan-types';
+import { MATCH_SETTINGS, matchValue, roleGives, type Candidate, type FoundValue, type MatchTargets, type Modes } from '@prism3/engine';
+import type { LayerRef, LayerScan, Mark, RemapEdit, RemapSaved, RemapShown, SavedMatch, TextValue, ValueCategory, ValueRow } from '../../../plugin/src/layer-scan-types';
 import type { Scope } from './scan-scope';
-export type { Candidate, LayerScan, MatchTargets, RemapEdit, RemapShown };
+export type { Candidate, LayerScan, MatchTargets, RemapEdit, RemapSaved, RemapShown, SavedMatch };
 
 /** The categories of the list, in the order they are drawn (Start's overview order, then what it doesn't read). */
 export const FOUND_KEYS = ['color', 'text', 'space', 'radius', 'stroke-width', 'effect'] as const satisfies readonly ValueCategory[];
@@ -45,6 +45,10 @@ export type MatchRow = {
   /** What can be chosen, best first. Each is one every layer of the row can take; how far off is the furthest of them. */
   readonly options: readonly Candidate[];
   readonly note: string | null;
+  /** The role an earlier run gave this value here, by id: one of `options`. */
+  readonly saved: string | null;
+  /** What a role is on these layers: one thing for each different value it has among them. */
+  readonly gives: (id: string) => string[];
 };
 /** One layer's hold on a row's value, and the variable or style behind it: null when it was typed in. */
 type HeldRef = LayerRef & { readonly was: string | null };
@@ -56,7 +60,7 @@ const isOwnRow = (r: ValueRow, own: ReadonlySet<string>): boolean => r.binding.k
 
 const limitOf = (category: ValueCategory): number => (category === 'color' ? MATCH_SETTINGS.colorLimit : MATCH_SETTINGS.sizeLimit);
 type Part = { found: FoundValue; modes: Modes; layers: Set<number>; refs: HeldRef[]; library: boolean };
-export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: MatchTargets | null, include: Include): MatchRow[] => {
+export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: MatchTargets | null, include: Include, saved: readonly SavedMatch[] = []): MatchRow[] => {
   const shut = scan.places.map((p) => p.marks.some(outOf(include)));
   const reach = (targets?.collections ?? []).filter((c) => c.modes.length > 1).map((c) => c.id);
   type Join = { group: GroupId; r: ValueRow; state: MatchRow['state']; options: Map<string, Candidate>; parts: Part[] };
@@ -103,16 +107,40 @@ export const matchRows = (scan: LayerScan, own: ReadonlySet<string>, targets: Ma
     }
   }
   const rows: MatchRow[] = [];
+  const kept = new Map<string, SavedMatch[]>();
+  for (const m of saved) { const k = `${m.group}|${JSON.stringify(m.value)}`; kept.set(k, [...(kept.get(k) ?? []), m]); }
   for (const [same, joins] of byValue) for (const [answer, j] of joins) {
-    const options = [...j.options.values()], exact = options.filter((c) => c.exact);
+    const options = [...j.options.values()], exact = options.filter((c) => c.exact), listed = j.state === 'choose' ? exact : options.slice(0, OFFERED);
+    const gives = (id: string): string[] => (targets ? [...new Set(j.parts.map((p) => roleGives(id, p.modes, targets)))] : []);
+    const before = savedFor(kept.get(same) ?? [], answer, options, gives);
     rows.push({
       key: `${same}|${answer}`, group: j.group, category: j.r.category as FoundKey, value: j.r.value, state: j.state, library: j.parts.some((p) => p.library),
-      layers: [...new Set(j.parts.flatMap((p) => [...p.layers]))], refs: j.parts.flatMap((p) => p.refs), options: j.state === 'choose' ? exact : options.slice(0, OFFERED),
+      layers: [...new Set(j.parts.flatMap((p) => [...p.layers]))], refs: j.parts.flatMap((p) => p.refs), options: before && !listed.includes(before) ? [...listed, before] : listed, saved: before?.id ?? null, gives,
       note: joins.size > 1 ? noteOf(j.parts, [...joins.values()].filter((x) => x !== j).flatMap((x) => x.parts), targets) : null,
     });
   }
   return rows.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || b.layers.length - a.layers.length);
 };
+/** The role an earlier run gave a value: in the same place, what it was given there; elsewhere, the one role it has had, if it has
+ *  had only one and no other role has the value there. Null when the role is gone, when this row can't take it, or when it is now
+ *  something else than it was when somebody matched it: that is a change nobody agreed to (questions 1 A and 5 A). */
+const savedFor = (had: readonly SavedMatch[], answer: string, options: readonly Candidate[], gives: MatchRow['gives']): Candidate | null => {
+  const here = had.filter((m) => m.answer === answer), from = here.length ? here : had;
+  const role = options.find((c) => c.name === from[0]?.role);
+  if (!role || from.some((m) => m.role !== role.name)) return null;
+  if (!here.length && !role.exact && options.some((c) => c.exact)) return null;
+  return gives(role.id).every((v) => from.some((m) => m.gave.includes(v))) ? role : null;
+};
+/** The saved matches a list starts with, or the ones new rows bring to it. */
+export const savedPicks = (rows: readonly MatchRow[], picks: Picks = new Map(), had: readonly MatchRow[] = []): Picks => {
+  const seen = new Set(had.map((r) => r.key));
+  return new Map([...picks, ...rows.filter((r) => r.saved !== null && !seen.has(r.key) && !picks.has(r.key)).map((r) => [r.key, r.saved] as const)]);
+};
+/** What a run keeps in the file: each matched row's role, and what it is there. */
+export const keepOf = (rows: readonly MatchRow[], picks: Picks, auto: boolean): SavedMatch[] => rows.flatMap((r) => {
+  const to = rowNow(r, picks, auto).picked;
+  return to ? [{ group: r.group, value: r.value, answer: r.key.slice(`${r.group}|${JSON.stringify(r.value)}|`.length), role: to.name, gave: r.gives(to.id) }] : [];
+});
 /** What sets a row's layers apart from the other rows of its value: what they are, else the mode they are in, else the variable
  *  they were on. DRAFT words. */
 const USE_NAME: Partial<Record<ValueRow['use'], string>> = { frame: 'frames', button: 'buttons', shape: 'shapes', gap: 'gaps', 'wrap-gap': 'gaps between rows', padding: 'padding', shadow: 'shadows', blur: 'blurs' };
@@ -297,6 +325,11 @@ export const REMAP_COPY = {
   usesOwn: 'Uses already on this brand',
   valuesLibrary: 'Values from other libraries',
   next: 'Next frame',
+  inFile: 'In this file',
+  savedLine: (s: RemapSaved): string => `${plural(s.matches.length, 'saved match', 'saved matches')} from ${plural(s.count, 'earlier run', 'earlier runs')}. ${s.matches.length === 1 ? 'It is' : 'They are'} filled in when the same value turns up.`,
+  runLine: (changed: number, day: string): string => `${layers(changed)} changed · ${day}`,
+  openHistory: 'Open History',
+  kept: (x: number): string => `${plural(x, 'match', 'matches')} saved in this file for the next frame`,
   other: 'To match',
   own: 'This brand',
   libraries: 'Other libraries',
@@ -364,6 +397,7 @@ export const closeness = (r: MatchRow, now: RowNow): string => {
   const c = now.picked ?? r.options[0];
   if (!c) return 'Nothing close';
   const far = farText(r, c);
+  if (now.picked && now.picked.id === r.saved) return 'Saved';
   if (now.picked) return c.exact ? 'Same value' : [isClose(r, c) ? 'Close' : 'Different', far].filter(Boolean).join(' · ');
   if (r.state === 'exact') return 'Same value';
   if (r.state === 'choose') return `${now.needs ? 'Choose one · ' : ''}${n(r.options.length)} share it`;

@@ -4393,6 +4393,11 @@ const writeComponentSet = async (
       if (!builtFor) {
         const had = (node.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
         if (had?.[field] === id) { wiredRefs.push([String(member.name), r.part, field, id, node]); continue; }
+        // #6146 — A LABEL SOMEBODY TYPED ON WHILE ITS LINK WAS MISSING KEEPS THEIR WORDS. Linked, it would read its property's
+        // default. Prism3 writes only that default or the member's own caption, so any other words are a person's: the label
+        // is left unlinked, the check names it, and an update links it once they choose Prism3's.
+        if (field === 'characters' && had?.[field] === undefined && typeof node.characters === 'string'
+          && ![(defs[id] as { defaultValue?: unknown } | undefined)?.defaultValue, textByMember.get(String(member.name))?.get(r.part)].includes(node.characters)) continue;
         if (had?.[field] === undefined && preexistingProps.has(id)) relinkSlots.add(`${String(member.name)}|${r.part}|${field}`);
       }
       try {

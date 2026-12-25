@@ -37,7 +37,7 @@ const inputs = readdirSync(join(engine, 'examples')).filter((f) => f.endsWith('.
     return [f.replace('.design.md', ''), isStandardDesignMd(parseStandardDesignMd(md)) ? standardToBrandInput(parseStandardDesignMd(md)).input : parseDesignMd(md).input];
   });
 ok(inputs.length === 5, `DRAWS: five example brands were read (${inputs.length})`);
-ok(componentDefs.length === 78, `DRAWS: the catalog holds 78 sets (${componentDefs.length}); update this number with the catalog`);
+ok(componentDefs.length === 76, `DRAWS: the catalog holds 76 sets (${componentDefs.length}); update this number with the catalog`);
 
 /** Every member's coordinate, by the names the set shows. */
 const product = (axes: Record<string, readonly string[]>): PictureCoord[] =>
@@ -133,7 +133,7 @@ ok(drawPicture({ name: 'x', type: 'TEXT', textStyle: 'body/md/default', characte
 const HEART = /d="M12\.001 4\.52853/i;
 const heart = readFileSync(join(engine, 'icons', 'heart-line.svg'), 'utf8'), fpo = / d="([^"]{24})/.exec(readFileSync(join(engine, 'icons', 'fpo-default-icon.svg'), 'utf8'))![1]!;
 ok(HEART.test(heart), 'ICON: the typed outline is the heart\'s');
-for (const id of ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-icon-button'])
+for (const id of ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'toggle-icon-button'])
   ok(HEART.test(all.find(([x]) => x === id)![1]), `ICON: ${id} shows an icon`);
 ok(all.every(([id, h]) => id === 'icon' || !h.includes(fpo)), 'ICON: no picture shows the FPO stand-in');
 

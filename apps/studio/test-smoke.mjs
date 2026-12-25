@@ -48,7 +48,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, settleMotion } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { filesIn } from './test-unpack.mjs';
@@ -7306,6 +7306,7 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   await saves('B five');
   const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await openPaste(hooks, a);
   await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
   await hooks.click(a.locator('[data-p3="start-import"]'));
   if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));
@@ -7317,6 +7318,38 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
+
+// ---- #6193: Undo load between two tabs' brands keeps the one leaving the screen -------------------------------------------
+// The other tab is closed first, so its brand is only where this tab keeps it. EXPECTED is typed here. Mutations that fail
+// BY NAME: `swap` always null (`undoLastLoad`, `main.ts`) → every `#6193 …` below; only the opened one swapped back →
+// `#6193 after Keep this one …`.
+for (const [how, button, first] of [['Open the newer brand', 'saving-open-other', 'Work in A'], ['Keep this one', 'saving-keep-this', 'Made in B']]) await hooks.arm(`#6193 ${how}`, async () => {
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const b = await ctx.newPage();
+  await hooks.watch(b);
+  await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(b);
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  await tabClick(a, 'brand');
+  await tabClick(b, 'brand');
+  await hooks.fill(nameField(b), 'Made in B');
+  await a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await hooks.fill(nameField(a), 'Work in A');
+  await b.close();
+  await hooks.click(a.locator(`[data-p3="${button}"]`));
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    if (!(await a.locator('[data-p3="undo-load"]').count())) { seen.push('not offered'); break; }
+    await hooks.click(a.locator('[data-p3="undo-load"]'));
+    await tabClick(a, 'brand');
+    seen.push([await nameField(a).inputValue(), (await inputAt(a))?.name].join(' saved as '));
+  }
+  const other = first === 'Work in A' ? 'Made in B' : 'Work in A', both = (n) => `${n} saved as ${n}`;
+  ok(JSON.stringify(seen) === JSON.stringify([both(first), both(other), both(first)]), `#6193 after ${how}, with the other tab closed, Undo load goes between the two brands and loses neither (${seen.join(', ')})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6193 0 console errors after ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
 });
 
 // ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------

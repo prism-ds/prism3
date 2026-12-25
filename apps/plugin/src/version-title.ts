@@ -50,7 +50,7 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
   // DRAFT for the owner (#5897): Draw specs, and Clean up's usage panels and specs. #4994: and an agent's removal of the style-guide tables.
   if (r.run === 'specs') return { title: `${MARKER} drew specs`, description: `${engine} Sets: ${r.sets.map((s) => s.set).join(', ')}.` };
   if (r.run === 'tables') return { title: `${MARKER} removed style guides`, description: `${engine} The tables ticked in Clean up.` };
-  if (r.run === 'panels') return { title: `${MARKER} removed ${r.tables ? 'style guides' : r.specs ? 'specs' : 'usage panels'}`, description: `${engine} Only those nobody edited.` };
+  if (r.run === 'panels') return { title: `${MARKER} removed ${r.tables ? 'style guides' : r.specs ? 'specs' : 'usage sheets'}`, description: `${engine} Only those nobody edited.` };
   // DRAFT for the owner (#5563): Remap.
   if (r.run === 'remap') return { title: `${MARKER} remapped ${r.name}`, description: `${engine} ${r.matches} ${r.matches === 1 ? 'match' : 'matches'}.` };
   // Owner-approved wording (#2989, Q3 A, 2026-10-24): Set up file saves one only when it moves sets to their pages.

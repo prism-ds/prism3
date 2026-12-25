@@ -75,8 +75,8 @@ const labelsOf = (n: number): { press: string[]; check: string[] } => {
 };
 /** What following each step presses and then looks for. */
 const FOLLOWED: Record<number, { press: string[]; check: string[] }> = {
-  2: { press: [], check: ['Start', 'Start from a color'] },
-  3: { press: ['Start from a color', 'Start from this color', 'Theme', 'Brand', 'Brand name', 'Token namespace', 'Rename namespace', 'Rename every token path', 'Modes', 'Dark'], check: ['Light', 'Dark'] },
+  2: { press: [], check: ['Start', 'Start from your brand color'] },
+  3: { press: ['Start from your brand color', 'Start from this color', 'Theme', 'Brand', 'Brand name', 'Token namespace', 'Rename namespace', 'Rename every token path', 'Modes', 'Dark'], check: ['Light', 'Dark'] },
   4: { press: ['Components', 'Button'], check: ['To add', 'Updates'] },
   5: { press: ['Updates', 'Set up file', 'Variables and styles', 'Button', 'Set up and update'], check: ['File updated'] },
 };
@@ -127,6 +127,7 @@ const nodes: any = makeShim({
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
   page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true,
 });
+Object.assign(nodes.currentPage, { name: 'Page 1', selection: [] });   // an empty file has nothing selected, which Start's scan row reads
 const file: any = new FileShim();
 file.faces = ['Inter', 'Roboto Mono'].flatMap((family) => ['Thin', 'Light', 'Regular', 'Medium', 'Semi Bold', 'Bold', 'Extra Bold', 'Black']
   .flatMap((style) => [style, style === 'Regular' ? 'Italic' : `${style} Italic`]).map((style) => ({ family, style })));
@@ -243,7 +244,7 @@ const picture = async (name: string): Promise<void> => {
 };
 
 await has(2, 'Start');
-await has(2, 'Start from a color');
+await has(2, 'Start from your brand color');
 await picture('start');
 const hex = panel.getByLabel('Brand color hex');
 await hex.fill('#5b3df5');

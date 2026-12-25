@@ -750,7 +750,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
       body: { kind: 'box', role: 'presentation', contentSlot: true, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } }, crossAxisFill: true, children: ['placeholder'] },
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } as Record<string, PartDef> },
-    composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button-neutral'] },
+    composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button'] },
     figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } as never },
   };
   // The shim declares no property on the base's nested Button and FlushIconButton, so their overrides report themselves.

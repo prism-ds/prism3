@@ -505,7 +505,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion, WHY } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, openScan, settleMotion, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
@@ -1311,7 +1311,7 @@ const loadGapWitness = async (page) => {
     .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { display: Helvetica, title: Helvetica,');
   if (!brief.includes('id: gap-witness') || !brief.includes('  families: { display: Helvetica,')) throw new Error('#5224: the gap witness could not be made from prism3.design.md');
   await hooks.click(page.locator('[data-p3="rail-start"]'));
-  await hooks.need(page, '[data-p3="start-paste"]');
+  await openPaste(hooks, page);
   await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
   await hooks.click(page.locator('[data-p3="start-import"]'));
   await page.waitForTimeout(150);
@@ -2942,7 +2942,7 @@ for (const place of SEARCH_PLACES) {
     for (const q of RAISED_QUERIES) {
       const r = await shows(q, ['lever-raised-surface']);
       const status = await page.evaluate(() => document.querySelector('[data-p3="search-status"]')?.textContent ?? '');
-      ok(r['lever-raised-surface'] && /^\d+ settings? match/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
+      ok(r['lever-raised-surface'] && /\b[1-9]\d* settings?\b/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
     }
   }
   await hooks.fill(page.locator('[data-p3="search-input"]'), '');
@@ -4055,8 +4055,8 @@ for (const host of ['web', 'figma']) {
         const mw = await takeWrites(page);
         ok(isWire(mw, { type: 'minimize-ui', minimized: true }), `#2949 ${where}: Minimize asks the main thread to minimize (posted ${JSON.stringify(mw)})`);
         await page.evaluate(() => { document.querySelector('[data-p3="frame"]').__p3Mark = 'frame'; });
-        // #4185 D: the longest command in operation words (Clean up usage panels), with the age in the status line's form.
-        const LONGEST = 'Agent listening · last: Clean up usage panels 59 min ago';
+        // #4185 D: the longest command in operation words (Clean up usage), with the age in the status line's form.
+        const LONGEST = 'Agent listening · last: Clean up usage 59 min ago';
         await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, lastCommand: { id: 'x', cmd: 'panels-clean', ok: true, headline: '✓ done',
           finishedAt: await page.evaluate(() => new Date(Date.now() - 59 * 60000 - 30000).toISOString()) } } });
         await postMsg(page, { type: 'ui-minimized', minimized: true });
@@ -4764,18 +4764,18 @@ for (const host of ['web', 'figma']) {
         if (narrow) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
         else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
         await hooks.need(page, '[data-p3="docs-specs-draw"]');
-        await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+        await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 specs sheets', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
         await page.waitForFunction(() => { const r = document.querySelector('[data-p3="docs-specs-result"]'); return !!r && !r.hidden; }, null, { timeout: 5000 }).catch(() => {});
         const sp1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
           return { busy: b?.getAttribute('aria-busy') ?? null, result: r && !r.hidden ? r.textContent : null }; });
-        ok(sp1.busy === null && sp1.result?.trim() === 'drew 2 spec panels. Drew 2 of 2.', `${where}: #2830 Q2830.3 A: the host's verdict ends the drawing and is Specs' result line (${JSON.stringify(sp1)})`);
+        ok(sp1.busy === null && sp1.result?.trim() === 'drew 2 specs sheets. Drew 2 of 2.', `${where}: #2830 Q2830.3 A: the host's verdict ends the drawing and is Specs' result line (${JSON.stringify(sp1)})`);
         await settle(page);
         const spVD = await drawerState(page);
         const spV = spVD.ops['specs'];
-        ok(spV?.state === 'ok' && spV.verdict === 'drew 2 spec panels',
+        ok(spV?.state === 'ok' && spV.verdict === 'drew 2 specs sheets',
           `${where}: #2830 Q713 A: the verdict ends the Specs row's run and is its verdict (row ${JSON.stringify(spV)})`);
         const spVC = spVD.ops['components'];
-        ok(spVC?.verdict !== 'drew 2 spec panels' && spVC?.state !== 'running',
+        ok(spVC?.verdict !== 'drew 2 specs sheets' && spVC?.state !== 'running',
           `${where}: #2830 Q713 A: Draw specs' verdict does not land on the Build set row (row ${JSON.stringify(spVC ?? null)})`);
         // The review of #3034 (C2, C4): with an agent's components run out, Draw specs reads unavailable and a click posts
         // nothing; with the control's attribute stripped, as a stale paint would leave it, the draw's own guard still posts
@@ -4803,7 +4803,7 @@ for (const host of ['web', 'figma']) {
         const spAgOff = await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null);
         ok(spAgOff === 'true' && spAg.ops['specs']?.state === 'running' && spAg.ops['specs']?.phase === 'Drawing specs…' && spAg.ops['components']?.state !== 'running',
           `${where}: #2830 Q713 A: an agent's draw-specs runs on the Specs row, not the Build set row, and holds Draw specs unavailable (Draw specs ${spAgOff}, Specs ${JSON.stringify(spAg.ops['specs'] ?? null)}, Build set ${JSON.stringify(spAg.ops['components'] ?? null)})`);
-        await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 3 spec panels', summary: 'Drew 3 of 3.', lines: ['Drew 3 of 3.'] });
+        await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 3 specs sheets', summary: 'Drew 3 of 3.', lines: ['Drew 3 of 3.'] });
         await postMsg(page, { type: 'agent-finished', id: 'sp2', cmd: 'draw-specs' });
         await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === null, null, { timeout: 5000 }).catch(() => {});
         // The review of #3034 @ 4291c315 (M1): during Update file's setup and theme steps `componentBusy()` is false, so the
@@ -6103,7 +6103,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
         .replace(/^typography:$/m, 'rtlComponents: [text-field, checkbox-group]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 } }, lineHeights: { body: 1.55 } } }');
       await hooks.click(q('rail-start'));
-      await hooks.need(page, '[data-p3="start-paste"]');
+      await openPaste(hooks, page);
       await hooks.fill(q('start-paste'), src);
       await hooks.click(q('start-import'));
       await page.waitForTimeout(150);
@@ -7988,7 +7988,7 @@ for (const theme of ['light', 'dark']) {
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the edits');
     // A brief whose floor is off its grounds, through the brand menu's paste.
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: floor-off\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.006 }\nsurfaces:\n  light: { floorStep: 400 }\n---\n');
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await hooks.need(page, '[data-p3="start-import-error"]');
@@ -9626,8 +9626,8 @@ const TY1_TITLES = ['Typeface library', 'Font family for each text type'];
  *  to all, and U1 and U2, the Usage panels card's description and its not-added line. */
 const TYPE_ALL_NOTE = 'Code is not changed.';
 const PANELS_COPY = {
-  desc: 'Usage notes beside each component set, drawn by Update file once you add them.',
-  notAddedDrawn: (n) => `Update file draws no new panels until you add them. The ${n} already drawn stay.`,
+  desc: 'Usage notes beside each component, drawn by Update file once you add them.',
+  notAddedDrawn: (n) => `Update file draws no new sheets until you add them. The ${n} already drawn stay.`,
 };
 const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {
   const parse = (x) => { const m = /^rgba?\(([^)]+)\)$/.exec((x ?? '').trim()); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
@@ -16343,6 +16343,7 @@ for (const host of ['web', 'figma']) {
         ok(!on.rest.off && on.moved, `${where}: control: ${label} (${r.hook}) switched on answers hover, so the probe sees a hover`);
         if (natural) await page.evaluate(SET_OFF, [sel, 'native', true]);
       };
+      await openPaste(hooks, page);
       await one('Import', '[data-p3="start-import"]', true);
       await one('Start from this color', '[data-p3="start-go"]', false);
       // Load the example, make one edit, and reopen the start: Close is drawn, and an example now asks first.
@@ -23203,10 +23204,10 @@ const S_IN_FILE = [
 // lacks, each with a box of its own (Icon is in the file, and Buttons is whole in it, so neither has one). Menu (#4007)
 // has two roots, Menu and Menu.Group, both nesting Menu.Item, so its three sets each have one.
 // #4112: the Toggle button page's two roots split too.
-const S_SPLIT_SETS = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'provider-logo', 'menu', 'menu-group', 'menu-item'];
+const S_SPLIT_SETS = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'provider-logo', 'menu', 'menu-group', 'menu-item'];
 // #3306 Q3306.2–4 A: the needed sets, worked out by hand from the catalog's nests: Dialog and Banner (queued) both nest
-// Flush icon button Neutral, and Banner nests Link; the file lacks both.
-const S_NEEDED = { 'flush-icon-button-neutral': 'FlushIconButton.Neutral, needed by 2 sets', link: 'Link, needed by Banner' };
+// Flush icon button, and Banner nests Link; the file lacks both.
+const S_NEEDED = { 'flush-icon-button': 'FlushIconButton, needed by 2 sets', link: 'Link, needed by Banner' };
 const S_CHECK = { type: 'update-check', previewHash: 'H-3129', missing: [], refused: [], sets: [
   { def: 'button', hash: 'a', members: 576, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: true },
   { def: 'text-field', hash: 'b', members: 96, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
@@ -23353,7 +23354,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
           const row = b.parentElement;
           return [row.dataset.set, b.getAttribute('aria-checked'), b.getAttribute('aria-label'), b.title, [...row.querySelectorAll('[data-p3="cp-status-tag"]')].map((t) => [t.dataset.status, t.textContent])];
         }),
-        // #5391: the flush icon button's sets joined Icon button's page, so its family row is Icon button's.
+        // #5391: the flush icon button's set joined Icon button's page, so its family row is Icon button's.
         flush: fam('components|Icon button')?.getAttribute('aria-checked') ?? 'none',
         // Link is a section of one row, so the section's box is the row's (R5, Q8 A), held as the row's would be.
         linkSec: (() => { const b = sec('links'); return b ? [b.getAttribute('aria-checked'), b.getAttribute('aria-disabled'), b.getAttribute('aria-label'), b.title] : null; })(),
@@ -23373,10 +23374,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(st.families.accordion === 'true' && st.families.breadcrumbs === 'false' && st.families.checkbox === 'true' && st.sec.radios === 'mixed' && st.flush === 'mixed',
       `${where}: Q3306.2 A: a family's box is three-state, a needed set counted: Accordion (all queued) on, Breadcrumbs off, Checkbox (in the file) checked (#3439), Radio (one of three queued) mixed, Icon button (Flush icon button's Neutral, one of its six, needed; #5391) mixed (${JSON.stringify({ ...st.families, radio: st.sec.radios, flush: st.flush })})`);
     ok(st.sec.buttons === 'true' && st.sec.tags === 'true' && st.sec.fields === 'mixed' && st.sec.dialogs === 'true' && st.sec.components === 'mixed' && st.sec.subcomponents === 'false',
-      `${where}: call 8, Q3306.2 A, #3439 Q-IF.1 A: section boxes: Buttons and Tag (one family each, all in the file) checked, Fields and Other components mixed, Dialog on, Subcomponents off, its needed set (FlushIconButton.Neutral) now in Icon button's family under Other components (#5391) (${JSON.stringify(st.sec)})`);
+      `${where}: call 8, Q3306.2 A, #3439 Q-IF.1 A: section boxes: Buttons and Tag (one family each, all in the file) checked, Fields and Other components mixed, Dialog on, Subcomponents off, its needed set (FlushIconButton) now in Icon button's family under Other components (#5391) (${JSON.stringify(st.sec)})`);
     ok(JSON.stringify([...st.setBoxes].sort()) === JSON.stringify([...S_SPLIT_SETS].sort()),
       `${where}: Q3306.1 A: a family with two or more roots has a box on each set the file could add, and no other family has one (${JSON.stringify(st.setBoxes)})`);
-    ok(JSON.stringify(st.held) === JSON.stringify([['flush-icon-button-neutral', 'true', S_NEEDED['flush-icon-button-neutral'], S_NEEDED['flush-icon-button-neutral'], [['needed', 'Needed']]]])
+    ok(JSON.stringify(st.held) === JSON.stringify([['flush-icon-button', 'true', S_NEEDED['flush-icon-button'], S_NEEDED['flush-icon-button'], [['needed', 'Needed']]]])
       && JSON.stringify(st.linkSec) === JSON.stringify(['true', 'true', S_NEEDED.link, S_NEEDED.link]) && JSON.stringify(st.linkTags) === JSON.stringify([['needed', 'Needed']]),
       `${where}: Q3306.2 A, Q3306.4 A: a needed set is ticked and held, its tag reads Needed, and its box's name and title name the set that needs it (${JSON.stringify({ held: st.held, link: st.linkSec, linkTags: st.linkTags })})`);
     ok(JSON.stringify([...st.queuedTags].sort()) === JSON.stringify([...S_QUEUED].sort()), `${where}: Q3129.4 A: the queued sets' tag reads To add (${JSON.stringify(st.queuedTags)})`);
@@ -23424,10 +23425,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     {
       const before = await page.evaluate(() => window.__q.filter((m) => m.type === 'add-queue').length);
       // A held box is `aria-disabled`, which Playwright will not click, so the click is dispatched as a person's would land.
-      await page.evaluate(() => document.querySelector('[data-p3="cp-box"][data-key="setbox=flush-icon-button-neutral"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      await page.evaluate(() => document.querySelector('[data-p3="cp-box"][data-key="setbox=flush-icon-button"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
       await settle(page);
       const heldTick = await page.evaluate((n) => ({ posts: window.__q.filter((m) => m.type === 'add-queue').length - n,
-        checked: document.querySelector('[data-p3="cp-box"][data-key="setbox=flush-icon-button-neutral"]')?.getAttribute('aria-checked') ?? null }), before);
+        checked: document.querySelector('[data-p3="cp-box"][data-key="setbox=flush-icon-button"]')?.getAttribute('aria-checked') ?? null }), before);
       ok(heldTick.posts === 0 && heldTick.checked === 'true', `${where}: Q3306.2 A: a held box writes nothing when ticked, and stays ticked (${JSON.stringify(heldTick)})`);
     }
     step = '#3306: Buttons, Button.Group chosen';
@@ -23563,8 +23564,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5198 slice 1: the Queue's groups: Theme, Components, Docs, each titled at one level (${JSON.stringify({ groups: u.groups, level: u.level, subtitles: u.subtitles })})`);
     ok(JSON.stringify(u.rows) === JSON.stringify(S_ORDER), `${where}: Q833 A: To add lists the queue in Components' order, with its names (${JSON.stringify(u.rows)})`);
     // #4992 S1 (board B1): the sets a chosen one needs sit under its own row, "+ …", out of their family too: Dialog and
-    // Banner need Flush icon button Neutral, and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
-    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button Neutral'], ['banner', '+ Link, Flush icon button Neutral']]),
+    // Banner need Flush icon button, and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
+    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button'], ['banner', '+ Link, Flush icon button']]),
       `${where}: Q3306.5 A, #4992 S1: each chosen set's row names the sets it needs, out of their family too, while the badge counts the chosen ones (${JSON.stringify(u.also)})`);
     ok(u.ticks === S_ORDER.length && u.removes.length === 0 && JSON.stringify(u.mores) === JSON.stringify(S_ORDER.map(([, n]) => `More actions for ${n}`)) && u.removeAll === 'More actions for Components' && u.removeAllBtn === 0,
       `${where}: Q3129.8 A, #5198 slice 1: a queued set has a checkbox, checked, and its Remove from queue in a ⋯ named for it, closed; Remove all is in the Components label's ⋯ (owner, 2026-12-09), not a button (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, mores: u.mores, removeAll: u.removeAll, removeAllBtn: u.removeAllBtn })})`);
@@ -23670,8 +23671,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // `file-sets` with `unpaneled` and `panelLeads`, `update-check`, `panels-clean-result`). EXPECTED: literals typed from
 // the approved wireframe's DRAFT strings and rules. ACTUAL: the drawn DOM and the messages the panel posts.
 //   · The template file (eight sets, none with a panel): Usage panels is Components' last subtitle, its one tick on,
-//     "Draw 8 usage panels", the all-missing line, the names under a closed "Show the 8 sets"; opened, the eight names in
-//     catalog order. The scoped check reads the eight sets. The badge counts one item and its name ends ", usage panels".
+//     "Draw 8 usage panels", the all-missing line, the names under a closed "Show the 8 components"; opened, the eight names in
+//     catalog order. The scoped check reads the eight sets. The badge counts one item and its name ends ", usage".
 //   · A working file (three of ten lack a panel, one of them Due): two names inline, no disclosure, the Due set left out.
 //   · Docs, panels added (#4809): the count line, and no add (Update file lists them); no switch.
 //   · Panels not added (a file whose panels were off before #4809): Clean up counts the drawn panels as it opens, names
@@ -23701,7 +23702,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await postMsg(page, P_TEMPLATE);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-badge"]')?.textContent === '1', null, { timeout: 5000 }).catch(() => {});
     const badge = await page.evaluate(() => ({ n: document.querySelector('[data-p3="update-badge"]')?.textContent ?? null, name: document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? null }));
-    ok(badge.n === '1' && badge.name === 'Updates, usage panels', `${where}: Q3137.4 A: the badge counts the group as one item, and its name ends ", usage panels" (${JSON.stringify(badge)})`);
+    ok(badge.n === '1' && badge.name === 'Updates, usage', `${where}: Q3137.4 A: the badge counts the group as one item, and its name ends ", usage" (${JSON.stringify(badge)})`);
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await page.waitForFunction(() => window.__q.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
     await postMsg(page, P_TEMPLATE);
@@ -23709,7 +23710,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const asked = await lastOf('update-check-request');
     ok(JSON.stringify([...(asked?.defs ?? [])].sort()) === JSON.stringify([...P_SETS].sort()), `${where}: Q3137.2 A: the scoped check reads the sets with no panel (${JSON.stringify(asked?.defs)})`);
     await postMsg(page, checkOf(P_SETS));
-    // #4992 S1: the Usage panels group is one row under Docs · added, drawn at once (the fold went with the dialog).
+    // #4992 S1: the Usage panels group is one row under Docs, drawn at once (the fold went with the dialog).
     await hooks.need(page, '[data-p3="update-row-panels"]');
     const g = await page.evaluate(() => {
       const row = document.querySelector('[data-p3="update-row-panels"]');
@@ -23727,12 +23728,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
       };
     });
-    ok(JSON.stringify(g.subgroups) === '["update-group-docs"]' && JSON.stringify(g.subtitles) === '["Theme","Docs 1"]' && JSON.stringify(g.tick) === '["true","Usage panels | 8 sets | Usage panels | true"]',
-      `${where}: Q3137.1 A, #5198 slice 1: Usage panels is one row under Docs, "8 sets", with its checkbox, checked (${JSON.stringify({ subgroups: g.subgroups, subtitles: g.subtitles, tick: g.tick })})`);
-    ok(g.line === 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No variant changes.' && g.saves && g.go === false,
+    ok(JSON.stringify(g.subgroups) === '["update-group-docs"]' && JSON.stringify(g.subtitles) === '["Theme","Docs 1"]' && JSON.stringify(g.tick) === '["true","Usage | 8 components | Usage | true"]',
+      `${where}: Q3137.1 A, #5198 slice 1: Usage is one row under Docs, "8 components", with its checkbox, checked (${JSON.stringify({ subgroups: g.subgroups, subtitles: g.subtitles, tick: g.tick })})`);
+    ok(g.line === 'No component in this file has its usage sheet yet. Each is drawn beside its component, and components move apart to make room. No variant changes.' && g.saves && g.go === false,
       `${where}: the all-missing line (DRAFT); the foot's line ends "Saves a version first." (#5867); Update file can run (${JSON.stringify({ line: g.line, saves: g.saves, go: g.go })})`);
-    ok(JSON.stringify(g.show) === '["Show the 8 sets","false"]' && !g.listShown && g.targets.every((t) => t >= 24),
-      `${where}: Q3137.5 A: past six, the names sit under "Show the 8 sets", closed; the checkbox and the disclosure are targets of at least 24px (${JSON.stringify({ show: g.show, listShown: g.listShown, targets: g.targets })})`);
+    ok(JSON.stringify(g.show) === '["Show the 8 components","false"]' && !g.listShown && g.targets.every((t) => t >= 24),
+      `${where}: Q3137.5 A: past six, the names sit under "Show the 8 components", closed; the checkbox and the disclosure are targets of at least 24px (${JSON.stringify({ show: g.show, listShown: g.listShown, targets: g.targets })})`);
     step = 'the disclosure, open';
     await hooks.click(page.locator('[data-p3="update-panels-show"]'));
     await settle(page);
@@ -23742,8 +23743,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       focus: document.activeElement?.dataset.key ?? null }));
     ok(open8.exp === 'true' && open8.rows.length === 8 && P_SETS.every((id) => open8.rows.includes(id)) && open8.overflow === 0 && open8.focus === 'panels-show',
       `${where}: Q3137.5 A: opened, the eight names show, none overflowing, and focus stays on the disclosure (${JSON.stringify(open8)})`);
-    const mu = await measure(page, `${where} / Usage panels`, 'figma', w);
-    check(mu, `${where} / Usage panels`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-panels-show"]', '[data-p3="update-pick"]'] });
+    const mu = await measure(page, `${where} / Usage`, 'figma', w);
+    check(mu, `${where} / Usage`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-panels-show"]', '[data-p3="update-pick"]'] });
     await page.keyboard.press('Escape');
     step = 'a working file';
     await hooks.click(page.locator('[data-p3="update-file"]'));
@@ -23758,8 +23759,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       subgroups: [...document.querySelectorAll('[data-p3="update-body"] > [data-p3^="update-group-"]')].map((n) => n.getAttribute('data-p3')) }));
     hooks.absent(ok, { seen: g.show[0] !== null, state: 'the disclosure drawn on the template file' }, !wk.show && JSON.stringify(wk.rows) === '["badge","tag"]',
       `${where}: Q3137.5 A: up to six names show inline, with no disclosure, and the Due set is left out of the group (${JSON.stringify(wk.rows)})`);
-    ok(JSON.stringify(wk.subgroups) === '["update-group-components","update-group-docs"]' && wk.tick === '2 sets'
-      && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No variant changes.'
+    ok(JSON.stringify(wk.subgroups) === '["update-group-components","update-group-docs"]' && wk.tick === '2 components'
+      && wk.line === '2 components in this file have no usage sheet. Each is drawn beside its component, and components move apart to make room. No variant changes.'
       && wk.also === 0,
       `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), and a file with _Doc-block has no "Also adds" line (#4809 A) (${JSON.stringify(wk)})`);
     await page.keyboard.press('Escape');
@@ -23772,12 +23773,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await settle(page);
     const on = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null, shown: !!document.querySelector('[data-p3="docs-panels-missing-line"]')?.checkVisibility(),
       add: !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility(), sw: !!document.querySelector('[data-p3="docs-panels"] [role="switch"]') }));
-    ok(on.shown && on.line === 'No set in this file has its usage panel yet.' && !on.add && !on.sw,
+    ok(on.shown && on.line === 'No component in this file has its usage sheet yet.' && !on.add && !on.sw,
       `${where}: Q3137.6 A, #4809: with panels added, Docs says no set has its panel yet, with no add and no switch (${JSON.stringify(on)})`);
     await postMsg(page, P_WORKING);
     await settle(page);
     const some = await page.evaluate(() => document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null);
-    ok(some === '3 sets in this file have no usage panel yet.', `${where}: Q3137.6 A: with some missing, the count (DRAFT) (${some})`);
+    ok(some === '3 components in this file have no usage sheet yet.', `${where}: Q3137.6 A: with some missing, the count (DRAFT) (${some})`);
     await updatesOpen(page);
     step = 'Clean up, panels added';
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
@@ -23805,8 +23806,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       line: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null,
       group: !!document.querySelector('[data-p3="update-row-panels"]'), consequence: !!document.querySelector('[data-p3="clean-consequence"]') }));
     ok(canon(count) === canon({ type: 'panels-clean', confirm: false })
-      && canon(cl.rows) === canon([['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off'], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off']])
-      && cl.note === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items. Saves a version first.',
+      && canon(cl.rows) === canon([['Checkbox', 'Usage sheet · set to None in Docs', 'Set to None'], ['Slider', 'Usage sheet · set to None in Docs', 'Set to None']])
+      && cl.note === 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items. Saves a version first.',
       `${where}: Q3137.7 A, #5198 slice 4: with panels not added, Clean up counts the drawn panels as it opens, one Usage panels row per set, named as the host names it, and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
     // #4927 (owner decision (b), 2026-12-04): the consequence line speaks of styles and variables, so a Clean up holding
     // only usage panels has none. The arm below, with a Styles row, has it once. MUTATION: `cleanConsequenceOf` always
@@ -23863,11 +23864,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     });
     const rows = await list();
     const STALE = 'Stale';
-    ok(canon(rows.groups) === canon(['Styles 1', 'Variables 2', 'Canvas labels and backdrops 1', 'Usage panels 2', 'Style-guide tables 3'])
+    ok(canon(rows.groups) === canon(['Styles 1', 'Variables 2', 'Canvas labels and backdrops 1', 'Usage 2', 'Style guides 3'])
       && canon(rows.rows) === canon([['old/brand', 'Color style · Prism3 no longer writes it', STALE, 'true', null],
         ['color', '3 variables Prism3 no longer writes', '3 stale', 'true', null], ['size', '2 variables Prism3 no longer writes', '2 stale', 'true', null],
         ['Button', '2 canvas labels Prism3 no longer draws', STALE, 'true', null],
-        ['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null],
+        ['Checkbox', 'Usage sheet · set to None in Docs', 'Set to None', 'true', null], ['Slider', 'Usage sheet · set to None in Docs', 'Set to None', 'true', null],
         ['Elevation', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null], ['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null],
         ['Breakpoints', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]])
       && rows.master === 'true' && rows.masterText === 'Remove 38 of 41' && rows.masterCount === '38 of 41' && canon(rows.why) === canon(['Edited', 'Edited', 'Edited'])
@@ -23885,7 +23886,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const dim = await page.evaluate(() => { const row = document.querySelector('.p3-upd-qrow[data-held="true"]'); return row ? Number(getComputedStyle(row.querySelector('.p3-upd-qtext')).opacity) : null; });
     ok(held.master === 'mixed' && held.masterText === 'Remove 28 of 41' && held.line === 'Removing 28 of 41 items. Saves a version first.' && held.label === 'Remove 28 items' && held.tab === 'Clean up 41'
       && ['size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
-      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && canon(heldRow('Opacity')) === canon(['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]) && dim === 1,
+      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Set to None' && canon(heldRow('Opacity')) === canon(['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]) && dim === 1,
       `${where}: #5198 s4 Clean up holds: an unchecked row stays in place, nothing faded (#5770), "Kept · stays for a later clean-up", its status word kept; the master mixed; the foot counts 28 of 41 (${JSON.stringify({ master: held.master, text: held.masterText, line: held.line, dim, rows: held.rows.filter((x) => x[4]) })})`);
     // The slide-over: color's chevron, then Escape back to the list, focus on the chevron that opened it.
     await page.locator('[data-key="clean-open=color"]').focus();
@@ -23993,7 +23994,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null,
       desc: document.querySelector('[data-p3="docs-panels"] > .p3-docs-cardtitle + .p3-sub')?.textContent ?? null }));
     hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels added' }, !off.missing && off.off === PANELS_COPY.notAddedDrawn(2)
-      && off.add === 'Add 8 panels to file',
+      && off.add === 'Add 8 sheets to file',
       `${where}: Q3137.7 A, #4809, #4805 U2: with panels not added, the line names how many stay, beside the add, and the missing line is gone (${JSON.stringify(off)})`);
     ok(off.desc === PANELS_COPY.desc, `${where}: #4805 U1: the Usage panels card reads "${PANELS_COPY.desc}" (${JSON.stringify(off.desc)})`);
     // An area is measured at the wide tier, as Documentation › Specs is (S1.4).
@@ -24031,7 +24032,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     step = 'Go';
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
     // #4809 (owner decision A, 2026-12-03): the Usage panels group names the four sets the run builds first, in To add's
-    // own "Also adds" words (#4992 S1: a line of the Usage panels row under Docs · added). MUTATION: the line not drawn →
+    // own "Also adds" words (#4992 S1: a line of the Usage panels row under Docs). MUTATION: the line not drawn →
     // `3137 panels first: A: the Usage panels group says …`.
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-panels"]'), null, { timeout: 5000 }).catch(() => {});
     const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-row-panels"] [data-p3="update-panels-also"]')].map((n) => ({ text: n.textContent, cls: n.className })));
@@ -24197,7 +24198,7 @@ const MOVED_WITNESS = (() => {
 /** Load a brief through Start's paste (#5345: the menu's import box is gone), and wait for its name on the switcher. */
 const loadBrief = async (page, brief, name) => {
   await hooks.click(page.locator('[data-p3="rail-start"]'));
-  await hooks.need(page, '[data-p3="start-paste"]');
+  await openPaste(hooks, page);
   await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
   await hooks.click(page.locator('[data-p3="start-import"]'));
   await page.waitForTimeout(150);
@@ -24207,7 +24208,7 @@ const loadBrief = async (page, brief, name) => {
 /** Load CUT_WITNESS through Start's paste, and wait for its name on the switcher. */
 const loadCutWitness = async (page) => {
   await hooks.click(page.locator('[data-p3="rail-start"]'));
-  await hooks.need(page, '[data-p3="start-paste"]');
+  await openPaste(hooks, page);
   await hooks.fill(page.locator('[data-p3="start-paste"]'), CUT_WITNESS);
   await hooks.click(page.locator('[data-p3="start-import"]'));
   await page.waitForTimeout(150);
@@ -24721,7 +24722,7 @@ for (const host of ['figma', 'web']) {
 // as `op-reason` before the mono list) → `#3326 … no line is set apart as the reason by its place`, by name.
 if (runs('3326')) {
 console.log(`\n#3326 — the Activity drawer draws a run's causes\n${'='.repeat(78)}`);
-const TEMPLATE_3326 = 'No usage panels drawn: this file has no _Doc-block component. Run Set up file, then build again.';
+const TEMPLATE_3326 = 'No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again.';
 const SETS_3326 = [['button', 'Button'], ['checkbox-row', 'Checkbox.Row'], ['checkbox-group', 'Checkbox.Group'], ['link', 'Link'], ['badge', 'Badge']];
 const RUN_3326 = {
   type: 'component-result', ok: false, completed: true, headline: '⚠ Built 9 sets · 5 with problems',
@@ -24765,7 +24766,7 @@ const READ_3326 = (page) => page.evaluate(() => {
 //   Mutations this fails by name: a step drawing a button → `… no step offers a button`; a note counted → `… a note adds
 //   nothing to the count`; `owned` folding every operation into the run → `… an agent's Build set after the run keeps its
 //   own row`; a never-run step drawn without its dash and words → `… a step the run never reached`.
-const TEMPLATE_NOTE_3326 = 'No usage panels drawn: this file has no _Doc-block component. Turn off Usage panels in Docs, or run Set up file to add it.';
+const TEMPLATE_NOTE_3326 = 'No usage sheets drawn: this file has no _Doc-block component. Turn off Usage in Docs, or run Set up file to add it.';
 const READ_RUN_3326 = (page) => page.evaluate(() => {
   const row = document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="update"]');
   const body = row?.querySelector('[data-p3="op-body"]');
@@ -27075,7 +27076,8 @@ if (runs('3553-q1')) {
 // its words do. MUTATION (after a `wip:` commit): New brand back to the text
 // "+ New brand" → `#3553 Q-UI8 … brand-menu-new draws the plus icon`.
 // #5345 step 2: the menu's New brand became Add a brand… (plus), and its Import design.md… and import box went to Start, whose Upload… is held below. New project… draws no icon.
-const ICON_ACTIONS = [['brand-menu-add', 'plus'], ['export-go', 'download'], ['start-upload', 'upload']];
+const ICON_ACTIONS = [['brand-menu-add', 'plus'], ['export-go', 'download']];
+// #5484 (Q-FR2 A, the approved drawing): Start's design.md is a row with an icon of its own, so its Upload… is words alone.
 if (runs('3553-icons')) {
   console.log(`\nThe actions draw the vendored icons (#3553 Q-UI8)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
@@ -27105,11 +27107,14 @@ if (runs('3553-icons')) {
       await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
       await hooks.need(page, '[data-p3="start-upload"]');
       seen['start-upload'] = await read('start-upload');
+      const rowIcon = await page.evaluate(() => document.querySelector('[data-p3="start-source-import"] > svg')?.dataset.icon ?? null);
       for (const [hk, icon] of ICON_ACTIONS) {
         const s = seen[hk];
         ok(!!s && s.icons[0] === icon && !/[+↑↓]/.test(s.text) && s.text.length > 0 && s.inkMatch,
           `#3553 Q-UI8 ${where}: ${hk} draws the ${icon} icon first, its words with no text glyph (${JSON.stringify(s)})`);
       }
+      ok(rowIcon === 'file-upload' && seen['start-upload']?.icons.length === 0 && seen['start-upload'].text === 'Upload…',
+        `#5484 ${where}: Start's design.md row draws the upload icon, and its button words alone (${JSON.stringify([rowIcon, seen['start-upload']])})`);
       ok(!!seen['brand-menu-new-project'] && seen['brand-menu-new-project'].icons.length === 0 && seen['brand-menu-new-project'].text === 'New project…',
         `#5345 ${where}: New project… draws words and no icon (${JSON.stringify(seen['brand-menu-new-project'])})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -27957,56 +27962,32 @@ if (runs('4235')) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 4235
-// #3977 (owner decision 2026-11-18, Q-EB1 A, copy APPROVED): A FEW WORDS UNDER EACH EXAMPLE BRAND, so a designer knows
-// what an example is before opening it. Held on both hosts, both themes, at 1280, in both places the examples are listed
-// (the brand menu, and the start window "+ New brand" opens):
+// #3977 (owner decision 2026-11-18, Q-EB1 A, copy APPROVED): A FEW WORDS FOR EACH EXAMPLE BRAND, so a designer knows what an
+// example is before opening it. Since Q-FR2 A (2026-12-24) Start's list is quiet, as its drawing has it: the words are heard,
+// not drawn. Held on both hosts and both themes at 1280:
 //   · the listed examples are exactly the three below, each once (REPRESENTED: a list that lost one, or grew one with
 //     no approved line, fails by name);
-//   · each example's line reads the approved copy, sits under its name, and is muted: the chrome's secondary text ink
-//     (a `.p3-sub` probe's), not the name's, at no larger a size (recessive, voice-standard §1);
-//   · in the start window, the line describes the chip (`aria-describedby`), so a screen reader hears it too.
+//   · each example's words are the approved copy, and describe its chip (`aria-describedby`);
+//   · they are not drawn: clipped to a dot, as every heard-only line is.
 // The approved strings are typed here, never read from `example-registry.ts`: a line deleted or reworded there fails
 // here by its example's name (docs/34). A mutation that drops the line → `#3977 … aurora has its line`.
-const EXAMPLE_LINE_GAP = 20;   // px, the least gap between two examples' lines on one row (owner decision 2026-11-20)
 const EXAMPLE_LINES = { prism3: 'The default. Saturated blue, balanced.', aurora: 'Soft purple, rounder, quick.', harbor: 'Muted teal, calm, square.' };
 if (runs('3977')) {
   console.log(`\nA few words under each example brand (#3977)\n${'='.repeat(78)}`);
-  /** Each listed example: its name, its line, where the line sits and how it is set. `at` is the list read: the brand
-   *  menu's items, whose line is inside the item, or the start window's chips, whose line sits beside the chip. */
-  const readLines = (page, at) => page.evaluate((menu) => {
-    const items = document.querySelectorAll('[data-p3="start-example"]');
-    // The chrome's secondary text ink, read off a probe in the list's own theme: `.p3-sub`, the muted line under a lever.
-    const probe = document.createElement('span');
-    probe.className = 'p3-sub';
-    probe.textContent = 'probe';
-    (items[0]?.closest('[data-theme]') ?? document.querySelector('[data-p3="frame"]') ?? document.body).append(probe);
-    const secondary = getComputedStyle(probe).color;
-    probe.remove();
-    return [...items].filter((n) => n.getClientRects().length > 0).map((item) => {
-      const name = menu ? item.querySelector('.p3-menu-label') : item.querySelector('span:not(.p3-start-dot)');
-      const desc = item.parentElement?.querySelector('[data-p3="start-example-desc"]') ?? null;
-      const nb = name?.getBoundingClientRect(), db = desc?.getBoundingClientRect();
-      const ncs = name && getComputedStyle(name), dcs = desc && getComputedStyle(desc);
-      return {
-        // #4191 T3: the label reads the brand's name; the example's id, which EXAMPLE_LINES keys on, is the item's data.
-        name: item.dataset.example ?? null, desc: desc?.textContent ?? null,
-        below: !!nb && !!db && db.width > 0 && db.top >= nb.bottom - 0.5,
-        muted: !!ncs && !!dcs && dcs.color !== ncs.color && dcs.color === secondary && parseFloat(dcs.fontSize) <= parseFloat(ncs.fontSize),
-        ink: dcs ? `${dcs.color} ${dcs.fontSize}` : null, nameInk: ncs ? `${ncs.color} ${ncs.fontSize}` : null, secondary,
-        describes: item.getAttribute('aria-describedby') ? document.getElementById(item.getAttribute('aria-describedby')) === desc : null,
-      };
-    });
-  }, at === 'brand menu');
-  const hold = (where, at, rows, { describes }) => {
+  /** Each listed example, and the words that describe it. */
+  const readLines = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="start-example"]')].filter((n) => n.getClientRects().length > 0).map((item) => {
+    const desc = document.getElementById(item.getAttribute('aria-describedby') ?? '');
+    // #4191 T3: the label reads the brand's name; the example's id, which EXAMPLE_LINES keys on, is the item's data.
+    return { name: item.dataset.example ?? null, desc: desc?.textContent ?? null, drawn: !!desc && desc.getBoundingClientRect().width > 2 };
+  }));
+  const hold = (where, at, rows) => {
     const names = rows.map((r) => r.name);
     ok(JSON.stringify([...names].sort()) === JSON.stringify(Object.keys(EXAMPLE_LINES).sort()),
       `#3977 ${where} / ${at}: lists exactly the examples with an approved line, each once — lists ${JSON.stringify(names)}`);
     for (const ex of Object.keys(EXAMPLE_LINES)) {
       const r = rows.find((x) => x.name === ex);
-      ok(!!r && r.desc === EXAMPLE_LINES[ex], `#3977 ${where} / ${at}: ${ex} has its line, "${EXAMPLE_LINES[ex]}" — reads ${JSON.stringify(r?.desc ?? null)}`);
-      ok(!!r && r.below, `#3977 ${where} / ${at}: ${ex}'s line sits under its name (${JSON.stringify(r)})`);
-      ok(!!r && r.muted, `#3977 ${where} / ${at}: ${ex}'s line is muted, the chrome's secondary ink (${r?.secondary}) and no larger than its name — line ${r?.ink}, name ${r?.nameInk}`);
-      if (describes) ok(!!r && r.describes === true, `#3977 ${where} / ${at}: ${ex}'s chip is described by its line (aria-describedby) — ${JSON.stringify(r?.describes ?? null)}`);
+      ok(!!r && r.desc === EXAMPLE_LINES[ex], `#3977 ${where} / ${at}: ${ex}'s chip is described by its line, "${EXAMPLE_LINES[ex]}" — reads ${JSON.stringify(r?.desc ?? null)}`);
+      ok(!!r && !r.drawn, `#3977 ${where} / ${at}: ${ex}'s line is heard, not drawn (${JSON.stringify(r)})`);
     }
   };
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
@@ -28020,26 +28001,8 @@ if (runs('3977')) {
       ok(await page.locator('[data-p3="brand-menu"] .p3-menu-item').filter({ hasText: /aurora|harbor/i }).count() === 0, `#5345 ${where} / brand menu: lists no examples`);
       step = 'start window';
       await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
-      await hooks.need(page, '[data-p3="start-example-desc"]');
-      hold(where, 'start window', await readLines(page, 'start window'), { describes: true });
-      // Owner decision 2026-11-20 (A): the examples' lines must not run together across a row into one sentence (they
-      // did at 8px). Read from the rendered boxes: every pair of lines side by side on one row is at least
-      // EXAMPLE_LINE_GAP apart. 20px is over 1.5em of the 12px line, well past a sentence's space (a few px), so the
-      // eye reads a new column, not the next clause; it sits under the chrome's 24px step so sub-pixel layout can't flake.
-      const pairs = await page.evaluate(() => {
-        const rs = [...document.querySelectorAll('[data-p3="start-example-desc"]')].filter((n) => n.getClientRects().length > 0)
-          .map((n) => { const b = n.getBoundingClientRect(); return { text: n.textContent, left: b.left, right: b.right, top: b.top }; });
-        const out = [];
-        for (const a of rs) for (const b of rs) {
-          if (a === b || Math.abs(a.top - b.top) > 2 || b.left < a.right - 0.5) continue;
-          if (rs.some((c) => c !== a && c !== b && Math.abs(c.top - a.top) <= 2 && c.left >= a.right - 0.5 && c.right <= b.left + 0.5)) continue;
-          out.push({ from: a.text, to: b.text, gap: Math.round((b.left - a.right) * 10) / 10 });
-        }
-        return out;
-      });
-      const tightest = pairs.reduce((m, p) => (!m || p.gap < m.gap ? p : m), null);
-      ok(!!tightest && tightest.gap >= EXAMPLE_LINE_GAP,
-        `#3977 ${where} / start window: adjacent example lines on one row are at least ${EXAMPLE_LINE_GAP}px apart, so they don't read as one sentence — ${tightest ? `tightest ${tightest.gap}px, "${tightest.from}" → "${tightest.to}"` : 'NOT MEASURED: no two lines shared a row'}`);
+      await hooks.need(page, '[data-p3="start-example"]');
+      hold(where, 'start window', await readLines(page));
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -28856,7 +28819,7 @@ console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice'
     }));
     ok(!before && listed.open, `${where}: View updates: the notice's open-update-file opens Update file (${JSON.stringify({ before, open: listed.open })})`);
     // The queued items, typed: the two sets that lack a panel, and the fixture's 4 tables, every one selected.
-    ok(listed.panels === '2 sets' && listed.guides === '4 tables',
+    ok(listed.panels === '2 components' && listed.guides === '4 tables',
       `${where}: View updates: Update file lists what was queued, 2 usage panels and 4 tables (${JSON.stringify({ panels: listed.panels, guides: listed.guides })})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -28873,7 +28836,7 @@ console.log(`\n#4992 S1, #5198 slice 1 — Updates: the top bar's button, the dr
 // Unchanged and Updates off closed at the end; the foot "Updating k of n changes", Cancel and Update file; an overlay
 // about 540 wide over a dimmed page, which it no longer pushes, still covering the page at the narrow tier.
 // The file: Button, Tag, Icon and Focus ring in it, Tag due on its settings; Banner and Badge queued. Banner nests Link and
-// Flush icon button Neutral, which the file lacks (#3129's S_NEEDED): "+ …" under it. The button counts 2 to add and 1 due: " · 3".
+// Flush icon button, which the file lacks (#3129's S_NEEDED): "+ …" under it. The button counts 2 to add and 1 due: " · 3".
 // Mutations, each failing by name (#5198 slice 1):
 //   · the held row dropped from its group (`pickRow` skipping a row with `held`) → `… Tag held: …`;
 //   · the master never mixed (`masterOf` returning 'off' between) → `… Tag held: …`, by its aria-checked;
@@ -29075,7 +29038,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
-    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 variants change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
@@ -31050,16 +31013,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // What each message writes, typed here: Set up file, Theme and Style guides one row each; the update's defs, a row
     // each, except Badge, which only the Usage panels row covers (it is not due).
     const ROW_OF = { 'file-setup': 'Set up file', 'apply-theme': 'Variables and styles', 'style-guide': 'Style guides' };
-    const ROW_OF_DEF = { badge: 'Usage panels', button: 'Button', icon: 'Icon', select: 'Select' };
+    const ROW_OF_DEF = { badge: 'Usage', button: 'Button', icon: 'Icon', select: 'Select' };
     const wantRows = sent5.flatMap((m) => (m.startsWith('update-sets:') ? m.slice(12).split('+').map((d) => ROW_OF_DEF[d]) : ROW_OF[m] ? [ROW_OF[m]] : []));
     // MUTATIONS (each case of `planOf` returning null in turn): Set up file, Kept edits, Usage panels and Style guides
     // each missing from the run's rows while its step still runs → this arm, by name.
     ok(JSON.stringify(sent5) === '["file-setup","apply-theme","update-sets:badge+button+icon+select","style-guide-catalog-request","style-guide"]'
       && JSON.stringify([...r5.rows.map((x) => x[2])].sort()) === JSON.stringify([...wantRows].sort()) && r5.rows.length === 7 && /^0 of 7 done · /.test(r5.head ?? ''),
-      `${where}: every row the press writes is drawn: Set up file, Variables and styles, Button, Icon (Kept edits on Overwrite), Select, Usage panels (Badge's panel) and Style guides, the 7 the run counts, each for a message the press sent (${JSON.stringify([sent5, r5.rows.map((x) => x[2]), wantRows, r5.head])})`);
+      `${where}: every row the press writes is drawn: Set up file, Variables and styles, Button, Icon (Kept edits on Overwrite), Select, Usage (Badge's panel) and Style guides, the 7 the run counts, each for a message the press sent (${JSON.stringify([sent5, r5.rows.map((x) => x[2]), wantRows, r5.head])})`);
     // The run lists them in the Queue's order, After Theme's Select after Kept edits' Icon (#5252).
     // MUTATION: the after-Theme rows kept in the due sets' order (`late` dropped) → this arm, by name.
-    ok(JSON.stringify(q5) === '["Set up file","Variables and styles","Button","Icon","Select","Usage panels","Style guides"]' && JSON.stringify(r5.rows.map((x) => x[2])) === JSON.stringify(q5),
+    ok(JSON.stringify(q5) === '["Set up file","Variables and styles","Button","Icon","Select","Usage","Style guides"]' && JSON.stringify(r5.rows.map((x) => x[2])) === JSON.stringify(q5),
       `${where}: the run lists the rows in the order the Queue drew them, Select, held for Theme, after Kept edits' Icon (${JSON.stringify([q5, r5.rows.map((x) => x[2])])})`);
     await postMsg(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide drawn', lines: [] });
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-run-head"]'), null, WAIT).catch(() => {});
@@ -31550,8 +31513,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.keyboard.press('Enter');
     await settle(page);
     const p0 = await railRead(page);
-    ok(p0.rail && JSON.stringify(p0.ring) === '["img","0 of 3 done","0/3","0 100"]' && new RegExp(`^Updating sets in place · ${S3_CLOCK}$`).test(p0.now ?? '') && p0.nowTitle === 'Updating sets in place',
-      `${where}: owner call 7: collapsed with no row running, the rail's line reads the step's own words, "Updating sets in place · m:ss", its title the words whole (${JSON.stringify([p0.rail, p0.ring, p0.now, p0.nowTitle])})`);
+    ok(p0.rail && JSON.stringify(p0.ring) === '["img","0 of 3 done","0/3","0 100"]' && new RegExp(`^Updating components · ${S3_CLOCK}$`).test(p0.now ?? '') && p0.nowTitle === 'Updating components',
+      `${where}: owner call 7: collapsed with no row running, the rail's line reads the step's own words, "Updating components · m:ss", its title the words whole (${JSON.stringify([p0.rail, p0.ring, p0.now, p0.nowTitle])})`);
     await page.locator('[data-p3="update-expand"]').focus();
     await page.keyboard.press('Enter');
     await settle(page);
@@ -31775,7 +31738,7 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 // strings (approved by the owner, 2026-12-07), never read back from the copy table. ACTUAL: the drawn DOM and the messages the panel posts.
 //   · No bar at the frame's foot: no Activity bar row, no status strip, History's rows drawn only in their tab; on the web
 //     none either. Report a problem sits at the rail's foot.
-//   · #5016: Tag is due and has no usage panel while Docs has panels on: its row says "+ usage panel"; Button's does not.
+//   · #5016: Tag is due and has no usage panel while Docs has panels on: its row says "+ usage sheet"; Button's does not.
 //   · #5011: Popover has no panel and the check refuses it (two sets of its name): it is under Can't update yet with its
 //     reason, and the Usage panels row is not listed.
 //   · The run ends while the drawer is closed: the button only counts what waits (#5866). Opened, the
@@ -32222,8 +32185,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       panelsRow: !!document.querySelector('[data-p3="update-row-panels"], [data-p3="update-left-row"][data-id="panels"]'),
     }));
     // MUTATION: the due row's panel line dropped (#5016) → this arm, by name.
-    ok(JSON.stringify(q.tagPanel) === '["+ usage panel"]' && q.buttonPanel === 0,
-      `${where}: #5016: Tag is due and has no usage panel while Docs has them on, so its row says "+ usage panel"; Button, which has its panel, does not (${JSON.stringify([q.tagPanel, q.buttonPanel])})`);
+    ok(JSON.stringify(q.tagPanel) === '["+ usage sheet"]' && q.buttonPanel === 0,
+      `${where}: #5016: Tag is due and has no usage panel while Docs has them on, so its row says "+ usage sheet"; Button, which has its panel, does not (${JSON.stringify([q.tagPanel, q.buttonPanel])})`);
     // MUTATION: the check's `refused` not read (`refusedBy` empty) → this arm, by name.
     ok(JSON.stringify(q.blocked) === JSON.stringify([['popover', 'Popover', '2 sets in this file are named Popover. Rename or remove the extra one in Figma.']]) && !q.panelsRow && q.go === 'Queue 3',
       `${where}: #5011: Popover, which the check refuses (two sets of its name), is under Can't update with its reason, the Usage panels row is not listed, and the Queue counts 3 items (${JSON.stringify([q.blocked, q.panelsRow, q.go])})`);
@@ -32258,7 +32221,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(ran.filter((x) => x.startsWith('keep:'))) === '["keep:update:ok"]',
       `${where}: #5176 the finished Update file run is sent to be kept in the file, once, its steps under it (${JSON.stringify(ran.filter((x) => x.startsWith('keep:')))})`);
     // MUTATION: a run a toast says kept on the button too (`!receipt.toast` dropped) → this arm, by name.
-    ok(!u0.open && u0.unseen === null && u0.idle === 'Updates 4' && u0.btnName === 'Updates, 1 to add, 2 due, usage panels',
+    ok(!u0.open && u0.unseen === null && u0.idle === 'Updates 4' && u0.btnName === 'Updates, 1 to add, 2 due, usage',
       `${where}: B12, #5866: the run ended while the drawer was closed, and a toast said so, so the button only counts what waits (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
     const switchName = () => page.evaluate(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
@@ -32272,9 +32235,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const sw1 = await switchName();
     // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
     // → this arm, by name; the toggle's name kept at "Agent off" while on → this arm, by name.
-    ok(l0.btnName === 'Updates, 1 to add, 2 due, usage panels' && l1.btnName === 'Updates, 1 to add, 2 due, usage panels'
+    ok(l0.btnName === 'Updates, 1 to add, 2 due, usage' && l1.btnName === 'Updates, 1 to add, 2 due, usage'
       && sw0 === 'Agent on' && sw1 === 'Agent off',
-      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates, 1 to add, 2 due, usage panels" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates, 1 to add, 2 due, usage" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -32430,7 +32393,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.keyboard.press('Escape');
     await settle(page);
     const e1 = await s4Read(page);
-    ok(!e1.open && e1.unseen === null && e1.idle === 'Updates 3' && e1.btnName === 'Updates, 2 due, usage panels',
+    ok(!e1.open && e1.unseen === null && e1.idle === 'Updates 3' && e1.btnName === 'Updates, 2 due, usage',
       `${where}: owner call 3: closed before its receipt was seen, the button only counts what waits (#5866) (${JSON.stringify([e1.open, e1.unseen, e1.idle, e1.btnName])})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
@@ -32907,7 +32870,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       await postMsg(page, u66File(3));
       await settle(page);
       const b1 = await page.evaluate(UPD_BUTTON);
-      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 specs sheets', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
       await railGone(page);
       await settle(page);
       const b2 = await page.evaluate(UPD_BUTTON);
@@ -33665,7 +33628,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// Stop pressed while the set with the longest name runs, at 380: "Stopping after Flush icon button Destructive" takes its own
+// Stop pressed while the set with the longest name runs, at 380: "Stopping after Icon button Destructive" takes its own
 // line in the card. And, in forced colors, a waiting row's dot. EXPECTED, typed: the title on one line, the button inside the
 // card with all its words, no sideways scroll; the dot in the page's text color, not its ground.
 // MUTATION: `flex-wrap: wrap` dropped from the narrow `.p3-upd-runtop` → the first arm, by name.
@@ -33674,7 +33637,7 @@ for (const theme of ['light', 'dark']) {
   const where = `5867 figma ${theme} 380 stopping`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
   try {
-    const LONG = 'flush-icon-button-destructive', file = { ...C_FILE, present: [LONG, 'tag'], queued: [], due: { [LONG]: C_DUE, tag: C_DUE } };
+    const LONG = 'icon-button-destructive', file = { ...C_FILE, present: [LONG, 'tag'], queued: [], due: { [LONG]: C_DUE, tag: C_DUE } };
     const check = { ...C_CHECK, sets: [cSet(LONG, 48, 8), cSet('tag', 45, 12)] };
     await postMsg(page, file);
     await updatesOpen(page);
@@ -33703,7 +33666,7 @@ for (const theme of ['light', 'dark']) {
       g.selectNodeContents(title); const lines = new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size; g.selectNodeContents(stop); const w = g.getBoundingClientRect();
       return { words: stop.textContent, lines, inside: b.left >= c.left && b.right <= c.right && w.left >= b.left && w.right <= b.right && w.top >= b.top && w.bottom <= b.bottom, sideways: [body.scrollWidth, body.clientWidth] };
     });
-    ok(/^Stopping after Flush icon button Destructive/i.test(s.words) && s.lines === 1 && s.inside && s.sideways[0] <= s.sideways[1],
+    ok(/^Stopping after Icon button Destructive/i.test(s.words) && s.lines === 1 && s.inside && s.sideways[0] <= s.sideways[1],
       `${where}: "Stopping after" a long name stays inside the run's card, whole, its title on one line (${JSON.stringify(s)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5867-stopping-${theme}-380.png`) });
     await page.emulateMedia({ forcedColors: 'active' });
@@ -33996,7 +33959,7 @@ const readStart = (page) => page.evaluate(() => {
     place: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3') ?? null,
     brand: txt(document.querySelector('[data-p3="brand-switcher"]')),
     first: document.querySelector('[data-p3="rail-areas"] .p3-tile')?.getAttribute('data-p3') ?? null,
-    title: txt(q('review-title')), fromFile: !!q('review-from-file'), themed: txt(q('review-themed')), openScan: !!q('review-open-scan'),
+    title: txt(q('review-title')), fromFile: !!q('start-source-scan') && !q('review-open-scan'), themed: txt(q('review-themed')), openScan: !!q('review-open-scan'),
     scope: txt(q('review-scope')), coverage: txt(q('review-coverage')), error: txt(q('review-error')),
     sections: [...document.querySelectorAll('[data-p3^="review-section-"]')].map((n) => [n.getAttribute('data-p3'), n.tagName === 'DETAILS' ? (n.open ? 'open' : 'closed') : 'shown']),
     picks: [...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => [n.dataset.pick, n.dataset.state, n.closest('[data-p3^="review-section-"]')?.getAttribute('data-p3')]),
@@ -34165,7 +34128,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.keyboard.press('Enter');
     await hooks.need(page, '[data-p3="remap-running"]', WAIT);
     const posted = await asked();
-    ok(JSON.stringify(ready) === JSON.stringify(['Apply 1 match', 'A version is saved first. Nothing is detached.']) && JSON.stringify(posted) === JSON.stringify([[{ type: 'remap-apply', name: LONG, read: 4, include: { hidden: false, locked: false }, edits: [{ category: 'space', value: 16, was: null, to: 'space/200', refs: [{ id: 'n0', fields: ['fills'] }, { id: 'n1', fields: ['fills'] }] }] }]]),
+    ok(JSON.stringify(ready) === JSON.stringify(['Apply 1 match', 'A version is saved first. Nothing is detached.']) && JSON.stringify(posted) === JSON.stringify([[{ type: 'remap-apply', name: LONG, read: 4, include: { hidden: false, locked: false }, edits: [{ category: 'space', value: 16, was: null, to: 'space/200', refs: [{ id: 'n0', fields: ['fills'] }, { id: 'n1', fields: ['fills'] }] }], keep: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }] }]]),
       `${where}: Apply sends the matched value, its role and its layers, once, and nothing unmatched (${JSON.stringify([ready, posted])})`);
     await page.evaluate(() => { document.querySelector('[data-p3="remap-stop"]').dataset.kept = 'yes'; });
     await postMsg(page, { type: 'remap-progress', done: 1, total: 2, version: 'Saved before X' });
@@ -34204,7 +34167,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.locator('[data-p3="remap-stop"]').focus();
     await page.keyboard.press('Enter');
     ok(back2 === 'Changing 1 of 2 layers' && JSON.stringify(await asked()) === '[["remap-stop"]]', `${where}: coming back shows the run where it is, and Stop asks once (${back2})`);
-    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Stopped · 1 layer changed', summary: 'done', causes: [], result: { version: 'Saved before X', changed: 1, left: 2, unchanged: 1, partly: 0, notReached: 0, stopped: false, misses: [{ what: 'Font will not load', detail: 'Brand Sans Bold is not on this computer', layers: 1 }] } });
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Stopped · 1 layer changed', summary: 'done', causes: [], result: { version: 'Saved before X', changed: 1, left: 2, unchanged: 1, partly: 0, notReached: 0, stopped: false, kept: 1, misses: [{ what: 'Font will not load', detail: 'Brand Sans Bold is not on this computer', layers: 1 }] } });
     await hooks.need(page, '[data-p3="remap-result"]', WAIT);
     const now = await asked();
     ok(JSON.stringify(now) === '[["layer-scan","ids","string",["9:0"]]]', `${where}: a run ends in a second scan of the same layers (${JSON.stringify(now)})`);
@@ -34214,6 +34177,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     const end = await page.evaluate(() => { const t = (k) => document.querySelector(`[data-p3="${k}"]`)?.textContent; const p = document.querySelector('[data-p3="remap-page"]'); return { said: [t('remap-tile-changed'), t('remap-tile-left'), t('remap-tile-unchanged'), t('remap-why'), t('remap-after')], step: document.querySelector('[data-p3="remap-steps"]').getAttribute('aria-label'), focus: document.activeElement?.getAttribute('data-p3'), fits: p.scrollWidth <= p.clientWidth && document.documentElement.scrollWidth <= innerWidth && document.querySelector('[data-p3="remap-result"]').getBoundingClientRect().top - document.querySelector('.p3-remap-at').getBoundingClientRect().bottom >= 8 && Math.abs(document.querySelector('[data-p3="remap-foot"]').getBoundingClientRect().bottom - innerHeight) <= 1 }; });
     ok(JSON.stringify(end.said) === JSON.stringify(['1Layers changed', '2Left as they are', '1Not changed', 'Not changed, and whyFont will not loadBrand Sans Bold is not on this computer1 layer', 'Scanned againUses to match1 · was 5Uses already on this brand2 · was 1Values from other libraries0 · was 1'])
       && end.step === (side ? 'Result, step 3 of 3' : 'Result, step 5 of 5') && end.focus === 'remap-title' && end.fits, `${where}: the result says what changed, what did not and why, and what a second scan finds (${JSON.stringify(end)})`);
+    ok(w <= 560 || await text('remap-kept') === '1 match saved in this file for the next frame', `${where}: the result says how many matches are saved for the next frame (${await text('remap-kept')})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-result-${theme}-${w}.png`) });
     const upd2 = await updates();
     const toast = () => page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'); return t.hidden ? null : t.textContent; });
@@ -34225,6 +34189,31 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.keyboard.press('Escape');
     await hooks.click(page.locator('[data-p3="remap-next"]'));
     ok(await text('remap-scan') !== null, `${where}: Next frame goes back to choosing what to read`);
+    // SAVED MATCHES (question 8 A). MUTATIONS: `savedPicks` not used for the list (`shell/remap.ts`) → the filled-in arm; the message
+    // not read → the card arm; the tick on every saved row → the tick arm; what a role was not compared (`savedFor`) → the filled-in arm; `openHistory` opening the Queue (`update-file.ts`) → the History arm.
+    ok(await text('remap-in-file') === null, `${where}: a file with no saved matches has no card for them`);
+    const days = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
+    await postMsg(page, { type: 'remap-saved', saved: { count: 5, runs: [{ name: LONG, changed: 96, at: days(1) }, { name: 'Mobile / Cart', changed: 1, at: days(0) }], matches: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }, { group: 'ink', value: '#111111', answer: 'near|color/text/primary', role: 'b/color/text/secondary', gave: ['#5a5a5a'] }, { group: 'space', value: 8, answer: 'none|', role: 'b/space/200', gave: ['8'] }] } });
+    await hooks.need(page, '[data-p3="remap-in-file"]', WAIT);
+    const inFile = await page.evaluate(() => { const c = document.querySelector('[data-p3="remap-in-file"]'), p = document.querySelector('[data-p3="remap-page"]'); return [c.textContent, p.scrollWidth <= p.clientWidth]; });
+    ok(JSON.stringify(inFile) === JSON.stringify([`In this file3 saved matches from 5 earlier runs. They are filled in when the same value turns up.${LONG}96 layers changed · yesterdayMobile / Cart1 layer changed · todayOpen History`, true]), `${where}: the page says what earlier runs saved in this file (${JSON.stringify(inFile)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-saved-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="remap-history"]'));
+    ok(await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-selected')) === 'true', `${where}: Open History opens the Updates drawer on History`);
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    await postMsg(page, { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 2, open: 2, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [0, 1].map((i) => ({ id: `n${i}`, place: 0 })), values: [row('color', 'text', '#111111', { kind: 'raw' }, [0]), row('space', 'gap', 16, { kind: 'raw' }, [1]), row('space', 'gap', 8, { kind: 'raw' }, [0])] } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const filled = (await at()).rows.map((x) => x.slice(0, 5));
+    ok(JSON.stringify(filled.map((x) => [x[0], x[2], x[3]])) === JSON.stringify([['#111111', 'text/secondary', 'Saved'], ['16px', 'space/200', 'Saved'], ['8px', SKIP, filled[2]?.[3]]]) && !/Saved/.test(filled[2]?.[3] ?? ''), `${where}: a value matched before is filled in and marked Saved, before Auto match, and one whose role is another size now waits (${JSON.stringify(filled)})`);
+    const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="remap-close"]')].map((n) => [n.dataset.tone ?? null, !!n.querySelector('svg')]));
+    ok(JSON.stringify(ticks) === '[[null,false],["same",true],[null,false]]', `${where}: a saved match has the tick only where it is the same value (${JSON.stringify(ticks)})`);
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    ok((await at()).matched === '0 of 3 matched', `${where}: Clear matches clears the saved ones from this list too`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await hooks.click(page.locator('[data-p3="remap-change"]'));
     // Another write holds the file: nothing was written, and the matches are kept.
     await hooks.click(page.locator('[data-p3="remap-scan"]'));
     await postMsg(page, { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 1, open: 1, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'n0', place: 0 }], values: [row('space', 'gap', 16, { kind: 'raw' }, [0])] } });
@@ -34246,7 +34235,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.click(page.locator('[data-p3="update-rail-stop"]'));
     const cut = await asked(), stops = (await rail())?.[2];
     ok(JSON.stringify(cut) === '[["remap-stop"]]' && stops === 'Stopping after this layer', `${where}: the rail's Stop stops the run, and says when (${JSON.stringify([cut, stops])})`);
-    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Cart · 1 layer changed', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, misses: [] } });
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'Cart · 1 layer changed', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
     await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
     ok(/^Remap finished\./.test(await toast() ?? ''), `${where}: from another page, a toast says the run has finished (${await toast()})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -34304,6 +34293,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       ok(JSON.stringify([c2.on, c2.off, c2.go]) === JSON.stringify([[false, true, false], [true, false, false], 'Scan this page']) && c2.why, `#5563 ${where}: with nothing selected, This page is chosen, never Whole file, and Selection says why it is off in readable text (${JSON.stringify(c2)})`);
       ok(c2.typed === '#12', `#5563 ${where}: a move on the canvas leaves what is being typed on Start alone (${c2.typed})`);
       await hooks.fill(page.locator('[data-p3="start-hex"]'), hexWas);   // Start keeps it for the session (#6061), and later steps press its button
+      await openScan(hooks, page, null);
       await hooks.click(page.locator('[data-p3="scan-frames-fold"] summary'));
       await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
       const c3 = await readScope();
@@ -34345,6 +34335,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.click(page.locator('[data-p3="review-over"]'));
       await page.evaluate(() => { window.__2075.length = 0; });
       step = 'the scan';
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await page.waitForFunction(() => window.__2075.includes('scan-file'), null, WAIT).catch(() => {});
       await postMsg(page, { type: 'scan-progress', from: 'selection', frames: 2, layers: 5 });
@@ -34475,6 +34466,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       step = 'a failed scan';
       await postMsg(page, { type: 'restore-input-empty' });
       await hooks.click(page.locator('[data-p3="rail-start"]'));
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await postMsg(page, { type: 'scan-error', message: 'the page could not be loaded' });
       await hooks.need(page, '[data-p3="review-error"]', WAIT);
@@ -34537,9 +34529,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const at3 = await under('[data-p3="start-blank"]');
     ok(near(at3), `#5484 ${where}: Start blank's question opens under its button, in view (${JSON.stringify(at3)})`);
     await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), { name: 'uploaded.design.md', mimeType: 'text/markdown', buffer: Buffer.from('---\nname: Uploaded\nid: uploaded\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n') });
-    await page.waitForFunction(() => document.querySelector('[data-p3="start-guard"]')?.getBoundingClientRect().top > document.querySelector('[data-p3="start-upload"]').getBoundingClientRect().top, null, WAIT).catch(() => {});
+    // The file is read before its question is drawn, and Start blank's question, still up, is below Upload too: 103px at 380,
+    // and 69 at 1280, which `near` would take. So Upload's own is the one that ends above Start blank.
+    const mine = await page.waitForFunction(() => { const r = (k) => document.querySelector(`[data-p3="${k}"]`)?.getBoundingClientRect(), g = r('start-guard'), up = r('start-upload'), blank = r('start-blank'); return !!g && g.top >= up.bottom && g.bottom <= blank.top; }, null, WAIT).then(() => true, () => false);
     const at5 = await under('[data-p3="start-upload"]');
-    ok(near(at5), `#5484 ${where}: Upload's question opens under its button, in view (${JSON.stringify(at5)})`);
+    ok(mine && near(at5), `#5484 ${where}: Upload's question opens under its button, in view (${JSON.stringify([mine, at5])})`);
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
     // S5 (owner): Discard wears Prism3's destructive button, its fill and label read from the emission. MUTATION: the
@@ -34553,6 +34547,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     // #6061: a pasted brief is still there after Cancel, and after a look at Export. MUTATION: `paste.value = draft.paste`
     // dropped in `start-area.ts` → this arm, by name.
     const md61 = '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n';
+    await openPaste(hooks, page);
     const box61 = page.locator('[data-p3="start-paste"]');
     await hooks.fill(box61, md61);
     await hooks.click(page.locator('[data-p3="start-import"]'));
@@ -34624,7 +34619,7 @@ for (const host of ['web', 'figma']) {
     if (host === 'figma') await postMsg(page, { type: 'restore-input-empty' });
     await hooks.need(page, '[data-p3="start-source-examples"]');
     const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
-    ok(said === (host === 'figma' ? 'The Figma file changes only when you update it.' : null), `${where}: Explore an example claims no open brand (${JSON.stringify(said)})`);
+    ok(said === '', `${where}: Explore an example claims no open brand (${JSON.stringify(said)})`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
@@ -34750,6 +34745,7 @@ for (const what of ['offline', 'late', 'left', 'refused', "another build's"]) {
     await hooks.need(page, '[data-p3="review-page"]');
     // A pasted brief not yet loaded asks before the page is left too, and stops asking once it has loaded.
     const clean = await asks();
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
     const pasted = await asks();
     await hooks.click(page.locator('[data-p3="start-import"]'));
@@ -34812,7 +34808,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
       window.__hear = async () => { const { sets, ok } = await k.read(); window.postMessage({ pluginMessage: { type: 'kept-edits', file, session, ok, sets } }, '*'); };
     }, { file, id, session: `s${clock++}` });
     await postMsg(page, input ? { type: 'restore-input', input } : { type: 'restore-input-empty' });
-    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste"]');
+    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste-open"]');
     if (hear) await page.evaluate(() => window.__hear());
     return page;
   };
@@ -34834,6 +34830,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await a.evaluate(() => window.__hear());
     await rename(a, 'Work A');
     await press(a, 'rail-start');
+    await openPaste(hooks, a);
     await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Pasted\n---\n');
     const both = await holds('Work A+start');
     ok(early === 0 && both, `${where}: nothing is sent until the kept work is heard, then an edit and a pasted brief are kept, with no button pressed (${JSON.stringify([early, kept()])})`);
@@ -34942,6 +34939,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     store = new Map();
     const picks = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((r) => [r.dataset.pick, r.dataset.state ?? r.textContent]));
     const r1 = await launch({ input: null });
+    await openScan(hooks, r1);
     await press(r1, 'review-from-file');
     await postMsg(r1, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout' });
     await hooks.need(r1, '[data-p3="review-pick"]');
@@ -34964,9 +34962,11 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await hooks.need(x, '[data-p3="kept-close"]');
     const s8 = await strip(x);
     await press(x, 'kept-close');
+    await openPaste(hooks, x);
     await hooks.fill(x.locator('[data-p3="start-paste"]'), 'new');
     const off = await until(async () => /none/.test(JSON.stringify(await x.evaluate(() => window.__kept))));
     broken = false;
+    await openPaste(hooks, x);
     await hooks.fill(x.locator('[data-p3="start-paste"]'), 'newer');
     const added = await holds('+start | +start');
     ok(/couldn’t read the work kept/.test(s8?.line ?? '') && off && added, `${where}: work that can't be read is said, and nothing kept after it touches it (${JSON.stringify([s8, off, before, kept()])})`);
@@ -34993,7 +34993,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
   ];
   try {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     const was = (await readStart(page)).brand, box = page.locator('[data-p3="start-paste"]');
     for (const [what, text, want] of CASES) {
       await hooks.fill(box, text);
@@ -35001,7 +35001,7 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
       await page.waitForFunction((w) => document.querySelector('[data-p3="start-import-error"]')?.textContent === w, want, WAIT).catch(() => {});
       const got = [await page.evaluate(() => document.querySelector('[data-p3="start-import-error"]')?.textContent ?? null), (await readStart(page)).brand === was, await box.inputValue().catch(() => null) === text];
       ok(JSON.stringify(got) === JSON.stringify([want, true, true]), `#6059 ${what} is refused with its line, and the brand and the text stay (${JSON.stringify(got)})`);
-      if (!(await box.count())) { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-paste"]'); }
+      if (!(await box.count())) { await hooks.click(page.locator('[data-p3="rail-start"]')); await openPaste(hooks, page); }
     }
     await hooks.fill(box, brief('density: compact'));
     await hooks.click(page.locator('[data-p3="start-import"]'));
@@ -35271,7 +35271,7 @@ for (const [host, w, run] of [...[380, 640, 760, 820, 821].flatMap((x) => [['fig
     // Every other page has the same row. The titles and the tabs are typed.
     if (!run && (w === 380 || w === 820)) {
       for (const [rail, title, tabs, menu] of [['[data-p3="rail-start"]', 'Start', [], null], ['[data-p3="rail-tokens"]', 'Tokens', ['Primitives', 'Semantics'], null], ['[data-p3="rail-export"]', 'Export', [], null],
-        ...(host === 'figma' ? [['[data-p3="rail-documentation"]', 'Docs', ['Style guides', 'Usage panels', 'Cover', 'Specs'], 'docs-select'], ['[data-p3="rail-remap"]', 'Remap', [], null]] : [])]) {
+        ...(host === 'figma' ? [['[data-p3="rail-documentation"]', 'Docs', ['Style guides', 'Usage', 'Cover', 'Specs'], 'docs-select'], ['[data-p3="rail-remap"]', 'Remap', [], null]] : [])]) {
         step = `the ${title} page`;
         await hooks.click(page.locator(rail), WAIT);
         await hooks.need(page, '[data-p3="page-head"]', WAIT);
@@ -35294,6 +35294,127 @@ for (const [host, w, run] of [...[380, 640, 760, 820, 821].flatMap((x) => [['fig
   } finally { await ctx.close(); }
 }
 } // 5484-row
+
+if (runs('5484-start')) {
+console.log(`\n#5484 — Start in an empty file: the brand color leads, the other ways are one quiet list\n${'='.repeat(78)}`);
+// Q-FR2 A (the owner, 2026-12-24). EXPECTED is typed here from the approved drawing: one filled button, on the color; four
+// ways under it, each with its own icon at one size; the scan offered only once the file has something to read; no brand in
+// the top bar until one is chosen; and what the color makes, drawn beside the list, or under it where one pane shows.
+// MUTATIONS, each → its arm, by name: the list before the color (`sources`, start-area.ts) → the order arm; `canScan` always
+// true (state/scan-scope.ts) → the no-frames arm; Start drawn again when the host speaks (`paintScan = redraw`) → the
+// in-place arm; `paintPreview` not called as the color is typed → the preview arm; `none: false` (`barRead`, main.ts) → the
+// top bar arm; the narrow row's wrap dropped (chrome.css) → the room arm.
+const startScope = (frames, more = {}) => ({ type: 'scan-scope', scope: { pages: 1, page: 'Page 1', frameCount: frames, frames: Array.from({ length: frames }, (_, i) => ({ id: `f${i}`, name: `Screen ${i}`, width: 1440, height: 900 })), selection: { count: 0, frames: false, first: null, ids: [] }, ...more } });
+const startRead = (page) => page.evaluate(() => {
+  const q = (k) => document.querySelector(`[data-p3="${k}"]`), drawn = (n) => !!n && n.checkVisibility();
+  const at = (n) => n.getBoundingClientRect(), root = q('review-page');
+  const ways = [...root.querySelectorAll('.p3-start-way')];
+  const icon = (w) => { const g = w.querySelector(':scope > .p3-ico'); return [g.dataset.icon, Math.round(at(g).width)]; };
+  return {
+    ways: ways.map((w) => [w.querySelector('h3').textContent, ...icon(w)]), order: at(q('start-source-color')).top < at(q('start-others')).top,
+    filled: [...root.querySelectorAll('.p3-btn-primary')].filter(drawn).map((b) => b.dataset.p3), lead: q('start-lead')?.textContent ?? null,
+    bar: ['brand-switcher', 'update-file'].map((k) => drawn(q(k))), scan: [q('start-scan-hint')?.textContent ?? null, drawn(q('start-scan-open')), drawn(q('review-from-file'))],
+    beside: at(q('start-preview')).left >= at(q('start-others')).right, under: at(q('start-preview')).top >= at(q('start-others')).bottom,
+    out: [...root.querySelectorAll('button, input:not([type="file"]), h2, h3, p')].filter(drawn).filter((n) => { const r = at(n); return r.left < at(root).left || r.right > at(root).right + 0.5 || n.scrollWidth > n.clientWidth + 1; }).map((n) => n.textContent.slice(0, 30)),
+    thin: ways.map((w) => at(w.querySelector('.p3-start-wayname')).width).filter((x) => x < 100).length,
+    focus: document.activeElement?.dataset.p3 ?? null, hex: q('start-hex').value,
+    art: { color: q('start-preview-art').dataset.color, role: q('start-preview-art').getAttribute('role'), name: q('start-preview-art').getAttribute('aria-label'), ground: getComputedStyle(q('start-preview-art')).backgroundColor, shades: q('start-preview-art').querySelectorAll('.p3-start-shades > span').length, fill: getComputedStyle(q('start-preview-art').querySelector('.p3-start-pbtn')).backgroundColor },
+  };
+});
+for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark'], ['figma', 380, 'light'], ['figma', 340, 'dark'], ['web', 1280, 'dark'], ['web', 380, 'light']]) {
+  const where = `#5484 5484-start ${host} ${theme} ${w}`;
+  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let step = 'opening';
+  try {
+    await page.goto(host === 'web' ? `${ORIGIN}/index.html` : `${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    if (host === 'figma') { await postMsg(page, { type: 'restore-input-empty' }); await hooks.need(page, '[data-p3="start-source-scan"]', WAIT); await postMsg(page, startScope(0)); }
+    await hooks.need(page, '[data-p3="start-preview-art"]', WAIT);
+    await settle(page);
+    step = 'an empty file';
+    const a = await startRead(page);
+    ok(a.order && JSON.stringify(a.filled) === '["start-go"]', `${where}: the brand color leads, with the page's one filled button (${JSON.stringify([a.order, a.filled])})`);
+    ok(JSON.stringify(a.ways) === JSON.stringify([['Explore an example', 'palette', 20], ['Import a design.md', 'file-upload', 20], ['Start blank', 'circle', 20], [host === 'figma' ? 'From this Figma file' : 'Open a scan', 'frame', 20]]), `${where}: the other ways are one list, each with its icon at one size (${JSON.stringify(a.ways)})`);
+    ok(a.lead === (host === 'figma' ? 'Make a brand, then add it to this file.' : 'Make a brand, then export it.'), `${where}: a line says what Start is for (${a.lead})`);
+    ok(!a.bar[0] && a.bar[1] === (host === 'figma'), `${where}: the top bar names no brand before one is chosen (${JSON.stringify(a.bar)})`);
+    ok(w > 820 ? a.beside : a.under, `${where}: the preview is ${w > 820 ? 'beside' : 'under'} the ways to start`);
+    ok(a.out.length === 0 && a.thin === 0, `${where}: every row has room for its words (${JSON.stringify([a.out, a.thin])})`);
+    step = 'typing a color';
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
+    const b = await startRead(page);
+    ok(b.art.color === '#e4572e' && b.art.fill !== a.art.fill && b.art.shades === 7 && b.art.role === 'img' && !!b.art.name && b.art.ground === 'rgb(255, 255, 255)', `${where}: the preview follows the color as it is typed, on the brand's light ground (${JSON.stringify([a.art.fill, b.art])})`);
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e457');
+    const half = await startRead(page);
+    ok(half.art.color === '#e4572e', `${where}: half a color leaves the preview as it was (${half.art.color})`);
+    if (host === 'figma') {
+      step = 'the scan';
+      ok(JSON.stringify(a.scan) === '["This file has no frames to read yet.",false,false]', `${where}: with no frames the scan isn't offered, and the row says why (${JSON.stringify(a.scan)})`);
+      await page.locator('[data-p3="start-hex"]').evaluate((n) => { n.focus(); n.setSelectionRange(2, 2); });
+      await postMsg(page, startScope(2));
+      await settle(page);
+      const c = await startRead(page), caret = await page.locator('[data-p3="start-hex"]').evaluate((n) => n.selectionStart);
+      ok(c.scan[1] && c.hex === '#e457' && c.focus === 'start-hex' && caret === 2, `${where}: a frame drawn meanwhile offers the scan in place, the typed color, focus and cursor kept (${JSON.stringify([c.scan, c.hex, c.focus, caret])})`);
+      await page.locator('[data-p3="start-scan-open"]').focus();
+      await page.keyboard.press('Enter');
+      const d = await startRead(page);
+      ok(d.scan[2] && JSON.stringify(d.filled) === '["start-go"]' && d.focus === 'start-scan-open' && (await page.locator('[data-p3="start-scan-open"]').getAttribute('aria-expanded')) === 'true', `${where}: Scan… opens what to scan, still with one filled button (${JSON.stringify([d.scan, d.filled, d.focus])})`);
+      await postMsg(page, startScope(0));
+      await settle(page);
+      const e = await startRead(page);
+      ok(!e.scan[1] && !e.scan[2], `${where}: with the frames gone the scan goes (${JSON.stringify(e.scan)})`);
+      await postMsg(page, startScope(0, { pages: 3 }));
+      await settle(page);
+      const f = await startRead(page);
+      ok(f.scan[1], `${where}: a file with other pages may hold frames there, so the scan is offered (${JSON.stringify(f.scan)})`);
+    }
+    step = 'pasting';
+    await page.locator('[data-p3="start-paste-open"]').focus();
+    await page.keyboard.press('Enter');
+    const g = [await startRead(page), await page.locator('[data-p3="start-paste-open"]').getAttribute('aria-expanded')];
+    ok(g[0].focus === 'start-paste' && g[1] === 'true', `${where}: Paste opens the box with the cursor in it (${JSON.stringify([g[0].focus, g[1]])})`);
+    step = 'choosing';
+    await hooks.fill(page.locator('[data-p3="start-hex"]'), '#e4572e');
+    await hooks.click(page.locator('[data-p3="start-go"]'), WAIT);
+    await hooks.need(page, '[data-p3="brand-switcher"]', WAIT);
+    ok(await page.evaluate(() => document.activeElement?.dataset.p3) === 'brand-switcher', `${where}: once a brand is chosen the top bar names it, with focus on it`);
+    ok(errors.length === 0, `${where}: 0 page errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The review of #6455: the preview keeps its colors where the system draws its own, the replace question stands off its row,
+// and the add page's rows follow its title. MUTATIONS, each → its arm: `.p3-start-art` dropped from the specimens' rule; the
+// question's margin dropped (chrome.css); the rows' `h2` back to `h3` in the add mode (`way`, start-area.ts).
+{
+  const where = '#5484 5484-start figma light 1280';
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    const adds = async () => { await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT); await hooks.click(page.locator('[data-p3="brand-menu-add"]'), WAIT); await hooks.need(page, '[data-p3="start-add-hint"]', WAIT); };
+    await page.emulateMedia({ forcedColors: 'active' });
+    const forced = await page.evaluate(() => { const a = document.querySelector('[data-p3="start-preview-art"]'); return [getComputedStyle(a.querySelector('.p3-start-pbtn')).backgroundColor, new Set([...a.querySelectorAll('.p3-start-shades > span')].map((n) => getComputedStyle(n).backgroundColor)).size]; });
+    await page.emulateMedia({ forcedColors: 'none' });
+    const plain = await page.evaluate(() => getComputedStyle(document.querySelector('.p3-start-pbtn')).backgroundColor);
+    ok(forced[0] === plain && forced[1] === 7, `${where}: in forced colors the preview still shows the color (${JSON.stringify([forced, plain])})`);
+    await adds();
+    const heads = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-page"] :is(h2, h3)')].filter((n) => n.checkVisibility()).map((n) => n.tagName));
+    ok(heads.length > 3 && heads[0] === 'H2' && heads.every((x) => x === 'H2'), `${where}: on "Add a brand to this file" no heading level is skipped (${heads.join(' ')})`);
+    const gaps = {};
+    for (const role of ['start-blank', 'start-example', 'start-go']) {
+      await hooks.click(page.locator(`[data-p3="${role}"]`).first(), WAIT);
+      await hooks.need(page, '[data-p3="start-guard"]', WAIT);
+      gaps[role] = await page.evaluate(() => { const g = document.querySelector('[data-p3="start-guard"]'); return Math.round(g.getBoundingClientRect().top - g.previousElementSibling.getBoundingClientRect().bottom); });
+    }
+    ok(Object.values(gaps).every((g) => g >= 12), `${where}: the replace question stands off the row that raised it (${JSON.stringify(gaps)})`);
+  } catch (e) {
+    ok(false, `${where}: the review's three stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-start
 
 if (runs('5484')) {
 console.log(`\n#5484 — plain defects: Start's file review\n${'='.repeat(78)}`);
@@ -35319,6 +35440,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     await hooks.need(page, '[data-p3="review-page"]');
     if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_5484 ?? '{}') });
     else {
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_5484 ?? '{}'), fileName: 'Checkout Redesign' });
     }
@@ -35520,7 +35642,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
     await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
     if (await page.locator('[data-p3="review-over"]').count()) await hooks.click(page.locator('[data-p3="review-over"]'), WAIT);
     if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(report)) });
-    else { await hooks.click(page.locator('[data-p3="review-from-file"]'), WAIT); await postMsg(page, { type: 'scan-result', report, fileName: 'Checkout Redesign' }); }
+    else { await openScan(hooks, page); await hooks.click(page.locator('[data-p3="review-from-file"]'), WAIT); await postMsg(page, { type: 'scan-result', report, fileName: 'Checkout Redesign' }); }
     await hooks.need(page, '[data-p3="review-overview-bar"]', WAIT);
     await settle(page);
   };
@@ -35984,6 +36106,115 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
 }
 } // 6351
 
+if (runs('6118')) {
+console.log(`\n#6118 — a failed step is not counted as done, on the receipt and in History\n${'='.repeat(78)}`);
+// A run that applies the theme, then fails to build Tag: two steps, one done. EXPECTED is typed here.
+// MUTATIONS, each → its arm, by name: `'bad'` counted by `receiptOf` (shell/update-file.ts) → the receipt's; counted by
+// `result` (shell/activity.ts) → History's.
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6118 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the run';
+  try {
+    const file = { type: 'file-sets', present: [], setUp: true, queued: ['tag'] };
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await postMsg(page, file);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'ok', summary: 'ok', lines: [] });
+    await settle(page);
+    await postMsg(page, { type: 'component-result', ok: false, completed: false, headline: '✗ write failed', summary: 'write failed', lines: ['write failed'] });
+    await hooks.need(page, '[data-p3="update-receipt-sub"]', WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6118-${w}-${theme}.png`) });
+    const r = await page.evaluate(() => ({ sub: document.querySelector('[data-p3="update-receipt-sub"]')?.textContent, rows: [...document.querySelectorAll('[data-p3="update-receipt-row"]')].map((x) => [x.querySelector('.p3-upd-setname')?.textContent, x.querySelector('[data-p3="update-receipt-word"]')?.textContent]) }));
+    ok(r.rows.length === 2 && r.rows[1][0] === 'Tag' && r.rows[1][1] === 'Failed', `${where}: premise: the theme was applied and Tag failed (${JSON.stringify(r)})`);
+    ok(/^1 of 2 done/.test(r.sub ?? ''), `${where}: the receipt counts the finished step alone, "1 of 2 done" (${JSON.stringify(r.sub)})`);
+    step = 'History';
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const receipt = page.locator('[data-p3="history-receipt-sub"]');
+    await page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').first().focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="history-receipt-sub"]', WAIT);
+    const h = await receipt.first().textContent();
+    ok(/^1 of 2 done/.test(h ?? ''), `${where}: History's receipt counts it the same (${JSON.stringify(h)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6118
+
+if (runs('6350')) {
+console.log(`\n#6350 — Components' search counts sets as sets\n${'='.repeat(78)}`);
+// EXPECTED is typed here, and its number is counted off the list on screen, never read from the page's own count.
+// MUTATION → every status arm, by name: `sets` not passed to `setSearchHits` (domains/components.ts).
+for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['figma', 'light', 1280], ['figma', 'dark', 760], ['figma', 'light', 380]]) {
+  const where = `6350 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, scale: SHOTS ? 2 : 1 });
+  try {
+    await goPlace(page, 'components');
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.need(page, '[data-p3="search-input"]');
+    const find = async (q) => {
+      await hooks.fill(page.locator('[data-p3="search-input"]'), q);
+      await settle(page);
+      return page.evaluate(() => ({ status: document.querySelector('[data-p3="search-status"]')?.textContent, whole: ((n) => n.scrollWidth <= n.clientWidth)(document.querySelector('[data-p3="search-input"]')), sets: [...document.querySelectorAll('[data-p3="components-list"] [data-set]')].filter((n) => n.checkVisibility()).map((n) => n.dataset.set),
+        levers: [...document.querySelectorAll('[data-p3="components-list"] .p3-lever')].filter((n) => n.checkVisibility()).map((n) => n.dataset.p3) }));
+    };
+    const nav = await find('breadcrumb');
+    ok(nav.sets.length > 1 && nav.sets.every((x) => x.includes('breadcrumb')) && !nav.levers.length && nav.status === `${nav.sets.length} sets match`, `${where}: searching "breadcrumb" counts the sets it lists, as sets (${JSON.stringify(nav)})`);
+    // "tab" is in one setting's words too, which shows the shared settings beside the two Tabs sets. The block counts once, as it did.
+    const tabs = await find('tab');
+    ok(JSON.stringify(tabs.sets) === '["tab-item","tabs"]' && tabs.levers.length > 0 && tabs.whole && tabs.status === '2 sets, 1 setting', `${where}: searching "tab" counts the two sets and the setting apart, and the field still shows the word (${JSON.stringify(tabs)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6350-${host}-${w}-${theme}.png`) });
+    const one = await find('avatar');
+    ok(one.status === '1 set matches', `${where}: one set reads "1 set matches" (${JSON.stringify(one)})`);
+    const both = await find('dialog surface');
+    ok(both.status === (both.sets.length ? `${both.sets.length} set${both.sets.length === 1 ? '' : 's'}, 1 setting` : '1 setting matches'), `${where}: a setting that matched is counted as a setting (${JSON.stringify(both)})`);
+    const none = await find('zqxj');
+    ok(none.status === 'No set on this page matches' && !none.sets.length, `${where}: with no match the line speaks of sets (${JSON.stringify(none)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6350
+
+if (runs('6352')) {
+console.log(`\n#6352 — a new file's own first read is no new result\n${'='.repeat(78)}`);
+// The plugin opened in an empty file: `restore-input-empty`, then the clean read it makes by itself. EXPECTED is typed here.
+// MUTATION → the first arm, by name: the clean read-back counted again (the `continue` dropped in `shell/activity.ts`).
+// MUTATION → the failed-read arm, by name: every read-back left out (`n.state !== 'bad'` dropped).
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6352 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  try {
+    const read = async () => { await settle(page); return page.evaluate(() => ({ name: document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label'), text: document.querySelector('[data-p3="update-file"]')?.textContent,
+      tab: document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-label') ?? null, mark: (document.querySelector('[data-p3="update-tab-history"]')?.children.length ?? 0) > 0 })); };
+    const seed = (m) => postMsg(page, { type: 'seed-info', ok: true, present: false, summary: 'No Prism3 theme in this file. The settings start from defaults.', failed: 0, ...m });
+    await seed();
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-tab-history"]', WAIT);
+    const clean = await read();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6352-${w}-${theme}.png`) });
+    ok(!/new/.test(clean.name ?? '') && clean.tab === null && !clean.mark, `${where}: with nothing run, neither Updates nor History is marked as holding a new result (${JSON.stringify(clean)})`);
+    await seed({ ok: false, present: true, summary: 'The theme in this file could not be read.', failed: 3 });
+    const bad = await read();
+    ok(/a new (failure|warning)/.test(bad.tab ?? '') && bad.mark, `${where}: a read that failed still marks History (${JSON.stringify(bad)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6352
+
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
 // The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words and what the panel may post.
@@ -36041,7 +36272,7 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
     const tab = () => page.evaluate(() => ({ failed: [...document.querySelectorAll('[data-p3="clean-failed"]')].map((n) => n.textContent), none: document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null, rows: document.querySelectorAll('[data-p3="clean-row-panels"]').length,
       rm: (() => { const b = document.querySelector('[data-p3="clean-prune-confirm"]'); return b ? !b.disabled : null; })(), foot: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null }));
     const c0 = await tab();
-    ok(canon(c0.failed) === canon(['Couldn’t read the usage panels in this file: the page could not be read.']) && c0.none === null, `${where}: #6015 count failed: the tab says why, and never "Nothing stale" (${JSON.stringify(c0)})`);
+    ok(canon(c0.failed) === canon(['Couldn’t read the usage sheets in this file: the page could not be read.']) && c0.none === null, `${where}: #6015 count failed: the tab says why, and never "Nothing stale" (${JSON.stringify(c0)})`);
     await postMsg(page, COUNT_6014);
     await hooks.need(page, '[data-p3="clean-row-panels"]');
     const remove = async () => { const k = await count('panels-clean'); await hooks.click(page.locator('[data-p3="clean-prune-confirm"]')); await until('panels-clean', k + 1); };
@@ -36049,20 +36280,20 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
     await postMsg(page, { type: 'panels-clean-result', ok: false, applied: true, uncounted: true, drawn: 0, removable: 0, removed: 0, kept: 0, error: 'the page could not be read' });
     await page.waitForSelector('[data-p3="clean-failed"]', { timeout: 5000 }).catch(() => {});
     const c1 = await tab();
-    ok(canon(c1.failed) === canon(['Couldn’t remove these usage panels: the page could not be read. Nothing was changed.']) && c1.rows === 2 && c1.rm === true && c1.none === null,
+    ok(canon(c1.failed) === canon(['Couldn’t remove these usage sheets: the page could not be read. Nothing was changed.']) && c1.rows === 2 && c1.rm === true && c1.none === null,
       `${where}: #6015 failed whole: the rows stay, the reason shows, and Remove can be pressed again (${JSON.stringify(c1)})`);
     await remove();
     await postMsg(page, { type: 'panels-clean-result', ok: false, applied: true, drawn: 2, removable: 2, removed: 3, kept: 0, failed: 2, error: 'slider: refused', sets: [SETS_6014[1]] });
     await page.waitForFunction(() => /3 of 5/.test(document.querySelector('[data-p3="clean-failed"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const c2 = await tab();
-    ok(canon(c2.failed) === canon(['3 of 5 usage panels removed. The rest couldn’t be: slider: refused.']) && c2.rows === 1, `${where}: #6015 failed in part: it counts what went, and lists what stayed (${JSON.stringify(c2)})`);
+    ok(canon(c2.failed) === canon(['3 of 5 usage sheets removed. The rest couldn’t be: slider: refused.']) && c2.rows === 1, `${where}: #6015 failed in part: it counts what went, and lists what stayed (${JSON.stringify(c2)})`);
     step = 'refused';
     const BUSY = 'Build set is already running. Try again when it finishes.';
     await remove();
     await postMsg(page, { type: 'refused', code: 'busy', cmd: 'prune', agent: false, message: BUSY, held: 'build-components' });
     await settle(page);
     const c3 = await tab();
-    ok(canon(c3.failed) === canon([`Couldn’t remove these usage panels: ${BUSY} Nothing was changed.`]) && c3.rows === 1 && c3.rm === true, `${where}: #6015 refused: a refused Remove ends, says why, and can be pressed again (${JSON.stringify(c3)})`);
+    ok(canon(c3.failed) === canon([`Couldn’t remove these usage sheets: ${BUSY} Nothing was changed.`]) && c3.rows === 1 && c3.rm === true, `${where}: #6015 refused: a refused Remove ends, says why, and can be pressed again (${JSON.stringify(c3)})`);
     step = 'busy';
     await postMsg(page, { type: 'agent-started', id: 'a6015', cmd: 'update-components', apply: true, busy: true });
     await settle(page);
@@ -36510,9 +36741,9 @@ for (const theme of ['light', 'dark']) {
     await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
     await hooks.need(page, '[data-p3="docs-specs-draw"]');
     await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
-    await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ drew 1 of 2 spec panels', summary: 'Tag: ⚠ not drawn', lines: ['Tag: ⚠ not drawn'] });
+    await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ drew 1 of 2 specs sheets', summary: 'Tag: ⚠ not drawn', lines: ['Tag: ⚠ not drawn'] });
     await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-result"]')?.hidden === false, null, WAIT).catch(() => {});
-    same(await drawn('[data-p3="docs-specs-result"]'), [['drew 1 of 2 spec panels. Tag: not drawn', 'warn:img Warning', 'warn:img Warning']], "Specs' result draws both icons");
+    same(await drawn('[data-p3="docs-specs-result"]'), [['drew 1 of 2 specs sheets. Tag: not drawn', 'warn:img Warning', 'warn:img Warning']], "Specs' result draws both icons");
     await page.evaluate(() => { window.__said = 0; new MutationObserver((r) => { window.__said += r.length; }).observe(document.querySelector('[data-p3="docs-specs-result"]'), { childList: true, characterData: true, subtree: true }); });
     await postMsg(page, { type: 'component-progress', phase: 'build', done: 1, total: 2, chunkMs: 40 });
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
@@ -37330,6 +37561,7 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     const scan = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await openScan(hooks, page);
     await hooks.click(page.locator('[data-p3="review-from-file"]'));
     await postMsg(page, { type: 'scan-result', report: JSON.parse(scan.stdout), fileName: 'Checkout Redesign' });
     await hooks.need(page, '[data-p3="review-foot"] [data-p3="review-use"]', WAIT);
@@ -37603,11 +37835,12 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 800 });
   try {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
     await hooks.click(page.locator('[data-p3="start-import"]'));
     const said = await page.locator('[data-p3="start-import-error"]').textContent();
     ok(said.includes('shadow.tint.hue: "cool" is invalid — must be a number'), `${where}: #6059 the brief is refused, and Start names the field (${JSON.stringify(said)})`);
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief.replace('tint: { hue: cool', 'tint: { hue: 262'));
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForFunction(() => /tinted/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
@@ -37647,6 +37880,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await hooks.need(page, '[data-p3="review-page"]');
     if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE) });
     else {
+      await openScan(hooks, page);
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE), fileName: 'Checkout Redesign' });
     }
@@ -37670,7 +37904,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     sent[host] = got[0] ? readFileSync(await got[0].path()).toString('hex') : null;
     step = 'the draft back in';
     await hooks.click(page.locator('[data-p3="review-over"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), draft);
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForTimeout(300);

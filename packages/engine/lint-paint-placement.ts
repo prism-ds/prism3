@@ -305,7 +305,7 @@ const EXPECT_ANATOMY = [
   'icon-button-neutral', 'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row',
   'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'switch-control', 'switch-row', 'select', 'veil', 'scrim',
   'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider', '_accordion-indicator', 'accordion',
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'list-item', 'list',
+  'flush-icon-button', 'list-item', 'list',
   'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
   'code-input-cell', 'code-input', 'provider-logo', 'card-number-field', 'nav-item', 'page-nav',
   'toggle-button', 'toggle-icon-button',
@@ -333,8 +333,7 @@ const EXPECT_PAINTERS = [
   // #4109: the bars and the block, one surface in pieces.
   'skeleton',
   // #2457 Q287 A: the round shape's edge and wash. The flush shape's box resolves none of them.
-  // Q295.2 B: three families, as IconButton's three.
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral',
+  'flush-icon-button',
   // #2317: the Password field paints as TextField does.
   'password-field',
   // #2668: the inverse card.

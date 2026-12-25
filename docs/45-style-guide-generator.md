@@ -157,6 +157,22 @@ The rest of the approved look: what was still a table is a section of a sheet, d
 
 The sheets' words, the sample words and "Overlays" are DRAFT. The Arabic sample needs a reader's check.
 
+### Decided (2026-12-22, #4488): the Modes sheet
+
+Light and Dark are on every color sheet, and every other mode and brand is on one Modes sheet (Q4488.4 A, for #2807), drawn after Overlays.
+
+- **When there is one.** Where a color collection has more modes than the color sheets show, or the file has more than one brand. A file in Light and Dark alone has none.
+- **What it holds.** Every semantic color role, a block for each family. A row is the end of the role's path and a wide swatch for each mode, with its value on it, in white where that holds 4.5:1 and else in black. Contrast stays on the color sheets.
+- **Brands.** A brand is a mode of the hidden brand layer (#5904), which the roles are read through. With more than one, the roles that differ between them are a section with a column for each mode of each brand, under a line that names the brands. The others follow with the first brand's columns alone. Roles are compared by the color they make in each mode.
+- **Each swatch is bound and pinned,** to its mode and, where there are brands, to its brand. The pins and the widths are the part's (`pinModes`), so a row writes neither. A see-through color is drawn over that mode's page color.
+- **Ten fit a row.** Whole brands share a row while they fit. Past ten, the next brand, or a brand's other modes, are blocks of their own below, pinned row by row.
+- **In Docs,** each section is one thing to pick, under "Modes". A role stays listed under the color sheet that draws it.
+- **The color sheets' "Other modes" text** points here once the file has this sheet.
+- **A tint** held as a step at an opacity (#1646) is now read as the color it makes. The color sheets printed "—" for it.
+- **A brand's own variable is never bound.** Its path ends as the role's does, so the sheets' page color and parts could take it, and then stayed in Light in every mode (`boundable`).
+
+It shows colors only. A brand's own radii, fonts and shadows aren't on it. The sheet's words are DRAFT.
+
 ### Decided (2026-10-28, #3135): Effect styles and Gradient styles each in a group frame
 
 The owner ran Style guides on the template file and found the two style tables sitting loose on the page, outside the frame every other group uses. Each now has a group of its own in the engine table, titled as its guide is, Effect styles then Gradient styles, stacked last on the semantic page (after Fonts), 320 apart and left-aligned like the rest. A file whose tables an earlier build drew loose moves them into their groups on the next run, as #2801 does for any loose guide with no group record. Q6 A's rule still holds for any later type the table does not name.

@@ -449,12 +449,12 @@ export const UPDATE_COPY = {
   themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
   groupAdded: 'Components · added',
   groupDue: 'Components · out of date',
-  groupDocs: 'Docs · added',
+  groupDocs: 'Docs',
   needs: (names: readonly string[]): string => `+ ${names.join(', ')}`,
-  panelsCount: (n: number): string => plural(n),
+  panelsCount: (n: number): string => `${n} component${n === 1 ? '' : 's'}`,
   /** #4992 S1 (approved, 2026-12-06; board B6): the empty Queue, then the last check's result and Check again. */
   empty: 'Nothing queued',
-  emptyLead: 'Sets chosen on Components, and usage panels, style guides or a cover added in Docs, are listed here.',
+  emptyLead: 'What you choose on Components and in Docs is listed here.',
   lastCheck: 'Last check',
   setsUpToDate: (n: number): string => `${plural(n)} up to date`,
   setsOutOfDate: (n: number): string => `${plural(n)} out of date`,
@@ -488,7 +488,7 @@ export const UPDATE_COPY = {
   updateStep: 'Update sets in place',
   /** A due set's one-line reason (#3082 Q811 A): a setting it follows, or what an engine update moved in its drawing. */
   dueWhy: (d: Extract<SetDueView, { state: 'due' }>): string => (d.reason === 'engine' ? (d.moved ? engineWhy(d.moved) : UPDATE_COPY.engineUnprinted)
-    : d.reason === 'executor' ? 'Engine update: Prism3 draws components differently' : d.reason === 'panel' ? 'Engine update: Prism3 draws usage panels differently'
+    : d.reason === 'executor' ? 'Engine update: Prism3 draws components differently' : d.reason === 'panel' ? 'Engine update: Prism3 draws usage sheets differently'
     // #4895 (approved by the owner, 2026-12-04): only the description Prism3 writes on the set moved.
     : d.reason === 'description' ? 'Due · its description changed'
     // #5012 (Q5012.2 A, DRAFT wording approved by the owner, 2026-12-17): the set was moved away from its labels,
@@ -541,7 +541,7 @@ export const UPDATE_COPY = {
   status: SET_STATUS_WORD,
   /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, approved 2026-12-06: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
-  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
+  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage' : '',
     // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
     p.guides ? 'style guides' : '',
     // #4876, DRAFT: the Specs row's part.
@@ -549,13 +549,13 @@ export const UPDATE_COPY = {
     // #5415, DRAFT: the Cover row's part.
     p.cover ? 'cover' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
-  panels: 'Usage panels',
-  panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No variant changes.',
-  panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No variant changes.`,
-  panelsShow: (n: number): string => `Show the ${n} sets`,
-  cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
+  panels: 'Usage',
+  panelsAll: 'No component in this file has its usage sheet yet. Each is drawn beside its component, and components move apart to make room. No variant changes.',
+  panelsSome: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet. Each is drawn beside its component, and components move apart to make room. No variant changes.`,
+  panelsShow: (n: number): string => `Show the ${n} components`,
+  cleanPanels: (n: number): string => `${n} usage sheet${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */
-  cleanPanelsKeep: 'Panels edited by hand stay. Adding usage panels in Docs draws them back.',
+  cleanPanelsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
   /** #4100 (DRAFT for the owner): the opt-in icon delete: its row, what it removes, the rule it keeps to, and each icon
    *  it leaves, with why. */
   groupIcons: 'Unused icons',
@@ -581,7 +581,7 @@ export const UPDATE_COPY = {
   coverLine: { missing: 'Drawn on the Cover page, with the brand’s name and Prism3 version.', stale: 'Its name, version or design is behind. Hand edits on it stay.' } as Record<'missing' | 'stale', string>,
   /** #3308 (Q3308.4 A): the last step of a run that sets the file up and writes its theme. DRAFT. */
   coverStep: 'Cover and About this library',
-  guidesSub: 'Drawn with the settings in Docs. A rerun updates each table in place.',
+  guidesSub: 'Drawn with the settings in Docs. A rerun updates each one in place.',
   /** #4480 (owner decision Q2 A, 2026-11-23; DRAFT for the owner): the Style guides row's chip, the tables the step will
    *  draw, counted before the run (`guidesRunOf`, #4762). */
   guidesCount: (n: number): string => (n === 0 ? 'No tables' : `${n} table${n === 1 ? '' : 's'}`),
@@ -695,7 +695,7 @@ export const UPDATE_COPY = {
   /** #5198 slice 1 (approved by the owner, 2026-12-09): a ⋯ button's accessible name, for its set or for Components. */
   moreName: (name: string): string => `More actions for ${name}`,
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
-  duePanel: '+ usage panel',
+  duePanel: '+ usage sheet',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
   /** #6140 (Q-HE7 A; DRAFT words): the lead, the word after a name, and the line that says why a row starts unticked. */
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything that may be yours, or that other files may use, starts unticked.',
@@ -714,13 +714,13 @@ export const UPDATE_COPY = {
     return `Couldn’t remove these ${what}: ${why}. Nothing was changed.`;
   },
   cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
-  cleanWhat: { panels: 'usage panels', specs: 'specs', tables: 'style-guide tables' },
+  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides' },
   /** #6010, DRAFT: nothing to remove, with what stays named under it. */
   cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
    *  checkbox list. The group labels, in `CLEAN_GROUPS` order. */
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',
-    panels: 'Usage panels', specs: 'Specs', tables: 'Style-guide tables', pages: 'Pages' } as Record<CleanGroup, string>,
+    panels: 'Usage', specs: 'Specs', tables: 'Style guides', pages: 'Pages' } as Record<CleanGroup, string>,
   styleKind: { paint: 'Color', text: 'Text', effect: 'Effect', grid: 'Grid' } as Record<string, string>,
   /** The master, its count (`countOf`) muted after it. */
   cleanMaster: 'Remove',
@@ -732,18 +732,18 @@ export const UPDATE_COPY = {
   cleanModeLine: (collection: string): string => `Mode in ${collection} · its value goes from every variable`,
   /** DRAFT (#5198 slice 4): the singular, which the board does not draw. */
   cleanLabelsLine: (n: number): string => (n === 1 ? '1 canvas label Prism3 no longer draws' : `${n} canvas labels Prism3 no longer draws`),
-  cleanPanelLine: 'Usage panel · panels are off in Docs',
+  cleanPanelLine: 'Usage sheet · set to None in Docs',
   /** #5411, DRAFT for the owner: a spec's second line, its status word (`cleanWord.specs`) and the note under the group. */
-  cleanSpecLine: 'Spec · specs are set to None in Docs',
-  cleanSpecsKeep: 'Specs edited by hand stay. Choosing components in Docs draws the rest back.',
+  cleanSpecLine: 'Specs sheet · set to None in Docs',
+  cleanSpecsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
-  cleanTableOffLine: 'Style-guide table · style guides are set to None in Docs',
-  cleanTablesKeep: 'Tables changed by hand stay, and aren’t listed here.',
+  cleanTableOffLine: 'Style guide · set to None in Docs',
+  cleanTablesKeep: 'Style guides edited by hand stay, and aren’t listed here.',
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
   cleanPageLine: 'Page a move left empty · its sets are on their new pages',
   cleanPagesNote: 'A page is listed only while nothing else is on it, and removed only if that is still so.',
-  cleanWord: { stale: 'Stale', panels: 'Panels off', specs: 'Set to None', guides: 'Set to None', retired: 'Retired', empty: 'Empty' },
+  cleanWord: { stale: 'Stale', panels: 'Set to None', specs: 'Set to None', guides: 'Set to None', retired: 'Retired', empty: 'Empty' },
   /** A held row's second line, in place of its own. */
   cleanHeld: 'Kept · stays for a later clean-up',
   /** The foot's line. DRAFT (#5198 slice 4): the singular, which the board does not draw. */
