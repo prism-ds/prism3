@@ -35606,6 +35606,100 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 }
 } // 5484-names
 
+if (runs('5484-sweep')) {
+console.log(`\n#5484 — every Color and Type row: no doubled word, no shared title, every copied name a real token\n${'='.repeat(78)}`);
+// EXPECTED, from outside the code that builds a row (docs/34): a token is a leaf with a `$value` in the COMMITTED emission
+// `out/prism3.tokens.json`, under its root; the pages show the Prism3 example brand. Every row that opens is opened, and
+// every ⓘ pressed. States a default page doesn't draw are reached by their own controls: icons unpaired, Solid hover
+// fill (with Text button hover on each setting), advanced Type, and a second mode (Dark).
+// MUTATIONS → by name: `pickerName` adding the kind after the first word again → `no name repeats a word`; the surface
+// rows named by their label alone → `no two rows open under one title`; `core.` dropped from a Type token → `every name
+// Copy gives`; the note's width left at what it opened with → `the note holds its Copy`.
+const EMITTED = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
+const ROOT = Object.keys(EMITTED).find((k) => !k.startsWith('$'));
+const isToken = (name) => { let n = EMITTED[ROOT]; for (const k of name.split('.')) n = n?.[k]; return !!n && n.$value !== undefined; };
+ok(isToken('color.border.focus') && !isToken('font.weight-role.strong') && !isToken('type.display.xl'), '#5484 premise: the emitted file is read leaf by leaf');
+const DOUBLED = /(?:^|[^\p{L}\p{N}])(\p{L}+)[^\p{L}\p{N}]+\1(?![\p{L}\p{N}])/iu;
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-sweep ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    const pane = page.locator('[data-p3="levers-pane"]');
+    const PICKS = '[data-p3="levers-pane"] .p3-pick[aria-expanded]:not(:disabled)';
+    const bad = { doubled: new Set(), shared: new Set(), unreal: new Set(), note: new Set(), noName: new Set() };
+    const counts = { opened: 0, notes: 0, names: 0 };
+    const sweep = async (state) => {
+      step = state;
+      const titles = new Map();
+      const said = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-fill-label, .p3-field-label, .p3-lsec-title, h3)')].filter((n) => n.checkVisibility()).map((n) => n.textContent));
+      for (const t of said) if (DOUBLED.test(t)) bad.doubled.add(`${state}: "${t}"`);
+      // By index, pressed to open and again to close: a press redraws the pane, so no handle outlives it.
+      const n = await page.locator(PICKS).count();
+      for (let i = 0; i < n; i++) {
+        const pick = page.locator(PICKS).nth(i);
+        const row = await pick.evaluate((b) => b.id || b.getAttribute('data-role'));
+        await hooks.click(pick);
+        const got = await page.evaluate((id) => {
+          const pk = document.querySelector('[data-p3="levers-pane"] :is([data-p3="step-picker"], [data-p3="value-picker"])');
+          if (!pk) return { row: id, title: null };
+          return {
+            row: id, title: pk.querySelector('.p3-picker-role')?.textContent ?? null,
+            spoken: pk.getAttribute('aria-label'), token: pk.querySelector('[data-p3="token-line"] > span')?.textContent ?? null,
+            copy: pk.querySelector('[data-p3="token-copy"]')?.dataset.copy ?? null,
+          };
+        }, row);
+        await hooks.click(page.locator(PICKS).nth(i));
+        if (!got?.title) { bad.noName.add(`${state}: ${got?.row ?? i}`); continue; }
+        counts.opened++;
+        for (const t of [got.title, got.spoken]) if (t && DOUBLED.test(t)) bad.doubled.add(`${state}: "${t}"`);
+        if (titles.has(got.title) && titles.get(got.title) !== got.row) bad.shared.add(`${state}: "${got.title}" (${titles.get(got.title)}, ${got.row})`);
+        titles.set(got.title, got.row);
+        if (got.token !== null) { counts.names++; if (got.copy !== got.token || !isToken(got.copy ?? '')) bad.unreal.add(`${got.copy}`); }
+      }
+      const infos = await pane.locator('[data-p3="lever-info"][aria-controls^="p3-tok-"]').count();
+      for (let i = 0; i < infos; i++) {
+        const b = pane.locator('[data-p3="lever-info"][aria-controls^="p3-tok-"]').nth(i);
+        if (!await b.isVisible()) continue;
+        await hooks.click(b);
+        const tip = await page.evaluate(() => {
+          const t = document.querySelector('.p3-tip:popover-open');
+          if (!t) return null;
+          const box = t.getBoundingClientRect();
+          const out = [...t.children].filter((c) => { const r = c.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5; }).map((c) => c.getAttribute('data-p3') ?? c.className);
+          return { token: t.querySelector('.p3-tip-text').textContent, copy: t.querySelector('[data-p3="token-copy"]')?.dataset.copy ?? null, out,
+            off: box.left < 0 || box.right > document.documentElement.clientWidth, x: !!t.querySelector('[data-p3="tip-close"]') };
+        });
+        if (!tip) { bad.noName.add(`${state}: ⓘ ${i}`); continue; }
+        counts.notes++; counts.names++;
+        if (tip.copy !== tip.token || !isToken(tip.copy ?? '')) bad.unreal.add(`${tip.copy}`);
+        if (tip.out.length || tip.off || !tip.x) bad.note.add(`${tip.token}: ${tip.out.join(' ')}${tip.off ? ' off the window' : ''}`);
+        await page.keyboard.press('Escape');
+      }
+    };
+    const advanced = async () => { await goPlace(page, 'type'); const a = page.locator('[data-p3="type-advanced"]'); if (await a.getAttribute('aria-checked') !== 'true') await hooks.click(a); };
+    await goPlace(page, 'color-fills'); await sweep('fills');
+    await hooks.click(page.locator('[data-p3="icons-unpair"]')); await sweep('fills, icons unpaired');
+    await goPlace(page, 'color-contrast'); await sweep('contrast');
+    await goPlace(page, 'color-palettes'); await sweep('palettes');
+    await goPlace(page, 'color-interactive'); await sweep('interactive');
+    await hooks.click(page.locator('[data-p3="outline-method-chips"] [data-value="solid"]').first()); await sweep('interactive, solid hover fill');
+    const textHover = page.locator('[data-p3="levers-pane"] [data-p3="button-text-hover-chips"] [data-value="fill"]').first();
+    await hooks.click(textHover); await sweep('interactive, text buttons fill');
+    await advanced(); await sweep('type, advanced');
+    ok(counts.opened >= 150 && counts.notes >= 20, `${where}: #5484 the sweep opened the rows (${JSON.stringify(counts)})`);
+    ok(bad.noName.size === 0, `${where}: #5484 every row that opens says a title (${[...bad.noName].slice(0, 6).join(' | ') || 'all do'})`);
+    ok(bad.doubled.size === 0, `${where}: #5484 no name repeats a word side by side (${[...bad.doubled].slice(0, 8).join(' | ') || 'none'})`);
+    ok(bad.shared.size === 0, `${where}: #5484 no two rows open under one title (${[...bad.shared].slice(0, 8).join(' | ') || 'none'})`);
+    ok(bad.unreal.size === 0, `${where}: #5484 every name Copy gives is a token the engine emits (${bad.unreal.size}: ${[...bad.unreal].slice(0, 30).join(', ') || 'all real'})`);
+    ok(bad.note.size === 0, `${where}: #5484 the note holds its Copy and its close (${[...bad.note].slice(0, 6).join(' | ') || 'all do'})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-sweep
+
 if (runs('5484-starter')) {
 console.log(`\n#5484 — the starter set, offered in Updates and on Components while the file holds no component\n${'='.repeat(78)}`);
 // Q-FR3 A (the owner, 2026-12-24). EXPECTED is typed here: the twelve sets by id, offered beside Add all in a file that isn't set
