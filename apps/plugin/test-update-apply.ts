@@ -4785,8 +4785,8 @@ section('grid — a set laid out in another axis order reads its members as move
     const name = String(w.set().name), total = membersOf(w.set()).length;
     const pre = await previewUpdate(w.host, [{ def: id, plans }]);
     const c = pre.sets[0].counts;
-    // `positions` is capped at LIST_CAP like every list a dry run carries (`truncated` says by how many); the count is whole.
-    ok(c.move === n && (pre.sets[0].positions?.length ?? 0) + (pre.sets[0].truncated?.positions ?? 0) === n && c.update + c.add + c.drop + c.rename + c.handEdited + c.noBaseline === 0 && previewLine(pre.sets[0]) === `${name}: ${total} variants. ${n} to move.`,
+    // #6462: a check's own list is whole. Only the copy an agent is sent is cut.
+    ok(c.move === n && pre.sets[0].positions?.length === n && c.update + c.add + c.drop + c.rename + c.handEdited + c.noBaseline === 0 && previewLine(pre.sets[0]) === `${name}: ${total} variants. ${n} to move.`,
       `grid/${id} moves: laid out in another order, ${n} members at another ${axis} read as moves, and nothing else (${previewLine(pre.sets[0])}; ${JSON.stringify(c)})`);
     const before = identityOf(w.set());
     const res = await applyUpdate(w.host, w.api as any, [{ def: id, plans }], previewHashOf(pre));
@@ -4804,9 +4804,9 @@ section('grid — a set laid out in another axis order reads its members as move
     const was = at(w2.set());
     const res2 = await applyUpdate(w2.host, w2.api as any, [{ def: id, plans: next2 }], previewHashOf(pre2));
     const changed = [...at(w2.set())].filter(([k, xy]) => was.get(k) !== xy).map(([k]) => k);
-    // Each member that changed place is one the dry run listed: by name where the list is whole, by count past its cap.
+    // Each member that changed place is one the dry run listed, by name.
     const listed = new Set(pre2.sets[0].positions ?? []);
-    const silent = pre2.sets[0].truncated?.positions ? changed.length - (pre2.sets[0].counts.move ?? 0) : changed.filter((k) => !listed.has(k)).length;
+    const silent = changed.filter((k) => !listed.has(k)).length;
     ok(pre2.sets[0].counts.update === total && pre2.sets[0].counts.move === n && changed.length === n && silent === 0 && res2.outcomes[0]?.moved === n,
       `grid/${id} unrelated: an update for another reason moves the ${n} the dry run listed, counts them, and moves nothing silently (${changed.length} moved, ${silent} not listed, counted ${res2.outcomes[0]?.moved}; ${previewLine(pre2.sets[0])})`);
   }
@@ -6336,16 +6336,15 @@ section("verify — the update's own checks fail when the host does not hold wha
     `verify/identity: a child whose id changed under the update is named, and the verdict fails (${o.identity.slice(0, 1).join('')}; ${applyVerdict(res).headline})`);
 }
 {
-  // The host drops one binding after the members are configured: the content check reads it.
+  // The host never holds one binding it is given: the content check reads it. Dropped at the write, not at a hand-back, where
+  // nothing tells it from a person taking the binding off, which the update keeps and names (#5890).
   const w = await world(TAG, plansOf(TAG), { extraVars: ['space/999'] });
   const victim = childNamed(membersOf(w.set())[3], 'content');
-  let yields = 0;
   const next = moveGap(w.plans);
   const pre = await previewUpdate(w.host, [{ def: TAG, plans: next }]);
-  const total = Math.ceil(45 / 4);
-  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre), {
-    yieldTo: async () => { if (++yields === total + 1) delete (victim.boundVariables as Record<string, unknown>).itemSpacing; },
-  });
+  const set = victim.setBoundVariable as (k: string, v: unknown) => void;
+  Object.defineProperty(victim, 'setBoundVariable', { configurable: true, value: (k: string, v: unknown) => { set.call(victim, k, v); if (k === 'itemSpacing') delete (victim.boundVariables as Record<string, unknown>).itemSpacing; } });
+  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre), {});
   const o = res.outcomes[0];
   ok(o.content.some((x) => x.includes(String(membersOf(w.set())[3].name)) && x.includes('content.bound')) && !applyVerdict(res).ok,
     `verify/content: a field the host does not hold is reported, and the verdict fails (${o.content.slice(0, 1).join('').slice(0, 160)}; ${applyVerdict(res).headline})`);
@@ -8714,6 +8713,29 @@ section('nest dry run — a member stamped and recorded current whose nested Fie
   }
 }
 
+section('nest verify — a host that takes a nested swap and leaves the old member is named, once (#6174)');
+{
+  // THE FILE is `nest dry run`'s: every nested label at `emphasis=secondary`. Here the host says yes to one member's swap
+  // and does nothing. The update must read that member back and name it. The dry run's own use of the check can't: it ran first.
+  // Mutation: the apply's `nestedMemberFaults` loop over an empty list (`update-apply.ts`) → `nest verify/named`.
+  const id = 'text-field', planned = plansOf(id);
+  const atSecondary = (n: PlanNode): PlanNode => ({ ...n,
+    ...((n as { nestTarget?: string }).nestTarget === 'field-label' ? { nestVariant: { ...(n as { nestVariant: Record<string, string> }).nestVariant, emphasis: 'secondary' } } : {}),
+    children: (n.children ?? []).map(atSecondary) } as PlanNode);
+  const labelOf = (n: Node): Node | undefined => (n.name === 'label' && n.type === 'INSTANCE' ? n : ((n.children as Node[] | undefined) ?? []).map(labelOf).find(Boolean));
+  const w = await world(id, planned.map((p) => ({ ...p, root: atSecondary(p.root) })), { fileSets: [{ name: 'field-label', variants: plansOf('field-label').map(planComponentName) }] });
+  const stuck = membersOf(w.set()).find((m) => !!labelOf(m))!;
+  let asked = 0;
+  labelOf(stuck)!.swapComponent = () => { asked++; };
+  const { res } = await confirm(w, [{ def: id, plans: planned }]);
+  const named = res.outcomes[0].content.filter((c) => c.includes('.nestVariant:'));
+  ok(asked > 0, `nest verify/premise: the update asked the host for the swap on ${String(stuck.name)} (${asked})`);
+  ok(named.length === 1 && named[0].startsWith(`${String(stuck.name)}/`) && /label\.nestVariant: field-label\/.*emphasis=secondary.*expects field-label\/.*emphasis=primary/.test(named[0]),
+    `nest verify/named: the outcome names that member and its label, once (${JSON.stringify(named)})`);
+  const v = applyVerdict(res);
+  ok(!v.ok, `nest verify/verdict: the update does not read as clean (${v.headline})`);
+}
+
 section('state props — the Rows and Textarea gaining their state props (#2708, owner Q351 A) leave a built file current');
 for (const [D, gained] of [['checkbox-row', ['disabled']], ['radio-row', ['disabled', 'readOnly']], ['switch-row', ['disabled']], ['textarea', ['label', 'onChange', 'helpText', 'required', 'disabled', 'readOnly', 'isPending', 'id', 'name']]] as const) {
   // THE FILE AS A BUILD AT MAIN BEFORE #2708 LEFT IT: today's def with the gained props taken back out. The props
@@ -8993,8 +9015,8 @@ section('published — on a set in a team library, what breaks consumer files is
     const next = flip(w.plans);
     const p = (await previewUpdate(w.host, [{ def: TF, plans: next }])).sets[0];
     const reps = (p.breaking ?? []).filter((x) => x.kind === 'replace');
-    ok(w.plans.length === 84 && flipped.length > 500 && p.replacements.length === 500 && reps.length === flipped.length,
-      `published/replace uncapped: every replacement is listed, past the 500 the dry run's list keeps (${reps.length} listed; ${flipped.length} layers changed over the 84 members; ${p.replacements.length} in the capped list)`);
+    ok(w.plans.length === 84 && flipped.length > 500 && p.replacements.length === flipped.length && reps.length === flipped.length,
+      `published/replace uncapped: every replacement is listed, past 500 (${reps.length} listed; ${flipped.length} layers changed over the 84 members; ${p.replacements.length} in the check's own list, #6462)`);
   }
 
   // A SET RENAMED TO A PRIVATE NAME, through the ledger as an update would meet it: the set is found under its old name

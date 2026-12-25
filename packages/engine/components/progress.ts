@@ -344,6 +344,9 @@ export const progress: ComponentDef = {
         description:
           'right-to-left — the linear fill grows from the inline-start edge (the right) through logical properties, and the label and value swap sides. The ring runs counterclockwise from twelve o\'clock. The sweep moves from right to left.',
       },
+      // #5072 (owner decision 2026-12-24): a long value wraps too, as `docs.implementation` says, so the next two entries are out
+      // of date on that. A comment, not an edit: this text is in the plan digest, so changing it would mark the built set out of
+      // date with nothing drawn changed. Correct them with the drawing.
       {
         class: 'localization',
         disposition: 'unsupported',
@@ -430,6 +433,14 @@ export const progress: ComponentDef = {
     errorPattern: 'Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".',
   },
 
+  // #5072 (names approved 2026-12-07 on #5078). Both texts wrap (owner decision 2026-12-24, Progress B). The design file holds
+  // the value on one line until its drawing changes. No length is stated, so no budget. The message is the nested field message's.
+  contentModel: {
+    value: { kind: 'number' },
+    label: { kind: 'text', overflow: 'wrap' },
+    valueText: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use Progress for system work that takes more than a few seconds: a determinate bar when the work can be measured (bytes, items, a known length), an indeterminate bar when it cannot. Use a ring when the space is small, such as a row in a list: determinate when the amount is known, indeterminate when it is not. Choose a ring over a Spinner when the work is a task with an outcome: the ring is named by its label, ends in complete or error with a message, and turns determinate once the amount is known. Use a Spinner for a short wait inside a control, such as a button\'s pending state, where there is no outcome to report. For a first load of content, use a placeholder in the layout\'s shape. Use the bar for work the user waits on; for long background work, show a status line, or let the user hide the bar.',
     do: [
@@ -441,6 +452,7 @@ export const progress: ComponentDef = {
     ],
     implementation: [
       LONG_WORDS_BREAK,
+      'Let a long value wrap, as the label does, such as "45 MB of 100 MB, about 3 minutes left". Kept on one line, it runs past the edge of a narrow bar',
       BAR_IN_CONTRAST_THEMES,
     ],
     dont: [

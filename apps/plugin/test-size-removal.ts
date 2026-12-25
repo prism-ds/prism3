@@ -374,6 +374,35 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     ok(offer(c).includes('{"def":"tag","sizes":["large"],"variants":15}'), `property/unticked: after an update that renames and leaves the sizes, they are still offered (${offer(c)}; ${j(c.sizes?.kept)})`);
     await reset();
   }
+  /* ── a link Prism3 added after it recorded the variant (#6175) ── */
+  {
+    /** Every large Tag recorded as a build leaves it when Figma refuses its property links, then given them, as a later build does. */
+    const linkLate = async (): Promise<number> => {
+      let k = 0;
+      for (const c of ofSize('tag', 'large')) {
+        const l = flat(c).filter((n: any) => Object.keys(n.componentPropertyReferences ?? {}).length) as any[], was = l.map((n) => n.componentPropertyReferences);
+        l.forEach((n) => { n.componentPropertyReferences = {}; });
+        await writeBaseline(c);
+        l.forEach((n, i) => { n.componentPropertyReferences = was[i]; });
+        k += l.length;
+      }
+      return k;
+    };
+    const links = await linkLate();
+    keep(['small', 'medium'], T);
+    const c = await check(T);
+    ok(links >= 15 && offer(c).includes('{"def":"tag","sizes":["large"],"variants":15}'), `late link/offered: a size nobody edited is offered, though its record misses the ${links} links Prism3 added later (${offer(c)}; ${j(c.sizes?.kept)})`);
+    const u = await update(c, T, T);
+    ok(count().tag[2] === 0 && !u.lines.some((l: string) => l.startsWith('tag large')), `late link/removed: and the removal reads it the same way (${count().tag}; ${u.lines.find((l: string) => l.startsWith('tag large')) ?? u.headline})`);
+    await reset();
+    await linkLate();
+    const m = ofSize('tag', 'large')[3];
+    m.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+    keep(['small', 'medium'], T);
+    const d = await check(T), v = await update(d, T, T), want = 'tag large kept (15 variants): edited by hand (1 variant).';
+    ok(j(d.sizes?.kept) === j([want]) && ofSize('tag', 'large').includes(m) && says(v, want), `late link/edited: with one of them recolored, the size is kept for that one alone (${j(d.sizes?.kept)}; ${count().tag})`);
+    await reset();
+  }
   /* A person's edit is never recorded as built by that second record. Each is read again by the next check. */
   const stillEdited = async (label: string, arm: () => (() => void), edited: () => any): Promise<void> => {
     await oldName();
