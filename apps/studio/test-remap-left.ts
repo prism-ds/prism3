@@ -12,7 +12,7 @@
  * `book/early …`; a discard that can't be undone → `book/discard …`; a malformed entry read → `book/what does not read …`; a stopped scan's unread matches
  * counted as lost → `stopped/what it did not reach …`; an answered row's old match kept beside the new one → `stopped/a row that turns up …`; a run that
  * keeps only what wasn't reached → `key/and a run of the others …`; what a scan adds not kept (`grew`) → `key/Auto match on a stopped list …`; a list
- * the file holds kept (`inFile`) → `key/a match the file holds …`; a match whose role is back on another row counted twice → `stopped/two rows …`.
+ * the file holds kept (`by`) → `key/a match the file holds …`; an entry replaced with no match made (`fresh`) → `waits/…`; a match whose role is back on another row counted twice → `stopped/two rows …`.
  */
 import { KEEP_DAYS } from '../plugin/src/kept-edits';
 import { REMAP_COPY, closeness, matchRows, rowNow, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './src/state/remap';
@@ -224,6 +224,32 @@ const names = (b: ReturnType<typeof createLeftBook>): unknown => b.list().map((e
   c.hear({ file: 'Shop', session: 's1', sets: [offer()] });
   c.drop('s0.1');
   eq([c.list().length, c.state()!.gone], [0, ['s0.1']], '#5563 book/an offer whose matches were applied goes');
+}
+// WHAT WAITS FOR A FRAME goes only for a match made on another list of it (the review of #6549 at eae405f3).
+{
+  const l = list(values, fromFile), fresh = landed(null, l), asked = { scope: 'selection' as const, name: 'Cart' };
+  const keep = (kept: Kept) => leftOf({ ...l, asked, include, off: new Set(), kept }, 1000);
+  const book = (...sets: object[]) => { const b = createLeftBook(); b.hear({ file: 'Shop', session: 's1', sets }); return b; };
+  const row = (r: MatchRow): MatchRow => l.rows.find((x) => x.key === r.key)!;
+  const b = book(offer()), skipped = keep(answered({ ...l, kept: fresh }, row(near), null));
+  eq([skipped?.count, b.keep(null, skipped), names(b)], [1, null, [['s0.1', 'Cart', null, false]]], '#5563 waits/skipping one of the file\'s matches on a fresh list starts no entry beside the one that waits, and takes nothing from it');
+  eq(keep(land(l, answered({ ...l, kept: fresh }, row(near), null)).kept)?.skips, [near.key], '#5563 waits/skipping one of the file\'s matches is still an answer after Scan again');
+  const k = b.keep(null, keep(answered({ ...l, kept: fresh }, row(near), 'V:background/secondary')));
+  eq([names(b), b.state()!.gone], [[[k, 'Cart', null, false]], ['s0.1']], '#5563 waits/a match made on the fresh list takes its place, the role the file gives it included');
+  // An entry from before a match said where it came from: the fields are typed as that build kept them.
+  const old = JSON.parse(JSON.stringify({ ...left, matches: left.matches.map(({ group, value, answer, role: to, gave }) => ({ group, value, answer, role: to, gave })) })) as Left;
+  const c = book({ ...old, file: 'Shop', key: 's0.1', sure: true }), got = land({ ...l, auto: false }, c.list()[0]!.left), again = keep(got.kept);
+  eq([got.count, got.picks.get(near.key), again?.count, again && b.keep('s0.1', again) !== null], [2, 'V:background/secondary', 2, true], '#5563 waits/an entry kept before this opens with every match, and is still kept, though the file holds the same ones');
+  // One that may be another file's is gone on with, and a tick keeps it: the one that waits for the same layers here isn't touched.
+  const d = book(offer(), offer({ key: 's0.2', sure: false, file: 'Blog' })), on = land({ ...l, auto: false }, left), first = d.keep('s0.2', keep(on.kept));
+  eq([d.list().length, d.state()!.gone], [2, ['s0.2']], '#5563 waits/going on with another file\'s matches, and a tick, leave the entry that waits here');
+  d.keep(first, keep(answered({ ...l, kept: on.kept }, row(white), 'V:background/primary')));
+  eq([d.list().length, d.state()!.gone], [1, ['s0.2', 's0.1']], '#5563 waits/and a match made there takes its place');
+  // The offers come after the first answers.
+  const e = createLeftBook();
+  e.keep(null, skipped);
+  e.hear({ file: 'Shop', session: 's1', sets: [offer()] });
+  eq(e.state()!.gone, [], '#5563 waits/an entry heard of late isn\'t replaced by a list with no match of its own');
 }
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed) process.exit(1);
