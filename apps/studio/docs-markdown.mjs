@@ -12,7 +12,7 @@
  * HTML comments (the `src:` citations) are dropped: they stay in the source, where a gate can read them.
  * Anything outside the subset comes out as text, so `test-docs-route.ts` sees it as markdown left on the page.
  *
- * The page around the article is `docs/public/guides/_page.html`, and every string the renderer adds comes from it,
+ * The page around the article is `docs/public/_page.html`, for the home page and the 404 too (#5983), and every string the renderer adds comes from it,
  * the page's `{{slot}}`s and its `<!-- part:name -->` fragments alike, so all of them sit in the US-English and
  * voice scans. The parts are cut out of the page before it is filled.
  */
@@ -47,6 +47,7 @@ const inline = (s) => {
     .replace(/(^|[^\w*])\*([^*\s][^*]*?)\*(?![\w*])/g, '$1<em>$2</em>')
     .replace(/\0(\d+)\0/g, (_, i) => code[+i]);
 };
+const plain = (html) => html.replace(/<[^>]+>/g, '');
 const cells = (row) => row.trim().replace(/^\||\|$/g, '').split('|').map((c) => inline(c.trim()));
 
 const fill = (html, slots) => html.replace(/\{\{(\w+)\}\}/g, (_, k) => slots[k] ?? '');
@@ -58,11 +59,22 @@ const parts = (template) => {
   return { page, part: (k, slots) => fill(found[k] ?? '', slots) };
 };
 
-/** One guide's markdown as `{ title, html, headings }`: the article's HTML and its `##` / `###` headings. `part`
- *  draws the template's fragments: `picture` and `message`. */
+/** A table, drawn. Each cell after the first carries its header's words, which stand beside it when the table restacks on a
+ *  phone, and a column of nothing but numbers is set to the right. */
+const table = (head, rows) => {
+  const number = head.map((_, c) => rows.length > 0 && rows.every((r) => /^[\d,.]+$/.test(plain(r[c] ?? '')) && !/^\d+\.\d+\.\d+$/.test(plain(r[c]))));
+  const cls = (c) => (number[c] ? ' class="num"' : '');
+  return `<div class="tw"><table><thead><tr>${head.map((h, c) => `<th scope="col"${cls(c)}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, c) => `<td${cls(c)}${c ? ` data-label="${plain(head[c] ?? '')}"><div>${v}</div>` : `>${v}`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+};
+
+/** One page's markdown as `{ title, lede, sections, headings }`. `title` is its `#` line; `lede` the paragraph right under it,
+ *  or ''; `sections` one `{ id, text, html }` per `##`, the first with neither where words come before one; `headings` every
+ *  `##` and `###`. `part` draws the template's fragments: `picture` and `message`. */
 export const renderMarkdown = (md, part) => {
-  const lines = md.replace(/<!--[\s\S]*?-->/g, '').split('\n').map((l) => l.trimEnd());
-  const out = [];
+  const lines = md.replace(/[ \t]*<!--[\s\S]*?-->/g, '').split('\n').map((l) => l.trimEnd());
+  const sections = [{ blocks: [] }];
+  let lede = '';
+  const out = { push: (html) => sections[sections.length - 1].blocks.push(html) };
   const headings = [];
   const ids = new Map();
   let title = '';
@@ -72,13 +84,13 @@ export const renderMarkdown = (md, part) => {
     if (!l.trim()) { i++; continue; }
     if ((m = /^(#{1,3}) (.+)$/.exec(l))) {
       const level = m[1].length, text = inline(m[2]);
-      if (level === 1) { title = text; out.push(`<h1>${text}</h1>`); } else {
+      if (level === 1) title = text; else {
         // A heading written twice gets `-1`, `-2`, as on GitHub: release notes repeat "Figma" under each class.
         const base = slug(text), seen = ids.get(base) ?? 0;
         ids.set(base, seen + 1);
         const id = seen ? `${base}-${seen}` : base;
         headings.push({ level, id, text });
-        out.push(`<h${level} id="${id}">${text}</h${level}>`);
+        if (level === 2) sections.push({ id, text, blocks: [] }); else out.push(`<h3 id="${id}">${text}</h3>`);
       }
       i++;
     } else if (/^```\w*$/.test(l)) {
@@ -100,7 +112,7 @@ export const renderMarkdown = (md, part) => {
       const head = cells(l);
       const rows = [];
       for (i += 2; lines[i]?.startsWith('|'); i++) rows.push(cells(lines[i]));
-      out.push(`<div class="tbl"><table><thead><tr>${head.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      out.push(table(head, rows));
     } else if (l.startsWith('> ')) {
       const quote = [];
       for (; lines[i]?.startsWith('> '); i++) quote.push(lines[i].slice(2));
@@ -118,10 +130,11 @@ export const renderMarkdown = (md, part) => {
     } else {
       const para = [lines[i++].trim()];
       for (; i < lines.length && lines[i].trim() && !/^(#{1,3} |```|\||> |-\s|\d+\. |!\[|<\/?details>$|<summary>)/.test(lines[i]); i++) para.push(lines[i].trim());
-      out.push(`<p>${inline(para.join(' '))}</p>`);
+      const html = inline(para.join(' '));
+      if (!lede && sections.length === 1 && !sections[0].blocks.length) lede = html; else out.push(`<p>${html}</p>`);
     }
   }
-  return { title, html: out.join('\n'), headings };
+  return { title, lede, headings, sections: sections.filter((x) => x.id || x.blocks.length).map(({ id, text, blocks }) => ({ id, text, html: blocks.join('\n') })) };
 };
 
 /** The guides in `index.md`'s order, `{ name, title }`, then the reference pages its last line links. */
@@ -136,38 +149,69 @@ export const guideOrder = (guidesDir) => {
 /** A generated section's pages in its `index.md` table's order, `{ name, title }`: every release or report. */
 const tableOrder = (dir) => [...readFileSync(join(dir, 'index.md'), 'utf8').matchAll(/^\| \[([^\]]+)\]\(([\w.-]+)\.md\)/gm)].map((m) => ({ name: m[2], title: m[1] }));
 
-/** The page `<section>/<name>.html`, or null when `<section>/<name>.md` does not exist. The side list holds the section's
- *  own pages: the guides numbered, with their reference below, and a generated section's in its table's order. */
+/** The engine version the footer names: the newest release. */
+const newestRelease = (docsDir) => JSON.parse(readFileSync(join(docsDir, 'releases/index.json'), 'utf8')).releases[0].version;
+
+/** The shell around one page (`_page.html`). `at` is the page's address below `/docs/`, `root` the way back up from it, and
+ *  `current` the rail link that stands for it where the page has none of its own. */
+const shell = (docsDir, { at, root, current = at, slots }) => {
+  const { page, part } = parts(readFileSync(join(docsDir, '_page.html'), 'utf8'));
+  const { guides } = guideOrder(join(docsDir, 'guides'));
+  const body = fill(page.replace(/<!--[\s\S]*?-->\n?/g, ''), {
+    root, version: newestRelease(docsDir),
+    guides: guides.map((g) => part('guide', { root, name: g.name, text: esc(g.title) })).join(''),
+    ...Object.fromEntries(Object.entries(slots(part)).map(([k, v]) => [k, v ?? ''])),
+  });
+  // The rail's link to this page, or to the section it sits in, is the current one.
+  const link = `<a href="${root}${current}"`;
+  return body.replace(/<nav class="rail"[\s\S]*?<\/nav>/, (rail) => rail.replace(new RegExp(`(<li>)${link.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), `$1${link} aria-current="${current === at ? 'page' : 'true'}"`));
+};
+
+/** The home page: `index.html`'s content in the shell. */
+export const renderHome = (docsDir) => shell(docsDir, {
+  at: 'index.html', root: '',
+  slots: (part) => ({ title: part('title-home', {}), path: part('path-home', {}), article: readFileSync(join(docsDir, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '') }),
+});
+
+/** The 404 page. It is served at whatever address was asked for, so it links by full path. */
+export const renderMissing = (docsDir) => shell(docsDir, {
+  at: '404.html', root: '/docs/',
+  slots: (part) => ({ title: part('title', { text: 'Page not found' }), path: part('path-missing', { root: '/docs/' }), article: part('missing', { root: '/docs/' }) }),
+});
+
+/** The page `<section>/<name>.html`, or null when `<section>/<name>.md` does not exist. A guide's sections stack; a release
+ *  note's and a report's sit beside a narrow label. Previous and Next follow the guides' order, or a generated section's
+ *  index and then its table. */
 export const renderPage = (docsDir, section, name) => {
   const dir = join(docsDir, section);
   const file = join(dir, `${name}.md`);
   if (!SECTIONS.includes(section) || !/^[\w.-]+$/.test(name) || /^[_.]/.test(name) || !existsSync(file)) return null;
-  const { page: template, part } = parts(readFileSync(join(docsDir, 'guides/_page.html'), 'utf8'));
-  const { title, html, headings } = renderMarkdown(readFileSync(file, 'utf8'), part);
-  const guides = section === 'guides' ? guideOrder(dir) : null;
-  const pages = guides ? guides.guides : tableOrder(dir);
-  const link = (g, n) => `<li><a href="${g.name}.html"${g.name === name ? ' aria-current="page"' : ''}><span>${n}</span><span>${esc(g.title)}</span></a></li>`;
-  const at = guides ? pages.findIndex((g) => g.name === name) : -1;
-  const prev = at > 0 ? pages[at - 1] : null, next = at >= 0 && at < pages.length - 1 ? pages[at + 1] : null;
-  const h2 = headings.filter((h) => h.level === 2);
-  const plain = title.replace(/<[^>]+>/g, '');
-  const sectionName = part(`section-${section}`, {});
-  const slots = {
-    title: plain,
-    crumb: part(name === 'index' ? 'crumb-index' : 'crumb-page', { section: sectionName, text: plain }),
-    section: sectionName,
-    all: part(`all-${section}`, {}),
-    pages: pages.map((g, n) => link(g, guides ? n + 1 : '')).join(''),
-    reference: guides ? part('reference', { pages: guides.reference.map((g) => link(g, '')).join('') }) : '',
-    article: html,
-    prev: prev ? part('prev', { href: `${prev.name}.html`, text: esc(prev.title) }) : '',
-    next: next ? part('next', { href: `${next.name}.html`, text: esc(next.title) }) : '',
-    toc: h2.length > 1 ? h2.map((h) => `<li><a href="#${h.id}">${h.text}</a></li>`).join('') : '',
-    source: `${name}.md`,
-    folder: section,
-  };
-  let page = template;
-  if (!slots.prev && !slots.next) page = page.replace(/<!-- pager -->[\s\S]*?<!-- \/pager -->\n?/, '');
-  if (!slots.toc) page = page.replace(/<!-- toc -->[\s\S]*?<!-- \/toc -->\n?/, '');
-  return fill(page.replace(/<!--[\s\S]*?-->\n?/g, ''), slots);
+  const isGuide = section === 'guides', isIndex = name === 'index';
+  return shell(docsDir, {
+    at: `${section}/${name}.html`, root: '../', current: isGuide ? `${section}/${name}.html` : `${section}/index.html`,
+    slots: (part) => {
+      const { title, lede, sections } = renderMarkdown(readFileSync(file, 'utf8'), part);
+      const sectionName = part(`section-${section}`, {});
+      const pages = isGuide ? guideOrder(dir).guides : [{ name: 'index', title: sectionName }, ...tableOrder(dir)];
+      const at = pages.findIndex((g) => g.name === name);
+      const step = (which, g) => (at >= 0 && g ? part(which, { href: `${g.name}.html`, text: esc(g.title) }) : '');
+      const prev = step('prev', pages[at - 1]), next = step('next', pages[at + 1]);
+      const listed = sections.filter((x) => x.id);
+      const toc = listed.length > 1;
+      const links = listed.map((x) => `<a href="#${x.id}">${plain(x.text)}</a>`);
+      const head = part('head', {
+        title, plain: toc ? '' : ' plain', lede: lede && `<p class="lede">${lede}</p>\n`,
+        tabs: toc ? part('tabs', { links: links.join('') }) : '',
+        list: toc ? part('list', { links: links.map((l) => `<li>${l}</li>`).join('') }) : '',
+      });
+      const drawn = sections.map((x) => `<section class="sec${isGuide ? ' stacked' : ''}"${x.id ? ` aria-labelledby="${x.id}"` : ''}>${x.id ? `<div class="sec-h"><h2 id="${x.id}">${x.text}</h2></div>` : ''}<div class="sec-b">${x.html}</div></section>`);
+      return {
+        title: part('title', { text: plain(title) }),
+        path: part(isIndex ? 'path-index' : 'path-page', { root: '../', section: sectionName, text: plain(title) }),
+        article: [head, ...drawn].join('\n'),
+        pager: prev || next ? part('pager', { prev, next }) : '',
+        source: part('source', { source: `${name}.md`, folder: section }),
+      };
+    },
+  });
 };

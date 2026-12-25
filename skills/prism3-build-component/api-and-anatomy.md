@@ -87,7 +87,7 @@ from what the component is:
 | 1 | The default pick: the one component an agent reaches for when nothing in the prompt narrows the choice | Button |
 | 2 | A top-level component an agent places on its own | Text field, Select, Counter, Button group, Tabs, Dialog, Icon, Button.Neutral |
 | 3 | A top-level component that supports another (a status, a separator, a wait, a wash), or a sibling that loses the tiebreak to its family's 2 | Badge, Divider, Spinner, IconButton.Destructive, Segmented control |
-| 4–5 | A specialization of a top-level component for a narrower place | the three flush icon buttons |
+| 4–5 | A specialization of a top-level component for a narrower place | the flush icon button |
 | 6 | A part a host nests, placed alone only in the case its `whenToUse` names | the three controls, Field label, Field message, Focus ring |
 | 9 | A part never generated alone: the agent generates its host instead | Tab, List item, the segment, the accordion indicator |
 
@@ -442,9 +442,9 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
   `scroll` is for a native single-line input only, `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
   while the file holds one line (Button, Breadcrumb.Item) is an admission in `packages/engine/test.ts`, with its reason.
 - **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
-- **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
-  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed. A slot box
-  or a text that no prop or kind can describe is admitted there by name, with its reason.
+- **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model.** `packages/engine/test.ts`
+  fails a def without one, and has no list to defer it to. A slot box or a text that no prop or kind can describe is
+  admitted there by name, with its reason.
 - `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
 ### The `figmaProperties` fields beyond the basics

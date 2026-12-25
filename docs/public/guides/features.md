@@ -5,9 +5,9 @@
 What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows how the surfaces connect; this page lists what you can do in each.
 
 - Web Studio: Studio in a browser. <!-- src: apps/studio/build-site.mjs@"/**\n * Site build (#104). Produces the directory Vercel publishes.".."* plus the repo's `docs"#eef7ea11 -->
-- Figma plugin: the same studio inside Figma <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#45990f10 -->, plus **Update file**, which writes to the file. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+- Figma plugin: the same studio inside Figma <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#2eab50d5 -->, plus **Update file**, which writes to the file. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 - Agent, through the agent link: an AI agent driving the open plugin. See [Use the agent link](agent-link.md). <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#6f82c64a -->
-- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#24743ba5 -->
+- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#5f655bb2 -->
 
 ✓ means the surface can do it. – means it can't.
 
@@ -28,7 +28,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Change color overrides <!-- feature: set-override --> | ✓ | ✓ | ✓ `set-override` | – |
 | Export a `design.md` brief <!-- feature: export-design-md --> | ✓ <!-- src: apps/studio/src/main.ts@"const exportDesignMd" --> | ✓ | – | – |
 
-<!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)" --> <!-- src: packages/engine/mcp.ts@"name: 'list_levers',".."required: ['valid', 'errors'],\n    },\n    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->
+<!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" --> <!-- src: packages/engine/mcp.ts@"name: 'list_levers',".."required: ['valid', 'errors'],\n    },\n    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->
 
 ## Figma file
 
@@ -42,11 +42,11 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Turn a set's updates off, or back on <!-- feature: updates-off --> | – | ✓ its ⋯ menu in Updates › Components | ✓ `updates-off` | – |
 | Record how a set looks now, so later edits can be told apart <!-- feature: capture-baseline --> | – | – | ✓ `capture-baseline` | – |
 | Bring variants Prism3 did not build into updates <!-- feature: adopt-members --> | – | – | ✓ `adopt-members` | – |
-| [Draw style guides](style-guides.md) <!-- feature: draw-style-guides --> | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `style-guide` | – |
+| [Draw style guides](style-guides.md) <!-- feature: draw-style-guides --> | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#b6a54bfa --> | ✓ `style-guide` | – |
 | [Remove what the brand no longer uses](update-a-file-safely.md#remove-what-the-brand-no-longer-uses), with a preview <!-- feature: prune --> | – | ✓ Updates › Clean up | ✓ `prune` | – |
-| Draw specs <!-- feature: draw-specs --> | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
-| Choose what Docs keeps: usage panels, specs and style-guide tables <!-- feature: docs-settings --> | – | ✓ Docs | ✓ `panels-add`, `docs-select`, `style-guide-select` | – |
-| Remove usage panels once Docs has none added <!-- feature: panels-clean --> | – | ✓ Updates › Clean up | ✓ `panels-clean` | – |
+| Draw specs <!-- feature: draw-specs --> | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#b6a54bfa --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
+| Choose what Docs keeps: style guides, usage sheets and specs <!-- feature: docs-settings --> | – | ✓ Docs | ✓ `panels-add`, `docs-select`, `style-guide-select` | – |
+| Remove usage sheets once Docs has none added <!-- feature: panels-clean --> | – | ✓ Updates › Clean up | ✓ `panels-clean` | – |
 | Keep a list of the built components in the file, for agents <!-- feature: component-manifest --> | – | ✓ on every build and update; Docs › Specs › Export manifest | – | – |
 | [Let an agent drive the plugin](agent-link.md) <!-- feature: agent-link-switch --> | – | ✓ the switch at the left rail's foot | – | – |
 | Read the file back <!-- feature: read-file --> | – | ✓ when the plugin opens | ✓ `readback`, `status` | – |
@@ -67,9 +67,9 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 
 | Feature | Web studio | Figma plugin | Agent link | MCP server |
 |---|---|---|---|---|
-| [Download DTCG token files](export-tokens.md): a base file, one overlay per mode, and the phone-size and reduced-motion overlays <!-- feature: export-tokens --> | ✓ <!-- src: apps/studio/src/export-settings.ts@"export const ARTIFACTS".."},"#c42fb506 --> | ✓ | – | ✓ `export_theme` writes them to a folder |
+| [Download DTCG token files](export-tokens.md): a base file, one overlay per mode, and the phone-size and reduced-motion overlays <!-- feature: export-tokens --> | ✓ <!-- src: apps/studio/src/export-settings.ts@"label: 'Token files'"#3f98d95c --> | ✓ | – | ✓ `export_theme` writes them to a folder |
 | Write the token files, the agent metadata and the Figma variable files to a folder | – | – | – | ✓ `export_theme` <!-- src: packages/engine/README.md@"\u007c `export_theme` \u007c Writes" --> |
-| Download the shadcn/ui theme and the Tailwind theme (Design tokens › Format) | ✓ <!-- src: apps/studio/src/export-settings.ts@"export const FORMAT_OPTION".."def: 'dtcg',"#91f3ff25 --> | ✓ | – | ✓ `export_theme`, the `shadcn` and `tailwind` sections |
+| Download the shadcn/ui theme and the Tailwind theme from Export | ✓ <!-- src: apps/studio/src/export-settings.ts@"label: 'shadcn/ui theme'".."label: 'Tailwind theme'"#cd32c1b4 --> | ✓ | – | ✓ `export_theme`, the `shadcn` and `tailwind` sections |
 | Score how generated UI used the tokens <!-- feature: score-code --> | – | – | – | ✓ `score_consumption` |
 | Read every token and its value in each mode <!-- feature: inspect-tokens --> | ✓ Tokens | ✓ Tokens | – | ✓ `theme_brand`, with the tokens included |
 | Look up one token, or a group <!-- feature: look-up-tokens --> | – | – | – | ✓ `get_tokens` |
@@ -84,5 +84,5 @@ An agent can also load Prism3's skills, each a set of instructions for one kind 
 ## Limits worth knowing
 
 - Writing to Figma needs the plugin open. The MCP server does not touch Figma files. <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
-- The agent link is off at every launch, and only the panel can turn it on. <!-- src: apps/plugin/src/agent-link.ts@"* OFF BY DEFAULT, NOT".."* someone with that "#e3a1fc8c -->
+- In a released plugin, the agent link is off at every launch. Only the panel can turn it on. <!-- src: apps/plugin/src/agent-link.ts@"* OFF BY DEFAULT, NOT".."* someone with that "#e3a1fc8c -->
 - Exports start from the brand you set, not from the file's variables. To export what a file holds, use TokenPress. <!-- src: apps/studio/src/export-settings.ts@"export type ExportSource".."\u007c 'file-variables';"#64340234 --> <!-- src: apps/studio/src/export-settings.ts@"export const AVAILABLE_SOURCES"#30e8b1e2 -->

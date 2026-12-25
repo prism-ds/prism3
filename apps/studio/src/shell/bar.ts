@@ -30,13 +30,15 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, tabMenu, tile, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, tile, unleave } from './dom';
 import { must } from '../must';
 import { afterFrame } from '../ui/next-task';
 
 /** The brand menu's state, read from `main.ts` on every repaint. */
 export type BarView = {
   readonly brand: { readonly name: string; readonly hex: string };
+  /** No brand has been chosen yet: an empty file, or the web's first visit. */
+  readonly none: boolean;
   readonly menuOpen: boolean;
   /** #5345 step 2: the brands in this file (the main brand, then each added brand), `current` the one the previewed mode
    *  belongs to. Empty on an empty file (no brand has been chosen yet), which lists none and offers no "Add a brand…". */
@@ -58,27 +60,36 @@ export type BarView = {
   readonly canReset: boolean;
 };
 
-/** One block of the export dialog's right column, in order. */
-export type ExportBlock =
-  | { readonly kind: 'cap'; readonly text: string }
-  | { readonly kind: 'files'; readonly text: string; readonly title?: string }
-  | { readonly kind: 'note'; readonly text: string; readonly hook?: string }
-  | { readonly kind: 'previews'; readonly files: readonly { readonly name: string | null; readonly text: string }[] };
-
-/** The Export area's content (#723, the export dialog's until #2909), derived by `main.ts` from `export-settings.ts`
- *  while the area is open. */
-export type ExportView = {
-  readonly artifacts: readonly { readonly id: string; readonly label: string; readonly on: boolean }[];
+/** One download on the Export page: what it is, who it is for, and its button. */
+export type ExportRow = {
+  readonly id: string;
+  readonly name: string;
   readonly desc: string;
-  readonly settings: readonly {
-    readonly key: string; readonly label: string; readonly desc: string;
-    readonly options: readonly { readonly value: string; readonly label: string; readonly on: boolean }[];
-  }[];
-  /** Said when the artifact has no settings. */
-  readonly none: string | null;
-  readonly right: readonly ExportBlock[];
-  /** The page's one action. `busy` while its file is being made, `failed` when it could not be (#5913 Q1). */
-  readonly go: { readonly text: string; readonly off: string | null; readonly busy: boolean; readonly failed: boolean };
+  /** The file it downloads, as the browser will name it; null when there is none. */
+  readonly file: string | null;
+  readonly note: { readonly text: string; readonly hook: string } | null;
+  /** The token files' settings, with the files they make and a sample. */
+  readonly options: {
+    readonly settings: readonly {
+      readonly key: string; readonly label: string; readonly desc: string;
+      readonly options: readonly { readonly value: string; readonly label: string; readonly on: boolean }[];
+    }[];
+    readonly cap: string;
+    readonly files: readonly string[];
+    readonly sampleCap: string;
+    readonly sample: readonly { readonly name: string; readonly text: string }[];
+  } | null;
+  readonly off: boolean;
+  /** `busy` while its file is being made, `failed` when it could not be (#5913 Q1). */
+  readonly busy: boolean;
+  readonly failed: boolean;
+};
+
+/** The Export area's content (#5484 Q-EX1 A), derived by `main.ts` from `export-settings.ts` while the area is open. */
+export type ExportView = {
+  /** Said over the cards when a brand didn't open and its files are off. */
+  readonly note: string | null;
+  readonly groups: readonly { readonly id: string; readonly title: string; readonly desc: string; readonly rows: readonly ExportRow[] }[];
 };
 
 /** What the old controls ran, each ending in the store's `bar` topic. */
@@ -102,9 +113,8 @@ export type BarActions = {
   readonly reset: () => void;
   readonly toggleExport: () => void;
   readonly closeExport: () => void;
-  readonly artifact: (id: string) => void;
   readonly setting: (key: string, value: string) => void;
-  readonly download: () => void;
+  readonly download: (id: string) => void;
 };
 
 export type BarLend = {
@@ -212,9 +222,22 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
 
   // ── paint ──────────────────────────────────────────────────────────────────────────────────────
   let wasOpen = false;
-  /** The Export area's content as built, and what it was built from (A10). */
+  /** The Export page as built, and each part's content as drawn, so a change redraws its own row and nothing else (A10): the
+   *  page keeps its scroll, and a row that failed is not announced again because another one moved. */
   let expNode: HTMLElement | null = null;
-  let expKey = '';
+  const expDrawn = new Map<string, { key: string; node: HTMLElement }>();
+  const drawExport = (x: ExportView): HTMLElement => {
+    const parts = new Map<string, readonly [unknown, () => HTMLElement]>([['note', [x.note, () => exportNote(x.note)]]]);
+    for (const row of x.groups.flatMap((g) => g.rows)) parts.set(row.id, [row, () => exportRow(row)]);
+    for (const [id, [shows, draw]] of parts) {
+      const key = JSON.stringify(shows), was = expDrawn.get(id);
+      if (was?.key === key) continue;
+      const node = draw();
+      was?.node.replaceWith(node);
+      expDrawn.set(id, { key, node });
+    }
+    return expNode ??= exportPage(x);
+  };
   const paintBrand = (v: BarView): void => {
     dot.style.background = v.brand.hex;
     // Only when it differs (#2487 A9): a same-value write still replaces the text node, and the frame's observer then
@@ -248,22 +271,16 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       undo.setAttribute('aria-label', `Undo load. ${loaded.hint}`);
     }
     // #5866: Reset stands by Updates where there is one, else by the brand.
+    // Q-FR2 A: with no brand chosen yet, none is named here.
     const order: (HTMLElement | null)[] = v.home ? [homeName, spacer]
+      : v.none ? (besideUpdates ? [spacer, reset.btn, placed.update] : [spacer])
       : besideUpdates ? [brandWrap, loaded ? undo : null, spacer, reset.btn, placed.update] : [brandWrap, reset.btn, loaded ? undo : null, spacer];
     const want = order.filter((n): n is HTMLElement => !!n);
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);
 
-    // The Export content is rebuilt only when what it shows changes (#2487 A10). Rebuilt on every `host`, `origin` or
-    // `bar` notification, the import box's caret jumped to the end, an IME composition broke and the preview's scroll
-    // reset. The import text is left out of the key: typing stores it without a repaint, so the box already shows it,
-    // and a text set from elsewhere (an uploaded file) is written into the box in place.
-    const ev = v.exportOpen ? lend.exportView() : null;
-    const key = ev ? JSON.stringify([ev, v.confirm]) : '';
-    if (!ev) { expNode = null; expKey = ''; }
-    else if (!expNode || key !== expKey) { expNode = exportPage(ev, v); expKey = key; }
-    // (No text sets from elsewhere since the menu's import box went with #5345 step 2.)
-    // #2909: Export is an area: its content is drawn into the area's page.
-    const page = expNode ? [expNode] : [];
+    // #2909: Export is an area: its content is drawn into the area's page. Only what changed is redrawn (#2487 A10).
+    if (!v.exportOpen) { expNode = null; expDrawn.clear(); }
+    const page = v.exportOpen ? [drawExport(lend.exportView())] : [];
     if (page.length !== placed.exportPage.children.length || page.some((n, i) => placed.exportPage.children[i] !== n)) placed.exportPage.replaceChildren(...page);
 
     // Focus: the menu, back on the control that had it, or, as the menu opens, on its current brand.
@@ -366,137 +383,123 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   };
 
   // ── the Export area ────────────────────────────────────────────────────────────────────────────
-  /** The Export area's page (#723; the export dialog's content until #2909, without its scrim, Close, Cancel and modal
-   *  trap): the artifact, its settings, then the files and a preview, and the action (no import since #3910). */
-  const exportPage = (x: ExportView, v: BarView): HTMLElement => {
-    const dlg = hook(h('section', 'p3-bardlg p3-export-page'), 'export-page');
-    dlg.setAttribute('aria-labelledby', 'p3-export-page-h');
+  /** The Export area's page (#5484 Q-EX1 A): a card for each group, a row for each download, one column at every width.
+   *  Built once; its rows are drawn into `expDrawn` first and redrawn in place (`drawExport`). */
+  const exportPage = (x: ExportView): HTMLElement => {
+    const page = hook(h('section', 'p3-export-page'), 'export-page');
+    page.setAttribute('aria-labelledby', 'p3-export-page-h');
     const h1 = h('h1', undefined, 'Export');
     h1.id = 'p3-export-page-h';
-    // Two columns: the settings on the left, what they produce on the right (#720's verify item: a preview you have
-    // to scroll to is not a preview). One column at narrow widths, the preview after the settings.
-    const body = h('div', 'p3-bardlg-body p3-export-body');
-    body.id = 'p3-export-body';
-    body.setAttribute('role', 'tabpanel');
-    const left = h('div', 'p3-bardlg-col');
-    const right = h('div', 'p3-bardlg-col p3-export-out');
-    // #3553 Q-UI11 A: "which kind of output" is Documentation's switcher here too, a row of underline tabs (it was a
-    // segmented control, which at the plugin's 380 ran past the panel's edge, M8). Every width: the three fit 380.
-    const seg = h('div', 'p3-tabs p3-export-tabs');
-    seg.setAttribute('role', 'tablist');
-    seg.setAttribute('aria-label', 'Export');
-    const tabs = x.artifacts.map((a) => {
-      const b = hook(h('button', 'p3-tab', a.label), 'export-artifact');
-      b.type = 'button';
-      b.id = `p3-export-tab-${a.id}`;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(a.on));
-      b.tabIndex = a.on ? 0 : -1;
-      b.setAttribute('aria-controls', 'p3-export-body');
-      b.onclick = () => act.artifact(a.id);
-      return b;
-    });
-    seg.append(...tabs);
-    // The panel is named by its selected tab, as Documentation's is (`p3-docs-tab-…`), so a screen reader reads its kind.
-    const on = x.artifacts.find((a) => a.on);
-    if (on) body.setAttribute('aria-labelledby', `p3-export-tab-${on.id}`);
-    seg.addEventListener('keydown', (e) => {
-      const i = tabs.indexOf(e.target as HTMLButtonElement);
-      const to = i < 0 ? -1 : e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length
-        : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
-      if (to < 0) return;
-      e.preventDefault();
-      act.artifact(must(x.artifacts[to], `artifact ${to}`).id);
-      // The page is drawn again for the new artifact; the key moves focus with the selection, as Documentation's tabs do.
-      // #4465: on the task after the frame, never inside its callback: focus() scrolls an off-screen control into view.
-      afterFrame(() => document.querySelector<HTMLElement>('[data-p3="export-artifact"][aria-selected="true"]')?.focus());
-    });
-    const menu = tabMenu('export-select', 'Export', x.artifacts, (id) => act.artifact(id as (typeof x.artifacts)[number]['id']));
-    if (on) menu.set(on.id);
-    dlg.append(pageHead(h1, seg, menu.el));
-    left.append(h('p', 'p3-bardlg-desc', x.desc));
-    if (x.settings.length) {
-      left.append(h('div', 'p3-menu-div'));
-      // #3337: the settings are one list, a grid at the row rhythm (`.p3-export-sets`).
-      const sets = h('div', 'p3-export-sets');
-      for (const s of x.settings) {
-        const row = h('div', 'p3-export-set');
-        const lab = h('div', 'p3-export-lab', s.label);
-        lab.id = `p3-export-lab-${s.key}`;
-        row.append(lab);
-        const sseg = h('div', 'p3-seg p3-export-oseg');
-        sseg.dataset.key = s.key;   // #3553 Q-UI7 A: the Token names options alone are set in mono (`chrome.css`)
-        // #4221: a radio group named by its label, one Tab stop, the arrow keys between options, as the levers' choices
-        // are (`lever-kit.ts` `choice`). It was a pair of toggle buttons, so "Off" read as pressed.
-        sseg.setAttribute('role', 'radiogroup');
-        sseg.setAttribute('aria-labelledby', lab.id);
-        const opts = s.options.map((o) => {
-          const b = hook(h('button', 'p3-seg-tab', o.label), 'export-setting');
-          b.type = 'button';
-          b.setAttribute('role', 'radio');
-          b.setAttribute('aria-checked', String(o.on));
-          b.tabIndex = o.on ? 0 : -1;
-          b.onclick = () => { if (!o.on) act.setting(s.key, o.value); };
-          return b;
-        });
-        if (!s.options.some((o) => o.on) && opts[0]) opts[0].tabIndex = 0;
-        sseg.append(...opts);
-        sseg.addEventListener('keydown', (e) => {
-          const i = opts.indexOf(e.target as HTMLButtonElement);
-          const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-          if (i < 0 || !step) return;
-          e.preventDefault();
-          opts[(i + step + opts.length) % opts.length]?.click();
-          // The page is drawn again for the new setting; focus follows the selection, as the artifact tabs' keys do.
-          // #4465: after the frame, as the artifact tabs' focus is, since focus() can scroll.
-          afterFrame(() => document.querySelector<HTMLElement>(`.p3-export-oseg[data-key="${CSS.escape(s.key)}"] [aria-checked="true"]`)?.focus());
-        });
-        row.append(sseg, h('p', 'p3-bardlg-note', s.desc));
-        sets.append(row);
-      }
-      left.append(sets);
-    } else if (x.none) left.append(h('p', 'p3-bardlg-note', x.none));
-    for (const blk of x.right) {
-      if (blk.kind === 'cap') right.append(h('div', 'p3-menu-cap', blk.text));
-      else if (blk.kind === 'files') { const p = h('p', 'p3-export-files', blk.text); if (blk.title) p.title = blk.title; right.append(p); }
-      else if (blk.kind === 'note') { const p = h('p', 'p3-bardlg-note', blk.text); if (blk.hook) hook(p, blk.hook); right.append(p); }
-      else {
-        // One block per file, its name above it: the text has to stay the bytes the download writes.
-        const box = h('div', 'p3-export-prevs');
-        for (const f of blk.files) {
-          if (f.name !== null) box.append(h('div', 'p3-export-pname', f.name));
-          // A scroll region, so it is a Tab stop (and in the trap's list) rather than one Chromium adds behind its back.
-          const pre = hook(h('pre', 'p3-export-pre', f.text), 'export-preview');
-          pre.tabIndex = 0;
-          box.append(pre);
-        }
-        right.append(box);
-      }
+    const col = h('div', 'p3-export-col');
+    col.append(must(expDrawn.get('note'), 'the Export note').node);
+    for (const g of x.groups) {
+      const card = hook(h('section', 'p3-docs-card'), 'export-group');
+      const title = h('h2', 'p3-docs-cardtitle', g.title);
+      title.id = `p3-export-${g.id}`;
+      card.setAttribute('aria-labelledby', title.id);
+      card.append(title, h('p', 'p3-bardlg-note', g.desc), ...g.rows.map((r) => must(expDrawn.get(r.id), `the ${r.id} row`).node));
+      col.append(card);
     }
-    body.append(left, right);
-    dlg.append(body);
-    const foot = h('div', 'p3-bardlg-foot');
-    const go = hook(h('button', 'p3-btn p3-btn-primary'), 'dialog-confirm');
+    const body = hook(h('div', 'p3-export-body'), 'export-body');
+    body.append(col);
+    page.append(pageHead(h1), body);
+    return page;
+  };
+  const exportNote = (text: string | null): HTMLElement => {
+    const n = hook(h('p', 'p3-export-failed'), 'export-off');
+    n.hidden = text === null;
+    if (text !== null) n.append(glyph('warn'), h('span', 'p3-errstrip-text', text));
+    return n;
+  };
+  const exportRow = (r: ExportRow): HTMLElement => {
+    const row = hook(h('div', 'p3-export-row'), 'export-row');
+    row.dataset.export = r.id;
+    const text = h('div', 'p3-export-what');
+    const name = h('h3', 'p3-export-name', r.name);
+    text.append(name, h('p', 'p3-bardlg-note', r.desc));
+    if (r.file) text.append(hook(h('p', 'p3-export-files', r.file), 'export-file'));
+    if (r.note) text.append(hook(h('p', 'p3-bardlg-note', r.note.text), r.note.hook));
+    const go = hook(h('button', 'p3-btn p3-btn-page'), 'export-go');
     go.type = 'button';
-    // DRAFT words (#5484 Q-EX4 A), all three. Busy, it keeps its focus and says so, as a write's control does (`setBusy`).
-    if (x.go.busy) { go.append(h('span', 'p3-spin'), h('span', 'p3-btn-label', 'Preparing…')); setBusy(go, true); }
-    else go.append(glyph('download'), h('span', 'p3-btn-label', x.go.text));
-    if (x.go.failed) {
+    go.dataset.export = r.id;
+    // DRAFT words (#5484 Q-EX4 A). Busy, it keeps its focus and says so, as a write's control does (`setBusy`). Its name adds
+    // which file it is about, after the words it shows.
+    const word = r.busy ? 'Preparing…' : 'Download';
+    go.append(r.busy ? h('span', 'p3-spin') : glyph('download'), h('span', 'p3-btn-label', word));
+    go.setAttribute('aria-label', `${word} ${r.name}`);
+    if (r.busy) setBusy(go, true);
+    go.disabled = r.off;
+    go.onclick = () => act.download(r.id);
+    row.append(text, go);
+    if (r.failed) {
+      const wrong = h('div', 'p3-export-wrong');
       const line = hook(h('p', 'p3-export-failed'), 'export-failed');
       line.setAttribute('role', 'alert');
       line.append(glyph('warn'), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
       const again = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink', 'Try again'), 'export-again');
       again.type = 'button';
+      again.setAttribute('aria-label', `Try again: ${r.name}`);
       // It leaves with its line as the file is made again, so the focus it holds goes to Download, which stays.
-      again.onclick = () => { go.focus({ preventScroll: true }); act.download(); };
-      foot.append(line, again);
+      again.onclick = () => { go.focus({ preventScroll: true }); act.download(r.id); };
+      wrong.append(line, again);
+      row.append(wrong);
     }
-    if (x.go.off) { go.disabled = true; go.title = x.go.off; }
-    go.onclick = act.download;
-    foot.append(go);
-    dlg.append(foot);
-    // No Import here (#3910, owner direction 2026-11-17): importing a brief is the brand menu's, not Export's.
-    return dlg;
+    if (r.options) row.append(exportOptions(r.options));
+    return row;
+  };
+  /** The token files' settings (#723), the files they make and a sample of them. */
+  const exportOptions = (x: NonNullable<ExportRow['options']>): HTMLElement => {
+    const box = hook(h('div', 'p3-export-options'), 'export-options');
+    // #3337: the settings are one list, a grid at the row rhythm (`.p3-export-sets`).
+    const sets = h('div', 'p3-export-sets');
+    for (const s of x.settings) {
+      const row = h('div', 'p3-export-set');
+      const lab = h('div', 'p3-export-lab', s.label);
+      lab.id = `p3-export-lab-${s.key}`;
+      const sseg = h('div', 'p3-seg p3-export-oseg');
+      sseg.dataset.key = s.key;   // #3553 Q-UI7 A: the Token names options alone are set in mono (`chrome.css`)
+      // #4221: a radio group named by its label, one Tab stop, the arrow keys between options, as the levers' choices
+      // are (`lever-kit.ts` `choice`). It was a pair of toggle buttons, so "Off" read as pressed.
+      sseg.setAttribute('role', 'radiogroup');
+      sseg.setAttribute('aria-labelledby', lab.id);
+      const opts = s.options.map((o) => {
+        const b = hook(h('button', 'p3-seg-tab', o.label), 'export-setting');
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(o.on));
+        b.tabIndex = o.on ? 0 : -1;
+        b.onclick = () => { if (!o.on) act.setting(s.key, o.value); };
+        return b;
+      });
+      sseg.append(...opts);
+      sseg.addEventListener('keydown', (e) => {
+        const i = opts.indexOf(e.target as HTMLButtonElement);
+        const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (i < 0 || !step) return;
+        e.preventDefault();
+        opts[(i + step + opts.length) % opts.length]?.click();
+        // The row is drawn again for the new setting; focus follows the selection, as the levers' choices do.
+        // #4465: after the frame, since focus() can scroll.
+        afterFrame(() => document.querySelector<HTMLElement>(`.p3-export-oseg[data-key="${CSS.escape(s.key)}"] [aria-checked="true"]`)?.focus());
+      });
+      row.append(lab, sseg, h('p', 'p3-bardlg-note', s.desc));
+      sets.append(row);
+    }
+    // Every name, up to a point, then a count; `title` keeps the full list one hover away.
+    const files = hook(h('p', 'p3-export-files', x.files.length <= 4 ? x.files.join('\n') : `${x.files.slice(0, 3).join('\n')}\n+${x.files.length - 3} more`), 'export-list');
+    files.title = x.files.join('\n');
+    const made = h('div', 'p3-export-made');
+    made.append(h('div', 'p3-menu-cap', x.cap), files, h('div', 'p3-menu-cap', x.sampleCap));
+    // One block per file, its name above it when there are several: the text has to stay the bytes the download writes.
+    for (const f of x.sample) {
+      if (x.sample.length > 1) made.append(h('div', 'p3-export-pname', f.name));
+      // A scroll region, so it is a Tab stop rather than one Chromium adds behind its back.
+      const pre = hook(h('pre', 'p3-export-pre', f.text), 'export-preview');
+      pre.tabIndex = 0;
+      made.append(pre);
+    }
+    box.append(sets, made);
+    return box;
   };
 
   // ── dismissal, bound once ────────────────────────────────────────────────────────────────────────
