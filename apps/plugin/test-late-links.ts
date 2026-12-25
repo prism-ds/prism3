@@ -20,11 +20,11 @@
  *   · the instance's whole hash not tried → `older/overrides moved`;
  *   · an update not storing the links it adds (`update-apply.ts`'s `refsRelinked` line) → `updated/stored`; a build's
  *     (`main.ts`) is `#5984/recorded` in `test-build-completed.ts`;
- *   · the typed-words test in the executor's wire loop dropped → `typed/kept`, `typed/others`, `typed/again`, `typed/keep`; without
+ *   · the typed-words test in the executor's wire loop dropped → `typed/kept`, `typed/others`, `typed/again`, `typed/keep`, `typed/right to left`; without
  *     the plan's own caption in it → `typed/planned words`; without the property's default → `typed/default words`;
  *   · `applyUpdate`'s `if (p.lateLinks)` line dropped → `late/stored`, `late/dropped link`.
  */
-import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
+import { figmaAnatomySet, componentDefs, rtlSets, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { causeSink, handEditsOf, previewUpdate, recordLateLinks, type UpdateTarget } from './src/update-plan';
@@ -171,6 +171,18 @@ console.log('Links added after a member was recorded (#5984)');
   await d.build();
   ok(plan.characters !== 'My tab' && !!plan.componentPropertyReferences?.characters, 'typed/planned words #6146: a label reading what Prism3 plans gets its link, though the property\'s default has changed');
   ok(!!live.componentPropertyReferences?.characters, 'typed/default words #6146: a label reading the property\'s own default gets its link');
+}
+{
+  // A right-to-left set is planned with the left-to-right set's words, so Arabic on an unlinked label is always somebody's.
+  const rtl = (rtlSets(['checkbox-row'], componentDefs, { swapTarget: SWAP_TARGET }) as { name: string; plans: AnatomyPlan[] }[]).find((x) => x.name === 'rtl/checkbox-row')!.plans;
+  const names = rtl.map(planComponentName), w = await world('rtl/checkbox-row', rtl, names);
+  const label = (n: string): Layer => { const find = (l: Layer): Layer | undefined => (l.name === 'label' && l.type === 'TEXT' ? l : (l.children ?? []).map(find).find(Boolean)); return find(w.members.find((m) => m.name === n)!)!; };
+  const unlinked = names.filter((n) => !label(n).componentPropertyReferences?.characters).length;
+  label(names[0]).characters = 'تذكرني';
+  w.clock.t += 25 * 60_000;
+  await w.build();
+  const linkedNow = names.filter((n) => label(n).componentPropertyReferences?.characters);
+  ok(unlinked === 6 && label(names[0]).characters === 'تذكرني' && linkedNow.join('; ') === names.slice(1).join('; '), `typed/right to left #6146: Arabic typed on an unlinked label of a right-to-left set stays, and the other five are linked (${unlinked} unlinked, then "${String(label(names[0]).characters)}", ${linkedNow.length} linked)`);
 }
 
 /* ── #6146's second test: an update stores the late links of an older file while its plan still makes them, so a later plan can drop one. ── */
