@@ -26,7 +26,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Read the note the engine makes for each choice <!-- feature: decisions-log --> | ✓ two of them, beside the lever | ✓ two of them, beside the lever | – | ✓ `theme_brand` |
 | Undo a load that replaced your edits <!-- feature: undo-load --> | ✓ Undo load | ✓ Undo load | – | – |
 | Change color overrides <!-- feature: set-override --> | ✓ | ✓ | ✓ `set-override` | – |
-| Export a `design.md` brief <!-- feature: export-design-md --> | ✓ <!-- src: apps/studio/src/main.ts@"const exportDesignMd" --> | ✓ | – | – |
+| Export a `design.md` brief <!-- feature: export-design-md --> | ✓ <!-- src: apps/studio/src/main.ts@"const downloadBrief" --> | ✓ | – | – |
 
 <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" --> <!-- src: packages/engine/mcp.ts@"name: 'list_levers',".."required: ['valid', 'errors'],\n    },\n    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->
 

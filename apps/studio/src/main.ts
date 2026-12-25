@@ -1542,9 +1542,12 @@ const slug = (): string => brandSlug(lastGoodInput.id);
 /** The brand Export design.md writes: the last-good one, except after a failed restore (#1994), when it is
  *  the file's brand that failed (the brand worth rescuing), and null where nothing readable arrived. */
 const briefInput = (): BrandInput | null => (restoreFailure ? restoreFailure.brand : lastGoodInput);
-const briefSlug = (): string => { const b = briefInput(); return String(b?.id || 'brand').trim().replace(/\s+/g, '-') || 'brand'; };
-/** Export the brief as design.md — round-trips straight back into Import. */
-const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
+const slugFor = (b: BrandInput | null): string => String(b?.id || 'brand').trim().replace(/\s+/g, '-') || 'brand';
+const briefSlug = (): string => slugFor(briefInput());
+/** One brand, downloaded as design.md. It round-trips straight back into Import. */
+const downloadBrief = (b: BrandInput): void => download(`${slugFor(b)}.design.md`, toDesignMd(b), 'text/markdown');
+/** Export design.md: the brief's brand, or nothing where none arrived readable. */
+const exportDesignMd = (): void => { const b = briefInput(); if (b) downloadBrief(b); };
 
 /** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
@@ -1653,9 +1656,12 @@ const overwriteConfirm = (pending: { input: BrandInput; origin: Origin }): Messa
   message('replace-brand', [originLabel(pending.origin, 'arriving'), isDirty(brandState, provenance) ? originLabel(provenance.origin, 'atRisk') : null,
     pending.origin.kind === 'file' ? null : shownName(brandState)], () => barActions.replace(), () => barActions.cancelReplace());
 
+/** #6258: the replace question's downloads, as one export. A question that closes takes its failure line with it. */
+const SAVE_FIRST_KEY = 'save-first';
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
 const barChanged = (): void => {
+  if (!pendingLoad) forgetFailed(SAVE_FIRST_KEY);
   invalidate('bar');
   // #3697 Q-R9.1 A: a `file` load waiting on the confirm is drawn by the error strip, not the bar, so a change to the
   // pending load (staged, cancelled, or dropped as a menu closes) repaints the strip too.
@@ -1679,7 +1685,7 @@ const barRead = (): BarView => ({
     hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(brandState.primary)),
     desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
   }]),
-  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: lineOf(overwriteConfirm(pendingLoad)) } : null,
+  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: lineOf(overwriteConfirm(pendingLoad)), failed: exportState(SAVE_FIRST_KEY) === 'failed' } : null,
   // #2909: Export is an area, so its content shows for as long as the area is open, whatever else (the brand menu, a
   // download) closes. The one mechanism that holds it open (#2995, nit 4).
   exportOpen: exportMenuOpen || page === 'export',
@@ -1757,8 +1763,10 @@ const barActions: BarActions = {
   cancelReplace: () => { pendingLoad = null; barChanged(); },
   // #3982 (Q-WS1 A): the Export area's own downloads, of the brand at risk. They touch neither `pendingLoad` nor the
   // menu, so the confirm stays open and nothing loads until the designer answers it.
-  saveBrief: () => exportDesignMd(),
-  saveTokens: () => exportTokens(),
+  // #6258: one that fails says so in the box, about the last one pressed (`runExport`'s one key for both).
+  // #6565: it writes the brand on screen, which the question names, not the file's own after a failed restore.
+  saveBrief: () => { void runExport(SAVE_FIRST_KEY, () => downloadBrief(lastGoodInput), barChanged); },
+  saveTokens: () => { void runExport(SAVE_FIRST_KEY, exportTokens, barChanged); },
   undoLoad: () => undoLastLoad(),
   reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },

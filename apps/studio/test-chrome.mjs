@@ -37843,6 +37843,22 @@ for (const host of ['web', 'figma']) {
 }
 } // 6064
 
+// #6258 (owner, 12-25): the failed-download line is drawn as a Warning message, in the replace question and on Export: its
+// words in the page's ink, the level on the icon alone. `export-off` shares its class and keeps the danger color. EXPECTED: the
+// inks are typed; the Warning shape is the engine's emitted set, not the chrome's copy (docs/34).
+// MUTATIONS, each → its arms by name: the text rule's color back to `--p3-bad-text` → `words in the page's ink`; `failedLine`
+// drawing `LEVELS.danger` → `Warning icon`; the level rule's selector losing `[data-level="warning"]` → `export-off`.
+const DOWNLOAD_INK = { light: { text: 'rgb(13, 13, 14)', icon: 'rgb(142, 95, 0)', off: 'rgb(181, 65, 58)' }, dark: { text: 'rgb(233, 233, 233)', icon: 'rgb(219, 153, 43)', off: 'rgb(230, 144, 134)' } };
+const WARNING_ICON = /'status-warning-solid': "([^"]+)"/.exec(readFileSync(join(REPO, 'packages/engine/icon-glyphs.ts'), 'utf8'))?.[1] ?? 'none in the engine';
+const lineLook = (page, hook) => page.evaluate((h) => {
+  const line = document.querySelector(`[data-p3="${h}"]`), ico = line.querySelector('svg');
+  return { text: getComputedStyle(line.querySelector('span')).color, icon: getComputedStyle(ico).color, fill: getComputedStyle(ico).fill, path: ico.querySelector('path').getAttribute('d') };
+}, hook);
+const okWarningLine = async (page, hook, theme, where) => {
+  const l = await lineLook(page, hook), ink = DOWNLOAD_INK[theme];
+  ok(l.text === ink.text, `${where}: #6258 the failed-download line has its words in the page's ink (${l.text}, expected ${ink.text})`);
+  ok(l.path === WARNING_ICON && l.icon === ink.icon && l.fill === ink.icon, `${where}: #6258 the failed-download line has the Warning icon, its shape and color, filled (${JSON.stringify([l.path === WARNING_ICON, l.icon, l.fill])}, expected ${ink.icon})`);
+};
 if (runs('5913')) {
 console.log(`\n#5913 — Export says when a file is being made, and when it could not be\n${'='.repeat(78)}`);
 // A download's three outcomes, on both hosts: the busy button, the failure line with Try again, and nothing said when the
@@ -37934,6 +37950,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
     ok(f.line === LINE && f.role === 'alert' && f.again === 'Try again' && f.againName === 'Try again: Token files' && f.go === 'Download' && f.busy === null && f.focus === 'its Download',
       `${where}: #5913 a file the browser refuses: the line says nothing was downloaded, as an alert, with Try again, and focus stays on Download (${JSON.stringify(f)})`);
     ok(fits(f), `${where}: #5913 the line, Try again and Download all fit the page (${JSON.stringify(f.boxes)}, ${f.wide}px over)`);
+    await okWarningLine(page, 'export-failed', theme, where);
     await shot('failed');
     const m = await measure(page, `${where} / Export failed`, host, w);
     check(m, `${where} / Export failed`, `${host} ${w === 380 ? 'narrow' : 'wide'}`, w === 1280 ? PLACE_FLOOR : INSPECT_NARROW_FLOOR, { state: 'area', extra: ['[data-p3="export-again"]'], only: ['[data-p3="brand-switcher"]'] });
@@ -38030,6 +38047,97 @@ for (const host of ['web', 'figma']) {
   } finally { await ctx.close(); }
 }
 } // 5913
+
+if (runs('6258')) {
+console.log(`\n#6258 — the replace question says when its safety download fails\n${'='.repeat(78)}`);
+// Unsaved edits, then New project…, on both hosts, with the browser refusing every file. The words are typed here.
+// MUTATIONS, each → its arms by name: `saveBrief` calling its export directly again (main.ts) → `design.md refused`; `saveTokens`
+// the same → `tokens refused`; the line not drawn in the box (bar.ts) → both; `forgetFailed` off `barChanged` → `asked again`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `6258 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 800, scale: SHOTS ? 2 : 1 });
+  const read = () => page.evaluate(() => {
+    const line = document.querySelector('[data-p3="brand-menu"] [data-p3="overwrite-failed"]');
+    const top = (q) => document.querySelector(`[data-p3="${q}"]`)?.getBoundingClientRect().top ?? null;
+    return { line: line?.textContent ?? null, role: line?.getAttribute('role') ?? null, asked: !!document.querySelector('[data-p3="brand-menu"] [data-p3="overwrite-confirm"]'),
+      between: !!line && top('overwrite-save-tokens') < line.getBoundingClientRect().top && line.getBoundingClientRect().top < top('overwrite-replace'), focus: document.activeElement?.getAttribute('data-p3') ?? null };
+  });
+  const LINE = 'Couldn’t make this file. Nothing was downloaded.';
+  const press = async (role) => { await page.locator(`[data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); };
+  let step = 'an edit';
+  try {
+    // At 380 the page's tabs are a menu.
+    await (w === 380 ? hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'shape') : hooks.click(page.locator('[data-p3="tab-shape"]')));
+    await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
+    step = 'the question';
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.need(page, '[data-p3="overwrite-confirm"]');
+    ok((await read()).line === null, `${where}: #6258 the question opens with nothing said of a download`);
+    await page.evaluate(() => { window.__p3Make = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('refused by the test'); }; });
+    for (const [what, role] of [['design.md', 'overwrite-save-brief'], ['tokens', 'overwrite-save-tokens']]) {
+      step = `${what} refused`;
+      await press(role);
+      await page.waitForSelector('[data-p3="overwrite-failed"]', { timeout: 5000 }).catch(() => {});
+      const f = await read();
+      ok(f.line === LINE && f.role === 'alert' && f.between && f.asked && f.focus === role, `${where}: #6258 ${what} refused: the box says so, above Replace brand, and stays open with focus where it was (${JSON.stringify(f)})`);
+      await okWarningLine(page, 'overwrite-failed', theme, `${where} ${what}`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6258-${host}-${w}-${role}.png`) });
+      // Each is judged alone: one that works takes the line away, so the next starts with none.
+      await page.evaluate(() => { window.__p3Refuse = URL.createObjectURL; URL.createObjectURL = window.__p3Make; });
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), press(role)]);
+      ok(!!dl && (await read()).line === null, `${where}: #6258 ${what} made after all: it downloads, and the line goes (${dl?.suggestedFilename() ?? 'no download'})`);
+      await page.evaluate(() => { URL.createObjectURL = window.__p3Refuse; });
+    }
+    step = 'asked again';
+    await press('overwrite-save-brief');
+    await hooks.need(page, '[data-p3="overwrite-failed"]');
+    await hooks.click(page.locator('[data-p3="overwrite-cancel"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.need(page, '[data-p3="overwrite-confirm"]');
+    ok((await read()).line === null, `${where}: #6258 asked again, the question says nothing of the last one's download`);
+    ok(errors.length === 3, `${where}: #6258 each failure is logged once, and nothing else is (${JSON.stringify(errors.slice(0, 4))})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6565: a file whose saved brand can't be read, or is refused, shows the example; the question's design.md is the example as
+// edited, the brand it names. Not `open`, whose empty-file answer chooses a brand: the failed answer is the file's first.
+// MUTATION: `saveBrief` writing `exportDesignMd` again (main.ts) → both arms.
+for (const [what, msg] of [['unreadable', { type: 'restore-input-error', message: 'saved by a newer Prism3' }], ['refused', { type: 'restore-input', input: { id: 'acme' } }]]) {
+  const where = `6258 figma light 1280, ${what}`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
+  let step = 'the file';
+  try {
+    const page = await ctx.newPage();
+    await hooks.watch(page);
+    await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await postMsg(page, msg);
+    await page.waitForFunction(() => /are off until a brand loads/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 });
+    await goPlace(page, 'shape');
+    await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
+    step = 'the question';
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.need(page, '[data-p3="overwrite-confirm"]');
+    step = 'design.md';
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), hooks.click(page.locator('[data-p3="overwrite-save-brief"]'))]);
+    const text = dl ? readFileSync(await dl.path(), 'utf8') : '';
+    const line = await page.locator('[data-p3="overwrite-failed"]').count();
+    ok(!!dl && /density: compact/.test(text) && !/acme/.test(`${dl?.suggestedFilename()}${text}`) && line === 0,
+      `${where}: #6258 ${what}: design.md holds the edited example the question names (#6565) (${dl?.suggestedFilename() ?? 'no download'}, ${text.length} chars)`);
+    step = 'export-off';
+    await hooks.click(page.locator('[data-p3="overwrite-cancel"]'));
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-off"]');
+    const off = await lineLook(page, 'export-off'), red = DOWNLOAD_INK.light.off;
+    ok(off.text === red && off.icon === red && off.path !== WARNING_ICON, `${where}: #6258 ${what}: export-off, which is not a failed download, keeps its look (${JSON.stringify([off.text, off.icon])}, expected ${red})`);
+  } catch (e) {
+    ok(false, `${where}: #6258 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6258
 
 if (runs('5913-draft')) {
 console.log(`\n#5913 Q2 — Start's draft is one ZIP\n${'='.repeat(78)}`);
