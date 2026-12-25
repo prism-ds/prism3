@@ -127,6 +127,7 @@ const nodes: any = makeShim({
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
   page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true,
 });
+Object.assign(nodes.currentPage, { name: 'Page 1', selection: [] });   // an empty file has nothing selected, which Start's scan row reads
 const file: any = new FileShim();
 file.faces = ['Inter', 'Roboto Mono'].flatMap((family) => ['Thin', 'Light', 'Regular', 'Medium', 'Semi Bold', 'Bold', 'Extra Bold', 'Black']
   .flatMap((style) => [style, style === 'Regular' ? 'Italic' : `${style} Italic`]).map((style) => ({ family, style })));
