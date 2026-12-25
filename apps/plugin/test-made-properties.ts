@@ -373,18 +373,18 @@ const named = (n: Node, name: string): Node[] => [...(n.name === name ? [n] : []
     const line = '1 property kept, as Prism3 has no record of adding it: "label"';
     ok(r.lines.some((l) => l.includes(line)) && readMade(w.set)!.includes(w.ours) && !readMade(w.set)!.includes(w.theirs), `own/recorded #5930: listed ${listed}, the result names it as kept, and only Prism3's is recorded as Prism3's (${r.lines[0]}; ${readMade(w.set)!.join(', ')})`);
   }
-  for (const listed of ['after', 'before'] as const) {
-    // The same for an icon swap, whose default is a component's id.
+  for (const listed of ['after', 'before'] as const) for (const at of ['icon/close', SWAP_TARGET]) {
+    // The same for an icon swap, whose default is a component's id. Theirs can be the very one Prism3's should have.
     const w = await world(false), edit = (k: string, e: object): void => (w.set as unknown as { editComponentProperty(k: string, e: object): void }).editComponentProperty(k, e);
     const comp = (name: string): string => String((w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as Node[]).find((c) => c.name === name)!.id);
-    const ours = keysOf(w.set).find((k) => k.startsWith(SWAP))!, theirs = `${SWAP}${idOf(w.set.addComponentProperty('Mine', 'INSTANCE_SWAP', comp('icon/close')))}`;
+    const ours = keysOf(w.set).find((k) => k.startsWith(SWAP))!, theirs = `${SWAP}${idOf(w.set.addComponentProperty('Mine', 'INSTANCE_SWAP', comp(at)))}`;
     edit(`Mine${idOf(theirs)}`, { name: SWAP });
     if (listed === 'before') { edit(ours, { name: 'x' }); edit(`x${idOf(ours)}`, { name: SWAP }); }
     edit(ours, { defaultValue: comp('icon/more-horizontal') });
     edit(keysOf(w.set).find((k) => k.startsWith('label#'))!, { defaultValue: 'Older' });   // a default the check compares, so the set is updated
     await run(w, plans);
-    ok(defaultOf(w.set, ours) === comp(SWAP_TARGET) && defaultOf(w.set, theirs) === comp('icon/close') && usedBy(w.set).includes(ours) && !usedBy(w.set).includes(theirs),
-      `own/swap #5930: listed ${listed}, an update moves the default of Prism3's icon swap, never theirs (${String(defaultOf(w.set, ours))}, ${String(defaultOf(w.set, theirs))})`);
+    ok(defaultOf(w.set, ours) === comp(SWAP_TARGET) && defaultOf(w.set, theirs) === comp(at) && usedBy(w.set).includes(ours) && !usedBy(w.set).includes(theirs),
+      `own/swap #5930: listed ${listed} with ${at}, an update moves the default of Prism3's icon swap, never theirs (${String(defaultOf(w.set, ours))}, ${String(defaultOf(w.set, theirs))})`);
   }
   {
     // #6146 beside it: a label whose link was missing and that somebody typed on stays theirs, and the rest stay on Prism3's.
