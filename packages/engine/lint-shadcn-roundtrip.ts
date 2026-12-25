@@ -170,7 +170,7 @@ const objectCss = (o: Readonly<Record<string, unknown>>, pad = ''): string => Ob
 export const shadcnConsumerCss = (item: { cssVars?: Record<string, Record<string, string>>; css?: Record<string, unknown> }): string => {
   const block = (sel: string, vars: Record<string, string>): string => `${sel} {\n${Object.entries(vars).map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}`;
   const light = item.cssVars?.light ?? {};
-  const echoed = Object.fromEntries(Object.keys(light).filter((k) => k.startsWith('motion-duration-')).map((k) => [k, `var(--${k})`]));
+  const echoed = Object.fromEntries(Object.keys(light).filter((k) => k.startsWith('motion-duration-') || k.endsWith('-value')).map((k) => [k, `var(--${k})`]));
   return [block('@theme inline', { ...(item.cssVars?.theme ?? {}), ...echoed }), block(':root', light), block('.dark', item.cssVars?.dark ?? {}), objectCss(item.css ?? {})].join('\n\n');
 };
 

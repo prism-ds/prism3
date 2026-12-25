@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -411,6 +411,20 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   const dec = step({ ...ag.next, applyState: 'pending' }, { kind: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: 'Layer edits is already running. Try again when it finishes.', held: 'set-properties' });
   ok(dec.next.applyState === null && dec.next.refused?.held === 'layeredits',
     `layer-edits/apply-declined: a panel Apply declined behind an agent's Layer edits is not left pending, and names Layer edits as the holder (${JSON.stringify([dec.next.applyState, dec.next.refused])})`);
+}
+
+// ---- the panel's Remap run (#5563) ---------------------------------------------------------------------------
+// (Mutations: the reducer's `remap-result` case dropped → `remap/verdict`; `remap` dropped from `unpend` or `AGENT_OP` → `remap/declined`.)
+{
+  const out = { ...init, remapState: 'pending' as const };
+  const v = step(out, { kind: 'remap-result', ok: true, headline: 'Cart · 3 layers changed', summary: 'Cart', causes: [], result: null });
+  ok(same(v.next.remapState, { ok: true, headline: 'Cart · 3 layers changed', summary: 'Cart', causes: [] }) && JSON.stringify(v.topics) === '["host"]', `remap/verdict: a run's result fills its own slot, and History repaints (${JSON.stringify([v.next.remapState, v.topics])})`);
+  const no = step(out, { kind: 'refused', code: 'busy', cmd: 'remap', agent: false, message: 'Build set is already running. Try again when it finishes.', held: 'build-components' });
+  // Mutations: the reading kept after the run, or taken with none out → `remap/progress`.
+  const p = step(out, { kind: 'remap-progress', done: 3, total: 9, version: 'v' });
+  ok(same(p.next.remapProgress, { done: 3, total: 9 }) && JSON.stringify(p.topics) === '["host:progress"]' && step(p.next, { kind: 'remap-result', ok: true, headline: 'x', summary: 'x', causes: [], result: null }).next.remapProgress === null
+    && step(init, { kind: 'remap-progress', done: 3, total: 9, version: 'v' }).next.remapProgress === null, `remap/progress: a run's reading is kept while it goes, and not after (${JSON.stringify([p.next.remapProgress, p.topics])})`);
+  ok(no.next.remapState === null && no.next.refused?.op === 'remap', `remap/declined: a run the file was too busy for is not left pending (${JSON.stringify([no.next.remapState, no.next.refused])})`);
 }
 
 // ---- a declined second write (#1957) ---------------------------------------------------------------------

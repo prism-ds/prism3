@@ -34,7 +34,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MARKERS = ['p3-test-hooks', '__prism3TestEdit'];
+const MARKERS = ['p3-test-hooks', '__prism3TestEdit', '__prism3Messages'];
 
 let failed = 0;
 let executed = 0;
@@ -77,6 +77,9 @@ ok(bundle.length > 100_000, `the deployed bundle is a real bundle (${bundle.leng
     all.length ? `${all.length} occurrence(s); first …${bundle.slice(Math.max(0, all[0] - 120), all[0] + 40).replace(/\s+/g, ' ')}…` : '');
 }
 
+// #5484: the message cards' hook, held the same way.
+ok(bundle.length > 0 && !bundle.includes('__prism3Messages'), `the deployed bundle (build-site.mjs) carries no "__prism3Messages"`);
+
 // #5565 S1: the plugin-only views never reach the web page. `commit.isFigma` is a run-time flag esbuild cannot prune, so
 // the lends and mounts that reach these modules are gated on the `PRISM3_HOST` define (`main.ts`, `shell/frame.ts`), and
 // the web build drops each module whole (about 43 KB gzip). The oracle is the source map's `sources`, the files esbuild
@@ -113,6 +116,31 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   ok(bundle.length > 0 && !bundle.includes(OLD_PATH), 'the deployed bundle (build-site.mjs) carries no token rename history');
 }
 
+// #4869: what the page leaves for later, or never reads. Each oracle is a sentence typed here, which its source must still hold.
+//   · Start's review and the engine's review model are in `dist/start-review.js`, fetched once the page is idle. MUTATION:
+//     `start-area.ts` importing `./start-review-view` → `carries none of Start's review`.
+//   · Theme's Motion page is in `dist/motion.js`, the same way. MUTATION: `frame.ts` importing `../domains/motion` → the
+//     build stops (`build-site.mjs exits 0`), naming each module both files would hold.
+//   · The handler for the plugin's host messages is in neither file: the web gets none. MUTATION: `entry.ts` passing
+//     `handleHostMessage` without its `PRISM3_HOST` gate → `carries no host message handler`.
+{
+  let later = '';
+  for (const [file, what, words] of [
+    ['start-review.js', "Start's review", ['prism3-file-seed/', 'review-overview-tiles']],
+    ['motion.js', "Theme's Motion page", ['motion-wall-live', 'motion-style-guide', 'motion-stage']],
+  ] as const) {
+    const at = join(HERE, 'public/dist', file);
+    const part = existsSync(at) ? readFileSync(at, 'utf8') : '';
+    ok(words.every((w) => part.includes(w)), `dist/${file} holds ${what}`);
+    ok(bundle.length > 0 && !words.some((w) => bundle.includes(w)), `the deployed bundle carries none of ${what}`);
+    ok(part.length > 0 && !/\bfrom\s*["'](?!\.\/main\.js["'])/.test(part) && !part.includes('p3-lent:'), `dist/${file} imports from main.js alone, so it brings no second copy of the page`);
+    later += part;
+  }
+  const HANDLED = 'restore-input-library';
+  ok(readFileSync(join(HERE, 'src/state/host-session.ts'), 'utf8').includes(HANDLED), `host-session.ts still handles "${HANDLED}" (so its absence from the bundle is not vacuous)`);
+  ok(bundle.length > 0 && !bundle.includes(HANDLED) && !later.includes(HANDLED), 'the deployed bundle carries no host message handler');
+}
+
 // #4869: the web page reads the icon set's names (`icon-map.ts` refuses a brand icon that isn't one) and draws none of its
 // glyphs, so the 63 drawings stay out: 9.6 KB gzip. The oracle is the SVG files, and the component specs chunk, which plans
 // them, must hold the same ones. MUTATION this fails by name: `icon-map.ts` importing `./component-glyphs` again.
@@ -122,11 +150,13 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   const specs = join(HERE, 'public/dist/component-specs.js');
   const chunk = existsSync(specs) ? readFileSync(specs, 'utf8') : '';
   ok(drawings.length >= 60 && drawings.every((d) => d.length > 10 && chunk.includes(d)), `the component specs chunk carries every icon's drawing (${drawings.length}), so their absence from the page is not vacuous`);
-  const carried = drawings.filter((d) => bundle.includes(d));
-  ok(bundle.length > 0 && !carried.length && bundle.includes('chevron-double-left'), `the deployed bundle (build-site.mjs) carries the icon set's names and none of its drawings`, `${carried.length} drawings`);
+  // #5484: but the Banner's four level icons, which a message card draws, typed here (`shell/message-cards.ts`).
+  const LEVELS = ['alert-fill.svg', 'checkbox-circle-fill.svg', 'error-warning-fill.svg', 'information-fill.svg'];
+  const carried = readdirSync(icons).filter((f) => f.endsWith('.svg')).filter((_, i) => bundle.includes(drawings[i])).sort();
+  ok(bundle.length > 0 && JSON.stringify(carried) === JSON.stringify(LEVELS) && bundle.includes('chevron-double-left'), `the deployed bundle (build-site.mjs) carries the icon set's names and none of its drawings but a message card's four`, carried.join(', '));
 }
 
-const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history, + the icon drawings (#4869)
+const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2 + 2 + 8 + 1; // + the cards' hook (#5484), + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history, + the icon drawings (#4869), + what the page leaves for later or never reads (#4869)
 if (executed !== EXPECTED) { failed++; console.error(`  ✗ ran ${executed} checks, expected ${EXPECTED}`); }
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nprod bundle: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);

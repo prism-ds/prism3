@@ -594,6 +594,7 @@
         "button-destructive",
         "button-neutral",
         "card-number-field",
+        "choice-tile",
         "flush-icon-button",
         "flush-icon-button-destructive",
         "flush-icon-button-neutral",
@@ -1116,6 +1117,13 @@
       "kind": "drawn",
       "glyph": "minus"
     },
+    "choice-tile.visual": {
+      "component": "choice-tile",
+      "part": "visual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
     "counter.decrement": {
       "component": "counter",
       "part": "decrement",
@@ -1260,6 +1268,7 @@
     "menu-item.leadingVisual": {
       "component": "menu-item",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1360,6 +1369,7 @@
     "segmented-control-segment.leadingVisual": {
       "component": "segmented-control-segment",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1404,6 +1414,7 @@
     "tab-item.leadingVisual": {
       "component": "tab-item",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
