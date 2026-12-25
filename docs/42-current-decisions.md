@@ -130,7 +130,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | plain HTML/CSS ships a written behavior contract per interactive component, and web components carry their own behavior (Q-BH1 A) | 2026-11-18 | `docs/41-internal-and-ejected.md` §7.2 | #2454 |
 | the scrim's steps are declared taste, not a derivation | 2026-11-18 | `docs/20-interactive-color-system.md` §8.3 | #1043 |
 | a hero with no hue (chroma 0.015 or less) takes a near-black main button in light and a near-white one in dark, with the info color for the focus ring (Q-R10.4 B, Q-BL2.4 A, Q-BL2.5 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
-| a button's hover and pressed colors go the same way when its ramp has no room for both one way (Q-R10.11 B) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
+| a button's hover and pressed colors go the same way when its ramp has no room for both one way (Q-R10.11 B), and so do a link's (Q-BL2.6 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | a light button takes a white label where one shade darker fits it; under a dark label its hover and pressed fills get lighter, down to 2:1 on the page, so no page label fades (Q-R10.9 B, Q5792.13 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | a red brand's Delete is the standard red, stepped until it is 15 ΔE from the main button; red is within 12° of hue 27; a brand that places danger itself keeps its own (Q-R10.5 B, Q-R10.6 B) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | the export package — no Style Dictionary preset, no value-shape options, a ZIP, CSS from the Style Dictionary build | 2026-11-19 | `docs/12-token-press-monorepo-eval.md` §12 | #2425 |

@@ -60771,6 +60771,28 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(rings === 72 && faint.length === 0, `#5976 red brand (f): the focus ring clears 3:1 on a danger message in dark (${rings} brands; faint: ${faint.slice(0, 3).join('; ') || 'none'})`);
 }
 
+// ── #5976 — A LINK'S HOVER AND PRESSED GO THE SAME WAY (owner Q-BL2.6 A, 2026-12-23) ──
+// Steps are typed here: rest, hover, pressed, then a link's visited. MUTATIONS: the link's early return taken always, or either fallback (three close steps, two steps) dropped → (a);
+// `linkStateRungs` not read → (b).
+{
+  const made = (primary: object, more: object = {}) => resolveAllModes(brandTheme({ id: 'p5976link', primary, neutral: { hue: 260, chroma: 0.006 }, ...more } as unknown as BrandInput));
+  const seq = (ms: ReturnType<typeof made>, mode: string, family: string, states: string[]): string => { const R = ms.find((x) => x.mode === mode)!.roles; return states.map((s) => R[`${family}.${s}`]!.path.split('.').pop()).join(); };
+  const LINK = ['default', 'hover', 'pressed', 'visited'];
+  const NAVY = { l: 0.2, c: 0.1, h: 270 }, BLUSH = { l: 0.84, c: 0.02, h: 15 }, BLUE = { l: 0.5, c: 0.15, h: 250 };
+  const TYPED: Array<[string, object, string, string, string]> = [
+    ['navy', NAVY, 'light', 'text.link', '900,800,700,600'], ['navy', NAVY, 'light', 'icon.link', '900,800,700,600'], ['navy', NAVY, 'dark', 'inverse.text.link', '900,800,700,600'],
+    ['navy', NAVY, 'hc-light', 'text.link', '900,850,800,700'], ['blush', BLUSH, 'light', 'inverse.text.link', '150,100,050,025'],
+    // Two steps on one side only: hover and pressed take them, and visited goes to the other.
+    ['pale', { l: 0.9, c: 0.02, h: 0 }, 'dark', 'text.link', '100,050,025,150'],
+    // A mid blue, with room both ways, keeps its spacing (#1486).
+    ['blue', BLUE, 'light', 'text.link', '550,650,750,850'], ['blue', BLUE, 'dark', 'text.link', '350,250,150,050']];
+  const off = TYPED.map(([n, p, mode, f, want]) => [`${n} ${mode} ${f}`, seq(made(p), mode, f, LINK), want]).filter(([, got, want]) => got !== want);
+  ok(TYPED.length === 8 && off.length === 0, `#5976 link states (a): hover, pressed and visited go one way where the ramp runs out, and a link with room keeps its steps (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+
+  const own = seq(made(BLUSH, { linkStateRungs: { hover: 1 } }), 'light', 'inverse.text.link', LINK);
+  ok(own === '150,100,400,025', `#5976 link states (b): a link spacing the brand sets itself stays as it was (got ${own}, want 150,100,400,025)`);
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`

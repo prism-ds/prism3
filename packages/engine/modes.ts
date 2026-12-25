@@ -1421,7 +1421,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // ends, so a near-black button got darker on hover and then much lighter when pressed. Where the two land on opposite
   // sides of rest, or on one color, both take the side that has room for both: away from the page first, then the other.
   // Where neither side has the full steps, they take the side with two distinct colors, however close. A pair already on
-  // one side is returned as it was, so no other brand moves. Links are not here: their three states space themselves (#1486).
+  // one side is returned as it was, so no other brand moves. Links space their three states themselves (#1486), and take the same rule in `linkLadder`.
   const statePair = (palette: string, fromNum: number, rungs: (st: string) => number, d: number, guard?: { surf: RGB; min: number; seen?: RGB[] }): { hover: Cand; pressed: Cand } => {
     const own = { hover: walk(palette, fromNum, rungs('hover'), d, guard), pressed: walk(palette, fromNum, rungs('pressed'), d, guard) };
     const pal = palOf(palette), ramp = must(ramps.get(pal), `palette '${pal}'`);
@@ -2878,7 +2878,30 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // `num` field, and the base is a `RatedNum`; the path is the identity both share.
     const allDistinct = (o: { hover: Cand; pressed: Cand; visited: Cand }) =>
       new Set([linkBase.path, o.hover.path, o.pressed.path, o.visited.path]).size === 4;
-    const linkLadder = allDistinct(perc) ? perc : plainLink;
+    const spaced = allDistinct(perc) ? perc : plainLink;
+    // HOVER AND PRESSED GO THE SAME WAY (#5976, owner Q-BL2.6 A), as a button's do (`statePair`). Only where the ramp runs out and
+    // the two land on opposite sides of the resting link: all three states take the side with room for three, spaced to be seen
+    // where it can be, away from the page first. Where neither side has three, hover and pressed share one with two and visited keeps
+    // its own step. A state the brand spaces itself (`linkStateRungs`) leaves the ladder as it was.
+    const linkLadder = ((): typeof spaced => {
+      const pal = palOf(linkPal), ramp = must(ramps.get(pal), `palette '${pal}'`), numOf = (c: Cand): number => must(ramp.find((x) => `${ns}.${pal}.${x.key}` === c.path), c.path).num;
+      if (theme.linkStateRungs || (numOf(spaced.hover) - linkNum) * (numOf(spaced.pressed) - linkNum) > 0) return spaced;
+      const guard: { surf: RGB; min: number; seen?: RGB[] } | undefined = linkGuard;
+      const holds = (c: RGB): boolean => !guard || (contrast(c, guard.surf) >= guard.min && (guard.seen ?? []).every((x) => contrast(c, x) >= Math.min(guard.min, BODY_TEXT_FLOOR)));
+      const at = (x: Step): Cand => cand(`${ns}.${pal}.${x.key}`, x.rgb);
+      const sides = [g.dir, -g.dir].map((d) => ramp.filter((x) => (x.num - linkNum) * d > 0 && holds(x.rgb)).sort((a, b) => d * (a.num - b.num)));
+      for (const room of sides) {
+        const seen: Step[] = [];
+        for (const x of room) if (seen.length < 3 && deltaE2000(x.rgb, seen.length ? seen[seen.length - 1]!.rgb : linkBase.rgb) >= LINK_STATE_DE) seen.push(x);
+        if (seen.length === 3) return { hover: at(seen[0]!), pressed: at(seen[1]!), visited: at(seen[2]!) };
+      }
+      for (const room of sides) if (room.length >= 3) return { hover: at(room[0]!), pressed: at(room[Math.floor((room.length - 1) / 2)]!), visited: at(room[room.length - 1]!) };
+      for (const [i, room] of sides.entries()) if (room.length === 2) {
+        const visited = [spaced.visited, ...sides[1 - i]!.map(at)].find((c) => c.path !== linkBase.path && !room.some((x) => at(x).path === c.path));
+        if (visited) return { hover: at(room[0]!), pressed: at(room[1]!), visited };
+      }
+      return spaced;
+    })();
     // Per-state override (#1510). A brand can pin how far an engaged state steps from the resting link: a
     // set `linkStateRungs.<st>` is a RUNG COUNT, walked the SAME way `plainLink` is — the plain
     // floor-clearing walk along the ground's own direction (`g.dir`), so it composes across all four link
