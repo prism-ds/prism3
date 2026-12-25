@@ -755,8 +755,14 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
     ok(same(list(), [['display', 'title', 'label'], ['display', 'title', 'label']]) && kept(), `#5761 Italic only on Label, from brand-b-dark: both its modes hold it, the main brand doesn't (${JSON.stringify(list())})`);
     for (const g of ['display', 'title', 'label']) T.setAddedBrandItalic(L, g, false);
     store.rebuild();
-    ok(same(list(), [null, null]) && kept(), `#5761 all upright, as the main brand is: the list is unset (${JSON.stringify(list())})`);
+    ok(same(list(), [[], []]) && kept(), `#5761 all upright, as the main brand is: Brand B keeps a list of its own (${JSON.stringify(list())})`);
+    T.setItalicStyle('display', 'only', new Set(), new Set()); store.rebuild();
+    ok(same(list(), [[], []]) && takes() && same(store.brandState.typography!.italicDefault, ['display']), `#5761 the main brand then sets Display italic: Brand B stays upright (${JSON.stringify(list())})`);
+    boot();
+    for (const m of [L, K]) delete (levers(m) as { italicDefault?: string[] }).italicDefault;
     store.brandState.typography = { ...store.brandState.typography, italicDefault: ['display'] } as BrandInput['typography'];
+    T.setAddedBrandItalic(L, 'label', false); store.rebuild();
+    ok(same(list(), [null, null]), `#5761 a chip already on writes nothing: with no list of its own, Brand B keeps following (${JSON.stringify(list())})`);
     T.setAddedBrandItalic(L, 'display', false); store.rebuild();
     ok(same(list(), [[], []]) && takes() && same(store.brandState.typography!.italicDefault, ['display']), `#5761 upright where the main brand is italic: an empty list of its own (${JSON.stringify(list())})`);
     boot();

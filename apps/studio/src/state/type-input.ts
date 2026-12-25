@@ -241,12 +241,12 @@ export const setItalicStyle = (g: string, to: ItalicStyle, italicG: ReadonlySet<
 export const addedBrandItalics = (mode: string): ReadonlySet<string> | null =>
   (brandState.customModes ?? []).some((m) => m.name === mode && m.brand !== undefined)
     ? new Set((getModeLever(mode, 'italicDefault') ?? brandState.typography?.italicDefault ?? []) as string[]) : null;
-/** Set `g` italic only, or upright, in every mode of the added brand `mode` belongs to. A list back at the main brand's is
- *  unset, as an import writes it (`brand-mode.ts`). */
+/** Set `g` italic only, or upright, in every mode of the added brand `mode` belongs to. Once chosen, the list is the brand's
+ *  own, even where it matches the main brand's: dropped, a later edit to the main brand would change this one. A chip
+ *  that is already on writes nothing. */
 export const setAddedBrandItalic = (mode: string, g: string, only: boolean): void => {
-  const main = new Set<string>(brandState.typography?.italicDefault ?? []);
-  const next = toggled(g, only, addedBrandItalics(mode) ?? main);
-  setModeLever(mode, 'italicDefault', next.length === main.size && next.every((x) => main.has(x)) ? undefined : next);
+  const now = addedBrandItalics(mode) ?? new Set<string>();
+  if (now.has(g) !== only) setModeLever(mode, 'italicDefault', toggled(g, only, now));
 };
 
 // ── line height and letter spacing (legacy `renderLeadingTracking`, `renderRepoints`, the nudges) ────
