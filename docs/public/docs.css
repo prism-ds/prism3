@@ -262,6 +262,8 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .search-keys { margin-top: 16px; padding: 12px 24px; border-top: 1px solid var(--line); font: var(--note); color: var(--quiet); }
 .tw tr { scroll-margin-top: 24px; }
 .tw tr:target { background: var(--stage); }
+/* Forced colors drops the fill, so the row search landed on keeps a line around it. */
+@media (forced-colors: active) { .tw tr:target { outline: 2px solid; outline-offset: -2px; } }
 
 .uimsg { max-width: 680px; padding: 16px 24px; border-radius: 4px; background: var(--stage); }
 .uimsg figcaption { font: var(--note); color: var(--quiet); }
