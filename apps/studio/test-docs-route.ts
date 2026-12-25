@@ -298,22 +298,32 @@ try {
   const home = await get('/docs/');
   const landing = home.body.toString('utf8');
   const content = readFileSync(join(REPO, 'docs/public/index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '').trim();
-  ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(content), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
+  // What is filled in, counted and read here: a component is a file the engine writes, and the newest release leads its index.
+  const release = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string; date: string }[] }).releases[0];
+  const counted = readdirSync(join(REPO, 'packages/engine/out/components')).filter((f) => f.endsWith('.md') && !f.startsWith('_')).length;
+  const filled = content.replace('{{components}}', String(counted)).replace('{{version}}', release.version).replace('{{date}}', release.date);
+  ok(!/\{\{/.test(filled) && filled !== content, `the home page counts the ${counted} components and names release ${release.version}`);
+  ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(filled), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
   ok((await get('/docs/index.html')).body.equals(home.body), 'GET /docs/index.html answers the same page');
-  const landingGuides = [...content.matchAll(/href="guides\/([^"]+)"/g)].map((m) => m[1]).filter((h) => h !== 'features.html');
-  ok(JSON.stringify(landingGuides) === JSON.stringify(order), "the landing page lists the guide pages in index.md's order", `got ${landingGuides.join(', ')}`);
+  // The three doors and what is behind each, typed from the approved drawing (Q-DS9); "Working with AI" joins the third with its page.
+  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/agent-link.html', 'llms.txt']]];
+  const doors = [...(/<div class="doors">([\s\S]*?)<\/div>/.exec(landing)?.[1] ?? '').matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [/<h2[^>]*>([^<]*)</.exec(m[1])?.[1], [...m[1].matchAll(/href="([^"]+)"/g)].map((l) => l[1])]);
+  ok(JSON.stringify(doors) === JSON.stringify(DOORS), 'the home page opens on its three doors', JSON.stringify(doors));
+  ok(content.includes('href="guides/index.html"'), 'the home page links the list of every guide');
   const lost404 = await get('/docs/no/such/page');
   ok(lost404.status === 404 && lost404.type.startsWith('text/html'), 'an address nothing is at answers 404 with a page', `got ${lost404.status} ${lost404.type}`);
   /** The rail below its guides, from this file: every link, and the pages each one stands for. */
   const RAIL = [...['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`), 'components/index.html', ...['form', 'navigation', 'overlay', 'feedback', 'foundations', 'data', 'layout'].map((g) => `components/index.html#${g}`), 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html'];
   const latest = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string }[] }).releases[0].version;
+  /** The guides under Get started, from the approved drawing (Q-DS6); the rest follow under Guides, in index.md's order. */
+  const START = ['start-here.html', 'theme-a-brand.html', 'use-tokens-in-an-app.html'];
   const shells: [string, string, string][] = [['index.html', landing, ''], ['404.html', lost404.body.toString('utf8'), '/docs/']];
   for (const n of drawnNames) shells.push([`${n}.html`, (await get(`/docs/${n}.html`)).body.toString('utf8'), '../']);
   for (const [at, html, root] of shells) {
     const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
     const links = [...rail.matchAll(/<li><a href="([^"]+)"/g)].map((m) => m[1]);
-    const want = [...order.map((h) => `guides/${h}`), ...RAIL].map((h) => root + h);
-    ok(JSON.stringify(links) === JSON.stringify(want), `${at}'s rail lists the guides in index.md's order, then the foundations, the components and the reference pages`, `got ${links.join(', ')}`);
+    const want = [...[...START, ...order.filter((h) => !START.includes(h))].map((h) => `guides/${h}`), ...RAIL].map((h) => root + h);
+    ok(JSON.stringify(links) === JSON.stringify(want), `${at}'s rail lists Get started, the other guides in index.md's order, then the foundations, the components and the reference pages`, `got ${links.join(', ')}`);
     const current = [...rail.matchAll(/<li><a href="([^"]+)" aria-current="(\w+)"/g)].map((m) => `${m[1].slice(root.length)} ${m[2]}`);
     const [section, page] = at.split('/');
     const here = want.includes(root + at) ? [`${at} page`] : /^(releases|reports)$/.test(section) && page ? [`${section}/index.html true`] : [];
