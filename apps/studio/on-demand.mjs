@@ -14,6 +14,10 @@
  * from the part's own text (`seal`), so a part from another build fails to load, and Start says so, rather than running
  * against names that have moved.
  *
+ * ONE COPY OF EACH MODULE. A module only a part uses belongs in its `own`. Left out, it is bundled into `main.js`, and takes a
+ * second copy of whatever it imports from `own` with it, so the two halves of a page would each keep their own state. The
+ * build stops there and names the module (`heldTwice`).
+ *
  * WEB ONLY. The plugin has one offline file and bundles every part (`apps/plugin/src/ui/on-demand-parts.ts`).
  */
 import { build as esbuild } from 'esbuild';
@@ -28,11 +32,13 @@ const ENTRY = resolve(HERE, 'src/web-entry.ts');
 
 /** The one module that loads the parts. */
 const LOADER = 'apps/studio/src/web-on-demand.ts';
-/** Each part: its file, the module it starts at, and every module it holds. */
+/** Each part: its file, the module it starts at, every module it holds, and any of
+ *  those `main.js` may hold a copy of too: words and functions that keep nothing between calls. */
 export const PARTS = [{
   file: 'start-review.js',
   entry: 'apps/studio/src/shell/start-review-view.ts',
   own: ['apps/studio/src/shell/start-review-view.ts', 'apps/studio/src/state/start-review.ts', 'packages/engine/file-seed.ts', 'packages/engine/file-review.ts'],
+  twice: ['apps/studio/src/state/start-review.ts'],
 }, {
   file: 'motion.js',
   entry: 'apps/studio/src/domains/motion-page.ts',
@@ -103,11 +109,23 @@ export const bundlePart = async (part, options = {}) => {
   };
 };
 
+/** The modules `main.js` holds that a part holds too, each as a build error. */
+const heldTwice = (metafile) => {
+  const main = Object.values(metafile.outputs).find((o) => o.entryPoint && resolve(process.cwd(), o.entryPoint) === ENTRY);
+  const held = new Set(Object.entries(main?.inputs ?? {}).filter(([, i]) => i.bytesInOutput > 0).map(([f]) => pathOf(resolve(process.cwd(), f))));
+  const users = (m) => Object.entries(metafile.inputs).filter(([f, i]) => held.has(pathOf(resolve(process.cwd(), f))) && i.imports.some((x) => pathOf(resolve(process.cwd(), x.path)) === m)).map(([f]) => pathOf(resolve(process.cwd(), f)));
+  return PARTS.flatMap((p) => p.own.filter((m) => held.has(m) && !p.twice?.includes(m)).map((m) => ({
+    text: `${m} is in main.js and in ${p.file}, so the page would run two copies of it. Add what imports it to the part's \`own\` in on-demand.mjs, or import it through its slot: ${users(m).join(', ')}`,
+  })));
+};
+
 /** The esbuild plugin for every web build. */
 export const onDemand = () => ({
   name: 'p3-on-demand',
   setup(b) {
     const made = new Map();
+    b.initialOptions.metafile = true;
+    b.onEnd((r) => ({ errors: r.metafile ? heldTwice(r.metafile) : [] }));
     b.onStart(async () => { for (const p of PARTS) made.set(p.entry, await bundlePart(p, b.initialOptions)); });
     b.onResolve({ filter: /.*/ }, (args) => {
       if (args.kind === 'entry-point') {
