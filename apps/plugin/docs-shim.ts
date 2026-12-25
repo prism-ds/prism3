@@ -3,6 +3,8 @@
  * used by `test-docs-parts.ts` and by the picture tool (`tools/docs-sheets/`). A host only: it imports nothing of the plugin.
  *
  * It holds the rules those depend on, and refuses what Figma refuses:
+ *   · `resize` on a text fixes its size (`textAutoResize` reads NONE after it, as measured live, #4488), and turning HEIGHT
+ *     back on gives it its height again;
  *   · an instance takes no new layer, and a layer inside one takes no size (`resize` is dropped, as measured live, #259);
  *   · `setProperties` takes the property's full key (`Title#4:0`) and throws on any other, and writes every layer that
  *     refers to it; a text it writes needs its font loaded, as writing `characters` does;
@@ -12,6 +14,9 @@
  * It counts host calls and property writes (`writes`), so a test can say what one row costs. It lays nothing out: the
  * picture tool hands that to a browser, and a test reads the sizing asked for.
  */
+import { buildAnimationStylesPlan, buildFigmaTextStyles } from '@prism3/engine/figma';
+import { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript } from '@prism3/engine/harness';
+
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 export interface DocsVar { id: string; name: string; variableCollectionId: string; resolvedType: string; description: string; valuesByMode: Record<string, unknown>; scopes?: string[] }
 export interface DocsCol { id: string; name: string; modes: { modeId: string; name: string }[]; defaultModeId: string }
@@ -30,9 +35,16 @@ export class DocsHost {
   /** Fonts `loadFontAsync` refuses, as `family|style`. */
   refuse = new Set<string>();
   versions = 0;
+  /** The file's effect, paint and grid styles (`wholeFile`). */
+  effects: Any[] = []; paints: Any[] = []; grids: Any[] = []; animations: Any[] = [];
   writes = 0;
+  /** Properties read off nodes by the code under test: what the host reads for itself (`quiet`) is not counted. */
+  reads = 0;
+  private quiet<T>(f: () => T): T { const had = this.reads; try { return f(); } finally { this.reads = had; } }
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
   failInstance = Infinity;
+  /** On: an instance lists none of its component's properties, as Figma does until the turn after the part was made (#4900). */
+  lateProps = false;
   private seq = 0;
   constructor(readonly cols: DocsCol[] = [], readonly vars: DocsVar[] = [], readonly styles: DocsStyle[] = []) {}
 
@@ -46,6 +58,9 @@ export class DocsHost {
       id: `${++this.seq}:1`, type, parent: null, removed: false,
       get children() { return type === 'TEXT' ? undefined : kids; },
       get explicitVariableModes() { return { ...modes }; },
+      /** On an instance: each layer in it with a field of its own, as Figma lists them. */
+      get overrides() { return raw.type !== 'INSTANCE' ? undefined : host.quiet(() => [raw, ...raw.findAll(() => true)].filter((n: Any) => n._over.size).map((n: Any) => ({ id: n.id, overriddenFields: [...n._over] }))); },
+      _over: new Set<string>(),
       componentPropertyDefinitions: undefined, componentProperties: undefined, mainComponent: null,
       _data: data, _kids: kids, _own: own,
       setSharedPluginData: (ns: string, k: string, v: string) => { host.writes++; if (v === '') delete data[`${ns}/${k}`]; else data[`${ns}/${k}`] = v; },
@@ -77,10 +92,11 @@ export class DocsHost {
         host.writes++;
         if (host.instanceAbove(raw.parent, true)) return; // dropped, as Figma drops it
         own.width = w; own.height = h;
+        if (type === 'TEXT') own.textAutoResize = 'NONE';
       },
       findAll: (p: (n: Any) => boolean) => { const o: Any[] = []; const walk = (n: Any): void => { for (const k of n._kids) { if (p(k)) o.push(k); walk(k); } }; walk(self); return o; },
       findOne: (p: (n: Any) => boolean) => raw.findAll(p)[0] ?? null,
-      findAllWithCriteria: (c: { types: string[] }) => raw.findAll((n: Any) => c.types.includes(n.type)),
+      findAllWithCriteria: (c: { types: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) => raw.findAll((n: Any) => c.types.includes(n.type) && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => n._data[`${c.sharedPluginData!.namespace}/${k}`]))),
       setExplicitVariableModeForCollection: (c: Any, mode: string) => {
         if (!c || typeof c !== 'object' || !c.id) throw new Error('in setExplicitVariableModeForCollection: Expected a collection');
         if (!host.cols.find((x) => x.id === c.id)?.modes.some((m) => m.modeId === mode)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${mode}`);
@@ -92,8 +108,12 @@ export class DocsHost {
         if (!s) throw new Error(`in setTextStyleIdAsync: no style ${id}`);
         if (!host.loaded.has(faceKey(s.fontName))) throw new Error(`in setTextStyleIdAsync: unloaded font "${s.fontName.family} ${s.fontName.style}"`);
         host.writes++;
-        Object.assign(own, { textStyleId: id, fontName: { ...s.fontName }, fontSize: s.fontSize, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing });
+        Object.assign(own, { textStyleId: id, fontName: { ...s.fontName }, fontSize: s.fontSize, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, boundVariables: { ...((own.boundVariables ?? {}) as object), ...s.boundVariables } });
+        if (host.instanceAbove(self, true)) raw._over.add('textStyleId');
       },
+      setEffectStyleIdAsync: async (id: string) => { const s = host.effects.find((x) => x.id === id); if (!s) throw new Error(`in setEffectStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { effectStyleId: id, effects: s.effects }); },
+      setFillStyleIdAsync: async (id: string) => { const s = host.paints.find((x) => x.id === id); if (!s) throw new Error(`in setFillStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { fillStyleId: id, fills: s.paints }); },
+      applyAnimationStyle: (id: string) => { if (!host.animations.some((x) => x.id === id)) throw new Error(`in applyAnimationStyle: no style ${id}`); host.writes++; own.animationStyleId = id; return id; },
       getStyledTextSegments: () => [{ fontName: own.fontName, start: 0, end: String(own.characters).length }],
       getMainComponentAsync: async () => raw.mainComponent,
       // The grid the old tables are drawn in: a cell's place, and nothing of its tracks' widths.
@@ -115,29 +135,31 @@ export class DocsHost {
           for (const k of n._kids) { const kc = copy(k, false); c._kids.push(kc); kc._setParent(c); }
           return c;
         };
-        const inst = copy(self, true);
+        const inst = host.quiet(() => copy(self, true));
         const defs = (raw.parent?.type === 'COMPONENT_SET' ? raw.parent : raw).componentPropertyDefinitions ?? {};
-        inst._asInstance(self, Object.fromEntries(Object.entries(defs).map(([k, d]: Any) => [k, { type: d.type, value: d.defaultValue }])));
+        inst._asInstance(self, Object.fromEntries(Object.entries(host.lateProps ? {} : defs).map(([k, d]: Any) => [k, { type: d.type, value: d.defaultValue }])));
         host.current?._kids.push(inst);
         inst._setParent(host.current ?? null);
         return inst;
       },
       _from: (n: Any) => { Object.assign(own, n._own); modes = { ...n.explicitVariableModes }; },
       _asInstance: (main: Any, props: Any) => { raw.mainComponent = main; raw.componentProperties = props; },
+      _retype: (k: string, v: unknown) => { if (raw.componentProperties?.[k]) raw.componentProperties = { ...raw.componentProperties, [k]: { ...raw.componentProperties[k], value: v } }; },
       detachInstance: () => { if (type !== 'INSTANCE') throw new Error('in detachInstance: not an instance'); raw.type = 'FRAME'; raw.mainComponent = null; raw.componentProperties = undefined; return self; },
       setProperties: (p: Record<string, unknown>) => {
         host.writes++;
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
-        for (const n of [self, ...raw.findAll(() => true)]) {
+        host.quiet(() => { for (const n of [self, ...raw.findAll(() => true)]) {
           const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
-          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; }
+          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; n._over.add('characters'); }
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
-        }
+        } });
         raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
       },
     };
     const self: Any = new Proxy(raw, {
       get(t, k) {
+        if (typeof k === 'string' && k[0] !== '_') host.reads++;
         if (typeof k === 'string' && raw.removed && !['id', 'removed', '_kids', '_kill'].includes(k)) throw new Error(`in get_${k}: The node with id "${raw.id}" does not exist`);
         return k in t ? t[k] : (own as Any)[k];
       },
@@ -151,6 +173,11 @@ export class DocsHost {
         if (/^layoutSizing/.test(String(k)) && v === 'HUG' && type !== 'TEXT' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(String(own.layoutMode))) throw new Error('in set_layoutSizing: HUG can only be set on auto-layout frames');
         if (k in t && !['parent'].includes(String(k))) throw new Error(`in set_${String(k)}: no setter for property`);
         (own as Any)[k] = v;
+        if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
+        if (host.instanceAbove(self, true)) raw._over.add(String(k));
+        // A word retyped in an instance is written into the property the layer is tied to, as Figma writes it.
+        const tied = k === 'characters' ? (own.componentPropertyReferences as Record<string, string> | undefined)?.characters : undefined;
+        if (tied) for (let p = raw.parent; p; p = p.parent) if (p.type === 'INSTANCE') { p._retype(tied, v); break; }
         return true;
       },
     });
@@ -173,6 +200,7 @@ export class DocsHost {
       createFrame: () => host.fresh('FRAME'), createText: () => host.fresh('TEXT'), createComponent: () => host.fresh('COMPONENT'),
       combineAsVariants: (ns: Any[], parent: Any) => { const s = host.fresh('COMPONENT_SET'); for (const n of ns) s.appendChild(n); parent.appendChild(s); return s; },
       getLocalTextStylesAsync: async () => host.styles,
+      getLocalEffectStylesAsync: async () => host.effects, getLocalPaintStylesAsync: async () => host.paints, getLocalGridStylesAsync: async () => host.grids, getLocalCustomAnimationStylesAsync: async () => host.animations,
       variables: {
         getLocalVariableCollectionsAsync: async () => host.cols,
         getLocalVariablesAsync: async (t?: string) => host.vars.filter((v) => !t || v.resolvedType === t),
@@ -203,3 +231,48 @@ export const brandFile = (readJson: (file: string) => Any, modes: readonly strin
   });
   return new DocsHost(cols, vars, styles);
 };
+
+/** `brandFile` with everything else the style guides draw: sizes, fonts, breakpoints and every kind of style, each bound to
+ *  its variable as Apply Theme binds it. `script.latin` and `script.arabic` are read where `readJson` has them (#5818). */
+export const wholeFile = (readJson: (file: string) => Any, modes?: readonly string[]): DocsHost => {
+  const host = brandFile(readJson, modes), has = (f: string): Any => { try { return readJson(f); } catch { return null; } };
+  const ids = new Map(host.vars.map((v) => [v.name, v.id]));
+  const add = (name: string, files: readonly [string, Any][]): void => {
+    if (!files.length) return;
+    let col = host.cols.find((c) => c.name === name);
+    if (!col) host.cols.push(col = { id: `VariableCollectionId:${name}`, name, modes: files.map(([mode], i) => ({ modeId: `${name}:${i}`, name: mode })), defaultModeId: `${name}:0` });
+    const byMode = files.map(([, f]) => new Map((f.variables as Any[]).map((v) => [v.name, v])));
+    for (const v of files[0][1].variables as Any[]) {
+      const id = `VariableID:${v.name}`;
+      ids.set(v.name, id);
+      host.vars.push({ id, name: v.name, variableCollectionId: col.id, resolvedType: v.resolvedType, description: v.description, scopes: v.scopes, ...(v.hiddenFromPublishing ? { hiddenFromPublishing: true } : {}),
+        valuesByMode: Object.fromEntries(byMode.map((m, i) => [`${name}:${i}`, m.get(v.name)])) } as DocsVar);
+    }
+  };
+  for (const f of ['core.dimension', 'core.font', 'opacity', 'border-width', 'space', 'size', 'text-spacing', 'icon', 'focus', 'control']) { const j = has(`${f}.json`); if (j) add(j.$collection, [['Default', j]]); }
+  add('type-sets', ['desktop', 'mobile'].flatMap((m): [string, Any][] => { const j = has(`type-sets.${m}.json`); return j ? [[m, j]] : []; }));
+  add('script', ['latin', 'arabic'].flatMap((m): [string, Any][] => { const j = has(`script.${m}.json`); return j ? [[m, j]] : []; }));
+  add('layout', ['xs', 'sm', 'md', 'lg', 'xl', '2xl'].flatMap((m): [string, Any][] => { const j = has(`layout.${m}.json`); return j ? [[m, j]] : []; }));
+  // Every id is known now, so each value that names a variable aliases it.
+  const alias = (v: Any): unknown => (v?.alias && ids.has(v.alias.name) ? { type: 'VARIABLE_ALIAS', id: ids.get(v.alias.name) } : v?.value);
+  for (const v of host.vars) for (const [m, x] of Object.entries(v.valuesByMode)) if (x && typeof x === 'object' && 'resolvedType' in x) v.valuesByMode[m] = alias(x);
+  for (const [i, s] of (readJson('text-styles.json').styles as Any[]).entries()) host.styles[i].boundVariables = Object.fromEntries(Object.entries(s.properties as Record<string, Any>).flatMap(([k, p]) => (p.bound ? [[k, { type: 'VARIABLE_ALIAS', id: ids.get(p.variable) }]] : [])));
+  // A size or a line height bound to a layer of its own (`script`) resolves through it.
+  const read = (id: string | undefined, hop = 0): Any => { const v = host.vars.find((x) => x.id === id), raw = v && (Object.values(v.valuesByMode)[0] as Any); return raw?.type === 'VARIABLE_ALIAS' && hop < 9 ? read(raw.id, hop + 1) : raw; };
+  for (const s of host.styles) {
+    const b = s.boundVariables as Record<string, { id: string }>, of = (k: string, was: Any): Any => (b[k] ? read(b[k].id) : was), px = (k: string, was: Any): Any => (b[k] ? { unit: 'PIXELS', value: read(b[k].id) } : was);
+    Object.assign(s, { fontName: { family: of('fontFamily', s.fontName.family), style: of('fontStyle', s.fontName.style) }, fontSize: of('fontSize', s.fontSize), lineHeight: px('lineHeight', s.lineHeight), letterSpacing: px('letterSpacing', s.letterSpacing) });
+  }
+  const styles = (f: string): Any[] => (has(f)?.styles ?? []).map((s: Any, i: number) => ({ id: `S:${f}:${i}`, ...s }));
+  host.effects = styles('shadow-styles.json');
+  host.paints = styles('gradient-styles.json').map((s) => ({ ...s, paints: [{ type: s.paintType, gradientStops: s.stops.map((st: Any) => ({ position: st.position, color: st.color, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: ids.get(st.alias) } } })) }] }));
+  host.grids = styles('grid-styles.json');
+  return host;
+};
+/** The animation styles Apply Theme writes for a brand, as a file lists them. */
+export const animationsOf = (theme: Parameters<typeof buildAnimationStylesPlan>[0]): Any[] => buildAnimationStylesPlan(theme).styles.map((s, i) => ({ id: `S:animation:${i}`, name: s.name, description: s.description,
+  animationEntries: s.entries.map((e) => ({ name: '', styleId: e.kind === 'opacity' ? 'Opacity' : e.kind === 'scale' ? 'Scale' : 'Position' })) }));
+/** A brand's fonts and text styles emitted anew, by file: how a file reads with Arabic on, which no committed brand has. */
+export const arabicFiles = (theme: Parameters<typeof buildFigmaFont>[0]): Record<string, Any> => Object.fromEntries([
+  ...[...buildFigmaFont(theme).filter((f) => f.$collection === 'core')].map((f) => ['core.font.json', f]), ...buildFigmaFontFluid(theme).map((f) => [`type-sets.${f.$mode}.json`, f]),
+  ...buildFigmaScript(theme).map((f) => [`script.${f.$mode}.json`, f]), ['text-styles.json', buildFigmaTextStyles(theme)]]);

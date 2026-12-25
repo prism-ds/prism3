@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<!--
+  The page around every docs page (#3176, #5983): the home page, every guide, release note and report, and the 404.
+  apps/studio/docs-markdown.mjs fills each {{slot}}, cuts out each part:name fragment below to draw it where a page needs
+  it, and drops every comment here, so this one never reaches a page. {{root}} is the way from a page back to /docs/.
+  Every string the shell adds lives in this file, so the US-English and voice gates scan them. The look is direction B,
+  our Figma sheets as a website (Q-DS1): docs.css holds it, and apps/studio/docs-look.ts is the table both it and the
+  sheets are checked against. New words here are DRAFT. Behavior: docs.js.
+-->
+<link rel="stylesheet" href="{{root}}docs.css">
+<script src="{{root}}docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+<nav class="rail" id="rail" aria-label="Docs">
+  <a class="mark" href="{{root}}index.html">Prism3</a>
+  <button class="tool rail-close" type="button" data-menu="close" aria-label="Close menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg></button>
+  <h2>Guides</h2>
+  <ul>{{guides}}</ul>
+  <h2>Reference</h2>
+  <ul>
+    <li><a href="{{root}}guides/features.html">Feature reference</a></li>
+    <li><a href="{{root}}ecosystem/">Ecosystem map</a></li>
+    <li><a href="{{root}}reports/index.html">Reports</a></li>
+  </ul>
+  <h2>Releases</h2>
+  <ul>
+    <li><a href="{{root}}releases/index.html">Release notes</a></li>
+  </ul>
+</nav>
+<button class="scrim" type="button" data-menu="close" aria-label="Close menu" tabindex="-1"></button>
+<header class="top">
+  <button class="tool menu" type="button" data-menu="open" aria-expanded="false" aria-controls="rail"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4.5h12M2 8h12M2 11.5h12"/></svg>Menu</button>
+  <nav class="path" aria-label="Where you are">{{path}}</nav>
+  <button class="tool theme" type="button" data-theme-next><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg><span class="theme-label">Theme: </span><span data-theme-name data-system="Auto" data-light="Light" data-dark="Dark">Auto</span></button>
+</header>
+<main id="main" tabindex="-1">
+{{article}}
+{{pager}}<footer class="foot">
+  <span>Prism3 {{version}}</span>
+{{source}}  <a href="{{root}}llms.txt">llms.txt</a>
+</footer>
+</main>
+</div>
+</body>
+</html>
+<!-- part:title -->{{text}} · Prism3 docs<!-- /part -->
+<!-- part:title-home -->Prism3 docs<!-- /part -->
+<!-- part:guide --><li><a href="{{root}}guides/{{name}}.html">{{text}}</a></li><!-- /part -->
+<!-- part:section-guides -->Guides<!-- /part -->
+<!-- part:section-releases -->Release notes<!-- /part -->
+<!-- part:section-reports -->Reports<!-- /part -->
+<!-- part:path-home --><span aria-current="page">Prism3 docs</span><!-- /part -->
+<!-- part:path-index --><a href="{{root}}index.html">Prism3 docs</a> / <span aria-current="page">{{section}}</span><!-- /part -->
+<!-- part:path-page --><a href="{{root}}index.html">Prism3 docs</a> / <a href="index.html">{{section}}</a> / <span aria-current="page">{{text}}</span><!-- /part -->
+<!-- part:path-missing --><a href="{{root}}index.html">Prism3 docs</a> / <span aria-current="page">Page not found</span><!-- /part -->
+<!-- part:head --><div class="head{{plain}}">
+<h1>{{title}}</h1>
+{{lede}}{{tabs}}</div>
+{{list}}<!-- /part -->
+<!-- part:tabs --><nav class="tabs" aria-label="On this page">{{links}}</nav>
+<!-- /part -->
+<!-- part:list --><details class="on-page"><summary>On this page</summary><ul>{{links}}</ul></details>
+<!-- /part -->
+<!-- part:source -->  <a href="{{source}}">This page as Markdown: {{source}}</a>
+  <a href="https://github.com/prism-ds/prism3/blob/main/docs/public/{{folder}}/{{source}}">Source on GitHub</a>
+<!-- /part -->
+<!-- part:pager --><nav class="pager" aria-label="Previous and next page">{{prev}}{{next}}</nav>
+<!-- /part -->
+<!-- part:prev --><a class="prev" href="{{href}}"><small>Previous</small>{{text}}</a><!-- /part -->
+<!-- part:next --><a class="next" href="{{href}}"><small>Next</small>{{text}}</a><!-- /part -->
+<!-- part:picture --><figure class="shot"><img class="on-light" src="{{src}}-light.png" alt="{{text}}" loading="lazy"><img class="on-dark" src="{{src}}-dark.png" alt="{{text}}" loading="lazy"></figure><!-- /part -->
+<!-- part:message --><figure class="uimsg"><figcaption>Plugin message</figcaption><blockquote>{{text}}</blockquote></figure><!-- /part -->
+<!-- part:missing --><div class="head plain">
+<h1>Page not found</h1>
+<p class="lede">Nothing is at this address. It may be mistyped, or the page may have moved.</p>
+</div>
+<section class="sec" aria-labelledby="where"><div class="sec-h"><h2 id="where">Where to look</h2></div><div class="sec-b"><ul class="rows">
+<li><a href="{{root}}index.html">Prism3 docs</a><span>Every guide and reference page, listed.</span></li>
+<li><a href="{{root}}guides/features.html">Feature reference</a><span>What each surface can do, side by side.</span></li>
+</ul></div></section>
+<!-- /part -->

@@ -46,6 +46,7 @@
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +71,11 @@ const ok = (cond, label) => {
 };
 // #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
 hooks.net({ ok, finish });
+
+// The panel this suite drives must be at least as new as its sources (#2101): rebuilt for the web alone, `ui.html` is the
+// old panel, measured and reported as this one. The check and its roots: `../studio/test-bundle-freshness.mjs`.
+assertBundleFresh({ repo: REPO, bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
 
 let html;
 try {
@@ -2343,6 +2349,40 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     ok(errors.length === 0, `#5979 plugin: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+  // #6160 (owner: A): the file's saved brand can't be read, so the demo is on screen under a banner. Each way of starting asks
+  // first, says what Update file would do, and offers no Undo, since that brand was never on screen. DRAFT words, typed here.
+  // MUTATION: `guardFor` without its `restoreFailure` arm (main.ts) → every `#6160 … asks first`.
+  for (const [why, msg] of [['a brand this build refuses', { type: 'restore-input', input: { ...REF_LEGACY_BRAND, density: 'roomy' } }], ['a brand that is not readable', { type: 'restore-input-error', message: 'bad JSON' }]]) {
+    for (const [role, choice] of [['start-go', 'a new brand'], ['start-blank', 'a new brand'], ['start-example', null], ['start-import', null]]) {
+      const { page, errors } = await openPanel();
+      await post(page, msg);
+      await page.waitForTimeout(100);
+      await hooks.click(page.locator('[data-p3="rail-start"]'));
+      await hooks.need(page, `[data-p3="${role}"]`);
+      const was = await switcherText(page);
+      const banner = () => page.evaluate(() => /saved brand (didn't resolve|couldn't be read)/.test(document.body.innerText));
+      const press = async () => {
+        if (role === 'start-import') await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\n---\n');
+        await hooks.click(page.locator(`[data-p3="${role}"]`).first());
+        await page.locator('[data-p3="start-guard"]').waitFor({ timeout: 1000 }).catch(() => {});
+        return page.evaluate(() => { const g = document.querySelector('[data-p3="start-guard"]'); return g && { title: g.querySelector('h2')?.textContent, body: g.querySelector('p')?.textContent, go: g.querySelector('[data-p3="start-guard-discard"]')?.textContent }; });
+      };
+      const g = await press();
+      ok(g && g.title.startsWith("Replace this file's saved brand with ") && (choice === null || g.title === `Replace this file's saved brand with ${choice}?`) && g.go === 'Replace brand'
+        && g.body === "This file's saved brand couldn't be read. The next Update file would write the new brand over it." && await switcherText(page) === was && await banner(),
+        `#6160 ${why}: ${role} asks first and loads nothing (${JSON.stringify(g)})`);
+      if (g) {
+        await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
+        ok(await switcherText(page) === was && await banner(), `#6160 ${why}: ${role}: Cancel leaves the file's brand unread and the banner up`);
+        await press();
+        await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+        await page.waitForTimeout(150);
+        ok(!(await banner()) && (await page.locator('[data-p3="bar-main"] [data-p3="undo-load"]').count()) === 0, `#6160 ${why}: ${role}: Replace brand loads it, with no Undo to a brand that was never open`);
+      }
+      ok(errors.length === 0, `#6160 ${why}: ${role}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+      await page.close();
+    }
+  }
   // #5979 (review of #6051): two replacements in a row, with no edit between, still go back to the brand somebody made.
   // The import is the case that matters, since Reset to last save can't return it. Mutations: the add page keeping the
   // untouched blank in its place, or `loadReplacing` dropping the standing offer → these arms, by name.
@@ -2490,6 +2530,25 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     const face = await landed(page, 'face-add#0');
     ok(face === 'face-add#0', `#6327 the last unused font removed: focus goes to Add font family — ${face}`);
     ok(errors.length === 0, `#6327: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  {
+    // #6372: Interactive's button sets, whose `column-add` hook is on the box around the button. A brand with two colors to
+    // make sets of. MUTATION: `keepFocus` answering `list.add` itself → `#6372 the last button set …`.
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input', input: { ...REF_LEGACY_BRAND, brandColors: [{ name: 'moss', oklch: { l: 0.5, c: 0.12, h: 145 } }, { name: 'plum', oklch: { l: 0.45, c: 0.14, h: 320 } }] } });
+    await waitStart(page, false);
+    await hooks.click(page.locator('[data-p3="tab-color"]'));
+    await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    for (let i = 0; i < 2; i++) { await press(page, 'column-add-open'); await hooks.need(page, '[data-p3="column-promote"]'); await press(page, 'column-promote'); }
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="column-remove"]').length === 2, null, { timeout: 3000 }).catch(() => {});
+    const sets = await page.locator('[data-p3="column-remove"]').count();
+    await press(page, 'column-remove', 1);
+    const next = await landed(page, 'column-remove#0');
+    await press(page, 'column-remove', 0);
+    const last = await landed(page, 'column-add-open#0');
+    ok(sets === 2 && next === 'column-remove#0' && last === 'column-add-open#0', `#6372 the last button set removed: focus goes to Add button set, and before that to the other set's Remove — ${next}, then ${last} (${sets} sets)`);
+    ok(errors.length === 0, `#6372: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
   const CLASH = { type: 'apply-result', ok: false, headline: '✗ 1 conflict', summary: 'Nothing was written.', lines: ['Nothing was written.'],
