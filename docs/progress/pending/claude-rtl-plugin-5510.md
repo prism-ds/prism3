@@ -29,7 +29,7 @@ is a blocker only Theme clears (`themeBlocked`, #3421), so the rest of the updat
 to Arabic. Now a set in which Prism3 built no variant is refused by a build and by an update, read as not present, and never
 moved with the block. The check sits in the plugin's own code and not in the executor, which this PR doesn't change.
 
-**Two faults a test host hid.** Its text has no height, so a usage panel was 1px tall. At the 2,000px it has in Figma, one
+**Two faults a test host hid.** Its text has no height, so a usage sheet was 1px tall. At the 2,000px it has in Figma, one
 drawn over a right-to-left block was refused, with a line telling the person to move Prism3's own set. The block now makes
 room, as the sets beside a panel do (#6414), and holds still while one of its sets has its updates off (#2956). And the gap
 under a set was measured from the right-to-left set, not from its header, so the header sat 64px below instead of 160.
@@ -38,3 +38,7 @@ under a set was measured from the right-to-left set, not from its header, so the
 `main`'s version stands everywhere, and only this part's lines were laid on it. Under them, three things in `main` had moved:
 a brand that can't be used is now refused (#6076), Update file moves sets it wasn't asked about (#6414), and the panel's
 messages must take every value the plugin sends (#1915), which brought the `list` state's two lines here from PR 7b.
+
+**Three of the new checks passed over nothing at first.** Breaking the code on purpose showed it: a panel was blocked by a
+set beside it and not by the block, a build found the block already moved, and no test read a right-to-left set's entry in
+the executor's reach. Each now fails by name.
