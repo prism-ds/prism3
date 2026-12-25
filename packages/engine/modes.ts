@@ -58,6 +58,7 @@
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
+import { RED_CHROMA_FLOOR } from './theme-color';
 import { Step } from './ramp';
 import { Theme, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS } from './theme';
 
@@ -1194,7 +1195,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       : pick;
   };
   const paletteRole = (r: Role, surf: RGB, min: number): RatedNum =>
-    chromatic(r2p[r], theme.roleAnchorStep[r], surf, min);
+    chromatic(r2p[r], anchorOf(r), surf, min);
   // THE LOWEST STEP THAT CLEARS (#5185, owner 2026-12-08): walk `palette` from the end nearest the page
   // (`dirToContent` +1, a light ground: from 025 up; -1, a dark ground: from 950 down) and take the first step
   // that clears `min` on `surf` and on every `alsoClear` ground: the quietest step that keeps its contract,
@@ -1214,6 +1215,67 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // would overshoot and collapse the states onto one step — `walk` reflects inward there (L-01),
   // i.e. an action colour pinned at the far end steps the OTHER way rather than saturating.
   const dir = cfg.family === 'light' ? +1 : -1;
+  // A2b — a per-mode interactive anchor (`theme.modeAnchors[mode][col]`) re-anchors the whole
+  // column for THIS mode (rest → hover/pressed/on-fill all re-derive from it), still floor-gated;
+  // absent → the global anchor, so an unset map is byte-identical. Columns: 'primary'/'destructive'/accent.
+  const modeAnchor = (col: string): number | undefined => theme.modeAnchors?.[mode]?.[col];
+  const paAnchor = modeAnchor('primary') ?? theme.actionAnchorStep;
+  // A HERO WITH NO HUE TAKES THE STRONG END OF GRAY (#5976, owner Q-R10.4 B). Its main button at the usual middle step was one of three
+  // gray boxes beside the gray and the disabled button. So the action color rests near-black in light and near-white in dark,
+  // or on the hero itself where that is further out (a black hero in light, a white one in dark), and its words follow.
+  // The inverse band takes the other end. The focus ring takes the info palette (`ringPalette`, below). 900 and 050 are one step
+  // past the bold gray button's 800 and 150 (`neutralEmphasis: strong`), so a brand with both still shows two buttons.
+  // A palette the brand itself swaps in for one mode is its choice and stays. An added brand's mode swaps its whole hero in, so it isn't one.
+  const ownSwap = !!theme.modePalettes?.[mode]?.swaps.primary && !theme.customModes?.find((c) => c.name === mode)?.brand;
+  const hueless = paAnchor === undefined && !ownSwap && !!theme.huelessPalettes?.includes(r2p.action);
+  const strongEnd = (d: number, own = theme.roleAnchorStep.action): number => (!hueless ? own : d > 0 ? Math.max(own, 900) : Math.min(own, 50));
+  const actionStep = strongEnd(dir);
+  // A LIGHT BUTTON TAKES A WHITE LABEL WHERE ONE SHADE DARKER FITS IT (#5976, owner Q-R10.9 B). A mid green or cyan fits near-black
+  // by a hair and white not quite, so Save had a black label beside a white-labeled Delete, and it faded to about 2:1 as the
+  // fill darkened on hover and press. One ramp step darker gives white its 4.5:1, and every later state adds to it. Only an
+  // unpinned rest in standard light: a step the brand pins stays (#331). Darker only adds contrast on a light page, so the
+  // fill's own minimums hold.
+  const whiteLabelStep = (rest: RatedNum): RatedNum => {
+    if (cfg.family !== 'light' || cfg.kind !== 'standard' || onColor(rest.rgb).path === `${ns}.white`) return rest;
+    const pal = rest.path.slice(ns.length + 1).split('.')[0]!;
+    const next = must(ramps.get(pal), `palette '${pal}'`).filter((x) => x.num > rest.num).sort((a, b) => a.num - b.num)[0];
+    return next && contrast(WHITE, next.rgb) >= onMin ? { path: `${ns}.${pal}.${next.key}`, rgb: next.rgb, num: next.num, ratio: contrast(next.rgb, ctlFloorRgb()) } : rest;
+  };
+  // DELETE STAYS APART FROM SAVE (#5976, owner Q-R10.5 B). A red brand's Delete is the standard red, and it steps darker until
+  // it is `DANGER_APART` ΔE (CIEDE2000) from the main button. On a dark ground (`d` -1), where it can't go darker, it steps
+  // lighter; where neither side reaches the distance, it takes the furthest color that still holds its minimum. It never
+  // stops reading as red: no step under `RED_CHROMA_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
+  // the brand places danger itself (`dangerPlaced`), so nothing moves there. Everything drawn in danger follows the step.
+  const DANGER_APART = 15, DANGER_DARKEST = 750;
+  const apartFrom = (from: number, other: RGB, holds: (c: RGB) => boolean, d = dir): number | undefined => {
+    const ramp = must(ramps.get(r2p.danger), `palette '${r2p.danger}'`);
+    const gap = (x: Step): number => deltaE2000(x.rgb, other);
+    const now = ramp.find((x) => x.num === from);
+    if (!now || gap(now) >= DANGER_APART) return undefined;
+    const open = ramp.filter((x) => x.num <= DANGER_DARKEST && holds(x.rgb) && rgbToOklch(x.rgb).c >= RED_CHROMA_FLOOR);
+    const darker = open.filter((x) => x.num > from).sort((a, b) => a.num - b.num), lighter = open.filter((x) => d < 0 && x.num < from).sort((a, b) => b.num - a.num);
+    const far = [...darker, ...lighter].find((x) => gap(x) >= DANGER_APART) ?? [...darker, ...lighter].sort((a, b) => gap(b) - gap(a))[0];
+    return far && gap(far) > gap(now) ? far.num : undefined;
+  };
+  // A mode an added brand owns can bring that brand's own danger color or Delete step, which stand too.
+  const dangerSet = !theme.dangerApart || cfg.kind === 'wireframe' || r2p.danger !== 'danger' || theme.modeAnchors?.[mode]?.destructive !== undefined;
+  const dangerStep = ((): number | undefined => {
+    if (dangerSet) return undefined;
+    const tiers = pageControls ? [] : [asGround('background.tertiary', cfg.bg.tertiary.rgb)];
+    const main = chromatic(r2p.action, paAnchor ?? actionStep, ctlFloorRgb(), fillFloorMin, paAnchor !== undefined, tiers);
+    const rest = whiteLabelStep(chromatic(r2p.danger, theme.roleAnchorStep.danger, ctlFloorRgb(), fillFloorMin, false, tiers));
+    return apartFrom(rest.num, asGround('interactive.primary.fill.rest', (paAnchor === undefined ? whiteLabelStep(main) : main).rgb),
+      (c) => [ctlFloorRgb(), ...tiers].every((g) => contrast(c, g) >= fillFloorMin));
+  })();
+  const anchorOf = (r: Role): number => (r === 'danger' ? dangerStep : undefined) ?? theme.roleAnchorStep[r];
+  // The same for danger's words and icons, measured from the main color's ink on that ground. An outline or text Delete passes `save`,
+  // the ink its Save ends on: that one also clears danger's quiet background, which can take it a step past the plain pick. That pair is
+  // judged on its own, since two inks can be close where the two fills are not.
+  const dangerInk = (pick: RatedNum, ground: RGB, min: number, also: RGB[] = [], alsoMin = min, save?: RGB, d = dir): RatedNum => {
+    if (save ? dangerSet : dangerStep === undefined) return pick;
+    const num = apartFrom(pick.num, save ?? chromatic(r2p.action, theme.roleAnchorStep.action, ground, min).rgb, (c) => contrast(c, ground) >= min && also.every((g) => contrast(c, g) >= alsoMin), d);
+    return num === undefined ? pick : chromatic(r2p.danger, num, ground, min, false, also, [], alsoMin);
+  };
   // MAIN TEXT IN DARK IS NEUTRAL 050 (#5792, owner Q5792.2 B): one step softer than the ramp's lightest, which glows on a
   // near-black page. The strongest neutral everywhere else, and wherever a brand's own dark page is too light for 050 to
   // clear the bar. `text.primary`, `icon.primary` and the neutral button's ink take it, on the page only.
@@ -1498,8 +1560,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // A see-through background (more than one color seen) can lift the ink onto the muted ink's own step, which would make the
     // two the same color. It then takes the next step that clears (#5792), in every brand: turning the muted inks on
     // (`statusSubtleInks`) adds them and moves nothing else.
-    return tintRgbs.length > 1 && ink.num === g.mutedStep
+    const own = tintRgbs.length > 1 && ink.num === g.mutedStep
       ? chromatic(r2p[r], ink.num, g.floor, min, false, tintRgbs, [ink.rgb]) : ink;
+    return r === 'danger' ? dangerInk(own, g.floor, min, tintRgbs, min, undefined, g.dir) : own;
   };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
@@ -1775,21 +1838,6 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // and link states. (The legacy top-level `action.*` fill is retired: components bind
   // `interactive.primary.*`, docs/20 §16.) `actionAnchorStep` overrides the resolved anchor
   // (docs/20 §3) — anchor the action rest at an explicit palette step; unset keeps today's pick.
-  // A2b — a per-mode interactive anchor (`theme.modeAnchors[mode][col]`) re-anchors the whole
-  // column for THIS mode (rest → hover/pressed/on-fill all re-derive from it), still floor-gated;
-  // absent → the global anchor, so an unset map is byte-identical. Columns: 'primary'/'destructive'/accent.
-  const modeAnchor = (col: string): number | undefined => theme.modeAnchors?.[mode]?.[col];
-  const paAnchor = modeAnchor('primary') ?? theme.actionAnchorStep;
-  // A HERO WITH NO HUE TAKES THE STRONG END OF GRAY (#5976, owner Q-R10.4 B). Its main button at the usual middle step was one of three
-  // gray boxes beside the gray and the disabled button. So the action color rests near-black in light and near-white in dark,
-  // or on the hero itself where that is further out (a black hero in light, a white one in dark), and its words follow.
-  // The inverse band takes the other end. The focus ring takes the info palette (`ringPalette`, below). 900 and 050 are one step
-  // past the bold gray button's 800 and 150 (`neutralEmphasis: strong`), so a brand with both still shows two buttons.
-  // A palette the brand itself swaps in for one mode is its choice and stays. An added brand's mode swaps its whole hero in, so it isn't one.
-  const ownSwap = !!theme.modePalettes?.[mode]?.swaps.primary && !theme.customModes?.find((c) => c.name === mode)?.brand;
-  const hueless = paAnchor === undefined && !ownSwap && !!theme.huelessPalettes?.includes(r2p.action);
-  const strongEnd = (d: number, own = theme.roleAnchorStep.action): number => (!hueless ? own : d > 0 ? Math.max(own, 900) : Math.min(own, 50));
-  const actionStep = strongEnd(dir);
   // THE PAGE FILL CLEARS THE DARKEST TIER TOO (#1773, owner, 2026-09-29 — the #1352 pattern). A page
   // interactive fill is gated at `fillFloorMin` against the floor (`background.secondary`), and since #1626
   // `fill.focused` / `fill.selected` ARE the rest step, so the radio's checked dot, the checkbox's checked box
@@ -1803,17 +1851,6 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // silently. `tierGated` records each family whose rest came through here, so the check covers exactly
   // the fills this gate governs.
   const fillTierRgb = asGround('background.tertiary', cfg.bg.tertiary.rgb);
-  // A LIGHT BUTTON TAKES A WHITE LABEL WHERE ONE SHADE DARKER FITS IT (#5976, owner Q-R10.9 B). A mid green or cyan fits near-black
-  // by a hair and white not quite, so Save had a black label beside a white-labeled Delete, and it faded to about 2:1 as the
-  // fill darkened on hover and press. One ramp step darker gives white its 4.5:1, and every later state adds to it. Only an
-  // unpinned rest in standard light: a step the brand pins stays (#331). Darker only adds contrast on a light page, so the
-  // fill's own minimums hold.
-  const whiteLabelStep = (rest: RatedNum): RatedNum => {
-    if (cfg.family !== 'light' || cfg.kind !== 'standard' || onColor(rest.rgb).path === `${ns}.white`) return rest;
-    const pal = rest.path.slice(ns.length + 1).split('.')[0]!;
-    const next = must(ramps.get(pal), `palette '${pal}'`).filter((x) => x.num > rest.num).sort((a, b) => a.num - b.num)[0];
-    return next && contrast(WHITE, next.rgb) >= onMin ? { path: `${ns}.${pal}.${next.key}`, rgb: next.rgb, num: next.num, ratio: contrast(next.rgb, ctlFloorRgb()) } : rest;
-  };
   const tierGated: string[] = [];
   const restFill = (name: string, palette: string, anchor: number, exact: boolean): RatedNum => {
     // Under a 'page' interactive ground the fill clears the page alone: the tertiary arm (#1773) guards a control
@@ -2150,7 +2187,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const daAnchor = modeAnchor('destructive') ?? theme.destructiveAnchorStep;
   const iDestructiveRest = daAnchor !== undefined
     ? restFill('destructive', r2p.danger, daAnchor, true)
-    : restFill('destructive', r2p.danger, theme.roleAnchorStep.danger, false);
+    : restFill('destructive', r2p.danger, anchorOf('danger'), false);
   iFill('destructive', iDestructiveRest, r2p.danger, fillFloorMin);
   // The destructive OUTLINE / TEXT ink (the button label + icon) is gated against the WORST-CASE page
   // tier — `background.tertiary`, the darkest emitted page surface — not merely `background.primary`.
@@ -2170,7 +2207,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Under a 'page' interactive ground (#3339) the strictest page ground is the page itself.
   const dTextName = pageControls ? 'background.primary' : 'background.tertiary';
   const dTextGround = pageControls ? pageGroundRgb() : asGround('background.tertiary', cfg.bg.tertiary.rgb);
-  iBorder('destructive', iText('destructive', chromatic(r2p.danger, theme.roleAnchorStep.danger, dTextGround, cfg.secondaryMin, false, panel), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName, '', r2p.danger);
+  iBorder('destructive', iText('destructive', dangerInk(chromatic(r2p.danger, theme.roleAnchorStep.danger, dTextGround, cfg.secondaryMin, false, panel), dTextGround, cfg.secondaryMin, panel, undefined, asGround('interactive.primary.text.rest', primaryInk.rgb)), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName, '', r2p.danger);
 
   // neutral — the achromatic column that was the historical miss (docs/20 §12). The
   // `neutralEmphasis` lever picks the fill: 'subtle' (default) a light grey (min 0 — a
@@ -2243,7 +2280,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // contrast for a light ink) so the destructive ink clears the floor on every inverse tier (#1352).
   // The FILL below stays on `invRgb` regardless — a near-white CTA sits on the dark band itself.
   const invColumn = (name: string, palette: string | null, anchor: number, textGround: RGB = invRgb, textAgainst = 'inverse.background.primary'): void => {
-    const textRest: Rated = palette ? rated(chromatic(palette, anchor, textGround, cfg.secondaryMin), textGround) : pickMostExtreme(textCands, textGround);
+    const own = palette ? chromatic(palette, anchor, textGround, cfg.secondaryMin) : undefined;
+    const textRest: Rated = own ? rated(name === 'destructive' ? dangerInk(own, textGround, cfg.secondaryMin, [], undefined, rgbByRole.get('inverse.interactive.primary.text.rest'), -dir) : own, textGround) : pickMostExtreme(textCands, textGround);
     // Neutral (no palette here) walks on the neutral ramp too since #2324, from its step number, as on the page.
     const walkPalette = palette ?? r2p.neutral;
     const textNum = palette ? (textRest as RatedNum).num : neutralStepNum(textRest);
@@ -3002,12 +3040,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // `test.ts` (`a11y(#1782) status ≠ focus`) gates the resolved hexes, not this list.
   // In HC the ring is `actionRest`, unless #4604 moved it off the action palette: then it is that ring at HC's bar.
   const actionRing = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb);
-  const focusBorder = ringPalette === r2p.action ? actionRing : movedRing(baseRgb, FOCUS_RING_GROUNDS.flatMap((g) => {
+  // Where Delete stepped away from Save, its quiet background moved with it, so the ring on a danger Banner's dismiss clears that too (#5976).
+  const steppedQuiet = dangerStep !== undefined && quietFill('danger') ? subtleTintShown('danger') : [];
+  const focusBorder = ringPalette === r2p.action ? actionRing : movedRing(baseRgb, [...steppedQuiet, ...FOCUS_RING_GROUNDS.flatMap((g) => {
     // #4604 review S2: the moved ring keeps every ground the action-palette ring cleared at the non-text floor, so moving
     // the hue never costs a ground the ring sat on before (the `sits_on` the sidecar publishes).
     const c = rgbByRole.get(g);
     return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
-  }));
+  })]);
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
   // STATUS BORDERS (#5185 rule 4, owner #5194 2026-12-09; #5212, owner 2026-12-09) take the LOWEST step that clears
   // `nonTextMin` on the CONTRAST FLOOR, the ground every ink is rated against (`semanticInkOn`), and on the page. #5193

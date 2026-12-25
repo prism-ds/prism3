@@ -40,7 +40,7 @@ import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEF
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
-import { inRedTerritory, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
+import { dangerCopiesPrimary, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
 import { autoPlaceStep, generateRamp, type Step } from './ramp';
 import { SHADOW_TINT_DEFAULT } from './theme-shadow';
 
@@ -239,11 +239,12 @@ const keysOf = <T extends object>(a: T, b: T): (keyof T)[] => [...new Set([...Ob
 /** The palette a role draws from, as the engine resolves it (`theme-brand.ts`). */
 const actionOf = (b: BrandInput): string => b.roleColors?.action ?? b.actionPalette ?? 'primary';
 const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const satisfies Role[];
-/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger, else the
+/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger
+ *  where it sets Delete's step (`dangerCopiesPrimary`), else the
  *  engine's defaults (`theme-brand.ts`). */
 const statusSteps = (b: BrandInput, k: (typeof STATUS_ROLES)[number]): Step[] => {
   const s = b.status?.[k];
-  if (!s && k === 'danger' && inRedTerritory(b.primary.h, b.primary.c))
+  if (k === 'danger' && dangerCopiesPrimary(b))
     return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, hold: holdsStrength(b), ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
   const { h, chroma } = s ?? STATUS_DEFAULTS[k];
   return statusRamp(h, chroma);
