@@ -635,7 +635,7 @@ export const UPDATE_COPY = {
   agentRun: (title: string): string => `Agent · ${title}`,
   agentStop: 'Stop',
   agentStopName: (title: string): string => `Stop the agent’s ${title}`,
-  agentStopping: (unit: 'set' | 'table'): string => `Stopping after this ${unit}`,
+  agentStopping: (unit: 'set' | 'table' | 'layer'): string => `Stopping after this ${unit}`,
   agentNoStop: 'Runs to its end — it has no safe place to stop.',
   agentName: (title: string): string => `Updates, the agent is running ${title}`,
   /** #5867 (approved as drawn, 2026-12-22): the agent is named in its card above. */
