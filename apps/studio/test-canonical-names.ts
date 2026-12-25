@@ -154,6 +154,9 @@ for (const [name, c, want] of [
   ['a set with changed variants', { update: 4, handEdited: 2 }, '4 of 45 variants change · 2 edited by hand'],
   ['a due set with no changed variant', { beside: ['description to update', '1 usage panel to draw'] }, 'Description to update · 1 usage panel to draw'],
   ['a set that only retires variants', { drop: 6, beside: ['42 variants to move'] }, '6 kept and marked deprecated · 42 variants to move'],
+  ['a set with no as-built record', { noBaseline: 45 }, '45 variants to update, with no as-built record'],
+  ['a set edited by hand', { handEdited: 1 }, '1 variant edited by hand'],
+  ['a set with some of each', { update: 40, noBaseline: 3, handEdited: 2 }, '40 of 45 variants change · 3 to update, with no as-built record · 2 edited by hand'],
   ['a set with nothing to change', { upToDate: true }, 'No variant changes'],
 ] as const) ok(checked(c) === want, `#6351 ${name} reads "${want}"`, checked(c));
 

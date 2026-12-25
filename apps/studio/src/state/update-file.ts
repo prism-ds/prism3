@@ -406,10 +406,15 @@ export const TAB_HISTORY = 'History';
 export const receiptSubWords = (done: number, of: number, took: string | null): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}`;
 
 /** What a check found on a set it can update. #6351: "variant" is the word on screen (`docs/voice-standard.md` §7), and an
- *  update that redraws none says what it does instead (`beside`), never "0 of 45". */
+ *  update that redraws none says what it does instead (`beside`), never "0 of 45". `update` counts neither the variants with
+ *  no as-built record, which the update writes too, nor the hand-edited ones, whose edits it keeps or replaces: each is
+ *  said, and "No variant changes" is for a set with none of them. The first count names what it counts. */
 const checkedLine = (c: CheckedSetView): string => {
-  const what = [c.update ? `${c.update} of ${c.members} variant${c.members === 1 ? ' changes' : 's change'}` : '', c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', ...(c.beside ?? [])].filter(Boolean);
-  const line = [...(what.length ? what : ['No variant changes']), c.handEdited ? `${c.handEdited} edited by hand` : ''].filter(Boolean).join(' · ');
+  const parts = [c.update ? `${c.update} of ${c.members} variant${c.members === 1 ? ' changes' : 's change'}` : '', c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', ...(c.beside ?? [])].filter(Boolean);
+  const counted = (n: number, words: string): void => { if (n) parts.push(`${n}${parts.length ? '' : n === 1 ? ' variant' : ' variants'} ${words}`); };
+  counted(c.noBaseline, 'to update, with no as-built record');
+  counted(c.handEdited, 'edited by hand');
+  const line = parts.join(' · ') || 'No variant changes';
   return line[0].toUpperCase() + line.slice(1);
 };
 

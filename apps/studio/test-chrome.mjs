@@ -35555,25 +35555,27 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
 
 if (runs('6351')) {
 console.log(`\n#6351 — a due set's row says what its update does, in "variant"\n${'='.repeat(78)}`);
-// Three due sets as the plugin's check answers for them: Button redraws variants, Tag only its set (`beside`), Select nothing.
+// Five due sets as the plugin's check answers for them: Button redraws variants, Tag only its set (`beside`), Select nothing,
+// Badge has no as-built record and Link was edited by hand.
 // EXPECTED is typed here. MUTATION → this arm, by name: `beside` not read by `checkedSet` (write-adapter.ts).
 for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
   const where = `6351 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
   try {
     const due = (reason) => ({ state: 'due', reason });
-    const file = { type: 'file-sets', present: ['button', 'tag', 'select'], setUp: true, queued: [], due: { button: due('definition'), tag: due('description'), select: due('executor') } };
+    const file = { type: 'file-sets', present: ['button', 'tag', 'select', 'badge', 'link'], setUp: true, queued: [], due: { button: due('definition'), tag: due('description'), select: due('executor'), badge: due('definition'), link: due('definition') } };
     const set = (def, more) => ({ def, hash: `h-${def}`, members: 45, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false, ...more });
     await postMsg(page, file);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await postMsg(page, file);
-    await postMsg(page, { type: 'update-check', previewHash: 'H-6351', missing: [], refused: [], sets: [set('button', { update: 4 }), set('tag', { beside: ['description to update', '1 usage panel to draw'] }), set('select', { upToDate: true })] });
-    await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-set-check"][data-state="checked"]').length === 3, null, WAIT).catch(() => {});
+    await postMsg(page, { type: 'update-check', previewHash: 'H-6351', missing: [], refused: [], sets: [set('button', { update: 4 }), set('tag', { beside: ['description to update', '1 usage panel to draw'] }), set('select', { upToDate: true }), set('badge', { noBaseline: 45 }), set('link', { handEdited: 45 })] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-set-check"][data-state="checked"]').length === 5, null, WAIT).catch(() => {});
     await settle(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `6351-${w}-${theme}.png`) });
     const lines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="update-due-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-set-check"]')?.textContent])));
-    ok(lines.button === '4 of 45 variants change' && lines.tag === 'Description to update · 1 usage panel to draw' && lines.select === 'Prism3 update · No variant changes',
+    ok(lines.button === '4 of 45 variants change' && lines.tag === 'Description to update · 1 usage panel to draw' && lines.select === 'Prism3 update · No variant changes'
+      && lines.badge === '45 variants to update, with no as-built record' && /(^|· )45 variants edited by hand$/.test(lines.link),
       `${where}: a due set's line says what its update does, never "0 of 45" (${JSON.stringify(lines)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
