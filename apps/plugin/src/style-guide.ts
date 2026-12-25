@@ -41,6 +41,8 @@ import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } fr
 import type { DocsPart, DocsPartsResult, ModeColumn, PartDef } from './docs-parts';
 import { examplePart, headerPart, modesPart, pinModes, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from './docs-parts';
 import { LOOK_KEY, SHEET_GAP, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, partsFor, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
+import type { NotKept } from './style-guide-notes';
+import { within } from './agent-writes';
 import { realYield } from './write-components';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
@@ -1633,8 +1635,13 @@ export interface SgPage {
   readonly type?: string;
   readonly children: readonly unknown[];
   appendChild(child: unknown): void;
+  /** The links added in Dev Mode on the page and everything in it. */
+  getDevResourcesAsync?(o: { includeChildren: boolean }): Promise<readonly { url: string; name?: string; nodeId: string; inheritedNodeId?: string }[]>;
   findAllWithCriteria?(criteria: { types: ('FRAME')[]; sharedPluginData?: { namespace: string; keys: string[] } }): readonly unknown[];
 }
+
+/** How long a page's Dev Mode links may take to read before the run goes on without them. */
+const DEV_LINKS_MS = 10_000;
 
 export interface StyleGuideApi {
   root: {
@@ -1718,6 +1725,8 @@ export interface StyleGuideResult {
   /** Set when `StyleGuideRun.stop` ended the run early (S11.2, owner decision P7): `done` of `total` tables were
    *  reached. A stopped run judges no superseded table and re-flows nothing it did not draw, as a filtered one. */
   stopped?: { done: number; total: number };
+  /** #6524: the notes and links people put on rows that couldn't be put on the new ones, each with its row and why. */
+  notKept?: NotKept[];
 }
 
 /** A progress reading (#1778): `done` of `total` tables drawn, the last one's title and what it cost. */
@@ -2125,17 +2134,18 @@ const measuredFrom = (n: SgNode): string =>
 const instanceKey = (n: SgNode): string | null => {
   const list = (n as { overrides?: unknown }).overrides as readonly { id: string; overriddenFields: readonly string[] }[] | undefined;
   if (!Array.isArray(list)) return null;
-  const of = new Map(list.map((o) => [String(o.id), [...o.overriddenFields].sort()])), own = of.get(String(n.id)) ?? [];
+  // A note or link on it isn't read here: `carriesNotes` reads those, and a print taken with one would call the row edited after
+  // somebody takes it off (#6524).
+  const of = new Map(list.flatMap((o): [string, string[]][] => { const f = (o.overriddenFields as readonly string[]).filter((k) => !/^(annotations|hyperlink|reactions)$/.test(k)); return f.length || !o.overriddenFields.length ? [[String(o.id), f.sort()]] : []; })), own = of.get(String(n.id)) ?? [];
   const inner = [...of].filter(([id]) => id !== String(n.id));
   const typed = new Set(inner.filter(([, f]) => f.some((k) => /^(textStyleId|font)/.test(k))).map(([id]) => id));
   const painted = new Set(inner.filter(([, f]) => f.some((k) => /^(fills|strokes)$/.test(k))).map(([id]) => id));
   const paints = new Map<string, string>(), unlisted = (k: SgNode): string => `${stable(read(k, 'explicitVariableModes'))}/${stable(read(k, 'boundVariables'))}`, pins = [unlisted(n)];
-  const walk = (k: SgNode): void => {
+  // One search, which goes parent first and in order, in place of asking each layer for its children.
+  for (const k of (n.findAll?.(() => true) ?? []) as SgNode[]) {
     pins.push(unlisted(k));
     if (painted.size || typed.size) { const id = String(k.id); if (painted.has(id) || typed.has(id)) paints.set(id, `${painted.has(id) ? `${paintsKey(k.fills)}/${paintsKey(k.strokes)}` : ''}${typed.has(id) ? boundTypeKey(k, true) : ''}`); }
-    for (const c of (k.children ?? []) as SgNode[]) walk(c);
-  };
-  for (const c of (n.children ?? []) as SgNode[]) walk(c);
+  }
   return [n.type, n.name, n.visible === false ? 'hidden' : '', Math.round(n.width ?? 0), stable(read(n, 'componentProperties')), own.join(','), pins.join(';'),
     ...(own.some((k) => /^(fills|strokes)$/.test(k)) ? [paintsKey(n.fills), paintsKey(n.strokes)] : []),
     ...inner.map(([id, f]) => `${id}:${f.join(',')}:${paints.get(id) ?? ''}`).sort()].join('\u241f');
@@ -2882,6 +2892,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const during = async <T>(step: string, f: () => Promise<T>): Promise<T> => { const at = Date.now(); try { return await f(); } finally { spent[step] = (spent[step] ?? 0) + Date.now() - at; } };
   /** Where a row is, for a miss: its table and its token. */
   const placeOf = (row: SgRow): string => `${plan.tables.find((t) => t.rows.includes(row))?.title ?? ''}\u241f${row.token}`;
+  const devOn = new Map<SgPage, Promise<ReadonlyMap<string, readonly { url: string; name?: string }[]>>>();
   const sheet = sheetWriter({
     createFrame: () => keep(api.createFrame()), made: keep, whole: () => { made.length = 0; }, parts: parts?.parts ?? {}, ensureFont, paint: colorPaint,
     groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
@@ -2910,6 +2921,17 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     play: (n, row) => { try { n.applyAnimationStyle!(row.variableId, { type: 'CUSTOM' }); } catch { missAt(unboundSpec, 'animation-style', placeOf(row)); } },
     style: (n, kind, row) => setStyle(n, kind, row, placeOf(row)),
     role: (name) => { const v = byTail(roles, name); return v ? colorPaint(v.id) : PLACEHOLDER_PAINT; },
+    devLinks: async (n) => {
+      const p = api.root.children.find((x) => topOf(n, x));
+      if (!p?.getDevResourcesAsync) return new Map();
+      if (!devOn.has(p)) devOn.set(p, within(p.getDevResourcesAsync({ includeChildren: true }), DEV_LINKS_MS).then((all) => {
+        const by = new Map<string, { url: string; name?: string }[]>();
+        // One a component gives its instances is the component's, and stays on it.
+        for (const d of all) if (!d.inheritedNodeId) { if (!by.has(d.nodeId)) by.set(d.nodeId, []); by.get(d.nodeId)!.push({ url: d.url, name: d.name }); }
+        return by;
+      }).catch(() => { const m = 'Links added in Dev Mode couldn’t be read, so any on a style guide’s rows aren’t kept'; if (!misses.includes(m)) misses.push(m); return new Map(); }));
+      return devOn.get(p)!;
+    },
     modeNamed: (name) => {
       const c = catalog.collections.find((x) => x.id === pageColor?.variableCollectionId), m = c?.modes.find((x) => x.name.toLowerCase() === name.toLowerCase());
       return m ? { collection: collectionById.get(c!.id), modeId: m.modeId } : null;
@@ -2952,7 +2974,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   };
   // The text styles come first on Type, before the roles they are made of, and the grids before the container widths.
   const order = new Map(fullPlan.tables.map((t, i) => [t.key, t.type === 'typography' || t.type === 'grid' ? -1 : i]));
-  const drawSection = async (t: SgTable, page: SgPage): Promise<void> => {
+  const drawSection = async (t: SgTable, page: SgPage, around: { next: readonly SgTable[]; refused: readonly SgTable[]; now: boolean }): Promise<boolean> => {
     let wrap = markedOn(page, TABLE_KEY).find((n) => readRecord(n, TABLE_KEY) === t.key && isSheetLook(n) && isMine(n, page)) ?? null;
     const created = !wrap;
     if (!wrap) {
@@ -2970,16 +2992,17 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (top && top !== wrap) writeRecord(wrap, IN_GROUP_KEY, String(top.id));
       if (wrote && wrap.name === `Style guide — ${wrote}`) wrap.name = `Style guide — ${t.title}`;
     }
-    await sheet.section(wrap, t);
+    const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
+    if (!await sheet.section(wrap, t, { ...around, names: was })) return false;
     writeRecord(wrap, TITLE_KEY, t.title);
     const after = snapshotOf(t);
-    const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
     writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
     writeRecord(wrap, PRINT_KEY, await during('record', () => tablePrint(wrap!)));
     await during('old table', async () => { for (const f of earlierOf(page, t.key)) await retireEarlier(f, page); });
     out.push({ key: t.key, title: t.title, page: t.page, rows: t.rows.length, ...(created ? { status: 'created' } : { status: 'updated', diff: diffRows(was, after) }) });
     drawnOn.add(page);
+    return true;
   };
   if (rowsPart) {
     const pins = new Map(plan.tables.filter((t) => t.type === 'color' && t.kind === 'semantic' && !t.columns).map((t) => [t.collectionId, { collection: collectionById.get(t.collectionId) as { id: string }, modes: t.modes.map((m) => m.modeId) }]));
@@ -2995,9 +3018,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const col = [...collectionById.values()].find((c) => (c as SgCollection).name === SCRIPT_COLLECTION);
     if (col) pinScript(specimens as unknown as Parameters<typeof pinScript>[0], col as { id: string }, arabic);
   }
-  const drawTable = async (t: SgTable): Promise<void> => {
+  /** `around`: the run's other tables, for a note whose row has moved to one of them (#6524). False where `t` is put off. */
+  const drawTable = async (t: SgTable, around: Parameters<typeof drawSection>[2]): Promise<boolean> => {
     const page = pages.get(t.page);
-    if (!page) skip(t, 'no-page'); else if (!ready(t)) skip(t, 'no-cells'); else await drawSection(t, page);
+    if (!page) skip(t, 'no-page'); else if (!ready(t)) skip(t, 'no-cells'); else return drawSection(t, page, around);
+    return true;
   };
   // ONE TABLE AT A TIME, YIELDING BETWEEN THEM (#1778): the host repaints, the panel's pill counts up, and a
   // designer can scroll while the rest draw.
@@ -3008,24 +3033,30 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   run.onPlan?.(plan.tables);
   if (plan.tables.length) run.onProgress?.({ done: 0, total: plan.tables.length, title: '', tableMs: 0 });
   let stopped: StyleGuideResult['stopped'];
-  for (let i = 0; i < plan.tables.length; i++) {
-    const t = plan.tables[i];
+  /** The tables in the order they are drawn. One goes to the end, once, where a row with a note has moved to a later one (#6524):
+   *  the old row keeps the note until the new one has it. */
+  const queue = plan.tables.map((_, i) => i), putOff = new Set<number>(), refused: SgTable[] = [];
+  for (let done = 0; queue.length;) {
+    const i = queue.shift()!, t = plan.tables[i];
     const started = Date.now();
     run.onTable?.({ index: i, status: 'drawing' });
     try {
-      await drawTable(t);
+      const next = queue.map((k) => plan.tables[k]).filter((x) => pages.has(x.page) && ready(x));
+      if (!await drawTable(t, { next, refused, now: putOff.has(i) })) { putOff.add(i); queue.push(i); continue; }
       const o = out[out.length - 1];
       run.onTable?.(o?.key === t.key && o.status === 'skipped' ? { index: i, status: 'failed', reason: SKIP_REASON(t, o.reason) } : { index: i, status: 'done' });
     } catch (e) {
       takeBack();
+      refused.push(t);
       const reason = failureDetail(e);
       out.push({ key: t.key, title: t.title, page: t.page, status: 'failed', reason });
       run.onTable?.({ index: i, status: 'failed', reason });
     }
-    run.onProgress?.({ done: i + 1, total: plan.tables.length, title: t.title, tableMs: Date.now() - started, spent: { ...spent } });
+    done++;
+    run.onProgress?.({ done, total: plan.tables.length, title: t.title, tableMs: Date.now() - started, spent: { ...spent } });
     for (const k of Object.keys(spent)) delete spent[k];
     await yieldTo();
-    if (i + 1 < plan.tables.length && run.stop?.()) { stopped = { done: i + 1, total: plan.tables.length }; break; }
+    if (queue.length && run.stop?.()) { stopped = { done, total: plan.tables.length }; break; }
   }
   // A STOPPED run is a partial one: like a run filtered to named tables, it judges no superseded table and re-flows
   // only around what it drew. Every write after the stop would be one the designer asked not to happen.
@@ -3320,6 +3351,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
+  const notKept = sheet.left();
   // #5136: each layer a position could not be worked out for, by name, once.
   const notPlaced = unplacedMiss(unplaced);
   if (notPlaced) misses.push(notPlaced);
@@ -3332,7 +3364,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const plainStyle: Readonly<Record<string, string>> = { 'effect-style': 'effect style', 'gradient-style': 'gradient style', 'animation-style': 'animation style' };
   for (const [what, ws] of unboundSpec) { const n = ws.length; misses.push(`${n} ${plainStyle[what] ?? `${what} specimen`}${plural(n, ' is', 's are')} not bound to ${plural(n, 'its', 'their')} ${what.endsWith('-style') ? 'style' : 'variable'} (${placesOf(ws)})`); }
   return { tables: out, stale, replaced, deleted, kept, unbound, notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
-    groups: { drawn: groupsDrawn, removed: groupsRemoved}, retired, ...(swapped.removed || swapped.kept.length ? { swapped } : {}), ...(stopped ? { stopped } : {}) };
+    groups: { drawn: groupsDrawn, removed: groupsRemoved}, retired, ...(swapped.removed || swapped.kept.length ? { swapped } : {}), ...(stopped ? { stopped } : {}), ...(notKept.length ? { notKept } : {}) };
 };
 
 /**
@@ -3394,6 +3426,8 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   // A failed table first, by its title and the host's reason (S11.2): it is what the designer has to act on.
   for (const t of failed) parts.push(`${t.title}: ${t.reason}`);
   if (r.stopped) parts.push(`Stopped after table ${r.stopped.done} of ${r.stopped.total}. The tables already drawn stay`);
+  // #6524: what a person put on a row and this run couldn't keep, each by its words. DRAFT.
+  for (const n of r.notKept ?? []) parts.push(`${n.what} on ${n.row} couldn’t be kept: ${n.why}`);
   // #3171: a table moved to its page, in Update file's words (#2989, Q3 A).
   if (r.relocated?.length) parts.push(movesClause(r.relocated.map((m) => ({ name: m.table, from: m.from, to: m.to })), true));
   // A filtered run (#1778) often draws one table, so every count here agrees with its number.
