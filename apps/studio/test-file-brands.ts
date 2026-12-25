@@ -20,6 +20,7 @@ import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as FB from './src/state/file-brands';
+import { setGradientsOn } from './src/state/fills-input';
 import { setModeOff, setModeOn, setName, shownName, takeIdFromName } from './src/state/brand-input';
 import { BLANK_BRAND } from './src/state/start-input';
 import { addToFile } from './src/state/start-add';
@@ -235,6 +236,30 @@ console.log('\n6. A renamed brand keeps its Figma mode (#5828)');
   const gone = were();
   store.restoreInput(keep.input, keep.provenance, keep.lastGood, true);
   ok(gone === 'null' && were() === '{"summer":["brand-b"]}', `#5828 follow: Undo remove brings back the name the file has for it (${gone}, ${were()})`);
+}
+
+console.log('\n7. A gradient kept aside while the switch is off (#6058)');
+{
+  // The gradient and its color are typed here. Mutations: `moveKept` dropped from `renameBrand` → `#6058 renamed`; `used`
+  // dropped from `takeOut` → `#6058 removed`.
+  const drawn = (): string => J(Array.isArray(store.brandState.gradients) ? store.brandState.gradients.map((g) => g.stops.map((s) => s.palette)) : store.brandState.gradients);
+  const setAside = (): void => {
+    load(structuredClone(ex.prism3));
+    const step = Number(store.theme.palettes.find((p) => p.palette === 'brand-b-primary')!.steps[7]!.key);
+    store.brandState.gradients = [{ name: 'dawn', stops: [{ palette: 'brand-b-primary', step, position: 0 }, { palette: 'primary', step, position: 1 }] }] as never;
+    store.rebuild();
+    if (store.lastError !== null) throw new Error(`premise: ${store.lastError}`);
+    setGradientsOn(false); store.rebuild();
+  };
+  setAside();
+  FB.renameBrand('brand-b', 'Summer', 'Prism3'); store.rebuild();
+  setGradientsOn(true); store.rebuild();
+  ok(drawn() === '[["summer-primary","primary"]]' && store.lastError === null, `#6058 renamed: it comes back in the brand's color, under its new name (${drawn()}, ${store.lastError})`);
+  setAside();
+  const says = FB.brandRemovalLines('brand-b');
+  FB.removeBrand('brand-b'); store.rebuild();
+  setGradientsOn(true); store.rebuild();
+  ok(drawn() === '[["brand-b-primary","primary"]]' && names().includes('brand-b-primary') && says.some((l) => l.startsWith('brand-b-primary stays')), `#6058 removed: the color it uses stays, as one a shown gradient uses does, and the question says so (${drawn()}, ${J(says)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);

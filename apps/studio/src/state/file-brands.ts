@@ -14,7 +14,7 @@
  * EVERY WRITE IS ATOMIC (`commitAtomic`, #3697 M1): taken whole, or refused with the brand left as it was.
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
-import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, type ModesWere } from './store';
+import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptGradients, moveKept, provenance, type ModesWere } from './store';
 import { customModeLabel, modeLabel } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
@@ -142,7 +142,9 @@ const takeOut = (b: BrandInput, slug: string): { gone: string[]; stay: string[] 
   for (const n of names) removeMode(b, n);
   b.customModes = (b.customModes ?? []).filter((c) => !names.includes(c.name));
   if (!b.customModes.length) delete b.customModes;
-  const stay = colors.filter((p) => paletteRemovalEffects(b, p).length), gone = colors.filter((p) => !stay.includes(p));
+  // A gradient kept aside while the switch is off uses its colors too (#6058): it comes back when the switch does.
+  const aside = keptGradients.get(provenance)?.now ?? [], used = (p: string): boolean => aside.some((g) => g.stops.some((s) => s.palette === p));
+  const stay = colors.filter((p) => paletteRemovalEffects(b, p).length || used(p)), gone = colors.filter((p) => !stay.includes(p));
   if (gone.length) b.brandColors = b.brandColors!.filter((c) => !gone.includes(c.name));
   if (!b.brandColors?.length) delete b.brandColors;
   for (const p of gone) removePalette(b, p);
@@ -184,7 +186,10 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
       renamePalette(b, p, now);
     }
   });
-  if (why === null) modeRenamed(slug, next);   // #5828: so Update file renames the Figma mode, not adds one
+  if (why === null) {
+    modeRenamed(slug, next);   // #5828: so Update file renames the Figma mode, not adds one
+    for (const p of colors) moveKept(p, brandPaletteName(ref(next), p.slice(slug.length + 1)));   // #6058: as `renameBrandColor` does
+  }
   // A color's name starts with a letter, so a brand with colors of its own can't be named from a digit.
   return why === null ? { slug: next, line: null } : stays(/^\d/.test(next) ? BRANDS_COPY.letterFirst : BRANDS_COPY.refused(kept));
 };

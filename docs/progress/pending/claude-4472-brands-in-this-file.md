@@ -22,3 +22,6 @@ stopped saving leaves the other tab's copy alone, and writes its own once its br
 A rename is followed in Figma, by #5828's rule. That rule matched a custom mode by its own name, and a recorded brand's Figma mode
 has the brand's name instead, which its Light and Dark share. So the panel's record is kept by brand now, and an older custom mode,
 a brand named after itself, reads the same. Undo remove puts the record back with the brand.
+
+A gradient set aside while the Gradients switch is off (#6058) isn't in the brand, so the palette tables don't see it. A renamed
+brand's colors are followed there too, and a color one of those gradients uses stays when its brand is removed.

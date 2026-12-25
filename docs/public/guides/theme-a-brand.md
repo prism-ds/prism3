@@ -58,7 +58,7 @@ Under **Brand** › **Modes**, **Brands in this file** lists the main brand, the
 - Its colors are on **Palettes**, each named for the brand, such as `brand-2-primary`.
 - To start from a `design.md` instead, choose **Add a brand…** in the brand menu.
 - To edit a brand's settings, pick it in the brand menu first.
-- To rename a brand, type over its name. The line under the field is the name Figma and code use, in lowercase with hyphens. A name another brand or mode already has is refused. <!-- src: apps/studio/src/state/file-brands.ts@"export const renameBrand".."BRANDS_COPY.refused(kept));\n};"#d0d36d1f -->
+- To rename a brand, type over its name. The line under the field is the name Figma and code use, in lowercase with hyphens. A name another brand or mode already has is refused. <!-- src: apps/studio/src/state/file-brands.ts@"export const renameBrand".."BRANDS_COPY.refused(kept));\n};"#dd787ec0 -->
 - **Remove** asks first, and lists what goes: the brand's settings and its colors. <!-- src: apps/studio/src/state/file-brands.ts@"remove: 'Remove'" --> A color something else in the file uses stays. **Undo remove**, beside the brand switcher, brings the brand back until your next edit. <!-- src: apps/studio/src/state/file-brands.ts@"undo: 'Undo remove'" -->
 
 The main brand can't be removed. To start over with another, choose **New project…** in the brand menu.
