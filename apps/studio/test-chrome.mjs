@@ -34912,6 +34912,159 @@ for (const w of [1280, 380]) {
 }
 } // 2075
 
+if (runs('6328')) {
+console.log(`\n#6328 — in a very short window everything under the top bar scrolls together\n${'='.repeat(78)}`);
+// Q-AX1 A (owner decision 2026-12-24). EXPECTED is typed here: at 320 × 256, what 400% zoom leaves of a 1280 × 1024 window,
+// Color's settings can fill half the window or more; the bar stays; what a key reaches is never under it; a page opens at
+// its top; and a window 400 tall is as it was.
+// MUTATIONS, each → its arm, by name: `syncShort` never sets `data-short` → the half arm; the short bar's `position: sticky`
+// off → the bar arm; `scrollPaddingTop` not set → the reach arm; `root.scrollTop = at?.levers ?? 0` added as a page mounts (its kept
+// place put back) → the first-one-again arm; `syncShort`'s last line dropped → the resize arm; `SHORT_BELOW` 401 → the 400 arm;
+// the short frame's CSS put back on `[data-panes="one"]` → the zoom-out arm; the frame's `overflow: hidden auto` → the sideways arm;
+// `syncShort` asking for the first drawn pane, not the chosen one → the preview zoom-out arm.
+const shortRead = (page) => page.evaluate(() => {
+  const q = (s) => document.querySelector(s), drawn = (n) => !!n && n.getClientRects().length > 0;
+  const bar = q('[data-p3="top-bar"]').getBoundingClientRect(), pane = [q('[data-p3="levers-pane"]'), q('[data-p3="preview-body"]')].find(drawn), p = pane.getBoundingClientRect();
+  const f = q('[data-p3="frame"]');
+  return { bar: Math.round(bar.top), shows: Math.round(Math.min(innerHeight, p.bottom) - Math.max(bar.bottom, p.top)), top: Math.round(f.scrollTop), paneTop: Math.round(pane.scrollTop),
+    row: Math.round(q('[data-p3="tab-row"]').getBoundingClientRect().top - bar.bottom), wide: f.scrollWidth - f.clientWidth };
+});
+for (const [host, w, h] of [['web', 320, 256], ['figma', 380, 380], ['figma', 760, 320]]) {
+  const where = `6328 ${host} ${w} × ${h}`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h });
+  let step = 'Theme';
+  try {
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    const wheel = async (dy) => { await page.mouse.move(w - 40, h - 20); await page.mouse.wheel(0, dy); await settle(page); };
+    if (w === 760) await hooks.click(page.locator('[data-p3="tab-color"]'), WAIT); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'color');
+    const subs = await page.locator('[data-p3="sub-nav"] [role="tab"]').count();
+    ok(subs === 4, `#6328 ${where}: Color has its four pages (${subs})`);
+    for (let i = 0; i < subs; i++) {
+      step = `Color page ${i + 1}`;
+      await hooks.click(page.locator('[data-p3="sub-nav"] [role="tab"]').nth(i), WAIT);
+      await settle(page);
+      const a = await shortRead(page);
+      ok(a.top === 0 && a.row === 0, `#6328 ${where} ${step}: opens at its top, its title row under the bar (${JSON.stringify(a)})`);
+      await wheel(300);
+      const b = await shortRead(page);
+      ok(b.shows >= h / 2, `#6328 ${where} ${step}: scrolled, the settings fill half the window or more (${b.shows} of ${h}px)`);
+      ok(b.bar === 0 && b.wide <= 0, `#6328 ${where} ${step}: the top bar stays, and nothing scrolls sideways (${JSON.stringify(b)})`);
+      // The last page is left scrolled down, for the arm after it.
+      if (i < subs - 1) await wheel(-3000);
+    }
+    const b4 = await shortRead(page);
+    // By the rail, which stays on screen: a control that scrolls away would be scrolled back to be pressed.
+    step = 'another page';
+    await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
+    await settle(page);
+    const c = await shortRead(page);
+    ok(b4.top > 0 && c.top === 0 && c.row === 0, `#6328 ${where}: another page opens at its top, not where the last one was (${b4.top}, then ${JSON.stringify(c)})`);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    await settle(page);
+    const c2 = await shortRead(page);
+    ok(c2.top === 0 && c2.row === 0, `#6328 ${where}: and so does the first one again (${JSON.stringify(c2)})`);
+    if (w === 760) await hooks.click(page.locator('[data-p3="tab-shape"]'), WAIT); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'shape');
+    await settle(page);
+    step = 'the keys';
+    // Down by Tab and back up by Shift+Tab: going up is what the bar would cover.
+    const under = [];
+    let far = 0;
+    await page.locator('[data-p3="pane-toggle-preview"]').focus();
+    for (const [key, n] of [['Tab', 14], ['Shift+Tab', 12]]) for (let i = 0; i < n; i++) {
+      await page.keyboard.press(key);
+      await settle(page);
+      const f = await page.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(), b = document.querySelector('[data-p3="top-bar"]').getBoundingClientRect().bottom;
+        return { in: !!e.closest('[data-p3="levers-pane"]'), top: r.top - b, over: r.bottom - innerHeight, says: (e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 30), at: document.querySelector('[data-p3="frame"]').scrollTop }; });
+      far = Math.max(far, f.at);
+      if (f.in && (f.top < 4 || f.over > 0.5)) under.push(`${key} ${f.says} ${Math.round(f.top)}`);
+    }
+    ok(far > 0 && under.length === 0, `#6328 ${where}: every control the keys reach is clear of the bar, its ring too (scrolled ${Math.round(far)}px; ${under.join(', ') || 'none under'})`);
+    step = 'a taller window';
+    await wheel(-3000);
+    await wheel(400);
+    const mark = () => page.evaluate(() => { const b = document.querySelector('[data-p3="top-bar"]').getBoundingClientRect().bottom, n = document.querySelector('[data-p3="levers-pane"]').getBoundingClientRect();
+      return Math.round(b - n.top + document.querySelector('[data-p3="levers-pane"]').scrollTop); });
+    const was = await mark();
+    await page.setViewportSize({ width: w, height: 400 });
+    await settle(page);
+    const d = await shortRead(page);
+    ok(d.top === 0 && d.row === 0 && d.paneTop > 0, `#6328 ${where}: at 400 tall the title row stays and the settings scroll alone, as before (${JSON.stringify(d)})`);
+    ok(Math.abs(d.paneTop - was) <= 2, `#6328 ${where}: the settings stay where they were as the window grows (${d.paneTop} against ${was})`);
+    await page.setViewportSize({ width: w, height: h });
+    await settle(page);
+    const back = await mark();
+    ok(Math.abs(back - was) <= 2, `#6328 ${where}: and as it shrinks again (${back} against ${was})`);
+    step = 'the preview';
+    await wheel(-3000);
+    await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'), WAIT);
+    await wheel(300);
+    const e = await shortRead(page);
+    ok(e.shows >= h / 2 && e.bar === 0 && e.wide <= 0, `#6328 ${where}: the preview scrolls the same way (${JSON.stringify(e)})`);
+    ok(errors.length === 0, `#6328 ${where}: no page errors (${errors.join('; ')})`);
+  } catch (err) {
+    ok(false, `#6328 ${where}: the case stopped at ${step} — ${stopped(err)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '6328 web 320 × 256';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 320, h: 256 });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    // Zooming back out from 400% changes the width and the height at once.
+    await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'type');
+    await settle(page);
+    await page.mouse.move(280, 236);
+    await page.mouse.wheel(0, 900);
+    await settle(page);
+    const a = await shortRead(page);
+    await page.setViewportSize({ width: 1280, height: 1024 });
+    await settle(page);
+    const b = await shortRead(page);
+    ok(a.top === 900 && b.top === 0 && b.paneTop > 500, `#6328 ${where}: zooming out to 1280 × 1024 keeps the settings' place (scrolled ${a.top}, then the pane ${b.paneTop})`);
+    // A page wider than the window is scrolled to its edge, never cut off: a line 100px too wide stands in for one.
+    await page.setViewportSize({ width: 320, height: 256 });
+    await settle(page);
+    const edge = await page.evaluate(() => {
+      const wide = document.createElement('div'); wide.style.cssText = 'height: 1px; width: 360px';
+      document.querySelector('[data-p3="levers-region"]').append(wide);
+      const f = document.querySelector('[data-p3="frame"]');
+      const cut = Math.round(wide.getBoundingClientRect().right - innerWidth);
+      const can = /auto|scroll/.test(getComputedStyle(f).overflowX) ? f.scrollWidth - f.clientWidth : 0;
+      wide.remove();
+      return { cut, can };
+    });
+    ok(edge.cut > 0 && edge.can >= edge.cut, `#6328 ${where}: a page wider than the window scrolls sideways to its edge (${JSON.stringify(edge)})`);
+    ok(errors.length === 0, `#6328 ${where}: no page errors as it zooms (${errors.join('; ')})`);
+  } catch (err) {
+    ok(false, `#6328 ${where}: the zoom case stopped — ${stopped(err)}`);
+  } finally { await ctx.close(); }
+}
+{
+  // Zoomed out with Preview chosen: past 820 both panes are drawn, and the place kept is still the preview's.
+  const where = '6328 web 320 × 256, Preview';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 320, h: 256 });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'type');
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'), WAIT);
+    await settle(page);
+    await page.mouse.move(280, 236);
+    await page.mouse.wheel(0, 900);
+    await settle(page);
+    const a = await shortRead(page);
+    await page.setViewportSize({ width: 1280, height: 1024 });
+    await settle(page);
+    const b = await page.evaluate(() => ({ preview: Math.round(document.querySelector('[data-p3="preview-body"]').scrollTop),
+      settings: Math.round(document.querySelector('[data-p3="levers-pane"]').scrollTop) }));
+    ok(a.top === 900 && b.preview > 500 && b.settings === 0, `#6328 ${where}: zooming out to 1280 × 1024 keeps the preview's place, and the settings stay at their top (scrolled ${a.top}, then ${JSON.stringify(b)})`);
+    ok(errors.length === 0, `#6328 ${where}: no page errors (${errors.join('; ')})`);
+  } catch (err) {
+    ok(false, `#6328 ${where}: the case stopped — ${stopped(err)}`);
+  } finally { await ctx.close(); }
+}
+} // 6328
+
 if (runs('5484-row')) {
 console.log(`\n#5484 — page titles and tabs in one row, and the Settings and Preview switch in it\n${'='.repeat(78)}`);
 // Q5484.4 A and Q5484.7 A. EXPECTED is typed here: up to an 820px window one pane shows and the switch ends the title row;

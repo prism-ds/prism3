@@ -152,6 +152,9 @@ const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 
 export const NARROW_MAX = 560;
 /** Q5484.7 A: up to this frame width one pane shows at a time. The frame is the window less the 60px rail, so an 820px window. */
 export const ONE_PANE_MAX = 760;
+/** #6328 (Q-AX1 A): in a window under this height with one pane showing, everything under the top bar scrolls together
+ *  (`data-short`). At 400% zoom the title row and Color's sub-pages held 143 of 256px, and the settings had 80. */
+export const SHORT_BELOW = 400;
 /** #1975: the levers pane width below which it is `data-fit="snug"`, a width class for the same reason as narrow mode.
  *  #3553 M2 A raised it from 360 to 480: a fill row (swatch | name | step picker) does not fit one line until the pane is
  *  about 480 wide, so between 360 and 480 the picker squeezed the name to 20–40px. The two panes reach 480 at a 1200 web
@@ -622,12 +625,28 @@ export const mountFrame = (app: HTMLElement, opts: {
    *  hidden one at narrow widths reads 0) keeps what it had. Nothing persists it: a reload starts afresh. */
   const scrollMemo = new Map<NewPageKey, { levers: number; preview: number }>();
   const drawn = (n: HTMLElement): boolean => n.getClientRects().length > 0;
+  /** #6328: how far a pane is scrolled. In a short window the frame scrolls in its place, so it is how far the pane's top
+   *  has gone up past the bar. */
+  const paneTop = (n: HTMLElement): number => ('short' in root.dataset ? Math.max(0, bar.getBoundingClientRect().bottom - n.getBoundingClientRect().top) : n.scrollTop);
+  /** Turn the short layout on or off, and keep the chosen pane where it was. The frame scrolls for as long as `data-short`
+   *  is on, so the place can still be read once the window shows both panes. Both are drawn by then, so it asks for the
+   *  pane the person chose, never the first one drawn. */
+  const syncShort = (): void => {
+    if (!drawn(root)) return;   // minimized: the strip's own window is short, and the frame is not in it
+    const short = root.dataset.panes === 'one' && innerHeight < SHORT_BELOW;
+    if (short === 'short' in root.dataset) return;
+    const n = pane === 'preview' ? previewBody : levers, top = drawn(n) ? paneTop(n) : 0;
+    root.scrollTop = 0;
+    root.toggleAttribute('data-short', short);
+    syncSticky();
+    if (top) if (short) root.scrollTop = top + n.getBoundingClientRect().top - bar.offsetHeight; else n.scrollTop = top;
+  };
   const unmountPanes = (): void => {
     if (mounted) {
       const was = scrollMemo.get(mounted);
       scrollMemo.set(mounted, {
-        levers: drawn(levers) ? levers.scrollTop : was?.levers ?? 0,
-        preview: drawn(previewBody) ? previewBody.scrollTop : was?.preview ?? 0,
+        levers: drawn(levers) ? paneTop(levers) : was?.levers ?? 0,
+        preview: drawn(previewBody) ? paneTop(previewBody) : was?.preview ?? 0,
       });
     }
     // A glide in flight belongs to the page being released, and so does any edit note.
@@ -870,6 +889,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   const syncSticky = (): void => {
     const sticky = getComputedStyle(head).display === 'contents' ? bar : head;
     document.documentElement.style.setProperty('--chrome-h', `${sticky.offsetHeight}px`);
+    // #6328: the short layout's first row, and what a scroll into view stops under, are the bar's own height.
+    const short = 'short' in root.dataset && root.dataset.layout === 'panes';
+    root.style.scrollPaddingTop = short ? `${bar.offsetHeight + 8}px` : '';   // and room for the focus ring
+    root.style.gridTemplateRows = short ? `${bar.offsetHeight}px repeat(5, max-content)` : '';
   };
   // ── the bar's fit (#2214; the owner's BL1 A+B, BL2 A and BL3 A, 2026-10-06) ─────────────────────────────────────
   // The bar is one row whenever it fits. When it would not, by a measured check, the brand switcher's name is cut short
@@ -945,6 +968,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     const tier = w <= NARROW_MAX ? 'narrow' : 'wide';
     if (root.dataset.w !== tier) { root.dataset.w = tier; fullWidth = null; }
     root.dataset.panes = w <= ONE_PANE_MAX ? 'one' : 'two';
+    syncShort();
     fitBar();
     fitSwitch();
     syncSticky();
@@ -961,6 +985,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   cleanups.push(() => leversFit.disconnect());
   root.dataset.w = app.getBoundingClientRect().width <= NARROW_MAX ? 'narrow' : 'wide';
   root.dataset.panes = app.getBoundingClientRect().width <= ONE_PANE_MAX ? 'one' : 'two';
+  syncShort();
 
   render();
 
