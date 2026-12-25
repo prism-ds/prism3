@@ -22,9 +22,9 @@ import { presetSlotSet, type PresetHalf } from '../state/motion-input';
 import { choosePreset, homePattern, motionView } from '../state/motion-view';
 import { motionContext, sideOf } from '../preview/motion-context';
 import { tileScene, trackTiming } from '../preview/sections/index';
-import { h, hook } from '../shell/dom';
+import { glyph, h, hook } from '../shell/dom';
 import { stateLine, subLine } from '../ui/lever-kit';
-import { PRESET_GROUPS, PRESET_SAYS, WALL_COPY as W } from '../ui/motion-words';
+import { DETAILS_COPY, PRESET_GROUPS, PRESET_SAYS, WALL_COPY as W } from '../ui/motion-words';
 
 const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -39,6 +39,8 @@ export type WallOpts = {
   /** Point one half's duration at `path`, or reset it with `undefined`. */
   readonly onStep: (preset: string, half: PresetHalf, path: string | undefined) => void;
   readonly onReset: (preset: string) => void;
+  /** Open the preset's own row under All details. */
+  readonly onDetails: (preset: string) => void;
   readonly resetLabel: string;
 };
 
@@ -110,7 +112,13 @@ const chosen = (mo: Theme['motion'], o: WallOpts, say: (t: string) => void): HTM
     box.append(stepper(mo, preset, 'exit', o, say));
     if (presetSlotSet(preset, 'exit', 'duration') === undefined && stepOf(p.exit) !== null) box.append(subLine(W.follows));
   }
+  const all = hook(h('button', 'p3-btn p3-btn-ghost p3-mo-nav'), 'preset-tweak-details');
+  all.type = 'button';
+  all.setAttribute('aria-label', DETAILS_COPY.openAt(preset));
+  all.append(h('span', 'p3-btn-label', DETAILS_COPY.open), glyph('chevr'));
+  all.onclick = () => o.onDetails(preset);
   for (const a of presetAdvisories(mo, currentMode).filter((x) => x.preset === preset)) box.append(hook(stateLine(o.advisory(a.half, a.code), 'warn'), 'preset-tweak-advisory'));
+  box.append(all);
   return box;
 };
 

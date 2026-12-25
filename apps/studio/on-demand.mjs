@@ -42,8 +42,8 @@ export const PARTS = [{
 }, {
   file: 'motion.js',
   entry: 'apps/studio/src/domains/motion-page.ts',
-  own: [...['domains/motion-page', 'domains/motion', 'domains/motion-wall', 'preview/motion', 'preview/motion-context', 'preview/sections/motion-stage',
-    'preview/sections/motion-transitions', 'preview/sections/motion-curves', 'preview/sections/duration-ramp', 'preview/sections/springs',
+  own: [...['domains/motion-page', 'domains/motion', 'domains/motion-wall', 'domains/motion-reference', 'domains/motion-tracks', 'preview/motion', 'preview/motion-context', 'preview/sections/motion-stage',
+    'preview/sections/motion-curves', 'preview/sections/duration-ramp', 'preview/sections/springs',
     'state/motion-input', 'state/motion-view', 'state/motion-default', 'state/track-input', 'state/curve-input', 'state/feel-input',
     'ui/motion-words'].map((m) => `apps/studio/src/${m}.ts`)],
 }];
