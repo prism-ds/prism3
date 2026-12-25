@@ -53,18 +53,28 @@
  *               load-skills feature   ← `git ls-files skills/<name>/SKILL.md`
  *   PAGE      The page reads the data (`ecosystem.json`) rather than restating it, and no feature label is
  *             written into the page, so the compare table can only come from the data.
+ *   REFERENCE The feature reference people and agents read (`docs/public/guides/features.md`, #5983) has a row for every
+ *             feature here, marked `<!-- feature: <id> -->`: a ✓ under each surface whose lane has it, and every agent-link
+ *             command and MCP tool of its agent lane named in its column. The words are the page's own, and a row may say more
+ *             than the data does; a row with no marker is a feature this map does not carry. A feature that fits no column
+ *             (skills) may be claimed by a sentence.
  *   CONTRAST  The page's text color tokens clear 4.5:1 on the grounds they are drawn on, in the light theme
  *             and the dark theme. The PAIRS are authored here; the VALUES are read from the page's `:root`
  *             blocks, and the dark block written twice (for `prefers-color-scheme` and for the toggle) must be
  *             the same both times.
- *   DOCS      The /docs pages' shared stylesheet (`docs/public/docs.css`, #3176) uses the ecosystem page's colors and
- *             no pair the CONTRAST arm does not check:
- *               · each token in each of its three `:root` blocks equals the ecosystem page's value in the same
- *                 block, its two dark blocks match, and every `var(--…)` it reads is one it defines;
- *               · every text-on-ground pair it draws is in PAIRS. A rule that sets `color` and `background` together
- *                 draws that pair; every other ink (each `color` token that is not an `--on-*`) may land on every
- *                 ground set without an `--on-*` ink beside it, so each of those pairs is drawn too;
- *               · it sets no color as a literal, and the pages that load it (DOCS_PAGES) carry no style of their own.
+ *   NETWORK   What the desktop bridge's purpose says about each plugin build is what that build's manifest allows (#6005):
+ *             `manifest.json` lists the bridge's `ws://localhost` address, so its name stands in the sentence that says the
+ *             plugin opens the socket; `manifest-offline.json` lists none, so its name stands in the one that says it doesn't.
+ *             No line in the data says a release build has no network access.
+ *   DOCS      The /docs pages' stylesheet (`docs/public/docs.css`, #3176, #5983) draws no text under 4.5:1:
+ *               · its two dark blocks match, light and dark define the same tokens, and it reads none it doesn't define;
+ *               · every text-on-ground pair it draws is in DOCS_PAIRS, and each of those clears 4.5:1 in light and dark. A
+ *                 rule that sets `color` and `background` together draws that pair; any other ink may land on any other
+ *                 ground, so each of those pairs is drawn too;
+ *               · it sets no color as a literal, and neither the page around every docs page nor the home page's content
+ *                 carries a style of its own.
+ *             What each color IS (the Prism3 token it stands for, and that token's emitted value) is held by
+ *             `apps/studio/test-docs-look.ts`. The ecosystem page keeps its own colors, which the CONTRAST arm holds.
  *
  * ── FLOORS (docs/34 shape 9) ───────────────────────────────────────────────────────────────────────
  *
@@ -96,8 +106,9 @@ const DIR = 'docs/public/ecosystem';
 const DATA = `${DIR}/ecosystem.json`;
 const PAGE = `${DIR}/index.html`;
 const DOCS_CSS = 'docs/public/docs.css';
-/** The pages that load `docs.css`. Authored here: each must link it and carry no style of its own. */
-const DOCS_PAGES = ['docs/public/index.html', 'docs/public/guides/_page.html'];
+/** The page around every docs page, which must load `docs.css`, and the home page's content. Neither carries a style of its own. */
+const DOCS_PAGE = 'docs/public/_page.html';
+const DOCS_HOME = 'docs/public/index.html';
 const MESSAGES = 'apps/plugin/src/messages.ts';
 const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
 
@@ -106,6 +117,8 @@ const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
 const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bridge', 'agent-bridge-paired', 'agent-bridge-unpaired', 'style-guide-catalog-request', 'file-sets-request', 'style-guide-cancel', 'resize-ui', 'set-theme-pref', 'open-docs',
   // #3309: the panel's summary of a run of several writes, kept for the agent's `activity`; no feature of its own.
   'activity-note', 'run-ended',
+  // Q5976.4.5: the panel's unsaved work, kept on this computer as the person works; offered back, never pressed for.
+  'keep-edits',
   // #4875: what the Activity drawer shows running, kept for the agent's `activity` the same way.
   'activity-running',
   // #5176: a finished run History drew, kept in the file's History; History's own record, no feature of its own.
@@ -114,7 +127,10 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   // 'style-guide-cancel' on a style guide's; no feature of its own.
   'agent-stop',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
-  'open-issue'];
+  'open-issue',
+  // #5563: Remap's scan and its run. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
+  // Remap adds the feature and moves this to its figma lane.
+  'layer-scan', 'select-layers', 'remap-apply', 'remap-stop', 'remap-saved-read'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];
@@ -317,6 +333,7 @@ const TOOL_MODULE: Record<string, Runs> = {
   validate_brand: { module: 'packages/engine/emit-dtcg.ts', symbol: 'validateBrandInput' },
   list_components: { module: 'packages/engine/mcp-components.ts', symbol: 'listComponents' },
   get_component: { module: 'packages/engine/mcp-components.ts', symbol: 'getComponent' },
+  get_tokens: { module: 'packages/engine/mcp-tokens.ts', symbol: 'tokenLookup' },
 };
 /** The bundles each UI lane ships, by their build entry points (apps/studio/build.mjs, apps/plugin/build.mjs). */
 const LANE_ROOTS: Record<'web' | 'figma', string[]> = {
@@ -423,6 +440,30 @@ const skillsLs = spawnSync('git', ['-C', repo, 'ls-files', 'skills'], { encoding
 if (skillsLs.status !== 0) fail('MEMBERS', `git ls-files skills failed — the skills oracle gave no answer, which is not a pass`);
 const skills = [...new Set(skillsLs.stdout.split('\n').map((l) => /^skills\/([^/]+)\/SKILL\.md$/.exec(l)?.[1]).filter((s): s is string => !!s))];
 
+// ── NETWORK ─────────────────────────────────────────────────────────────────────
+{
+  type Manifest = { name: string; networkAccess: { allowedDomains: string[] } };
+  const builds = ['apps/plugin/manifest.json', 'apps/plugin/manifest-offline.json'].map((p) => JSON.parse(read(p)) as Manifest);
+  // The longer name first, and each name is taken out once read: one build's name opens the other's.
+  const claims = (data.connections.find((c) => c.id === 'desktop-bridge')?.purpose ?? '').split(/(?<=\.)\s+/);
+  const reaches = new Map<string, boolean[]>();
+  for (const line of claims) {
+    let rest = line;
+    for (const b of [...builds].sort((x, y) => y.name.length - x.name.length)) {
+      if (!rest.includes(b.name)) continue;
+      rest = rest.split(b.name).join('');
+      reaches.set(b.name, [...(reaches.get(b.name) ?? []), !/\b(?:never|no|not|can't|doesn't)\b/i.test(line)]);
+    }
+  }
+  if (builds.map((b) => b.networkAccess.allowedDomains.some((d) => d.startsWith('ws://localhost'))).join() !== 'true,false') fail('NETWORK', 'the two plugin manifests no longer differ on the bridge\'s address, so this arm has nothing to hold');
+  for (const b of builds) {
+    const allowed = b.networkAccess.allowedDomains.some((d) => d.startsWith('ws://localhost')), said = reaches.get(b.name);
+    if (!said) fail('NETWORK', `desktop-bridge does not say whether '${b.name}' reaches the bridge, and its manifest ${allowed ? 'allows' : 'refuses'} it`);
+    else if (said.some((x) => x !== allowed)) fail('NETWORK', `desktop-bridge says '${b.name}' ${allowed ? 'does not reach' : 'reaches'} the bridge, and its manifest ${allowed ? 'allows' : 'refuses'} it`);
+  }
+  for (const m of JSON.stringify(data).matchAll(/[^".]*release build[^".]*no network[^".]*/gi)) fail('NETWORK', `the data says "${m[0].trim()}", and the release manifest lists ${builds[0].networkAccess.allowedDomains.length} addresses`);
+}
+
 const holder = (id: string) => data.nodes.find((n) => n.id === id) ?? data.connections.find((c) => c.id === id) ?? data.features.find((f) => f.id === id);
 const SURFACES: { id: string; what: string; code: string[]; floor: number }[] = [
   { id: 'component-defs', what: 'component def', code: componentDefs.map((d) => d.id), floor: 20 },
@@ -446,6 +487,36 @@ for (const s of SURFACES) {
 // ── PAGE ─────────────────────────────────────────────────────────────────────────────────────────
 if (!/fetch\(\s*['"]\.\/ecosystem\.json['"]/.test(page)) fail('PAGE', `${PAGE} does not fetch './ecosystem.json' — the page must render from the data, not restate it`);
 for (const f of data.features) if (f.label && page.includes(f.label)) fail('PAGE', `${PAGE} writes the feature label '${f.label}' itself — the compare table must come from the data`);
+
+// ── REFERENCE ────────────────────────────────────────────────────────────────────────────────────
+/** The Markdown feature reference, which people and agents read, and its columns in order, authored here. */
+const REFERENCE = 'docs/public/guides/features.md';
+const REF_COLUMNS = ['Feature', 'Web studio', 'Figma plugin', 'Agent link', 'MCP server'];
+const refLines = read(REFERENCE).split('\n');
+const uncommented = (line: string): string => line.replace(/<!--[\s\S]*?-->/g, '');
+/** Each feature id a line claims, with the cells of its row, or null where the claim sits in a sentence. */
+const claimed = new Map<string, string[] | null>();
+for (const line of refLines) for (const m of line.matchAll(/<!-- feature: ([^>]+?) -->/g)) for (const id of m[1].split(', ')) {
+  if (claimed.has(id)) fail('REFERENCE', `${REFERENCE} claims feature '${id}' twice`);
+  claimed.set(id, line.startsWith('|') ? uncommented(line).split('|').slice(1, -1).map((c) => c.trim()) : null);
+}
+const refHeads = refLines.filter((l) => l.startsWith('| Feature |')).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+for (const h of refHeads) if (h.join() !== REF_COLUMNS.join()) fail('REFERENCE', `a table in ${REFERENCE} has the columns ${h.join(', ')}, not ${REF_COLUMNS.join(', ')} — this arm reads a cell by its column`);
+for (const f of data.features) {
+  const cells = claimed.get(f.id);
+  if (cells === undefined) { fail('REFERENCE', `feature '${f.id}' ("${f.label}") is missing from ${REFERENCE} — add a row, and mark it <!-- feature: ${f.id} -->`); continue; }
+  if (cells === null) {
+    // Only a feature no column can show may sit in a sentence: skills belong to neither the agent link nor the MCP server.
+    if (f.lanes.web || f.lanes.figma || f.lanes.agent?.agentCommands?.length || f.lanes.agent?.mcpTools?.length) fail('REFERENCE', `feature '${f.id}' is claimed outside a table in ${REFERENCE}, and its surfaces have columns`);
+    continue;
+  }
+  const ticked = (column: string): boolean => cells[REF_COLUMNS.indexOf(column)]?.startsWith('✓') ?? false;
+  for (const [l, column] of [['web', 'Web studio'], ['figma', 'Figma plugin']] as const) if (f.lanes[l] && f.lanes[l].status !== 'planned' && !ticked(column)) fail('REFERENCE', `feature '${f.id}' is ${f.lanes[l].status} in the ${l} lane, and its row in ${REFERENCE} has no ✓ under ${column}`);
+  for (const [names, column] of [[f.lanes.agent?.agentCommands, 'Agent link'], [f.lanes.agent?.mcpTools, 'MCP server']] as const) for (const n of names ?? []) {
+    if (!ticked(column) || !cells[REF_COLUMNS.indexOf(column)].includes(`\`${n}\``)) fail('REFERENCE', `feature '${f.id}' uses \`${n}\`, and its row in ${REFERENCE} does not name it under ${column}`);
+  }
+}
+for (const id of claimed.keys()) if (!data.features.some((f) => f.id === id)) fail('REFERENCE', `${REFERENCE} claims feature '${id}', which ${DATA} does not have`);
 
 // ── CONTRAST ─────────────────────────────────────────────────────────────────────────────────────
 /** Declarations inside the FIRST `{…}` after `selector`, as a token → value map. */
@@ -489,27 +560,26 @@ for (const [name, theme] of [['light', light], ['dark', darkToggle && light ? { 
 }
 
 // ── DOCS ─────────────────────────────────────────────────────────────────────────────────────────
+/** The text-on-ground pairs `docs.css` may draw, and the grounds no text stands on: the scrim, and ink as a marker's dot.
+ *  Authored here, never read from the file. */
+const DOCS_PAIRS: [string, string][] = [
+  ['--ink', '--page'], ['--ink', '--stage'], ['--ink', '--raised'],
+  ['--quiet', '--page'], ['--quiet', '--stage'], ['--quiet', '--raised'],
+  ['--page', '--ink'],
+];
+const DOCS_BARE = ['--scrim', '--ink'];
 const docsCss = read(DOCS_CSS).replace(/\/\*[\s\S]*?\*\//g, '');
-const docsBlocks = [['light', ':root {', light], ['dark (prefers-color-scheme)', ':root:not([data-theme="light"])', darkMedia], ['dark (toggle)', ':root[data-theme="dark"]', darkToggle]] as const;
-let docsTokens = 0;
 const docsLight = block(docsCss, ':root {');
-for (const [name, selector, eco] of docsBlocks) {
-  const own = block(docsCss, selector);
-  if (!own || !Object.keys(own).length) { fail('DOCS', `${DOCS_CSS} has no '${selector}' block of color tokens`); continue; }
-  if (!eco) continue;
-  for (const [tok, v] of Object.entries(own)) {
-    docsTokens++;
-    if (!(tok in eco)) fail('DOCS', `${name}: ${tok} in ${DOCS_CSS} is not an ecosystem page token`);
-    else if (v.toLowerCase() !== eco[tok].toLowerCase()) fail('DOCS', `${name}: ${tok} is ${v} in ${DOCS_CSS}, ${eco[tok]} on the ecosystem page`);
-  }
-}
+const docsDark = block(docsCss, ':root[data-theme="dark"]');
 const docsDarkMedia = block(docsCss, ':root:not([data-theme="light"])');
-const docsDarkToggle = block(docsCss, ':root[data-theme="dark"]');
-if (docsDarkMedia && docsDarkToggle && JSON.stringify(docsDarkMedia) !== JSON.stringify(docsDarkToggle)) fail('DOCS', `the two dark blocks in ${DOCS_CSS} differ — the switch and prefers-color-scheme would show different dark themes`);
-for (const m of docsCss.matchAll(/var\((--[a-z0-9-]+)/g)) {
-  if (docsLight && /^--(s-?\d|sans|mono)$/.test(m[1]) === false && !(m[1] in docsLight)) fail('DOCS', `${DOCS_CSS} reads ${m[1]}, which its ':root {' block does not define`);
-}
-const allowed = new Set(PAIRS.map(([f, b]) => `${f} on ${b}`));
+if (!docsLight || !docsDark || !docsDarkMedia) fail('DOCS', `${DOCS_CSS} is missing one of its three blocks of color tokens (light, dark by the switch, dark by the system)`);
+if (JSON.stringify(docsDarkMedia) !== JSON.stringify(docsDark)) fail('DOCS', `the two dark blocks in ${DOCS_CSS} differ — the switch and prefers-color-scheme would show different dark themes`);
+if (docsLight && docsDark && Object.keys(docsLight).sort().join() !== Object.keys(docsDark).sort().join()) fail('DOCS', `the light and dark blocks in ${DOCS_CSS} don't define the same tokens`);
+const docsTokens = Object.keys(docsLight ?? {}).length + Object.keys(docsDark ?? {}).length;
+/** Every custom property the file defines, whatever block it is in: the colors, the faces and the text roles. */
+const docsDefined = new Set([...docsCss.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+for (const m of docsCss.matchAll(/var\((--[a-z0-9-]+)/g)) if (!docsDefined.has(m[1])) fail('DOCS', `${DOCS_CSS} reads ${m[1]}, which it does not define`);
+const allowed = new Set(DOCS_PAIRS.map(([f, b]) => `${f} on ${b}`));
 const drawn = new Set<string>();
 const inks = new Set<string>();
 const grounds = new Set<string>();
@@ -520,16 +590,21 @@ for (const [, sel, body] of docsCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   const inkTok = ink?.match(/^var\((--[a-z0-9-]+)\)$/)?.[1];
   const groundTok = ground?.match(/^var\((--[a-z0-9-]+)\)$/)?.[1];
   if (inkTok && groundTok) drawn.add(`${inkTok} on ${groundTok}`);
-  if (inkTok && !inkTok.startsWith('--on-')) inks.add(inkTok);
-  if (groundTok && !inkTok?.startsWith('--on-')) grounds.add(groundTok);
+  else if (inkTok) inks.add(inkTok);
+  if (groundTok && !(groundTok === '--ink' && inkTok) && !DOCS_BARE.includes(groundTok)) grounds.add(groundTok);
 }
 for (const i of inks) for (const g of grounds) drawn.add(`${i} on ${g}`);
-for (const p of drawn) if (!allowed.has(p)) fail('DOCS', `${DOCS_CSS} draws ${p}, a pair the CONTRAST arm does not check`);
-for (const p of DOCS_PAGES) {
-  const html = read(p);
-  if (!/<link rel="stylesheet" href="(?:\.\.\/)*docs\.css">/.test(html)) fail('DOCS', `${p} does not load docs.css`);
-  if (/<style[\s>]|\sstyle="/.test(html)) fail('DOCS', `${p} carries a style of its own — its colors belong in ${DOCS_CSS}, where this arm reads them`);
+for (const p of drawn) if (!allowed.has(p)) fail('DOCS', `${DOCS_CSS} draws ${p}, a pair DOCS_PAIRS does not hold to 4.5:1`);
+let docsChecked = 0;
+for (const [name, theme] of [['light', docsLight], ['dark', docsDark]] as const) for (const [fg, bg] of DOCS_PAIRS) {
+  const f = theme?.[fg], b = theme?.[bg];
+  if (!f || !b || !/^#[0-9a-f]{6}$/i.test(f) || !/^#[0-9a-f]{6}$/i.test(b)) { fail('DOCS', `${name}: ${fg} or ${bg} in ${DOCS_CSS} is not a six-digit hex (${f}, ${b})`); continue; }
+  const ratio = contrast(hexToRgb(f), hexToRgb(b));
+  docsChecked++;
+  if (ratio < 4.5) fail('DOCS', `${name}: ${fg} ${f} on ${bg} ${b} in ${DOCS_CSS} is ${ratio.toFixed(2)}:1, under 4.5:1`);
 }
+if (!/<link rel="stylesheet" href="\{\{root\}\}docs\.css">/.test(read(DOCS_PAGE))) fail('DOCS', `${DOCS_PAGE} does not load docs.css`);
+for (const p of [DOCS_PAGE, DOCS_HOME]) if (/<style[\s>]|\sstyle="/.test(read(p))) fail('DOCS', `${p} carries a style of its own — its colors belong in ${DOCS_CSS}, where this arm reads them`);
 
 // ── FLOORS ───────────────────────────────────────────────────────────────────────────────────────
 if (uiToMain.length < 8) fail('FLOOR', `${MESSAGES} yields ${uiToMain.length} UiToMain types, under the floor of 8 — the parse has gone blind`);
@@ -537,8 +612,10 @@ if (data.nodes.length < 15) fail('FLOOR', `${data.nodes.length} nodes, under the
 if (data.edges.length < 15) fail('FLOOR', `${data.edges.length} edges, under the floor of 15`);
 if (data.features.length < 15) fail('FLOOR', `${data.features.length} features, under the floor of 15`);
 for (const l of LANES) { const k = data.features.filter((f) => f.lanes?.[l]).length; if (k < 5) fail('FLOOR', `the ${l} lane has ${k} features, under the floor of 5`); }
+if (claimed.size < 40 || refHeads.length < 3) fail('FLOOR', `${REFERENCE} yields ${claimed.size} feature claims in ${refHeads.length} tables, under the floor of 40 in 3 — the parse has gone blind`);
 if (data.traces.length < 3) fail('FLOOR', `${data.traces.length} traces, under the floor of 3`);
-if (docsTokens < 24) fail('FLOOR', `${DOCS_CSS} yields ${docsTokens} color tokens across its three blocks, under the floor of 24`);
+if (docsTokens < 16) fail('FLOOR', `${DOCS_CSS} yields ${docsTokens} color tokens in light and dark, under the floor of 16`);
+if (docsChecked < DOCS_PAIRS.length * 2 && !fails.some((f) => f.startsWith('DOCS'))) fail('FLOOR', `checked ${docsChecked} docs pairs, expected ${DOCS_PAIRS.length * 2}`);
 if (drawn.size < 6) fail('FLOOR', `${DOCS_CSS} draws ${drawn.size} text pairs, under the floor of 6 — the rule parse has gone blind`);
 if (checked < PAIRS.length * 2 && !fails.some((f) => f.startsWith('CONTRAST'))) fail('FLOOR', `checked ${checked} contrast pairs, expected ${PAIRS.length * 2}`);
 
@@ -550,4 +627,4 @@ if (fails.length) {
 }
 const memberCount = SURFACES.reduce((a, s) => a + s.code.length, 0);
 const shared = data.features.filter((f) => Object.keys(f.lanes).length > 1).length;
-console.log(`✅ ${TAG}: ${data.nodes.length} nodes, ${data.edges.length} edges, ${data.connections.length} connections, ${data.checks.length} checks, ${data.traces.length} traces; ${data.features.length} features (${shared} shared) whose lane claims match the code (${mcpNames.length} MCP tools, ${commands.length} agent commands, ${uiToMain.length} plugin messages; ${laneReach.web.size} web and ${laneReach.figma.size} figma bundle files walked); ${memberCount} members across ${SURFACES.length} lists match the code; ${checked} contrast pairs clear 4.5:1 in light and dark; ${DOCS_CSS} holds ${docsTokens} ecosystem tokens and draws ${drawn.size} checked pairs.`);
+console.log(`✅ ${TAG}: ${data.nodes.length} nodes, ${data.edges.length} edges, ${data.connections.length} connections, ${data.checks.length} checks, ${data.traces.length} traces; ${data.features.length} features (${shared} shared), each in the feature reference, whose lane claims match the code (${mcpNames.length} MCP tools, ${commands.length} agent commands, ${uiToMain.length} plugin messages; ${laneReach.web.size} web and ${laneReach.figma.size} figma bundle files walked); ${memberCount} members across ${SURFACES.length} lists match the code; ${checked} contrast pairs clear 4.5:1 in light and dark; ${DOCS_CSS} draws ${drawn.size} pairs, each held to 4.5:1 in light and dark.`);

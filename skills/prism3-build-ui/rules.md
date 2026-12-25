@@ -20,8 +20,8 @@ makes its declaration quietly stop applying, so the page looks wrong with no err
 Use `color.interactive.primary.fill.rest`, not `core.palette.primary.600`. Use `space.400`, not `core.dimension.16`.
 The semantic token aliases the primitive *and* carries the mode behavior and the contract.
 Binding a raw primitive throws all of that away and is the #1 source of drift.
-*Exception:* `opacity.*`, `shadow.*`, the easing shapes (`motion.easing.*`) and the springs
-(`motion.spring.*`) are consumable directly — their semantic layer is thin (the `.ai.json` marks
+*Exception:* `opacity.*`, `shadow.*`, `breakpoint.*`, `container.*`, the easing shapes (`motion.easing.*`) and the
+springs (`motion.spring.*`) are consumable directly — their semantic layer is thin or absent (the `.ai.json` marks
 them `consume: "Consumable …"`). Reach for a shape or a spring only where no motion role fits: the
 motion presets (`motion.preset.*`) and roles (`motion.duration.*`, `motion.easing-role.*`) are the
 semantic layer; `prism3-motion` says which to bind. A duration step (`motion.duration-ms.*`) is not consumable: bind a `motion.duration.*` role,
@@ -30,8 +30,9 @@ For how things move (which duration, easing role, spring or transition each chan
 reduced motion substitutes), read `prism3-motion`.
 
 **Size is for size, space is for space.** `size.*` holds control heights only
-(`size.md.height`, and `size.md.min-height` for the 44px target floor). Small buttons and small fields share
-`size.sm.height` (36px), under that floor on purpose, so use medium for touch. Every padding and gap
+(`size.md.height`, and `size.md.min-height` for the 44px target floor). Buttons and fields of one size share a
+height. At compact a medium one is drawn 36px, so in code keep a medium field's tap area `size.md.min-height`
+tall, centered on the box. Small ones (`size.sm.height`, 36px) are under that floor on purpose, so use medium for touch. Every padding and gap
 is a `space.*` step, and each component's spec states which one per size: a medium Button is
 `space.200` on the label side, `space.150` on the icon side and `space.100` between icon and
 label at comfortable density. There is no per-component spacing token and no `size.*` padding.
@@ -44,12 +45,24 @@ copying a comfortable px value.
 clipping. This is Prism3's rule, stricter than WCAG, which asks that no text is lost at 200% (1.4.4) or with
 the reader's text spacing (1.4.12) and names no technique. A Figma file may draw the height as fixed.
 
+**A size with no token is written as its component states it.** A few sizes have no token, and a component's entry or
+contract gives them as a number: a text field's 120px minimum width, a small Dialog's 400px, or the
+`outline: 1px solid transparent` that keeps an edge in a contrast theme. Write the number as given, with a comment that
+names the component. Don't drop it, and don't bind a primitive or the nearest `size.*` or `space.*` step because its value is
+close: that ties the size to something it doesn't follow. This covers only a number Prism3 states. Any other length is a
+token, or it is a gap you name.
+`get_component` lists such a part's sizes under `fixed`. Skip `buildWidth` and `buildHeight` there: they are how large the
+design file draws the component, not a size to write. A Dialog's widths are in its `size` prop's description.
+A Button's minimum width differs by brand, so read `minWidth` for the size in your brand's contract.
+
 **3. Let modes resolve — don't hardcode a mode's value.**
 A color role resolves differently per mode (`light` / `dark` / `hc-light` / `hc-dark`; a brand
 may ship fewer, or more, such as `wireframe` or its own custom modes). Bind the **role**; the mode drives the value. Never copy a resolved hex into
 your component — that pins one mode and breaks the others. For code, build from
 `<brand>.base.tokens.json` plus one `<brand>.<mode>.overlay.tokens.json` per extra mode: a
-stock DTCG reader (Style Dictionary 4 and later) resolves that pair with no custom code. The
+stock DTCG reader (Style Dictionary 4 and later) resolves that pair with no custom code. Beside them,
+`<brand>.mobile.media.tokens.json` holds the phone type sizes and
+`<brand>.reduced-motion.media.tokens.json` the shorter motion: apply each inside its media query. The
 single `<brand>.tokens.json` keeps its per-mode values under `$extensions`, which a standard
 reader ignores, so on its own it builds one mode. The sidecar's `mode_overrides` describes
 those values; it is not how they reach your build.

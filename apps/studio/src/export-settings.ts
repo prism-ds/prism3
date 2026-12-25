@@ -45,7 +45,7 @@
  * one. See `declarationDefects()` for which half of the enforcement is load-bearing.
  */
 
-import { buildOverlaySet, stripExtensions } from '@prism3/engine';
+import { buildOverlaySet, mediaOverlayFiles, stripExtensions } from '@prism3/engine';
 
 // ===========================================================================================
 // Sources — what the tokens came from, which is the gate. NOT the host (#720).
@@ -84,48 +84,40 @@ export const AVAILABLE_SOURCES: readonly ExportSource[] = ['generated'];
 // Artifacts — the first level. Which output, then its settings.
 // ===========================================================================================
 
-export type ArtifactId = 'dtcg' | 'design-md' | 'component-specs';
+export type ArtifactId = 'shadcn' | 'tailwind' | 'dtcg' | 'design-md' | 'component-specs';
+/** The page's cards: who the files are for (#5484 Q-EX2 A). */
+export type ExportGroupId = 'developer' | 'brand' | 'components';
 
 export interface ArtifactDef {
   readonly id: ArtifactId;
+  readonly group: ExportGroupId;
   readonly label: string;
   readonly desc: string;
 }
 
+/** The cards, in order. Every word here and in `ARTIFACTS` is DRAFT (#5484), until the owner has read it on the page. */
+export const exportGroups = (host: 'web' | 'plugin'): readonly { readonly id: ExportGroupId; readonly title: string; readonly desc: string }[] => [
+  { id: 'developer', title: 'For a developer', desc: 'One download for each way of building, all from this brand.' },
+  { id: 'brand', title: 'Keep or move this brand', desc: host === 'plugin'
+    ? 'This file holds the brand. Use the brief to open it in another file or on the web.'
+    : 'Your browser holds this brand. Download the brief to keep it or open it somewhere else.' },
+  { id: 'components', title: 'Components', desc: 'For the person or agent building the components in code.' },
+];
+
 /**
- * Three artifacts: the tokens, the brief and, since #3425, the component specs. Style-Dictionary-native is NOT one of
- * them — #720's 2026-08-12 note: the consumability
- * thesis (#635) is that stock Style Dictionary reads our DTCG with no custom code, asserted on every
+ * The downloads, in the page's order, one row and one press each (#5484 Q-EX1 A, Q-EX2 A). The two themes come from
+ * `web-themes.ts`, the projector regen writes `out/shadcn/**` and `out/tailwind/**` with; the component specs (#3425) are
+ * published as component contracts (#1325). Style-Dictionary-native is NOT one of them — #720's 2026-08-12 note: the
+ * consumability thesis (#635) is that stock Style Dictionary reads our DTCG with no custom code, asserted on every
  * CI run, so an SD-specific artifact would imply the DTCG needs adapting for SD. Do not build an
  * emitter to justify a UI level.
  */
 export const ARTIFACTS: readonly ArtifactDef[] = [
-  {
-    id: 'dtcg',
-    label: 'Design tokens',
-    // No jargon on screen, labels and descriptions alike (#618, decided 2026-12-02: `docs/29-tone-of-voice.md`
-    // §6, `docs/voice-standard.md` §4). `jargonDefects` catches only identifier-shaped words; whether "alias"
-    // and "token" here pass the rule is a copy call for the owner, not this comment's.
-    // #2552 (DRAFT wording for the owner): the download is the base plus one overlay per mode, never the
-    // single-file tree, so the copy says "files" and names the split a build composes.
-    desc: 'The token set in the W3C design-token format, aliases intact: a base file and one overlay per mode. These are the files a build reads.',
-  },
-  {
-    id: 'design-md',
-    label: 'Brand brief',
-    desc: 'The few anchors this brand is generated from, as Markdown. Import it in Studio to get the brand again.',
-  },
-  {
-    // #3425 (owner decision Q45 A; DRAFT wording for the owner, Q3425.1): the component-defs export for the brand on
-    // screen, its component settings resolved, and the same as a Specs components set.
-    // #1325 (owner decision Q-CC1 A; DRAFT wording for the owner): the export is published as component contracts, and the
-    // description and the button say so. The tab keeps "Component specs": "Component contracts" runs 2px past the column at
-    // the plugin's 380, where the three tabs are held to fit (#3553 M8, `3553-md`). Which label the tab takes, and
-    // whether the row may wrap for it, is the owner's call.
-    id: 'component-specs',
-    label: 'Component specs',
-    desc: "Every component's contract: its props, states, parts and the tokens each part binds, built with this brand's component settings. As Prism3 JSON and in the Specs format.",
-  },
+  { id: 'shadcn', group: 'developer', label: 'shadcn/ui theme', desc: 'For a shadcn/ui project. Installs with one command.' },
+  { id: 'tailwind', group: 'developer', label: 'Tailwind theme', desc: 'For Tailwind CSS v4. One file to import.' },
+  { id: 'dtcg', group: 'developer', label: 'Token files', desc: 'The W3C token format, for Style Dictionary or another build.' },
+  { id: 'design-md', group: 'brand', label: 'Brand brief', desc: 'The settings this brand is made from. Import it in Studio to get the brand again.' },
+  { id: 'component-specs', group: 'components', label: 'Component specs', desc: 'Every component’s props, states, parts and tokens, as JSON.' },
 ];
 
 // ===========================================================================================
@@ -214,7 +206,7 @@ export const DTCG_SETTINGS: readonly SettingDef[] = [
     label: 'Files',
     // #2552 (DRAFT wording): "one file holds everything" stopped being true when the download became the
     // base + overlays, so the copy and the first option's label now name the per-mode split.
-    desc: 'One file per mode: the base, then an overlay for each other mode. Splitting also writes a file per top-level group — same names, spread out, and they merge back.',
+    desc: 'One file per mode: the base, then an overlay for each other mode, for phone sizes and for reduced motion. Splitting also writes a file per top-level group — same names, spread out, and they merge back.',
     options: [
       { value: 'single', label: 'One per mode' },
       { value: 'per-group', label: 'One per group' },
@@ -615,8 +607,9 @@ export const fileNames = (tree: unknown, slug: string, s: SettingsState): readon
 
 /**
  * WHAT THE DOWNLOAD IS (#2552, owner decision Q250 A): the base plus one overlay per mode, each with every
- * `$extensions` removed, so a token carries only `$value`, `$type` and `$description`. Byte for byte the
- * engine's committed `out/<slug>.base.tokens.json` and overlays at the default settings.
+ * `$extensions` removed, so a token carries only `$value`, `$type` and `$description`, and the overlays a media query
+ * applies (`mediaOverlayFiles`, #5790), which never carry any. Byte for byte the engine's committed
+ * `out/<slug>.base.tokens.json`, overlays and media overlays at the default settings.
  *
  * NEVER THE SINGLE-FILE TREE. `<brand>.tokens.json` keeps every non-default mode inside `$extensions`,
  * because DTCG has no modes, so it is internal: offered as a download it either ships our metadata or,
@@ -657,41 +650,6 @@ export const METADATA_OPTION: MetadataOptionDef = {
   def: 'off',
 };
 
-/**
- * THE FORMAT (the lane after #2997; DRAFT wording and placement for the owner). The tokens' artifact writes one of three
- * formats: the W3C design-token files (the default), or this brand as a shadcn/ui theme or a Tailwind v4 theme, from
- * `web-themes.ts`, the projector regen writes `out/shadcn/**` and `out/tailwind/**` with. An option of the tokens'
- * artifact rather than two more artifacts, because the switcher is one row of tabs (#3553 Q-UI11 A) and at the plugin's
- * 380 three already fill it. A theme writes one way, so with one chosen the shape settings and the metadata option do
- * not apply and are not shown. Like `METADATA_OPTION`, not one of `DTCG_SETTINGS`: it chooses which files, not their shape.
- */
-export type ExportFormat = 'dtcg' | 'shadcn' | 'tailwind';
-export interface FormatOptionDef {
-  readonly key: 'exportFormat';
-  readonly artifact: ArtifactId;
-  readonly label: string;
-  readonly desc: string;
-  readonly options: readonly { readonly value: ExportFormat; readonly label: string }[];
-  readonly def: ExportFormat;
-}
-export const FORMAT_OPTION: FormatOptionDef = {
-  key: 'exportFormat',
-  artifact: 'dtcg',
-  label: 'Format',
-  desc: 'Which files to write: the token files a build reads, or this brand as a shadcn/ui or Tailwind v4 theme for a web project.',
-  options: [
-    { value: 'dtcg', label: 'Token files' },
-    { value: 'shadcn', label: 'shadcn/ui theme' },
-    { value: 'tailwind', label: 'Tailwind theme' },
-  ],
-  def: 'dtcg',
-};
-/** What each theme format writes, shown in place of the tokens' description when it is chosen (DRAFT wording). */
-export const FORMAT_DESC: Readonly<Record<Exclude<ExportFormat, 'dtcg'>, string>> = {
-  shadcn: 'This brand as a shadcn/ui theme: its colors for light and dark as CSS variables, and a registry item a shadcn/ui project installs. The registry item also keeps every focus ring at full strength.',
-  tailwind: 'This brand as a Tailwind v4 theme: one CSS file to import after Tailwind, with its colors for light and dark, and its radii, fonts and shadows.',
-};
-
 /** The tree with every `$extensions` key removed, at any depth. */
 export { stripExtensions };
 
@@ -706,6 +664,8 @@ export const exportLayers = (tree: unknown, metadata = false): ReadonlyArray<{ r
   return [
     { layer: 'base', tree: set.base },
     ...set.overlays.map(({ mode, tree: t }) => ({ layer: `${mode}.overlay`, tree: t })),
+    // The engine names each file `<id>.<layer>.tokens.json`; the layer is what `projectDtcg` puts after the slug.
+    ...mediaOverlayFiles(tree, set.base, '').map((f) => ({ layer: f.name.slice(1, -'.tokens.json'.length), tree: f.tree })),
   ];
 };
 
@@ -834,9 +794,7 @@ export const jargonDefects = (): string[] => {
   }
   check(`${METADATA_OPTION.key} label`, METADATA_OPTION.label);
   check(`${METADATA_OPTION.key} desc`, METADATA_OPTION.desc);
-  check(`${FORMAT_OPTION.key} label`, FORMAT_OPTION.label);
-  check(`${FORMAT_OPTION.key} desc`, FORMAT_OPTION.desc);
-  for (const [k, d] of Object.entries(FORMAT_DESC)) check(`format ${k} desc`, d);
+  for (const host of ['web', 'plugin'] as const) for (const g of exportGroups(host)) { check(`group ${g.id} title`, g.title); check(`group ${g.id} desc`, g.desc); }
   return out;
 };
 

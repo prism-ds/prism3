@@ -28,12 +28,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handoffOf, SHADCN_MODES, shadcnFiles, type Handoff } from './web-themes.ts';
+import type { CodeBrand } from './emit-dtcg-overlay';
 import { isEntry } from './entry-point';
 
 // The projector's names, where the gates and `emit-tailwind.ts` have always imported them from.
 export {
   SHADCN_MODES, resolveRole, parseEmittedColor, dimensionCss, toOklchCss, dimensionValue, fontValue, shadcnModeVars,
-  shadcnThemeVars, shadcnCss, SHADCN_RING_FORMS, SHADCN_RING_SELECTOR, SHADCN_BASE_CSS, SHADCN_DOCS, shadcnRegistryItem,
+  shadcnThemeVars, shadcnCss, SHADCN_RING_FORMS, SHADCN_RING_SELECTOR, shadcnBaseCss, SHADCN_DOCS, shadcnRegistryItem,
   type ShadcnMode, type Handoff,
 } from './web-themes.ts';
 
@@ -51,19 +52,25 @@ export const handoffBrands = (dir = OUT_DIR): string[] =>
     .map((f) => f.slice(0, -'.base.tokens.json'.length))
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-/** A committed brand's handoff, read from `dir`: its base file, the overlay of each mode shadcn needs, and its CSS-only
- *  source (`<brand>.css-only.json`, #4628), which holds a spring-eased preset's curve. */
+/** A committed brand's handoff, read from `dir`: its base file, the overlay of each mode shadcn needs, its CSS-only
+ *  source (`<brand>.css-only.json`, #4628), which holds a spring-eased preset's curve, and its web base
+ *  (`<brand>.web.base.tokens.json`), which holds each typeface's fallback list (#5998). */
 export const readHandoff = (brand: string, dir = OUT_DIR): Handoff => {
   const read = (f: string): Tree => JSON.parse(readFileSync(join(dir, f), 'utf8')) as Tree;
   const overlays: Array<{ mode: string; tree: unknown }> = [];
-  for (const m of Object.values(SHADCN_MODES)) {
+  // A file with an added brand (#4472) says whose each mode is, and its themes read each brand's light and dark too.
+  const map = `${brand}.brands.json`;
+  const brands = existsSync(join(dir, map)) ? JSON.parse(readFileSync(join(dir, map), 'utf8')) as CodeBrand[] : [];
+  for (const m of new Set([...Object.values(SHADCN_MODES), ...brands.slice(1).flatMap((b) => [b.modes.light, b.modes.dark])])) {
     if (!m) continue;
     const f = `${brand}.${m}.overlay.tokens.json`;
     if (!existsSync(join(dir, f))) throw new Error(`${brand}: no ${f} in the handoff`);
     overlays.push({ mode: m, tree: read(f) });
   }
   const cssOnly = `${brand}.css-only.json`;
-  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays, existsSync(join(dir, cssOnly)) ? read(cssOnly) : {});
+  const web = `${brand}.web.base.tokens.json`;
+  if (!existsSync(join(dir, web))) throw new Error(`${brand}: no ${web} in the handoff`);
+  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays, existsSync(join(dir, cssOnly)) ? read(cssOnly) : {}, read(web), brands);
 };
 
 /** Writes `<out>/shadcn/<brand>.css` and `<brand>.registry-item.json` for every brand in `handoffDir`. */

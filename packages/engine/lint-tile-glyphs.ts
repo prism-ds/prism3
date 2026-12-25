@@ -48,7 +48,7 @@
  * drawing, recorded in `DRAWS` with the reason in `READINGS`, and decided by the owner (Q5198.11 A, 2026-12-14), so a later change is a one-line edit:
  *   · the same component under the registry's id: `tab-item` (drawn as Tab), `_accordion-indicator`,
  *     `_breadcrumb-separator`;
- *   · a tone sibling, which a monochrome tile cannot show: Button, Icon button and Flush icon button, Destructive and
+ *   · a tone sibling, which a monochrome tile cannot show: Button and Icon button, Destructive and
  *     Neutral;
  *   · a part or variant in its host's file: `toggle-icon-button`, `segmented-control-segment`, `pagination-item`,
  *     `code-input-cell`, `_slider-thumb`, `menu-item`, `menu-group`.
@@ -186,8 +186,6 @@ const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>
   'button-neutral': ['button', 'a tone sibling: a monochrome tile cannot show the tone'],
   'icon-button-destructive': ['icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
   'icon-button-neutral': ['icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
-  'flush-icon-button-destructive': ['flush-icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
-  'flush-icon-button-neutral': ['flush-icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
   'toggle-icon-button': ['toggle-button', 'a variant in its file, with no drawing of its own'],
   'segmented-control-segment': ['segmented-control', 'a part in its host\'s file, with no drawing of its own'],
   'pagination-item': ['pagination', 'a part in its host\'s file, with no drawing of its own'],
@@ -197,6 +195,8 @@ const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>
   'menu-group': ['menu', 'a part in its host\'s file, with no drawing of its own'],
   'scrim': ['veil', 'the owner\'s decision on the Scrim wireframe (#5436, comment 7777647450): a full-bleed fill like Veil\'s, so its drawing is reused'],
   'number-input': ['text-field', 'a field with buttons in it; a drawing of its own waits for the owner (#2606)'],
+  'choice-tile': ['radio-row', 'one option beside its radio; the owner kept the borrowed drawing (#3102, question 7 A on #5905)'],
+  'choice-tile-group': ['radio-group', 'a set of options under one choice; the owner kept the borrowed drawing (#3102, question 7 A on #5905)'],
   'title': ['field-label', 'one line of text over a host; the owner reuses the Field label drawing (#2456, Q-TR11 A)'],
 };
 const DRAWS: Readonly<Record<string, string>> = { ...Object.fromEntries(SAME.map((id) => [id, id])), ...Object.fromEntries(Object.entries(READINGS).map(([id, [d]]) => [id, d])) };

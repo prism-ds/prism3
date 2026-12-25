@@ -88,7 +88,7 @@ const HOME_SLOT = '[data-p3="home-agent"]';
 export const AGENT_CMD_WORDS: Readonly<Record<string, string>> = {
   status: 'Status', 'apply-theme': OP_TITLE['apply'], 'build-components': OP_TITLE.components, 'file-setup': OP_TITLE.filesetup,
   'style-guide': OP_TITLE.styleguide, prune: OP_TITLE.prune, readback: OP_TITLE.readback, 'draw-specs': OP_TITLE.specs,
-  'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels',
+  'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage',
   'updates-off': 'Updates off',  // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06).
   // #5329 Q5316.1 A: every node write is the one Layer edits operation.
   ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, OP_TITLE.layeredits])),
@@ -128,7 +128,7 @@ export const agentLinkStatusText = (s: AgentLinkState | null, now: number = Date
 
 /** #3297: the full line's note while another Prism3 instance holds the desktop bridge. DRAFT wording, for the owner (the
  *  PR's Owner Q-block). The short word stays "Listening · mailbox", which is true and holds still. */
-export const BRIDGE_HELD_LINE = 'The desktop bridge is connected to Prism3 in another file.';
+export const BRIDGE_HELD_LINE = 'The desktop bridge is connected to Prism3 in another file, so its commands run there. To use it here, turn the agent link off in that file.';
 
 /** #4539 (the owner's option A, 2026-12-07): the full line's note while another Prism3 window with the link on in this
  *  file holds its mailbox, so this one takes no command sent through the file. Owner-approved 2026-12-07. */

@@ -123,6 +123,8 @@ export const chunkLine = (p: ComponentProgress): string => {
   return `[prism3 #684] ${p.phase.padEnd(5)} ${String(p.done).padStart(4)}/${p.total} (${String(pctDone).padStart(3)}%)  ${ms(p.chunkMs).padStart(7)}${slow}`;
 };
 
+/** A line of `n` box characters. Built, not typed: a bundle writes each as six bytes. */
+const rule = (n: number): string => '─'.repeat(n);
 /**
  * The end-of-run summary — the block to paste back.
  *
@@ -135,7 +137,7 @@ export const chunkLine = (p: ComponentProgress): string => {
  */
 export const summaryLines = (reports: ComponentProgress[], settleMs: number | null): string[] => {
   const stats = summarize(reports);
-  const out: string[] = ['[prism3 #684] ── build telemetry ─────────────────────────────'];
+  const out: string[] = [`[prism3 #684] ── build telemetry ${rule(29)}`];
   if (stats.length === 0) {
     // A build with no readings at all is the regression this whole issue is about, so it says so rather
     // than printing an empty table that reads as "nothing to report".
@@ -185,7 +187,7 @@ export const summaryLines = (reports: ComponentProgress[], settleMs: number | nu
       : `[prism3 #684] post-completion settle: ${ms(settleMs)} — host stall AFTER the executor returned, ` +
         'which chunking does not reduce',
   );
-  out.push('[prism3 #684] ──────────────────────────────────────────────────────');
+  out.push(`[prism3 #684] ${rule(54)}`);
   return out;
 };
 

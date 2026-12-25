@@ -54,16 +54,16 @@
  * HELD FOR THE OWNER: `SPEC_GAP`, the redline geometry, `REDLINE` (the spec magenta, Q from 2026-10-19), the color
  * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
  */
-import { facade } from './host-facade';
+import { fontLoader, tailFinder } from './host-lookups';
 import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
 import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 import {
   PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps,
-  panelFamily, panelPrint, panelSpot, printMatches, readPanelTag, rerecordPrint, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
+  panelFamily, panelPrint, panelSpot, panelWidthFor, ownPanel, printMatches, readPanelTag, rerecordPrint, wholeDraw, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
 } from './doc-panel';
-import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, type SpecTag } from './spec-tag';
+import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
 
 /** What the panel held when it was drawn, and the plan it was drawn from. Shared, so another tool can read them. */
 export const SPEC_PANEL_PRINT = 'specPanelPrint';
@@ -309,15 +309,20 @@ export interface SpecOutcome {
   misses: string[];
 }
 
-const writeTag = (n: PNode, t: SpecTag): void => n.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_KEY, JSON.stringify(t));
+const writeTag = (n: PNode, t: SpecTag): void => n.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 const allSpecPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: SpecTag }[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SPEC_PANEL_KEY] } }) as readonly PNode[])
     .flatMap((node) => { const tag = readSpecTag(node); return tag && !node.removed ? [{ node, tag }] : []; });
-/** This set's earlier live spec panels: by its id, or its def's on its parent whose set is gone. */
+/** Where a drawn spec may stand: its spot now, or beside its set's usage panel when Clean up has taken that one off first. */
+const specSpots = (set: PNode): { x: number; y: number }[] => { const at = panelSpot(set); return [specSpot(set), { x: at.x + panelWidthFor(set) + SPEC_GAP, y: at.y }]; };
+/** Whether a live spec panel is surely Prism3's, never a copy that may be a designer's (#5897, `surelyOwn`). */
+export const ownSpec = (n: PNode, tag: Pick<SpecTag, 'def' | 'set' | 'id'>, setGone = false): boolean => surelyOwn(n, tag, readSpecTag, specSpots, setGone);
+/** This set's earlier live spec panels: by its id (one from before #5897 only beside it), or its def's on its parent whose set is gone. */
 const earlierSpecPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: string): PNode[] => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   return allSpecPanels(api).filter(({ node, tag }) => tag.state === 'live'
-    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && tag.def === defId && !setIds.has(tag.set)))).map((p) => p.node);
+    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && tag.def === defId && !setIds.has(tag.set)))
+    && ownSpec(node, tag, !setIds.has(tag.set))).map((p) => p.node);
 };
 /** Whether a spec panel still holds what it was drawn with. One with no record reads as edited: the safe direction. */
 export const specPanelUnedited = async (n: PNode): Promise<boolean> => {
@@ -338,7 +343,7 @@ export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
 /** The set's live usage panel on its parent, if drawn. */
 const liveUsagePanel = (set: PNode): PNode | undefined =>
   ((set.parent as PanelParent | null | undefined)?.children as readonly PNode[] | undefined ?? [])
-    .find((c) => !c.removed && readPanelTag(c)?.state === 'live' && readPanelTag(c)?.set === String(set.id ?? ''));
+    .find((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? '') && ownPanel(c, t); });
 /** Where the spec panel goes (Q2830.1 B): `SPEC_GAP` right of the set's live usage panel and top-aligned with it. With no
  *  usage panel, in that panel's place (#5412, owner decision 2026-12-22, A); one drawn later moves it right (`drawDocPanel`). */
 export const specSpot = (set: PNode): { x: number; y: number } => {
@@ -388,20 +393,10 @@ const memberAt = (set: PNode, where: Record<string, string>, axes: ComponentSpec
  * keep aside the edited ones, and place a new one unless something sits there. Only the family's lead draws one; for
  * any other member this returns at once. Never throws for a missing template.
  *
- * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821). Figma puts each layer a plugin creates on the current page until it is
- * moved into the panel, and the panel itself there until it is placed. So every layer made here is listed (`made`), and a
- * throw before the spec is finished takes them all back, then goes on to the caller, who names it.
+ * A draw the host refuses leaves nothing (#5821, `wholeDraw`).
  */
-export const drawSpecPanel = async (host: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions = {}): Promise<SpecOutcome> => {
-  const made: PNode[] = [];
-  const add = (n: PNode): PNode => { made.push(n); return n; };
-  const api = facade(host, { createFrame: () => add(host.createFrame()), ...(host.createText ? { createText: () => add(host.createText()) } : {}) });
-  try { return await drawSpec(api, set, def, opts, made); }
-  catch (e) {
-    for (const n of made) { try { if (!n.removed) n.remove?.(); } catch { /* gone with the layer that held it */ } }
-    throw e;
-  }
-};
+export const drawSpecPanel = (host: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions = {}): Promise<SpecOutcome> =>
+  wholeDraw(host, (api, made) => drawSpec(api, set, def, opts, made));
 type SpecDrawOptions = { materialize?: (d: ComponentDef) => ComponentDef; sets?: (defId: string) => PNode | undefined };
 
 const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions, made: PNode[]): Promise<SpecOutcome> => {
@@ -409,7 +404,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
   const parent = set.parent as PanelParent | null | undefined;
-  if (!parent || typeof parent.appendChild !== 'function') { out.skipped.push(`No spec panel for ${def.id}: the set has no parent to place it on`); return out; }
+  if (!parent || typeof parent.appendChild !== 'function') { out.skipped.push(`No specs sheet for ${def.id}: the set has no parent to place it on`); return out; }
   const blocks = findDocBlock(api);
   if (!blocks) { out.missing = [DOC_BLOCK_SET]; return out; }
   const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
@@ -424,7 +419,8 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
   for (const p of earlierSpecPanels(api, set, def.id)) (await specPanelUnedited(p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
-  const byTail = (tail: string) => vars.find((v) => v.name === tail || v.name.endsWith(`/${tail}`));
+  const byTail = tailFinder(vars);
+  const loadFont = fontLoader(api);
   const paint = (tail: string, miss = true): unknown[] => {
     const v = byTail(tail);
     if (!v || !api.variables) { if (miss) out.misses.push(tail); return []; }
@@ -447,7 +443,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
     const f = n.fontName as { family?: unknown; style?: unknown } | undefined;
     if (!f || typeof f.family !== 'string' || typeof f.style !== 'string') { out.misses.push(`${what}: mixed or unreadable font`); return false; }
-    try { await api.loadFontAsync({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
+    try { await loadFont({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
     n.characters = text;
     if (type) { try { n.fontSize = type.size; n.letterSpacing = { value: type.tracking, unit: 'PERCENT' }; } catch { out.misses.push(`${what}: size not set`); } }
     return true;
@@ -466,7 +462,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     return f && typeof f.family === 'string' && typeof f.style === 'string' ? { family: f.family, style: f.style } : undefined;
   })();
   let faceLoaded = false;
-  if (face) { try { await api.loadFontAsync(face); faceLoaded = true; } catch { out.misses.push(`${face.family} ${face.style} unavailable`); } }
+  if (face) { try { await loadFont(face); faceLoaded = true; } catch { out.misses.push(`${face.family} ${face.style} unavailable`); } }
 
   /** The hex cells, filled once the panel is on the page, where the swatch resolves in the panel's mode (Q2830.9 A). */
   const hexes: { text: PNode | undefined; swatch: PNode; tail: string }[] = [];
@@ -640,7 +636,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     panel.remove?.();
     delete out.redlines;
     out.sets = [];
-    out.skipped.push(`No spec panel for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the panel goes. Move it, then draw specs again`);
+    out.skipped.push(`No specs sheet for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the sheet goes. Move it, then draw specs again`);
     return out;
   }
 
@@ -648,7 +644,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
   writeTag(panel, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live' });
   panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN, plan.hash);
   panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT, await panelPrint(panel));
-  for (const p of unedited) { p.remove?.(); out.replaced++; }
+  for (const p of unedited) { removeOwn(p, SPEC_PANEL_KEY); out.replaced++; }
   made.length = 0;   // finished: nothing after this takes it back
   out.drawn = true;
 
@@ -659,6 +655,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     n.y = Math.max(...col.map((c) => (c.y ?? 0) + (c.height ?? 0))) + SPEC_GAP;
   };
   for (const e of edited) {
+    nameCopies(e, SPEC_PANEL_KEY);
     if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? plan.title} (edited)`;
     writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept' });
     if (e.parent === parent) belowAll(e);
@@ -820,8 +817,8 @@ const drawRedlines = async (
 export const specItems = (o: SpecOutcome | undefined): string[] => {
   if (!o) return [];
   const parts = [...o.skipped];
-  for (const k of o.kept) parts.push(`The spec panel for ${o.def} was edited by hand, so it is kept as "${k}" below the new one`);
-  if (o.drawn && o.misses.length) parts.push(`Parts of the spec panel for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
+  for (const k of o.kept) parts.push(`The specs sheet for ${o.def} was edited by hand, so it is kept as "${k}" below the new one`);
+  if (o.drawn && o.misses.length) parts.push(`Parts of the specs sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;
 };
 
@@ -847,11 +844,11 @@ export const specTargets = (api: Pick<PanelApi, 'root'>, onlyDef?: string, page?
     if (!d.figmaProperties || panelFamily(d.id)?.lead !== d.id) continue;
     if (onlyDef !== undefined && panelFamily(onlyDef)?.lead !== d.id && onlyDef !== d.id) continue;
     const hit = sets.filter((s) => s.name === d.id);
-    if (hit.length && !hit.some(here)) { if (onlyDef !== undefined) skipped.push(`No spec panel for ${d.id}: its set is not on this page`); continue; }
+    if (hit.length && !hit.some(here)) { if (onlyDef !== undefined) skipped.push(`No specs sheet for ${d.id}: its set is not on this page`); continue; }
     if (hit.length === 1) targets.push({ def: d, set: hit[0] });
     // Two sets of one name: which one the panel documents is not this command's call, as for Update.
-    else if (hit.length > 1) skipped.push(`No spec panel for ${d.id}: the file has ${hit.length} sets named ${d.id}`);
-    else if (onlyDef !== undefined) skipped.push(`No spec panel for ${d.id}: its set is not in the file`);
+    else if (hit.length > 1) skipped.push(`No specs sheet for ${d.id}: the file has ${hit.length} sets named ${d.id}`);
+    else if (onlyDef !== undefined) skipped.push(`No specs sheet for ${d.id}: its set is not in the file`);
   }
   return { targets, skipped };
 };
@@ -864,9 +861,8 @@ export const specTargets = (api: Pick<PanelApi, 'root'>, onlyDef?: string, page?
 export const clearOrphanSpecPanels = async (api: Pick<PanelApi, 'root'>, page: unknown, defId: string): Promise<number> => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   let n = 0;
-  for (const { node, tag } of allSpecPanels(api)) {
-    if (tag.state !== 'live' || tag.def !== defId || node.parent !== page || setIds.has(tag.set)) continue;
-    if (await specPanelUnedited(node)) { node.remove?.(); n++; }
+  for (const p of allSpecPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.def === defId && node.parent === page && !setIds.has(tag.set) && ownSpec(node, tag, true))) {
+    if (await specPanelUnedited(p.node)) { removeOwn(p.node, SPEC_PANEL_KEY); n++; }
   }
   return n;
 };

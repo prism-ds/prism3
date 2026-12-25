@@ -12,14 +12,14 @@
 One trigger in a tab list. Selecting a tab shows its panel in place and hides the others; the page and the address do not change. A selected tab carries a 2px underline in the color of its label, and the label is set in the emphasis weight, so the state never rests on color alone. Every tab keeps the width of its bold label, so selecting a tab never moves the tabs beside it. At hover, an unselected tab shows a neutral bar where the selected underline would be. A tab can carry a leading icon and a count.
 
 - **Purpose:** Show one panel in place when selected, as one trigger inside Tabs.
-- **Use when:** Only as a child of Tabs. Generate Tabs, which places one tab per panel and sets which one is selected.
+- **Use when:** Only inside Tabs. Use Tabs, which adds one tab per panel and sets the selected one.
 - **Avoid when:** Changing the page or the address (a NavItem inside PageNav), or switching a value within the current view (SegmentedControl).
 
 ## Anatomy
 
 Shown on the default member: selection `unselected`, size `medium`.
 
-1. **Container** — The tab body: a fixed-height column holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.
+1. **Container** — The tab body: a column with a minimum height, holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.
 2. **Content** — The label row: the optional leading icon, the label and the optional count, centered in the space above the underline.
 3. **Leading visual** (optional) — An optional icon before the label.
 4. **Label box** — Holds the label at the width of its selected weight: as wide as the widest of the bold reserve and the label, with the label centered.
@@ -28,7 +28,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 7. **Label** — The tab text, one line: regular when unselected, in the emphasis weight when selected.
 8. **Count** (optional) — An optional count after the label, the shared count badge.
 9. **Indicator** — The 2px bar along the tab's bottom edge. It is always there, so the label sits in the same place in both states. A selected tab paints it in its label's color; an unselected tab paints it in a neutral border color at hover and pressed only, a lighter preview of where the selected bar would go.
-10. **Focus ring** — The shared focus ring, around the whole tab while it has keyboard focus. It can sit on a different tab from the selected one.
+10. **Focus ring** — The shared focus ring, drawn inside the whole tab's edge while it has keyboard focus, so it never covers the next tab and stays whole when the list scrolls. It can sit on a different tab from the selected one.
 
 ## Styles
 
@@ -45,7 +45,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 
 Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.
 
-**In RTL.** The layout mirrors: the start edge is on the right.
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
@@ -61,15 +61,15 @@ Use inside Tabs only. A tab names one panel of related content; selecting it sho
 ## Accessibility
 
 - **Keyboard:** Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.
-- **Focus:** The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.
+- **Focus:** The focus ring is drawn inside the focused tab's edge. It marks the focused tab, which can differ from the selected tab when activation is manual.
 - **Screen readers:** tab (a \<button role="tab">) inside a role="tablist"; aria-selected on every tab and aria-controls naming its panel
 
-  aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs an aria-label and a tooltip. A count is part of the accessible name.
+  aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name.
 
 ### WCAG
 
 - 4.1.2 Name, Role, Value (the tab role and its selected state)
-- 1.4.1 Use of Color (selected is the underline as well as the ink)
+- 1.4.1 Use of Color (selected is the underline as well as the text color)
 - 1.4.11 Non-text Contrast (targets 3:1 for the underline against the page)
 - 2.4.13 Focus Appearance (the shared focus ring, as intent)
 - 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)
@@ -106,6 +106,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Let the tab list set selected from its value
+- Set the height as a minimum, so a label that wraps is not cut off
 
 ### Props
 
@@ -117,11 +118,13 @@ Write to the length given; past it, the last column says what the component does
 | `leadingIcon` | slot | — | no | An icon before the label. Decorative when a label is present. |
 | `count` | number | — | no | A count after the label, drawn as a count badge and read as part of the tab name, such as "Reviews, 12". |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Tab height, padding and label type. Medium clears 44px on comfortable and spacious density. |
-| `disabled` | boolean | `false` | no | Dims the tab and skips it during arrow-key movement. |
+| `disabled` | boolean | `false` | no | Dims the tab and skips it during arrow-key movement. A click on it selects nothing, with aria-disabled too, which blocks nothing by itself. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -148,7 +151,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | `size.md.height` | — | — | — |
+| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.md.height` |
 | `container/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -158,7 +161,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | `size.sm.height` | — | — | — |
+| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.sm.height` |
 | `container/content` | `space.0` / `space.150` / `space.0` / `space.150` | `space.075` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -168,7 +171,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | `size.lg.height` | — | — | — |
+| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.lg.height` |
 | `container/content` | `space.0` / `space.250` / `space.0` / `space.250` | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |

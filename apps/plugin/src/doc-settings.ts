@@ -33,6 +33,11 @@
  * has looked, and a save that carries null leaves the stored answer as it is, so a Docs save made before then never turns
  * a cover off. `false` in a save is always a person turning it off. A write keeps `cover` beside `coverAdded`, for an older plugin.
  *
+ * THE STYLE GUIDES' FIELDS FOLLOW IT TOO (#5817). A save that is not the Style guides tab's carries no `styleGuide` (null), and
+ * the tab's own carries only the fields, and of the options only those, that changed: the file keeps its own for the rest, so a
+ * panel that has not heard the last change cannot put an old choice back. An add is laid over the file's own queue and list
+ * (#5948, `addedOver`), so one panel's add never drops another's.
+ *
  * NOTHING UN-ADDS PANELS, SO A DOCS SAVE NEVER LOWERS THE ADDED STATE (#4809 review must-fix 1, `saveDocSettings`). Docs
  * saves its whole record on any change (the Cover switch, a Style guides option, Style guides' add), and it may hold
  * `panels: false` only because the file's first read has not yet run the census, or because a build kept "added" since.
@@ -42,6 +47,7 @@
  * Pure: the root is passed in, so a Node test drives it on a fake.
  */
 import { readRecord, writeRecord, type RecordNode } from './file-record';
+import { stampBuild } from './build-stamp';
 import { outputChoiceOf, type OutputChoice } from './output-choice';
 
 /** The root plugin-data key. */
@@ -115,18 +121,46 @@ export const readStoredCover = (root: DataRoot): boolean | 'legacy' => storedCov
  *  likewise, by `hasCover`, whether it holds a cover (null when the caller does not know). */
 export const readDocSettings = (root: DataRoot, hasPanels = false, hasCover: boolean | null = null): DocSettings => storedDocSettingsOf(rawOf(root), hasPanels, hasCover);
 
-/** `s` with the record's own per-component choices where it says nothing of them. */
-const keepChoices = (root: DataRoot, s: DocSettings): DocSettings => {
-  const was = docSettingsOf(rawOf(root));
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+/** #5948: a Docs add over the file's own record. `over` is the queue and the list as the panel last knew them, so what leaves is
+ *  what the add took off those, and never a table another panel added since. The ticked tables join both. A table the panel
+ *  had not heard of stays ticked, so the next add doesn't read it as one taken off. The file's own All stays All, and its None
+ *  starts the list again, as an add from None does. Null for a record from before the choice, which the panel read off the page. */
+const addedOver = (own: Record<string, unknown> | null, sent: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> | null => {
+  if (typeof own?.choice !== 'string') return null;
+  const on = strings(sent.added), list = strings(sent.list);
+  const lay = (has: unknown, was: unknown, now: string[]): string[] => [...strings(has).filter((k) => !on.includes(k) && (now.includes(k) || !strings(was).includes(k))), ...on];
+  const added = lay(own.added, over.added, on);
+  if (own.choice === 'all' || sent.choice === 'all') return { added, choice: own.choice, list: own.list };
+  const kept = own.choice === 'none' ? on : lay(own.list, over.list, list), ticked = 'tables' in sent ? sent.tables : own.tables;
+  return { added, choice: 'chosen', list: kept, tables: Array.isArray(ticked) ? [...new Set([...strings(ticked), ...kept.filter((k) => !list.includes(k))])] : ticked };
+};
+
+/** `s` with the record's own per-component choices where it says nothing of them, and its own style-guide fields (#5817): all of
+ *  them for a save with no `styleGuide`, and each one the save leaves out, so an option changed says nothing of the choice.
+ *  `drawn`: the save is a finished run's, which takes those tables off the file's own queue and changes nothing else.
+ *  `over`: it is an add (`addedOver`). */
+const keepChoices = (root: DataRoot, s: DocSettings, drawn: readonly unknown[] | null = null, over: Record<string, unknown> | null = null): DocSettings => {
+  const was = docSettingsOf(rawOf(root)), own = was.styleGuide;
   const specs = s.specs ?? was.specs, usage = s.usage ?? was.usage;
-  return { ...s, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}) };
+  const guide = drawn && s.styleGuide ? { ...s.styleGuide, ...own } : s.styleGuide ? { ...own, ...s.styleGuide, ...(isPlain(own?.opt) && isPlain(s.styleGuide.opt) ? { opt: { ...own.opt, ...s.styleGuide.opt } } : {}), ...(over ? addedOver(own, s.styleGuide, over) : {}) } : own;
+  const styleGuide = drawn && guide && Array.isArray(guide.added) ? { ...guide, added: guide.added.filter((k) => !drawn.includes(k)) } : guide;
+  return { ...s, styleGuide, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}) };
+};
+
+/** #6013: the record's fields this build doesn't know, which a newer one wrote, kept as found by every write. */
+const KNOWN = ['panels', 'panelsAdded', 'cover', 'coverAdded', 'styleGuide', 'specs', 'usage'];
+const unknownFields = (root: DataRoot): Record<string, unknown> => { const was = rawOf(root); return isPlain(was) ? Object.fromEntries(Object.entries(was).filter(([k]) => !KNOWN.includes(k))) : {}; };
+const keep = (root: DataRoot, record: Record<string, unknown>): void => {
+  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...unknownFields(root), ...record }));
+  stampBuild(root, ['docs']);
 };
 
 /** Keep `next` (the panel's shape: `panels` is the added state) in the file, normalized. Returns what was kept. A refused
  *  write throws, for the caller to report. */
 export const writeDocSettings = (root: DataRoot, next: unknown): DocSettings => {
   const s = keepChoices(root, docSettingsOf(next));
-  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panelsAdded: s.panels }));
+  keep(root, { ...s, ...coverFields(root, s.cover), panelsAdded: s.panels });
   return s;
 };
 /** What a write keeps of the cover: the answer, or, with none (null), what the record says already, legacy as legacy. */
@@ -141,13 +175,15 @@ const coverFields = (root: DataRoot, cover: boolean | null): { cover: boolean; c
  *  `false` Docs held before the file's first read finished. Returns what the file now says, a legacy record's `panels`
  *  from `hasPanels`. A refused write throws, for the caller to report. */
 export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false, hasCover: boolean | null = null): DocSettings => {
-  const sent = docSettingsOf(next);
+  const drawn = isPlain(next) && Array.isArray(next.guidesDrawn) ? next.guidesDrawn : null;
+  const over = isPlain(next) && isPlain(next.guidesOver) ? next.guidesOver : null;
+  const sent = drawn || over ? keepChoices(root, docSettingsOf(next), drawn, over) : docSettingsOf(next);
   // #5410: a save that names the usage panels' choice is a person's, None included.
   if (sent.usage) { writeDocSettings(root, { ...sent, panels: sent.usage.choice !== 'none' }); return readDocSettings(root, hasPanels, hasCover); }
   const s = keepChoices(root, sent);
   const stored = readStoredPanels(root);
   if (stored === 'legacy' && !s.panels) {
-    writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panels: true }));
+    keep(root, { ...s, ...coverFields(root, s.cover), panels: true });
     // #5411: panels set to None come back only by a save that names them, never by another panel's stale "added".
   } else writeDocSettings(root, { ...s, panels: stored === true || (s.panels && s.usage?.choice !== 'none') });
   return readDocSettings(root, hasPanels, hasCover);

@@ -9,7 +9,7 @@
 
 ## Overview
 
-A rotating arc over a faint full ring, showing that work is in progress with no known end. Sized on the icon ladder (16 / 18 / 20 / 24 / 32) and inked from the surrounding text or icon color, so it drops into any icon slot — a button's leading visual, a field's trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.
+A rotating arc over a faint full ring, showing that work is in progress with no known end. It comes at the icon sizes 16, 18, 20, 24 and 32px and takes the surrounding text or icon color, so it drops into any icon slot — a button's leading visual, a field's trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.
 
 - **Purpose:** Show that work is in progress with no known end, inside the control or region that is waiting.
 - **Use when:** A short indeterminate wait of about 200ms to 5s inside a host: a pending Button, a field validating its value, a region reloading. Size it to the host's icon slot.
@@ -20,17 +20,17 @@ A rotating arc over a faint full ring, showing that work is in progress with no 
 Shown on the default member: size `2x-small`.
 
 1. **Frame** — The square the spinner turns in; it paints nothing and takes the size of the slot it is placed in.
-2. **Ring glyph** — The composed drawing: the track (a full ring at 20% layer opacity) under the head arc (33% of the circle, round caps), both filled outlines inked with the one icon color. Drawn at the rest position — the arc starting at twelve o'clock and running clockwise.
+2. **Ring glyph** — The composed drawing: the track (a full ring at 20% layer opacity) under the head arc (33% of the circle, round caps), both filled outlines in the one icon color. Drawn at the rest position — the arc starting at twelve o'clock and running clockwise.
 
 ## Styles
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `2x-small`, `x-small`, `small`, `medium`, `large` | once, when authored | The icon ladder: 16 / 18 / 20 / 24 / 32. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
+| `size` | `2x-small`, `x-small`, `small`, `medium`, `large` | once, when authored | The icon sizes: 16, 18, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
 
 ## Usage guidelines
 
-Use a spinner for a short wait with no known end — about 200ms to 5s — inside the thing that is waiting: a button that is saving, a field checking its value, a region reloading. Size it to the icon slot it sits in, and let it take the ink around it. The host decides when it shows (after a short delay, so a fast operation does not flash). On its own the spinner announces a polite "Loading", or a more specific label, through a status region that exists, empty, before it shows; inside a host that announces its own busy state, such as a Button's isPending, the host sets aria-hidden="true" on it.
+Use a spinner for a short wait with no known end — about 200ms to 5s — inside the thing that is waiting: a button that is saving, a field checking its value, a region reloading. Size it to the icon slot it sits in, and let it take the color around it. The host decides when it shows (after a short delay, so a fast operation does not flash). On its own the spinner announces a polite "Loading", or a more specific label, through a status region that exists, empty, before it shows; inside a host that announces its own busy state, such as a Button's isPending, the host sets aria-hidden="true" on it.
 
 **In RTL.** The ring glyph does not mirror.
 
@@ -59,7 +59,7 @@ Use a spinner for a short wait with no known end — about 200ms to 5s — insid
 ### WCAG
 
 - 1.1.1 Non-text Content (the drawing is aria-hidden; the status text carries the meaning)
-- 1.4.11 Non-text Contrast (the arc takes its host's icon ink, meant to clear 3:1; the track is decorative and exempt)
+- 1.4.11 Non-text Contrast (the arc takes its host's icon color, meant to clear 3:1; the track is decorative and exempt)
 - 4.1.3 Status Messages (the polite "Loading" status when it stands alone; the host's own announcement when the host hides it)
 
 ### Motion
@@ -92,12 +92,14 @@ Label: specific and in sentence case — "Loading results", "Updating profile" �
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `size` | enum: '2x-small' \| 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The icon ladder: 16 / 18 / 20 / 24 / 32. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
+| `size` | enum: '2x-small' \| 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The icon sizes: 16, 18, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
 | `label` | string | `Loading` | no | The text announced when the spinner shows, written into a polite role="status" region that is present and empty before it shows, and visually hidden. "Loading" by default; name the work when it is known ("Loading results"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and carry their own live region) puts aria-hidden="true" on the spinner instead, so the state is announced once. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 5 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

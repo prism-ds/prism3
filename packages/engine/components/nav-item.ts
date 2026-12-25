@@ -48,6 +48,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CURRENT_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const navItem: ComponentDef = {
   id: 'nav-item',
@@ -181,7 +182,7 @@ export const navItem: ComponentDef = {
         note: 'An optional icon before the label: 16px on a horizontal item, 20px on a vertical one.',
       },
       labelBox: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['reserve', 'label'],
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
@@ -204,7 +205,7 @@ export const navItem: ComponentDef = {
       label: {
         kind: 'text',
         type: 'type.{selection}',
-        note: 'The destination\'s name in the neutral ink: regular, or bold on the current item.',
+        note: 'The destination\'s name in the neutral text color: regular, or bold on the current item.',
       },
       count: {
         kind: 'nest',
@@ -351,13 +352,21 @@ export const navItem: ComponentDef = {
       '2.5.8 Target Size (Minimum) (the whole item is the target, at least 44px tall on comfortable and spacious density; a separate arrow button is about 40px wide, 34px on compact)',
       '4.1.2 Name, Role, Value (the link role, and the expanded state of a second level or a menu)',
     ],
-    keyboard: 'Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.',
+    keyboard: 'Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.',
     focus: 'The shared focus ring, drawn inside the item\'s edge at `:focus-visible`. It is a ring, not a bar, so it never reads as the current page.',
     aria: 'aria-current="page" on the current page\'s link, never on the list item; aria-current="true" for the section the current page sits inside. A second level is a button with aria-expanded and aria-controls naming the nested list, never role=menu. A horizontal item that only opens a menu is one button with aria-expanded and aria-controls; one that is also a page is a link plus a separate arrow button named for the section, such as "Products menu". Neither takes aria-haspopup: the menu is a list of links. When the current page is inside that menu, the item carries aria-current="true", open or closed, and the page\'s own link inside keeps aria-current="page". A count is part of the item\'s name. The chevron and icons are aria-hidden. The label and the arrow button\'s name are translated; in right-to-left text the vertical edge moves to the right and the chevron and icon swap sides.',
   },
 
   content: {
     labelPattern: 'One to three words, noun-led, matching the destination\'s page title, in sentence case: "Orders", "Account settings". Never write "current" or "you are here" into the label.',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The 3-word budget is the label's own "one to three words". It wraps: a
+  // vertical item to two lines at most, a horizontal one only when it is still wider than its row (codeOnly: text expansion).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' },
+    href: { kind: 'url' },
+    count: { kind: 'number' },
   },
 
   docs: {
@@ -376,6 +385,7 @@ export const navItem: ComponentDef = {
       'Open a horizontal item\'s menu on click, Enter or Space, never on hover alone; Escape closes it and returns focus to the button',
       'When an item is both a page and a menu, render the link and a separate arrow button named for the section',
       'Put `aria-current="true"` on the item whose menu holds the current page, and `aria-current="page"` on that page\'s link inside',
+      CURRENT_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Mix Accordion headers and Link rows in one drawer; they do not line up',

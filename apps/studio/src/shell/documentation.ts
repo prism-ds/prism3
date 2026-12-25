@@ -29,7 +29,7 @@
 import { subscribe } from '../state/store';
 import type { ActionState, DocSettingsView } from '../state/host-session';
 import { DOC_TABS, type DocTabId } from './pages';
-import { glyph, h, hook, marked, pendingLabel, setBusy, switchEl } from './dom';
+import { glyph, h, hook, marked, pageHead, pendingLabel, setBusy, switchEl, tabMenu } from './dom';
 import { mountStyleGuides, type StyleGuidesLend } from './style-guides';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
@@ -44,7 +44,7 @@ export type DocumentationLend = {
   /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), `new` when it changes
    *  the queue and `again` when the queue already holds it, which the plugin confirms with its add notice; a setting
    *  changed is not one. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice }, add?: AddKind) => void;
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly guidesOver?: unknown }, add?: AddKind) => void;
   /** #5410: every component a usage panel or a spec can be drawn for, by the name Components shows. */
   readonly leads: () => readonly { readonly id: string; readonly name: string }[];
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
@@ -79,18 +79,18 @@ export type DocumentationLend = {
 
 export const DOCS_COPY = {
   heading: 'Docs',   // #3553 Q-UI9 A: the rail's word (`RAIL_AREAS`)
-  panels: 'Usage panels',
+  panels: 'Usage',
   /** #4805, approved by the owner 2026-12-18 (U1, comment 7839582586): the panels are added here, then drawn by Update file. */
-  panelsDesc: 'Usage notes beside each component set, drawn by Update file once you add them.',
+  panelsDesc: 'Usage notes beside each component, drawn by Update file once you add them.',
   /** #3137 (Q3137.6 A, Q3137.7 A). DRAFT, the wireframe's words. */
-  panelsMissing: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel yet.`,
-  panelsMissingAll: 'No set in this file has its usage panel yet.',
+  panelsMissing: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet yet.`,
+  panelsMissingAll: 'No component in this file has its usage sheet yet.',
   /** #4809 (owner decision 2026-12-02): the add, after Style guides' approved "Add N tables to file". DRAFT words, the
    *  decision's example; with no set to count, "Add panels to file". */
-  panelsAdd: (n: number): string => (n ? `Add ${n} panel${n === 1 ? '' : 's'} to file` : 'Add panels to file'),
+  panelsAdd: (n: number): string => (n ? `Add ${n} sheet${n === 1 ? '' : 's'} to file` : 'Add sheets to file'),
   /** #4809; #4805, approved by the owner 2026-12-18 (U2, comment 7839582586). Not added, with panels drawn (a file whose
    *  panels were off before #4809): they stay. */
-  panelsNotAddedDrawn: (n: number): string => `Update file draws no new panels until you add them. The ${n} already drawn stay.`,
+  panelsNotAddedDrawn: (n: number): string => `Update file draws no new sheets until you add them. The ${n} already drawn stay.`,
   cover: 'Cover',
   coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   /** #5414, DRAFT for the owner: the add, and the line while no cover is added. */
@@ -98,7 +98,7 @@ export const DOCS_COPY = {
   coverOff: 'Update file draws no cover, and leaves the file thumbnail alone, until you add one.',
   specs: 'Specs',  // #5417 (owner decision 2026-12-04, item 11). Export's download keeps "Component specs".
   /** #4876, DRAFT for the owner. */
-  specsDesc: 'Measured drawings of a component, beside its usage panel. Update file draws them for the components you choose, or draw this page’s now.',
+  specsDesc: 'Measured drawings of a component, beside its usage sheet. Update file draws them for the components you choose, or draw this page’s now.',
   /** #5410, DRAFT for the owner: the file's choice for usage panels and for specs, its three answers and the line under each. */
   choice: { none: 'None', all: 'All components', chosen: 'Chosen components' } as Record<OutputChoice['choice'], string>,
   choiceLine: {
@@ -131,8 +131,6 @@ let current: DocTabId = 'guides';
 /** Mount the area into `root`. Its subscriptions and the style-guides page's go into `cleanups`. */
 export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, narrow: () => boolean, cleanups: (() => void)[]): void => {
   const page = hook(h('div', 'p3-docs'), 'documentation');
-  const head = hook(h('header', 'p3-docs-head'), 'docs-head');
-  head.append(hook(h('h1', 'p3-sg-title', DOCS_COPY.heading), 'docs-heading'));
   const tabList = hook(h('div', 'p3-tabs p3-docs-tabs'), 'docs-tabs');
   tabList.setAttribute('role', 'tablist');
   tabList.setAttribute('aria-label', DOCS_COPY.heading);
@@ -154,22 +152,17 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     e.preventDefault();
     show(DOC_TABS[to].id, true);
   });
-  const selWrap = h('div', 'p3-selwrap p3-docs-select');
-  const sel = hook(h('select', 'p3-select'), 'docs-select');
-  sel.setAttribute('aria-label', DOCS_COPY.heading);
-  for (const t of DOC_TABS) { const o = h('option', undefined, t.label); o.value = t.id; sel.append(o); }
-  sel.onchange = () => show(sel.value as DocTabId, false);
-  selWrap.append(sel, glyph('chev'));
-  head.append(tabList, selWrap);
+  const menu = tabMenu('docs-select', DOCS_COPY.heading, DOC_TABS, (id) => show(id as DocTabId, false));
+  const head = pageHead(hook(h('h1', undefined, DOCS_COPY.heading), 'docs-heading'), tabList, menu.el);
   const body = hook(h('div', 'p3-docs-body'), 'docs-body');
   body.id = 'p3-docs-body';
   body.setAttribute('role', 'tabpanel');
-  page.append(head, body);
-  root.append(page);
+  page.append(body);
+  root.append(head, page);
 
   let tabCleanups: (() => void)[] = [];
   const release = (): void => { for (const c of tabCleanups) c(); tabCleanups = []; body.replaceChildren(); };
-  cleanups.push(release, () => page.remove());
+  cleanups.push(release, () => { head.remove(); page.remove(); });
 
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the
@@ -184,14 +177,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
   };
 
-  /** The whole record, with one field changed. The choices and the cover's answer are sent only when they are what changed (a
-   *  null cover leaves the file's): this panel's may be out of date, and a save of anything else must leave the file's as they
+  /** The whole record, with one field changed. The choices, the cover's answer and the style guides' settings (#5817) are sent
+   *  only when they are what changed (a null cover, or style guide, leaves the file's): this panel's may be out of date, and a save of anything else must leave the file's as they
    *  are, never turning an added cover off (#5799 review). */
-  const saveWith = (patch: Partial<DocRecord>, add?: AddKind): void => {
+  const saveWith = (patch: Partial<DocRecord>, add?: AddKind, sent: unknown = patch.styleGuide, over?: unknown): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    const { panels, styleGuide } = record;
-    lend.save({ panels, cover: patch.cover ?? null, styleGuide, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
+    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}), ...(over ? { guidesOver: over } : {}) }, add);
   };
 
   /** A switch card: its title and switch on one row, its description, the line for off, and the add that turns it on:
@@ -299,7 +291,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     release();
     if (id === 'guides') {
       // #4762: `saved` reads this page's own unanswered save first, so a settings change right after the add keeps its queue.
-      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add) => saveWith({ styleGuide: rec }, add) } }, narrow, tabCleanups);
+      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add, sent, over) => saveWith({ styleGuide: rec }, add, sent, over) } }, narrow, tabCleanups);
       return;
     }
     if (id === 'panels') {
@@ -410,7 +402,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
     });
-    sel.value = id;
+    menu.set(id);
     body.setAttribute('aria-labelledby', `p3-docs-tab-${id}`);
     mountTab(id);
     if (focus) tabs[DOC_TABS.findIndex((t) => t.id === id)].focus();

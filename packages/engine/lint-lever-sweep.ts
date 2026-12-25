@@ -101,6 +101,7 @@ import { fileURLToPath } from 'node:url';
 import { leverManifest, type Lever, type LeverControl } from './levers';
 import { brandTheme, weightAvailability, type BrandInput, type Theme } from './theme';
 import { parseDesignMd } from './design-md';
+import { resolveAllModes } from './modes';
 import { pathsOf, MINIMAL_BRAND, CONTRACT_PATH } from './token-contract';
 import { validateBrandInput } from './emit-dtcg';
 import { figmaArtifacts } from './emit-figma';
@@ -109,10 +110,11 @@ import { componentDefs } from './components';
 import type { ComponentDef } from './component-schema';
 import { sizeRefPx } from './scale';
 import {
-  figmaAnatomySet, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT,
+  figmaAnatomySet, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyExactColor, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT,
   planBindingErrors, planComponentName, planBoundVars, planTextStyles, planEffectStyles, type AnatomyPlan,
 } from './anatomy-figma';
 import { applyIconMap } from './icon-map';
+import { exactColorSets } from './modes';
 import { applySizePlan, resolveComponentSizes, type SizePlan } from './component-sizes';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -173,7 +175,7 @@ const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; ruled?
 const OBJECT_SAMPLES: Record<string, Value[]> = {
   componentSizes: [
     { button: ['medium', 'small'], 'icon-button': ['medium', 'small'], 'text-field': ['small', 'medium'], link: ['x-small', 'small', 'medium'], avatar: ['medium'] } as unknown as Value,
-    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button-neutral': ['small', 'medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
+    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button': ['medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
   ],
 };
 const valuesOf = (l: Lever): Value[] => {
@@ -226,12 +228,19 @@ const REFUSALS: Refusal[] = [
     ...[5, 10].map((value): Refusal => ({ brand, lever: 'outlineWash.pressed', value, message: new RegExp(`^outlineWash: pressed ${value} must be above hover 10 `),
       reason: `the neutral wash's hover defaults to 10, so a pressed of ${value} is not above it` })),
   ]),
-  // #3698 R2: two to seven breakpoints. The schema's `minItems: 2` refuses fewer, before the build path runs;
-  // `buildLayout` refuses an eighth (#2198), since the schema states no maximum.
+  ...(['minimal', 'harbor'] as const).flatMap((brand): Refusal[] => [
+    // #6028: text can't be read on a 40% wash. Not ref-legacy-redesign, which has light alone, where 40 can be read.
+    { brand, lever: 'outlineWash.pressed', value: 40, message: /^outlineWash\.pressed: a pressed wash of 40 leaves text at [\d.]+:1 in \S+, under the [\d.]+:1 it needs\. Use 30 or less\.$/,
+      reason: 'at 40 the neutral wash leaves text under its minimum, pure white included in high contrast light' },
+    { brand, lever: 'outlineWash.hover', value: 30, message: /^outlineWash\.hover: a hover of 30 puts pressed at 40, which leaves text at [\d.]+:1 in \S+, under the [\d.]+:1 it needs\. Use a hover of 20 or less\.$/,
+      reason: 'a hover of 30 puts an unset pressed at 40, the step above it' },
+  ]),
+  // #3698 R2, #6024: two to seven breakpoints. The schema's `minItems: 2` and `maxItems: 7` refuse the rest, before the
+  // build path runs; `buildLayout` says it too (#2198), for input that never meets the schema.
   ...ALL_BRANDS.flatMap((brand): Refusal[] => [
     ...[[], [0]].map((value): Refusal => ({ brand, lever: 'layout.breakpoints', value, message: new RegExp(`^schema: layout\\.breakpoints has ${value.length} item\\(s\\); it takes at least 2$`),
       reason: 'fewer than two breakpoints: one floor drops the guaranteed `md` tier (#3698 F3)' })),
-    { brand, lever: 'layout.breakpoints', value: [...SEVEN_FLOORS, 2560], message: /^The brand can have at most seven breakpoints\. This brand has 8\.$/,
+    { brand, lever: 'layout.breakpoints', value: [...SEVEN_FLOORS, 2560], message: /^schema: layout\.breakpoints has 8 item\(s\); it takes at most 7$/,
       reason: 'an eighth breakpoint has no t-shirt name (#2198)' },
   ]),
   // #3707 (owner decision A): the schema's `minItems: 1` refuses an empty `typography.links` before the build path runs.
@@ -290,7 +299,7 @@ const sizePlanOf = (input: BrandInput): SizePlan | null => {
 };
 const materialize = (def: ComponentDef, input: BrandInput, theme: Theme): ComponentDef =>
   applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, sizePlanOf(input)), input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), theme.dims.density),
+    applySpacingDensity(applyExactColor(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, sizePlanOf(input)), input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), exactColorSets(theme)), theme.dims.density),
     {
       icons: input.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
       content: input.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,
@@ -406,6 +415,7 @@ for (const brand of BRANDS) {
       const schemaErrors = validateBrandInput(input);
       if (schemaErrors.length) throw new Error(`schema: ${schemaErrors.join('; ')}`);
       theme = brandTheme(input as unknown as BrandInput);
+      resolveAllModes(theme);   // a refusal can come from the modes too (#6028)
     } catch (e) {
       const msg = (e as Error).message;
       const r = REFUSALS.find((x) => x.brand === brand.id && x.lever === lever.key && same(x.value, value));

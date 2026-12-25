@@ -4,6 +4,7 @@
  *
  *   npx tsx tools/agent-adherence/orchestrate.ts pin <commit>                  # record the pin (pin.json), then rebuild packets
  *   npx tsx tools/agent-adherence/orchestrate.ts plan <runs-dir> [--n 5] [--layers none,docs,skills]   # one SEND.md per run, and plan.json
+ *   npx tsx tools/agent-adherence/orchestrate.ts plan <runs-dir> --tasks all|<id,id> [--n 1] [--layers none,brief,docs,skills,skills-mcp]   # a round (#6288)
  *   npx tsx tools/agent-adherence/orchestrate.ts capture <runs-dir> <id> --final <final.md> --transcript <transcript> [--turns <n>] [--cost <usd>]
  *   npx tsx tools/agent-adherence/score-code.ts <runs-dir>                     # results.json and results.md
  *
@@ -29,6 +30,9 @@ import { fileURLToPath } from 'node:url';
 import { loadPin, sha256, writePin } from './oracle';
 import { ARMS, buildPacket, packetPath, type AnyArm } from './packets';
 import { DEFAULT_TASK, layerOfArm, resolveLayers } from './layers';
+import { buildTaskPacket, HASHES, TASK_LAYERS, type TaskLayer } from './task-packets';
+import { loadRoundPin } from './round-pin';
+import { TASKS, taskById } from './tasks';
 import { isEntry } from '../../packages/engine/entry-point';
 
 export const CAPTURE_FILES = ['index.html', 'REPORT.md'];
@@ -136,6 +140,33 @@ export const plan = (dir: string, n: number, layers?: string) => {
   for (const a of arms) console.log(`  ${a}: send ${a}-<i>/SEND.md verbatim (${packets[a].length} chars, sha256 ${sha256(packets[a]).slice(0, 12)})`);
 };
 
+/**
+ * Plan a round (#6288): each task at each layer, `n` times. Repeats are the outer loop and tasks the next, so a round that
+ * stops early has whole sets of layers rather than one layer finished and another not begun. A run joins an existing plan at
+ * the same pin, so a pilot's runs stay in the round. A packet that differs from its committed hash throws by name.
+ */
+export const planRound = (dir: string, n: number, tasks: string, layers: string = TASK_LAYERS.join(',')) => {
+  const pin = loadRoundPin().commit, file = resolve(dir, 'plan.json');
+  const hashes = JSON.parse(readFileSync(HASHES, 'utf8'));
+  const ids = tasks === 'all' ? TASKS.map((t) => t.id) : tasks.split(',').map((t) => taskById(t).id);
+  const ls = layers.split(',').map((l) => { if (!(TASK_LAYERS as readonly string[]).includes(l)) throw new Error(`layer "${l}" is not one of ${TASK_LAYERS.join(', ')}`); return l as TaskLayer; });
+  const old = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { pin, runs: [] };
+  if (old.pin !== pin) throw new Error('the directory holds a plan made at another pin');
+  const runs: { id: string; task: string; layer: string; repeat: number; packetSha256: string }[] = old.runs;
+  for (let i = 1; i <= n; i++) for (const task of ids) for (const layer of ls) {
+    const id = `${task}.${layer}.${i}`;
+    if (runs.some((r) => r.id === id)) continue;
+    const text = buildTaskPacket(task, layer);
+    if (hashes[`${task}.${layer}`]?.sha256 !== sha256(text)) throw new Error(`packet ${task}.${layer} differs from round.packets.json; run task-packets.ts`);
+    mkdirSync(resolve(dir, id), { recursive: true });
+    writeFileSync(resolve(dir, id, 'SEND.md'), text);
+    runs.push({ id, task, layer, repeat: i, packetSha256: sha256(text) });
+  }
+  writeFileSync(file, JSON.stringify({ pin, runs }, null, 1) + '\n');
+  console.log(`${runs.length} runs planned in ${dir} at pin ${pin.slice(0, 8)}`);
+  return runs;
+};
+
 const capture = (dir: string, id: string, finalFile: string, transcriptFile: string, usage: { turns?: number; costUsd?: number } = {}) => {
   const p = JSON.parse(readFileSync(resolve(dir, 'plan.json'), 'utf8'));
   const run = p.runs.find((r: any) => r.id === id);
@@ -158,7 +189,7 @@ if (isEntry(import.meta.url)) {
   const flag = (k: string) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   if (cmd === 'pin' && a[0]) { const pin = writePin(a[0]); console.log(`pinned ${pin.commit}; now run packets.ts`); }
   else if (cmd === 'plan' && a[0]) {
-    try { plan(resolve(a[0]), Number(flag('--n') ?? 5), flag('--layers')); }
+    try { if (flag('--tasks')) planRound(resolve(a[0]), Number(flag('--n') ?? 1), flag('--tasks')!, flag('--layers')); else plan(resolve(a[0]), Number(flag('--n') ?? 5), flag('--layers')); }
     catch (e) { console.error(`plan: ${(e as Error).message}`); process.exit(2); }
   }
   else if (cmd === 'capture' && a[0] && a[1] && flag('--final') && flag('--transcript') && existsSync(flag('--final')!) && existsSync(flag('--transcript')!))
@@ -166,5 +197,5 @@ if (isEntry(import.meta.url)) {
       ...(flag('--turns') !== undefined ? { turns: Number(flag('--turns')) } : {}),
       ...(flag('--cost') !== undefined ? { costUsd: Number(flag('--cost')) } : {}),
     });
-  else { console.error('usage: orchestrate.ts pin <commit> | plan <runs-dir> [--n 5] [--layers none,docs,skills] | capture <runs-dir> <id> --final <file> --transcript <file> [--turns <n>] [--cost <usd>]'); process.exit(2); }
+  else { console.error('usage: orchestrate.ts pin <commit> | plan <runs-dir> [--n 5] [--layers none,docs,skills] | plan <runs-dir> --tasks all|<id,id> [--n 1] [--layers …] | capture <runs-dir> <id> --final <file> --transcript <file> [--turns <n>] [--cost <usd>]'); process.exit(2); }
 }

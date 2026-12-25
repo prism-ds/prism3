@@ -48,8 +48,11 @@ export type StandardDesignMd = {
    *  the base spec ignores; brand-skills emits it verbatim from surfaces.md. Empty
    *  when absent — a plain spec file then compiles on engine defaults. */
   xPrism3: Record<string, unknown>;
+  /** The top-level keys this dialect doesn't read, in the file's order (#6109). */
+  otherKeys?: string[];
   prose: string;
 };
+const TOP_LEVEL_KEYS = ['version', 'name', 'colors', 'typography', 'rounded', 'spacing', 'elevation', 'x-prism3'];
 
 /** Split the `---`-fenced YAML frontmatter from the trailing prose. Mirrors the
  *  fence handling in `design-md.ts` (kept local so the shipped parser is
@@ -99,6 +102,7 @@ export const parseStandardDesignMd = (text: string): StandardDesignMd => {
     spacing: asRecord(raw.spacing),
     elevation: asRecord(raw.elevation) as Record<string, string>,
     xPrism3: asRecord(raw['x-prism3']),
+    otherKeys: Object.keys(raw).filter((k) => !TOP_LEVEL_KEYS.includes(k)),
     prose,
   };
 };
@@ -116,10 +120,13 @@ export const isStandardDesignMd = (std: StandardDesignMd): boolean =>
 // colours into anchors, derive the type families, and apply the optional x-prism3
 // levers. Pure; the caller owns validation + emit.
 
+const LETTERS: Readonly<Record<string, string>> = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
 /** Slug a brand `name` into an emit id (`Joe's Diner` → `joes-diner`, `Acme Corp` →
  *  `acme-corp`). The standard format carries no `id`; the engine needs one. */
 export const idFromName = (name: string): string =>
-  name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
+  // An accented letter keeps its letter (#6210): `Église` was `glise`. NFD splits off the accent; LETTERS holds the Latin
+  // letters it can't split.
+  name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[ßæœøłđðþı]/g, (c) => LETTERS[c]!).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
 
 /** Which face each Prism3 CATEGORY draws from, read off a standard spec's per-token `fontFamily`.
  *
@@ -208,6 +215,13 @@ export const X_PRISM3_KEYS = ['radiusScale', 'personality', 'root', 'typeScale',
 export const xPrism3Warnings = (x: Record<string, unknown>): string[] =>
   Object.keys(x).filter((k) => !(X_PRISM3_KEYS as readonly string[]).includes(k)).map((k) => `x-prism3: ignored unknown setting '${k}'`);
 
+/** #6109: one warning per top-level key nothing reads. An engine setting at the top level, and a block named nearly
+ *  `x-prism3`, changed nothing and said nothing. DRAFT wording. */
+export const topLevelWarnings = (keys: readonly string[]): string[] => keys.map((k) =>
+  /^x?prism\d*$/.test(k.toLowerCase().replace(/[^a-z0-9]/g, '')) ? `ignored '${k}'; did you mean x-prism3?`
+    : (X_PRISM3_KEYS as readonly string[]).includes(k) ? `ignored '${k}' at the top level; put it inside x-prism3, as x-prism3: { ${k}: … }`
+    : `ignored '${k}'; this format doesn't read it`);
+
 /** #4137: one warning per typography token whose `fontFamily` no category reads, in the file's order, on the same
  *  channel as the skipped `x-prism3:` keys (#2678's rule: compile on what it carries, and say what it skipped). A token
  *  whose face IS read, under any name, is not named: nothing of it was lost. A second heading or body face is named
@@ -227,8 +241,13 @@ export const standardToBrandInput = (std: StandardDesignMd, id?: string): Standa
   const classification = classifyColors(std.colors);
   // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. DRAFT wording,
   // for the owner. Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
-  for (const [name, tok] of Object.entries(std.typography))
+  // #5822: a style that names no font takes the default; one whose name is blank is refused, in the words the brand's own
+  // `typography.families` uses (#4543).
+  for (const [name, tok] of Object.entries(std.typography)) {
     if (tok == null) throw new Error(`typography.${name}: the type style is empty; it takes a type style, such as { fontFamily: Inter, fontSize: 16px }`);
+    if (typeof tok === 'object' && 'fontFamily' in tok && !String(tok.fontFamily ?? '').trim())
+      throw new Error(`typography.${name}.fontFamily: the font name is blank. Name a font, such as Inter, or leave fontFamily out to use the default.`);
+  }
   const input: BrandInput = {
     id: id ?? idFromName(std.name),
     // #2892: the brief's name is the display name the library cover shows, not only the slug's source.
@@ -240,5 +259,5 @@ export const standardToBrandInput = (std: StandardDesignMd, id?: string): Standa
     typography: { families: deriveFamilies(std.typography) },   // typeScale via x-prism3 or engine default
   };
   const xApplied = Object.keys(std.xPrism3).length ? applyXPrism3(input, std.xPrism3) : [];
-  return { input, classification, xApplied, xWarnings: [...xPrism3Warnings(std.xPrism3), ...typeFaceWarnings(std.typography, input.typography?.families ?? {})] };
+  return { input, classification, xApplied, xWarnings: [...topLevelWarnings(std.otherKeys ?? []), ...xPrism3Warnings(std.xPrism3), ...typeFaceWarnings(std.typography, input.typography?.families ?? {})] };
 };

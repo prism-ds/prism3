@@ -52,7 +52,7 @@ export const SOMEONE = 'Someone';
  *  operation is listed, kept or not, so a new one fails typecheck here until it is placed. */
 const KEEPS: Readonly<Record<ActivityOp, boolean>> = {
   apply: true, components: true, filesetup: true, styleguide: true, prune: true, specs: true, update: true, override: true,
-  readback: false, layeredits: true,
+  readback: false, layeredits: true, remap: true,
 };
 export const KEPT_OPS: readonly ActivityOp[] = (Object.keys(KEEPS) as ActivityOp[]).filter((op) => KEEPS[op]);
 
@@ -88,12 +88,18 @@ export type KeptRun = {
   /** #5198 slice 5: Update file's rows as its receipt draws them, in the Queue's groups, each with how it went, a held row
    *  and a set it could not update among them; empty for every other run, and for a run kept before slice 5. */
   readonly rows: readonly KeptRow[];
+  /** #6419: Update file's first saved version, by its title in Figma, and how many of a person's edits it kept. Absent when
+   *  there was none, and for a run kept before #6419. */
+  readonly version?: string;
+  readonly edits?: number;
 };
 /** #5198 slice 5: one row of Update file's receipt. `tone`: how it went (`skip`: never reached; `held`: held for a later
  *  update; `blocked`: a set the run could not update). `tile`: the Queue's tile, a component's (`comp`), a row's own
  *  (`row`) or a stand-in glyph (`stand`), drawn by the panel, which checks the names it knows. */
 export type KeptRowTone = 'ok' | 'warn' | 'bad' | 'skip' | 'held' | 'blocked';
 export type KeptRow = { readonly group: string; readonly name: string; readonly word: string; readonly tone: KeptRowTone;
+  /** #6419: the line under the name, its kept edits. */
+  readonly note?: string;
   readonly tile: { readonly comp: string } | { readonly row: string } | { readonly stand: string } };
 /** How many receipt rows one run keeps. */
 export const ROWS_MAX = 60;
@@ -116,7 +122,7 @@ const rowsIn = (x: unknown): KeptRow[] => (Array.isArray(x) ? x : []).flatMap((r
   if (!str(o.group) || !str(o.name) || !str(o.word) || !str(o.tone) || !ROW_TONES.includes(o.tone)) return [];
   const t = o.tile && typeof o.tile === 'object' ? o.tile as Record<string, unknown> : {};
   const tile = str(t.comp) ? { comp: clip(t.comp, 64) } : str(t.row) ? { row: clip(t.row, 64) } : { stand: str(t.stand) ? clip(t.stand, 64) : 'diamonds' };
-  return [{ group: clip(o.group, 80), name: clip(o.name, 120), word: clip(o.word, 60), tone: o.tone as KeptRowTone, tile }];
+  return [{ group: clip(o.group, 80), name: clip(o.name, 120), word: clip(o.word, 60), tone: o.tone as KeptRowTone, tile, ...(str(o.note) && o.note ? { note: clip(o.note, 120) } : {}) }];
 }).slice(0, ROWS_MAX);
 
 /** The runner's name: Figma's user, trimmed and clipped, or `SOMEONE` when Figma names nobody (no user, an empty name,
@@ -146,6 +152,7 @@ export const keptRunIn = (x: unknown, stamp?: { readonly by: string; readonly en
     steps: stepsIn(o.steps).slice(0, STEPS_MAX).map(clipStep), publish: str(o.publish) ? clip(o.publish, TEXT_MAX * 4) : null, failed,
     engine: engine === null ? null : clip(engine, 32),
     brand: str(o.brand) && o.brand.trim() ? clip(o.brand.trim(), NAME_MAX) : null, rows: rowsIn(o.rows),
+    ...(str(o.version) && o.version ? { version: clip(o.version, 200) } : {}), ...(typeof o.edits === 'number' && Number.isInteger(o.edits) && o.edits > 0 ? { edits: o.edits } : {}),
   };
 };
 

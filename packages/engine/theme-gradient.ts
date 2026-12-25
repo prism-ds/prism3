@@ -46,16 +46,18 @@ export type GradientInput = {
   center?: [number, number];      // radial only — 0..1 (default [0.5, 0.5])
   shape?: 'circle' | 'ellipse';   // radial only (default 'ellipse')
   interpolation?: 'oklch' | 'srgb';
-  samples?: number;               // sRGB pre-sample count for Figma (default 5)
+  samples?: number;               // sRGB pre-sample count for Figma (default 5, at most `GRADIENT_SAMPLES_MAX`)
   stops: GradientStopInput[];
 };
+/** The most stops written for Figma (#6262, owner decision 1 A, 2026-12-24): a smooth blend, and a list a person can still read. */
+const GRADIENT_SAMPLES_MAX = 32;
 export type GradientStop = { aliasOf: string; position: number; rgb: RGB; hex: string; oklch: OKLCH };
 export type ResolvedGradient = {
   name: string; kind: 'linear' | 'radial'; angle: number; center: [number, number];
   shape: 'circle' | 'ellipse'; interpolation: 'oklch' | 'srgb';
   stops: GradientStop[];
   sampled: { hex: string; position: number }[];  // baked sRGB approximation (Figma)
-  worstOnWhite: number; worstOnBlack: number;     // lowest contrast of any sampled stop
+  worstOnWhite: number; worstOnBlack: number;     // lowest contrast at any authored stop or along the blend (#6099)
 };
 // `gradientsByMode` (#1729): a mode whose palette swap (`modePalettes`) moves a stop carries its own resolved
 // gradients, same names and geometry, each stop on the replacement ramp. Absent when no swap touches a stop.
@@ -73,6 +75,9 @@ const lerpHue = (h1: number, h2: number, t: number): number => {
 const lerpOklch = (a: OKLCH, b: OKLCH, t: number): OKLCH => ({ l: a.l + (b.l - a.l) * t, c: a.c + (b.c - a.c) * t, h: lerpHue(a.h, b.h, t) });
 const lerpRgb = (a: RGB, b: RGB, t: number): RGB => ({ r: Math.round(a.r + (b.r - a.r) * t), g: Math.round(a.g + (b.g - a.g) * t), b: Math.round(a.b + (b.b - a.b) * t) });
 
+/** How finely the blend between two neighboring stops is measured for contrast (#6099): this many even steps per segment. */
+const CONTRAST_STEPS = 64;
+
 export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBuild[], root: string, swaps: Record<string, string> = {}): GradientAxis => {
   if (!spec) return { gradients: [] };
   const inputs: GradientInput[] = spec === true ? [DEFAULT_BRAND_GRADIENT('primary')] : spec;
@@ -88,6 +93,10 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
     if (seenGradNames.has(g.name))
       throw new Error(`duplicate gradient name '${g.name}' — gradient names must be unique`);
     seenGradNames.add(g.name);
+    // Each of these is written into the gradient's description and its CSS, so it is one of its listed values.
+    for (const [field, value, options] of [['kind', g.kind, ['linear', 'radial']], ['shape', g.shape, ['circle', 'ellipse']], ['interpolation', g.interpolation, ['oklch', 'srgb']]] as const)
+      if (value !== undefined && !(options as readonly unknown[]).includes(value))
+        throw new Error(`gradient '${g.name}': ${field} ${JSON.stringify(value)} is invalid — must be one of ${options.join('/')}`);
   }
   const stepOf = (palette: string, step: number): Step => {
     const p = palettes.find((pp) => pp.palette === palette);
@@ -99,7 +108,8 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
   const gradients: ResolvedGradient[] = inputs.map((g) => {
     const kind = g.kind ?? 'linear';
     const interpolation = g.interpolation ?? 'oklch';
-    const samples = Math.max(2, g.samples ?? 5);
+    // Held to the schema's limits, for a stored brand that never met it: at 2.5 the last point fell short of the end stop.
+    const samples = Math.min(GRADIENT_SAMPLES_MAX, Math.max(2, Math.floor(g.samples ?? 5)));
     const stops: GradientStop[] = g.stops
       .slice().sort((a, b) => a.position - b.position)
       .map((st) => {
@@ -109,6 +119,7 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
       });
     // Pre-sample the curve at N evenly-spaced positions (the chosen interpolation
     // space), output sRGB — the baked stops Figma needs (it can't interpolate OKLCH).
+    const between = (a: GradientStop, b: GradientStop, t: number): RGB => (interpolation === 'oklch' ? oklchToRgb(lerpOklch(a.oklch, b.oklch, t)) : lerpRgb(a.rgb, b.rgb, t));
     const sampleRgb = (p: number): RGB => {
       const first = must(stops[0], 'a first stop'), last = must(stops[stops.length - 1], 'a last stop');
       if (p <= first.position) return first.rgb;
@@ -117,8 +128,7 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
         const b = stops[i + 1];
         if (!b) break; // `a` is the last stop: no segment starts here
         if (p >= a.position && p <= b.position) {
-          const t = (p - a.position) / (b.position - a.position || 1);
-          return interpolation === 'oklch' ? oklchToRgb(lerpOklch(a.oklch, b.oklch, t)) : lerpRgb(a.rgb, b.rgb, t);
+          return between(a, b, (p - a.position) / (b.position - a.position || 1));
         }
       }
       return last.rgb;
@@ -126,8 +136,16 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
     const sampledRgb = Array.from({ length: samples }, (_, i) => sampleRgb(i / (samples - 1)));
     const sampled = sampledRgb.map((rgb, i) => ({ hex: rgbHex(rgb), position: Math.round((i / (samples - 1)) * 1000) / 1000 }));
     const WHITE: RGB = { r: 255, g: 255, b: 255 }, BLACK: RGB = { r: 0, g: 0, b: 0 };
-    const worstOnWhite = Math.min(...sampledRgb.map((c) => contrast(c, WHITE)));
-    const worstOnBlack = Math.min(...sampledRgb.map((c) => contrast(c, BLACK)));
+    // CONTRAST IS MEASURED ON THE GRADIENT, NOT ON THE FIGMA SAMPLE (#6099): at every authored stop, and along each blend. The
+    // sample is a handful of even positions, so a stop placed between two of them was never measured. The sampled colors
+    // are measured too, since a tool that can't blend in OKLCH paints those.
+    const measured = [...stops.map((s) => s.rgb), ...sampledRgb];
+    for (const [i, a] of stops.entries()) {
+      const b = stops[i + 1];
+      if (b && b.position > a.position) for (let k = 1; k < CONTRAST_STEPS; k++) measured.push(between(a, b, k / CONTRAST_STEPS));
+    }
+    const worstOn = (ink: RGB): number => measured.reduce((w, c) => Math.min(w, contrast(c, ink)), Infinity);
+    const worstOnWhite = worstOn(WHITE), worstOnBlack = worstOn(BLACK);
     return {
       name: g.name, kind, angle: g.angle ?? 135, center: g.center ?? [0.5, 0.5],
       shape: g.shape ?? 'ellipse', interpolation, stops, sampled, worstOnWhite, worstOnBlack,

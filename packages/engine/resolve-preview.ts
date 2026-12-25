@@ -65,7 +65,7 @@ export type ResolvedPreview = {
   spec: PreviewSpec;
   /** every shadow in the ramp (`shadow.xs`…`shadow.2xl`, `shadow.inset`) → per-mode CSS
    *  `box-shadow` string (the whole ramp, so the elevation specimen can show it; bound
-   *  refs like `shadow.sm` are a subset). Mode-aware: dark is the reduced lift-primary
+   *  refs like `shadow.sm` are a subset). Mode-aware: dark is black and stronger (#5792)
    *  shadow (`$extensions.prism3.modes.dark`); a mode without an override falls back to
    *  the canonical (light) `$value`. Sparse per mode, like `colors`. */
   shadows: Record<string, Partial<Record<ModeName, string>>>;
@@ -159,7 +159,7 @@ export const resolvePreview = (theme: Theme, authored: PreviewSpec = previewSpec
   // `colors` (per mode); dimensions and typography don't shift by mode, so they're
   // single values. Only radius/space (→ px) and type (→ composite) bindings are
   // resolved here; shadow/motion aren't rendered by the current preview.
-  const { tree } = buildTree(theme);
+  const { tree } = buildTree(theme, modes);
   const data = tree[Object.keys(tree)[0]]; // the brand-namespace root (refds / prism)
   const dimRefs = new Set<string>(), typeRefs = new Set<string>(), shadowRefs = new Set<string>();
   for (const c of spec.components) for (const v of c.variants) for (const t of Object.values(v.bindings)) {
@@ -216,7 +216,7 @@ export const resolvePreview = (theme: Theme, authored: PreviewSpec = previewSpec
 
   // Shadows — each shadow → a CSS box-shadow per mode. The token's `$value` is the
   // canonical (light) layer array; `$extensions.prism3.modes.<mode>` carries per-mode
-  // overrides (dark = the reduced lift-primary shadow). Mirrors the dimOverrides pattern.
+  // overrides (dark = the stronger black shadow). Mirrors the dimOverrides pattern.
   // We resolve the WHOLE ramp (not just spec-bound refs like `shadow.sm`) so the elevation
   // specimen can show the full xs→2xl ladder; bound refs are a subset, so chips still resolve.
   const shadowNode = (data.shadow ?? {}) as Record<string, any>;

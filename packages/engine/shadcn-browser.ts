@@ -39,6 +39,9 @@ export type ShadcnPage = {
   /** `css` added to the page and `probe.html` drawn, then `probe.focus` (when given) focused by script: the computed
    *  `--tw-ring-color` on `probe.read`, `var()` resolved (empty when no rule sets it). */
   ringColor: (mode: 'light' | 'dark', css: string, probe: RingProbe) => Promise<{ value: string }>;
+  /** `css` added and `probe.html` drawn, then `probe.read` hovered with the real pointer or focused: its computed text,
+   *  background and top border colors, transitions off so the settled state is read (#5988). */
+  drawn: (mode: 'light' | 'dark', css: string, probe: RingProbe, state?: 'hover' | 'focus') => Promise<{ color: string; background: string; border: string }>;
   /** Each expression set as an element's `box-shadow`, read back from the computed style, split into layers;
    *  `null` when Chromium computed `none` (an unset or unparsed value). */
   shadows: (mode: 'light' | 'dark', exprs: readonly string[]) => Promise<Array<ShadowLayer[] | null>>;
@@ -78,9 +81,10 @@ export const launchShadcnBrowser = async (): Promise<{ page: any; close: () => P
   return { page, close: () => bound('closing the browser', browser.close() as Promise<void>, EVAL_MS).catch(() => {}) };
 };
 
-export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
+/** `brand` puts that `data-brand` on the page (#4472), so an added brand is read as a page set to it shows it. */
+export const openShadcnPage = async (css: string, brand?: string): Promise<ShadcnPage> => {
   const { page, close } = await launchShadcnBrowser();
-  await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body><div id="probe"></div></body></html>`);
+  await page.setContent(`<!doctype html><html${brand ? ` data-brand="${brand}"` : ''}><head><style>${css}</style></head><body><div id="probe"></div></body></html>`);
   // A string, not a function: tsx's transform would inject helpers (`__name`) the page does not have.
   await boundedEvaluate(page, `(() => {
     const el = document.getElementById('probe');
@@ -133,15 +137,26 @@ export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
         if (probe.focus) host.querySelector(probe.focus).focus();
         return { value: getComputedStyle(host.querySelector(probe.read)).getPropertyValue('--tw-ring-color').trim() };
       },
+      drawnColors: (read) => {
+        const cs = getComputedStyle(document.querySelector('#ring-probe ' + read));
+        return { color: cs.color, background: cs.backgroundColor, border: cs.borderTopColor };
+      },
     };
   })()`, 'installing the page readers');
-  const call = <T>(fn: 'read' | 'over' | 'ringColor' | 'shadows', mode: 'light' | 'dark', arg: unknown) =>
+  const call = <T>(fn: 'read' | 'over' | 'ringColor' | 'drawnColors' | 'shadows', mode: 'light' | 'dark', arg: unknown) =>
     boundedEvaluate<T>(page, `(() => { document.documentElement.className = ${JSON.stringify(mode === 'dark' ? 'dark' : '')}; return window.__shadcn.${fn}(${JSON.stringify(arg)}); })()`,
       `the ${fn} read in ${mode}`);
   return {
     read: (mode, exprs) => call('read', mode, exprs),
     over: (mode, pairs) => call('over', mode, pairs),
     ringColor: (mode, css, probe) => call('ringColor', mode, [css, probe]),
+    drawn: async (mode, css, probe, state) => {
+      await page.mouse.move(0, 0);
+      await call('ringColor', mode, [`${css}\n#ring-probe { position: fixed; inset: 40px auto auto 40px; }\n#ring-probe * { transition: none !important; }`,
+        state === 'focus' ? { ...probe, focus: probe.read } : { ...probe, focus: undefined }]);
+      if (state === 'hover') await page.hover(`#ring-probe ${probe.read}`, { timeout: EVAL_MS });
+      return call('drawnColors', mode, probe.read);
+    },
     shadows: (mode, exprs) => call('shadows', mode, exprs),
     close,
   };

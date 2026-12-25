@@ -12,7 +12,8 @@
       "radius-xl": "8px",
       "radius-2xl": "12px",
       "radius-3xl": "16px",
-      "font-sans": "Roboto, sans-serif",
+      "font-sans": "Roboto, system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+      "font-heading": "wendysFresh, system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
       "transition-duration-state": "var(--motion-duration-state)",
       "ease-state": "cubic-bezier(0.2, 0, 0, 1)",
       "transition-duration-fade": "var(--motion-duration-fade)",
@@ -46,7 +47,9 @@
       "transition-duration-pop-exit": "var(--motion-duration-pop-exit)",
       "ease-pop-exit": "cubic-bezier(0.4, 0, 1, 1)",
       "transition-duration-press": "var(--motion-duration-press)",
-      "ease-press": "cubic-bezier(0.2, 0, 0, 1)"
+      "ease-press": "cubic-bezier(0.2, 0, 0, 1)",
+      "text-color-primary": "var(--text-color-primary-value)",
+      "text-color-destructive": "var(--text-color-destructive-value)"
     },
     "light": {
       "background": "oklch(1 0 0)",
@@ -82,6 +85,8 @@
       "sidebar-border": "oklch(0.8917 0.0014 286.37)",
       "sidebar-ring": "oklch(0.5167 0.107 245.04)",
       "radius": "6px",
+      "text-color-primary-value": "oklch(0.5304 0.2074 22.32)",
+      "text-color-destructive-value": "oklch(0.5368 0.1541 22.06)",
       "motion-duration-state": "100ms",
       "motion-duration-fade": "200ms",
       "motion-duration-fade-exit": "100ms",
@@ -107,7 +112,7 @@
       "card-foreground": "oklch(0.934 0 0)",
       "popover": "oklch(0.2509 0.0015 197.06)",
       "popover-foreground": "oklch(0.934 0 0)",
-      "primary": "oklch(0.6198 0.1571 22.35)",
+      "primary": "oklch(0.6288 0.2231 22.67)",
       "primary-foreground": "oklch(0.1595 0.0021 286.16)",
       "secondary": "oklch(0.2935 0.0018 286.29)",
       "secondary-foreground": "oklch(0.9761 0 0)",
@@ -120,19 +125,21 @@
       "border": "oklch(0.3826 0.0036 264.52)",
       "input": "oklch(0.5622 0.0033 264.53)",
       "ring": "oklch(0.6028 0.1186 245.25)",
-      "chart-1": "oklch(0.5747 0.1813 22.43)",
+      "chart-1": "oklch(0.5794 0.216 22.08)",
       "chart-2": "oklch(0.5625 0.112 244.37)",
       "chart-3": "oklch(0.5542 0.112 142.27)",
       "chart-4": "oklch(0.5753 0.1358 48.74)",
       "chart-5": "oklch(0.583 0.1641 22)",
       "sidebar": "oklch(0.2509 0.0015 197.06)",
       "sidebar-foreground": "oklch(0.934 0 0)",
-      "sidebar-primary": "oklch(0.6198 0.1571 22.35)",
+      "sidebar-primary": "oklch(0.6288 0.2231 22.67)",
       "sidebar-primary-foreground": "oklch(0.1595 0.0021 286.16)",
       "sidebar-accent": "oklch(0.3826 0.0036 264.52)",
       "sidebar-accent-foreground": "oklch(0.9761 0 0)",
       "sidebar-border": "oklch(0.3826 0.0036 264.52)",
-      "sidebar-ring": "oklch(0.6028 0.1186 245.25)"
+      "sidebar-ring": "oklch(0.6028 0.1186 245.25)",
+      "text-color-primary-value": "oklch(0.7173 0.1765 22.97)",
+      "text-color-destructive-value": "oklch(0.7403 0.1076 22.09)"
     }
   },
   "css": {
@@ -140,8 +147,26 @@
       "*": {
         "@apply outline-ring": {}
       },
-      ":is(.focus-visible\\:ring-ring\\/50:focus-visible, .ring-ring\\/50, .has-focus\\:ring-ring\\/50:has(:focus), .group-data-\\[focused\\=true\\]\\/day\\:ring-ring\\/50:is(:where(.group\\/day)[data-focused=\"true\"] *), .data-\\[active\\=true\\]\\:ring-ring\\/50[data-active=\"true\"], .focus-within\\:ring-ring\\/50:focus-within, .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:ring-ring\\/50:has(:is([data-slot=input-group-control]:focus-visible)), .\\[button\\,a\\]\\:focus-visible\\:ring-ring\\/50:is(button, a):focus-visible):not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
+      ":is(.focus-visible\\:ring-ring\\/50:focus-visible, .ring-ring\\/50, .has-focus\\:ring-ring\\/50:has(:focus), .group-data-\\[focused\\=true\\]\\/day\\:ring-ring\\/50:is(:where(.group\\/day)[data-focused=\"true\"] *), .data-\\[active\\=true\\]\\:ring-ring\\/50[data-active=\"true\"], .focus-within\\:ring-ring\\/50:focus-within, .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:ring-ring\\/50:has(:is([data-slot=input-group-control]:focus-visible)), .\\[button\\,a\\]\\:focus-visible\\:ring-ring\\/50:is(button, a):focus-visible, .has-\\[\\>\\[data-slot\\=field\\]\\]\\:has-\\[\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=field]):has(:focus-visible), .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:\\[\\&\\:not\\(\\:has\\(\\[popover\\]_\\[data-slot\\=input-group-control\\]\\:focus-visible\\)\\)\\]\\:ring-ring\\/50:has([data-slot=input-group-control]:focus-visible):not(:has([popover] [data-slot=input-group-control]:focus-visible)), .has-\\[\\>\\[data-slot\\=code-block-content\\]\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=code-block-content]:focus-visible), .has-\\[\\>input\\:focus-visible\\]\\:ring-ring\\/50:has(> input:focus-visible), .\\*\\:has-\\[\\>\\[data-slot\\=trace-line\\]\\]\\:focus-visible\\:ring-ring\\/50 > :has(> [data-slot=trace-line]):focus-visible, .focus-visible\\:ring-destructive\\/20:focus-visible):not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
         "--tw-ring-color": "var(--ring) !important"
+      },
+      ".focus-visible\\:border-destructive\\/40:focus-visible:not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
+        "border-color": "var(--ring) !important"
+      },
+      ".text-primary[role=\"radio\"]": {
+        "color": "var(--primary) !important"
+      },
+      ".bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20": {
+        "background-color": "var(--destructive) !important",
+        "color": "var(--destructive-foreground) !important"
+      },
+      "@media (hover: hover)": {
+        ".bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
+          "background-color": "oklch(0.4896 0.1439 22.15) !important"
+        },
+        ".dark .bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
+          "background-color": "oklch(0.5368 0.1541 22.06) !important"
+        }
       }
     },
     "@media (prefers-reduced-motion: reduce)": {
@@ -166,5 +191,5 @@
       }
     }
   },
-  "docs": "Focus rings draw at full strength. The theme names the brand's fonts but doesn't load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
+  "docs": "Focus rings draw at full strength. The theme names the brand's fonts but doesn't load them. Some stock classes still draw text under 4.5:1; the class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
 }

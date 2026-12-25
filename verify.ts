@@ -4,6 +4,8 @@
  *   npx tsx verify.ts            # every gate, in order, with a PASS/FAIL table
  *   npm run verify               # the same thing
  *   npx tsx verify.ts --list     # the authored list, run nothing
+ *   npx tsx verify.ts --help     # the arguments it takes, run nothing
+ *   npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)
  *
  * WHY THIS EXISTS. `CLAUDE.md` §4, `CONTRIBUTING.md` §3 and the PR template each carry the gate
  * checklist as PROSE, and a contributor turns that prose into ~30 shell invocations by hand, every
@@ -123,7 +125,7 @@ import { fileURLToPath } from 'node:url';
 import { isEntry } from './packages/engine/entry-point';
 // The chrome suite's shard map (#2898, #3216): the file CI's shards read through `test-chrome.mjs`. Read here, not
 // copied, so a local run and CI run the same shards; `shardMapProblems` holds it to CI's matrix.
-import { SHARDS as CHROME_SHARDS } from './apps/studio/chrome-shards.mjs';
+import { LANES as CHROME_LANES } from './apps/studio/chrome-shards.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = here;
@@ -343,6 +345,40 @@ export const runGateCommand = (
   }, opts.timeoutMs);
 });
 
+/** The flags this file takes, each with its line in `--help`. Any other is refused: `--help` used to start the full run
+ *  (#6154, #6044). */
+const FLAG_HELP: Record<string, string> = {
+  '--list': 'Print every gate id and its command, in run order. Runs nothing.',
+  '--verbose': 'Print the output of the gates that pass too.',
+  '--unsharded': 'Run a sharded gate (the chrome suite) as one run.',
+  '--artifact-floor': 'Print the lowest number of emitted artifacts CI accepts. Runs nothing.',
+  '--help': 'Print this, also as -h. Runs nothing.',
+};
+const FLAGS = Object.keys(FLAG_HELP);
+export const USAGE = [
+  'usage: npx tsx verify.ts [<gate id> ...] [flags]',
+  '',
+  'With no gate id, runs every gate (the same as `npm run verify`). With ids, runs only those.',
+  '',
+  ...Object.entries(FLAG_HELP).map(([f, what]) => `  ${f.padEnd(18)} ${what}`),
+].join('\n');
+
+/** What the arguments ask for (#6154). A gate id is matched WHOLE: a prefix would pass the unknown-id check, select
+ *  nothing, and end in "every SELECTED gate passed". The real run and the self-check both call this (`docs/34`, shape 2). */
+export const selectGates = (argv: string[], gates: Gate[]): { only: string[]; selected: Gate[]; refusals: string[] } => {
+  const only = argv.filter((a) => !a.startsWith('-'));
+  const badFlags = argv.filter((a) => a.startsWith('-') && a !== '-h' && !FLAGS.includes(a));
+  const unknown = only.filter((o) => !gates.some((g) => g.id === o));
+  return {
+    only,
+    selected: only.length ? gates.filter((g) => only.includes(g.id)) : gates,
+    refusals: [
+      ...(badFlags.length ? [`unknown flag(s): ${badFlags.join(', ')} — the flags are ${FLAGS.join(', ')}`] : []),
+      ...(unknown.length ? [`unknown gate id(s): ${unknown.join(', ')} — try --list`] : []),
+    ],
+  };
+};
+
 /** The one place a command's run becomes a table outcome — the real loop and the self-check both call
  *  it (`docs/34`, shape 2). A time-out is checked FIRST: a killed gate also has `status === null`, and
  *  that branch would call it a SKIP. */
@@ -465,7 +501,7 @@ export const shardMapProblems = (gates: Gate[], ciText: string, maps: Record<str
 };
 
 /** The shard maps `shardMapProblems` holds each sharded gate to, by gate id. */
-export const SHARD_MAPS: Record<string, Record<string, unknown>> = { chrome: CHROME_SHARDS };
+export const SHARD_MAPS: Record<string, Record<string, unknown>> = { chrome: CHROME_LANES };
 
 /**
  * `regen.ts --check` compares the generated output against WHAT IS ON DISK. That is a statement about
@@ -840,6 +876,12 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/studio', 'lint:contrast'),
   },
   {
+    // #5484: the strip, the panel's toast and Figma's own say what the two lists hold, in words a person can use.
+    id: 'lint-messages',
+    ciStep: 'Every message is in the list, in plain words, with something to do (#5484)',
+    cmd: [...TSX, 'apps/studio/lint-messages.ts'],
+  },
+  {
     id: 'typecheck-plugin',
     ciStep: 'Typecheck plugin',
     cmd: ws('@prism3/plugin', 'typecheck'),
@@ -937,12 +979,12 @@ export const GATES: Gate[] = [
     // 1755s; as three shards side by side, 709s for the row (shards 666s, 589s, 709s), every shard PASS, load average
     // about 4.3 at its peak. The full list went from 3729s to 2705s wall. Three browsers at once can contend on a smaller
     // machine; `--unsharded` is the one run, as before.
-    shards: { env: 'CHROME_SHARD', ids: Object.keys(CHROME_SHARDS), clean: 'apps/studio/chrome-record' },
+    shards: { env: 'CHROME_SHARD', ids: Object.keys(CHROME_LANES), clean: 'apps/studio/chrome-record' },
   },
   {
     // #2898: CI runs the suite above in shards; this holds what they ran to the sections the unsharded suite lists,
     // each exactly once, then runs the suite's end-of-run checks over every shard. Since #3216 a local run is sharded
-    // the same way, so it reads the same `shard-<n>.json` records CI's job collects; under `--unsharded` it reads the
+    // the same way, so it reads the same `shard-<n>.json` records CI's `gates` job collects; under `--unsharded` it reads the
     // whole run's record (`all.json`), which must name every section once and its own end-of-run checks.
     id: 'chrome-shards',
     ciStep: 'Every chrome section ran in exactly one shard (#2898)',
@@ -1016,6 +1058,14 @@ export const GATES: Gate[] = [
     precondition: chromiumPrecondition,
   },
   {
+    // #4472 — builds a file with an added brand with sd.ship.mjs, nests data-brand and data-theme in Chromium, and reads
+    // every element's values against its nearest brand and mode, and the house brand's colors against the Figma emission.
+    id: 'lint-brand-css',
+    ciStep: 'Brand and color mode switch separately in the token CSS, in Chromium (#4472)',
+    cmd: engine('lint-brand-css.ts'),
+    precondition: chromiumPrecondition,
+  },
+  {
     // The FOURTH component-tier suite, and the only one whose ACTUAL comes from the HOST rather than
     // from the plan. `plugin-test` drives the executor and asserts what the executor reports;
     // this reads the built tree back and diffs it against the plan, which is the direction that
@@ -1030,6 +1080,12 @@ export const GATES: Gate[] = [
     id: 'tokenpress-test',
     ciStep: 'TokenPress tests',
     cmd: ws('@prism3/tokenpress', 'test'),
+  },
+  {
+    // #6047 — an ESLint error fails; its warnings don't.
+    id: 'tokenpress-lint',
+    ciStep: 'Lint TokenPress',
+    cmd: ws('@prism3/tokenpress', 'lint'),
   },
   {
     id: 'tokenpress-build',
@@ -1554,6 +1610,20 @@ export const GATES: Gate[] = [
     cmd: ['bash', '.github/scripts/test-all-gates.sh'],
   },
   {
+    // #6152 — the test for the step that ends the jobs of a merge group that has left the queue (`queue-exit.sh`): only a
+    // branch shown gone twice stops a job. A bare repository in $TMPDIR, no network, no `after`.
+    id: 'queue-exit',
+    ciStep: 'The merge-queue exit stops only a group that has left the queue (#6152)',
+    cmd: ['bash', '.github/scripts/test-queue-exit.sh'],
+  },
+  {
+    // #6147 — the test for the lookup a push to main makes before it runs the gates again (`push-relies.sh`): only a green
+    // merge-queue run of the same commit over the same parent stands in. No network, no `after`.
+    id: 'push-relies',
+    ciStep: 'A push relies only on a merge-queue run that passed on the same commit (#6147)',
+    cmd: ['bash', '.github/scripts/test-push-relies.sh'],
+  },
+  {
     // #4634 — the test for the daily production-freshness monitor (`deploy-freshness.mjs`), which is not a merge gate:
     // its decision by literal cases and its git half in a throwaway repo in $TMPDIR. No network, no `after`.
     id: 'deploy-freshness',
@@ -1838,6 +1908,29 @@ if (verdictOf([{ gate: GATES[0], outcome: 'KILLED', output: '', ms: 1 }]).ok) se
   if (combineShards(g, [sr('1', 'FAIL'), sr('2', 'KILLED')]).outcome !== 'FAIL') selfFails.push('combineShards softens a FAILED shard into KILLED (#5151)');
   if (!combineShards(g, [sr('1', 'PASS'), sr('2', 'KILLED')]).output.includes('── shard 2 (SHARD=2): KILLED, killed by SIGKILL')) selfFails.push('combineShards loses which shard was killed, and by what (#5151)');
 }
+// #6154: a plain non-zero exit. The time-out and signal outcomes had arms and this one had none, so `status !== null` in
+// place of `status === 0` read a gate that exits 1 as PASS with every check here green.
+{
+  const g: Gate = { id: 'e-fixture', ciStep: 'none', cmd: ['node'] };
+  const exits = (status: number, gate: Gate) => classifyRun({ status, output: '', ms: 1, timedOut: false, limitMs: 1, killedBy: null }, gate).outcome;
+  for (const status of [1, 2]) {
+    if (exits(status, g) !== 'FAIL') selfFails.push(`a gate that exits ${status} is classified ${exits(status, g)}, not FAIL (#6154)`);
+    if (exits(status, { ...g, advisory: true }) !== 'ADVISORY') selfFails.push(`an advisory gate that exits ${status} is classified ${exits(status, { ...g, advisory: true })}, not ADVISORY (#6154)`);
+  }
+  if (exits(0, g) !== 'PASS') selfFails.push(`a gate that exits 0 is classified ${exits(0, g)}, not PASS (#6154)`);
+}
+// #6154: the selection, against a hand-made list. An id is matched whole, and a flag nobody knows is refused.
+{
+  const gs: Gate[] = [{ id: 'press-tests', ciStep: 'A', cmd: ['true'] }, { id: 'press-lint', ciStep: 'B', cmd: ['true'] }];
+  const refused = (...argv: string[]) => selectGates(argv, gs).refusals.join('; ');
+  if (!refused('press').includes('unknown gate id(s): press ')) selfFails.push('selectGates accepts an id that is only a prefix of real ones — a run of no gates would follow (#6154)');
+  if (!refused('press-lint', 'nope').includes('unknown gate id(s): nope ')) selfFails.push('selectGates accepts an unknown id beside a known one (#6154)');
+  if (!refused('--lst').includes('unknown flag(s): --lst ')) selfFails.push('selectGates accepts a flag it does not know, so `--lst` starts the full run (#6154)');
+  if (refused('press-lint', '--list', '--verbose', '--unsharded', '--artifact-floor', '--help', '-h')) selfFails.push('selectGates refuses a known id or flag (#6154, false refusal)');
+  if (selectGates(['press-lint'], gs).selected.map((g) => g.id).join() !== 'press-lint') selfFails.push('selectGates does not select exactly the gate it was given (#6154)');
+  if (selectGates(['--verbose'], gs).selected.length !== 2) selfFails.push('selectGates does not select every gate when no id is given (#6154)');
+}
+if (verdictOf([], 0).ok) selfFails.push('a run whose table has no rows is reported as OK — nothing ran, and it reads as a pass (#6154)');
 if (!verdictOf([{ gate: GATES[0], outcome: 'PASS', output: '', ms: 1 }, { gate: GATES[1], outcome: 'ADVISORY', output: '', ms: 1 }]).ok) {
   selfFails.push('an ADVISORY failure is fatal — it is reported, never fatal, per #775');
 }
@@ -1861,6 +1954,7 @@ export function verdictOf(results: Result[], expected?: number): { ok: boolean; 
   const failed = results.filter((r) => r.outcome === 'FAIL');
   const skipped = results.filter((r) => r.outcome === 'SKIP');
   const killed = results.filter((r) => r.outcome === 'KILLED');
+  if (!results.length) reasons.push('no gate ran — that is not a pass');
   if (failed.length) reasons.push(`${failed.length} gate(s) FAILED`);
   if (killed.length) reasons.push(`${killed.length} gate(s) were KILLED by a signal before they finished — that is not a pass`);
   if (skipped.length) reasons.push(`${skipped.length} gate(s) did not run (SKIP) — that is not a pass`);
@@ -1987,6 +2081,15 @@ export const timeoutSelfCheck = async (): Promise<string[]> => {
     if (f.outcome !== 'PASS' || f.output !== 'fast-fixture ran') {
       fails.push(`fast-fixture: a gate that exits 0 at once is reported ${f.outcome} with output "${f.output}", not PASS with "fast-fixture ran"`);
     }
+
+    // #6154: a real process that exits non-zero, through the real `runGateCommand`, `classifyRun` and `rowOf`.
+    const exitGate: Gate = { id: 'exit-fixture', ciStep: 'none', cmd: [process.execPath, '-e', "console.log('exit-fixture ran'); process.exitCode = 3;"] };
+    const exited = await runGateCommand(exitGate.cmd!, opts);
+    const e = classifyRun(exited, exitGate);
+    const exitRow = rowOf({ gate: exitGate, outcome: e.outcome, output: e.output, ms: exited.ms });
+    if (exited.status !== 3) fails.push(`exit-fixture: the runner recorded exit ${exited.status} for a gate that exits 3 (#6154)`);
+    if (e.outcome !== 'FAIL' || e.output !== 'exit-fixture ran') fails.push(`exit-fixture: a gate that exits 3 is reported ${e.outcome} with output "${e.output}", not FAIL with "exit-fixture ran" (#6154)`);
+    if (!exitRow.startsWith('  ✗ FAIL     exit-fixture')) fails.push(`exit-fixture: the table row does not name the gate as a FAIL: "${exitRow}" (#6154)`);
   } finally {
     // Clean up after a broken runner too, by pid: the fixture's own three, nothing else.
     for (const pid of readPids()) signal(pid, 'SIGKILL');
@@ -2044,13 +2147,17 @@ const isMain = isEntry(import.meta.url);
 
 if (isMain) {
   const argv = process.argv.slice(2);
+  // #6044: before the refusals, so a mistyped flag beside `--help` still gets the usage that names the right one.
+  if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); process.exit(0); }
+  // #6154: before anything runs. A mistyped id or flag asked for something this file can't do, so it does nothing.
+  const { only, selected, refusals } = selectGates(argv, GATES);
+  if (refusals.length) { for (const r of refusals) console.error(r); process.exit(1); }
   // #3698 R3: the one authored artifact number, for `ci.yml`'s coverage step to read rather than restate. Prints it
   // and exits before anything runs.
   if (argv.includes('--artifact-floor')) { console.log(String(ARTIFACT_FLOOR)); process.exit(0); }
   const verbose = argv.includes('--verbose');
   // #3216: a sharded gate (the chrome suite) runs its shards side by side unless this asks for the one whole run.
   const unsharded = argv.includes('--unsharded');
-  const only = argv.filter((a) => !a.startsWith('-'));
 
   let scale: number;
   try { scale = timeoutScale(); } catch (e) { console.error(`\n❌ ${(e as Error).message}`); process.exit(1); }
@@ -2093,10 +2200,7 @@ if (isMain) {
     process.exit(0);
   }
 
-  const selected = only.length ? GATES.filter((g) => only.includes(g.id)) : GATES;
   if (only.length) {
-    const unknown = only.filter((o) => !GATES.some((g) => g.id === o));
-    if (unknown.length) { console.error(`unknown gate id(s): ${unknown.join(', ')} — try --list`); process.exit(1); }
     console.log(`⚠ running ${selected.length} of ${GATES.length} gates — a SUBSET, so this run cannot say the gates pass.\n`);
   }
 

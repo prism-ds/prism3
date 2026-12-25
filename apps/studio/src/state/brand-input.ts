@@ -13,7 +13,8 @@
  * (it never rebuilds). The caller calls `rebuild()`, which re-resolves and tells the `brand` topic.
  */
 import { TRAITS, TRAIT_OPPOSITES, ALL_MODES, brandHighContrastModes } from '@prism3/engine';
-import { brandState, syncIdentity } from './store';
+import { brandState, modeAdded, modeForgotten, modeRenamed, syncIdentity } from './store';
+import { UNNAMED_ID, draftId } from './start-review';
 import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode } from './name-refs';
 
 // ── identity ────────────────────────────────────────────────────────────────────────────────────
@@ -40,7 +41,7 @@ export const namespaceNote = (draft: string): { kind: 'warn' | 'bad' | 'hint'; t
 };
 
 /** The name, per keystroke: the brand's display name (`BrandInput.name`, #2915), which the library cover and the
- *  bar show. The id stays the export slug: renaming never moves it. Written to the working brand and synced to the
+ *  bar show. The id stays the export slug: renaming never moves one the brand has (`takeIdFromName` gives a new brand its own). Written to the working brand and synced to the
  *  last-good input without a rebuild (#1196), so the field's caret holds and Apply and persist read it at once. An
  *  empty field clears the name, so the cover falls back to the id made readable. */
 export const setName = (v: string): void => {
@@ -48,6 +49,19 @@ export const setName = (v: string): void => {
   if (t) brandState.name = t;
   else delete brandState.name;
   syncIdentity();
+};
+
+/** #6041: a brand started from a color or blank has the placeholder id `untitled`, which every exported file is named by.
+ *  It takes its id from the first name typed, once the field is left, so a half-typed name never becomes one. A brand
+ *  with an id of its own keeps it, and so does a name with no letter or digit in it. True when the id moved: the caller
+ *  rebuilds, since the token files name the brand by it. */
+export const takeIdFromName = (): boolean => {
+  if (brandState.id !== UNNAMED_ID) return false;
+  const id = draftId(brandState.name);
+  if (id === UNNAMED_ID) return false;
+  brandState.id = id;
+  syncIdentity();
+  return true;
 };
 
 /** The name the field and the bar show: the display name, else the id as written. */
@@ -169,6 +183,7 @@ export const addCustomMode = (from: 'light' | 'dark' = 'light'): string | null =
   while (taken.has(`custom-${n}`)) n++;
   const name = `custom-${n}`;
   copyMode(brandState, from, name);
+  modeAdded(name);   // #5828: the file has no mode for it, whatever had this name before
   brandState.customModes = [...customModes(), { name, base: from }];
   return name;
 };
@@ -178,11 +193,13 @@ export const addCustomMode = (from: 'light' | 'dark' = 'light'): string | null =
 export const removeCustomMode = (i: number): string | null => {
   const c = customModes()[i];
   if (!c) return null;
-  return commitAtomic((b) => {
+  const refused = commitAtomic((b) => {
     removeMode(b, c.name);
     const left = (b.customModes ?? []).filter((_, j) => j !== i);
     if (left.length) b.customModes = left; else delete b.customModes;
   });
+  if (refused === null) modeForgotten(c.name);
+  return refused;
 };
 
 /** Rename custom mode `i`. Refused (false, nothing written) for a name that is not a mode name, is a
@@ -195,9 +212,12 @@ export const renameCustomMode = (i: number, next: string): boolean => {
   if (!c || t === c.name || !MODE_NAME_RE.test(t)) return false;
   if ((BUILTIN_ORDER as readonly string[]).includes(t) || customModes().some((x, j) => j !== i && x.name === t)
     || brandHighContrastModes(customModes(), BUILTIN_ORDER).some((g) => g.name === t)) return false;
-  return commitAtomic((b) => {
-    renameMode(b, c.name, t);
+  const was = c.name;
+  const took = commitAtomic((b) => {
+    renameMode(b, was, t);
     b.customModes = (b.customModes ?? []).map((x, j) => (j === i ? { ...x, name: t } : x));
   }) === null;
+  if (took) modeRenamed(was, t);   // #5828: so Update file renames the Figma mode, not adds one
+  return took;
 };
 

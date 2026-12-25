@@ -1,4 +1,4 @@
-# BreadcrumbItem
+# Breadcrumb.Item
 
 > One step in a breadcrumb trail: a link, the current page, or the collapsed steps.
 
@@ -12,7 +12,7 @@
 One step in a Breadcrumbs trail. An ancestor is an underlined link to a page above the current one, followed by a chevron or a slash. The current page is plain text in the primary text color, last in the trail and not a link. The overflow step stands for the steps a long trail hides: a small icon-only button that shows them in place when pressed. Items live inside Breadcrumbs and are never placed on their own.
 
 - **Purpose:** Show one step of a Breadcrumbs trail: an ancestor link, the current page, or the overflow button for collapsed steps.
-- **Use when:** Only as a child of Breadcrumbs. Generate Breadcrumbs, which places each step and sets the separator and size for all of them.
+- **Use when:** Only inside Breadcrumbs. Use Breadcrumbs, which adds each step and sets the separator and size for all of them.
 - **Avoid when:** You need a trail of links (use Breadcrumbs, which holds the items), a link on its own (use Link) or a back link in history (use Link).
 
 ## Anatomy
@@ -22,7 +22,7 @@ Shown on the default member: kind `ancestor`, separator `chevron`, size `medium`
 1. **Container** — The item: a row that hugs its link, text or button and the separator after it, with no padding and no fill.
 2. **Crumb** — An ancestor: a Link, inline and default weight, underlined at every state, at the item's size. Its state is set on the item.
 3. **Label** — The current page: plain text in the primary text color, not a link. In code a long label wraps and the row grows taller.
-4. **Overflow** — The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.
+4. **Overflow** — The collapsed steps: a neutral FlushIconButton, flush and small, showing three dots. Its state is set on the item.
 5. **Separator** — The separator, chevron look: a 16px chevron pointing toward the current page, in the primary icon color. Absent after the current page.
 6. **Separator slash** — The separator, slash look: a 16px slash in the primary icon color. Absent after the current page.
 
@@ -95,7 +95,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `_breadcrumb-separator`, `link`, `flush-icon-button-neutral`
+- **Built from:** `_breadcrumb-separator`, `link`, `flush-icon-button`
 - **Often used with:** `breadcrumbs`
 - **Replaces:**
   - a separator typed as text between links
@@ -116,6 +116,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 10 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -170,7 +172,7 @@ Keyed by `kind`, `separator`.
 - `container/crumb` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`; follows `size`; exposes `state`
 - `container/separator` nests `_breadcrumb-separator` at `type=chevron`
 - `container/separatorSlash` nests `_breadcrumb-separator` at `type=slash`
-- `container/overflow` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`; exposes `state`
+- `container/overflow` nests `flush-icon-button` at `shape=flush, size=small, surface=default, tone=neutral, state=rest`; exposes `state`
 
 | Property | Type | Default |
 | --- | --- | --- |

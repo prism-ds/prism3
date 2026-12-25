@@ -38,9 +38,9 @@
  * legacy repaint tier and never imports `main.ts` (`test-shell-imports.ts`).
  */
 import { contrast, hexToRgb } from '@prism3/engine';
-import { brandState, currentMode, getPath, inMode, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived, resolvedModes } from '../state/verdict';
-import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
+import { groundHexOf, rolesIn, stepOfPath, stepsOf } from '../state/fills-input';
 import {
   BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
   REST_LABEL, landOnDisabledColors, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
@@ -49,9 +49,12 @@ import {
 import { paletteRefOptions } from '../levers/controls';
 import { DISABLED_COLORS_COPY, DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
+import { holdsBrands } from '../state/mode-label';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
+import { leverInUse } from '../state/lever-in-use';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
+import { afterFrame } from '../ui/next-task';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
@@ -59,6 +62,9 @@ import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutline
  *  the Solid fill group's title, and the Wash opacity lever. */
 export const SET_CARD_TITLE = (name: string): string => `${name} interactive colors`;   // #4190 V1 A: sentence case
 export const PRIMARY_ACTION_PALETTE = 'Primary action palette';
+/** Q5976.4.6 A (owner, 2026-12-23): the palette is one value for the whole file, so with more than one brand its line says
+ *  so, whichever brand is picked. The words are the owner's; the period is DRAFT. */
+export const EVERY_BRAND = 'Every brand in this file.';
 /** The hover group's key (`data-group`), stable whatever its title says. */
 export const HOVER_FILL_GROUP = 'Outline & text hover';
 /** #5480 (owner decision, option 1): the group's title follows Text button hover, the control now on this page, so it
@@ -184,8 +190,10 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const b = leverBlock(key, { group: true });
     const role = `${b.el.getAttribute('data-p3')!.slice('lever-'.length)}-chips`;
     const c = choice(L.label, role, (L.options ?? []).map((o) => ({ v: String(o.value), l: o.label })), (v) => edit(key, () => setLever(key, v)));
-    c.set(String(getPath(brandState, key) ?? L.default));
+    const { value, word } = leverInUse(key);
+    c.set(String(value), !!word);
     b.ctl.append(c.el);
+    sayPersonality(b, key);
     return { el: b.el, said: b.said, key, block: b };
   };
 
@@ -310,6 +318,12 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const s = selectField('p3-action-palette', L.label, 'action-palette-select', (v) => edit('actionPalette', () => setLever('actionPalette', v)));
     s.set(paletteRefOptions('actionPalette', (brandState.brandColors ?? []).map((x) => x.name)).map((p) => ({ v: p, l: capWord(p) })), String(brandState.actionPalette ?? 'primary'));
     b.ctl.append(s.el);
+    if (holdsBrands(rp.modes, theme.customModes)) {
+      const line = hook(stateLine(EVERY_BRAND), 'action-palette-every-brand');
+      line.id = 'p3-action-palette-every-brand';
+      s.select.setAttribute('aria-describedby', line.id);   // read with the select, as a taken color's reason is (#3608)
+      b.setState(line);
+    }
     return { el: b.el, said: b.said, key: 'actionPalette', block: b };
   };
   const linkPalette = (): Item => {
@@ -338,7 +352,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       const rs = rolesIn(m) as Record<string, IRole | undefined>;
       const x = rs[r.role];
       if (!x?.against || !(x.min ?? 0)) continue;
-      const g = [x.against, ...linkSurfacesOf(r.role)].map((k) => rs[k]?.hex ?? (() => { const d = k.lastIndexOf('.'); return stepHex(k.slice(0, d), k.slice(d + 1)); })()).filter((v): v is string => !!v);
+      const g = [x.against, ...linkSurfacesOf(r.role)].map((k) => groundHexOf(rs, k)).filter((v): v is string => !!v);
       const w = worstRatio(x.hex, { hex: g[0], name: x.against, floor: x.min!, also: g.slice(1) });
       const cell = hook(h('span', 'p3-linkmode'), 'link-mode');
       cell.dataset.mode = m;
@@ -437,9 +451,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       autoName = at && !overridden ? `${at.palette} ${at.step}` : `${palette} ${baselineStepOf(r.role, mode)}`;
     }
     const textLink = isTextLinkRow(r);
-    // The ground the role is measured on: a role in the mode, or a palette step (a link's contrast floor).
-    const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string =>
-      rs[role.against!]?.hex ?? (() => { const d = role.against!.lastIndexOf('.'); return stepHex(role.against!.slice(0, d), role.against!.slice(d + 1)) ?? '#ffffff'; })();
+    const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string => groundHexOf(rs, role.against!) ?? '#ffffff';
     /** A text link's floor ground and the surfaces it sits on, in a mode (#2990). */
     const linkGround = (role: IRole, rs: Record<string, IRole | undefined>) => ({
       hex: againstHex(role, rs), name: role.against!, floor: role.min!,
@@ -790,10 +802,11 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     }
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
     // #5428: arrived from Color › Contrast's line to the disabled colors, so open on that section.
-    // A frame later, once the pane holds the page, so the scroll and the focus land.
+    // A frame later, once the pane holds the page, so the scroll and the focus land; on the task after that frame, because
+    // under reduced motion the scroll is one jump, and no frame callback scrolls (#4465).
     if (landOnDisabledColors) {
       setLandOnDisabledColors(false);
-      requestAnimationFrame(() => {
+      afterFrame(() => {
         const title = root.querySelector<HTMLElement>('[data-section="disabled-colors"] .p3-lsec-title');
         if (!title) return;
         title.tabIndex = -1;

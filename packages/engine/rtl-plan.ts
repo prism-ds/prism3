@@ -1,8 +1,8 @@
 /** Prism3 engine — a brand's right-to-left component sets, made from its left-to-right plans (#5510 steps 2 and 5).
  *
  *  PURE — no `node:*`, no I/O. `rtlSets` is the entry: it takes the components a brand lists (`rtlComponents`,
- *  `rtl-components.ts`) and that brand's own definitions, and gives the sets to build. NO SURFACE BUILDS THEM YET: the
- *  executors and the plugin are later steps of #5510.
+ *  `rtl-components.ts`) and that brand's own definitions, and gives the sets to build. Both executors draw them
+ *  (`anatomy-paste.ts`, the plugin's `write-components.ts`); the plugin offers none yet, which is a later step of #5510.
  *
  *  THE SETS LIVE IN THE CORE LIBRARY, beside the ones they come from (owner, 2026-12-21). They are not in the component
  *  registry, because in code one component serves both directions. So each takes a name of its own:
@@ -18,7 +18,7 @@
  *
  *  THE CONTRACT DRIVES THE MIRROR. What moves is what each part's `mirror` field says (`component-schema.ts`) and nothing
  *  else: a row that states nothing is left as drawn, never guessed at. `unstatedParts` finds the parts whose silence
- *  leaves a member wrong, and `rtlSets` refuses a component that has one. `test.ts` lists the rest (`RTL_UNSTATED`).
+ *  leaves a member wrong, and `rtlSets` refuses a component that has one. `test.ts` holds every def to having none.
  *
  *    - `reverses`   the box's in-flow children swap order (a row), its start and end alignment swap (a row's main axis, a
  *                   column's cross axis), its left and right padding, corners and stroke weights swap, and a child it
@@ -33,26 +33,18 @@ import type { ComponentDef, PartDef } from './component-schema';
 import { RTL_MIRRORED_GLYPHS } from './icon-set';
 import { RTL_CHOICES } from './rtl-components';
 
-/** What a right-to-left node says that a left-to-right plan has no field for. NO EXECUTOR READS THESE YET: both place a
- *  `cornerInset` child at the right and an `atNextStart` child at its sibling's left, and align text left, always. */
+/** What a mirrored node says that NO EXECUTOR READS. `cornerEdge` and `textAlignHorizontal` are read, so they are fields
+ *  of the shared plan (`FigmaNodePlan`). */
 export type RtlFields = {
-  /** With `cornerInset`: the child sits in the bottom LEFT corner. */
-  cornerEdge?: 'MIN';
-  /** With `atNextStart`: the child sits at its next sibling's RIGHT edge, where that sibling's text starts. */
+  /** With `atNextStart`: the child sits at its next sibling's RIGHT edge, where that sibling's text starts. Only a focused
+   *  member carries a caret, and no right-to-left set is built at focus (`RTL_STATES`), so both executors still place it at
+   *  the left. */
   nextEdge?: 'MAX';
   /** The row was `SPACE_BETWEEN` with one child, which Figma packs at the left. It is `MAX` here; mirroring back restores it. */
   loneSpaceBetween?: true;
-  /** On every text node of a right-to-left set. It shows where text is wider than its words, or wraps. */
-  textAlignHorizontal?: 'RIGHT';
 };
 export type RtlNodePlan = Omit<FigmaNodePlan, 'children'> & RtlFields & { children: RtlNodePlan[] };
-export type RtlPlan = Omit<AnatomyPlan, 'root'> & {
-  root: RtlNodePlan;
-  /** On a member of an `rtlSets` set: its property names in the order the panel lists them, the left-to-right set's
-   *  (owner, 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a reversed row turns around. That is
-   *  executor code, so the PR that teaches the executors these plans reads this too. */
-  propertyOrder?: string[];
-};
+export type RtlPlan = Omit<AnatomyPlan, 'root'> & { root: RtlNodePlan };
 
 /** The states a right-to-left set is built at (#5510): direction does not change how the others look, and a page with
  *  Arabic values in its fields needs `filled`. A set that has no state axis, or lacks one of these, has what it has. */

@@ -16,7 +16,11 @@
  *                             reverses its item, names kept, fails here.
  *   DATE                      a release's date is not a day git allows: before the fold that set the version
  *                             before it, or after its own fold (the working tree: after today, UTC).
- *   MARKDOWN                  the `.md` page's list lines are not exactly the `.json` items' sentences, or
+ *   READER SUMMARY            a line a folded change note wrote for readers (#2875) is dropped or reworded
+ *                             between the note and the release: the set builds differently, and its item is
+ *                             not that sentence.
+ *   MARKDOWN                  the `.md` page's list lines are not exactly the `.json` items' sentences (sets
+ *                             that share a reader summary share a line), or
  *                             its title or header line (date, `from` version, the three counts) disagrees
  *                             with the `.json` and its items (#2692).
  *   NOTES                     the folded change notes are not exactly the ones that version's fold deleted.
@@ -78,6 +82,11 @@
  *   M13 its `0 breaking changes` changed to `3 breaking changes` in the `.md` only → MARKDOWN (counts 3 breaking).
  *   M14 its `from 0.236.0` changed to `from 0.235.0` in the `.md` only → MARKDOWN (follows).
  *
+ * Run by `test.ts`'s #2875 arms, over a fold replayed in a clone:
+ *
+ *   M18 the release's reader summary put back to "builds differently" → READER SUMMARY, naming the note.
+ *   M19 `release-notes.ts` ignoring the notes' lines (`summaries.get(id)` → undefined) → the same, from the fold itself.
+ *
  * Run by `test.ts`'s #3863 replay (an integration branch refreshed from `main` by a squash, then by a real merge):
  *
  *   M15 the walk on HEAD again on a PR into another base → NOTES on the refresh: the squash is read as the fold.
@@ -90,6 +99,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { carriedMain } from './comparison-base';
+import { readReaderSummary } from './reader-summary-audit';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = 'docs/public/releases';
@@ -125,7 +135,7 @@ const CLASS_OF: Record<string, 'breaking' | 'new' | 'fix'> = {
   'component-removed': 'breaking', 'prop-removed': 'breaking', 'prop-value-removed': 'breaking', 'prop-retyped': 'breaking',
   'token-removed': 'breaking', 'token-retyped': 'breaking',
   'set-added': 'new', 'axis-added': 'new', 'value-added': 'new', 'component-added': 'new', 'prop-added': 'new', 'prop-value-added': 'new', 'token-added': 'new',
-  'set-rebuilt': 'fix', 'prop-default': 'fix',
+  'set-rebuilt': 'fix', 'set-summary': 'fix', 'prop-default': 'fix',
 };
 
 /** What each kind's sentence must say happened, restated from the rule rather than read from the
@@ -186,7 +196,8 @@ const recordsAt = async (at: string | null): Promise<Recs> => {
   };
 };
 
-const changes = (b: Recs, h: Recs): Item[] => {
+/** `summaries`: what the folded notes say to readers, by set. */
+const changes = (b: Recs, h: Recs, summaries: ReadonlyMap<string, string>): Item[] => {
   const got: Item[] = [];
   const add = (i: Item): void => { got.push(i); };
   // Figma sets.
@@ -225,7 +236,10 @@ const changes = (b: Recs, h: Recs): Item[] => {
   const said = new Set(got.map((i) => i.component));
   const digestMoved = new Set(Object.keys({ ...b.surface, ...h.surface })
     .filter((k) => JSON.stringify(b.surface[k] ?? null) !== JSON.stringify(h.surface[k] ?? null)).map((k) => k.split('@')[0]));
-  for (const id of digestMoved) if (!said.has(id) && b.axes[id] && h.axes[id]) add({ area: 'figma', kind: 'set-rebuilt', component: id });
+  for (const id of digestMoved) if (b.axes[id] && h.axes[id]) {
+    if (summaries.has(id)) add({ area: 'figma', kind: 'set-summary', component: id, text: `\`${id}\`: ${summaries.get(id)}` });
+    else if (!said.has(id)) add({ area: 'figma', kind: 'set-rebuilt', component: id });
+  }
   // Coded components.
   for (const id of new Set([...Object.keys(b.comps), ...Object.keys(h.comps)])) {
     const was = b.comps[id], now = h.comps[id];
@@ -323,12 +337,31 @@ for (const v of onDisk.sort(cmpVersion)) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(rel.date ?? '') || rel.date < lo || rel.date > hi) fail('DATE', `${v}: the notes are dated ${rel.date}; git puts this fold between ${lo} (${from}'s fold, ${base.slice(0, 8)}) and ${hi} (${at === null ? 'today, the working tree' : `its own fold, ${at.slice(0, 8)}`})`);
   if (rel.base !== base) fail('NOTES', `${v}: the notes start from ${rel.base?.slice(0, 8)}; the fold that set ${from} is ${base.slice(0, 8)}`);
 
-  const expected = changes(await recordsAt(base), await recordsAt(at));
+  // The folded notes: the ones this version's fold deleted, as they read before it.
+  const before = at === null ? 'HEAD' : `${at}^1`;
+  const del = at === null ? git('diff', '--name-only', '--no-renames', '--diff-filter=D', 'HEAD', '--', 'packages/engine/changes') : git('diff', '--name-only', '--no-renames', '--diff-filter=D', before, at, '--', 'packages/engine/changes');
+  const folded = new Map(del.out.split('\n').map((p) => p.trim()).filter((p) => p.endsWith('.md') && !p.endsWith('README.md')).map((p) => {
+    const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n(?:(?:token|component)-contract:[^\n]*\n)*---\n([\s\S]*)$/.exec((fileAt(before, p) ?? '').replace(/\r\n/g, '\n'));
+    return [p.slice(p.lastIndexOf('/') + 1, -3), { level: m?.[1] ?? '?', prose: (m?.[2] ?? '').trim().split('{{ENGINE_VERSION}}').join(v) }];
+  }));
+  // Their reader summaries (#2875), read with the audit's parser; a set several notes name joins them in note order.
+  const summaries = new Map<string, string>(), summedBy = new Map<string, string[]>();
+  const fold = (s: string): string => s.toLowerCase();
+  for (const slug of [...folded.keys()].sort((x, y) => (fold(x) === fold(y) ? (x < y ? -1 : 1) : fold(x) < fold(y) ? -1 : 1)))
+    for (const l of readReaderSummary(folded.get(slug)!.prose).lines) for (const id of l.ids) {
+      summaries.set(id, [summaries.get(id), l.text].filter(Boolean).join(' '));
+      summedBy.set(id, [...(summedBy.get(id) ?? []), slug]);
+    }
+
+  const expected = changes(await recordsAt(base), await recordsAt(at), summaries);
   const want = new Map(expected.map((i) => [identity(i), i]));
   const have = new Map(rel.items.map((i) => [identity(i), i]));
   for (const [k, i] of want) {
     const h = have.get(k);
-    if (!h) fail(i.class === 'breaking' ? 'BREAKING CHANGE MISSING' : 'MISSING', `${v}: ${i.class} ${k}`);
+    if (i.kind === 'set-summary') {
+      if (h?.text !== i.text) fail('READER SUMMARY', `${v}: ${summedBy.get(i.component!)!.join(', ')} tells readers "${i.text}", and the release ${h ? `says "${h.text}"` : 'drops it'}`);
+      if (h && h.class !== i.class) fail('MISCLASSIFIED', `${v}: ${k} is ${i.class} by the rule; the notes call it ${h.class}`);
+    } else if (!h) fail(i.class === 'breaking' ? 'BREAKING CHANGE MISSING' : 'MISSING', `${v}: ${i.class} ${k}`);
     else if (h.class !== i.class) fail('MISCLASSIFIED', `${v}: ${k} is ${i.class} by the rule; the notes call it ${h.class}`);
   }
   for (const [k, h] of have) if (!want.has(k)) fail('CLAIMED, NOT IN THE DIFF', `${v}: ${h.class} ${k}`);
@@ -340,6 +373,7 @@ for (const v of onDisk.sort(cmpVersion)) {
     const subject = i.area === 'code' ? (names[i.component!] ?? baseNames[i.component!])?.name : i.component;
     const must = [subject, i.property, i.token, i.kind.endsWith('renamed') || i.kind === 'token-removed' ? i.to : undefined, ...(i.values ?? [])].filter((x): x is string => !!x);
     for (const m of must) if (!(i.text ?? '').includes(m)) fail('TEXT', `${v}: "${i.text}" does not name ${m}`);
+    if (i.kind === 'set-summary') continue; // an author's sentence, held word for word to its note above
     const said = prose(i.text ?? ''), cls = CLASS_OF[i.kind];
     if (!SAYS[i.kind]?.test(said)) fail('TEXT', `${v}: "${i.text}" does not say what ${i.kind} says happened (${SAYS[i.kind] ?? 'no such kind'})`);
     else if (cls && NOT_IN[cls].test(said)) fail('TEXT', `${v}: "${i.text}" is ${i.kind}, ${cls}, and says ${NOT_IN[cls].exec(said)![0]}`);
@@ -357,7 +391,14 @@ for (const v of onDisk.sort(cmpVersion)) {
   const md = readFileSync(join(repo, DIR, `${v}.md`), 'utf8');
   const top = md.split('\n## In detail')[0];
   const lines = top.split('\n').filter((l) => l.startsWith('- ') && !/^- \*\*(Breaking|New|Fix):\*\*/.test(l)).map((l) => l.slice(2));
-  const texts = rel.items.map((i) => i.text ?? '');
+  const texts = rel.items.filter((i) => i.kind !== 'set-summary').map((i) => i.text ?? '');
+  // A shared reader summary is one line naming every set it is about, in the items' order.
+  const shared = new Map<string, string[]>();
+  for (const i of rel.items) if (i.kind === 'set-summary') {
+    const sentence = (i.text ?? '').replace(`\`${i.component}\`: `, '');
+    shared.set(sentence, [...(shared.get(sentence) ?? []), `\`${i.component}\``]);
+  }
+  for (const [sentence, ids] of shared) texts.push(`${ids.join(', ')}: ${sentence}`);
   for (const t of texts) if (!lines.includes(t)) fail('MARKDOWN', `${v}.md does not list "${t}"`);
   for (const l of lines) if (!texts.includes(l)) fail('MARKDOWN', `${v}.md lists "${l}", which is not an item in ${v}.json`);
   for (const n of rel.notes) if (!md.includes(n.prose)) fail('MARKDOWN', `${v}.md does not carry the change note ${n.slug}`);
@@ -379,13 +420,7 @@ for (const v of onDisk.sort(cmpVersion)) {
     if ((wb === 'change') !== (Number(nb) === 1) || (wf === 'fix') !== (Number(nf) === 1)) fail('MARKDOWN', `${v}.md's header "${hm[0]}" does not agree in number`);
   }
 
-  // The folded notes: exactly the ones this version's fold deleted, as they read before it.
-  const before = at === null ? 'HEAD' : `${at}^1`;
-  const del = at === null ? git('diff', '--name-only', '--no-renames', '--diff-filter=D', 'HEAD', '--', 'packages/engine/changes') : git('diff', '--name-only', '--no-renames', '--diff-filter=D', before, at, '--', 'packages/engine/changes');
-  const folded = new Map(del.out.split('\n').map((p) => p.trim()).filter((p) => p.endsWith('.md') && !p.endsWith('README.md')).map((p) => {
-    const m = /^---\nengine:\s*(\S+)\s*\n---\n([\s\S]*)$/.exec((fileAt(before, p) ?? '').replace(/\r\n/g, '\n'));
-    return [p.slice(p.lastIndexOf('/') + 1, -3), { level: m?.[1] ?? '?', prose: (m?.[2] ?? '').trim().split('{{ENGINE_VERSION}}').join(v) }];
-  }));
+  // The folded notes: exactly the ones this version's fold deleted.
   for (const [slug, n] of folded) {
     const got = rel.notes.find((x) => x.slug === slug);
     if (!got) fail('NOTES', `${v}: its fold folded ${slug}, and the notes do not carry it`);

@@ -89,7 +89,7 @@ const UNDERLINE_FIELD_CORNER = 'radius/none';
  *  Distinct from `OUTSIDE_REASON` because the description's noun reaches toward it, so the decision is recorded by noun. */
 const NOT_CLAIMED: Record<string, { family: Family; decision: string }> = {
   // Q-CS4 B (#3765, 2026-11-15): it draws the field's box but takes no Field style, and its value is not typed.
-  'counter': { family: 'fields', decision: 'owner Q-CS4 B: the outline Counter is not a field for Control shape, so it keeps radius.sm' },
+  'counter': { family: 'fields', decision: 'owner Q-CS4 B: the outline Counter is not a field for Control shape, so it keeps its own corner' },
 };
 
 /** Google Pay's corner rule, typed from the provider (its button element: the radius runs from 0 to a maximum set by the
@@ -106,8 +106,8 @@ const OUTSIDE_REASON: Record<string, string> = {
   'image': 'a media frame, not a control: its square corners bind radius.none, which a host or a brand rebinds (a card clips its media to its own radius)',
   'provider-logo': 'a mark, not a control',
   'flush-icon-button': 'no box at rest: its square shape is radius.none and its circle intrinsic',
-  'flush-icon-button-destructive': 'no box at rest: its square shape is radius.none and its circle intrinsic',
-  'flush-icon-button-neutral': 'no box at rest: its square shape is radius.none and its circle intrinsic',
+  // #3102 (question 5 A on #5905).
+  'choice-tile': 'a box around text of any length, not a button or a field: a pill corner would cut into a tile of several lines',
   'radio-control': 'intrinsically round',
   'switch-control': 'intrinsically round',
   'avatar': 'an identity picture, not a control: its circle is radius.round and its square corner (radius.sm, radius.md) belongs to the avatar, so no Control shape setting reaches it (#4110)',

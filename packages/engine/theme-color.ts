@@ -40,8 +40,20 @@ export const hueDist = (a: number, b: number): number => {
 export const RED_CHROMA_FLOOR = 0.08;
 /** Is this primary a SATURATED red — close enough in hue AND chromatic enough to BE the danger
  *  hue? A red-ish but desaturated (greige) primary is not red: danger must carve its own. */
+/** How far from danger's hue still counts as red (#5976, owner Q-R10.6 B; 20 before, which took in orange). */
+export const RED_HUE_SPAN = 12;
 export const inRedTerritory = (hue: number, chroma: number): boolean =>
-  hueDist(hue, STATUS_DEFAULTS.danger.h) <= 20 && chroma >= RED_CHROMA_FLOOR;
+  hueDist(hue, STATUS_DEFAULTS.danger.h) <= RED_HUE_SPAN && chroma >= RED_CHROMA_FLOOR;
+type DangerInput = Pick<BrandInput, 'primary' | 'status' | 'roleColors' | 'destructiveAnchorStep' | 'modeAnchors' | 'customModes'>;
+/** Does the brand place danger itself: its color, its palette or Delete's step? Its choice then stands as it is (#5976).
+ *  A step in a mode an added brand owns (`customModes[].brand`) is that brand's, and stands in that mode alone. */
+export const dangerPlaced = (b: DangerInput): boolean => !!b.status?.danger || !!b.roleColors?.danger
+  || b.destructiveAnchorStep !== undefined || Object.entries(b.modeAnchors ?? {}).some(([m, a]) => a?.destructive !== undefined
+    && !b.customModes?.find((c) => c.name === m)?.brand);
+/** A red brand that sets only Delete's step picked it on the primary's ramp, so its danger still copies that ramp, over the
+ *  20° that counted as red then. */
+export const dangerCopiesPrimary = (b: DangerInput): boolean => dangerPlaced(b) && !b.status?.danger && !b.roleColors?.danger
+  && hueDist(b.primary.h, STATUS_DEFAULTS.danger.h) <= 20 && b.primary.c >= RED_CHROMA_FLOOR;
 
 /** Generate a vivid, unanchored status ramp from a canonical hue. */
 export const statusRamp = (hue: number, chroma: number): Step[] =>
@@ -59,6 +71,9 @@ export const neutralRamp = (n: BrandInput['neutral'], primary: OKLCH, palette = 
   const steps = generateRamp({ hue, chroma, ...(n.anchor ? { anchor: { oklch: n.anchor, stepNum: autoPlaceStep(n.anchor.l) } } : {}), ...(n.pins?.length ? { palette, pins: n.pins } : {}) });
   return { hue, chroma, tintHue: chroma < ACHROMATIC_C ? null : hue, steps };
 };
+/** The most chroma a hero can carry and still count as having no hue (#5976, owner Q-R10.4 B): black, white, gray, and a gray with a
+ *  tint too faint to see on a button. Higher than `ACHROMATIC_C`, which asks whether a color has a hue to MEASURE. */
+export const HUELESS_HERO_C = 0.015;
 /** The highest chroma a gray ramp takes (`neutral.chroma`). */
 export const NEUTRAL_CHROMA_MAX = 0.03;
 /** The lowest disabled-ink contrast this system will emit, on either branch. 3:1 is the

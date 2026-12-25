@@ -208,6 +208,7 @@ import { componentSizes, sizeRefPx, SPACE_BASE } from './scale';
 import type { AnatomyPlan, WeightAvailability } from './anatomy-figma';
 import type { ComponentDef } from './component-schema';
 import { comparisonBase, mergeGroupBase } from './comparison-base';
+import { READER_MARKER, readReaderSummary } from './reader-summary-audit';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -529,7 +530,7 @@ const declaredBumps = (base: string): { path: string; level: string | null; decl
     .map((f) => `${NOTES_DIR}/${f}`)
     .filter((p) => !pending.has(p))
     .map((p) => {
-      const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n---\n/.exec(readFileSync(join(repo, p), 'utf8').replace(/\r\n/g, '\n'));
+      const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n(?:(?:token|component)-contract:[^\n]*\n)*---\n/.exec(readFileSync(join(repo, p), 'utf8').replace(/\r\n/g, '\n'));
       // A moved component surface is a behavior change, and the class for that is `minor` (#1807's policy;
       // #1823 re-review): `patch` is only for a change that moves no committed artifact, and
       // `component-surface.json` is outside regen's list, so the emission gate cannot see this case.
@@ -541,6 +542,26 @@ const describeNotes = (notes: { path: string; level: string | null; declared?: s
   notes.length
     ? notes.map((n) => `${n.path.slice(NOTES_DIR.length + 1)} (${n.level ?? (n.declared === 'patch' ? 'patch — too low for a moved surface, declare minor' : 'declares no bump')})`).join(', ')
     : 'none';
+
+/**
+ * THE READER LINE, ASKED FOR AND NEVER REQUIRED (#2875, owner decision Q479.4 B). A set that moved reads "builds
+ * differently" in the release notes unless a change note says what a person would see. This is where a lane meets
+ * the moved sets, so it is where the missing lines are named, ready to paste. Most moves are ones a reader would not
+ * notice, so it prints and does not fail; on a pull request it is also a notice on the checks page.
+ */
+const askForReaderLines = (base: string, moved: readonly string[], before: Record<string, Surface>): void => {
+  const sets = [...new Set(moved.map((k) => k.split('@')[0]))].filter((id) => before[id] && actual[id]);
+  if (!sets.length) return;
+  const said = new Set(declaredBumps(base).flatMap((n) => readReaderSummary(readFileSync(join(repo, n.path), 'utf8')).lines.flatMap((l) => l.ids)));
+  const missing = sets.filter((id) => !said.has(id));
+  if (!missing.length) { console.log(`  reader summary: every moved set has a line (${sets.join(', ')})`); return; }
+  console.log(`\n  READER SUMMARY MISSING (not a failure) — ${missing.length} moved set(s) will read only "builds differently" in the release notes.`);
+  console.log('  If a person using the library would notice the change, end your change note with (packages/engine/changes/README.md):');
+  console.log(`      ${READER_MARKER}`);
+  console.log(`      - ${missing.map((id) => `\`${id}\``).join(', ')}: <what they will see, in one sentence.>`);
+  console.log('  If they would not, leave it out.');
+  if (process.env.GITHUB_ACTIONS === 'true') console.log(`::notice title=Reader summary missing::${missing.join(', ')} will read only "builds differently" in the release notes. If a person would notice the change, add a reader line to the change note (packages/engine/changes/README.md).`);
+};
 
 // ---- --accept -------------------------------------------------------------------------------------
 const doAccept = (): void => {
@@ -612,6 +633,7 @@ const doAccept = (): void => {
     const a = actual[id] ?? null;
     console.log(`  ${id.padEnd(18)} ${b ? `${b.members} members` : 'no set'} → ${a ? `${a.members} members` : 'no set'}`);
   }
+  askForReaderLines(base, moved, committed.defs);
   console.log('\n✓ accepted');
 };
 
@@ -712,6 +734,8 @@ const doCheck = (): void => {
     console.error('  arms exist to close.');
     process.exit(1);
   }
+
+  if (wasDefs && !forward) askForReaderLines(base, movedInDiff, wasDefs);
 
   console.log('\n✓ clean — the projected component surface matches the baseline, and any movement in it');
   console.log('  carried a declared engine bump (an added change note, or a fold\'s forward version).');

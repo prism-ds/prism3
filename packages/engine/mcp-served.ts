@@ -43,7 +43,7 @@ const ID = 'prose-gate-tools-list';
 const BRAND = { id: 'acme', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 'cool', chroma: 0.01 } };
 const NOT_A_BRAND = { id: 'acme' };
 /** Passes the schema and is refused when the modes resolve (#2159): the engine's own sentence. */
-const REFUSED_BRAND = { ...BRAND, overrides: { light: { 'text.primary': { palette: 'neutral', step: 333 } } } };
+const REFUSED_BRAND = { ...BRAND, overrides: { light: { 'text.primary': { palette: 'neutral', step: '333' } } } };
 
 /** A file in the server's throwaway directory, so an export aimed at it is refused by the disk. */
 const A_FILE = 'a-file';
@@ -78,8 +78,13 @@ const CALLS: readonly { tool: string; args: Record<string, unknown>; want: 'resu
   { tool: 'export_theme', args: { brand: { ...BRAND, id: 'CON' }, outDir: './tokens' }, want: 'refusal' },
   { tool: 'list_components', args: {}, want: 'result' },
   { tool: 'get_component', args: { id: 'button' }, want: 'result' },
+  { tool: 'get_component', args: { id: 'button', variant: { size: 'large' } }, want: 'result' },
   { tool: 'get_component', args: {}, want: 'refusal' },
   { tool: 'get_component', args: { id: 'buton' }, want: 'refusal' },
+  { tool: 'get_component', args: { id: 'button', variant: 'large' }, want: 'refusal' },
+  { tool: 'get_component', args: { id: 'button', variant: { size: 'huge' } }, want: 'refusal' },
+  { tool: 'get_tokens', args: { brand: BRAND, names: ['radius', 'color.text.secondary', 'color.text.nope', 'nope'] }, want: 'result' },
+  { tool: 'get_tokens', args: { brand: BRAND, names: [] }, want: 'refusal' },
   { tool: 'no_such_tool', args: {}, want: 'protocol' },
 ];
 

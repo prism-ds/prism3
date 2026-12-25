@@ -42,6 +42,9 @@
  *   guard/import-after-version  (#5333) the version comes before every import by key, read off the shim's `events`.
  *   restyle/library…  (#5366) `styleKeys`: library text styles imported by key, after the version, each key reported.
  *
+ *   unread/…, during/…  (#5920) a layer that can't be read, before its write or after, or that is locked or edited while
+ *                    the run waits: refused alone (or listed as changed), with every other layer written and listed.
+ *
  * INDEPENDENCE (docs/34). Every expected value is a literal typed here from the fixture below, or read from the shim's
  * own log; none is computed by `agent-write-guard.ts` or `agent-writes.ts`. The spec-field list the log is checked
  * against is typed here, not imported from the guard's `SPEC_FIELDS`, so a field dropped from the guard still fails.
@@ -69,6 +72,8 @@
  *   · (#5332) `saveOnce` testing `saved` instead of keeping its promise → `guard/save-once`; (#5333) an import called on the
  *     host, not through `importing` → `guard/import-after-version`; the imports run inside the property loop →
  *     `setprops/import-last`; (#5366) the imported styles left out of the pool → `restyle/library`.
+ *   · (#5920) a layer's reads left outside the `try` → `unread/later`; a read back after the write not caught →
+ *     `unread/after`; `changedSince` not asked before the write → `during/…`.
  */
 import { ENGINE_VERSION } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from './src/agent-protocol';
@@ -766,6 +771,73 @@ section('restyle/mixed-spacing — a line height or letter spacing mixed across 
   ]) && canon(rows) === canon(['XM · textStyle: No style → Body/sm', "XM · lineHeight: Couldn't read → 20px", "XM · letterSpacing: Couldn't read → 0%"]),
     `#5316 restyle/mixed-spacing: a mixed line height and letter spacing are reported as null and read "Couldn't read" in the row, not as a symbol (${canon(d.changed)} ${canon(rows)})`);
 }
+section('unread — a layer that can\'t be read, or changes while the run waits, is refused alone, and the rest are listed (#5920)');
+{
+  /** `id`'s `field` throws when read, from now on. */
+  const broken = (fx: NodeShim, id: string, field: string): void => { Object.defineProperty(fx.byId.get(id), field, { configurable: true, get: () => { throw new Error(`${field} could not be read`); } }); };
+  /** The command, with `meanwhile` happening during its version save, as a designer's edit would. */
+  const waits = async (fx: NodeShim, cmd: string, args: Record<string, unknown>, meanwhile: () => void) => {
+    const save = fx.saveVersionHistoryAsync.bind(fx);
+    fx.saveVersionHistoryAsync = async (title: string, description?: string) => { const v = await save(title, description); meanwhile(); return v; };
+    return run(fx, cmd, { version: 'v', ...args });
+  };
+  const ids = (xs: unknown[]): string[] => [...new Set((xs as Array<{ id: string }>).map((x) => x.id))];
+  const swaps = (...of: string[]) => ({ swaps: of.map((id) => ({ id, to: { key: 'k-lib-pill' } })) });
+  const edits = (...of: string[]) => ({ edits: of.map((id) => ({ id, props: { Size: 'lg' } })) });
+  const styles = (...of: string[]) => ({ mode: 'match-style', ids: of });
+  // Two more layers restyle-text can match, so the unreadable one has one on each side.
+  const text = (): NodeShim => { const fx = fresh2(); for (const id of ['X2', 'X3']) Object.assign(fx.byId.get(id), { fontName: { family: 'Inter', style: 'Regular' } }); fx.writes.length = 0; return fx; };
+  const three: Array<[cmd: string, args: Record<string, unknown>, field: string, make: () => NodeShim, on: [string, string, string]]> = [
+    ['set-properties', edits('B1', 'B2', 'B3'), 'componentProperties', () => fresh(), ['B1', 'B2', 'B3']],
+    ['swap-instances', swaps('W1', 'W2', 'W3'), 'width', () => fresh2(), ['W1', 'W2', 'W3']],
+    ['restyle-text', styles('X1', 'X2', 'X3'), 'fontName', text, ['X1', 'X2', 'X3']],
+  ];
+  for (const [cmd, args, field, make, [a, b, c]] of three) {
+    const fx = make();
+    broken(fx, b, field);
+    const r = await run(fx, cmd, { version: 'v', ...args });
+    const d = data(r);
+    ok(r.ok === true && canon(ids(d.changed ?? [])) === canon([a, c]) && canon(d.refused) === canon([{ id: b, reason: 'unreadable', detail: `${field} could not be read` }]) && d.version === 'v',
+      `#5920 unread/later (${cmd}): the second layer is refused alone, the others are written and listed, and the version is named (${canon(r.error ?? d)})`);
+
+    // Read again after its write, a layer that throws was still changed.
+    const af = make();
+    const call = { 'set-properties': 'setProperties', 'swap-instances': 'swapComponent', 'restyle-text': 'setTextStyleIdAsync' }[cmd]!;
+    const node = af.byId.get(a), real = node[call];
+    Object.defineProperty(node, call, { configurable: true, value: (...x: unknown[]) => { const out = real(...x); broken(af, a, cmd === 'restyle-text' ? 'lineHeight' : field); return out; } });
+    const ar = await run(af, cmd, { version: 'v', ...args });
+    ok(ar.ok === true && canon(ids(data(ar).changed ?? [])) === canon([a, b, c]) && data(ar).refused.length === 0,
+      `#5920 unread/after (${cmd}): a layer that can't be read back after its write is in changed, never refused (${canon(ar.error ?? data(ar))})`);
+
+    // Locked while the version was saved.
+    const lk = make();
+    const l = data(await waits(lk, cmd, args, () => { lk.byId.get(a).locked = true; }));
+    ok(canon(ids(l.changed)) === canon([b, c]) && canon(l.refused) === canon([{ id: a, reason: 'protected', rule: 'locked', at: a }]),
+      `#5920 during/lock (${cmd}): a layer locked while the run waited is refused as protected (${canon(l)})`);
+  }
+
+  const refusedVersion = async (cmd: string, args: Record<string, unknown>, fx: NodeShim) => { fx.saveVersionHistoryAsync = async () => { throw new Error('no'); }; return run(fx, cmd, { version: 'v', ...args }); };
+  for (const [cmd, args, , make] of three) {
+    const fx = make();
+    const r = await refusedVersion(cmd, args, fx);
+    ok(r.ok === false && r.error?.code === 'handler-threw' && fx.writes.length === 0, `#5920 unread/version (${cmd}): a refused save still ends the run with nothing written (${JSON.stringify(r.error)})`);
+  }
+
+  // A designer's own edit, made while the version was saved, is kept.
+  const CHANGED = (id: string) => [{ id, reason: 'changed', detail: 'the layer changed during the run' }];
+  const pr = fresh();
+  const p = data(await waits(pr, 'set-properties', edits('B1', 'B2'), () => { pr.byId.get('B1').componentProperties = { ...buttonProps(), Size: { type: 'VARIANT', value: 'sm' } }; }));
+  ok(pr.byId.get('B1').componentProperties.Size.value === 'sm' && canon(p.refused) === canon(CHANGED('B1')) && canon(ids(p.changed)) === canon(['B2']), `#5920 during/property: a property set while the run waited is kept (${canon(p)})`);
+  const sw = fresh2();
+  const s = data(await waits(sw, 'swap-instances', swaps('W1', 'W2'), () => { const other = sw.byId.get('K3'); sw.byId.get('W1').getMainComponentAsync = async () => other; }));
+  ok(canon(s.refused) === canon(CHANGED('W1')) && canon(ids(s.changed)) === canon(['W2']) && !sw.writes.includes('call W1.swapComponent'), `#5920 during/component: an instance swapped while the run waited is kept (${canon(s)})`);
+  for (const [field, value] of [['fontSize', 40], ['textStyleId', 'S:other'], ['lineHeight', { unit: 'PIXELS', value: 99 }]] as const) {
+    const st = text();
+    const t = data(await waits(st, 'restyle-text', styles('X1', 'X2'), () => { st.byId.get('X1')[field] = value; }));
+    ok(canon(t.refused) === canon(CHANGED('X1')) && canon(ids(t.changed)) === canon(['X2']) && !st.writes.includes('call X1.setTextStyleIdAsync'), `#5920 during/text (${field}): text restyled while the run waited is kept (${canon(t)})`);
+  }
+}
+
 section('layer-edits/unmatched — a restyle\'s unmatched layers keep its row from reading ok (#5316 part 2)');
 {
   const v = layerEditsVerdict({ version: 'v', changed: [{ id: 'X1', prop: 'textStyle', before: null, after: 'Body/md' }], refused: [], notRun: [], unmatched: [{ id: 'X2', reason: 'no-style', detail: 'x' }] });

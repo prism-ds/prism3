@@ -54,8 +54,7 @@
  * each member's plan to the box it draws at every density, and holds each size, body and × slot apart, to 24px as
  * drawn or to a size `UNDERLINE_CODE_SIDE` names, both ways, with the named sizes stated in `codeOnly` by literal phrases.
  *
- * `select` binds `size.md.min-height` = `max(size.md.height, 44)` (#1426/#1437); the field/row family
- * otherwise binds the size rung directly, which is 44px at the comfortable `md` and 56px at the spacious
+ * The field and row families bind the size rung directly, which is 44px at the comfortable `md` and 56px at the spacious
  * `md`, so a control at its default size clears the floor on both densities.
  *
  * NESTED ACTION HOSTS (owner decision C1, #5047). A small text Button nested in a Toast or Banner owns a code-side hit
@@ -66,7 +65,7 @@
  * ── THE TWO THINGS COMPARED, AND WHY THEY ARE INDEPENDENT (docs/34) ─────────────────────────────
  *
  * EXPECTED is `FLOOR_PX = 44`, the WCAG number transcribed HERE as a literal — deliberately NOT imported
- * from `scale.ts`'s `AAA_TARGET_PX`. The emitter computes `select`'s `min-height` AS `max(md,
+ * from `scale.ts`'s `AAA_TARGET_PX`. The emitter computes a menu item's `min-height` AS `max(md,
  * AAA_TARGET_PX)`, so asserting that emitted value `>= AAA_TARGET_PX` would be `x >= x` (docs/34 shape
  * 2). The literal keeps the gate honest about the number it compares to.
  *
@@ -129,7 +128,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
  * EXPECTED — the WCAG 2.2 SC 2.5.5 enhanced target, transcribed as a literal. NOT `scale.ts`'s
- * `AAA_TARGET_PX`, which the emitter derives select's `min-height` from — sharing it would be `x >= x`.
+ * `AAA_TARGET_PX`, which the emitter derives `size.md.min-height` from — sharing it would be `x >= x`.
  */
 const FLOOR_PX = 44;
 
@@ -177,8 +176,9 @@ const INTERACTIVE: Record<string, Binding> = {
   // #4112 — the toggle pair: Button's box height and IconButton's square side.
   'toggle-button': { key: (s) => `size.${s}.height`, why: 'the button box height, Button\'s' },
   'toggle-icon-button': { key: (s) => `size.${s}.side`, why: 'the square side, IconButton\'s' },
-  // The two single-line fields are sized since #2266; medium and large bind the floor (`size.md.min-height`) or above.
-  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
+  // The single-line fields are sized since #2266, each at the same-size Button's height (#4017, #5976). At compact the medium
+  // one is drawn under the floor and owes a 44px tap area in code: FIELD_TAP_AREA below.
+  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height, the same-size Button\'s (#4017, #5976)' },
   // #2317: the Password field is TextField's box, from the same factory, so it binds the same height rung.
   'password-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2317)' },
   // #2888: the Search field is TextField's box too.
@@ -187,10 +187,11 @@ const INTERACTIVE: Record<string, Binding> = {
   'card-number-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2343 PR 4)' },
   // Its two buttons are code-side targets nested in it, measured under FLUSH_NESTS below.
   'number-input': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2606)' },
-  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
+  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor, the same-size Button\'s height (#4017, #5976)' },
   'switch-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled switch row floor' },
   'checkbox-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled checkbox row floor' },
   'radio-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled radio row floor' },
+  'choice-tile': { key: (s) => `size.${s}.min-height`, why: 'the whole tile is the target; its floor is the control-height ladder (#3102)' },
   // Owner decision 4 (2026-09-27): a tag's default (medium) target clears 44, on Button's own height rung.
   'tag': { key: (s) => `size.${s}.height`, why: 'the tag box height' },
   // #2416: a tab's medium target is Button's own height rung, 44 on comfortable and spacious.
@@ -283,16 +284,12 @@ const flushRuleGap = (codeOnly: readonly string[]): string[] => {
 // to 44 where the owner's sizes put it there (medium 44, large 56). The sizes are literals here, never read off the
 // def; the size below them (small, 36) stays covered by the code-side rule, which the def states "at every size".
 type AtFloor = { key: (size: string) => string; sizes: readonly string[]; why: string };
-// The three flush icon-button families (Q295.2 B) share one box, so each is listed and measured on its own: a family
-// dropped from this list fails as unmeasured, and one whose box drifts fails by its own id.
-const FLUSH_ICON_BUTTON_TARGET = (): { key: (size: string) => string; why: string; atFloor?: AtFloor } => ({
-  key: (s) => `size.${s}.flush`, why: "the flush icon button's glyph square, with no padding",
-  atFloor: { key: (s) => `size.${s}.round`, sizes: ['medium', 'large'], why: "the round flush icon button's circle, the Counter's height" },
-});
 const CODE_SIDE_TARGETS: Record<string, { key: (size: string) => string; why: string; atFloor?: AtFloor; single?: true }> = {
-  'flush-icon-button': FLUSH_ICON_BUTTON_TARGET(),
-  'flush-icon-button-destructive': FLUSH_ICON_BUTTON_TARGET(),
-  'flush-icon-button-neutral': FLUSH_ICON_BUTTON_TARGET(),
+  // The tone moves no box (#5629), so one entry measures both.
+  'flush-icon-button': {
+    key: (s) => `size.${s}.flush`, why: "the flush icon button's glyph square, with no padding",
+    atFloor: { key: (s) => `size.${s}.round`, sizes: ['medium', 'large'], why: "the round flush icon button's circle, the Counter's height" },
+  },
   // #2669 (owner call 6 A, Q550 e): the slider thumb's disc is 18, 24 or 30px by size (smaller at compact), and its hit
   // area is 44×44 in code at every size and density, so the small 18px disc's target is well over 24×24.
   '_slider-thumb': { key: (s) => `size.${s}.thumb`, why: "the slider thumb's disc, `control.size.{sm,md,lg}.thumb`" },
@@ -327,7 +324,7 @@ const FLUSH_NESTS: Record<string, { parts: readonly string[]; pair?: readonly [s
   // #2808 (Q385 A): the Dialog's close is one code-side target, so there is no second hit area to space it from.
   dialog: { parts: ['close'], why: "the Dialog's close, the one code-side target in its header" },
   popover: { parts: ['close'], why: "the Popover's close, the one code-side target in its header" },
-  // Owner QA 2026-10-19: the Banner's dismiss is a flush FlushIconButton.Neutral, the one code-side target in the row.
+  // Owner QA 2026-10-19: the Banner's dismiss is a flush neutral FlushIconButton, the one code-side target in the row.
   banner: { parts: ['close'], why: "the Banner's close button, the one code-side target in its row" },
   // #2666: the overflow step's flush icon button is the one code-side target in a breadcrumb item, so there is no second hit area to space it from.
   'breadcrumb-item': { parts: ['overflow'], why: "the collapsed-steps button, the one code-side target in a breadcrumb step" },
@@ -376,13 +373,13 @@ const EXCLUDED: Record<string, string> = {
   'scrim': 'the backdrop behind a modal layer, not an interactive control: a click on it is the dialog\'s dismissal, measured on the dialog\'s own controls (#5436)',
   'segmented-control': 'a segmented control\'s track and label — its tap targets are the nested options, which are gated as segmented-control-segment',
   'divider': 'a 1px rule between groups of content, never interactive and never focusable',
-  'banner': 'a message in the page flow, never itself a pointer target: its one text action is a Button (Button.Neutral when the file has it) and its dismiss a FlushIconButton.Neutral, each measured under its own name (#2579, Q533.1)',
+  'banner': 'a message in the page flow, never itself a pointer target: its one text action is a Button (Button.Neutral when the file has it) and its dismiss a neutral FlushIconButton, each measured under its own name (#2579, Q533.1)',
   'button-group': 'a layout of one to three Buttons, never itself a pointer target: each Button is measured under its own name (#2661)',
-  'dialog': 'a modal panel, never itself a pointer target: its close button and footer buttons are a FlushIconButton.Neutral and Buttons, each measured under its own name (#2609, Q385 A)',
+  'dialog': 'a modal panel, never itself a pointer target: its close button and footer buttons are a neutral FlushIconButton and Buttons, each measured under its own name (#2609, Q385 A)',
   'menu': 'a panel of Menu.Items, never itself a pointer target: each item is measured under its own name (#4007)',
   'menu-group': 'a heading over Menu.Items, never itself a pointer target: each item is measured under its own name (#4007)',
-  'popover': 'a non-modal panel, never itself a pointer target: its close button and footer buttons are a FlushIconButton.Neutral and Buttons, each measured under its own name (#4008)',
-  'toast': 'a status message over the page, never itself a pointer target: its action and close button are a Button and a FlushIconButton.Neutral, each measured under its own name; the small close button\'s 44×44 hit area is extended in code, as IconButton records (#2668)',
+  'popover': 'a non-modal panel, never itself a pointer target: its close button and footer buttons are a neutral FlushIconButton and Buttons, each measured under its own name (#4008)',
+  'toast': 'a status message over the page, never itself a pointer target: its action and close button are a Button and a neutral FlushIconButton, each measured under its own name; the small close button\'s 44×44 hit area is extended in code, as IconButton records (#2668)',
   'tooltip': 'a label shown on hover and focus, never itself a pointer target: it takes no focus and holds nothing interactive, and its trigger is measured under its own name (#4009)',
   'list': 'a read list of text items, never interactive and never focusable; a link inside an item is its own control (#2319)',
   'list-item': 'one item of a read list, never interactive and never focusable; a link inside it is its own control (#2319)',
@@ -397,6 +394,7 @@ const EXCLUDED: Record<string, string> = {
   'radio-control': 'a nested-only atom — the tap target is the labeled row (radio-row), gated here',
   'switch-control': 'a nested-only atom — the tap target is the labeled row (switch-row), gated here; its bare 24–32px track fails SC 2.5.8 in isolation by its own codeOnly',
   'checkbox-group': 'a group container — its interactive tap targets are the nested checkbox-rows, which are gated',
+  'choice-tile-group': 'a group container — its interactive tap targets are the nested choice tiles (choice-tile), which are gated',
   'radio-group': 'a group container — its interactive tap targets are the nested radio-rows, which are gated',
   'tag-group': 'a group container — its tap targets are the nested tags, each measured under its own name (#1739)',
   'pagination': 'a navigation row — its tap targets are the nested page cells, gated as pagination-item, and the previous and next IconButton.Neutral and Button.Neutral, each measured under its own name (#2665)',
@@ -408,10 +406,10 @@ const EXCLUDED: Record<string, string> = {
   'code-input': 'its pointer target is the row of cells over its one input, built at literal cell heights (owner decision Q330 A, no token), so no binding to measure here; test.ts holds every size at 44px or taller',
   'code-input-cell': 'an aria-hidden drawing of one character inside a code input, never focusable and never a target of its own; the row of cells is the code input\'s one target',
   // #2666: neither is a control of its own. The targets are the nested Link (one text line, its code-side 24px area
-  // stated under `link`) and the nested FlushIconButton.Neutral (measured under its own name, 44×44 in code).
+  // stated under `link`) and the nested neutral FlushIconButton (measured under its own name, 44×44 in code).
   'breadcrumbs': 'a navigation container — its targets are the nested items\' links and overflow button, and the parent path\'s Link, each a control of its own',
   '_breadcrumb-separator': 'a decorative mark between breadcrumb steps (CSS ::after in code, never in the accessibility tree); it takes no pointer and no focus',
-  'breadcrumb-item': 'one step of a trail — its targets are the nested Link (one text line, code-side 24px, as `link`) and the nested FlushIconButton.Neutral (code-side 44×44, measured under its own name); the current page is text and not a target',
+  'breadcrumb-item': 'one step of a trail — its targets are the nested Link (one text line, code-side 24px, as `link`) and the nested neutral FlushIconButton (code-side 44×44, measured under its own name); the current page is text and not a target',
   // #3345, rebuilt on NavItem by #4981: not a control of its own. The targets are the nested Nav items, measured under
   // their own name, the current page's included: it stays a link.
   'page-nav': 'a navigation container — its targets are the nested Nav items, each a control of its own',
@@ -689,7 +687,7 @@ for (const [id, inner] of Object.entries(INNER_TARGETS)) {
     failures.push(`FLUSH_SMALL_SIZES is [${FLUSH_SMALL_SIZES.join(', ')}], but the 24×24 flush hit area is owed at small only (owner Q174 B).`);
   // #2457: the round circle's at-floor scope against a literal too (owner Q287 A: 36 / 44 / 56), so narrowing it
   // cannot let the medium circle drop below 44 with every gate green.
-  for (const id of ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral']) {
+  for (const id of ['flush-icon-button']) {
     const roundSizes = CODE_SIDE_TARGETS[id]?.atFloor?.sizes ?? [];
     if (roundSizes.join() !== 'medium,large')
       failures.push(`${id} atFloor.sizes is [${roundSizes.join(', ')}], but the round circle is held to the 44px floor at medium and large (owner Q287 A).`);
@@ -924,6 +922,8 @@ type NestedRoom = { action: number; closePast: number; closeInside: number };
 type NestedDensity = 'comfortable' | 'compact' | 'spacious';
 type NestedHost = {
   action: string; close: string;
+  /** The Button inset the action nests, and for a flush one the phrases that say where its hit area's width comes from. */
+  inset: 'default' | 'flush'; insetRule?: readonly RegExp[];
   // How the action's vertical room is bounded: 'card' (inside the host's box, floored by its min-height) or 'gaps'
   // (the gap above and the padding below, a lower bound that ignores the non-target text above).
   room: { kind: 'card'; padY: string; minHeight: string } | { kind: 'gaps'; above: string; below: string };
@@ -931,26 +931,36 @@ type NestedHost = {
   /** `<part>.<field>` → the key that part binds there. `null`: the field is unset, since setting it would override a measured one. */
   binds: Record<string, string | null>;
   expected: Record<NestedDensity, Omit<NestedRoom, 'closeInside'>>;
+  /** The action's OTHER place, for a host whose action moves (Banner, #5047): in the row beside the close. `block` pads it
+   *  above and below, `gap` parts it from the close, and `reach` is how far past its end edge its area goes. */
+  atEnd?: { block: string; gap: string; action: number; reach: Record<NestedDensity, number>; rule: readonly RegExp[] };
   /** The close's width where it stops at the host's end edge, for a host with such a member. */
   clipped?: { axis: string; value: string; width: Record<NestedDensity, number>; rule: readonly RegExp[] };
   why: string;
 };
 const NESTED_ACTION_HOSTS: Record<string, NestedHost> = {
   toast: {
-    action: 'action', close: 'close', room: { kind: 'card', padY: 'pad-y', minHeight: 'min-height' }, closeGap: 'controls-gap', closePad: 'pad-end',
+    action: 'action', close: 'close', inset: 'default', room: { kind: 'card', padY: 'pad-y', minHeight: 'min-height' }, closeGap: 'controls-gap', closePad: 'pad-end',
     binds: { 'container.minHeight': 'min-height', 'container.padding.block': 'pad-y', 'container.padding.blockEnd': null, 'container.padding.inlineEnd': 'pad-end', 'controls.gap': 'controls-gap' },
     expected: { comfortable: { action: 44, closePast: 14 }, compact: { action: 40, closePast: 16 }, spacious: { action: 44, closePast: 10 } },
     why: "the Toast's action beside its close, 4px apart, inside a card one small Button plus its padding tall",
   },
   banner: {
     action: 'action', close: 'close', room: { kind: 'gaps', above: 'actions-gap', below: 'pad' }, closeGap: 'gap', closePad: 'pad',
-    binds: { 'container.padding.block': 'pad', 'container.padding.blockEnd': null, 'container.padding.inlineLabel': 'pad', 'container.padding.inlineEnd': null, 'container.gap': 'gap', 'actions.paddingTop': 'actions-gap' },
+    binds: { 'container.padding.block': 'pad', 'container.padding.blockEnd': null, 'container.padding.inlineLabel': 'pad', 'container.padding.inlineEnd': null, 'container.gap': 'gap', 'content.gap': 'gap', 'content.rowGap': 'actions-gap', 'actions.paddingTop': null },
     expected: { comfortable: { action: 44, closePast: 2 }, compact: { action: 44, closePast: 8 }, spacious: { action: 44, closePast: 0 } },
+    // Flush (Q-BN5 A, #5047): the box is only as wide as its label, so the note says where the rest of the 44 goes.
+    inset: 'flush', insetRule: [/The button is flush/, /needs more width as well as more height/, /the rest of its width goes toward the text/, /Under the text it is centered on the label/],
+    // The end place (#5047): half the 12/8/16 gap to the close, by hand; 44 tall inside the 16/12/20 padding.
+    atEnd: {
+      block: 'pad', gap: 'gap', action: 44, reach: { comfortable: 6, compact: 4, spacious: 8 },
+      rule: [/At the end of the row that neighbor is the close button/, /6px past the button's end edge at comfortable, 4 at compact and 8 at spacious/],
+    },
     clipped: {
       axis: 'edge', value: 'full-bleed', width: { comfortable: 42, compact: 36, spacious: 44 },
       rule: [/leans outward/, /On a full-bleed banner/, /stops at the banner's end edge/, /42×44px at comfortable, 36×44px at compact and 44×44px at spacious/],
     },
-    why: "the Banner's action under the body, and its close one gap from the content column",
+    why: "the Banner's action under the text or at the end of its row, and its close one gap from the content",
   },
 };
 /** The hit-area target, the WCAG 2.5.5 number, and the 2.5.8 minimum: literals, not FLOOR_PX or MIN_TARGET_PX's source. */
@@ -1017,10 +1027,12 @@ const bindGaps = (parts: Record<string, unknown>, binds: NestedHost['binds']): s
     if (closePart?.kind !== 'nest' || !closePart.nests || !(closePart.nests in CODE_SIDE_TARGETS)) { failures.push(`NESTED_ACTION_HOSTS['${id}'].close is '${h.close}', which is not a nest of a code-side target in '${id}' — a stale entry.`); continue; }
     const size = (parts[h.action] as { nesting?: { variant?: Record<string, string> } }).nesting?.variant?.size;
     if (size !== 'small') failures.push(`${id}.${h.action}: nests the Button at size '${size}', and NESTED_ACTION_HOSTS measures a small one — re-measure the room before changing the size.`);
+    const inset = (parts[h.action] as { nesting?: { variant?: Record<string, string> } }).nesting?.variant?.inset;
+    if (inset !== h.inset) failures.push(`${id}.${h.action}: nests the Button at inset '${inset}', and NESTED_ACTION_HOSTS measures '${h.inset}' — the button's side padding moved, so restate the width of its hit area.`);
     for (const g of bindGaps(parts, h.binds))
       failures.push(`${id}: ${g} — NESTED_ACTION_HOSTS measures the nested hit areas through that binding, so its numbers no longer describe the part. Restore the binding, or re-measure and restate the codeOnly numbers.`);
     // Every key the room is measured through is one `binds` holds, so the two lists cannot part.
-    const measuredKeys = [...(h.room.kind === 'card' ? [h.room.padY, h.room.minHeight] : [h.room.above, h.room.below]), h.closeGap, h.closePad];
+    const measuredKeys = [...(h.atEnd ? [h.atEnd.block, h.atEnd.gap] : []), ...(h.room.kind === 'card' ? [h.room.padY, h.room.minHeight] : [h.room.above, h.room.below]), h.closeGap, h.closePad];
     for (const k of measuredKeys.filter((x) => !Object.values(h.binds).includes(x)))
       failures.push(`NESTED_ACTION_HOSTS['${id}'] measures '${k}', and its binds hold no part to that key.`);
     if (h.clipped && !def.variants?.[h.clipped.axis]?.includes(h.clipped.value))
@@ -1040,6 +1052,14 @@ const bindGaps = (parts: Record<string, unknown>, binds: NestedHost['binds']): s
       if (got.action !== want.action) failures.push(`${id}/${density}: the room ${id} leaves its nested action (${h.why}) is ${got.action}px tall, and NESTED_ACTION_HOSTS expects ${want.action}px — a gap, padding or floor moved. Re-measure and restate the codeOnly numbers, or restore the spacing.`);
       if (got.action < NESTED_MIN_PX) failures.push(`${id}/${density}: the nested action's hit area is ${got.action}px tall, below the ${NESTED_MIN_PX}px minimum (WCAG 2.5.8).`);
       if (got.closePast !== want.closePast) failures.push(`${id}/${density}: the close's hit area reaches ${got.closePast}px past ${id}'s end edge, and NESTED_ACTION_HOSTS expects ${want.closePast}px — the gap to its neighbor or the end padding moved.`);
+      if (h.atEnd) {
+        const box = px((button.tokens as Record<string, string>)['size.small.height']);
+        const tall = nestedRoom({ ...h, room: { kind: 'gaps', above: h.atEnd.block, below: h.atEnd.block } }, tokens, px, box, 0, NESTED_TARGET_PX).action;
+        const reach = px(tokens[h.atEnd.gap]) / 2;
+        const off = tall !== h.atEnd.action || reach !== h.atEnd.reach[density];
+        rows.push(`${id}/${density}, at the end of the row: action hit area ${tall}px tall, ${reach}px past its end edge (want ${h.atEnd.action}, ${h.atEnd.reach[density]}) [nested hit areas, #5047]${off ? '  ✗' : ''}`);
+        if (off) failures.push(`${id}/${density}: at the end of the row the nested action's hit area is ${tall}px tall and reaches ${reach}px toward the close, and NESTED_ACTION_HOSTS expects ${h.atEnd.action}px and ${h.atEnd.reach[density]}px — the padding or the gap to the close moved.`);
+      }
       if (h.clipped) {
         const width = h.clipped.width[density];
         const off = got.closeInside !== width;
@@ -1050,6 +1070,10 @@ const bindGaps = (parts: Record<string, unknown>, binds: NestedHost['binds']): s
     const codeOnly = codeOnlyText(def.anatomy?.codeOnly);
     const clipMiss = h.clipped ? ruleGap(codeOnly, h.clipped.rule) : [];
     if (clipMiss.length) failures.push(`${id}: the close's codeOnly entry does not state that its hit area stops at the end edge on a ${h.clipped!.value} ${id}, with its widths (missing: ${clipMiss.join(', ')}) — owner answer A (2026-12-21, #5047).`);
+    const endMiss = h.atEnd ? ruleGap(codeOnly, h.atEnd.rule) : [];
+    if (endMiss.length) failures.push(`${id}: the action's codeOnly entry does not state its hit area at the end of the row, beside the close (missing: ${endMiss.join(', ')}) — #5047.`);
+    const insetMiss = h.insetRule ? ruleGap(codeOnly, h.insetRule) : [];
+    if (insetMiss.length) failures.push(`${id}: the action's codeOnly entry does not state where a flush button's hit area takes its width from (missing: ${insetMiss.join(', ')}) — Q-BN5 A (#5047).`);
     const actionMiss = ruleGap(codeOnly, NESTED_ACTION_RULE);
     if (actionMiss.length) failures.push(`${id}: no codeOnly entry states the nested action's code-side hit area (missing: ${actionMiss.join(', ')}) — owner decision C1 (#5047): at least 44×44 where the host leaves room, stopping at the midpoint of the gap to a neighbor, never less than 24.`);
     const closeMiss = ruleGap(codeOnly, NESTED_CLOSE_RULE);
@@ -1072,9 +1096,8 @@ for (const id of SMALL_SIZE) {
 
 // ── EXCEPTION 2: compact density — exempt from the floor, and self-justified as genuinely below it ──
 // The default control on compact (size.md at 36) must be below the floor, or the compact exception is
-// exempting something that already meets it. `button` is the representative control here: the fields bind
-// the 44 floor (`size.md.min-height`) at every density since #1437, and text-field's code ladder followed
-// its projection onto that floor in #2266, so a field no longer measures what compact exempts.
+// exempting something that already meets it. `button` is the representative control here; the fields are
+// held to its height, and to their tap area in code, by FIELD_TAP_AREA below.
 const compactMdPath = (componentDefs.find((d) => d.id === 'button')!.tokens as Record<string, string>)['size.medium.height'];
 const compactMdPx = resolvePx(compactBuild.tree, compactBuild.root, compactMdPath);
 if (compactMdPx === undefined) {
@@ -1083,6 +1106,34 @@ if (compactMdPx === undefined) {
   const bad = violation(compactMdPx, 'exception');
   rows.push(`compact density → ${compactMdPath} = ${compactMdPx}px [PERMANENT exception: compact density, exempt from the floor]${bad ? '  ✗' : ''}`);
   if (bad) failures.push(`compact density: the default button measures ${compactMdPx}px >= ${FLOOR_PX} — compact no longer runs below the floor, so the compact-density exception is stale and should be reconsidered.`);
+}
+
+// ── THE FIELDS' TAP AREA (#5976, owner Q-BL3.2 A, 2026-12-23): at compact a medium field is drawn as tall as the medium Button,
+// under the floor, and keeps the 44px as a tap area in code. No emitted token can carry that, so two things are held here for
+// every field: it DRAWS the button's height at every size and density (measured through both defs' own tokens), and it STATES
+// the tap area, in `codeOnly` and in the shipped `docs.implementation`, by phrases that are literals here (docs/34). The list
+// is compared with every measured def that has a status, a size and a message, so a new field can't arrive without the rule.
+const FIELD_TAP_AREA = ['text-field', 'password-field', 'search-field', 'card-number-field', 'select'];
+const FIELD_TAP_RULE = [/at least 44px tall at every density/, /`size\.md\.min-height`/, /transparent and centered on the box/, /4px past the box's top and bottom/];
+const FIELD_TAP_DOC = [/tap area at least 44px tall at every density/, /`size\.md\.min-height`/, /transparent and centered on the box/];
+for (const id of FIELD_TAP_AREA) {
+  const def = componentDefs.find((d) => d.id === id);
+  if (!def || !INTERACTIVE[id]) { failures.push(`FIELD_TAP_AREA names '${id}', which is not a measured def — a stale entry.`); continue; }
+  for (const { density, tree, root } of [compactBuild, ...floorBuilds]) for (const size of ['small', 'medium', 'large']) {
+    const own = resolvePx(tree, root, (def.tokens as Record<string, string>)[INTERACTIVE[id]!.key(size)]!), want = resolvePx(tree, root, (componentDefs.find((d) => d.id === 'button')!.tokens as Record<string, string>)[`size.${size}.height`]!);
+    if (own === undefined || own !== want) failures.push(`${id}/${size} (field height) is ${own}px at ${density}, and the ${size} Button beside it is ${want}px — a field is drawn as tall as the button of its size (#4017, #5976).`);
+  }
+  const drawn = resolvePx(compactBuild.tree, compactBuild.root, (def.tokens as Record<string, string>)[INTERACTIVE[id]!.key('medium')]!);
+  if (drawn === undefined || drawn >= FLOOR_PX) failures.push(`${id}/medium (field tap area) is drawn ${drawn}px at compact, which clears ${FLOOR_PX} — its code-side tap area is stale; drop it from FIELD_TAP_AREA.`);
+  for (const [where, entries, rule] of [['codeOnly', codeOnlyText(def.anatomy!.codeOnly), FIELD_TAP_RULE], ['docs.implementation', def.docs?.implementation ?? [], FIELD_TAP_DOC]] as const) {
+    const gap = ruleGap(entries, rule);
+    if (gap.length) failures.push(`${id} (field tap area): a medium field is drawn ${drawn}px at compact and \`${where}\` does not state its 44px tap area in one entry (missing: ${gap.join(' · ')}).`);
+  }
+  rows.push(`${id.padEnd(18)} medium → drawn ${drawn}px at compact, a ${FLOOR_PX}px tap area in code`);
+}
+{
+  const fields = componentDefs.filter((d) => INTERACTIVE[d.id] && d.variants?.status && d.variants?.size && d.anatomy?.parts.message).map((d) => d.id);
+  for (const id of fields.filter((x) => !FIELD_TAP_AREA.includes(x))) failures.push(`${id} (field tap area) is a measured field and FIELD_TAP_AREA does not list it.`);
 }
 
 // ── THE UNDERLINE TAG (#2947): the box the brand-level `tagStyle: underline` builds, against the 24px minimum ──

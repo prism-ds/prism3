@@ -7,6 +7,8 @@
  *             for every set from every start) returns the same words on the slim index as on the full one.
  *   bound/…   what the readers never use cannot reach the bundle: token, highlight, kind, md and json bytes of an older
  *             release add nothing, and fifty such releases stay under a byte budget that does not grow with them.
+ *   packed/…  the module the bundle carries (#2875) evaluates to the slim index, key for key, on the committed index and
+ *             on one with reader summaries; a sentence several sets share is in it once.
  *   real/…    the committed index slims to well under its full size.
  *
  * INDEPENDENCE (docs/34): `same/` compares the readers' output on two inputs, the full committed index being the
@@ -16,11 +18,12 @@
  *   - `slimReleaseIndex` returning the index unchanged → `bound/older tokens add nothing`, `bound/fifty releases`;
  *   - older releases losing their Figma fixes → `same/lastChangedIn …`;
  *   - the newest release losing its figma items → `same/whatChangedLines`;
+ *   - the packed module's shared sentences read off the wrong table → `packed/the committed index`, `packed/summaries`;
  *   - `newTokens` dropped → `same/aboutContent`, `bound/the newest entry carries new tokens as names`.
  */
 import { aboutContent, lastChangedIn, publishDescription, RELEASES, type ReleaseIndex } from './src/library-about';
 import { whatChangedLines } from './src/release-summary';
-import { slimReleaseIndex } from './slim-release-index.mjs';
+import { packReleaseIndex, slimReleaseIndex } from './slim-release-index.mjs';
 
 let failed = 0;
 let executed = 0;
@@ -73,6 +76,25 @@ ok(newestSlim.md === '1.0.1.md' && newestSlim.highlights === undefined, 'bound/t
 const withTokens = { note: 'n', releases: [rel('1.0.1', junk(3))] } as unknown as ReleaseIndex;
 ok(eq((slimReleaseIndex(withTokens).releases[0] as unknown as { newTokens: string[] }).newTokens, ['color.junk.0', 'color.junk.1', 'color.junk.2']), 'bound/the newest entry carries new tokens as names');
 ok(!JSON.stringify(slimReleaseIndex(withTokens).releases[0].items).includes('color.junk'), 'bound/and not as items');
+
+section('packed: the bundled module is the slim index');
+// Evaluated as the bundle would run it, never read through the packer.
+const run = async (src: string): Promise<unknown> => ((await import(`data:text/javascript,${encodeURIComponent(src)}`)) as { default: unknown }).default;
+const packed = packReleaseIndex(slim) as string;
+ok(eq(await run(packed), slim), 'packed/the committed index unpacks to the slim form, key for key');
+{
+  const said = 'Icons are 16, 18 and 20px at small, medium and large.';
+  const summed = { note: 'n', releases: [{ version: '1.0.0', from: '0.9.0', date: '2026-01-01', counts: { breaking: 1, new: 0, fix: 3 }, md: '1.0.0.md', newTokens: [], items: [
+    { class: 'breaking', area: 'tokens', kind: 'token-removed', text: '`color.x` is gone.' },
+    { class: 'fix', area: 'figma', kind: 'set-summary', component: 'button', text: `\`button\`: ${said}` },
+    { class: 'fix', area: 'figma', kind: 'set-summary', component: 'button-neutral', text: `\`button-neutral\`: ${said}` },
+    { class: 'fix', area: 'figma', kind: 'set-rebuilt', component: 'tag', text: '`tag` builds differently.' },
+  ] }] };
+  const src = packReleaseIndex(summed) as string;
+  ok(eq(await run(src), summed), 'packed/summaries: shared, single and token items all unpack as they were');
+  ok(src.split(said).length === 2, 'packed/a sentence two sets share is written once');
+}
+ok(packed.length < bytes(slim) * 0.75, `packed/the committed index is ${packed.length} B packed, under 75% of its ${bytes(slim)} B slim form`);
 
 section('real: the committed index');
 console.log(`    full ${bytes(full)} B, slim ${bytes(slim)} B`);

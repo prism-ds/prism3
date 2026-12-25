@@ -17,7 +17,7 @@
  *
  * Dialog's arrangement, smaller and with no dividers: a header (the title beside the close button, top-aligned, Q262 A),
  * the body (a native slot, #2417) and an optional footer that nests a Button group (Q363). The close button is
- * FlushIconButton.Neutral at small, the close glyph, as Dialog's is at medium (Q385 A). Mints no new subcomponent.
+ * FlushIconButton (neutral) at small, the close glyph, as Dialog's is at medium (Q385 A). Mints no new subcomponent.
  *
  * ── THE BUILT WIDTH ─────────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -27,6 +27,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_ALREADY_USED } from '../shared-rules';
 
 export const popover: ComponentDef = {
   id: 'popover',
@@ -138,14 +139,14 @@ export const popover: ComponentDef = {
       },
       close: {
         kind: 'nest',
-        nests: 'flush-icon-button-neutral',
+        nests: 'flush-icon-button',
         optional: true,
-        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'default', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'default', tone: 'neutral', state: 'rest' } },
         overrides: { swaps: { icon: 'close' } },
-        note: 'The close button: a FlushIconButton.Neutral, flush, small, labeled "Close", always showing the close icon. Shown by default.',
+        note: 'The close button: a neutral FlushIconButton, flush, small, labeled "Close", always showing the close icon. Shown by default.',
       },
       body: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // The body is the scroll region when the screen is shorter than the popover, as Dialog's is: it crops and scrolls,
@@ -307,6 +308,14 @@ export const popover: ComponentDef = {
     labelPattern: 'A title, when there is one, names what the popover holds in a few words ("Shipping details"), in sentence case. The trigger says what it opens.',
   },
 
+  // #5072 (batch 4; names approved 2026-12-07 on #5078). The title wraps and only the body scrolls. "A few words" is not a number,
+  // so no budget. The footer states no overflow, as Dialog's actions do not: its Button group lays the buttons out.
+  contentModel: {
+    title: { kind: 'text', overflow: 'wrap' },
+    children: { kind: 'region', part: 'body', overflow: 'scroll' },
+    footer: { kind: 'items' },
+  },
+
   docs: {
     usage: 'Use a Popover for content the user asks for that belongs next to the control that opened it: a few details, a short form such as a filter or a date, a set of links, or the explanation behind an info button. It opens on a press and leaves the page usable. For a decision the user must make before going on, use a Dialog; for a hint on hover, a tooltip; for a list of actions, a Menu.',
     do: [
@@ -318,6 +327,8 @@ export const popover: ComponentDef = {
     implementation: [
       'Leave focus on the trigger when it only shows information',
       'Return focus to the trigger when Escape closes it',
+      'When it only shows information, write that into a polite live region (`role="status"`) as it opens; otherwise a screen reader says only "expanded"',
+      ESCAPE_ALREADY_USED,
     ],
     dont: [
       'Open a popover on hover. Use a tooltip for a hint.',
@@ -332,13 +343,13 @@ export const popover: ComponentDef = {
     primaryPurpose: 'Show extra detail or a short task beside the control that opened it, without blocking the page.',
     whenToUse: 'The user presses a button to see a few details, an explanation, a set of links or a short form that belongs next to that button, and the page should stay usable while it is open.',
     avoidWhen: 'The user must decide or finish before going on (a dialog), the content is a hint shown on hover (a tooltip), the content is a list of actions (a menu), or the content can sit in the page (an accordion).',
-    commonPartners: ['button', 'button-neutral', 'icon-button', 'icon-button-neutral', 'flush-icon-button-neutral', 'button-group', 'link', 'text-field', 'select', 'checkbox-group'],
+    commonPartners: ['button', 'button-neutral', 'icon-button', 'icon-button-neutral', 'flush-icon-button', 'button-group', 'link', 'text-field', 'select', 'checkbox-group'],
     triggerKeywords: ['popover', 'popup', 'flyout', 'floating panel', 'anchored panel', 'toggletip', 'info popover', 'filter popover'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['flush-icon-button-neutral', 'button-group'],
+    composesWith: ['flush-icon-button', 'button-group'],
     alternativeTo: ['dialog', 'tooltip', 'menu'],
     replacesPatterns: ['an absolutely positioned div with a hand-written click-outside handler', 'a dialog used for a few lines of detail'],
     supersededBy: [],

@@ -143,6 +143,14 @@ const PROSE_GATES = ['packages/engine/lint-us-english.ts', 'packages/engine/lint
  */
 const EXEMPT: { file: string; why: string }[] = [
   {
+    file: 'shadcn-classes.json',
+    why:
+      'shadcn/ui\'s own class names, pinned per style (#5989) — pure DATA: class strings, component names, a date and a ' +
+      'URL, with no prose field. Written only by shadcn-classes.ts --accept from a registry download, and read by ' +
+      'lint-shadcn-contrast.ts and shadcn-vars.ts. It ships in no payload. If it ever gains a note, move it to class 2 ' +
+      'rather than widening this reason.',
+  },
+  {
     file: 'theme-schema.example.json',
     why:
       'A worked BrandInput (aurora) that conforms to theme-schema.json — pure DATA: ids, OKLCH ' +
@@ -203,12 +211,15 @@ const lines: string[] = [];
 
 // ---- EXPECTED: the directory listing. See the header — deriving this from the lists below would
 // agree with them by construction, which is the one thing this gate must not do.
-const onDisk = execSync(`git ls-files ${SCHEMA_DIR}`, { cwd: repo, encoding: 'utf8' })
+// A directory is classified as one entry, by its name (#6149), and SCANNED below still asks for every file in it.
+const entryOf = (file: string): string => file.split('/')[0];
+const tracked = execSync(`git ls-files ${SCHEMA_DIR}`, { cwd: repo, encoding: 'utf8' })
   .trim()
   .split('\n')
   .filter(Boolean)
   .map((p) => p.slice(`${SCHEMA_DIR}/`.length))
   .sort();
+const onDisk = [...new Set(tracked.map(entryOf))];
 
 if (!onDisk.length) {
   // Not looking must never read as looking and finding nothing — the discipline both prose gates
@@ -420,11 +431,11 @@ for (const gate of PROSE_GATES) {
 }
 if (scannedBy.size === PROSE_GATES.length) {
   for (const file of [...classified.regen, ...classified['both-gates']]) {
-    const missing = PROSE_GATES.filter((g) => !scannedBy.get(g)!.has(file));
+    const missing = PROSE_GATES.filter((g) => tracked.some((f) => entryOf(f) === file && !scannedBy.get(g)!.has(f)));
     if (missing.length) failures.push(`NOT SCANNED: \`${file}\` is classified as prose-gated (${classified.regen.includes(file) ? 'SCHEMA_ARTIFACTS' : 'hand-named in both gates'}) but ${missing.join(', ')} --files does not list it, so its prose is checked by nobody there. Restore the gate's scan of it.`);
   }
   for (const file of [...classified.exempt, ...classified.maintainer]) {
-    const scanning = PROSE_GATES.filter((g) => scannedBy.get(g)!.has(file));
+    const scanning = PROSE_GATES.filter((g) => tracked.some((f) => entryOf(f) === file && scannedBy.get(g)!.has(f)));
     if (scanning.length) failures.push(`SCANNED BUT NOT CLASSED SO: \`${file}\` is ${classified.exempt.includes(file) ? 'EXEMPT' : 'maintainer-only'} here but ${scanning.join(', ')} --files lists it. Make the classification and the scan agree.`);
   }
 }

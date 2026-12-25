@@ -71,9 +71,9 @@ export const fieldLabel: ComponentDef = {
     // [none/required/optional] axis. A Figma boolean-VISIBILITY property (#1331/#1412): ON shows the marker
     // beside the label; OFF — the default since #1699 — hides it. Direct mapping — the prop's default is the
     // marker's BUILT visibility, so no inverted-boolean mechanism is needed (see `figmaProperties`).
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host\'s own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, "required" in the thumb\'s accessible name, so the state is not marker-only.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host\'s own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, "required" in the thumb\'s accessible name, or for a checkbox group, in the group\'s accessible name, so the state is not marker-only.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'small', required: false, description: 'Three steps. Scales the type (type.body.xs, sm and md: 12, 14 and 16px), not padding alone, one body step below the input of the same field size. Every field host passes its own size through, so a small field nests the small label. small, the default, is the 12px label.' },
-    { name: 'emphasis', type: "enum: 'primary' | 'secondary'", values: ['primary', 'secondary'], default: 'primary', required: false, description: 'The label\'s ink. primary, the default, is the full-strength ink every field host nests: the label leads, and the placeholder below it is the quieter hint. secondary is the de-emphasized ink, for a label that should step back. Semantic roles, never shades (color.text.primary and color.text.secondary), so a brand that changes its text palette carries the label with it.' },
+    { name: 'emphasis', type: "enum: 'primary' | 'secondary'", values: ['primary', 'secondary'], default: 'primary', required: false, description: 'The label\'s text color. primary, the default, is the full-strength color in every field: the label leads, and the placeholder below it is a quieter example value. secondary is the quieter color, for a label that should step back. Semantic roles, never shades (color.text.primary and color.text.secondary), so a brand that changes its text palette carries the label with it.' },
     { name: 'weight', type: "enum: 'regular' | 'bold'", values: ['regular', 'bold'], default: 'regular', required: false, description: 'How heavy the label reads. These are intents, not role names: regular resolves the brand\'s default body weight, bold the heaviest body weight the brand ships — Bold (700) on a brand that ships it, Medium (500) where that is its heaviest body cut. Use it for a label that has to carry a section, not for emphasis inside a form — a form where every label is bold has no emphasis in it.' },
     // #1339 — DISABLED IS A STATE, NOT A PROP. The old `disabled` boolean prop duplicated the `disabled`
     // state axis; the owner decision (2026-09-13) collapses that to ONE mechanism. The label dims via the
@@ -467,10 +467,10 @@ export const fieldLabel: ComponentDef = {
     role: 'none (native `<label>` element)',
     wcag: [
       '1.3.1 Info and Relationships (native <label for> ties the name to the control)',
-      '3.3.2 Labels or Instructions (every field has a visible, programmatic label)',
-      '1.4.3 Contrast (both emphasis inks, text.primary and text.secondary, are gated at 4.5:1; the disabled ink is contrast-exempt and held at 3:1)',
+      '3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)',
+      '1.4.3 Contrast (both emphasis colors, text.primary and text.secondary, are gated at 4.5:1; the disabled color is contrast-exempt and held at 3:1)',
     ],
-    aria: 'Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb\'s accessible name, so the state is not marker-only.',
+    aria: 'Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden="true"; the field carries required / aria-required, or for a slider, "required" in the thumb\'s accessible name, or for a checkbox group, in the group\'s accessible name, so the state is not marker-only.',
   },
 
   // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The label states ≤3 words in its own prop, so it carries that budget; it wraps beside the marker (hug, #1762). The required marker's `*` is a glyph keyed on a boolean, not content: an admission in the completeness arm.
@@ -483,11 +483,11 @@ export const fieldLabel: ComponentDef = {
   },
 
   docs: {
-    usage: 'Place above every field as its accessible name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field\'s width.',
+    usage: 'Place above every field as its accessible name. A field the user types a form entry into always shows it, because the placeholder is gone once they type. Search field, Counter and Slider hide it by default, and Select, Code input and Segmented control can; a hidden label stays in the DOM as the name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label takes the full-strength text color by default, so it leads and the placeholder in the field reads as a quieter example value; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field\'s width.',
     do: [
-      'Always render a label, even for search (visually-hidden, still in the DOM)',
+      'Always render a label, and always show it on a field the user types a form entry into',
       'Keep it a short noun phrase in sentence case, no trailing colon',
-      'Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, "required" in the thumb\'s accessible name — never the marker alone',
+      'Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, "required" in the thumb\'s accessible name, or for a checkbox group, in the group\'s accessible name — never the marker alone',
     ],
     dont: [
       'Use the placeholder as the label (it vanishes on input — fails SC 3.3.2)',
@@ -504,7 +504,7 @@ export const fieldLabel: ComponentDef = {
     avoidWhen: 'As a section heading or standalone text (use a heading) — this is bound to one control via `htmlFor`. Never omit it in favor of a placeholder.',
     // The defs that nest this label, plus its sibling part (#1699). Stated once, here: `composesWith` holds
     // only what a def nests, and this one nests nothing (#1700).
-    commonPartners: ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'textarea', 'select', 'checkbox-group', 'radio-group', 'segmented-control', 'counter', 'code-input', 'slider', 'field-message'],
+    commonPartners: ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'textarea', 'select', 'checkbox-group', 'radio-group', 'choice-tile-group', 'segmented-control', 'counter', 'code-input', 'slider', 'field-message'],
     triggerKeywords: ['label', 'field label', 'form label', 'required indicator'],
     generationPriority: 6,
   },

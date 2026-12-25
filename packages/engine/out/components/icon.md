@@ -26,7 +26,7 @@ Shown on the default member: name `arrow-down`, tone `inherit`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `name` | `arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `check`, `chevron-double-left`, `chevron-double-right`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clear`, `close`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `minus`, `more-horizontal`, `more-vertical`, `notification`, `organization`, `pause`, `person`, `placeholder`, `play`, `plus`, `rating`, `resize-grip`, `search`, `settings`, `share`, `show`, `slash`, `sort`, `status-danger`, `status-danger-solid`, `status-info`, `status-info-solid`, `status-success`, `status-success-solid`, `status-warning`, `status-warning-solid`, `upload` | at runtime | Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. Use a glyph's own component, such as SearchIcon (once the code library ships), when you know the icon as you write the code. Use this prop when the name arrives as data, such as from a CMS. A name that has been replaced is refused. |
-| `tone` | `inherit`, `primary`, `secondary`, `tertiary`, `brand`, `success`, `warning`, `danger`, `info` | at runtime | Ink. Defaults to inherit (currentColor), so the glyph follows its host's hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site. |
+| `tone` | `inherit`, `primary`, `secondary`, `tertiary`, `brand`, `success`, `warning`, `danger`, `info` | at runtime | The icon's color. Defaults to inherit (currentColor), so the glyph follows its host's hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site. |
 
 ## Usage guidelines
 
@@ -38,7 +38,7 @@ Use to reinforce meaning, speed scanning, or mark an action beside text. Few ico
 
 - Leave label empty when the icon sits beside its own text — decorative is the default and usually the correct answer
 - Give a meaningful standalone icon a label, which supplies both role="img" and the name
-- Pick one of the four sizes, so the glyph lands on the pixel grid
+- Pick one of the five sizes, so the glyph lands on the pixel grid
 - Let tone inherit unless an inherited color would make the glyph illegible
 
 ### Don't
@@ -86,18 +86,22 @@ Name a meaningful icon for the concept or the action it fires, in a word or two,
 
 ## Building it in code
 
+- Set `forced-color-adjust: auto` on the `<svg>`, so a glyph with its own tone takes the reader's text color in a contrast theme instead of disappearing into the page
+
 ### Props
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `name` | enum: IconName (`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `check`, `chevron-double-left`, `chevron-double-right`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clear`, `close`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `minus`, `more-horizontal`, `more-vertical`, `notification`, `organization`, `pause`, `person`, `placeholder`, `play`, `plus`, `rating`, `resize-grip`, `search`, `settings`, `share`, `show`, `slash`, `sort`, `status-danger`, `status-danger-solid`, `status-info`, `status-info-solid`, `status-success`, `status-success-solid`, `status-warning`, `status-warning-solid`, `upload`) | — | yes | Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. Use a glyph's own component, such as SearchIcon (once the code library ships), when you know the icon as you write the code. Use this prop when the name arrives as data, such as from a CMS. A name that has been replaced is refused. |
 | `size` | enum: '2x-small' \| 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | Snaps to the pixel grid: 16, 18, 20, 24 or 32px. Arbitrary sizes are refused, because off-grid scaling blurs strokes between hardware pixels. The size words match every other component; the pixel values come from the icon size tokens. |
-| `tone` | enum: 'inherit' \| a semantic ink token (`inherit`, `primary`, `secondary`, `tertiary`, `brand`, `success`, `warning`, `danger`, `info`) | `inherit` | no | Ink. Defaults to inherit (currentColor), so the glyph follows its host's hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site. |
+| `tone` | enum: 'inherit' \| a semantic ink token (`inherit`, `primary`, `secondary`, `tertiary`, `brand`, `success`, `warning`, `danger`, `info`) | `inherit` | no | The icon's color. Defaults to inherit (currentColor), so the glyph follows its host's hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site. |
 | `label` | string | — | no | The only route to an accessible name. With a label the glyph is meaningful: role="img" and aria-label. Without one it is decorative: aria-hidden="true". That is the default and usually the correct answer, because a named icon beside its own text announces twice ("Email, Email"). Inside an icon-only control the control carries the name and this stays empty; never name both. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 63 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

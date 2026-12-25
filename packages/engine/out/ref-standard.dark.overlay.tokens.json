@@ -5,7 +5,7 @@
         "primary": {
           "$type": "color",
           "$value": "{rsds.core.palette.neutral.900}",
-          "$description": "Page surface — the canvas / base"
+          "$description": "Page surface — the base page, behind everything placed on it"
         },
         "secondary": {
           "$type": "color",
@@ -37,7 +37,7 @@
         "raised": {
           "$type": "color",
           "$value": "{rsds.core.palette.neutral.850}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
         "brand": {
           "$type": "color",
@@ -49,12 +49,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.8078,
-              0.2392,
-              0.2667
+              0.8667,
+              0.1373,
+              0.2275
             ],
             "alpha": 0.2,
-            "hex": "#ce3d44"
+            "hex": "#dd233a"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
@@ -169,7 +169,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.025}",
+            "$value": "{rsds.core.palette.primary.050}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -280,7 +280,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.025}",
+            "$value": "{rsds.core.palette.primary.050}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -401,17 +401,17 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)"
+              "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)"
+              "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)"
+              "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)"
             }
           },
           "subtle-fill": {
@@ -420,12 +420,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.8314,
-                  0.3451,
-                  0.349
+                  0.949,
+                  0.2039,
+                  0.2667
                 ],
                 "alpha": 0.102,
-                "hex": "#d45859"
+                "hex": "#f23444"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -435,13 +435,13 @@
           "fill": {
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.danger.400}",
-              "$description": "destructive interactive fill — hover, clears 3:1 on `background.secondary`"
+              "$value": "{rsds.core.palette.danger.550}",
+              "$description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.danger.300}",
-              "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`"
+              "$value": "{rsds.core.palette.danger.600}",
+              "$description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
             }
           },
           "text": {
@@ -516,17 +516,17 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)"
+              "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)"
+              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)"
+              "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)"
             }
           }
         },
@@ -665,17 +665,17 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)"
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.white-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)"
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           }
         }
@@ -726,7 +726,7 @@
           "rest": {
             "$type": "color",
             "$value": "{rsds.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone"
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
           },
           "hover": {
             "$type": "color",
@@ -888,7 +888,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{rsds.core.palette.neutral.700}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder"
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`"
           },
           "focus": {
             "$type": "color",
@@ -1356,7 +1356,7 @@
             "rest": {
               "$type": "color",
               "$value": "{rsds.core.palette.neutral.450}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on"
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on"
             },
             "hover": {
               "$type": "color",
@@ -1385,12 +1385,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0a0d0f"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1413,12 +1413,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0196,
-              "hex": "#0a0d0f"
+              "alpha": 0.149,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1447,12 +1447,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0a0d0f"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1475,12 +1475,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0a0d0f"
+              "alpha": 0.1804,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1509,12 +1509,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0588,
-              "hex": "#0a0d0f"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1537,12 +1537,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0a0d0f"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1571,12 +1571,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0a0d0f"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1599,12 +1599,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.051,
-              "hex": "#0a0d0f"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1633,12 +1633,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0a0d0f"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1661,12 +1661,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0a0d0f"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1695,12 +1695,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.1098,
-              "hex": "#0a0d0f"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1723,12 +1723,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0a0d0f"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1757,12 +1757,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0392,
-                0.051,
-                0.0588
+                0,
+                0,
+                0
               ],
-              "alpha": 0.302,
-              "hex": "#0a0d0f"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,

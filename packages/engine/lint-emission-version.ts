@@ -27,6 +27,8 @@
  *                    changelog heading once folded). And the BUMP-CLASS POLICY: `minor` for any behavior
  *                    change; `patch` only when no committed artifact moved, so an added patch note over a
  *                    moved emission fails; `major` refused while ENGINE is 0.x (1.0 is the owner's call).
+ *                    A `Reader summary:` block (#2875), when a note has one, parses too, and an added
+ *                    note's lines name component sets that exist.
  *   ONE WRITER     — if `ENGINE_VERSION` or the ENGINE CHANGELOG (`CHANGELOG.md` below its marker
  *                    comment; until Q319.3 the comment above the constant in `version.ts`) changed, the
  *                    diff must be a fold: it deletes at least one change note. A change note may be deleted only by a fold, and a pending note (one the base
@@ -136,6 +138,7 @@ import { ENGINE_VERSION, satisfiesBump } from './version';
 import { ENGINE_ARTIFACTS, SCHEMA_ARTIFACTS } from './regen';
 import { PENDING_STAMP, STAMP_PATHS, auditStamps, readStamps, type StampSources } from './rename-stamp-audit';
 import { comparisonBase, integrationBase, mergeGroupBase } from './comparison-base';
+import { READER_MARKER, readReaderSummary } from './reader-summary-audit';
 
 const here = resolve(fileURLToPath(import.meta.url), '..');
 const repo = resolve(here, '../..');
@@ -340,9 +343,14 @@ const NOTES_DIR = 'packages/engine/changes';
 const BUMP_LEVELS = ['patch', 'minor', 'major'];
 type ParsedNote = { level: string | null; prose: string; problem: string | null };
 const parseNote = (src: string): ParsedNote => {
-  const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n---\n([\s\S]*)$/.exec(src.replace(/\r\n/g, '\n'));
-  if (!m) return { level: null, prose: '', problem: 'the front matter is not exactly `---` / `engine: <level>` / `---`' };
-  const prose = m[2].trim();
+  const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n((?:(?:token|component)-contract:[^\n]*\n)*)---\n([\s\S]*)$/.exec(src.replace(/\r\n/g, '\n'));
+  if (!m) return { level: null, prose: '', problem: 'the front matter is not exactly `---` / `engine: <level>` / `---`, with `token-contract:` and `component-contract:` lines between them when a contract moved' };
+  const prose = m[3].trim();
+  // The contract classes (#5976, choice 2 B): each key at most once, each one of the three words the fold reads.
+  const classes = m[2].split('\n').filter(Boolean).map((l) => /^(\S+):[ \t]*(.*?)[ \t]*$/.exec(l)!);
+  const badClass = classes.find((c) => !['fix', 'additive', 'breaking'].includes(c[2]));
+  if (badClass) return { level: null, prose, problem: `\`${badClass[1]}: ${badClass[2]}\` is not one of fix | additive | breaking (a contract that did not move has no line)` };
+  if (new Set(classes.map((c) => c[1])).size !== classes.length) return { level: null, prose, problem: 'a contract is declared twice' };
   if (!BUMP_LEVELS.includes(m[1])) return { level: null, prose, problem: `\`engine: ${m[1]}\` is not one of ${BUMP_LEVELS.join(' | ')} (a change that owes no bump carries no note)` };
   if (!prose) return { level: m[1], prose, problem: 'there is no changelog prose after the front matter' };
   if (prose.replace(/\{\{ENGINE_VERSION\}\}/g, '').includes('{{'))
@@ -370,12 +378,21 @@ const modifiedNotes = noteRows.filter((r) => r[0] !== 'A' && r[0] !== 'D').map((
 const headNotes = git('ls-tree', '-r', '--name-only', 'HEAD', '--', NOTES_DIR);
 if (!headNotes.ok) die([`git ls-tree failed on ${NOTES_DIR} — this check CANNOT RUN.`, `    ${headNotes.err}`]);
 const noteProblems: string[] = [];
+const headAxes = git('show', 'HEAD:packages/engine/schema/component-axes.json');
+if (!headAxes.ok) die(['cannot read component-axes.json at HEAD, so which component sets exist is unknown — this check CANNOT RUN.', `    ${headAxes.err}`]);
+const setIds = new Set(Object.keys(JSON.parse(headAxes.out) as Record<string, unknown>));
 const parsedAtHead = new Map<string, ParsedNote>();
 for (const p of headNotes.out.split('\n').map((s) => s.trim()).filter(isNotePath)) {
   const src = git('show', `HEAD:${p}`);
   if (!src.ok) die([`cannot read ${p} at HEAD — this check CANNOT RUN.`, `    ${src.err}`]);
   const n = parseNote(src.out);
   parsedAtHead.set(p, n);
+  // The reader summary (#2875). Its set names are checked on ADDED notes only: a merged note can't be edited, so a
+  // later PR that removes a set must not be failed for a line it cannot change.
+  const reader = readReaderSummary(n.prose);
+  for (const why of reader.problems) noteProblems.push(`${p}: reader summary: ${why}`);
+  if (addedNotes.includes(p)) for (const id of reader.lines.flatMap((l) => l.ids))
+    if (!setIds.has(id)) noteProblems.push(`${p}: reader summary: \`${id}\` is not a component set; use its name in Figma, as schema/component-axes.json lists it`);
   if (n.problem) noteProblems.push(`${p}: ${n.problem}`);
   // BUMP-CLASS POLICY (#1807, orchestrator's technical call): MAJOR is refused while ENGINE is 0.x —
   // going 1.0 is an owner decision, not something a note may trigger as a side effect of a fold.
@@ -392,6 +409,9 @@ if (noteProblems.length)
     '      engine: minor        # patch | minor | major',
     '      ---',
     '      <the changelog prose, which the fold writes into CHANGELOG.md>',
+    '',
+    `      ${READER_MARKER}      (optional, last in the note, one line per set or group of sets)`,
+    '      - `button`, `button-neutral`: Icons are 16, 18 and 20px at small, medium and large.',
     '  The fold refuses a malformed note, so it fails here, at the PR that wrote it.',
   ]);
 const bumpNotes = addedNotes.filter((p) => BUMP_LEVELS.includes(parsedAtHead.get(p)?.level ?? ''));

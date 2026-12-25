@@ -2,13 +2,13 @@
  * Color › Contrast's contrast views, as data (#5095 S1; the owner's decisions of 2026-12-07: option A, rows link only;
  * the words owner-approved 2026-12-07). DOM-free, so `test-contrast-pairs.ts` imports it in Node.
  *
- * WHAT IT READS. Only what the engine already gives (no engine change): each mode's resolved roles (`ratio`, `min`,
- * `against`, `model`, `legibleFor`, `alsoAgainst`), its `tierChecks` and `warnings`, and `resolvePreview().contracts`.
+ * WHAT IT READS. Only what the engine gives: each mode's contrast checks (`contrastChecks`), its resolved roles for their
+ * colors, its `warnings`, and `resolvePreview().contracts`.
  *
- * WHAT IT COUNTS. The Roles list is exactly the set the verdict counts (`state/verdict.ts`): every role with a floor
- * (`min > 0`) measured against something other than itself, in every mode the brand ships. A role is below its floor
- * by the verdict's own test (`ratio + 1e-9 < min`), so the tiles and the verdict cannot disagree on a borderline ratio.
- * Each role in each mode is one check: below floor, near floor (at or above it by less than `NEAR_FLOOR_MARGIN`), or
+ * WHAT IT COUNTS. The Roles list is exactly the set the verdict counts (`state/verdict.ts`): every check the engine
+ * lists, in every mode the brand ships. A role also held on a second ground is a pair of its own there (#6057). A pair is
+ * below its floor by the verdict's own test (`ratio + 1e-9 < min`), so the tiles and the verdict cannot disagree on a
+ * borderline ratio. Each pair in each mode is one check: below floor, near floor (at or above it by less than `NEAR_FLOOR_MARGIN`), or
  * pass. The three add up to the verdict's total. `test-contrast-pairs.ts` holds that against `verdictOf`, and
  * `test-chrome.mjs` section 5095 holds the drawn tiles and cells against the verdict on the bar.
  *
@@ -16,19 +16,11 @@
  * settings move it. The ink's page by its family (`homeOfRole`); a ground that is a ramp step, not a role, is the
  * contrast floor, which Color › Contrast sets.
  */
+import { contrast, contrastChecks, hex, hexToRgb, shownColors, type ContrastCheck, type ModeResult } from '@prism3/engine';
 
-/** A role as the engine resolves it, narrowed to what these views read. */
-export type PairRole = {
-  readonly ratio: number; readonly min: number; readonly against: string; readonly hex: string;
-  readonly model: 'ink-on-surface' | 'ink-on-composite'; readonly legibleFor?: string; readonly alpha?: number;
-  readonly alsoAgainst?: { readonly against: string; readonly min: number };
-};
-export type PairMode = {
-  readonly mode: string;
-  readonly roles: Readonly<Record<string, PairRole>>;
-  readonly tierChecks?: readonly { readonly role: string; readonly against: string; readonly ratio: number; readonly min: number }[];
-  readonly warnings?: readonly { readonly role: string; readonly ratio: number; readonly min: number; readonly against?: string; readonly unresolved?: string }[];
-};
+export type PairMode = ModeResult;
+type PairRole = ModeResult['roles'][string];
+type ColorFormat = Parameters<typeof contrastChecks>[1];
 
 /** Within this much above its floor, a pair is "near floor" (the wireframe's "within a threshold"); a ratio, as the
  *  floors are. The owner's call, 2026-12-07 on #5120: 0.25 (it was 0.5). */
@@ -61,16 +53,21 @@ export type Cell = {
   readonly inkHex: string; readonly groundHex: string | null;
   readonly model: PairRole['model']; readonly legibleFor?: string; readonly alpha?: number;
 };
-/** A role, every mode. `worst` is its lowest margin (ratio minus floor) over the modes it is checked in. */
+/** A role on one of its grounds, every mode. `key` tells a role's pairs apart: the role for its own ground, `role@second`
+ *  or `role@tier` for another ground it is also held on (#6057). `worst` is its lowest margin (ratio minus floor) over the
+ *  modes it is checked in. */
 export type RolePair = {
-  readonly role: string; readonly kind: PairKind; readonly byMode: Readonly<Record<string, Cell | undefined>>; readonly worst: number;
+  readonly key: string; readonly role: string; readonly own: boolean; readonly kind: PairKind; readonly byMode: Readonly<Record<string, Cell | undefined>>; readonly worst: number;
 };
+const keyOf = (c: ContrastCheck): string => (c.pair === 'own' ? c.role : `${c.role}@${c.pair}`);
 
-/** A ground's hex in a mode: a role's, or a ramp step's (`neutral.050`). */
-export type GroundHex = (mode: PairMode, ground: string) => string | null;
+/** A ground's hex in a mode: a role's, a ramp step's (`neutral.050`), or plain `white` or `black`, the contrast floor's name
+ *  when a brand's second surface is one (#6236). Every page reads a ground here, as the engine's `overrideGroundRgb` does. */
+export type GroundHex = (mode: { readonly roles: Readonly<Record<string, { readonly hex: string } | undefined>> }, ground: string) => string | null;
 export const groundHexer = (paletteHex: (palette: string, step: string) => string | null): GroundHex => (m, g) => {
   const r = m.roles[g];
   if (r) return r.hex;
+  if (g === 'white' || g === 'black') return g === 'white' ? '#ffffff' : '#000000';
   const i = g.lastIndexOf('.');
   return i > 0 ? paletteHex(g.slice(0, i), g.slice(i + 1)) : null;
 };
@@ -82,28 +79,31 @@ export const floorSteps = (all: readonly { readonly mode: string; readonly roles
   modes.filter((m) => m === 'light' || m === 'dark')
     .map((m) => [m, all.find((x) => x.mode === m)?.roles['foreground.brand']?.against ?? ''] as const).filter(([, f]) => f);
 
-/** Is this role counted (the verdict's own filter)? */
-export const counted = (r: PairRole | undefined): r is PairRole => !!r && r.min > 0 && r.against !== 'self';
+/** The color a see-through ground shows as where `ink` reads worst on it, which is what its ratio measures (#5792). */
+const washHex = (m: PairMode, ground: string, ink: string, format: ColorFormat): string | null => {
+  const g = m.roles[ground];
+  if (!g?.tint || g.model !== 'ink-on-surface') return null;
+  const on = (c: Parameters<typeof hex>[0]): number => contrast(hexToRgb(ink), c);
+  return hex(shownColors(m.roles, ground, format).reduce((a, b) => (on(b) < on(a) ? b : a)));
+};
 
-/** Every counted role, with a cell per mode it is counted in, in `modes`' order. Not sorted. */
-export const rolePairs = (all: readonly PairMode[], modes: readonly string[], hexOf: GroundHex): RolePair[] => {
-  const byMode = new Map(all.map((m) => [m.mode, m]));
-  const keys: string[] = [];
-  const seen = new Set<string>();
-  for (const mode of modes) for (const [k, r] of Object.entries(byMode.get(mode)?.roles ?? {})) if (counted(r) && !seen.has(k)) { seen.add(k); keys.push(k); }
-  return keys.map((role) => {
-    const cells: Record<string, Cell | undefined> = {};
-    let worst = Infinity;
-    for (const mode of modes) {
-      const m = byMode.get(mode);
-      const r = m?.roles[role];
-      if (!m || !counted(r)) { cells[mode] = undefined; continue; }
-      cells[mode] = { ratio: r.ratio, min: r.min, against: r.against, state: judge(r.ratio, r.min), inkHex: r.hex, groundHex: hexOf(m, r.against),
-        model: r.model, legibleFor: r.legibleFor, alpha: r.alpha };
-      worst = Math.min(worst, r.ratio - r.min);
+/** Every pair the engine checks, with a cell per mode it is checked in, in `modes`' order. Not sorted. */
+export const rolePairs = (all: readonly PairMode[], modes: readonly string[], hexOf: GroundHex, format: ColorFormat = 'hex'): RolePair[] => {
+  const pairs = new Map<string, { role: string; own: boolean; byMode: Record<string, Cell | undefined>; worst: number }>();
+  for (const mode of modes) {
+    const m = all.find((x) => x.mode === mode);
+    if (!m) continue;
+    for (const c of contrastChecks(m, format)) {
+      const key = keyOf(c), own = c.pair === 'own', r: PairRole = m.roles[c.role]!;
+      const p = pairs.get(key) ?? pairs.set(key, { role: c.role, own, byMode: {}, worst: Infinity }).get(key)!;
+      p.byMode[mode] = { ratio: c.ratio, min: c.min, against: c.against, state: judge(c.ratio, c.min), inkHex: r.hex,
+        groundHex: washHex(m, c.against, r.hex, format) ?? hexOf(m, c.against),
+        // A wash is drawn as one on its own ground; its color on another is measured as it stands.
+        ...(own ? { model: r.model, legibleFor: r.legibleFor, alpha: r.alpha } : { model: 'ink-on-surface' }) };
+      p.worst = Math.min(p.worst, c.ratio - c.min);
     }
-    return { role, kind: kindOf(role), byMode: cells, worst };
-  });
+  }
+  return [...pairs].map(([key, p]) => ({ key, ...p, kind: kindOf(p.role) }));
 };
 
 /** Lowest margin first (failing, then near floor, then the rest), ties by name so the order is stable. */
@@ -151,29 +151,23 @@ export const groundKind = (ground: string, isRole: boolean): GroundKind =>
 const KIND_ORDER: readonly GroundKind[] = ['floor', 'page', 'surface', 'inverse', 'inverse-surface', 'fill'];
 
 export type Band = { readonly ground: string; readonly kind: GroundKind; readonly hex: string | null; readonly pairs: readonly RolePair[] };
-/** One mode's bands: each counted role on the ground it is measured against in `mode`. */
-export const bandsOf = (pairs: readonly RolePair[], mode: PairMode, hexOf: GroundHex): Band[] => {
+/** One mode's bands: each pair on the ground it is measured against in `mode`, drawn in the color its first pair is measured
+ *  on: a see-through ground as it shows (#5792), never its solid color. */
+export const bandsOf = (pairs: readonly RolePair[], mode: PairMode): Band[] => {
   const by = new Map<string, RolePair[]>();
   for (const p of pairs) {
     const c = p.byMode[mode.mode];
     if (!c) continue;
     (by.get(c.against) ?? by.set(c.against, []).get(c.against)!).push(p);
   }
-  return [...by].map(([ground, ps]) => ({ ground, kind: groundKind(ground, !!mode.roles[ground]), hex: hexOf(mode, ground), pairs: ps }))
+  return [...by].map(([ground, ps]) => ({ ground, kind: groundKind(ground, !!mode.roles[ground]), hex: ps[0]!.byMode[mode.mode]!.groundHex, pairs: ps }))
     .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || b.pairs.length - a.pairs.length || a.ground.localeCompare(b.ground));
 };
 
 // ── why (the detail) ──────────────────────────────────────────────────────────────────────────────────────────────────
-/** The second grounds a role is also checked on in a mode: its `alsoAgainst` (measured by `ratioOf`, given
- *  the ink's color and the ground's role) and the engine's `tierChecks`. */
-export type Also = { readonly against: string; readonly min: number; readonly ratio: number | null };
-export const alsoOf = (role: string, m: PairMode, ratioOf: (ink: string, ground: string) => number | null): Also[] => {
-  const out: Also[] = [];
-  const r = m.roles[role];
-  if (r?.alsoAgainst) out.push({ against: r.alsoAgainst.against, min: r.alsoAgainst.min, ratio: ratioOf(r.hex, r.alsoAgainst.against) });
-  for (const t of m.tierChecks ?? []) if (t.role === role) out.push({ against: t.against, min: t.min, ratio: t.ratio });
-  return out;
-};
+/** The other grounds a role is also held on in a mode, as the engine checks them. */
+export const alsoOf = (role: string, m: PairMode, format: ColorFormat = 'hex'): ContrastCheck[] =>
+  contrastChecks(m, format).filter((c) => c.role === role && c.pair !== 'own');
 
 /** The words, owner-approved 2026-12-07 (on #5120, as written; decision 3 of 2026-12-07 had the build land them for
  *  approval on the real screen). */
@@ -202,10 +196,12 @@ export const CONTRAST_VIEW_COPY = {
   colPair: 'Ink on ground',
   colComponent: 'Component pair',
   colFloor: 'Floor',
-  rolesCaption: 'Every role with a floor, in every mode, lowest margin first. These are the checks the Contrast count on the top bar adds up.',
+  rolesCaption: 'Every role with a floor, on each ground it is checked on, in every mode, lowest margin first. These are the checks the Contrast count on the top bar adds up.',
   componentsCaption: 'Every component pair, in every mode, lowest margin first.',
   open: (name: string): string => `Why: ${name}`,
   /** The detail. */
+  /** A tile on another ground its role is also checked on (#6057): the ground tells it from the role's own tile. */
+  tileOn: (role: string, ground: string): string => `${role} on ${ground}`,
   detailTitle: (ink: string, ground: string): string => `${ink} on ${ground}`,
   perMode: 'In each mode',
   why: 'Why',

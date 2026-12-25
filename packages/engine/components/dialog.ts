@@ -41,7 +41,7 @@
  *
  * ── PARTS ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
- * A header (the title, an optional description, and the close button: FlushIconButton.Neutral, flush, medium, always
+ * A header (the title, an optional description, and the close button: FlushIconButton (neutral), flush, medium, always
  * the `close` glyph with no swap of its own, owner 2026-10-16 on #2609 and Q385 A on #2806), an optional
  * divider above and below the body (the Divider, nested), the body (a native Figma slot, as the accordion's panel is,
  * #2417), and a footer that nests a Button group (owner decision Q363, #2661), whose slot holds the buttons. The title
@@ -71,6 +71,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_ALREADY_USED, LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE } from '../shared-rules';
 
 export const dialog: ComponentDef = {
   id: 'dialog',
@@ -93,7 +94,7 @@ export const dialog: ComponentDef = {
     // stand for it (#5475, owner decision Q5475.2 A). DRAFT copy.
     { name: 'hideTitle', type: 'boolean', default: false, required: false, description: 'Hides the title from view and keeps it as the dialog\'s accessible name, for a dialog whose tabs or body name the content, such as a full-screen dialog on a small screen. An alertdialog always shows its title. Never display: none.' },
     { name: 'description', type: 'node', required: false, description: 'One or two sentences under the title that say what the dialog is for or what an action will do. Linked as the dialog\'s accessible description.' },
-    { name: 'children', type: 'node', required: true, description: 'The body content. The body is the only part that scrolls; the header and footer stay in place.' },
+    { name: 'children', type: 'node', required: true, description: 'The body content. The body scrolls while the header and footer stay in place. In a window 480px tall or less, the whole panel scrolls instead.' },
     { name: 'actions', type: 'slot', anyOf: ['button', 'button-destructive', 'button-neutral'], minItems: 1, maxItems: 3, required: false, description: 'The footer buttons, one to three Button elements, laid out by a Button group. Inline and fill, the main action last (Cancel, then Save); stacked, the main action first. Fill suits two. Name each by what it does.' },
     { name: 'role', type: "enum: 'dialog' | 'alertdialog'", values: ['dialog', 'alertdialog'], default: 'dialog', required: false, description: 'dialog for a task or form. alertdialog for a confirmation that interrupts and needs an answer: it hides the close button, a backdrop click does not close it, and focus starts on the least destructive action.' },
     { name: 'placement', type: "enum: 'center' | 'bottom' | 'full' | 'end'", values: ['center', 'bottom', 'full', 'end'], default: 'center', required: false, description: 'Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text, 480px wide and at most the viewport width less 48px. Set per breakpoint; nothing switches automatically.' },
@@ -122,7 +123,8 @@ export const dialog: ComponentDef = {
   tokens: {
     // ── THE PANEL (the proposal's §7, approved by Q303 "all A"). Its own role over the scrim since #3049 (Q721 A,
     // Q3049.1 C): `foreground.raised` holds white in light (#3103) unless the brand's `raisedSurface` sets it to the
-    // card surface or the page, and it is always the card in dark, where the surface lift carries the elevation.
+    // card surface or the page, and in dark it is the card, or a step past it on a black page (#5976), where the surface lift carries the elevation, and a
+    // gray lighter than the black card in hc-dark (#5792).
     'fill': 'color.foreground.raised',
     'shadow': 'shadow.xl',
     // ── INK. The title in primary text, the description in secondary text, the body's placeholder in primary text.
@@ -234,18 +236,18 @@ export const dialog: ComponentDef = {
       },
       close: {
         kind: 'nest',
-        // FlushIconButton.Neutral, not IconButton.Neutral (Q385 A, settling Q377 A): a file built without the IconButton
+        // FlushIconButton (neutral), not IconButton.Neutral (Q385 A, settling Q377 A): a file built without the IconButton
         // sets still builds Dialog. The shape is flush, not round (owner QA, 2026-10-19): the bare glyph with no edge and
         // no fill, glyph ink alone moving at hover and press, and the 44×44 hit area drawn in code. Round, the first
         // build's shape, drew a circle and an edge around the X.
-        nests: 'flush-icon-button-neutral',
+        nests: 'flush-icon-button',
         optional: true,
-        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'medium', surface: 'default', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'medium', surface: 'default', tone: 'neutral', state: 'rest' } },
         // Always the X (owner decision, 2026-10-16, #2609): the nested button's own `swap icon` is set to `close` on every
         // member (#2645), and Dialog exposes no swap of its own. A product that wants another X changes the icon set's
         // `close` glyph, or edits the component.
         overrides: { swaps: { icon: 'close' } },
-        note: 'The close button: a FlushIconButton.Neutral, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.',
+        note: 'The close button: a neutral FlushIconButton, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.',
       },
       headerDivider: {
         kind: 'nest',
@@ -256,7 +258,7 @@ export const dialog: ComponentDef = {
         note: 'The rule under the header, edge to edge. Off by default; in code it shows only while the body scrolls.',
       },
       body: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // THE SCROLL REGION (G14, #3163; Q3130.8 A, at every placement): the body crops what overflows it and scrolls
@@ -268,7 +270,7 @@ export const dialog: ComponentDef = {
         crossAxisFill: true,
         padding: { block: 'pad-none', inlineLabel: 'placement.{placement}.pad' },
         children: ['placeholder'],
-        note: 'The body: a slot that holds whatever the dialog needs, and the only part that scrolls. Its inline inset matches the header.',
+        note: 'The body: a slot that holds whatever the dialog needs, and the part that scrolls. Its inline inset matches the header.',
       },
       placeholder: {
         kind: 'text',
@@ -399,6 +401,8 @@ export const dialog: ComponentDef = {
         description:
           'empty header — with `hideTitle`, no description and no close button, the header is not rendered, so the body starts at the panel\'s top padding with no gap above it. The visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog. The design file\'s `header` switch shows the same result.',
       },
+      // #6035: true while the window is tall enough; `docs.implementation` holds the short-window rule. A comment, not an edit:
+      // this text is in the plan digest, so changing it would mark the built set out of date with nothing drawn changed.
       {
         class: 'responsive-layout',
         disposition: 'unsupported',
@@ -490,13 +494,13 @@ export const dialog: ComponentDef = {
       '2.4.3 Focus Order (focus moves in on open, cycles inside, and returns to the opener on close)',
       '2.4.6 Headings and Labels (the title names the task)',
       '2.4.7 Focus Visible (every control inside shows the shared focus ring)',
-      '2.4.11 Focus Not Obscured (only the body scrolls, so the footer never covers a focused field)',
+      '2.4.11 Focus Not Obscured (the footer never covers a focused field, and in a window 480px tall or less the whole panel scrolls, so the field has room to show)',
       '1.4.10 Reflow (a bottom sheet or full-screen dialog keeps a 320px screen usable; an end panel is at most the viewport width less 48px)',
       '2.5.8 Target Size (Minimum) (the close button is a medium flush icon button, a 20px glyph with a 44×44px hit area in code)',
       '4.1.2 Name, Role, Value (role, aria-modal and the accessible name are set)',
     ],
     keyboard: 'Tab and Shift+Tab cycle through the controls inside the dialog. Escape closes it (an alertdialog as Cancel). Enter and Space act on the focused button.',
-    focus: 'Moves into the dialog on open (the first control, the title for long content, or Cancel in an alertdialog), stays inside while it is open, and returns to the control that opened it.',
+    focus: 'Moves into the dialog on open (the first control; the title, given `tabindex="-1"`, for long content; or Cancel in an alertdialog), stays inside while it is open, and returns to the control that opened it.',
     aria: 'aria-modal="true"; aria-labelledby pointing at the title, a heading that stays in place, visually hidden, when the title is hidden; aria-describedby pointing at the description when there is one. The close button\'s accessible name is "Close". Hide the dividers from assistive technology.',
   },
 
@@ -521,18 +525,25 @@ export const dialog: ComponentDef = {
       'Keep the close button on a standard dialog',
       'Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked',
       'Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels',
-      'Let only the body scroll, and keep the footer in view',
+      'Let only the body scroll, and keep the footer in view, in a window taller than 480px',
       'Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.',
     ],
     implementation: [
-      'Return focus to the control that opened the dialog',
+      'Return focus to the control that opened the dialog, or to the nearest one that makes sense if it is gone',
+      'When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included: put overflow-y: auto on the panel, and let the body take its full height with no scroll of its own. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, and the field with focus can\'t be seen',
+      'Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop',
+      'Stop the page behind from scrolling while the dialog is open',
+      MODAL_LIVE_REGION,
+      PANEL_EDGE,
+      ESCAPE_ALREADY_USED,
+      LONG_WORDS_BREAK,
       'Move the panel\'s padding and gaps one step on the spacing scale with the brand\'s density: a centered panel\'s padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px',
     ],
     dont: [
       'Use a dialog for a passing message. Use a toast or a banner.',
       'Open a dialog from a dialog. Replace the content or close the first.',
       'Put a long, multi-step form in a dialog. Give it a page.',
-      'Focus a destructive button when the dialog opens',
+      'Focus a destructive button when the dialog opens — Enter would then confirm the destructive action',
       'Build the backdrop into the panel. It is the page\'s scrim, behind the dialog.',
       'Use an end panel for navigation that stays open beside the page. It is a modal dialog and makes the page inert.',
       'Make an end panel an alertdialog. A confirmation belongs in the center.',
@@ -545,13 +556,13 @@ export const dialog: ComponentDef = {
     primaryPurpose: 'Interrupt the page for a short task or a decision the user must make before going on.',
     whenToUse: 'A confirmation, a short form or a choice that needs the page behind it for context, and that the user must finish or dismiss before going on.',
     avoidWhen: 'The message is passing and needs no answer (a toast or a banner), the content belongs beside a control (a popover or a menu), the task is long or has many steps (a page of its own), or the content can sit in the page (an accordion).',
-    commonPartners: ['button', 'button-neutral', 'button-destructive', 'flush-icon-button-neutral', 'divider', 'text-field', 'select', 'checkbox-group', 'radio-group'],
+    commonPartners: ['button', 'button-neutral', 'button-destructive', 'flush-icon-button', 'divider', 'text-field', 'select', 'checkbox-group', 'radio-group'],
     triggerKeywords: ['dialog', 'modal', 'bottom sheet', 'full-screen dialog', 'side sheet', 'drawer', 'confirmation', 'alert dialog', 'popup'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['flush-icon-button-neutral', 'divider', 'button-group'],
+    composesWith: ['flush-icon-button', 'divider', 'button-group'],
     alternativeTo: ['accordion', 'toast', 'banner', 'popover'],
     replacesPatterns: ['a div overlay with a z-index and a hand-written focus trap', 'a backdrop built from a veil'],
     supersededBy: [],
@@ -582,7 +593,7 @@ export const dialog: ComponentDef = {
       'Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.',
       'Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.',
       'Owner decision (2026-10-16, #2609): the close button is always the X. It shows the close icon on every member, and Dialog has no icon swap property; a product that needs another X changes the close glyph in its icon set or edits the component.',
-      'Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a FlushIconButton.Neutral, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.',
+      'Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a neutral FlushIconButton, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.',
       'Owner QA (2026-10-19): the close button takes the flush shape, not round. The X is the bare glyph with no edge or fill, and its 44×44px hit area is drawn in code.',
       'Owner decision Q363 (2026-10-16, #2661): the footer is a nested Button group whose native slot holds the buttons, replacing two fixed nested Buttons per layout. Cancel reads "Cancel" and Save "Save"; Cancel is Button.Neutral when the file has it and the primary Button otherwise (Q363.8 as amended, Q386), and since Q418 that is the Dialog\'s own preference on its nest of the group, which on its own keeps the primary outline Button; the `actions` prop is a slot of one to three Button elements (Q363.10 A).',
       'Owner decision Q483 A (2026-10-20, #2877), amending Q303.1: a side placement, as a value of `placement` and not a new component, for a sign-in or filter panel that slides in from the edge. Q488 A: it is `end`, the writing direction\'s end edge. Q489 A: one width, 480px, and no size, so 18 members. Q490 A: every corner square. Q491 A: reduced motion stays instant at every placement, and the contract no longer calls it a fade. Q492 A: the existing footers (an equal-width footer is #2880). Q493 A: the aliases side-sheet and drawer. Still a modal dialog with the scrim behind it.',

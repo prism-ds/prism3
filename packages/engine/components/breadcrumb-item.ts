@@ -1,5 +1,5 @@
 /**
- * BreadcrumbItem — one step in a Breadcrumbs trail: a link to an ancestor page, the current page, or the collapsed
+ * Breadcrumb.Item — one step in a Breadcrumbs trail: a link to an ancestor page, the current page, or the collapsed
  * steps, held in the Breadcrumbs `items` slot and never placed on its own (#2666).
  *
  * KB brief: `components/breadcrumbs.md`
@@ -23,7 +23,7 @@
  * separator twice, the chevron look at `separator=chevron` and the slash at `separator=slash`: `follow` passes an axis
  * by its own name, and the separator's axis is `type`. The current page has no separator, so no slash member.
  *   - Call 7 A — sizes small and medium (14 / 16px body).
- *   - Call 8 A, 14 A — the overflow item nests FlushIconButton.Neutral, flush, small, showing `more-horizontal`.
+ *   - Call 8 A, 14 A — the overflow item nests FlushIconButton (neutral), flush, small, showing `more-horizontal`.
  *
  * NO `_` PREFIX, BY OWNER DECISION Q394 A (on #2783). Owner rule Q349 (2026-10-15) gives a part used only inside its
  * parent the `_` prefix, which makes Figma leave the set out of a published library. But a designer adds steps by
@@ -48,7 +48,7 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const breadcrumbItem: ComponentDef = {
   id: 'breadcrumb-item',
-  name: 'BreadcrumbItem',
+  name: 'Breadcrumb.Item',
   aliases: ['crumb', 'breadcrumb-step'],
   category: 'navigation',
   status: 'draft',
@@ -121,11 +121,11 @@ export const breadcrumbItem: ComponentDef = {
       },
       overflow: {
         kind: 'nest',
-        nests: 'flush-icon-button-neutral',
+        nests: 'flush-icon-button',
         presentWhen: { kind: ['overflow'] },
-        nesting: { kind: 'nest-exposed', variant: { shape: 'flush', size: 'small', surface: 'default', state: 'rest' }, expose: ['state'] },
+        nesting: { kind: 'nest-exposed', variant: { shape: 'flush', size: 'small', surface: 'default', tone: 'neutral', state: 'rest' }, expose: ['state'] },
         overrides: { swaps: { icon: 'more-horizontal' } },
-        note: 'The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.',
+        note: 'The collapsed steps: a neutral FlushIconButton, flush and small, showing three dots. Its state is set on the item.',
       },
       separator: {
         kind: 'nest',
@@ -251,7 +251,7 @@ export const breadcrumbItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one step of a Breadcrumbs trail: an ancestor link, the current page, or the overflow button for collapsed steps.',
-    whenToUse: 'Only as a child of Breadcrumbs. Generate Breadcrumbs, which places each step and sets the separator and size for all of them.',
+    whenToUse: 'Only inside Breadcrumbs. Use Breadcrumbs, which adds each step and sets the separator and size for all of them.',
     avoidWhen: 'You need a trail of links (use Breadcrumbs, which holds the items), a link on its own (use Link) or a back link in history (use Link).',
     commonPartners: ['breadcrumbs'],
     triggerKeywords: ['breadcrumb item', 'crumb', 'breadcrumb step', 'current page crumb', 'collapsed breadcrumb'],
@@ -259,7 +259,7 @@ export const breadcrumbItem: ComponentDef = {
   },
 
   composition: {
-    composesWith: ['_breadcrumb-separator', 'link', 'flush-icon-button-neutral'],
+    composesWith: ['_breadcrumb-separator', 'link', 'flush-icon-button'],
     alternativeTo: [],
     replacesPatterns: ['a separator typed as text between links', 'the current page rendered as a link to itself'],
     supersededBy: [],
@@ -283,6 +283,7 @@ export const breadcrumbItem: ComponentDef = {
       '2026-11-11 (#3554 Q-CC17 A): the current page\'s text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.',
       '2026-12-17 (#3054, owner 2026-11-20): the item\'s Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.',
       '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail.',
+      '2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Item`, the dotted form other child components use. The id is unchanged.',
     ],
   },
 };

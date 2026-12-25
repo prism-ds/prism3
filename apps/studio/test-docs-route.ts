@@ -21,17 +21,36 @@
  *   · every guide renders: 200, HTML, its `<h1>` is the `.md`'s `#` line, and its text has no markdown left in it;
  *   · every link on every guide page resolves over HTTP, and a `#fragment` names an id on the page it points at;
  *   · the guide list in each page's nav is `index.md`'s numbered list, in its order;
- *   · each screenshot placeholder is a captioned frame, and each `>` line a labeled plugin message;
+ *   · each `>` line is a labeled plugin message;
+ *   · no file the site build writes under `/docs` holds a stand-in for a picture (#5983), read off the built files;
  *   · the site build (`build-site.mjs`, run here as a child process) writes the same bytes the dev server answers,
  *     and neither serves the `_page.html` template.
+ * THE SHELL (#5983). Every page but the ecosystem map wears `_page.html`. Its oracle is `docs/public` on disk: the home
+ * page's content, the guide order, and the rail's other links, typed here. Mutations this fails by name: `aria-current`
+ * not set → `<page>'s rail marks where it is`; the skip link moved below the rail → `<page> opens with the skip link`; the
+ * 404 written with relative links → `every link in the built docs resolves`.
  * Mutations this fails by name: the table branch removed from `renderMarkdown` → `guides/<name>.html has no markdown
  * left in its text` for every guide with a table; `.md` links no longer rewritten → `every link on guides/<name>.html
  * resolves`; the nav reversed → `nav lists the guides in index.md's order`; the site build writing its own render →
  * `public/docs/guides/<name>.html is what GET … answers, byte for byte`. Also read off the `.md` and `index.md`:
  * single-`*` italics left as stars → `converts every *italic* span`; numbered lists drawn as `<ul>` → `draws its N
- * numbered step(s) in an <ol>`; "On this page" not drawn → `draws "On this page" from its N ## heading(s)`;
+ * numbered step(s) in an <ol>`; the fenced-code branch removed → `guides/<name>.html draws its N code block(s) as
+ * written`; "On this page" not drawn → `draws "On this page" from its N ## heading(s)`;
  * Previous and Next swapped → `Previous and Next follow index.md's order`; the bold pass closing inside `***` →
  * `article tags nest well formed` (build-components).
+ *
+ * A frame put back in the page template, or a `[Screenshot placeholder: …]` line in a guide → `no built page holds an empty
+ * picture frame`, naming the file.
+ *
+ * RELEASE NOTES AND REPORTS (#5983) are drawn by the same renderer. The oracle is each folder's `.md` files and its `index.md`
+ * table, read here. THE BUILT SITE'S LINKS (#5983) are read off the files `build-site.mjs` wrote, never from the route: every
+ * link in every page kind (landing, guide, release note, report, ecosystem map, and the markdown and text agents fetch) must
+ * land on a built file, on a heading that exists, or, for a link into this repository or this site by full address, on a
+ * file in the tree. A link from a page to anything but a page must say so in its own words. Mutations these fail by name:
+ * the landing card pointed back at `releases/index.md` → `no page links markdown, JSON or text without saying so`;
+ * `releases` dropped from `SECTIONS` → `GET /docs/releases/<version>.html answers 200 text/html`; the `-1` suffix dropped →
+ * `releases/<version>.html repeats no id and leaves no slot unfilled`; the `<details>` branch removed → `releases/<version>.html has no
+ * markdown left in its text`; a link to a page that isn't there → `every link in the built docs resolves`.
  *
  * AGENT ENTRY POINTS (#5171). `/llms.txt` and `/llms-full.txt` are drawn from `docs/public/llms.txt` and the pages it
  * links. The oracle is those files, read here: every relative link in `docs/public/llms.txt` is looked for under `/docs/`
@@ -41,9 +60,9 @@
  * public/llms.txt, byte for byte what the dev server answers`.
  */
 import { createServer, request } from 'node:http';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveDocs } from './docs-route.mjs';
 
@@ -59,7 +78,9 @@ const ok = (cond: boolean, label: string, detail = ''): void => {
 };
 
 const server = createServer((req, res) => {
-  if (!serveDocs(req, res)) { res.writeHead(418); res.end('not a docs path'); }
+  // A throw here would end the dev server. It is answered 599 instead, so the case that caused it fails by its own name.
+  try { if (!serveDocs(req, res)) { res.writeHead(418); res.end('not a docs path'); } }
+  catch (e) { res.writeHead(599, { 'content-type': `threw ${(e as Error).name}` }); res.end(); }
 });
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
 const { port } = server.address() as { port: number };
@@ -82,8 +103,6 @@ try {
   const cases: Array<[string, string, string]> = [
     ['/docs/llms.txt', 'docs/public/llms.txt', 'text/plain'],
     ['/docs/reference/commands.json', 'docs/public/reference/commands.json', 'application/json'],
-    // The landing page the studio's and the plugin's Docs links open (#2637 Q384): the route's root answers it.
-    ['/docs/', 'docs/public/index.html', 'text/html'],
     // The landing page's Guides entry (#2662).
     ['/docs/guides/index.md', 'docs/public/guides/index.md', 'text/markdown'],
   ];
@@ -113,6 +132,18 @@ try {
 
   const miss = await get('/docs/no-such-file.txt');
   ok(miss.status === 404, 'GET /docs/no-such-file.txt answers 404', `got ${miss.status}`);
+  // An address that can't be decoded, or that decodes to one no file can have, is answered 400, and the server still
+  // answers the next one. Mutation: the `readable` check dropped from `serveDocs` → `GET /docs/%zz answers 400`.
+  for (const path of ['/docs/%zz', '/docs/%', '/docs/guides/%E0%A4%A.html', '/docs/%ff', '/docs/%00', '/docs/a%00.html', '/docs/%zz?q=1']) {
+    const r = await get(path).catch((e: Error) => ({ status: 0, type: e.message }));
+    ok(r.status === 400, `GET ${path} answers 400`, `got ${r.status} ${r.type}`);
+  }
+  for (const path of ['/docs/guides/no-such-guide.html', '/docs/no/such/file', '/docs/?q=%zz']) {
+    const r = await get(path).catch((e: Error) => ({ status: 0, type: e.message }));
+    ok(r.status === (path.includes('?') ? 200 : 404), `GET ${path} answers ${path.includes('?') ? 200 : 404}`, `got ${r.status} ${r.type}`);
+  }
+  ok((await get('/docs/llms.txt')).status === 200, 'and the server still answers /docs/llms.txt after them');
+
   for (const path of ['/docs/%2e%2e/%2e%2e/package.json', '/docs/../../package.json']) {
     const escape = await get(path);
     ok(escape.status === 404, `GET ${path} is refused`, `got ${escape.status}`);
@@ -122,36 +153,42 @@ try {
   const names = readdirSync(GUIDES).filter((f) => f.endsWith('.md') && !f.startsWith('_')).map((f) => f.slice(0, -3)).sort();
   ok(names.length >= 10, `docs/public/guides holds ${names.length} guides (floor 10)`);
   const order = [...readFileSync(join(GUIDES, 'index.md'), 'utf8').matchAll(/^\d+\. \[[^\]]+\]\(([\w-]+)\.md\)/gm)].map((m) => `${m[1]}.html`);
-  ok(order.length === 8, `index.md lists ${order.length} guides in its numbered list (expected 8)`);
+  // Every guide on disk but the index itself and the feature reference, which the index links below its list.
+  const unlisted = names.filter((n) => !['index', 'features'].includes(n) && !order.includes(`${n}.html`));
+  ok(order.length >= 8 && unlisted.length === 0, `index.md's numbered list holds every guide (${order.length}, floor 8)`, `not listed: ${unlisted.join(', ')}`);
   const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<(\/?)(p|li|h\d|td|th|tr|figcaption|blockquote|div)\b[^>]*>/g, '\n').replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*- |<!--/m;
   const pages = new Map<string, string>();
+  /** The path line above a page, as read. */
+  const pathOf = (html: string): string => text(/<nav class="path"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '').replace(/\s+/g, ' ').trim();
+  /** What a page says, without its two lists of its own sections. */
+  const articleOf = (html: string): string => (/<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? '').replace(/<nav class="tabs"[\s\S]*?<\/nav>|<details class="on-page">[\s\S]*?<\/details>/g, '');
   for (const n of names) {
     const r = await get(`/docs/guides/${n}.html`);
-    const html = r.body.toString('utf8');
-    pages.set(n, html);
+    pages.set(n, r.body.toString('utf8'));
     ok(r.status === 200 && r.type.startsWith('text/html'), `GET /docs/guides/${n}.html answers 200 text/html`, `got ${r.status} ${r.type}`);
-    const md = readFileSync(join(GUIDES, `${n}.md`), 'utf8');
+    const source = readFileSync(join(GUIDES, `${n}.md`), 'utf8');
+    // A code block is compared whole, then set aside: what is inside one is not markdown.
+    const FENCE = /^```\w*\n([\s\S]*?)\n```$/gm;
+    const fences = [...source.matchAll(FENCE)].map((m) => m[1]);
+    const md = source.replace(FENCE, '');
+    const drawn = r.body.toString('utf8');
+    const blocks = [...drawn.matchAll(/<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => text(m[1]));
+    ok(JSON.stringify(blocks) === JSON.stringify(fences), `guides/${n}.html draws its ${fences.length} code block(s) as written`, `got ${blocks.length}`);
+    const html = drawn.replace(/<pre[\s\S]*?<\/pre>/g, '');
     const h1 = /^# (.+)$/m.exec(md)?.[1].replace(/[`*]/g, '') ?? '';
     const got = /<h1>([\s\S]*?)<\/h1>/.exec(html)?.[1].replace(/<[^>]+>/g, '') ?? '';
     ok(h1.length > 0 && got === h1, `guides/${n}.html's heading is the .md's "# ${h1}"`, `got "${got}"`);
     const left = MARKDOWN.exec(text(html));
     ok(!left && !html.includes('<!--'), `guides/${n}.html has no markdown left in its text`, left ? `found "${left[0].trim()}" in …${text(html).slice(Math.max(0, (left.index ?? 0) - 60), (left.index ?? 0) + 60).replace(/\s+/g, ' ')}…` : 'an HTML comment reached the page');
-    const crumb = /<span class="crumb">([\s\S]*?)<\/span>/.exec(html)?.[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() ?? '';
-    ok(crumb === (n === 'index' ? '/ Guides' : `/ Guides / ${h1}`), `guides/${n}.html's breadcrumb names the page`, `got "${crumb}"`);
-    const shots = [...md.matchAll(/^\*\[Screenshot placeholder: (.+)\]\*$/gm)].map((m) => m[1]);
-    const frames = [...html.matchAll(/<figure class="shot">[\s\S]*?<figcaption>([\s\S]*?)<\/figcaption><\/figure>/g)].map((m) => m[1].toLowerCase());
-    ok(frames.length === shots.length && shots.every((c, i) => frames[i] === c.toLowerCase()), `guides/${n}.html draws its ${shots.length} screenshot placeholder(s) as captioned frames`, `captions ${JSON.stringify(frames)}`);
+    ok(pathOf(html) === (n === 'index' ? 'Prism3 docs / Guides' : `Prism3 docs / Guides / ${h1}`), `guides/${n}.html's path line names the page`, `got "${pathOf(html)}"`);
     const items = (md.replace(/<!--[\s\S]*?-->/g, '').match(/^(?:-|\d+\.) /gm) ?? []).length;
-    const lis = ((/<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? '').match(/<li>/g) ?? []).length;
+    const lis = (articleOf(html).match(/<li>/g) ?? []).length;
     ok(lis === items, `guides/${n}.html draws its ${items} list item(s) as list items`, `got ${lis} <li>`);
     const quotes = (md.match(/^> /gm) ?? []).length;
     const msgs = (html.match(/<figcaption>Plugin message<\/figcaption><blockquote>/g) ?? []).length;
     ok(msgs === quotes, `guides/${n}.html labels its ${quotes} quoted line(s) as plugin messages`, `got ${msgs}`);
-    const nav = /<nav class="gnav"[\s\S]*?<ol>([\s\S]*?)<\/ol>/.exec(html)?.[1] ?? '';
-    const navOrder = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    ok(JSON.stringify(navOrder) === JSON.stringify(order), `guides/${n}.html's nav lists the guides in index.md's order`, `got ${navOrder.join(', ')}`);
     const main = /<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? '';
     const prose = text(main.replace(/<code>[\s\S]*?<\/code>/g, ''));
     const star = /\*/.exec(prose);
@@ -171,13 +208,16 @@ try {
     const codes = (main.match(/<code>/g) ?? []).length;
     ok(codes === spans, `guides/${n}.html draws its ${spans} inline code span(s) as <code>`, `got ${codes} <code>${main.includes('&lt;code&gt;') ? ', and <code> escaped as text' : ''}`);
     const steps = (bare.match(/^\d+\. /gm) ?? []).length;
-    const olItems = [...main.matchAll(/<ol>([\s\S]*?)<\/ol>/g)].reduce((t, m) => t + (m[1].match(/<li>/g) ?? []).length, 0);
+    const olItems = [...main.matchAll(/<ol(?: start="\d+")?>([\s\S]*?)<\/ol>/g)].reduce((t, m) => t + (m[1].match(/<li>/g) ?? []).length, 0);
     ok(olItems === steps, `guides/${n}.html draws its ${steps} numbered step(s) in an <ol>`, `got ${olItems} <li> in <ol>`);
+    const numbered = [...bare.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
+    const counted = [...main.matchAll(/<ol(?: start="(\d+)")?>([\s\S]*?)<\/ol>/g)].flatMap((m) => (m[2].match(/<li>/g) ?? []).map((_, i) => Number(m[1] ?? 1) + i));
+    ok(JSON.stringify(counted) === JSON.stringify(numbered), `guides/${n}.html numbers its steps as written`, `got ${counted.join(' ')}, expected ${numbered.join(' ')}`);
     const h2s = [...bare.matchAll(/^## (.+)$/gm)].map((m) => m[1].replace(/[`*]/g, '').trim());
-    const tocAside = /<aside class="toc"[\s\S]*?<\/aside>/.exec(html)?.[0] ?? '';
-    const toc = [...tocAside.matchAll(/<a href="#[^"]+">([\s\S]*?)<\/a>/g)].map((m) => text(m[1]).trim());
+    const listOf = (re: RegExp): string[] => [...(re.exec(html)?.[0] ?? '').matchAll(/<a href="#[^"]+">([\s\S]*?)<\/a>/g)].map((m) => text(m[1]).trim());
+    const tabs = listOf(/<nav class="tabs" aria-label="On this page">[\s\S]*?<\/nav>/), folded = listOf(/<details class="on-page"><summary>On this page<\/summary>[\s\S]*?<\/details>/);
     const wantToc = h2s.length > 1 ? h2s : [];
-    ok(/On this page/.test(tocAside) === wantToc.length > 0 && JSON.stringify(toc) === JSON.stringify(wantToc), `guides/${n}.html draws "On this page" from its ${h2s.length} ## heading(s)`, `got ${JSON.stringify(toc)}`);
+    ok(JSON.stringify(tabs) === JSON.stringify(wantToc) && JSON.stringify(folded) === JSON.stringify(wantToc), `guides/${n}.html draws "On this page" from its ${h2s.length} ## heading(s), as a row and as the phone's list`, `got ${JSON.stringify(tabs)} and ${JSON.stringify(folded)}`);
     const at = order.indexOf(`${n}.html`);
     const pager = /<nav class="pager"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
     const prevHref = /<a class="prev" href="([^"]+)"><small>Previous<\/small>/.exec(pager)?.[1] ?? null;
@@ -188,7 +228,7 @@ try {
   for (const n of names) {
     const html = pages.get(n) ?? '';
     const broken: string[] = [];
-    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+    for (const [, href] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (/^[a-z]+:/.test(href)) continue;
       const url = new URL(href.replace(/&amp;/g, '&'), `http://docs.test/docs/guides/${n}.html`);
       let target = url.pathname === `/docs/guides/${n}.html` ? html : null;
@@ -201,11 +241,87 @@ try {
     }
     ok(broken.length === 0, `every link on guides/${n}.html resolves`, broken.join('; '));
   }
-  const tpl = await get('/docs/guides/_page.html');
-  ok(tpl.status === 404, 'GET /docs/guides/_page.html is refused: the template is not a page', `got ${tpl.status}`);
-  const landing = (await get('/docs/')).body.toString('utf8');
-  const landingGuides = [...landing.matchAll(/<ul class="glist"[\s\S]*?<\/ul>/g)].flatMap((m) => [...m[0].matchAll(/href="guides\/([^"]+)"/g)].map((x) => x[1]));
+  // ── Release notes and reports (#5983) ────────────────────────────────────────────────────────────
+  const drawnNames = names.map((n) => `guides/${n}`);
+  for (const [section, crumbName, floor] of [['releases', 'Release notes', 8], ['reports', 'Reports', 7]] as const) {
+    const DIR = join(REPO, 'docs/public', section);
+    const found = readdirSync(DIR).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort();
+    ok(found.length >= floor, `docs/public/${section} holds ${found.length} pages (floor ${floor})`);
+    const listed = [...readFileSync(join(DIR, 'index.md'), 'utf8').matchAll(/^\| \[[^\]]+\]\(([\w.-]+)\.md\)/gm)].map((m) => `${m[1]}.html`);
+    ok(listed.length === found.length - 1, `${section}/index.md's table lists every page beside it`, `lists ${listed.length} of ${found.length - 1}`);
+    const folder = await get(`/docs/${section}/`);
+    ok(folder.status === 200 && folder.body.equals((await get(`/docs/${section}/index.html`)).body), `GET /docs/${section}/ answers its index page`, `got ${folder.status}`);
+    for (const n of found) {
+      const at = `${section}/${n}`;
+      drawnNames.push(at);
+      const r = await get(`/docs/${at}.html`);
+      const html = r.body.toString('utf8');
+      ok(r.status === 200 && r.type.startsWith('text/html'), `GET /docs/${at}.html answers 200 text/html`, `got ${r.status} ${r.type}`);
+      const source = await get(`/docs/${at}.md`);
+      const md = readFileSync(join(DIR, `${n}.md`), 'utf8');
+      ok(source.status === 200 && source.body.toString('utf8') === md, `GET /docs/${at}.md still answers the markdown`);
+      const h1 = /^# (.+)$/m.exec(md)?.[1].replace(/[`*]/g, '') ?? '';
+      const got = text(/<h1>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '');
+      ok(h1.length > 0 && got === h1, `${at}.html's heading is the .md's "# ${h1}"`, `got "${got}"`);
+      const main = articleOf(html);
+      // A star before a dot is a name pattern the report writes, `*.Row`, not markdown.
+      const prose = text(main.replace(/<code>[\s\S]*?<\/code>/g, ''));
+      const left = MARKDOWN.exec(prose) ?? /\*(?!\.)|<\/?(?:details|summary)>|\{\{/.exec(prose);
+      ok(main.length > 0 && !left, `${at}.html has no markdown left in its text`, left ? `found "${left[0].trim()}" in …${prose.slice(Math.max(0, left.index - 60), left.index + 60).replace(/\s+/g, ' ')}…` : 'no <main>');
+      ok(pathOf(html) === (n === 'index' ? `Prism3 docs / ${crumbName}` : `Prism3 docs / ${crumbName} / ${h1}`), `${at}.html's path line names the page`, `got "${pathOf(html)}"`);
+      const turns = ['index.html', ...listed], i = turns.indexOf(`${n}.html`);
+      const pager = ['prev', 'next'].map((w) => new RegExp(`<a class="${w}" href="([^"]+)">`).exec(html)?.[1] ?? null);
+      ok(JSON.stringify(pager) === JSON.stringify([turns[i - 1] ?? null, turns[i + 1] ?? null]), `${at}.html's Previous and Next follow ${section}/index.md's table`, `got ${pager.join(', ')}`);
+      const count = (re: RegExp, s: string) => (s.match(re) ?? []).length;
+      const want = { items: count(/^(?:-|\d+\.) /gm, md), rows: count(/^\|/gm, md) - count(/^\|[\s|:-]+\|$/gm, md), folds: count(/^<details>$/gm, md), headings: count(/^#{2,3} /gm, md) };
+      const drew = { items: count(/<li>/g, main), rows: count(/<tr>/g, main), folds: count(/<details><\/details>|<details>/g, main), headings: count(/<h[23] id=/g, main) };
+      ok(JSON.stringify(drew) === JSON.stringify(want), `${at}.html draws every list item, table row, fold and heading`, `drew ${JSON.stringify(drew)}, the .md has ${JSON.stringify(want)}`);
+    }
+  }
+
+  // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
+  for (const n of names) {
+    const want = [...readFileSync(join(GUIDES, `${n}.md`), 'utf8').matchAll(/^!\[([^\]]+)\]\((img\/[\w-]+)-light\.png\)$/gm)];
+    const html = pages.get(n) ?? '';
+    ok((html.match(/<img /g) ?? []).length === want.length * 2, `guides/${n}.html draws its ${want.length} picture(s), each in light and dark`);
+    for (const [, alt, src] of want) for (const theme of ['light', 'dark']) {
+      const r = await get(`/docs/guides/${src}-${theme}.png`);
+      ok(r.type === 'image/png' && r.body.length <= 100_000 && html.includes(`<img class="on-${theme}" src="${src}-${theme}.png" alt="${alt}"`), `guides/${src}-${theme}.png is a PNG of at most 100 KB, drawn with its description`, `got ${r.status} ${r.type}, ${r.body.length} bytes`);
+    }
+  }
+  const tpl = await get('/docs/_page.html');
+  ok(tpl.status === 404, 'GET /docs/_page.html is refused: the template is not a page', `got ${tpl.status}`);
+
+  // ── The shell (#5983) ────────────────────────────────────────────────────────────────────────────
+  // The home page is `index.html`'s content inside it, whole: the page the studio's and the plugin's Docs links open (Q384).
+  const home = await get('/docs/');
+  const landing = home.body.toString('utf8');
+  const content = readFileSync(join(REPO, 'docs/public/index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '').trim();
+  ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(content), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
+  ok((await get('/docs/index.html')).body.equals(home.body), 'GET /docs/index.html answers the same page');
+  const landingGuides = [...content.matchAll(/href="guides\/([^"]+)"/g)].map((m) => m[1]).filter((h) => h !== 'features.html');
   ok(JSON.stringify(landingGuides) === JSON.stringify(order), "the landing page lists the guide pages in index.md's order", `got ${landingGuides.join(', ')}`);
+  const lost404 = await get('/docs/no/such/page');
+  ok(lost404.status === 404 && lost404.type.startsWith('text/html'), 'an address nothing is at answers 404 with a page', `got ${lost404.status} ${lost404.type}`);
+  /** The rail below its guides, from this file: every link, and the pages each one stands for. */
+  const RAIL = ['guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html'];
+  const latest = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string }[] }).releases[0].version;
+  const shells: [string, string, string][] = [['index.html', landing, ''], ['404.html', lost404.body.toString('utf8'), '/docs/']];
+  for (const n of drawnNames) shells.push([`${n}.html`, (await get(`/docs/${n}.html`)).body.toString('utf8'), '../']);
+  for (const [at, html, root] of shells) {
+    const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
+    const links = [...rail.matchAll(/<li><a href="([^"]+)"/g)].map((m) => m[1]);
+    const want = [...order.map((h) => `guides/${h}`), ...RAIL].map((h) => root + h);
+    ok(JSON.stringify(links) === JSON.stringify(want), `${at}'s rail lists the guides in index.md's order, then the reference pages`, `got ${links.join(', ')}`);
+    const current = [...rail.matchAll(/<li><a href="([^"]+)" aria-current="(\w+)"/g)].map((m) => `${m[1].slice(root.length)} ${m[2]}`);
+    const [section, page] = at.split('/');
+    const here = want.includes(root + at) ? [`${at} page`] : /^(releases|reports)$/.test(section) && page ? [`${section}/index.html true`] : [];
+    ok(JSON.stringify(current) === JSON.stringify(here), `${at}'s rail marks where it is`, `got ${current.join(', ') || 'nothing'}, expected ${here.join(', ') || 'nothing'}`);
+    ok(/<body>\s*<a class="skip" href="#main">/.test(html) && html.includes('<main id="main" tabindex="-1">') && (html.match(/<h1[ >]/g) ?? []).length === 1, `${at} opens with the skip link, and holds one main and one h1`);
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    ok(new Set(ids).size === ids.length && !html.includes('{{'), `${at} repeats no id and leaves no slot unfilled`, ids.filter((id, i) => ids.indexOf(id) !== i).join(', '));
+    ok(html.includes(`<span>Prism3 ${latest}</span>`), `${at}'s foot names the newest release, ${latest}`);
+  }
 
   // ── Agent entry points (#5171) ───────────────────────────────────────────────────────────────────
   const llmsMd = readFileSync(join(REPO, 'docs/public/llms.txt'), 'utf8');
@@ -236,16 +352,62 @@ try {
   // The deploy: the real site build, as a child process, writes the bytes the dev server answers.
   const build = spawnSync(process.execPath, [join(HERE, 'build-site.mjs')], { cwd: HERE, encoding: 'utf8', env: { ...process.env, VERCEL_GIT_COMMIT_SHA: '' } });
   ok(build.status === 0, 'build-site.mjs exits 0', `exit ${build.status}\n${(build.stderr || build.stdout || '').slice(-800)}`);
-  for (const n of names) {
-    const built = join(HERE, 'public/docs/guides', `${n}.html`);
-    const served = (await get(`/docs/guides/${n}.html`)).body;
-    ok(existsSync(built) && readFileSync(built).equals(served), `public/docs/guides/${n}.html is what GET /docs/guides/${n}.html answers, byte for byte`);
+  for (const n of ['index', ...drawnNames]) {
+    const built = join(HERE, 'public/docs', `${n}.html`);
+    const served = (await get(`/docs/${n}.html`)).body;
+    ok(existsSync(built) && readFileSync(built).equals(served), `public/docs/${n}.html is what GET /docs/${n}.html answers, byte for byte`);
   }
   for (const f of ['llms.txt', 'llms-full.txt', 'docs/llms.txt', 'docs/llms-full.txt']) {
     const built = join(HERE, 'public', f);
     ok(existsSync(built) && readFileSync(built).equals((await get(`/${f}`)).body), `#5171: the site build writes public/${f}, byte for byte what the dev server answers`);
   }
-  ok(!existsSync(join(HERE, 'public/docs/guides/_page.html')), 'the site build does not publish the _page.html template');
+  // #5983: a page with no picture yet carries none, rather than a frame saying one is coming. Every text file the build
+  // wrote under /docs is read, the markdown agents fetch included.
+  const builtDocs = readdirSync(join(HERE, 'public/docs'), { recursive: true }).map(String).filter((f) => /\.(html|md|txt)$/.test(f));
+  const framed = builtDocs.filter((f) => /screenshot (to come|placeholder)/i.test(readFileSync(join(HERE, 'public/docs', f), 'utf8')));
+  ok(names.every((n) => builtDocs.includes(join('guides', `${n}.html`))) && framed.length === 0, `no built page holds an empty picture frame ("Screenshot to come"): ${builtDocs.length} files read`, framed.join(', '));
+
+  // ── The built site's links (#5983) ───────────────────────────────────────────────────────────────
+  const SITE = join(HERE, 'public');
+  const REPO_LINK = /^https:\/\/github\.com\/prism-ds\/prism3\/(?:blob|tree)\/main\//;
+  const SITE_LINK = /^https:\/\/prism3-ds\.vercel\.app\//;
+  /** The headings a markdown file's `#fragment` can name, as GitHub writes them. */
+  const anchors = (md: string): string[] => [...md.replace(/^```[\s\S]*?^```/gm, '').matchAll(/^#{1,6} (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-'));
+  /** Why `file#hash` is not somewhere a reader can land, or null. */
+  const lands = (file: string, hash: string, folderNeedsIndex: boolean): string | null => {
+    if (!existsSync(file)) return 'no such file';
+    if (statSync(file).isDirectory()) { if (!folderNeedsIndex) return null; file = join(file, 'index.html'); if (!existsSync(file)) return 'a folder with no index page'; }
+    if (!hash) return null;
+    const id = decodeURIComponent(hash.slice(1)), body = readFileSync(file, 'utf8');
+    return (file.endsWith('.html') ? body.includes(` id="${id}"`) : anchors(body).includes(id)) ? null : `no heading "${id}"`;
+  };
+  const sources = ['404.html', 'llms.txt', 'llms-full.txt', ...builtDocs.map((f) => `docs/${f.split(sep).join('/')}`)];
+  // A link's words are its own, and the one line beside it in a row of links.
+  const broken: string[] = [], unsaid: string[] = [], kinds = new Set<string>();
+  let read = 0;
+  for (const f of sources) {
+    const page = f.endsWith('.html');
+    const body = readFileSync(join(SITE, f), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const links = page
+      ? [...body.replace(/<script\b[^>]*>[^<][\s\S]*?<\/script>/g, '').matchAll(/<(a|link|script|img)\b[^>]*?\s(?:href|src)="([^"]+)"[^>]*>(?:([\s\S]*?<\/a>(?:<span>[^<]*<\/span>)?))?/g)].map((m) => ({ tag: m[1], to: m[2].replace(/&amp;/g, '&'), label: text(m[3] ?? '') }))
+      : [...body.replace(/^```[\s\S]*?^```/gm, '').matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)].map((m) => ({ tag: '', to: m[2], label: m[1] }));
+    if (links.length) kinds.add(f.split('/').slice(0, -1).join('/') + (page ? ' pages' : ' text'));
+    for (const { tag, to, label } of links) {
+      read++;
+      const url = new URL(to, `http://site.test/${f}`);
+      const why = REPO_LINK.test(to) ? lands(join(REPO, to.replace(REPO_LINK, '').split('#')[0]), url.hash, false)
+        : SITE_LINK.test(to) || url.host === 'site.test' ? lands(join(SITE, decodeURIComponent(url.pathname)), url.hash, true) : null;
+      if (why) broken.push(`${f} → ${to}: ${why}`);
+      const name = url.pathname.split('/').pop() ?? '';
+      if (tag === 'a' && url.host === 'site.test' && /\.(md|json|txt)$/.test(name) && !label.includes(name) && !/plain text/i.test(label)) unsaid.push(`${f} → ${to} ("${label.replace(/\s+/g, ' ').trim()}")`);
+    }
+  }
+  // The page kinds a reader can open, typed here: a scan that lost one would report the rest as the whole site.
+  const lost = [' pages', 'docs pages', 'docs/guides pages', 'docs/releases pages', 'docs/reports pages', 'docs/guides text', 'docs/releases text', 'docs/reports text', ' text'].filter((k) => !kinds.has(k));
+  ok(lost.length === 0 && read >= 600 && existsSync(join(SITE, 'docs/ecosystem/index.html')), `the link check read every page kind (${sources.length} files, ${read} links, floor 600)`, `no links read from: ${lost.join(', ')}`);
+  ok(broken.length === 0, 'every link in the built docs resolves', broken.slice(0, 10).join('\n      '));
+  ok(unsaid.length === 0, 'no page links markdown, JSON or text without saying so', unsaid.slice(0, 10).join('\n      '));
+  ok(!existsSync(join(HERE, 'public/docs/_page.html')), 'the site build does not publish the _page.html template');
 
   const other = await get('/index.html');
   ok(other.status === 418, 'a path outside /docs is passed on, not answered', `got ${other.status}`);

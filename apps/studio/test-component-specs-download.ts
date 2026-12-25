@@ -25,8 +25,10 @@ const rig = () => {
     log: (message: string) => { logs.push(message); } };
 };
 /** Settles with the rejection if there is one, so an unhandled throw fails an assertion rather than the process. */
+let handed: boolean | null = null;
 const run = async (r: ReturnType<typeof rig>): Promise<string | null> => {
-  try { await downloadComponentSpecs(input, 'sample', r.download, r.log); return null; } catch (e) { return String(e); }
+  handed = null;
+  try { handed = await downloadComponentSpecs(input, 'sample', r.download, r.log); return null; } catch (e) { return String(e); }
 };
 
 (async () => {
@@ -35,6 +37,7 @@ const run = async (r: ReturnType<typeof rig>): Promise<string | null> => {
   let r = rig();
   ok(await run(r) === null, 'the download settles without throwing');
   ok(r.downloads.length === 0 && r.logs.join('|') === 'component specs: the chunk did not load', 'no file, one log line');
+  ok(handed === false, '#5913: it answers false, so Export can say it failed');
 
   console.log('\n2. An exporter that throws downloads nothing and is logged (#4561)');
   provideComponentSpecsExporter({ fileNames: () => [], files: () => { throw new Error('exporter broke'); } });
@@ -42,12 +45,14 @@ const run = async (r: ReturnType<typeof rig>): Promise<string | null> => {
   ok(await run(r) === null, 'the download settles without throwing');
   ok(r.downloads.length === 0, 'no file is downloaded');
   ok(r.logs.join('|') === 'component specs: the exporter threw', 'one log line names the exporter');
+  ok(handed === false, '#5913: it answers false, so Export can say it failed');
 
   console.log('\n3. A working exporter hands over every file, in order, as one download (#4303)');
   provideComponentSpecsExporter({ fileNames: () => [], files: (_i, slug) => [{ name: `${slug}.a.json`, text: '{}' }, { name: `${slug}.b.json`, text: '{}' }] });
   r = rig();
   ok(await run(r) === null && r.logs.length === 0, 'no error, nothing logged');
   ok(r.downloads.join('|') === 'sample: sample.a.json,sample.b.json', 'both files, in order, in one download');
+  ok(handed === true, '#5913: it answers true');
 
   console.log(`\n${executed - failed}/${executed} component-specs-download assertions passed.`);
   if (failed) process.exit(1);

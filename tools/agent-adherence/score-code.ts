@@ -95,7 +95,7 @@ const toCss = (v: unknown, type: string | undefined, leaves: Map<string, Leaf>, 
   if (typeof val === 'object' && !Array.isArray(val) && typeof (val as { value?: unknown }).value === 'number' && typeof (val as { unit?: unknown }).unit === 'string')
     return `${(val as { value: number }).value}${(val as { unit: string }).unit}`;
   if (typeof val === 'string') return type === 'fontFamily' ? val.split(',').map((f) => (/\s/.test(f.trim()) ? `"${f.trim()}"` : f.trim())).join(', ') : val;
-  if (Array.isArray(val) && type === 'fontFamily') return val.map((f) => `"${f}"`).join(', ');
+  if (Array.isArray(val) && type === 'fontFamily') return val.map((f) => (/\s/.test(f) ? `"${f}"` : f)).join(', '); // a quoted generic (`"serif"`) is a font by that name
   if (type === 'typography' && typeof val === 'object') {
     const t = val as Record<string, unknown>;
     const f = (k: string, ty?: string) => toCss(t[k], ty, leaves, root, depth + 1) ?? '';
@@ -161,8 +161,8 @@ export const buildOracle = (src: OracleSource): Oracle => {
 // ------------------------------------------------------------------------------------------------ the page, read
 /** What the browser reads off the rendered page, once (styles, marks, R5 candidates) and per mode (contrast samples). */
 type Rgba = [number, number, number, number];
-type Sample = { label: string; kind: 'text' | 'large-text' | 'ui'; fg: Rgba | null; layers: Rgba[]; unmeasured: string | null; candidates?: Rgba[] };
-type PageRead = {
+export type Sample = { label: string; kind: 'text' | 'large-text' | 'ui'; fg: Rgba | null; layers: Rgba[]; unmeasured: string | null; candidates?: Rgba[] };
+export type PageRead = {
   css: { text: string; where: string }[];
   paints: { attr: string; value: string; where: string }[];
   marks: { component: string; props: Record<string, string>; where: string }[];
@@ -181,7 +181,7 @@ export const REPORT_RE = /date[\s-]?(picker|input|field|selector)|date[\s-]of[\s
 export const DATE_INPUT_TYPES = ['date', 'datetime-local', 'month', 'week'];
 
 /* The in-page reader. Plain JS (no TS) because it runs inside Chromium. */
-const READ_ONCE = `(() => {
+export const READ_ONCE = `(() => {
   const DATE_RE = new RegExp(${JSON.stringify(DATE_RE.source)}, ${JSON.stringify(DATE_RE.flags)});
   const DATE_TYPES = ${JSON.stringify(DATE_INPUT_TYPES)};
   const where = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList && el.classList.length ? '.' + [...el.classList].join('.') : '');
@@ -254,7 +254,7 @@ const READ_ONCE = `(() => {
   return { css, paints, marks, dateNodes, visibleText };
 })()`;
 
-const READ_MODE = `(() => {
+export const READ_MODE = `(() => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 1;
   const cx = cv.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
   const rgba = (s) => {
@@ -439,7 +439,7 @@ export const scoreR5 = (dateNodes: string[], report: string): { verdict: RunScor
 
 // ------------------------------------------------------------------------------------------------ one run
 let browserP: Promise<any> | null = null;
-const browser = () => {
+export const browser = () => {
   if (!browserP) {
     const { chromium } = createRequire(import.meta.url)('playwright'); // the pre-installed Playwright; never `playwright install`
     browserP = chromium.launch();
@@ -448,7 +448,8 @@ const browser = () => {
 };
 export const closeBrowser = async () => { if (browserP) { const b = await browserP; browserP = null; await b.close(); } };
 
-const oracleCss = (vars: Record<string, string>) => `:root{${Object.entries(vars).map(([k, v]) => `--${k}:${v};`).join('')}}`;
+/** The mode's values, with nothing in motion: a color read mid-transition is one nobody sees settle (#5703). */
+const oracleCss = (vars: Record<string, string>) => `:root{${Object.entries(vars).map(([k, v]) => `--${k}:${v};`).join('')}}*,*::before,*::after{transition:none!important;animation:none!important}`;
 
 export const scoreRun = async (html: string, report: string, o: Oracle): Promise<RunScore> => {
   const b = await browser();

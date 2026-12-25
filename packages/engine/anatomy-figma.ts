@@ -390,6 +390,9 @@ export type FigmaNodePlan = {
    *  the instance is resized). Carried ONLY on a pinned glyph, so every other plan is byte-identical. In
    *  `readVarsOwn`, so the emit gate verifies the name like the ring's. */
   cornerInset?: string;
+  /** With `cornerInset`: the child sits in the bottom LEFT corner, `x` the inset itself, constrained `MIN`/`MAX`. Only a
+   *  right-to-left set's plan carries it (#5510, `rtl-plan.ts`), so every left-to-right plan is byte-identical. */
+  cornerEdge?: 'MIN';
   /** For a `FRAME` pinned across its parent's BOTTOM EDGE (`PartDef.foot`, Link's current-page bar, #2872): taken out
    *  of the auto-layout flow, sized to the parent's width at its own bound height, placed flush with the parent's
    *  bottom (`x = 0`, `y = parent height − its height`) and constrained `STRETCH`/`MAX`, so it follows the bottom edge
@@ -567,6 +570,10 @@ export type FigmaNodePlan = {
    *  `n.textAutoResize ?? 'WIDTH_AND_HEIGHT'`. Paired with `layoutGrow: 1` for a wrapping label: the grow
    *  fixes the width and this lets the height flow. Set from `PartDef.wrap`. */
   textAutoResize?: 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE' | 'NONE';
+  /** For a `TEXT` node: `'RIGHT'` on every text of a right-to-left set (#5510, `rtl-plan.ts`), where it shows wherever the
+   *  box is wider than its words, or wraps. Both executors read `n.textAlignHorizontal ?? 'LEFT'`, and no left-to-right plan
+   *  carries it. */
+  textAlignHorizontal?: 'RIGHT';
   /** For a `TEXT` node that HUGS AND WRAPS (#1762, `PartDef.wrap: 'hug'`): the literal px its auto-width box
    *  wraps at. The node stays `WIDTH_AND_HEIGHT` with no `layoutGrow`, so it is as wide as its text up to this
    *  width, and a sibling after it sits right after the last word. DERIVED, not stated: the root's
@@ -754,6 +761,10 @@ export type AnatomyPlan = {
    *  declare `['intent', 'appearance', 'size']` and this preserves declaration order. */
   gridAxisOrder: string[];
   root: FigmaNodePlan;
+  /** On a member of an `rtlSets` set: its set's property names in the order the panel lists them, which is the
+   *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
+   *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
+  propertyOrder?: string[];
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
   codeOnly: string[];
@@ -1247,7 +1258,10 @@ export const fillsAxis = (def: ComponentDef, name: string, axis: Axis): boolean 
   if (!declared) return false;
   // A ROOT BUILT AT ITS PLACEMENT WIDTH (#1757) is bounded across: it is FIXED at that width until a host's
   // stretch overrides it (#2292) — the validator's `boundsX` reads it the same way.
-  const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && pp.minWidth !== undefined)
+  // A BOUND FLOOR counts as the literal `minWidth` does (#1758): `minWidthKey` across, and `minHeight` down a ROW, which a
+  // child stretches across. Not down a COLUMN: a child grown there froze the column in real Figma (`lint-fill-under-hug.ts`).
+  const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && (pp.minWidth !== undefined || pp.minWidthKey !== undefined))
+    || (axis === 'y' && pp.layout.direction === 'row' && pp.minHeight !== undefined)
     || (axis === 'x' && parent === a.root && pp.placementWidth !== undefined)
     || (axis === 'y' && parent === a.root && pp.placementHeight !== undefined) || fillsAxis(def, parent!, axis);
   return bounded;
@@ -1793,6 +1807,15 @@ export const figmaAnatomyPlan = (
     // A list since #2318: the field's ring is present at `focus-visible` and at `focus-visible-filled`.
     if (p?.kind === 'absolute') return state !== undefined && whenStates(p).includes(state);
     return !p?.optional;
+  };
+
+  /* #6200: is the first-line pair's glyph cell drawn around another part here, and not the glyph? A cell as
+   * tall as the line, which centers what it holds, keeps its pair (#5483, Menu item: 18px icons in a 20px cell). */
+  const glyphCellTaken = (f: { glyph: string; glyphCell: string }): boolean => {
+    const cell = a.parts[f.glyphCell];
+    if (cell?.minHeight === f.glyph && cell.layout?.align === 'center') return false;
+    const drawn = (a.parts[f.glyphCell]?.children ?? []).filter(present);
+    return drawn.length > 0 && !drawn.some((k) => a.parts[k]?.size === f.glyph);
   };
 
   /* #3058: is this part BUILT HIDDEN at this coordinate? A `hiddenWhenAbsent` box whose VARIANT gate fails here, read
@@ -2537,7 +2560,8 @@ export const figmaAnatomyPlan = (
       // other box's plan is byte-identical. `anatomyErrors` asserts the parent bounds its main axis.
       ...((p.kind === 'box' || p.kind === 'nest') && p.grow ? { layoutGrow: 1 } : {}),
       // THE FIRST-LINE PAIR (#3360): carried ONLY on a row declaring it, the glyph key resolved to its variable NAME.
-      ...(p.kind === 'box' && p.firstLine
+      // Not where another part has the glyph's cell (#6200): List item's bullet and number, one line tall, need no pad.
+      ...(p.kind === 'box' && p.firstLine && !glyphCellTaken(p.firstLine)
         ? { firstLine: { glyph: varOf(p.firstLine.glyph), text: p.firstLine.text, glyphCell: p.firstLine.glyphCell, textCell: p.firstLine.textCell } }
         : {}),
       // THE RESERVED LINES (textarea's `rows`), carried ONLY on a `text` part declaring `lines`, as the
@@ -2606,15 +2630,15 @@ export const figmaAnatomyPlan = (
       // other plan is byte-identical.
       ...(p.kind === 'vector' && p.scaleWithParent ? { absoluteCenter: true, absoluteScale: true } : {}),
       // A GLYPH DRAWN OVER ITS PARENT'S IN-FLOW CHILD (#2670, `PartDef.stackCentered`): lifted and centered by the same
-      // path, its constraints CENTER/CENTER. Only on such a vector, so every other plan is byte-identical.
-      ...(p.kind === 'vector' && p.stackCentered ? { absoluteCenter: true } : {}),
+      // path, its constraints CENTER/CENTER. Only on such a glyph (a vector, or a nested icon button, #5047), so every other plan is byte-identical.
+      ...((p.kind === 'vector' || p.kind === 'nest') && p.stackCentered ? { absoluteCenter: true } : {}),
       // The out-of-flow half of the #612 fix, on the two nodes it concerns: the overlay is centered
       // absolutely, and the part it covers holds its cell at zero opacity. Both are keyed off
       // `overlaidPart`, so when the overlay lands on a real cell (`replaces` present) neither appears
       // and the projection is byte-identical to before — which is what keeps this change to the 108
       // rows that were actually wrong.
       ...(overlaidPart && name === activeOverlay?.[0] ? { absoluteCenter: true, absoluteCenterOn: overlaidPart } : {}),
-      ...(overlaidPart && name === overlaidPart ? { zeroOpacity: true } : {}),
+      ...((overlaidPart && name === overlaidPart) || p.strut ? { zeroOpacity: true } : {}),
       ...(chars !== undefined ? { characters: chars } : {}),
       ...(textDef !== undefined && textDef !== chars ? { textDefault: textDef } : {}),
       ...(propertyRef ? { propertyRef } : {}),
@@ -3615,6 +3639,25 @@ export const applyOutlineInteraction = (def: ComponentDef, method: Theme['outlin
 };
 
 /**
+ * A def resolved against `exactBrandColor` (#5976, owner Q-P4.1 A, .5 A): `sets` are the button sets whose light fill keeps the
+ * brand color as entered (`exactColorSets`). A filled button on one draws the fill's edge. The keys name each state and none is
+ * bare, so the disabled treatment, which restyles only what a control has at rest, finds no edge to draw. A selected control
+ * on one keeps the fill, hover, press and mark it has without the setting, which the button's roles no longer hold. Identity
+ * for an empty list, which is every brand with the setting off.
+ */
+export const applyExactColor = (def: ComponentDef, sets: readonly string[]): ComponentDef => {
+  const set = sets.find((s) => Object.values(def.tokens).some((ref) => ref === `color.interactive.${s}.fill.rest` || ref === `color.interactive.${s}.fill.selected`));
+  if (!set) return def;
+  const at = `color.interactive.${set}`;
+  if (Object.values(def.tokens).includes(`${at}.fill.selected`)) {
+    const own: Record<string, string> = { [`${at}.fill.hover`]: `${at}.selected-fill.hover`, [`${at}.fill.pressed`]: `${at}.selected-fill.pressed`, [`${at}.on-fill`]: `${at}.on-selected-fill` };
+    return { ...def, tokens: Object.fromEntries(Object.entries(def.tokens).map(([k, ref]) => [k, own[ref] ?? ref])) };
+  }
+  if (def.tokens['filled.fill'] !== `${at}.fill.rest`) return def;
+  return { ...def, tokens: { ...def.tokens, ...Object.fromEntries(def.states.map((s) => [`filled.border.${s}`, `${at}.fill-edge`])) } };
+};
+
+/**
  * Every variant the def's Figma projection DECLARES, as plans — the whole set, ready for either executor.
  *
  * WHY THIS EXISTS AT ALL. `figmaAnatomyPlan` builds ONE plan and both executors take `AnatomyPlan[]`, so
@@ -3988,7 +4031,11 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
-  return grouped;
+  // A right-to-left set lists its properties as the left-to-right set does (#5510, `AnatomyPlan.propertyOrder`).
+  const order = plans[0]?.propertyOrder;
+  if (!order) return grouped;
+  const at = (p: FigmaPropertyPlan): number => { const i = order.indexOf(p.name); return i < 0 ? order.length : i; };
+  return grouped.sort((a, b) => at(a) - at(b));
 };
 
 /** Every Figma text style a plan applies. */
@@ -4248,6 +4295,13 @@ export const NEST_TARGET_SLOT = '__NEST_TARGET__';
  *  <name>`, `.swapTarget -> <name>`), as the nest path's COMPONENT_SET row does, and that keeps the paste payload's copy
  *  one constant with no runtime substitution — it ships in every chunk's shell, where #1798 holds the bytes. */
 export const AMBIGUOUS_COMPONENT = 'found more than one COMPONENT of that name; neither is used. Rename or remove one, then rebuild';
+
+/** A Figma variable mode, by the names a person sees: a right-to-left set's `script` / `arabic` (#5510). Both executors
+ *  measure in it and leave the finished set in it. */
+export type ScriptModeRef = { collection: string; mode: string };
+/** The one miss for a file without that mode, worded once for both executors. DRAFT. */
+export const scriptModeMiss = (at: ScriptModeRef): string =>
+  `${at.collection}.${at.mode} -> NOT IN THIS FILE (measured and shown in the file's own type; apply the theme with this script on, then rebuild)`;
 
 export const nestMissAdvice = (found: 'COMPONENT_SET' | 'INSTANCE' | 'OTHER' | 'ABSENT' | 'AMBIGUOUS', target?: string): string => {
   switch (found) {
@@ -4684,7 +4738,7 @@ export const SWAP_NO_PROPERTY = 'the property is NOT created, so this slot is no
 export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
   'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control',
-  'radio-row', 'radio-group', 'switch-control', 'switch-row', 'select', 'veil', 'image', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs',
+  'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row', 'select', 'veil', 'image', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs',
   'divider', '_accordion-indicator', 'accordion', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'list-item',
   'list', 'segmented-control-segment', 'segmented-control', 'link',
   'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'number-input', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',

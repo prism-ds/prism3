@@ -4,22 +4,24 @@
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
 import { generateRamp, autoPlaceStep, type Step } from './ramp';
-import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
+import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, type Density, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
 import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C, type OKLCH } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
+import { assertBrandTypes, withoutBlanks } from './brand-shape';
 import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
-import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
+import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, RAMP_STRENGTH_VALUES, holdsStrength, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
+import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, HUELESS_HERO_C, inRedTerritory, hueDist, RED_CHROMA_FLOOR, RED_HUE_SPAN, dangerPlaced, dangerCopiesPrimary, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
-import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
+import { fontNameError } from './font-name';
+import { faceLacks, knownWeightsOf, NAMED_WEIGHTS, nearestWeight } from './face-weights';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
-import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
+import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
 import { fileBrandSlug, generatedBrandModes, modesAsBrands } from './brand-mode';
@@ -54,8 +56,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // choice made FOR the author is as visible as one they made themselves.
   // #4133 (owner decision A, 2026-11-19): a hex anchor becomes OKLCH first, with a note naming the converted value,
   // so nothing past this line sees a string where an anchor goes.
-  const hexed = resolveHexAnchors(brandInput);
+  const hexed = resolveHexAnchors(withoutBlanks(brandInput));   // a blank setting is one not set
   notes.push(...hexed.notes);
+  // Every field's type, before anything reads one (`brand-shape.ts`). Below this line a value is the kind the field takes.
+  assertBrandTypes(hexed.input);
   const resolved = resolveVocabulary(hexed.input);
   // #5642: one font spelled two ways, by case or spacing, is one name past this line.
   const input = oneSpellingPerFont(resolved.input as BrandInput);
@@ -338,6 +342,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'neutralEmphasis', value: input.neutralEmphasis, options: ['subtle', 'strong'] },
     { path: 'raisedSurface', value: input.raisedSurface, options: RAISED_SURFACE_VALUES },
     { path: 'scrimStrength', value: input.scrimStrength, options: SCRIM_STRENGTH_VALUES },
+    { path: 'rampStrength', value: input.rampStrength, options: RAMP_STRENGTH_VALUES },
     { path: 'secondaryTextGround', value: input.secondaryTextGround, options: SECONDARY_TEXT_GROUND_VALUES },
     { path: 'interactiveGround', value: input.interactiveGround, options: INTERACTIVE_GROUND_VALUES },
     { path: 'interactiveBorder', value: input.interactiveBorder, options: INTERACTIVE_BORDER_VALUES },
@@ -380,6 +385,22 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (value === undefined) continue;
     if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)
       throw new Error(`${path}: ${JSON.stringify(value)} is out of range — must be a finite number in [${min}, ${max}]`);
+  }
+  // Every font name the brand sets, wherever it sets it (`font-name.ts`): a category's stack, a mode's, the library, a
+  // script's font and a face pin.
+  const faces = input.typography;
+  const stacks = (at: string, f: object | undefined): [string, unknown][] =>
+    Object.entries(f ?? {}).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).map((n): [string, unknown] => [`${at}.${k}`, n]));
+  const fontNames: [string, unknown][] = [
+    ...stacks('typography.families', faces?.families),
+    ...Object.entries(input.modeLevers ?? {}).flatMap(([m, l]) => stacks(`modeLevers.${m}.families`, l?.families)),
+    ...(faces?.typefaceLibrary ?? []).map((n): [string, unknown] => ['typography.typefaceLibrary', n]),
+    ...Object.entries(faces?.scripts ?? {}).map(([k, s]): [string, unknown] => [`typography.scripts.${k}.font`, s?.font]),
+    ...Object.entries(faces?.faces ?? {}).flatMap(([g, roles]) => Object.entries(roles ?? {}).flatMap(([r, pin]) => stacks(`typography.faces.${g}.${r}`, pin))),
+  ];
+  for (const [at, name] of fontNames) {
+    const bad = typeof name === 'string' ? fontNameError(name) : null;
+    if (bad) throw new Error(`${at}: ${bad}`);
   }
   // #3871 — a weight role keys a primitive (`core.font.weight.<value>`), and a DTCG alias reads a `.` as a path
   // separator, so a fractional weight (450.5) emits an alias that resolves nowhere. DTCG also limits fontWeight to
@@ -425,8 +446,11 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ? `neutral: the grays follow the primary, which has no hue, so they are gray.`
     : `neutral: the grays follow the primary hue (${Math.round(input.primary.h)}) — change the brand color and the grays follow.`);
 
+  // #5976: the primary's ramp and each added brand color's hold their color's strength unless the brand keeps the
+  // classic ramp. The gray and status ramps never do.
+  const hold = holdsStrength(input);
   const palettes: PaletteBuild[] = [
-    { palette: 'primary', role: 'brand', description: 'Brand primary', steps: generateRamp({ hue: input.primary.h, chroma: input.primary.c, anchor: { oklch: input.primary, stepNum: anchorStep }, ...pinsOf('primary', input.primaryPins) }) },
+    { palette: 'primary', role: 'brand', description: 'Brand primary', steps: generateRamp({ hue: input.primary.h, chroma: input.primary.c, anchor: { oklch: input.primary, stepNum: anchorStep }, hold, ...pinsOf('primary', input.primaryPins) }) },
     { palette: 'neutral', role: 'neutral', description: 'Neutral', steps: neutral.steps },
   ];
 
@@ -453,7 +477,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     const stands = standsInFor(bc.ramp);
     if (stands === 'neutral') palettes.push({ palette: bc.name, role: 'neutral', description: `Brand ${bc.name}`, steps: neutralRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, ...(bc.ramp === 'pinned-neutral' ? { anchor: bc.oklch } : {}), pins: bc.pins }, input.primary, bc.name).steps });
     else if (stands) palettes.push({ palette: bc.name, role: stands, description: `Brand ${bc.name}`, hueSource: 'brand', steps: statusRamp(bc.oklch.h, bc.oklch.c) });
-    else palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, ...pinsOf(bc.name, bc.pins) }) });
+    else palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, hold, ...pinsOf(bc.name, bc.pins) }) });
     notes.push(`brand color: '${bc.name}' added (${bc.oklch.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(bc.oklch.h)}`}).`);
   }
 
@@ -505,33 +529,28 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   } else if (input.status?.danger) {
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status (brand-supplied)', hueSource: 'brand', steps: statusRamp(input.status.danger.h, input.status.danger.chroma) });
     notes.push(`danger: the brand's hue ${n2(input.status.danger.h)}.`);
-  } else if (inRedTerritory(input.primary.h, input.primary.c)) {
-    // The brand's own colour IS a saturated red — seed danger FROM the primary ramp rather than
-    // synthesising a near-duplicate red. But mint it as its own `danger` palette (a deep copy of
-    // primary's steps), NOT a pointer at `primary`: keeping a stable `palette.danger.*` namespace
-    // means the semantic danger tokens always alias `{…danger.<step>}`, so switching danger to a
-    // distinct colour later re-seeds ONE ramp instead of re-aliasing every danger consumer. The
-    // redundancy (danger ≈ primary while shared) is the deliberate price for that stable contract,
-    // and it makes the red case consistent with the carve case (which already mints `danger`).
+  } else if (dangerCopiesPrimary(input)) {
+    // A red brand that sets its own Delete step keeps the ramp it chose that step on, the primary's, as its own `danger`
+    // palette (a deep copy, so danger can be repointed without re-aliasing).
     const primarySteps = palettes.find((p) => p.palette === 'primary')!.steps;
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status (seeded from the red brand primary — its own ramp so danger stays re-pointable)', hueSource: 'brand', steps: primarySteps.map((s) => ({ ...s, oklch: { ...s.oklch }, rgb: { ...s.rgb } })) });
     notes.push(`danger: the primary (hue ${n2(input.primary.h)}, chroma ${n4(input.primary.c)}) is a saturated red, so danger reuses its ramp as a separate palette — danger can still be repointed on its own.`);
   } else {
-    // Primary is not a saturated red, so carve a dedicated danger red the brand never gave us.
+    // Every brand that places no danger gets the standard red, a red brand too (#5976, owner Q-R10.5 B). A red brand's danger
+    // used to copy the primary's ramp, which made Save and Delete one button. `dangerApart` keeps the two apart per mode.
     const d = STATUS_DEFAULTS.danger;
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status', generated: 'red', hueSource: 'default', steps: statusRamp(d.h, d.chroma) });
-    // Distinguish the two carve reasons (M-05): a red-ish-but-greige primary must NOT be reused
-    // for danger (a near-grey can't signal destruction), even though its hue is in the window.
-    const hueIsRed = hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) <= 20;
     notes.push(primaryHueless
       ? `danger: the primary has no hue, so danger gets its own red at hue ${d.h}.`
-      : hueIsRed
+      : inRedTerritory(input.primary.h, input.primary.c)
+      ? `danger: the primary (hue ${n2(input.primary.h)}, chroma ${n4(input.primary.c)}) is a saturated red, so danger is the standard red at hue ${d.h}, stepped away from the main button where the two are close.`
+      : hueDist(input.primary.h, d.h) <= RED_HUE_SPAN
       ? `danger: the primary (hue ${n2(input.primary.h)}) is reddish, but its chroma ${n4(input.primary.c)} is below the ${RED_CHROMA_FLOOR} floor for danger — a separate red at hue ${d.h} carries destructive actions.`
       : `danger: the primary (hue ${n2(input.primary.h)}) is not red, so danger gets its own red at hue ${d.h}.`);
   }
-  // Knife-edge note (M-05): flag when the primary hue sits within 3° of the ±20° red boundary —
-  // a small hue shift would flip danger between reuse-primary and carve-red.
-  if (Math.abs(hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) - 20) <= 3 && input.primary.c >= RED_CHROMA_FLOOR)
+
+  // Knife-edge note (M-05): within 3° of the ±20° where a brand that sets Delete's step copies its primary.
+  if (dangerPlaced(input) && Math.abs(hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) - 20) <= 3 && input.primary.c >= RED_CHROMA_FLOOR)
     notes.push(`danger: the primary hue ${n2(input.primary.h)} sits near the edge of red (±20° of ${STATUS_DEFAULTS.danger.h}) — a small hue change switches danger between the primary's ramp and its own red.`);
 
   // ---- roleColors: general semantic-role rebasing (docs/21) ----
@@ -559,6 +578,23 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     const want = CANONICAL_HUE[r], got = paletteHue(pal);
     if (want !== undefined && got !== null && hueDist(got, want) > 40)
       notes.push(`roleColors: '${pal}' (hue ${Math.round(got)}°) is ${Math.round(hueDist(got, want))}° from the usual ${r} hue (${want}°) — contrast holds, but the color may not read as ${r}.`);
+  }
+
+  // ---- a brand color that equals a status color (Q-R10.12, owner 2026-12-23: keep the color, say so) ----
+  // Judged at step 500 of both ramps, where a main button and a solid status fill land in light or dark. Under 10 ΔE00 two
+  // fills read as one color. Danger on a red primary has its own note above, and a role the brand itself points at this
+  // palette has `roleColors`'s. Wording approved by the owner (Q-BL3.4 A, 2026-12-23).
+  const at500 = (pal: string) => {
+    const steps = must(palettes.find((p) => p.palette === pal), `palette '${pal}'`).steps;
+    return must(steps.find((s) => s.num === 500) ?? steps[Math.floor(steps.length / 2)], `a middle step of '${pal}'`).rgb;
+  };
+  for (const pal of new Set(['primary', roleToPalette.action].filter((p) => p !== 'neutral'))) {
+    for (const r of ['success', 'warning', 'danger', 'info'] as const) {
+      const status = roleToPalette[r];
+      if (status === pal || (r === 'danger' && (!dangerPlaced(input) || (pal === 'primary' && dangerCopiesPrimary(input))))) continue;
+      if (deltaE2000(at500(pal), at500(status)) < 10)
+        notes.push(`${r}: the ${pal === 'primary' ? 'brand color' : `action color '${pal}'`} looks the same as the ${r} color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.${r} to another hue.`);
+    }
   }
 
   // ---- interactive palettes (docs/20 §3): N opt-in `interactive.<name>.*` columns ----
@@ -655,10 +691,12 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // -size tier via the SAME componentSizes(density, spaceBase) buildDims uses. Only a mode whose density
   // DIFFERS from the baseline gets an entry (no-diff suppression) → byte-identical when unused.
   const sizesByMode: Record<string, SizeStep[]> = {};
+  const densityByMode: Record<string, Density> = {};
   const controlsByMode: Record<string, ControlSizeStep[]> = {};
   for (const [m, lev] of Object.entries(modeLevers)) {
     if (lev?.density && lev.density !== density) {
       sizesByMode[m] = componentSizes(lev.density, spaceBase);
+      densityByMode[m] = lev.density;
       // The control ladder rides the same lever (#900). Same no-diff suppression by construction:
       // `controlSizes` is a pure function of the density, so a mode at the baseline density is
       // filtered out by the condition above rather than by a JSON compare.
@@ -701,17 +739,24 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     notes.push(`motion: easing roles use a different curve per mode — ${Object.entries(easingRolesByMode).map(([m, r]) => `${m} (${Object.entries(r).map(([k, v]) => `${k} → ${v}`).join(', ')})`).join('; ')}; the curves themselves are the same in every mode.`);
   }
   const shadow = buildShadow(shadowTintDefault, input.shadow);
-  notes.push(`shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness ${n2(shadow.softness)}; ${shadow.tint.hue === null ? `untinted at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}, because ${nAnchor ? 'the pinned gray has no hue' : 'the neutral is gray'}` : `tinted to hue ${Math.round(shadow.tint.hue)} at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}`}. Full shadows in light, reduced in dark, where surface lightness carries elevation.`);
+  notes.push(`shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness ${n2(shadow.softness)}; ${shadow.tint.hue === null ? `untinted at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}, because ${nAnchor ? 'the pinned gray has no hue' : 'the neutral is gray'}` : `tinted to hue ${Math.round(shadow.tint.hue)} at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}`}. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.`);
   // Per-mode SHADOW (Phase D): a customizable mode overriding `shadow` re-derives its ramp via the SAME
   // buildShadow the baseline uses, at the mode's (softness/tint merged over the global). The APPEARANCE
-  // decides the layer-set — a dark or dark-based custom mode gets the reduced dark layers; light/light-
-  // based the full ones — so the alpha reduction composes for free. Each entry carries the mode's own
-  // tinted colorRgb (a tint override changes the shadow colour). Only overriding modes get an entry.
+  // decides the layer-set — a dark or dark-based custom mode gets the dark layers; light/light-
+  // based light's — so the dark strength composes for free. Each entry carries the mode's own colorRgb: the
+  // tint it sets, or black in a dark mode that sets none (#5792). Only overriding modes get an entry.
   const shadowAppearance: Record<string, 'light' | 'dark'> = { light: 'light', dark: 'dark' };
   for (const cm of customModes) shadowAppearance[cm.name] = cm.base === 'dark' ? 'dark' : 'light';   // custom mode's appearance = its base (validated to light/dark)
   for (const g of generated) shadowAppearance[g.name] = g.base.endsWith('dark') ? 'dark' : 'light';
   const shadowByMode: NonNullable<ShadowAxis['shadowByMode']> = {};
   const baseShadowJson = JSON.stringify(shadow);   // global ramp (pre-shadowByMode); a light mode with no entry inherits its light layers via shadow/*
+  // The mode a tint was set on: a generated mode's is the one it came from. Two modes can set dark's own: the built-in one, and
+  // an added mode started from dark (#5642). A recorded brand's light and dark must hold the same settings, so its tint is
+  // the brand's, and so is one set on a mode started from light.
+  const setsDarkTint = (mo: string): boolean => {
+    const from = generated.find((g) => g.name === mo)?.from ?? mo, own = authoredModes.find((c) => c.name === from);
+    return own ? own.brand === undefined && own.base === 'dark' : from === 'dark';
+  };
   for (const [mo, lev] of Object.entries(modeLevers)) {
     if (!lev?.shadow) continue;
     const app = shadowAppearance[mo] ?? 'light';
@@ -721,25 +766,26 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     });
     // No-diff suppression: a LIGHT-appearance mode whose re-derived ramp equals the global inherits the
     // canonical `shadow/*` light styles → an explicit "== global" override stays byte-identical. Dark-based
-    // custom modes always keep their entry — the reduced dark layers aren't emitted for them any other way.
+    // custom modes always keep their entry — the dark layers aren't emitted for them any other way.
     if (app === 'light' && JSON.stringify(sm) === baseShadowJson) continue;
     const pick = (st: ShadowStep): ShadowLayer[] => (app === 'dark' ? st.dark : st.light);
     const layers: Record<string, ShadowLayer[]> = { inset: pick(sm.inset) };
     for (const s of sm.steps) layers[s.name] = pick(s);
-    shadowByMode[mo] = { appearance: app, colorRgb: sm.colorRgb, softness: sm.softness, tint: sm.tint, layers };
+    // A dark mode is black unless IT sets a tint; the brand-wide tint is light's (#5792, owner Q5792.6 B).
+    const ownTint = setsDarkTint(mo) && (lev.shadow.tint?.hue !== undefined || lev.shadow.tint?.amount !== undefined);
+    const black = app === 'dark' && !ownTint;
+    shadowByMode[mo] = { appearance: app, colorRgb: black ? DARK_SHADOW_RGB : sm.colorRgb, softness: sm.softness, tint: black ? { hue: null, amount: 0 } : sm.tint, layers };
   }
-  // Dark-BASED custom modes inherit their base's reduced dark shadow even WITHOUT an override. Built-in
+  // Dark-BASED custom modes inherit their base's dark shadow even WITHOUT an override. Built-in
   // `dark` gets `modes.dark` from the tree unconditionally; a dark-based custom mode has no such default,
   // so absent this it would fall back to the light `$value` (a light shadow under a dark surface). Seed an
   // entry from the GLOBAL dark layers for any dark-based custom mode not already carrying an override.
   for (const cm of [...customModes, ...generated]) {
     if (shadowAppearance[cm.name] !== 'dark' || shadowByMode[cm.name]) continue;
-    const layers: Record<string, ShadowLayer[]> = { inset: shadow.inset.dark };
-    for (const s of shadow.steps) layers[s.name] = s.dark;
-    shadowByMode[cm.name] = { appearance: 'dark', colorRgb: shadow.colorRgb, softness: shadow.softness, tint: shadow.tint, layers };
+    shadowByMode[cm.name] = darkShadowSeed(shadow);
   }
   // The built-in `hc-dark` is a dark-appearance mode too (#4131, owner decision A): it takes the same
-  // global reduced dark layers, so the shadow model holds in every dark mode. It is generate-only, so it
+  // global dark layers, so the shadow model holds in every dark mode. It is generate-only, so it
   // never carries an override of its own.
   if (modes.includes('hc-dark') && !shadowByMode['hc-dark']) shadowByMode['hc-dark'] = darkShadowSeed(shadow);
   if (Object.keys(shadowByMode).length) shadow.shadowByMode = shadowByMode;
@@ -914,6 +960,18 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
         }
       }
     }
+    // #6105: Figma sets a cut by name, and has one for each hundred. A weight between two is only reached by a face the
+    // engine has no list for, a variable face or another script's, and its Figma text style takes the nearest name. One
+    // note per weight. DRAFT wording.
+    const between = new Map<number, Set<string>>();
+    const add = (n: number, r: WeightRoleName): void => { if (!NAMED_WEIGHTS.includes(n)) between.set(n, (between.get(n) ?? new Set()).add(`'${r}'`)); };
+    for (const c of typography.composites) {
+      if (c.facePin) continue;
+      for (const cx of ctxs) if (!knownFor(cx, c.group)) add(numOfRole(cx, c.weightRole), c.weightRole);
+      if (c.group !== 'code') for (const s of Object.values(input.typography?.scripts ?? {})) if (s) add(s.weights?.[c.weightRole] ?? numOfRole(ctxs[0]!, c.weightRole), c.weightRole);
+    }
+    for (const [n, roles] of between)
+      notes.push(`typography: Figma picks a font weight by name and has a name for each hundred, so ${[...roles].join(' and ')} (${n}) uses ${nearestWeight(NAMED_WEIGHTS, n)} in Figma, the nearest. The exported tokens keep ${n}.`);
   }
   // Per-mode LINE HEIGHT / LETTER SPACING (Phase D): a mode may re-anchor any named leading/tracking
   // step. Merge the mode's per-step overrides over the base ramp and emit the FULL ramp for that mode
@@ -1030,6 +1088,23 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // source); the line-height ratio and its Figma px materialization are format facts, not decisions,
   // so the note leaves them out.
   notes.push(`typography: ${typography.sizesPx.length}-step size ladder (${n2(must(typography.sizesPx[0], 'the first type size'))}–${n2(must(typography.sizesPx[typography.sizesPx.length - 1], 'the last type size'))}px), a fixed set rather than a ratio; weights ${typography.weightRoles.map((w) => w.role).join('/')} → ${typography.weightRoles.map((w) => w.value).join('/')}; families ${typography.families.map((f) => `${f.group} ${f.stack[0]}`).join(', ')}${varFams.length ? ` (variable: ${varFams.join('/')})` : ''}; '${typography.typeScale}' type scale. ${typography.composites.length} text styles: title and display sizes follow the type scale, display tops out at '${reqCeiling}' (${n2(effCap)}px), title.2xs is ${(input.typography?.titleFloor ?? 18) === 16 ? 'included' : 'left out'}${(input.typography?.captionFloor ?? 11) === 10 || (input.typography?.sizeFloor ?? 10) === 8 ? `, caption adds ${[(input.typography?.sizeFloor ?? 10) === 8 ? 'caption.xs (8px)' : '', (input.typography?.captionFloor ?? 11) === 10 ? 'caption.sm (10px)' : ''].filter(Boolean).join(' and ')}` : ''}${capNote}. ${typography.fluid ? `${typography.composites.filter((c) => c.sizeMinPx !== c.sizePx).length} styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from ${n2(typography.minViewport)} to ${n2(typography.maxViewport)}px and in desktop and mobile modes.` : 'Sizes are fixed at every viewport.'}`);
+  // Q-R10.12 (owner, 2026-12-23): weights the engine takes and a reader can't. Out of order, or text people read set under
+  // 300, where strokes nearly vanish at 11 to 16px. The brand's weights ship as set. A mode's own weights are read too.
+  // Wording approved by the owner (Q-BL3.4 A, 2026-12-23).
+  // `max` is left out of the order: it is the headings' own role, and a heading face often has one weight (400). A line that
+  // holds in several modes is said once.
+  const weightLines = new Map<string, string[]>();
+  for (const [mode, all] of [['', typography.weightRoles], ...Object.entries(typography.weightRolesByMode ?? {})] as [string, WeightRole[]][]) {
+    const roles = all.filter((w) => w.role !== 'max');
+    const drop = roles.findIndex((w, i) => i > 0 && w.value < roles[i - 1]!.value);
+    const said: string[] = [];
+    if (drop > 0) said.push(`typography: the weights are out of order@: ${roles[drop]!.role} (${roles[drop]!.value}) is lighter than ${roles[drop - 1]!.role} (${roles[drop - 1]!.value}), so text meant to stand out can recede. They ship as set.`);
+    const body = must(roles.find((w) => w.role === 'default'), 'the default weight').value;
+    if (body < 300) said.push(`typography: body text is weight ${body}@, under 300. Strokes this thin are hard to read at body and caption sizes, and high contrast does not thicken them. It ships as set.`);
+    for (const line of said) weightLines.set(line, [...(weightLines.get(line) ?? []), mode]);
+  }
+  // The brand's own weights reach every mode that sets none, so a line that holds for them names no mode.
+  for (const [line, modes] of weightLines) notes.push(line.replace('@', modes.includes('') ? '' : ` in ${modes.join(', ')}`));
   // #3077 — the two opt-in levers say what they set, so a reader of the notes knows the caption and tracking
   // values are the brand's choice rather than the derived ones.
   const capSizes = Object.entries(input.typography?.sizes?.caption ?? {});
@@ -1126,7 +1201,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     } else if (sf?.floorStep !== undefined && sf?.secondary === undefined) {
       notes.push(`surfaces: the ${mode} contrast floor is set to neutral.${sf.floorStep}.`);
     }
-    // A brand/custom inverse band re-derives ~60 roles against it and flags any that miss (#898);
+    // A brand/custom inverse band re-derives every role on it and flags any that miss (#898);
     // surface it so the author sees the band and its knock-on contrast, same as `base` above.
     if (typeof sf?.inverseBase === 'object') {
       notes.push(`surfaces: the ${mode} inverse band is a brand color (${surfaceLabel(sf.inverseBase)}) — every role on it is re-derived, and any that miss its contrast floor are flagged.`);
@@ -1178,6 +1253,11 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     notes.push(`action: pinned at '${resolvedAction}' step ${input.actionAnchorStep} by actionAnchorStep — applied exactly, never moved; a miss of 3:1 (7:1 in high contrast) is reported, not corrected.`);
   else if (actionBrandColor)
     notes.push(`action: anchored at '${resolvedAction}' step ${actionAnchorStep}, the brand's own shade — moved only if it misses 3:1 (7:1 in high contrast) against the contrast floor or background.tertiary.`);
+
+  // A hero, or an added brand's, too gray to read as a hue (#5976, owner Q-R10.4 B). A default: a brand that names its action
+  // palette or pins its step keeps both as they were. `modes.ts` reads the list for the palette the action color draws from.
+  const huelessPalettes = (input.actionPalette ?? input.roleColors?.action ?? input.actionAnchorStep) !== undefined ? []
+    : [{ name: 'primary', oklch: input.primary }, ...(input.brandColors ?? [])].filter((b) => b.oklch.c <= HUELESS_HERO_C).map((b) => b.name);
 
   // ---- link palette (#1496) ----
   // Links DEFAULT to following the action colour: an unset `linkPalette` resolves to the palette the action
@@ -1285,6 +1365,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   notes.push(`strict interactive contrast: ${strictInteractiveContrast ? 'on — text on inverse primary and destructive fills is the neutral extreme, clearing AA in every state.' : 'off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.'}`);
 
   // Subtle inks (#5185 slice B, owner 2026-12-08): opt-in, off by default.
+  if (input.exactBrandColor) notes.push(`exact brand color: on — a light button keeps a bright brand color as entered, with a dark label and an edge at 3:1. A color that already reaches 3:1 as entered, and a step you set yourself, are unchanged.`);
   const statusSubtleInks = input.statusSubtleInks ?? false;
   notes.push(`subtle inks: ${statusSubtleInks ? 'on — the muted status and brand text and icon colors are emitted, at 3:1 on the page.' : 'off (default) — no muted status or brand text and icon colors are emitted.'}`);
 
@@ -1310,12 +1391,15 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(input.scrimStrength ? { scrimStrength: input.scrimStrength } : {}),
     ...(input.secondaryTextGround ? { secondaryTextGround: input.secondaryTextGround } : {}),
     ...(input.interactiveGround ? { interactiveGround: input.interactiveGround } : {}),
+    ...(input.exactBrandColor ? { exactBrandColor: true as const } : {}),
     ...(input.interactiveBorder ? { interactiveBorder: input.interactiveBorder } : {}),
     ...(glassRoles ? { glassRoles } : {}),
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
     actionAnchorStep: input.actionAnchorStep, destructiveAnchorStep: input.destructiveAnchorStep,
+    huelessPalettes,
+    ...(dangerPlaced(input) ? {} : { dangerApart: true as const }),
     linkStateRungs: input.linkStateRungs,
-    dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode } : {}) },
+    dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode, densityByMode } : {}) },
     motion,
     typography,
     shadow,

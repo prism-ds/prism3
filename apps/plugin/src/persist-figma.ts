@@ -15,7 +15,7 @@
  * slice of the node API the adapter touches, so it's unit-testable against an in-memory shim
  * (`apps/plugin/test-persist.ts`) with no live Figma; `figma.root` structurally satisfies it.
  */
-import { type BrandInput, type ModeRename, serializeBrandInput, deserializeBrandInput, migrateIconNames, renameClashingModes, raiseMinViewport, UnrecognizedPersistedInputError } from '@prism3/engine';
+import { type BrandInput, type ModeRename, serializeBrandInput, deserializeBrandInput, repairStoredBrand, renameClashingModes, UnrecognizedPersistedInputError } from '@prism3/engine';
 import { failureDetail } from './host-detail';
 
 /** The minimal shared-plugin-data surface the adapter needs — the slice of Figma's `PluginDataMixin`
@@ -48,12 +48,8 @@ export const persistInput = (root: SharedDataPort, input: BrandInput): void =>
 export const restoreInput = (root: SharedDataPort): BrandInput | null => {
   const stored = storedInput(root);
   if (!stored) return stored;
-  const { input } = renameClashingModes(stored);
-  raiseMinViewport(input);   // #4538: 0 or below, which the engine now refuses; `input` is this read's own copy
-  const { icons, renamed } = migrateIconNames(input.icons);
-  if (!renamed.length) return input;
-  const { icons: _old, ...rest } = input;
-  return icons ? { ...rest, icons } : rest;
+  // #5985: every older shape the panel repairs, by the same function, so the two never disagree about a file.
+  return repairStoredBrand(stored).input as BrandInput;
 };
 
 /**
@@ -66,10 +62,9 @@ export const pendingModeRenames = (root: SharedDataPort): readonly ModeRename[] 
 };
 
 /**
- * The brand exactly as the file stores it. `restoreInput` above is what the main thread builds from: since #5729 it moves
- * an icon name #5131 removed to its successor (and since Q-HC2 a custom mode off a generated high-contrast name), in memory only, so a build, a Clean up or a style guide run on a file saved
- * with one works before the next Theme write stores the change. A minimum viewport of 0 or below is raised the same way
- * (#4538). The two readers that need the stored names take this one:
+ * The brand exactly as the file stores it. `restoreInput` above is what the main thread builds from: it repairs a brand
+ * saved in an older shape (`repairStoredBrand`, #5985), in memory only, so a build, a Clean up or a style guide run on
+ * such a file works before the next Theme write stores the change. The two readers that need the stored brand take this one:
  * what goes to the panel, which migrates it and says what changed (`legacy-input.ts`), and `holdsInput`, for which the
  * migrated brand is not the stored one, so Update file has Theme due and saves it.
  */

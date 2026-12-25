@@ -22,8 +22,8 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 1. **Label** — The accessible name, composed rather than re-declared. Its size follows the field's, one step below the input; its label text, required marker, emphasis and weight surface on the text-field. A fix to FieldLabel still reaches this without a copy. Starts primary and regular. Fills the field's width; a long name wraps at FieldLabel's max width.
 2. **Leading visual** (optional) — An optional purpose glyph before the value, aria-hidden. Absent by default; the caller nominates the icon.
 3. **Caret** — The insertion point in a focused, empty field, right before the placeholder, in the value color.
-4. **Caret end** — The insertion point on the focused field that holds a value, immediately after the value, in the value ink. Code draws the native caret where the user is typing.
-5. **Placeholder** — The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. One line; a long one clips at the value row's edge.
+4. **Caret end** — The insertion point on the focused field that holds a value, immediately after the value, in the value's text color. Code draws the native caret where the user is typing.
+5. **Placeholder** — The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. One line; a long one clips at the value row's edge.
 6. **Value** — The entered value, on one line: shown when the field is filled or read-only, and a long value scrolls rather than ending in an ellipsis.
 7. **Prefix** (optional) — A unit or currency symbol before the number, such as $. Quieter than the number, and off by default.
 8. **Suffix** (optional) — A unit after the number, such as kg, at the end of the box before the buttons. Off by default.
@@ -35,7 +35,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | TextField's three tiers: the input type, the nested label and the padding scale with it, and the buttons' glyphs are 20, 20 and 24px. Each button's hit area is 44px wide and as tall as the field, so 44×44px at medium. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. |
+| `size` | `medium`, `small`, `large` | once, when authored | TextField's three tiers: the input type, the nested label and the padding scale with it, and the buttons' glyphs are 20, 20 and 24px. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Each button's hit area is 44px wide and as tall as the field's tap area, so 44×44px at medium. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. |
 | `style` | `outline` | once, when authored | — |
 | `status` | `default`, `error`, `warning`, `success` | at runtime | Set by `validation`. The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. |
 
@@ -78,7 +78,7 @@ Use when people already know the number and can type it: a weight, a budget, a d
 - 3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion (the limits in the helper text, and an error that names them)
 - 4.1.3 Status Messages (a button press announces the new number through the shared polite live region)
 - 1.4.11 Non-text Contrast (TextField's field boundary; the glyphs target 3:1 against the page)
-- 2.4.7 Focus Visible / 2.4.13 Focus Appearance (intent)
+- 2.4.7 Focus Visible
 - 2.5.8 Target Size (Minimum) (the field, and each button: 44×36px at small, 44×44 at medium and 44×56 at large, through its code-side hit area)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent, at medium and large; small is 36px tall)
 
@@ -109,7 +109,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `field-label`, `field-message`, `flush-icon-button-neutral`
+- **Built from:** `field-label`, `field-message`, `flush-icon-button`
 - **Instead, consider:** `text-field`, `counter`, `slider`
 - **Often used with:** `select`, `button`, `icon`
 - **Replaces:**
@@ -119,7 +119,9 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Make each button's hit area 44px wide and as tall as the field, with a transparent `::before` inset outward and centered on the glyph; the two centers are 44px apart, so the areas never overlap
+- Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box
+- Make each button's hit area 44px wide and as tall as the field's tap area, with a transparent `::before` inset outward and centered on the glyph; the two centers are 44px apart, so the areas never overlap
+- Keep focus where it is when a button is pressed (`preventDefault()` on mousedown): the buttons are not Tab stops, so focus must not land there
 - Use a text input with `role="spinbutton"`, not `type="number"`, and set its input mode so a phone shows the right keyboard
 - Read and write numbers with the locale's own marks, format when the field is left, and submit the plain number
 
@@ -145,20 +147,22 @@ Write to the length given; past it, the last column says what the component does
 | `validation` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. |
 | `validationMessage` | string \| node | — | no | The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it (SC 3.3.3), such as "Enter a number from 1 to 20". |
 | `showMessage` | boolean | `false` | no | Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message below the input. Never hides a message the field needs: turn it on wherever there is helper or validation text. |
-| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. |
+| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. |
 | `disabled` | boolean | `false` | no | Native disabled. Disables both buttons with the field. |
 | `readOnly` | boolean | `false` | no | Focusable, copyable and submitted, and passes contrast. The buttons are not shown, because the number cannot change. |
 | `decrementLabel` | string | — | no | The minus button's accessible name. Defaults to "Decrease" followed by the label, such as "Decrease weight". |
 | `incrementLabel` | string | — | no | The plus button's accessible name. Defaults to "Increase" followed by the label. |
 | `leadingIcon` | slot | — | no | An optional leading glyph before the number and its prefix, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target. |
 | `isPending` | boolean | `false` | no | Async validation in progress; sets aria-busy; does not block typing. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | TextField's three tiers: the input type, the nested label and the padding scale with it, and the buttons' glyphs are 20, 20 and 24px. Each button's hit area is 44px wide and as tall as the field, so 44×44px at medium. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | TextField's three tiers: the input type, the nested label and the padding scale with it, and the buttons' glyphs are 20, 20 and 24px. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Each button's hit area is 44px wide and as tall as the field's tap area, so 44×44px at medium. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. |
 | `id` | string | — | no | Wiring + form submission; auto-generated with useId if omitted. Both buttons' aria-controls name it. |
 | `name` | string | — | no | The form field name. The form submits the plain number, never the formatted text, and nothing when the field is empty. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 84 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -197,7 +201,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -210,7 +214,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -223,7 +227,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -236,7 +240,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.md.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -250,7 +254,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.md.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -264,7 +268,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -277,7 +281,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -286,7 +290,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -299,7 +303,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -312,7 +316,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -325,7 +329,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -339,7 +343,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -353,7 +357,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -366,7 +370,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
@@ -375,7 +379,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -388,7 +392,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -401,7 +405,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -414,7 +418,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -428,7 +432,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -442,7 +446,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/steppers` | `space.0` / `space.0` / `space.0` / `space.075` | — | — | — | — | — |
@@ -455,7 +459,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 160px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -782,8 +786,8 @@ Keyed by `status`, `state`.
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
 - `container/control/content/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `leading icon`
-- `container/control/steppers/decrementSpan/decrementCell/decrement` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
-- `container/control/steppers/incrementCell/increment` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/steppers/decrementSpan/decrementCell/decrement` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/steppers/incrementCell/increment` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
 - `container/message` nests `field-message` at `status=default`; follows `status`
 
 | Property | Type | Default |

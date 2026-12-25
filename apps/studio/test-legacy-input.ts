@@ -27,9 +27,16 @@
  */
 import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
+import { migrateStoredInput } from './src/state/legacy-input';
+import { lineOf, message } from './src/state/messages';
+
+/** The strip's line, as the list words it (#5484). */
+const migratedLine = (notes: readonly string[]): string => lineOf(message('file-brand-updated', [notes]));
+const migratedWebLine = (notes: readonly string[], saved = true): string => lineOf(message('saved-brand-updated', [notes, saved]));
 import { initialHostSession, reduce } from './src/state/host-session';
+import { validateDesignMd } from './src/state/start-input';
 import { savedFrom } from './src/state/reset-brand';
+import { engineRefusal } from './src/state/engine-takes';
 import { MODE_REFS, renameMode } from './src/state/name-refs';
 
 let failed = 0;
@@ -153,6 +160,11 @@ console.log('\n6. #5068: typography.links without bare body or caption (written 
     const again = migrateStoredInput(m.input);
     ok(again.input === m.input && again.notes.length === 0, `#5068 ${name}: migrating again changes nothing and adds no note (${JSON.stringify(again.notes)})`);
   }
+  // #6158 A4: both bare names and a sized one, which the engine refuses as listed twice. A list that only looks migrated is
+  // migrated too, so the saved brand opens. BY-NAME MUTATION: `&& !t.links.some(sizedReq)` dropped.
+  const twice = migrateStoredInput(withLinks(['body', 'caption', 'body.md']));
+  ok(JSON.stringify(linksOf(twice.input)) === '["body","caption"]' && restores(twice.input),
+    `#6158 links with body, caption and body.md lose the sized one, and the brand opens (${JSON.stringify(linksOf(twice.input))})`);
   // An unset brand: no typography.links at all.
   const unset = plant({});
   ok(linksOf(unset) === undefined, '#5068 unset premise: the aurora example sets no typography.links');
@@ -331,6 +343,79 @@ console.log('\n#4538 with #4472: a saved brand that needs its custom mode rename
     'The minimum viewport moved from 0px to 1px, because it must be above 0px.']), `#4538+#4472 both notes: one for each change (${JSON.stringify(m.notes)})`);
   ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, '#4538+#4472 again: a second open changes nothing and says nothing, and the stored blob itself is not changed');
   ok(is(savedFrom(b)), '#4538+#4472 Reset: returns to the brand with both changes');
+}
+
+console.log('\n#6028: a brand saved with a wash text can not be read on opens at the step the engine names');
+// Mutation: the wash block dropped from `repairStoredBrand` → every `#6028 wash` line fails. A step typed here, not read from
+// the refusal, so a pattern that stops matching the engine's sentence fails too.
+{
+  const D = { id: 'wash', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
+  const faint = 'because text was too faint on it.';
+  for (const [stored, want, notes] of [
+    [{ pressed: 40 }, { pressed: 30 }, [`The pressed wash moved from 40% to 30%, ${faint}`]],
+    [{ hover: 30, pressed: 40 }, { hover: 20, pressed: 30 }, [`The pressed wash moved from 40% to 30%, ${faint}`, `The hover wash moved from 30% to 20%, ${faint}`]],
+    [{ hover: 30 }, { hover: 20 }, [`The hover wash moved from 30% to 20%, ${faint}`]],
+  ] as const) {
+    const b = { ...structuredClone(D), outlineWash: stored } as BrandInput, before = JSON.stringify(b);
+    const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+    ok(JSON.stringify((m.input as BrandInput).outlineWash) === JSON.stringify(want) && JSON.stringify(m.notes) === JSON.stringify(notes) && restores(m.input) && engineRefusal(m.input as BrandInput) === null,
+      `#6028 wash ${JSON.stringify(stored)}: opens at ${JSON.stringify(want)}, and says so (${JSON.stringify((m.input as BrandInput).outlineWash)}, ${JSON.stringify(m.notes)})`);
+    ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before && JSON.stringify(savedFrom(b)?.outlineWash) === JSON.stringify(want), `#6028 wash ${JSON.stringify(stored)}: once only, the stored blob unchanged, and Reset returns to the moved step`);
+  }
+  for (const keep of [{ outlineWash: { pressed: 40 }, outlineInteraction: 'solid-tint' }, { outlineWash: { pressed: 40 }, modes: ['light'] }, { outlineWash: { pressed: 30 } }]) {
+    const b = { ...structuredClone(D), ...keep } as BrandInput;
+    ok(migrateStoredInput(b).input === b, `#6028 wash kept: ${JSON.stringify(keep)} is read as it was saved`);
+  }
+}
+
+console.log('\nQ6102.1: a brand saved with a name that gives two tokens one CSS name opens with it changed, and says so');
+// Mutation: `renameClashingNames` not called from `repairStoredBrand` → each `Q6102.1 …: opens, and says so` line fails.
+{
+  const D = { id: 'names', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, brandColors: [{ name: 'teal', oklch: { l: 0.6, c: 0.1, h: 190 } }] } as BrandInput;
+  const why = 'because two tokens had the same name in the stylesheet. Update any code that uses the old name.';
+  const teal = D.brandColors![0]!;
+  for (const [id, extra, notes] of [
+    ['a button set', { interactivePalettes: [{ palette: 'teal', name: 'primary-subtle' }] }, [`The button set 'primary-subtle' is now named 'primary-subtle-2', ${why}`]],
+    ['a curve', { motionPersonality: { curves: { 'role-exit': [0.4, 0, 1, 1] } } }, [`The curve 'role-exit' is now named 'role-exit-2', ${why}`]],
+    ['two at once', { brandColors: [teal, { ...teal, name: 'teal-' }], motionPersonality: { curves: { 'role-exit': [0.4, 0, 1, 1] } } }, [`The color 'teal-' is now named 'teal-2', ${why}`, `The curve 'role-exit' is now named 'role-exit-2', ${why}`]],
+  ] as const) {
+    const b = { ...structuredClone(D), ...extra } as unknown as BrandInput, before = JSON.stringify(b);
+    const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+    ok(engineRefusal(b) !== null && engineRefusal(m.input as BrandInput) === null && JSON.stringify(m.notes) === JSON.stringify(notes), `Q6102.1 ${id}: opens, and says so (${engineRefusal(m.input as BrandInput)}, ${JSON.stringify(m.notes)})`);
+    ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, `Q6102.1 ${id}: once only, and the stored blob unchanged`);
+  }
+  const fine = { ...structuredClone(D), interactivePalettes: [{ palette: 'teal', name: 'primary-quiet' }], motionPersonality: { curves: { 'role-play': [0.4, 0, 0.2, 1] } } } as unknown as BrandInput;
+  ok(migrateStoredInput(fine).input === fine, 'Q6102.1 kept: names that only look like a clash are read as they were saved');
+}
+
+console.log('\na saved brand with a value of the wrong type is left as stored, for the engine to refuse by name');
+// EXPECTED: the same object back, no note, and a refusal naming the field, typed here. Mutation: the `try` around
+// `repair` in `stored-brand.ts` dropped → `wrong type/modes list`, the one a step of the migration stops on.
+{
+  const shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const CASES: Array<[string, object, string]> = [
+    ['name', { name: 2026 }, 'name: 2026'], ['customModes', { customModes: 7 }, 'customModes: 7'], ['customModes list', { customModes: [7, null] }, 'customModes[0]: 7'],
+    ['mode brand', { customModes: [{ name: 'night', base: 'dark', brand: 7 }] }, 'customModes[0].brand: 7'], ['typography', { typography: 7 }, 'typography: 7'],
+    ['icons', { icons: 7 }, 'icons: 7'], ['modes list', { modes: [null] }, 'modes[0]: null'], ['modeAnchors', { modeAnchors: { dark: 7 } }, 'modeAnchors.dark: 7'], ['primaryPins', { primaryPins: 7 }, 'primaryPins: 7'],
+  ];
+  for (const [label, edit, says] of CASES) {
+    const b = { ...structuredClone(shipped), ...edit } as unknown as BrandInput;
+    let m: ReturnType<typeof migrateStoredInput> | null = null, threw = '';
+    try { m = migrateStoredInput(b); } catch (e) { threw = (e as Error).message; }
+    const said = m ? refusal(m.input) ?? 'taken' : '';
+    ok(m !== null && m.notes.length === 0 && JSON.stringify(m.input) === JSON.stringify(b) && said.startsWith(says) && savedFrom(b) === null,
+      `wrong type/${label}: comes through as stored, and the engine names it (${threw ? `threw ${threw}` : said})`);
+  }
+  // A blank setting is one not set: the brand loads, with no note, and nothing in Studio reads a null. Mutation:
+  // `withoutBlanks` dropped from `repairStoredBrand` → `blank/loads`; from `storedInput` → `blank/import`.
+  const blank = { ...structuredClone(shipped), linkPalette: null, primaryPins: null, roleColors: { info: null }, neutral: { ...shipped.neutral, anchor: null },
+    customModes: [...shipped.customModes!, { name: 'night', base: 'dark', brand: null }] } as unknown as BrandInput;
+  const m = migrateStoredInput(blank);
+  ok(m.notes.length === 0 && !JSON.stringify(m.input).includes('null') && refusal(m.input) === null && restores(m.input), `blank/loads: a saved brand with settings left blank opens, with no note (${refusal(m.input)})`);
+  const noCode = { ...structuredClone(shipped), typography: { families: { code: null } }, linkPalette: null } as unknown as BrandInput;
+  ok(JSON.stringify((migrateStoredInput(noCode).input as BrandInput).typography) === '{"families":{"code":null}}', 'blank/no code font: `families.code` keeps its null, which is a choice, while the blank beside it goes');
+  const read = validateDesignMd("---\nid: blank\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nlinkPalette:\nprimaryPins: null\n---\n");
+  ok('input' in read && !JSON.stringify(read.input).includes('null'), `blank/import: a design.md with settings left blank is taken (${JSON.stringify(read).slice(0, 160)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);

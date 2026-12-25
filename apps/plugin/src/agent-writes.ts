@@ -32,12 +32,17 @@
  * by key when the first layer needs them, after the named version is saved; `instance-counterpart` takes the style of the same layer in the main component, read from the
  * layer's id (`I<instance>;…;<layer in the main>`). It calls `setTextStyleIdAsync` only, so characters and fills are kept.
  *
+ * A LAYER THAT CAN'T BE READ, OR CHANGES WHILE THE RUN WAITS, IS REFUSED ALONE (#5920), as `agent-layer-writes.ts` does
+ * (#5835). Before its write each layer is checked again, once nothing is left to wait for (`changedSince`): a run waits on
+ * the version, an import and a font. A read that fails AFTER a write never turns it into a refusal: the layer is in `changed`.
+ *
  * MAIN THREAD, no plugin typings (the structural `WriteHost`), like `agent-reads.ts`.
  */
-import type { SetPropertiesArgs, PropValue, SwapInstancesArgs, RestyleTextArgs } from './agent-protocol';
+import type { ProtectArgs, SetPropertiesArgs, PropValue, SwapInstancesArgs, RestyleTextArgs } from './agent-protocol';
 import type { MainToUi } from './messages';
 import type { ReadNode } from './agent-reads';
-import { HostRefused, openWriteGuard, type Refused, type TextStyleLike, type WriteGuard, type WriteHost } from './agent-write-guard';
+import { GuardBreach, HostRefused, VersionUnsaved, openWriteGuard, protectedBy, type Refused, type Target, type TextStyleLike, type WriteGuard, type WriteHost } from './agent-write-guard';
+import { canon } from './persist-figma';
 
 /** How long one import by key may take before its edit is refused. */
 export const IMPORT_TIMEOUT_MS = 20_000;
@@ -49,6 +54,23 @@ export const within = <T>(p: Promise<T>, ms: number): Promise<T> => new Promise<
   const t = setTimeout(() => reject(new Error(`no answer after ${ms} ms`)), ms);
   p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
 });
+
+/** Why a listed layer is not written after all: protected, changed or gone since `same` was read. Null: write it now. */
+export const changedSince = (t: Target, protect: ProtectArgs | undefined, same: () => boolean): Refused | null => {
+  try {
+    const why = protectedBy(t.layer, protect);
+    if (why) return { id: t.id, reason: 'protected', rule: why.rule, at: why.at };
+    return same() ? null : { id: t.id, reason: 'changed', detail: 'the layer changed during the run' };
+  } catch (e) { return { id: t.id, reason: 'unreadable', detail: errText(e) }; }
+};
+/** #5920: the refusal for a layer that threw before its write. What ends the whole run is thrown on: a guard breach is the
+ *  command's defect, and with no version saved nothing may be written. */
+const unreadable = (id: string, e: unknown): Refused => {
+  if (e instanceof GuardBreach || e instanceof VersionUnsaved) throw e;
+  return { id, reason: 'unreadable', detail: errText(e) };
+};
+/** #5920: a read made after a write landed, or `or` when it can't be made. */
+const readBack = <T>(read: () => T, or: T): T => { try { return read(); } catch { return or; } };
 
 /** The instance's property key a name means: the key itself, or the one key whose name before `#` it is. */
 const keyFor = (props: Record<string, unknown>, name: string): string | null => {
@@ -86,56 +108,63 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
   // Owner-approved wording (#5316, 2026-12-13): every `detail` below is agent-facing.
   for (const [i, edit] of args.edits.entries()) {
     if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.edits.slice(i).map((e) => e.id)); break; }
-    const got = await guard.target(edit.id);
-    if (!got.ok) { refused.push(got.refused); continue; }
-    const n = got.target.layer;
-    if (n.type !== 'INSTANCE') { refused.push({ id: edit.id, reason: 'not-instance', detail: `a ${n.type} layer has no component properties` }); continue; }
-    const props = (n.componentProperties ?? {}) as Record<string, { type: string; value: unknown }>;
-    const payload: Record<string, string | boolean> = {};
-    const swaps: Array<[prop: string, key: string]> = [];
-    let bad: Refused | null = null;
-    for (const [name, value] of Object.entries(edit.props) as Array<[string, PropValue]>) {
-      const key = keyFor(props, name);
-      if (!key) { bad = { id: edit.id, reason: 'unknown-property', prop: name, detail: `the instance has ${Object.keys(props).join(', ') || 'no properties'}` }; break; }
-      const type = props[key].type;
-      const fail = (detail: string): Refused => ({ id: edit.id, reason: 'bad-value', prop: key, detail });
-      if (type === 'BOOLEAN') { if (typeof value !== 'boolean') { bad = fail('a boolean property takes true or false'); break; } payload[key] = value; continue; }
-      if (type === 'TEXT') { if (typeof value !== 'string') { bad = fail('a text property takes a string'); break; } payload[key] = value; continue; }
-      if (type === 'VARIANT') {
-        if (typeof value !== 'string') { bad = fail('a variant property takes one of its options, as a string'); break; }
-        const options = await variantOptions(n, key);
-        if (options && !options.includes(value)) { bad = fail(`not an option; the options are ${options.join(', ')}`); break; }
-        payload[key] = value;
-        continue;
-      }
-      if (type === 'INSTANCE_SWAP') {
-        if (typeof value !== 'object' || value === null) { bad = fail('an instance swap property takes { key }: a component key'); break; }
-        if (!host.importComponentByKeyAsync) { bad = fail('this host cannot import a component by key'); break; }
-        swaps.push([key, value.key]);
-        continue;
-      }
-      bad = fail(`a ${type} property cannot be set`);
-      break;
-    }
-    // #5333: the imports come last, once every other property of the edit is known to be good, and each through the guard,
-    // which saves the named version before the first. An edit refused for another reason imports nothing.
-    if (!bad) for (const [prop, key] of swaps) {
-      const got = await importComponent(host, guard, key, opts.importTimeoutMs);
-      if (typeof got === 'string') { bad = { id: edit.id, reason: 'bad-value', prop, detail: got }; break; }
-      payload[prop] = got.id;
-    }
-    if (bad) { refused.push(bad); continue; }
-    const before = Object.fromEntries(Object.keys(payload).map((k) => [k, props[k].value]));
     try {
-      await guard.write(got.target, { call: 'setProperties', args: [payload] });
-    } catch (e) {
-      if (!(e instanceof HostRefused)) throw e;
-      // The host refused the values (a variant combination the set does not hold, say): nothing of this edit landed.
-      refused.push({ id: edit.id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
-      continue;
-    }
-    const after = (n.componentProperties ?? {}) as Record<string, { value: unknown }>;
-    for (const k of Object.keys(payload)) changed.push({ id: edit.id, prop: k, before: before[k], after: after[k]?.value });
+      const got = await guard.target(edit.id);
+      if (!got.ok) { refused.push(got.refused); continue; }
+      const n = got.target.layer;
+      if (n.type !== 'INSTANCE') { refused.push({ id: edit.id, reason: 'not-instance', detail: `a ${n.type} layer has no component properties` }); continue; }
+      const props = (n.componentProperties ?? {}) as Record<string, { type: string; value: unknown }>;
+      const was = canon(props);
+      const payload: Record<string, string | boolean> = {};
+      const swaps: Array<[prop: string, key: string]> = [];
+      let bad: Refused | null = null;
+      for (const [name, value] of Object.entries(edit.props) as Array<[string, PropValue]>) {
+        const key = keyFor(props, name);
+        if (!key) { bad = { id: edit.id, reason: 'unknown-property', prop: name, detail: `the instance has ${Object.keys(props).join(', ') || 'no properties'}` }; break; }
+        const type = props[key].type;
+        const fail = (detail: string): Refused => ({ id: edit.id, reason: 'bad-value', prop: key, detail });
+        if (type === 'BOOLEAN') { if (typeof value !== 'boolean') { bad = fail('a boolean property takes true or false'); break; } payload[key] = value; continue; }
+        if (type === 'TEXT') { if (typeof value !== 'string') { bad = fail('a text property takes a string'); break; } payload[key] = value; continue; }
+        if (type === 'VARIANT') {
+          if (typeof value !== 'string') { bad = fail('a variant property takes one of its options, as a string'); break; }
+          const options = await variantOptions(n, key);
+          if (options && !options.includes(value)) { bad = fail(`not an option; the options are ${options.join(', ')}`); break; }
+          payload[key] = value;
+          continue;
+        }
+        if (type === 'INSTANCE_SWAP') {
+          if (typeof value !== 'object' || value === null) { bad = fail('an instance swap property takes { key }: a component key'); break; }
+          if (!host.importComponentByKeyAsync) { bad = fail('this host cannot import a component by key'); break; }
+          swaps.push([key, value.key]);
+          continue;
+        }
+        bad = fail(`a ${type} property cannot be set`);
+        break;
+      }
+      // #5333: the imports come last, once every other property of the edit is known to be good, and each through the guard,
+      // which saves the named version before the first. An edit refused for another reason imports nothing.
+      if (!bad) for (const [prop, key] of swaps) {
+        const got = await importComponent(host, guard, key, opts.importTimeoutMs);
+        if (typeof got === 'string') { bad = { id: edit.id, reason: 'bad-value', prop, detail: got }; break; }
+        payload[prop] = got.id;
+      }
+      if (bad) { refused.push(bad); continue; }
+      const before = Object.fromEntries(Object.keys(payload).map((k) => [k, props[k].value]));
+      await guard.importing(async () => undefined);
+      const stale = changedSince(got.target, args.protect, () => canon(n.componentProperties ?? {}) === was);
+      if (stale) { refused.push(stale); continue; }
+      try {
+        await guard.write(got.target, { call: 'setProperties', args: [payload] });
+      } catch (e) {
+        if (!(e instanceof HostRefused)) throw e;
+        // The host refused the values (a variant combination the set does not hold, say): nothing of this edit landed.
+        refused.push({ id: edit.id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
+        continue;
+      }
+      // Unread after the write, a property is listed with the value the host took.
+      const after = readBack(() => Object.fromEntries(Object.keys(payload).map((k) => [k, (n.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value])), payload as Record<string, unknown>);
+      for (const k of Object.keys(payload)) changed.push({ id: edit.id, prop: k, before: before[k], after: after[k] });
+    } catch (e) { refused.push(unreadable(edit.id, e)); }
   }
   const v = guard.version();
   return { version: v?.title ?? null, versionId: v?.id ?? null, changed, refused, partial: notRun.length > 0, notRun };
@@ -145,6 +174,9 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
 type ComponentRef = { id: string; key: string | null; name: string };
 const refOf = (c: ReadNode): ComponentRef => ({ id: c.id, key: typeof c.key === 'string' && c.key ? c.key : null, name: String(c.name) });
 const sizeOf = (n: ReadNode): { width: number | null; height: number | null } => ({ width: typeof n.width === 'number' ? n.width : null, height: typeof n.height === 'number' ? n.height : null });
+
+/** An instance's component, or null when it can't be read. */
+const mainOf = async (n: ReadNode): Promise<ComponentRef | null> => { try { const m = await n.getMainComponentAsync?.(); return m ? refOf(m) : null; } catch { return null; } };
 
 /** `swap-instances`: each listed instance swapped to its component with `swapComponent`, through the guard. Never an insert. */
 export const swapInstances = async (host: WriteHost, args: SwapInstancesArgs, opts: { importTimeoutMs?: number; now?: () => number } = {}) => {
@@ -157,37 +189,42 @@ export const swapInstances = async (host: WriteHost, args: SwapInstancesArgs, op
   const notRun: string[] = [];
   for (const [i, swap] of args.swaps.entries()) {
     if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.swaps.slice(i).map((s) => s.id)); break; }
-    const got = await guard.target(swap.id);
-    if (!got.ok) { refused.push(got.refused); continue; }
-    const n = got.target.layer;
-    // The two details below are new; the import ones are set-properties' approved words.
-    if (n.type !== 'INSTANCE') { refused.push({ id: swap.id, reason: 'not-instance', detail: `a ${n.type} layer is not an instance, so it has no component to swap` }); continue; }
-    const fail = (detail: string): Refused => ({ id: swap.id, reason: 'bad-value', detail });
-    let c: ReadNode | null;
-    if ('key' in swap.to) {
-      const key = swap.to.key;
-      if (!host.importComponentByKeyAsync) { refused.push(fail('this host cannot import a component by key')); continue; }
-      const got = await importComponent(host, guard, key, opts.importTimeoutMs);
-      if (typeof got === 'string') { refused.push(fail(got)); continue; }
-      c = got;
-    } else {
-      const localId = swap.to.localId;
-      try { c = await host.getNodeByIdAsync(localId); } catch (e) { refused.push(fail(`layer ${localId} could not be read: ${errText(e)}`)); continue; }
-      if (!c || c.type !== 'COMPONENT') { refused.push(fail(`layer ${localId} is not a component in this file`)); continue; }
-    }
-    let from: ComponentRef | null = null;
-    try { const m = await n.getMainComponentAsync?.(); from = m ? refOf(m) : null; } catch { from = null; }
-    const sizeBefore = sizeOf(n);
     try {
-      await guard.write(got.target, { call: 'swapComponent', args: [c] });
-    } catch (e) {
-      if (!(e instanceof HostRefused)) throw e;
-      refused.push({ id: swap.id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
-      continue;
-    }
-    const to = refOf(c);
-    swapped.push({ id: swap.id, from, to, sizeBefore, sizeAfter: sizeOf(n) });
-    changed.push({ id: swap.id, prop: 'component', before: from?.name ?? null, after: to.name });
+      const got = await guard.target(swap.id);
+      if (!got.ok) { refused.push(got.refused); continue; }
+      const n = got.target.layer;
+      // The two details below are new; the import ones are set-properties' approved words.
+      if (n.type !== 'INSTANCE') { refused.push({ id: swap.id, reason: 'not-instance', detail: `a ${n.type} layer is not an instance, so it has no component to swap` }); continue; }
+      const fail = (detail: string): Refused => ({ id: swap.id, reason: 'bad-value', detail });
+      const from = await mainOf(n);
+      let c: ReadNode | null;
+      if ('key' in swap.to) {
+        const key = swap.to.key;
+        if (!host.importComponentByKeyAsync) { refused.push(fail('this host cannot import a component by key')); continue; }
+        const got = await importComponent(host, guard, key, opts.importTimeoutMs);
+        if (typeof got === 'string') { refused.push(fail(got)); continue; }
+        c = got;
+      } else {
+        const localId = swap.to.localId;
+        try { c = await host.getNodeByIdAsync(localId); } catch (e) { refused.push(fail(`layer ${localId} could not be read: ${errText(e)}`)); continue; }
+        if (!c || c.type !== 'COMPONENT') { refused.push(fail(`layer ${localId} is not a component in this file`)); continue; }
+      }
+      const to = refOf(c);
+      await guard.importing(async () => undefined);
+      const main = await mainOf(n);
+      const stale = changedSince(got.target, args.protect, () => main?.id === from?.id);
+      if (stale) { refused.push(stale); continue; }
+      const sizeBefore = sizeOf(n);
+      try {
+        await guard.write(got.target, { call: 'swapComponent', args: [c] });
+      } catch (e) {
+        if (!(e instanceof HostRefused)) throw e;
+        refused.push({ id: swap.id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
+        continue;
+      }
+      swapped.push({ id: swap.id, from, to, sizeBefore, sizeAfter: readBack(() => sizeOf(n), { width: null, height: null }) });
+      changed.push({ id: swap.id, prop: 'component', before: from?.name ?? null, after: to.name });
+    } catch (e) { refused.push(unreadable(swap.id, e)); }
   }
   const v = guard.version();
   return { version: v?.title ?? null, versionId: v?.id ?? null, swapped, changed, refused, partial: notRun.length > 0, notRun, serverReadBack: 'required' as const };
@@ -212,6 +249,9 @@ const fontMisses = (got: Font, want: Font): string[] =>
 /** The spacing a style carries beside its font. Not matched on: attaching the style may change them, and each change is
  *  listed beside the style's own (owner decision on #5354, 2026-12-14). */
 const SPACING = ['lineHeight', 'letterSpacing'] as const;
+/** What a restyle rests on: the fields a text style sets, and what is bound. */
+const STYLED = ['textStyleId', 'fontName', 'fontSize', 'textCase', 'textDecoration', 'paragraphIndent', 'paragraphSpacing', 'boundVariables', ...SPACING] as const;
+const seenStyled = (n: ReadNode): string => canon(STYLED.map((k) => (n as unknown as Record<string, unknown>)[k]));
 const fontText = (f: Font): string => `${f.family} ${f.style} ${f.size}`;
 
 /** `restyle-text`: a text style attached to each listed text layer whose font it matches, through the guard. */
@@ -248,72 +288,80 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
   // Every `detail` below is agent-facing and new.
   for (const [i, id] of args.ids.entries()) {
     if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...args.ids.slice(i)); break; }
-    const got = await guard.target(id);
-    if (!got.ok) { refused.push(got.refused); continue; }
-    const n = got.target.layer as ReadNode & { fontName?: unknown; fontSize?: unknown };
-    const leave = (reason: Unmatched['reason'], detail: string) => { unmatched.push({ id, reason, detail }); };
-    if (n.type !== 'TEXT') { leave('not-text', `the layer is ${n.type}, not TEXT`); continue; }
-    const font = fontOf(n);
-    if (!font) { leave('mixed', 'the layer mixes fonts or sizes, so no one style matches it'); continue; }
-    let style: TextStyleLike;
-    if (args.mode === 'match-style') {
-      if (!host.getLocalTextStylesAsync) { leave('no-style', 'this host cannot list the file\'s text styles'); continue; }
-      if (!pool) {
-        const local = await host.getLocalTextStylesAsync();
-        const imported = args.styleKeys?.length ? await importStyles(args.styleKeys) : [];
-        pool = [...local, ...imported.filter((s, k) => !local.some((l) => l.id === s.id) && imported.findIndex((x) => x.id === s.id) === k)];
-      }
-      const hits = pool.filter((s) => { const f = fontOf(s); return !!f && fontMisses(font, f).length === 0; });
-      // DRAFT (#5366): "or imported", said only when the command named library styles.
-      const which = args.styleKeys?.length ? 'local or imported' : 'local';
-      if (hits.length === 0) { leave('no-style', `no ${which} text style is ${fontText(font)}`); continue; }
-      if (hits.length > 1) { leave('ambiguous', `${hits.length} ${which} text styles are ${fontText(font)}: ${hits.map((s) => s.name).join(', ')}`); continue; }
-      style = hits[0];
-    } else {
-      const seg = id.includes(';') ? id.slice(id.lastIndexOf(';') + 1) : null;
-      if (!seg) { leave('no-counterpart', 'the layer is not inside an instance'); continue; }
-      let twin: ReadNode | null = null;
-      try { twin = await host.getNodeByIdAsync(seg); } catch { twin = null; }
-      if (!twin) { leave('no-counterpart', `the main component's layer ${seg} could not be read`); continue; }
-      const sid = twin.textStyleId;
-      if (typeof sid !== 'string' || !sid) { leave('no-style', `the main component's layer ${seg} has no text style`); continue; }
-      let s: TextStyleLike | { id: string; name: string } | null = null;
-      try { s = (await host.getStyleByIdAsync?.(sid)) ?? null; } catch { s = null; }
-      const sf = s ? fontOf(s as TextStyleLike) : null;
-      if (!s || !sf) { leave('no-style', `the main component's style ${sid} could not be read`); continue; }
-      const miss = fontMisses(font, sf);
-      if (miss.length) { leave('mismatch', `the main component's style ${s.name} differs: ${miss.join(', ')}`); continue; }
-      style = s as TextStyleLike;
-    }
-    if (n.textStyleId === style.id) { already.push(id); continue; }
-    // #5316 review: the layer's face, and the style's when it is spelled otherwise (`semibold` matches `Semi Bold`):
-    // `setTextStyleIdAsync` needs the face the style applies loaded, not only the one the layer has.
-    const sf = (style.fontName as { family: string; style: string });
-    const faces = [{ family: font.family, style: font.style }, ...(sf.family !== font.family || sf.style !== font.style ? [{ family: sf.family, style: sf.style }] : [])];
-    let unloaded: string | null = null;
-    for (const f of faces) {
-      try { await host.loadFontAsync?.(f); } catch (e) { unloaded = `${f.family} ${f.style} could not be loaded: ${errText(e)}`; break; }
-    }
-    if (unloaded !== null) { leave('font-unavailable', unloaded); continue; }
-    const before = await styleName(n.textStyleId);
-    const node = n as unknown as Record<string, unknown>;
-    const spacingBefore = SPACING.map((k) => node[k]);
     try {
-      await guard.write(got.target, { call: 'setTextStyleIdAsync', args: [style.id] });
-    } catch (e) {
-      if (!(e instanceof HostRefused)) throw e;
-      refused.push({ id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
-      continue;
-    }
-    changed.push({ id, prop: 'textStyle', before, after: style.name });
-    // What the style moved beside the font: each spacing field that reads differently after, as the host has it.
-    for (const [j, k] of SPACING.entries()) {
-      const after = node[k];
-      // #5316 review: a layer whose spacing was mixed across its ranges (`figma.mixed`) had no one value to report: `null`,
-      // which the row reads as "Couldn't read", never the host's symbol.
-      const was = spacingBefore[j];
-      if (typeof after === 'object' && after !== null && JSON.stringify(after) !== JSON.stringify(was)) changed.push({ id, prop: k, before: typeof was === 'object' && was !== null ? was : null, after });
-    }
+      const got = await guard.target(id);
+      if (!got.ok) { refused.push(got.refused); continue; }
+      const n = got.target.layer as ReadNode & { fontName?: unknown; fontSize?: unknown };
+      const leave = (reason: Unmatched['reason'], detail: string) => { unmatched.push({ id, reason, detail }); };
+      if (n.type !== 'TEXT') { leave('not-text', `the layer is ${n.type}, not TEXT`); continue; }
+      const was = seenStyled(n);
+      const font = fontOf(n);
+      if (!font) { leave('mixed', 'the layer mixes fonts or sizes, so no one style matches it'); continue; }
+      let style: TextStyleLike;
+      if (args.mode === 'match-style') {
+        if (!host.getLocalTextStylesAsync) { leave('no-style', 'this host cannot list the file\'s text styles'); continue; }
+        if (!pool) {
+          const local = await host.getLocalTextStylesAsync();
+          const imported = args.styleKeys?.length ? await importStyles(args.styleKeys) : [];
+          pool = [...local, ...imported.filter((s, k) => !local.some((l) => l.id === s.id) && imported.findIndex((x) => x.id === s.id) === k)];
+        }
+        const hits = pool.filter((s) => { const f = fontOf(s); return !!f && fontMisses(font, f).length === 0; });
+        // DRAFT (#5366): "or imported", said only when the command named library styles.
+        const which = args.styleKeys?.length ? 'local or imported' : 'local';
+        if (hits.length === 0) { leave('no-style', `no ${which} text style is ${fontText(font)}`); continue; }
+        if (hits.length > 1) { leave('ambiguous', `${hits.length} ${which} text styles are ${fontText(font)}: ${hits.map((s) => s.name).join(', ')}`); continue; }
+        style = hits[0];
+      } else {
+        const seg = id.includes(';') ? id.slice(id.lastIndexOf(';') + 1) : null;
+        if (!seg) { leave('no-counterpart', 'the layer is not inside an instance'); continue; }
+        let twin: ReadNode | null = null;
+        try { twin = await host.getNodeByIdAsync(seg); } catch { twin = null; }
+        if (!twin) { leave('no-counterpart', `the main component's layer ${seg} could not be read`); continue; }
+        const sid = twin.textStyleId;
+        if (typeof sid !== 'string' || !sid) { leave('no-style', `the main component's layer ${seg} has no text style`); continue; }
+        let s: TextStyleLike | { id: string; name: string } | null = null;
+        try { s = (await host.getStyleByIdAsync?.(sid)) ?? null; } catch { s = null; }
+        const sf = s ? fontOf(s as TextStyleLike) : null;
+        if (!s || !sf) { leave('no-style', `the main component's style ${sid} could not be read`); continue; }
+        const miss = fontMisses(font, sf);
+        if (miss.length) { leave('mismatch', `the main component's style ${s.name} differs: ${miss.join(', ')}`); continue; }
+        style = s as TextStyleLike;
+      }
+      if (n.textStyleId === style.id) { already.push(id); continue; }
+      // #5316 review: the layer's face, and the style's when it is spelled otherwise (`semibold` matches `Semi Bold`):
+      // `setTextStyleIdAsync` needs the face the style applies loaded, not only the one the layer has.
+      const sf = (style.fontName as { family: string; style: string });
+      const faces = [{ family: font.family, style: font.style }, ...(sf.family !== font.family || sf.style !== font.style ? [{ family: sf.family, style: sf.style }] : [])];
+      let unloaded: string | null = null;
+      for (const f of faces) {
+        try { await host.loadFontAsync?.(f); } catch (e) { unloaded = `${f.family} ${f.style} could not be loaded: ${errText(e)}`; break; }
+      }
+      if (unloaded !== null) { leave('font-unavailable', unloaded); continue; }
+      const before = await styleName(n.textStyleId);
+      const styleId = style.id, styleTo = style.name;
+      await guard.importing(async () => undefined);
+      const stale = changedSince(got.target, args.protect, () => seenStyled(n) === was);
+      if (stale) { refused.push(stale); continue; }
+      const node = n as unknown as Record<string, unknown>;
+      const spacingBefore = SPACING.map((k) => node[k]);
+      try {
+        await guard.write(got.target, { call: 'setTextStyleIdAsync', args: [styleId] });
+      } catch (e) {
+        if (!(e instanceof HostRefused)) throw e;
+        refused.push({ id, reason: 'bad-value', detail: `the host refused the edit: ${errText(e)}` });
+        continue;
+      }
+      changed.push({ id, prop: 'textStyle', before, after: styleTo });
+      // What the style moved beside the font: each spacing field that reads differently after, as the host has it.
+      for (const [j, k] of SPACING.entries()) {
+        const after = readBack(() => node[k], null);
+        // #5316 review: a layer whose spacing was mixed across its ranges (`figma.mixed`) had no one value to report: `null`,
+        // which the row reads as "Couldn't read", never the host's symbol.
+        const prior = spacingBefore[j];
+        // #5920: a spacing that can't be read any more is listed as `null`, "Couldn't read": it may have moved.
+        if (typeof after === 'object' && JSON.stringify(after) !== JSON.stringify(prior)) changed.push({ id, prop: k, before: typeof prior === 'object' && prior !== null ? prior : null, after });
+      }
+    } catch (e) { refused.push(unreadable(id, e)); }
   }
   const v = guard.version();
   return { version: v?.title ?? null, versionId: v?.id ?? null, restyled: changed.filter((c) => c.prop === 'textStyle').length, changed, unmatched, already, refused, ...(args.styleKeys ? { styleKeys: library } : {}), partial: notRun.length > 0, notRun };

@@ -371,12 +371,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.2784,
-                  0.2157,
-                  0.6078
+                  0.2902,
+                  0.1882,
+                  0.6627
                 ],
                 "alpha": 0.102,
-                "hex": "#47379b"
+                "hex": "#4a30a9"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -385,12 +385,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.2784,
-                  0.2157,
-                  0.6078
+                  0.2902,
+                  0.1882,
+                  0.6627
                 ],
                 "alpha": 0.2,
-                "hex": "#47379b"
+                "hex": "#4a30a9"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -399,12 +399,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.2784,
-                  0.2157,
-                  0.6078
+                  0.2902,
+                  0.1882,
+                  0.6627
                 ],
                 "alpha": 0.102,
-                "hex": "#47379b"
+                "hex": "#4a30a9"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -658,7 +658,7 @@
           "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
           },
           "hover": {
             "$type": "color",
@@ -803,7 +803,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.050}",
+              "$value": "{pds3.core.palette.brand-b-primary.100}",
               "$description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -832,7 +832,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.025}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder"
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`"
           },
           "brand": {
             "$type": "color",
@@ -919,7 +919,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.050}",
+              "$value": "{pds3.core.palette.brand-b-primary.100}",
               "$description": "Link icon on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -1148,7 +1148,7 @@
             "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.neutral.500}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
             },
             "hover": {
               "$type": "color",
@@ -1185,7 +1185,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display sm max — 36→48px fluid DM Sans, snug line-height, max weight, tight tracking"
+            "$description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
           }
         },
         "md": {
@@ -1202,7 +1202,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display md max — 40→64px fluid DM Sans, tight line-height, max weight, tight tracking"
+            "$description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
           }
         },
         "lg": {
@@ -1219,7 +1219,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display lg max — 40→80px fluid DM Sans, tight line-height, max weight, tight tracking"
+            "$description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
           }
         },
         "xl": {
@@ -1236,7 +1236,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display xl max — 48→96px fluid DM Sans, tight line-height, max weight, tighter tracking"
+            "$description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
           }
         },
         "2xl": {
@@ -1253,7 +1253,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display 2xl max — 48→128px fluid DM Sans, tight line-height, max weight, tighter tracking"
+            "$description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
           }
         },
         "3xl": {
@@ -1270,7 +1270,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display 3xl max — 48→160px fluid DM Sans, tight line-height, max weight, tighter tracking"
+            "$description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
           }
         }
       },
@@ -1289,7 +1289,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title xs max — 18px DM Sans, compact line-height, max weight, snug tracking"
+            "$description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
           }
         },
         "sm": {
@@ -1306,7 +1306,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title sm max — 20px DM Sans, compact line-height, max weight, snug tracking"
+            "$description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
           }
         },
         "md": {
@@ -1323,7 +1323,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title md max — 20→24px fluid DM Sans, compact line-height, max weight, snug tracking"
+            "$description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
           }
         },
         "lg": {
@@ -1340,7 +1340,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title lg max — 24→28px fluid DM Sans, snug line-height, max weight, snug tracking"
+            "$description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
           }
         },
         "xl": {
@@ -1357,7 +1357,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title xl max — 28→32px fluid DM Sans, snug line-height, max weight, snug tracking"
+            "$description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
           }
         },
         "2xl": {
@@ -1374,7 +1374,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title 2xl max — 36→40px fluid DM Sans, snug line-height, max weight, snug tracking"
+            "$description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
           }
         }
       }

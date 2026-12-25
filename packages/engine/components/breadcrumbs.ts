@@ -20,10 +20,10 @@
  *   - Call 16 A — the wording, all DRAFT: "Breadcrumb", "Show full path", "Parent page", "Current page".
  *
  * THE ITEMS SLOT (owner decision Q307 A, the pattern of #2649 / PR #2660, not yet merged when this was built): a native
- * Figma slot holding BreadcrumbItem instances, three by default (two ancestors and the current page), at least two,
- * preferred BreadcrumbItem only. A slot child does not follow the container's variant after it is placed: the
+ * Figma slot holding Breadcrumb.Item instances, three by default (two ancestors and the current page), at least two,
+ * preferred Breadcrumb.Item only. A slot child does not follow the container's variant after it is placed: the
  * defaults are inserted at the container's size, and a designer who changes the size changes each item too. Since
- * #2660 landed, the `items` prop carries its `anyOf` / `minItems` fields: BreadcrumbItem, at least two.
+ * #2660 landed, the `items` prop carries its `anyOf` / `minItems` fields: Breadcrumb.Item, at least two.
  *
  * SIZE ORDER (owner decisions Q347 A and Q359 B on #2752): medium first, the code default.
  *
@@ -56,7 +56,7 @@ export const breadcrumbs: ComponentDef = {
   category: 'navigation',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['breadcrumbs'],
-  summary: 'The path to the current page as links, with the current page last and not a link. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'The path to the current page as links, with the current page last and not a link.',
   description:
     'Shows where the current page sits in the site\'s hierarchy: a row of links to the pages above it, root first, ending in the current page as plain text. Each link is underlined and followed by a chevron or a slash, one mark for the whole trail. A long trail keeps its first step and its last two and collapses the middle behind one button that shows them in place. To show a collapsed trail, set a middle item to overflow. On a small screen the trail becomes one link up to the parent page. Breadcrumbs follow the site\'s structure, not the pages a person visited, and supplement the main navigation rather than replace it.',
 
@@ -102,7 +102,7 @@ export const breadcrumbs: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` because the schema requires exactly one — NOT an interaction claim: the targets are nested.
         role: 'target',
         children: ['items', 'backGlyph', 'parentLink'],
@@ -110,20 +110,20 @@ export const breadcrumbs: ComponentDef = {
         gap: 'back-gap',
         note: 'The navigation: a row that hugs the trail, or the one link up to the parent, with no padding and no fill.',
       },
-      // THE ITEMS SLOT (Q307 A): BreadcrumbItem instances, two ancestors and the current page by default.
+      // THE ITEMS SLOT (Q307 A): Breadcrumb.Item instances, two ancestors and the current page by default.
       items: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         presentWhen: { path: ['full'] },
-        // At least two items (an ancestor and the current page), and only a BreadcrumbItem (the proposal's Figma
+        // At least two items (an ancestor and the current page), and only a Breadcrumb.Item (the proposal's Figma
         // properties table, approved).
         slotSettings: { minChildren: 2, allowPreferredValuesOnly: true },
         preferred: ['breadcrumb-item'],
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'size.{size}.gap',
         children: ['item1', 'item2', 'item3'],
-        note: 'The trail: a native slot holding BreadcrumbItem instances in a row, two ancestors and the current page by default. In code the row wraps, so a long current page label can take its own line.',
+        note: 'The trail: a native slot holding Breadcrumb.Item instances in a row, two ancestors and the current page by default. In code the row wraps, so a long current page label can take its own line.',
       },
       item1: item('ancestor', 'The first step, a link to the root page.'),
       item2: item('ancestor', 'A second step, a link to the parent page.'),
@@ -141,7 +141,7 @@ export const breadcrumbs: ComponentDef = {
         presentWhen: { path: ['parent'] },
         nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' }, expose: ['state'], follow: ['size'] },
         overrides: { texts: { label: 'Parent page' } },
-        note: 'The parent path: a Link to the parent page, inline and default weight, reading "Parent page". Its state is set on Breadcrumbs.',
+        note: 'The parent path: a Link to the parent page, inline and default weight, reading "Parent page". In code it reads the parent page\'s own title, such as "Orders". Its state is set on Breadcrumbs.',
       },
     },
     codeOnly: [
@@ -277,10 +277,10 @@ export const breadcrumbs: ComponentDef = {
       'Show a collapsed trail in a design by setting a middle item to overflow and removing the steps it stands for',
     ],
     dont: [
-      'Show the visitor\'s click history',
-      'Make the current page a link',
-      'Truncate an ancestor\'s label',
-      'Use breadcrumbs as the only navigation',
+      'Show the visitor\'s click history — the trail shows where the page sits, and the browser\'s Back covers history',
+      'Make the current page a link — it would lead to the page already open',
+      'Truncate an ancestor\'s label — the label is how the user knows where the link leads',
+      'Use breadcrumbs as the only navigation — they reach only the pages above this one',
     ],
     contentGuidelines: 'Page titles in sentence case, matching each page heading. "Home" for the root.',
   },

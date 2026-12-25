@@ -101,17 +101,17 @@ export const codeInputCell: ComponentDef = {
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
   // Control shape (#3765, owner Q-CS1 A): a field, so Boxed and Hairline square its corner at every size, the x-large
   // cell's `radius.lg` with the rest. Pill keeps its own corner, as every field does.
-  levers: { controlShape: { squares: ['radius.sm', 'radius.lg'] }, fieldStyle: { frame: 'container' } },
+  levers: { controlShape: { squares: ['radius.md', 'radius.lg'] }, fieldStyle: { frame: 'container' } },
 
   tokens: {
     // ── GEOMETRY ───────────────────────────────────────────────────────────────────────────────────────────
-    // The x-large cell's corner (as-built wireframe): a 6px corner on the 68×72 display cell, 2px on the others.
-    // Intended, owner decision #3551 A: the three smaller cells follow the control corner
-    // (`control.size.{sm,md,lg}.radius` = `radius.sm`), so they match a same-size text field, and the display cell is
+    // The x-large cell's corner (as-built wireframe): a 6px corner on the 68×72 display cell, 4px on the others.
+    // Intended, owner decision #3551 A: the three smaller cells take the fields'
+    // corner (`radius.md` since owner decision 5 A on #5483), so they match a same-size text field, and the display cell is
     // the deliberate exception at `radius.lg`. `lint-rung-names` admits the repeat by name in RUNG_REPEATS.
-    'size.medium.radius': 'radius.sm',
-    'size.small.radius': 'radius.sm',
-    'size.large.radius': 'radius.sm',
+    'size.medium.radius': 'radius.md',
+    'size.small.radius': 'radius.md',
+    'size.large.radius': 'radius.md',
     'size.x-large.radius': 'radius.lg',
     // Text field's edge weight per state (#3399): the hairline, and the 2px focus edge on the active cell.
     ...fieldEdgeWidths(['rest', 'hover', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled']),
@@ -185,7 +185,7 @@ export const codeInputCell: ComponentDef = {
         height: 'size.{size}.caret-height',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         presentWhen: { state: ['focus-visible'] },
-        note: 'The insertion point on the active empty cell, in the character ink, as tall as the character.',
+        note: 'The insertion point on the active empty cell, in the character\'s color, as tall as the character.',
       },
       digit: {
         kind: 'text',
@@ -265,10 +265,9 @@ export const codeInputCell: ComponentDef = {
     wcag: [
       '1.4.11 Non-text Contrast (targets 3:1 for the cell border against the page)',
       '2.4.7 Focus Visible (the focus edge on the active cell)',
-      '2.4.13 Focus Appearance (the 2px focus edge, as intent)',
     ],
     keyboard: 'None of its own: the code input\'s input takes every key.',
-    focus: 'Never focused itself. While the code input\'s input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell\'s own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).',
+    focus: 'Never focused itself. While the code input\'s input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell\'s own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color), boundary ≥3:1 (1.4.11). It doesn\'t meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the cell.',
     aria: 'aria-hidden="true". A screen reader meets the code input\'s one input and its whole value, never a cell.',
   },
 
@@ -291,7 +290,7 @@ export const codeInputCell: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one character of a one-time code inside a code input.',
-    whenToUse: 'Only as a child of CodeInput. Generate CodeInput, which places one cell per character and sets which one is active.',
+    whenToUse: 'Only inside a CodeInput. Use the CodeInput, which adds one cell per character and sets the active one.',
     avoidWhen: 'Anywhere outside a code input: a single character field is a text field, and a code is always one code input.',
     commonPartners: ['code-input'],
     triggerKeywords: ['code cell', 'otp cell', 'verification code box'],
@@ -368,12 +367,13 @@ export const codeInput: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['code-input'],
-  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character.',
   description:
     'A field for a short one-time code sent by text message, email or an authenticator app: four to eight characters. It shows the code as a row of cells, so the user sees how long the code is and how far they have got. Underneath is one input holding one string, so pasting the code or filling it from the message fills every cell. A label names it and a message under it says how many characters to enter and where the code was sent. Not for a code of unknown length or one inside a longer form (TextField with one-time-code autocomplete), and not for a password or a PIN the user keeps (PasswordField).',
 
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The visible label (rendered as FieldLabel), such as "Verification code". Required.' },
+    { name: 'label', type: 'string | node', required: true, description: 'The label (rendered as FieldLabel), such as "Verification code". Required, even when hidden.' },
+    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the input keeps its name. For a step whose heading already says what the code is. Never display: none.' },
     { name: 'length', type: 'number', default: 6, required: false, description: 'How many characters the code has, 4 to 8. Draws that many cells and caps the value at that length.' },
     { name: 'value', type: 'string', required: false, description: 'Controlled value; pair with onChange.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value.' },
@@ -386,9 +386,9 @@ export const codeInput: ComponentDef = {
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text: too few characters, a wrong code or an expired code, each said plainly.' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the composed FieldMessage is shown. Off by default; turn it on to show the helper or validation message below the cells. Never hides a message the field needs: turn it on wherever there is helper or validation text.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large' | 'x-large'", values: ['small', 'medium', 'large', 'x-large'], default: 'medium', required: false, description: 'The cell size: small 44×44 with a 16px character, medium 48×56 with 20px, large 56×64 with 24px, x-large 68×72 with 40px, meant for four-character codes.' },
-    { name: 'width', type: "enum: 'auto' | 'full'", values: ['auto', 'full'], default: 'auto', required: false, description: 'auto: each cell at its size. full: the row spans its container and the cells share it, shrinking to 32px wide when they must.' },
+    { name: 'width', type: "enum: 'auto' | 'full'", values: ['auto', 'full'], default: 'auto', required: false, description: 'auto: each cell at its size, shrinking to 32px wide when the row is wider than its container. full: the row spans its container and the cells share it, with the same 32px limit.' },
     // Q-CC8 A (#3554): the nested FieldLabel shows a required marker, so the field takes the field family's `required`.
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'The code is being checked; sets aria-busy and keeps the input editable.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name>, so the field works in a native <form>.' },
@@ -414,7 +414,7 @@ export const codeInput: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'root-gap',
         children: ['label', 'items', 'message'],
@@ -430,6 +430,8 @@ export const codeInput: ComponentDef = {
         // stretched, so the field froze at its 320 and the cells ran past it from medium up (six medium cells are 328).
         // The label keeps its own width and the field hugs the wider of it and the cells (DRAFT, held on #2928).
         note: 'The accessible name, composed. Its label text, required marker, emphasis and weight surface on the code input; it dims when the field is disabled.',
+        // The `label` switch hides it (#5577); `optional` is the anatomy half of that boolean.
+        optional: true,
       },
       // THE ITEMS SLOT (owner decision Q329 A, #2649's pattern): a native slot of cells, six by default, four to eight.
       items: {
@@ -520,7 +522,7 @@ export const codeInput: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the cell row is `dir="ltr"` in every locale, because a code reads left to right; the label and the message follow the text direction.',
+          'RTL — logical properties mirror the column, so the label, the cells and the message line up at the right. The cell row itself is `dir="ltr"` in every locale, because a code reads left to right.',
       },
       {
         class: 'responsive-layout',
@@ -538,6 +540,12 @@ export const codeInput: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
+          'the HIDDEN LABEL (#5577, owner decision 2026-12-22) — `hideLabel` keeps the <label> in the DOM and clips it from view (the visually-hidden technique: a 1px clipped box, never `display: none` or `visibility: hidden`), so the input keeps its accessible name. In Figma the `label` switch removes the nested label from the member, the closest a static member comes; the switch off stands for `hideLabel` in code, never for a field with no label.',
+      },
+      {
+        class: 'semantics',
+        disposition: 'refused',
+        description:
           'the label / describedby WIRING — the host ties the FieldLabel to the input, stitches the helper and the error into aria-describedby and sets aria-invalid on error. The error is not a live region while the field has focus; a result from the server goes to a polite role="status".',
       },
     ],
@@ -548,6 +556,9 @@ export const codeInput: ComponentDef = {
     stateAxis: { name: 'state', values: ['rest', 'hover', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled'] },
     gridAxis: 'state',
     booleans: {
+      // The label (#5577, owner decision 2026-12-22): shown by default, and a designer can hide it. Figma-only, because the
+      // code prop is `hideLabel`, which keeps the label in the accessibility tree.
+      showLabel: { part: 'label', figmaName: 'label', default: true, figmaOnly: true },
       // Off by default, as every field's message (owner decision on #2926, item 1).
       showMessage: { part: 'message', figmaName: 'message', default: false },
     },
@@ -563,10 +574,9 @@ export const codeInput: ComponentDef = {
       '3.2.2 On Input (no auto-submit)',
       '4.1.2 Name, Role, Value (one textbox, one name, one value)',
       '1.4.11 Non-text Contrast (targets 3:1 for the cell border)',
-      '2.4.13 Focus Appearance (the 2px focus edge on the active cell, as intent)',
       '2.5.8 Target Size (Minimum) (the row of cells is one target)',
     ],
-    keyboard: 'One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. Paste fills every cell.',
+    keyboard: 'One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. With the caret on a filled cell, typing replaces that character. Pasting a whole code replaces the whole value. After an error the value stays and is selected, so typing or pasting replaces it.',
     focus: 'Focus stays on the one input. The active cell, where the next character goes, shows the 2px focus edge.',
     aria: 'aria-describedby names the helper and any error, aria-required is set when the code is required, aria-invalid is set in error, and aria-busy while the code is checked. No aria-label on the input: it would hide the real value. Every name is translatable; the cell row stays left to right in every locale.',
   },
@@ -578,13 +588,16 @@ export const codeInput: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. For a code of variable length, use TextField with `one-time-code` `autocomplete`.',
+    usage: 'Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step\'s heading already says what the code is, and it still names the field. In code, cells shrink where the row does not fit. In a design file they keep their size, so on a narrow frame set the field, its cell row and each cell to fill. For a code of variable length, use TextField with `one-time-code` `autocomplete`.',
     do: [
       'Say which error it is: too few digits, wrong code or expired code',
       'Keep the resend link and any expiry time next to the field',
     ],
     implementation: [
-      'Accept a pasted or autofilled code in full, ignoring spaces and hyphens',
+      'Accept a pasted or autofilled code in full, ignoring spaces and hyphens, and convert Eastern Arabic digits to 0 to 9',
+      'With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don\'t put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px',
+      'Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script',
+      'Hide the input\'s own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell',
     ],
     dont: [
       'Build one input per cell: paste and autofill then fill one cell',

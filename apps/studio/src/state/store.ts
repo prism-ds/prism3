@@ -26,7 +26,7 @@
  * `localStorage` and the plugin writes nothing, and the entry — the one module allowed to know which
  * host it is in — wires that. Unset, a rebuild persists nothing, which is what a Node test wants.
  */
-import { brandTheme, type BrandInput, type Theme, resolvePreview, type ResolvedPreview } from '@prism3/engine';
+import { brandTheme, type BrandInput, type GradientInput, type Theme, resolvePreview, type ResolvedPreview } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { resolvedModes } from './verdict';
 import { stashBefore, type UndoLoad } from './undo-load';
@@ -182,6 +182,7 @@ export const holdPersist = (): void => { persistHolds++; };
 export const releasePersist = (): void => {
   if (!persistHolds || --persistHolds) return;
   if (persistOwed) { persistOwed = false; persist?.(lastGoodInput, provenance); }
+  if (backOwed) { backOwed = false; tellBack(); }   // #6053: a drag let go on a value the engine refused
 };
 
 // ---- lifecycle -------------------------------------------------------------------------------------
@@ -190,49 +191,58 @@ export const releasePersist = (): void => {
  *  and view its first mode. The input must already resolve — the entry validates a restored brand
  *  before booting on it, and falls back to an example if it does not. `baseline`, when given, is what
  *  the input is measured against: a web reload restores the one it persisted (#3880). Without it, the
- *  input is its own baseline, as every other boot is. */
-export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandInput): void => {
+ *  input is its own baseline, as every other boot is. `made` is this same `input` already resolved, by the check a reload
+ *  makes first (#6132). */
+export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandInput, made?: { readonly theme: Theme; readonly rp: ResolvedPreview }): void => {
   brandState = input;
   provenance = provenanceOf(origin, baseline ?? brandState);
   bootProvenance = provenance;
-  theme = brandTheme(brandState);
+  theme = made?.theme ?? brandTheme(brandState);
   lastGoodInput = structuredClone(brandState);
   seenWords = [];
   noteBrandWords(lastGoodInput);
-  rp = resolvePreview(theme, undefined, resolvedModes(theme));
+  rp = made?.rp ?? resolvePreview(theme, undefined, resolvedModes(theme));
   currentMode = rp.modes[0];
   lastError = null;
+  took = true;
 };
 
-/** Re-resolve from the current brandState. On failure keep the last-good theme/rp and
- *  record the message (the render stays coherent; the edit is what's flagged). */
-const resolve = (): void => {
-  const was = brandLevers;
-  brandLevers = null;
-  const take = (): [Theme, ResolvedPreview] => {
-    const t = brandTheme(brandState);
-    return [t, resolvePreview(t, undefined, resolvedModes(t))];   // the verdict's cached copy: one resolve per edit (#4234)
-  };
+/** Whether the working brand, as it stood before the edit being resolved, is one the engine took. False only for a brand
+ *  that arrived refused (a file's, or a reset to one): its edits stay, since each may be a step toward a brand that opens. */
+let took = true;
+/** True while `rebuild` tells the pages that a refused edit went back (#6053): a control then shows the brand's value even
+ *  while it has focus. A held drag is left alone until its release, which says it (`releasePersist`). */
+export let wentBack = false;
+let backOwed = false;
+const tellBack = (): void => { wentBack = true; try { invalidate('brand'); } finally { wentBack = false; } };
+
+/** Re-resolve from the current brandState. On failure keep the last-good theme/rp and record the message.
+ *
+ *  A REFUSED EDIT GOES BACK AT ONCE (#6053, as #5734 did for an added brand's settings). Kept in the working brand, it
+ *  made the engine refuse every later edit with it, so nothing made after it was stored, exported or sent to Figma. The
+ *  brand goes back to the last one the engine took, and `lastError` keeps the reason until an edit is taken. Returns
+ *  whether an edit went back. */
+const resolve = (): boolean => {
   try {
-    [theme, rp] = take();
-    lastGoodInput = structuredClone(brandState);   // M-16: anchor badges read this, not the (maybe failing) live state
+    const t = brandTheme(brandState);
+    rp = resolvePreview(t, undefined, resolvedModes(t));   // the verdict's cached copy: one resolve per edit (#4234)
+    theme = t;
+    lastGoodInput = structuredClone(brandState);   // M-16: what a post, an export and storage read
     noteBrandWords(lastGoodInput);   // #3883
     lastError = null;
+    took = true;
     writePersist();   // persist the last-good brand (web only — the plugin injects no writer; best-effort)
+    return false;
   } catch (e) {
     lastError = studioMessage((e as Error).message, brandState);   // a floor refusal in the studio's words (Q67 B)
-    // #5734: a setting refused in an added brand's modes leaves the working brand, so it can't block the next edit. Only
-    // when the brand resolves without it: beside an earlier refused edit (a pin, say), the setting is not what failed.
-    if (was?.of === brandState) {
-      const now = brandState.modeLevers;
-      brandState.modeLevers = was.levers;
-      try { take(); } catch { brandState.modeLevers = now; }
-    }
+    if (took) brandState = structuredClone(lastGoodInput);
+    return took;
   }
 };
 export const rebuild = (): void => {
-  resolve();
-  invalidate('brand');
+  const back = resolve();
+  backOwed = back && persistHolds > 0;
+  if (back && !backOwed) tellBack(); else invalidate('brand');
 };
 
 /**
@@ -295,6 +305,7 @@ export const loadInput = (input: BrandInput, origin: Origin): void => {
   // Set from the SAME value assigned above, before any edit can land — the baseline is what was
   // loaded, not what the state happens to hold when someone next asks.
   provenance = provenanceOf(origin, brandState);
+  took = false;   // a brand arriving, not an edit: a refused one stays, so what is on screen is what was opened
   // ONE BATCH, IN THE ORDER RESOLVE, MODE, PAGE (#2487 A13). Every fact is set before anyone is told, so no subscriber
   // paints the new page against the old theme, and each topic is told once.
   resolve();
@@ -315,20 +326,23 @@ export const putInput = (input: BrandInput): void => {
 };
 
 /** What Undo load keeps before a load replaces the working brand (#1037): the live input, its provenance, and the
- *  last-good input behind it, which differs from the live one when the live one holds a refused edit. Here rather than
+ *  last-good input behind it, which differs from the live one when that brand arrived refused. Here rather than
  *  at the call site so the argument choice is tested (review of f3cca512): `main.ts`'s `loadReplacing` calls this. */
-export const stashForLoad = (name: string): UndoLoad | null => stashBefore(brandState, provenance, name, lastGoodInput);
+export const stashForLoad = (name: string, asked?: boolean): UndoLoad | null => stashBefore(brandState, provenance, name, lastGoodInput, asked);
 
 /** Put back a brand a load replaced, WITH ITS PROVENANCE (#1037, Undo load): the same reset as `loadInput`, except that
  *  the origin and baseline are the ones it had, not new ones from `input`. So unsaved edits come back still unsaved, and
  *  the overwrite confirm still guards them. `loadInput` would make them the baseline and the confirm would stop asking. */
 export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: BrandInput, keepView = false): void => {
   brandState = structuredClone(input);
-  // #4215: an Undo load back to the brand boot put there is a choice, so it never puts back the boot OBJECT, which
-  // `provenance === bootProvenance` reads as "nothing chosen" (#1197). A fresh frozen copy is equal by value.
-  provenance = prov === bootProvenance ? provenanceOf(prov.origin, prov.baseline) : prov;
+  // #4215: an Undo load back to the brand boot put there is a choice, so it must not read as "nothing chosen"
+  // (`provenance === bootProvenance`, #1197). The boot marker moves to a copy, so the brand keeps the provenance it had,
+  // and what is kept beside it (`keptGradients`, #6058).
+  if (prov === bootProvenance) bootProvenance = provenanceOf(prov.origin, prov.baseline);
+  provenance = prov;
+  took = false;   // as `loadInput`
   resolve();
-  // The brand may have held a refused edit when the load replaced it (review of 6e73dba1): then the resolve above fails
+  // The brand may be one that arrived refused (review of 6e73dba1): then the resolve above fails
   // and would leave the LOADED example's theme, last-good input and persisted copy in place. Resolve the last-good brand
   // it had instead, so the theme, what Apply posts and what a web reload opens are the user's again; `lastError` keeps the
   // refusal, so the field still flags the edit, as it did before the load.
@@ -352,20 +366,80 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
   invalidate('page');
 };
 
+/** The gradients the Gradients switch took out of a brand, for the rest of the session (#6058), by the load the brand came
+ *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `now`
+ *  follows each brand color renamed or removed since, as the brand's own gradients do; `before` is the list as it was before
+ *  each of those, newest first, so a Reset can find the name a color had in the brand it puts back (#6183). */
+export const keptGradients = new WeakMap<Provenance, { now: GradientInput[]; before: GradientInput[][] }>();
+/** A brand color is renamed or removed: the kept gradients drawn in `from` move to `to`. */
+export const moveKept = (from: string, to: string): void => {
+  const kept = keptGradients.get(provenance);
+  if (!kept?.now.some((g) => g.stops.some((s) => s.palette === from))) return;
+  kept.before.unshift(structuredClone(kept.now));
+  for (const g of kept.now) for (const s of g.stops) if (s.palette === from) s.palette = to;
+};
+
+/**
+ * THE NAME THE FILE LAST HELD FOR EACH CUSTOM MODE (#5828, owner decision A, 2026-12-24), so Update file can find its Figma
+ * mode and rename it in place (`resolveModes`, `apps/plugin/src/rename-modes.ts`). A mode with no entry has its own name
+ * there. `held` is null for one added since; `tried` are the names a run posted and may have written before it stopped,
+ * newest first. An entry moves with its mode through every rename, so a mode removed and another added under its name are
+ * two. It is no part of the brand: nothing stores or exports it but work kept for the next opening (`kept-work.ts`), and it
+ * is kept by the load the brand came from, as `keptGradients` is.
+ */
+type ModeEntry = { held: string | null; tried: string[] };
+const modeEntries = new WeakMap<Provenance, Map<string, ModeEntry>>();
+const entriesNow = (): Map<string, ModeEntry> => { const m = modeEntries.get(provenance) ?? new Map<string, ModeEntry>(); modeEntries.set(provenance, m); return m; };
+const entryOf = (name: string): ModeEntry => { const m = entriesNow(), e = m.get(name) ?? { held: name, tried: [] }; m.set(name, e); return e; };
+export const modeRenamed = (from: string, to: string): void => { const e = entryOf(from), m = entriesNow(); m.delete(from); m.set(to, e); };
+export const modeAdded = (name: string): void => { entriesNow().set(name, { held: null, tried: [] }); };
+export const modeForgotten = (name: string): void => { entriesNow().delete(name); };
+/** For each custom mode whose Figma mode may not have its name, the names it can have, newest first (`modesWere`,
+ *  `apps/plugin/src/messages.ts`); absent when every one has its own. */
+export type ModesWere = Readonly<Record<string, readonly string[]>>;
+export const earlierModeNames = (): ModesWere | undefined => {
+  const m = entriesNow(), out = (brandState.customModes ?? []).flatMap(({ name }) => {
+    const e = m.get(name), names = e ? [...new Set([...e.tried, ...(e.held === null ? [] : [e.held])])] : [name];
+    return names[0] === name && names.length === 1 ? [] : [[name, names] as const];
+  });
+  return out.length ? Object.fromEntries(out) : undefined;
+};
+/** Theme is posted: each mode's name rides with it. What came of it is said with `modes` on its result: the file holds those
+ *  names, or the write stopped part-way and may have, or (absent) nothing was written. */
+export const modesPosted = (): ((modes: 'written' | 'part' | null) => void) => {
+  const sent = (brandState.customModes ?? []).map(({ name }) => [entryOf(name), name] as const);
+  return (modes) => { for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
+};
+/** Work kept from an earlier session, on screen again: its modes' names in the file with it. */
+export const bringModeNames = (were: ModesWere | undefined): void => { for (const [name, names] of Object.entries(were ?? {})) entriesNow().set(name, { held: null, tried: [...names] }); };
+
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
  *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,
  *  saves as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it. Unlike a load or Undo
  *  load, it keeps the page and mode in view (`keepView`, owner decision 2026-12-03).
  *
- *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), or null when the
- *  reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
+ *  Returns what Undo takes back: the brand as it was, with its provenance (`stashBefore`, under `name`), even when it
+ *  matches the brand that was loaded (#5936), or null when the reset changed no value. A reset can change none in the plugin: after an Apply, the brand differs from the one it
  *  loaded and equals the one the file holds, so the reset only makes the file's brand the baseline. */
 export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
-  const to = resetProvenance(provenance, saved);
-  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
+  // With no saved brand the baseline stays, but the load is a new one all the same (#6183), so what is kept beside it can move
+  // and an Undo goes back to its own. The modes' names in the file (#5828) stay with both.
+  const was = provenance, reset = resetProvenance(was, saved), to = reset === was ? { ...was } : reset;
+  const kept = keptGradients.get(was), modes = modeEntries.get(was);
+  if (reset === was && modes) modeEntries.set(to, modes);
+  const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput, true) : null;
   // #5509: the baseline can itself be one the engine refuses (a file that opened on it), so what the screen falls back to
   // is the brand it shows now, never the baseline, which would throw here. The refusal reads as it did on load.
   restoreInput(to.baseline, to, lastGoodInput, true);
+  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058), each stop
+  // on the color's name in the brand put back (#6183): the newest it has had that the brand holds. Primary is passed over, since
+  // a removal leaves it, and is what a stop falls to when no other name is there.
+  if (kept && !to.baseline.gradients) {
+    const before = structuredClone([kept.now, ...kept.before]);
+    const has = (p: string | undefined): p is string => p !== 'primary' && theme.palettes.some((x) => x.palette === p);
+    keptGradients.set(to, { before, now: kept.now.map((g, gi) => ({ ...structuredClone(g),
+      stops: g.stops.map((s, si) => ({ ...s, palette: before.map((l) => l[gi]?.stops[si]?.palette).find(has) ?? 'primary' })) })) });
+  }
   return keep;
 };
 
@@ -390,8 +464,10 @@ export const setPage = (k: PageKey): void => { page = k; invalidate('page'); };
 export let searchQuery = '';
 /** How many settings the query matched on the page in view, or null when nothing has been searched. */
 export let searchHits: number | null = null;
+/** #6350: how many component sets it matched, on Components, whose list is sets; null on every other page. */
+export let searchSets: number | null = null;
 export const setSearch = (q: string): void => { searchQuery = q; invalidate('search'); };
-export const setSearchHits = (n: number | null): void => { searchHits = n; invalidate('search:hits'); };
+export const setSearchHits = (n: number | null, sets: number | null = null): void => { searchHits = n; searchSets = sets; invalidate('search:hits'); };
 
 // ---- paths into the input --------------------------------------------------------------------------
 
@@ -449,9 +525,6 @@ export const pruneModeLevers = (mode: string): void => {
   if (e) { dropEmpties(e); if (!Object.keys(e).length) delete ml[mode]; }
   if (!Object.keys(ml).length) brandState.modeLevers = undefined;
 };
-/** `modeLevers` as it was before the settings written to an added brand since the last resolve, and the brand they were
- *  written in: what `resolve` puts back when the engine refuses them (#5734). */
-let brandLevers: { readonly of: BrandInput; readonly levers: BrandInput['modeLevers'] } | null = null;
 /** Set `modeLevers[mode].<path>` to `value` (creating the nested maps), or delete it when `value` is
  *  undefined / '' — then prune empties. Does NOT re-render (callers pick apply/applyFull).
  *  In an added brand's mode it writes every mode of that brand (#5734, owner option B): these settings are the brand's,
@@ -460,7 +533,6 @@ export const setModeLever = (mode: string, path: string, value: unknown): void =
   const customs = brandState.customModes ?? [];
   const brand = customs.find((m) => m.name === mode)?.brand;
   if (brand === undefined) { writeModeLever(mode, path, value); return; }
-  if (brandLevers?.of !== brandState) brandLevers = { of: brandState, levers: structuredClone(brandState.modeLevers) };
   for (const m of customs) if (m.brand === brand) writeModeLever(m.name, path, value);
 };
 const writeModeLever = (mode: string, path: string, value: unknown): void => {

@@ -71,18 +71,21 @@
  * file writes (DRAFT wording). `PANEL_WIDTH` and `THEMING_ROW_MAX` are the owner's (#2970 Q1 A, Q2 A).
  */
 import { markAnchor } from './set-moved';
+import { facade } from './host-facade';
 import { docSections, partName, type DocSection, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet, REGULAR, SEMIBOLD, solid } from './file-components';
+import { fontLoader, tailFinder } from './host-lookups';
 import { LABEL_INK } from './furniture-templates';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
+import { readUpdatesOff } from './updates-off';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
-import { readSpecTag } from './spec-tag';
+import { readSpecTag, nameCopies, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
-import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
+import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, specimenShows, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
 export const DOC_PANEL_NS = 'prism3';
@@ -602,19 +605,20 @@ export interface PanelApi {
 
 /** The tag on a panel. `live` is the panel the plugin keeps drawn; `kept` is one a designer edited, set aside. `def` is
  *  the family's lead and `set` its set; `family` names the taxonomy page the panel covers (#2927), absent on a panel
- *  drawn before one panel per family. */
-export interface PanelTag { v: 1; def: string; set: string; state: 'live' | 'kept'; family?: string }
+ *  drawn before one panel per family. `id` is the frame's own (#5897), so a copy of it reads as no panel (`tagIsOwn`);
+ *  absent on a panel drawn before it. */
+export interface PanelTag { v: 1; def: string; set: string; state: 'live' | 'kept'; family?: string; id?: string }
 export const readPanelTag = (n: PNode): PanelTag | null => {
   try {
     const raw = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY);
     if (!raw) return null;
     const t = JSON.parse(raw) as Partial<PanelTag>;
-    return t && t.v === 1 && typeof t.def === 'string' && typeof t.set === 'string' && (t.state === 'live' || t.state === 'kept') ? (t as PanelTag) : null;
+    return t && t.v === 1 && typeof t.def === 'string' && typeof t.set === 'string' && (t.state === 'live' || t.state === 'kept') && tagIsOwn(n, t) ? (t as PanelTag) : null;
   } catch { return null; }
 };
 /** A panel the plugin keeps drawn: it follows its set when the update spaces the sets. */
 export const isLivePanel = (n: PNode): boolean => readPanelTag(n)?.state === 'live';
-const writeTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify(t));
+const writeTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 
 /** What drawing did for one set. */
 export interface PanelOutcome {
@@ -638,6 +642,8 @@ export interface PanelOutcome {
   /** What the shared template's repair could not line up (#5270), in the build's words (`pxLineMiss`). The template is
    *  one for the file, so the run names it once (`templateItems`), never in each panel's clause. */
   template?: string[];
+  /** The draw did not land and the set keeps the panel it had, so it is still to draw (#5898, `panelFor`). */
+  owed?: boolean;
 }
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
@@ -706,8 +712,8 @@ export const fixedInk = (member: PNode): RGB | null => {
 };
 /** A color variable's value in `modeId`, 0–255, its aliases followed (an alias into another collection reads that
  *  variable's own first mode when it has no `modeId`). `null` when it cannot be read. */
-export const groundIn = (vars: readonly PanelVariable[], tail: string, modeId: string): RGB | null => {
-  let v = byTail(vars, tail);
+export const groundIn = (vars: readonly PanelVariable[], tail: string, modeId: string, variableAt = tailFinder(vars)): RGB | null => {
+  let v = variableAt(tail);
   for (let hops = 0; v && hops < 8; hops++) {
     const all = v.valuesByMode ?? {};
     const val = (modeId in all ? all[modeId] : Object.values(all)[0]) as { type?: string; id?: string; r?: number; g?: number; b?: number } | undefined;
@@ -764,14 +770,17 @@ export const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ mo
 const allPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: PanelTag }[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [DOC_PANEL_KEY] } }) as readonly PNode[])
     .flatMap((node) => { const tag = readPanelTag(node); return tag && !node.removed ? [{ node, tag }] : []; });
-/** This set's live panels: by its id anywhere in the file, its def's on its parent whose set is gone, and, on its
+/** Whether a live panel is surely Prism3's, never a copy that may be a designer's (#5897, `surelyOwn`). */
+export const ownPanel = (n: PNode, tag: PanelTag, setGone = false): boolean => surelyOwn(n, tag, readPanelTag, (s) => [panelSpot(s)], setGone);
+/** This set's live panels: by its id (a panel from before #5897 only beside it), its def's on its parent whose set is gone, and, on its
  *  parent, the panels its family's other members carried before one panel per family (#2927): the family's panel
  *  replaces them, so they go as an earlier panel of this set does (removed unedited, kept aside edited). */
 const earlierPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: string): PNode[] => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   const others = new Set((panelFamily(defId)?.members ?? []).filter((m) => m !== defId));
   return allPanels(api).filter(({ node, tag }) => tag.state === 'live'
-    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && ((tag.def === defId && !setIds.has(tag.set)) || others.has(tag.def))))).map((p) => p.node);
+    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && ((tag.def === defId && !setIds.has(tag.set)) || others.has(tag.def))))
+    && ownPanel(node, tag, !setIds.has(tag.set))).map((p) => p.node);
 };
 
 /**
@@ -920,6 +929,45 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
  */
 const PRINT_V5 = '5:';
 export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView), { bindings: true })}`;
+/** The bold and italic `n`'s runs list over their text style, each with where it sits when `at`. Links and underlines are
+ *  left out: the draw sets those itself. Empty on a host that cannot list them. */
+const emphasisOf = (n: PNode, at?: boolean): string[] => {
+  let runs: unknown;
+  try { runs = (n as unknown as SgNode).getStyledTextSegments?.(['textStyleOverrides']); } catch { /* read as none */ }
+  return (Array.isArray(runs) ? runs as { start: number; end: number; textStyleOverrides?: { type: string }[] }[] : [])
+    .flatMap((r) => (r.textStyleOverrides ?? []).filter((o) => o.type.startsWith('SEMANTIC')).map((o) => (at ? `${o.type} ${r.start}-${r.end}` : o.type)));
+};
+/**
+ * A BOLD OR ITALIC A PERSON SET ON THE PANEL (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
+ * and list the change as an override of it (`textStyleOverrides`), so the fifth form, which reads a styled text as its
+ * style, does not see it. Neither draw, this file's or the spec panel's, writes a weight or an italic over a style, so it
+ * is read off the panel itself, whatever form its print is in, which covers every panel already in a file. A specimen is
+ * the documented set's, and is not read.
+ *
+ * ONE THE PANEL INHERITS IS NOT ONE. A text in a block shows what the block's component holds, so a label made bold in
+ * `_Doc-block` or in List item is bold on every panel, a fresh one included, and would leave a copy at every redraw. So
+ * each is read against the same layer in the block's main component: Figma names an instance's layer `I<instance>;<layer>`,
+ * and one nested deeper `I<instance>;<nested>;<layer>`, which the main holds as `I<nested>;<layer>`. Only a kind that layer
+ * lacks is a person's; while the two hold the same words, where it sits counts too. A layer that cannot be found leaves
+ * nothing to inherit from, so its bold is a person's: the safe direction.
+ */
+const emphasized = async (panel: PNode): Promise<boolean> => {
+  const found: { t: PNode; block?: PNode }[] = [];
+  const walk = (n: PNode, block?: PNode): void => {
+    if (n.type === 'INSTANCE' && n.name === 'specimen') return;
+    if (n.type === 'TEXT' && emphasisOf(n).length) found.push({ t: n, block });
+    for (const c of n.children ?? []) walk(c, block ?? (n.type === 'INSTANCE' ? n : undefined));
+  };
+  walk(panel);
+  for (const { t, block } of found) {
+    const layer = String(t.id).slice(`I${block?.id};`.length), id = layer.includes(';') ? `I${layer}` : layer;
+    let twin: PNode | null | undefined;
+    try { twin = (await (block as unknown as { getMainComponentAsync(): Promise<{ findOne(p: (n: PNode) => boolean): PNode | null } | null> }).getMainComponentAsync())?.findOne((n) => n.id === id); } catch { /* nothing to inherit from */ }
+    const at = twin?.characters === t.characters, theirs = twin ? emphasisOf(twin, at) : [];
+    if (emphasisOf(t, at).some((e) => !theirs.includes(e))) return true;
+  }
+  return false;
+};
 /**
  * Whether `n` still prints as `print`, read in the form it was recorded in. A print in the fourth form (#4070) is compared
  * in that form: a panel drawn before #4470 still matches until its theme's fonts change, and then reads as edited, as it
@@ -929,7 +977,7 @@ export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${awa
  * rebuild from a hand edit, so nothing a designer did is drawn over. Once redrawn, a panel carries this form.
  */
 export const printMatches = async (n: PNode, print: string): Promise<boolean> =>
-  !!print && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
+  !!print && !(await emphasized(n)) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
 /**
  * A PANEL THAT READS UNEDITED, RECORDED AGAIN IN THE CURRENT FORM (#4097, owner decision Q4097 A). A print written in
  * the second, third or fourth form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
@@ -1033,7 +1081,7 @@ const legacyUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode, print: stri
  *  print recorded before `printView` is read as `legacyUnedited` reads it. */
 export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Promise<boolean> => {
   const print = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT) ?? '';
-  if (!print) return false;
+  if (!print || await emphasized(n)) return false;
   return print.startsWith(PRINT_V5) || print.startsWith(PRINT_V4) || print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? printMatches(n, print) : legacyUnedited(api, n, print);
 };
 
@@ -1047,11 +1095,11 @@ export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: Panel
   if (!findDocBlock(api) || !set.parent) return 0;
   // Blocked when last drawn, and the spot is still taken: the draw would be refused again (`docPanelBlockers`).
   if (docPanelBlockers(api, set, plan).length) return 0;
-  const live = allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent);
+  const live = allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent && ownPanel(node, tag));
   if (live.length !== 1) return 1;
   // A panel a family member still carries from before one panel per family (#2927): the draw replaces it.
   const others = new Set((panelFamily(plan.def)?.members ?? []).filter((m) => m !== plan.def));
-  if (allPanels(api).some(({ node, tag }) => tag.state === 'live' && others.has(tag.def) && node.parent === set.parent)) return 1;
+  if (allPanels(api).some(({ node, tag }) => tag.state === 'live' && others.has(tag.def) && node.parent === set.parent) && earlierPanels(api, set, plan.def).length > 1) return 1;
   const p = live[0].node;
   const at = panelSpot(set);
   const near = (a: number | undefined, b: number) => Math.abs((a ?? 0) - b) <= 0.5;
@@ -1086,12 +1134,22 @@ const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>,
  *  further right (`drawDocPanel`), so it never keeps the usage panel out. */
 const ownSpecPanel = (c: PNode, set: PNode): boolean => { const t = readSpecTag(c); return t?.state === 'live' && t.set === String(set.id ?? '\u0000'); };
 /** Whether Update makes room past these blockers: each one is, or belongs to, a Prism3 set in the set's row and right of
- *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`). The dry run reads the moves themselves. */
-const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => hits.every((h) => {
+ *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`). The dry run reads the moves themselves.
+ *  A set whose updates are off holds the page still (#2956), so then no run makes room (#6414). */
+const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => !kids.some((k) => k.type === 'COMPONENT_SET' && readUpdatesOff(k) && prism3Set(k)) && hits.every((h) => {
   const o = ownerSet(h, kids);
   return !!o && o !== set && prism3Set(o) && (o.x ?? 0) > (set.x ?? 0)
     && (o.y ?? 0) < (set.y ?? 0) + (set.height ?? 0) && (o.y ?? 0) + (o.height ?? 0) > (set.y ?? 0);
 });
+/** #6414: the nodes a first draw of `set`'s usage panel would have to be cleared of, before a draw has recorded them
+ *  (`docPanelBlockers`): none while its place is free at the panel's width and the set's height. The panel can be taller
+ *  than the set and its height isn't known yet, so once the place is taken everything below it in that column counts too. */
+export const panelSpotBlockers = (set: PNode): PNode[] => {
+  const kids = ((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[];
+  const own = new Set<PNode>([set, ...kids.filter((k) => readPanelTag(k)?.set === String(set.id ?? ''))]);
+  const at = { ...panelSpot(set), width: panelWidthFor(set) };
+  return blockersAt(kids, { ...at, height: set.height ?? 0 }, own, set).length ? blockersAt(kids, { ...at, height: 1e6 }, own, set) : [];
+};
 type Blocked = Record<string, { h: number; w?: number; plan: string }>;
 const readBlocked = (parent: PanelParent): Blocked => {
   try { return JSON.parse(parent.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BLOCKED) || '{}') as Blocked; } catch { return {}; }
@@ -1207,10 +1265,12 @@ const boxOn = (n: PNode): Box => {
  * holds it) near its bottom corner (`MARK_CORNER`), an inner one at its middle. Each disc goes in the one left column, the
  * shortest part first, since it has the least room: one that would touch another there slides along its own left edge to
  * the nearest free place, so its leader still lands on the part (the root, tallest, gives way to a footer at its bottom).
- * Only a part too short for any free place, as nested containers sharing one edge are, takes a further column. Returns,
+ * Only a part too short for any free place, as nested containers sharing one edge are, takes a further column. A slide
+ * never lands at a height in `blocked` (`leftBlocks`, #5047), where the leader would cross a part to its left: Banner's
+ * content and text column share one box, and the second disc slid up beside the glyph. Returns,
  * in the order given, each landing's offset from its part's top and its column.
  */
-export const leftColumns = (items: readonly { path: readonly string[]; top: number; height: number }[], disc = MARK_DISC): { dy: number; column: number }[] => {
+export const leftColumns = (items: readonly { path: readonly string[]; top: number; height: number; blocked?: readonly (readonly [number, number])[] }[], disc = MARK_DISC): { dy: number; column: number }[] => {
   const holds = (o: readonly string[], l: readonly string[]): boolean => o.length < l.length && o.every((s, i) => l[i] === s);
   const out: { dy: number; column: number }[] = items.map(() => ({ dy: 0, column: 0 }));
   const cols: [number, number][][] = [];
@@ -1219,10 +1279,11 @@ export const leftColumns = (items: readonly { path: readonly string[]; top: numb
     const it = items[i];
     const outer = !items.some((o) => holds(o.path, it.path));
     const want = it.top + (outer ? it.height - Math.min(MARK_CORNER, it.height / 2) : it.height / 2);
+    const free = (y: number): boolean => !touches(0, y) && !it.blocked?.some(([a, b]) => y + LEADER / 2 > a && y - LEADER / 2 < b);
     let y = want;
     for (let k = 1; touches(0, y) && k <= it.height; k++) {
-      if (want - k >= it.top && !touches(0, want - k)) y = want - k;
-      else if (want + k <= it.top + it.height && !touches(0, want + k)) y = want + k;
+      if (want - k >= it.top && free(want - k)) y = want - k;
+      else if (want + k <= it.top + it.height && free(want + k)) y = want + k;
     }
     if (touches(0, y)) y = want;
     let c = 0;
@@ -1258,6 +1319,13 @@ export const containerSides = (items: readonly { path: readonly string[]; contai
     return clear[near] || !clear[far] ? near : far;
   });
 };
+/** The heights, from `y0`, where a leader coming in from the left to `it` would cross another shown part (#5047): those of
+ *  each part to its left that neither holds it nor is held by it. */
+const leftBlocks = (it: { mark: AnatomyMark; box: Box }, found: readonly { mark: AnatomyMark; box: Box }[], y0: number): [number, number][] => {
+  const within = (o: readonly string[], l: readonly string[]): boolean => o.every((s, i) => l[i] === s);
+  return found.filter((o) => o.box.x < it.box.x - 0.5 && !within(o.mark.path, it.mark.path) && !within(it.mark.path, o.mark.path))
+    .map((o) => [o.box.y - y0, o.box.y + o.box.height - y0]);
+};
 /** The listed parts a specimen (or its member) shows, with their boxes: each marked here, and each other mark whose part
  *  is shown, the parts a leader could cross (`containerSides`). */
 const shownParts = (root: PNode, here: readonly AnatomyMark[], every: readonly AnatomyMark[]): { mark: AnatomyMark; here: boolean; layer: PNode; box: Box }[] =>
@@ -1272,7 +1340,7 @@ const leftColumnsOf = (member: PNode, marks: readonly AnatomyMark[], every: read
   const M = boxOn(member);
   const found = shownParts(member, marks, every);
   const sides = containerSides(found.map((f) => ({ path: f.mark.path, container: f.mark.container, box: f.box })), M);
-  const items = found.filter((f, k) => f.here && sides[k] === 'left').map((f) => ({ path: f.mark.path, top: f.box.y - M.y, height: f.box.height }));
+  const items = found.filter((f, k) => f.here && sides[k] === 'left').map((f) => ({ path: f.mark.path, top: f.box.y - M.y, height: f.box.height, blocked: leftBlocks(f, found, M.y) }));
   return items.length ? Math.max(...leftColumns(items).map((c) => c.column)) + 1 : 0;
 };
 /** The stage a specimen `w` wide needs: its padding on the right, and on the left its padding or, when the specimen
@@ -1325,44 +1393,64 @@ export const panelWidthFor = (set: PNode): number => panelLayout(set).width;
 /** How far a set's box reaches right once its panels are drawn, its own panel's width in. */
 export const panelReachFor = (set: PNode): number => PANEL_GAP + panelWidthFor(set) + SPEC_GAP + SPEC_WIDTH;
 
+/** Whether `set` has a live panel beside it: after a draw that did not land, the one it had (#5898). */
+export const hasPanel = (set: PNode): boolean =>
+  (((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[]).some((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? ''); });
+/** How a run names a panel it did not draw (#5898): the set's own panel, when it still has one, stays as it was. DRAFT. */
+export const notDrawn = (set: PNode, defId: string): string => (hasPanel(set) ? `The usage sheet for ${defId} stays as it was` : `No usage sheet for ${defId}`);
+
 /**
- * Draw the usage panel for `def`'s family beside `def`'s set fresh: remove the set's earlier panels that are unedited
- * (its family's per-def panels among them, #2927), keep aside the edited ones, and place a new panel beside the set
- * unless something sits there. Only the family's lead draws one (`leadsPanel`): for any other member this returns at
- * once, having drawn and removed nothing. Never throws for a missing template.
+ * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821, #5898). Figma puts each layer a plugin creates on the current page until
+ * it is moved into the panel, and the panel itself there until it is placed. So `draw` is handed a host that lists every
+ * layer it makes (`made`, which `draw` adds each template block to, and empties of what must stay), and a throw takes them
+ * all back, then goes on to the caller, who names it. The usage panel and the spec panel both use it.
  */
-export const drawDocPanel = async (
-  api: PanelApi,
-  set: PNode,
-  def: ComponentDef,
-  opts: { names?: (id: string) => string; releases?: PanelReleases } = {},
-): Promise<PanelOutcome> => {
+export const wholeDraw = async <A extends PanelApi, T>(host: A, draw: (api: A, made: PNode[]) => Promise<T>): Promise<T> => {
+  const made: PNode[] = [];
+  const add = (n: PNode): PNode => { made.push(n); return n; };
+  try { return await draw(facade(host, { createFrame: () => add(host.createFrame()), ...(host.createText ? { createText: () => add(host.createText()) } : {}) }), made); }
+  catch (e) {
+    for (const n of made) { try { if (!n.removed) n.remove?.(); } catch { /* gone with the layer that held it */ } }
+    throw e;
+  }
+};
+
+type PanelDrawOptions = { names?: (id: string) => string; releases?: PanelReleases };
+/**
+ * Draw the usage panel for `def`'s family beside `def`'s set fresh: place a new panel beside the set unless something
+ * sits there, then remove the set's earlier panels that are unedited (its family's per-def panels among them, #2927) and
+ * keep aside the edited ones. A draw that is refused (`wholeDraw`) or blocked removes neither (#5898). Only the family's
+ * lead draws one (`leadsPanel`): for any other member this returns at once, having drawn and removed nothing. Never throws
+ * for a missing template.
+ */
+export const drawDocPanel = (host: PanelApi, set: PNode, def: ComponentDef, opts: PanelDrawOptions = {}): Promise<PanelOutcome> =>
+  wholeDraw(host, (api, made) => drawPanel(api, set, def, opts, made));
+const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: PanelDrawOptions, made: PNode[]): Promise<PanelOutcome> => {
   const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
   const parent = set.parent as PanelParent | null | undefined;
-  if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage panel for ${def.id}: the set has no parent to place it on`); return out; }
+  if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage sheet for ${def.id}: the set has no parent to place it on`); return out; }
   const blocks = findDocBlock(api);
   if (!blocks) { out.missing = [DOC_BLOCK_SET]; return out; }
   // #5250: the template's label offset worked out again from the brand's type as it is now, before any block is drawn.
   const tmpl: string[] = [];
   try { repairDocBlock(blocks as DNode, api as never, tmpl); } catch { /* the blocks are drawn as the template has them */ }
+  made.length = 0;   // the template's own layers, never taken back with a refused panel
   if (tmpl.length) out.template = [...new Set(tmpl)];
   const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
   const { modes, pin } = await panelModes(api);
   const plan = planDocPanel(def, { modes, names: opts.names, releases: opts.releases });
 
-  // THE EARLIER PANELS: unedited ones go now, so they are not in the fresh panel's way; edited ones wait for the
-  // fresh panel to land, and stay exactly as they are if it cannot.
-  const edited: PNode[] = [];
-  for (const p of earlierPanels(api, set, def.id)) {
-    if (await panelUnedited(api, p)) { p.remove?.(); out.replaced++; }
-    else edited.push(p);
-  }
+  // THE EARLIER PANELS wait for the fresh one to land (#5898), and stay exactly as they are if it cannot.
+  const edited: PNode[] = [], unedited: PNode[] = [];
+  for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
+  const variableAt = tailFinder(vars);
+  const loadFont = fontLoader(api);
   /** Each mode's stage ground (#5242): the Specimen block's stage color in that mode, as the file resolves it. */
-  const grounds = new Map([...pin].flatMap(([m, { modeId }]) => { const g = groundIn(vars, BLOCK_COLORS.stage, modeId); return g ? [[m, g] as const] : []; }));
+  const grounds = new Map([...pin].flatMap(([m, { modeId }]) => { const g = groundIn(vars, BLOCK_COLORS.stage, modeId, variableAt); return g ? [[m, g] as const] : []; }));
   /** The member a mode's example shows (#5242): one that reads on that mode's ground. */
   const exampleFor = (mode: string | undefined): PNode | undefined => {
     const ground = mode ? grounds.get(mode) : undefined;
@@ -1373,7 +1461,7 @@ export const drawDocPanel = async (
     return m ?? member;
   };
   const paint = (tail: string): unknown[] => {
-    const v = byTail(vars, tail);
+    const v = variableAt(tail);
     if (!v || !api.variables) { out.misses.push(tail); return []; }
     return [api.variables.setBoundVariableForPaint({ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } } as never, 'color', v as never)];
   };
@@ -1419,7 +1507,7 @@ export const drawDocPanel = async (
     if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
     const f = n.fontName as { family?: unknown; style?: unknown } | undefined;
     if (!f || typeof f.family !== 'string' || typeof f.style !== 'string') { out.misses.push(`${what}: mixed or unreadable font`); return false; }
-    try { await api.loadFontAsync({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
+    try { await loadFont({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
     const shown = codeRuns(text);
     n.characters = shown.text;
     if (shown.runs.length) {
@@ -1442,6 +1530,7 @@ export const drawDocPanel = async (
     const v = variant(type, size);
     const i = v?.createInstance?.();
     if (!i) out.misses.push(`${DOC_BLOCK_SET} has no ${docBlockVariant(type, size ?? SIZE)} variant`);
+    else made.push(i);
     return i;
   };
   /** The numeral's face for every part disc, the specimen's markers and the parts list's alike: Inter Semi Bold, else
@@ -1506,7 +1595,7 @@ export const drawDocPanel = async (
    *  takes its main's own floor, as every instance does.
    *
    *  NO WIDTH IS WRITTEN TO THE SPECIMEN. It is a layer inside its `_Doc-block` instance, and Figma silently drops a width
-   *  written to one (`resize`, `minWidth`: the live run of 0.205.0, `style-guide-cells.ts`), while it keeps a sizing mode
+   *  written to one (`resize`, `minWidth`: the live run of 0.205.0, docs/45 §6), while it keeps a sizing mode
    *  and a padding. #3211 and #3318 set FIXED, `resize` and `minWidth`: only the FIXED held, so in the template each
    *  specimen froze at the width it hugged (Dialog 62px with no floor, Accordion at its 120px floor, its title wrapped and
    *  "components" broken across lines; owner review, 2026-11-13). So the specimen FILLs its stage, and the stage's
@@ -1562,7 +1651,11 @@ export const drawDocPanel = async (
   };
   const showSpecimen = async (i: PNode, m: PNode | undefined, mode?: string, caption?: string): Promise<void> => {
     const key = propKey(i, SPECIMEN);
-    if (key && m?.id) { i.setProperties?.({ [key]: String(m.id) }); sizeSpecimen(i, m); }
+    if (key && m?.id) {
+      i.setProperties?.({ [key]: String(m.id) });
+      sizeSpecimen(i, m);
+      if (!await specimenShows(i, String(m.id))) out.misses.push(`An example for ${def.id} still shows another component`);   // #4900. DRAFT
+    }
     else out.misses.push(`No specimen for ${def.id}: ${key ? 'the set has no member' : `${DOC_BLOCK_SET} has no ${SPECIMEN} property`}`);
     if (mode) {
       const pm = pin.get(mode);
@@ -1768,7 +1861,7 @@ export const drawDocPanel = async (
       const sides = containerSides(seen.map((f) => ({ path: f.mark.path, container: f.mark.container, box: f.box })), P);
       const sideOf = (l: Laid) => sides[seen.findIndex((f) => f.mark === l.mark)] ?? null;
       const boxes = laid.filter((l) => sideOf(l) === 'left');
-      leftColumns(boxes.map((l) => { const B = l.part === spec ? P : rect(l.part); return { path: l.mark.path, top: B.y - P.y, height: B.height }; }), mh)
+      leftColumns(boxes.map((l) => { const B = l.part === spec ? P : rect(l.part); return { path: l.mark.path, top: B.y - P.y, height: B.height, blocked: leftBlocks({ mark: l.mark, box: B }, seen, P.y) }; }), mh)
         .forEach((c, k) => { boxes[k].side = 'left'; boxes[k].dy = c.dy; boxes[k].tier = c.column; });
       for (const l of laid.filter((x) => sideOf(x) !== 'left')) {
         const B = rect(l.part);
@@ -1903,12 +1996,12 @@ export const drawDocPanel = async (
   fitSpecimens();
   out.marked = await drawMarkers();
 
-  // NOTHING UNDER IT: every other node on the parent, the set and its labels included, but the edited panels this
-  // draw is about to move, and the kept ones it moves when they are in the way.
+  // NOTHING UNDER IT: every other node on the parent, the set and its labels included, but the earlier panels this
+  // draw is about to remove or move, and the kept ones it moves when they are in the way.
   const box = boxOf;
   const kids = parent.children as readonly PNode[];
   const kept = kids.filter((c) => readPanelTag(c)?.state === 'kept' && readPanelTag(c)?.def === def.id);
-  const movers = new Set<PNode>([panel, ...edited.filter((e) => e.parent === parent), ...kept]);
+  const movers = new Set<PNode>([panel, ...unedited, ...edited.filter((e) => e.parent === parent), ...kept]);
   const hits = blockersAt(kids, box(panel), movers, set);
   if (hits.length) {
     // Recorded, so the dry run does not list it as due again until the spot is clear (`docPanelBlockers`).
@@ -1919,19 +2012,22 @@ export const drawDocPanel = async (
     delete out.marked;
     const hit = hits[0];
     out.skipped.push(updateMakesRoom(set, hits, kids)
-      ? `No usage panel for ${def.id}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Run Update file to make room, then the panel is drawn`
-      : `No usage panel for ${def.id}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Move it, then build again or run Update file`);
+      ? `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the sheet goes. Run Update file to make room, then the sheet is drawn`
+      : `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the sheet goes. Move it, then build again or run Update file`);
     return out;
   }
   writeBlocked(parent, String(set.id ?? ''), null);
 
   const family = fam && fam.members.length > 1 ? { family: fam.page } : {};
   writeTag(panel, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live', ...family });
-  panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.hash);
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, linksKey(links));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_WIDTH, String(layout.width));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINE, firstLineKey(api));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(panel));
+  // The first earlier panel goes while the new one can still be taken back, so a refusal there leaves the set the panel it
+  // had. From then on nothing here throws, so the new one stays, whatever is refused.
+  const clear = (p: PNode | undefined): void => { if (p) { removeOwn(p, DOC_PANEL_KEY); out.replaced++; } };
+  clear(unedited.shift());
   out.drawn = true;
   // #5012 (Q5012.1 B): the panel is the set's panel anchor (`set-moved.ts`), so the file read sees the set moved away.
   markAnchor(set, 'panel', panel);
@@ -1946,17 +2042,23 @@ export const drawDocPanel = async (
   // THE SET'S SPEC PANEL (#2830, Q2830.1 B) sits `SPEC_GAP` right of its usage panel: a usage panel drawn further right
   // (its set grew wider) pushes it right, so the two never overlap and the spec panel keeps its gap. Done before the
   // edited panels go below everything, so they are measured clear of it. A kept spec panel is the designer's and stays put.
-  const specs = (parent.children as readonly PNode[]).filter((c) => !c.removed && ownSpecPanel(c, set));
-  for (const sp of specs) {
-    if (overlaps({ ...box(panel), width: (panel.width ?? 0) + SPEC_GAP }, box(sp))) sp.x = (panel.x ?? 0) + (panel.width ?? 0) + SPEC_GAP;
-  }
-  for (const e of edited) {
-    if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
-    writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
-    if (e.parent === parent) below(e);
-    out.kept.push(String(e.name));
-  }
-  for (const k of kept) if (overlaps(box(panel), box(k)) || specs.some((sp) => overlaps(box(sp), box(k)))) below(k);
+  try {
+    unedited.forEach(clear);
+    const specs = (parent.children as readonly PNode[]).filter((c) => !c.removed && ownSpecPanel(c, set));
+    for (const sp of specs) {
+      if (overlaps({ ...box(panel), width: (panel.width ?? 0) + SPEC_GAP }, box(sp))) sp.x = (panel.x ?? 0) + (panel.width ?? 0) + SPEC_GAP;
+    }
+    for (const e of edited) {
+      nameCopies(e, DOC_PANEL_KEY);
+      if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
+      writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
+      if (e.parent === parent) below(e);
+      out.kept.push(String(e.name));
+    }
+    for (const k of kept) if (overlaps(box(panel), box(k)) || specs.some((sp) => overlaps(box(sp), box(k)))) below(k);
+    // Last: until it is written the panel reads as due (`docPanelDue`), so the next update clears what is still under it.
+    panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.hash);
+  } catch { out.skipped.push(`The new usage sheet for ${def.id} is drawn, but Figma refused the last step. Run Update file again`); }
   out.misses = [...new Set(out.misses)];
   return out;
 };
@@ -1968,9 +2070,8 @@ export const drawDocPanel = async (
 export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unknown, defId: string): Promise<number> => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   let n = 0;
-  for (const { node, tag } of allPanels(api)) {
-    if (tag.state !== 'live' || tag.def !== defId || node.parent !== page || setIds.has(tag.set)) continue;
-    if (await panelUnedited(api, node)) { node.remove?.(); n++; }
+  for (const p of allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.def === defId && node.parent === page && !setIds.has(tag.set) && ownPanel(node, tag, true))) {
+    if (await panelUnedited(api, p.node)) { removeOwn(p.node, DOC_PANEL_KEY); n++; }
   }
   return n;
 };
@@ -1986,7 +2087,7 @@ export const templateItems = (outcomes: readonly (PanelOutcome | undefined)[]): 
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
   const parts = [...o.skipped, ...(o.grounds ?? [])];
-  for (const k of o.kept) parts.push(`The usage panel for ${o.def} was edited by hand, so it is kept as "${k}" below the new one. Move the change into the component's definition to keep it in the panel`);
-  if (o.drawn && o.misses.length) parts.push(`Parts of the usage panel for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
+  for (const k of o.kept) parts.push(`The usage sheet for ${o.def} was edited by hand, so it is kept as "${k}" below the new one. Move the change into the component's definition to keep it in the sheet`);
+  if (o.drawn && o.misses.length) parts.push(`Parts of the usage sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;
 };

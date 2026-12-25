@@ -137,6 +137,9 @@ export type ShimOpts = {
    *  page, its members making instances as the stand-ins' do; and a FRAME search by shared plugin data answers with the
    *  top-level frames that carry it, as Figma's does. Opt-in, so nothing else moves. */
   liveSets?: boolean;
+  /** #4488 — INSTANCES OF THE SETS THIS NAMES HOLD THEIR MAIN'S LAYERS, as Figma's do: a copy of each, by place and name, for
+   *  a drawing that styles a layer inside an instance (the style guides' samples). Any other instance holds none here. */
+  instanceLayers?: RegExp;
   /** #3308 — A FILE OF SEVERAL PAGES, as Set up file makes one. Under `liveRoot`, the root's searches read the top level
    *  of every page this returns instead of `page`'s alone, so a set built onto one page is found from another, as on
    *  Figma, and found the shim's own way (a member answers as a reference that makes instances). `getNodeByIdAsync` also
@@ -189,6 +192,22 @@ export type ShimOpts = {
    *  `layoutGrow` under a hugging row, is not modeled), and only for a frame the run creates. Off by default because
    *  the other suites' expected widths were written against the permissive model. */
   fillFreezesHug?: boolean;
+  /** A FILLED AXIS REFUSES TO HUG (#1758), on unless `false`. The host's typings say `AUTO` "cannot be used in any axes where" a child
+   *  has `layoutGrow` 1, and a live Update showed what a write of it does: nothing. Tab's `content`, built growing down its
+   *  column, was written `counterAxisSizingMode: 'AUTO'` before its old `layoutGrow` was cleared, and read FIXED afterwards
+   *  in 30 of 30 members, at the height it had (2026-12-22). Writing `AUTO` to the mode on the parent's main axis is
+   *  dropped, with no throw, while the node's `layoutGrow` is 1. Limits: `layoutAlign: 'STRETCH'`, which the same sentence
+   *  names, is not modeled, because no live read covers it; and clearing the growth does not bring the hug back. The
+   *  executor clears the growth first; `live rule/tab-item` in `test-update-apply.ts` holds that. */
+  growRefusesHug?: boolean;
+  /** AN EMPTY HUG KEEPS ITS SIZE (#6198), under `layoutModel`, on unless `false`. The host lays out visible children only,
+   *  and an auto-layout frame with none has nothing to hug, so each axis that hugs keeps the size it last had: what it
+   *  measured before its last visible child was hidden or removed, or `createFrame`'s 100 when nothing in it was ever
+   *  shown. MEASURED on a real file (2026-12-23, `main` c8cf3a90): Menu item's `trailCell`, built around a hidden
+   *  shortcut, held every action variant at 124 where 44 was meant, and an instance whose shortcut went on and off again
+   *  kept the 45 the shortcut had given it. #5424 measured the second half on Textarea's message row (2026-12-15).
+   *  Limit: an instance measures what its main does, so the switch is modeled on the main's own layers. */
+  emptyHugHolds?: boolean;
   /** A STRETCH ACROSS A HUGGING ROW'S HEIGHT (#3347), opt-in and under `layoutModel` only. MEASURED on a real file on
    *  2026-11-02 (plugin build 89c83809, #3014's check): a child stretched (`layoutAlign: 'STRETCH'`) across a row whose
    *  height hugs takes the row's height, and the row hugs its tallest other child, but never less than the stretched
@@ -204,6 +223,13 @@ export type ShimOpts = {
    *  compute. Unlisted styles read `DEFAULT_STYLE_METRICS`, because on the host every style HAS both; a case
    *  that asserts a height names its own numbers here rather than trusting the default. */
   styleMetrics?: Record<string, { fontSize: number; lineHeight: { unit: 'PIXELS' | 'PERCENT' | 'AUTO'; value?: number } }>;
+  /** VARIABLE MODES THAT MOVE THE TYPE (#5510), opt-in: a collection, its modes in order (the first is the default) and
+   *  what each mode gives a text style, as a brand's `script` collection does. A text then reads the metrics of the mode in
+   *  force on it: the nearest mode set on it or on anything above it, else the default. As on the host, a detached tree has
+   *  nothing above its own top, an instance's text reads the mode around the INSTANCE, and a mode id the collection lacks is
+   *  refused. MODELED on the live test of 2026-12-21 (#5510: the mode set on a frame, a component or one text); that a line
+   *  height read straight after a mode is set is already the new one is not measured. */
+  scriptModes?: { collection: string; modes: Record<string, NonNullable<ShimOpts['styleMetrics']>> };
   /** DELIBERATE COST, in ms, charged to a named host call — the only way this harness can gate a rule
    *  about WHEN the clock starts. Everything else here is synchronous, so every `chunkMs` is 0 and the
    *  strongest available assertion is `>= 0`, which no clock rule can fail. `setup` burns inside
@@ -507,12 +533,20 @@ export type ShimOpts = {
    *  `fileNodes` entry, which is a name with nothing behind it. Keyed as Figma keys them (`label#1:2`). An instance of
    *  a LIVE member (`liveRoot`) reads its set's real definitions instead, the ones the executor declared. */
   componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>;
+  /** #5709: the box a path's drawing takes, `[x, y, width, height]`, so an imported vector sits where Figma puts it. */
+  svgBox?: (d: string) => readonly [number, number, number, number];
   /** #2379 — A FRAME'S `SCALE` CHILDREN SCALE WITH IT, as on the host: a resize, or a bound width or height that
    *  changes the frame's size, scales every child whose constraints are SCALE on both axes by the same ratio.
    *  The fresh build depends on it (a glyph imports at its 24px artboard; its bound size brings it to 16), and an
    *  in-place glyph replacement that appends 24px vectors to a 16px frame with no resize never gets it. Opt-in,
    *  because suites written before it read a glyph's vectors at their import size. */
   scaleConstrained?: boolean;
+  /** #5890 — A LAYER PINNED `CENTER` OR `MAX` FOLLOWS ITS PARENT, as Figma's constraints do: when the parent changes size, a
+   *  layer out of the flow keeps its distance from the parent's middle, or from its far edge, so its `x` or `y` moves with nobody
+   *  touching it. Kept from the last write of the position or the constraint. `layoutModel` has the `MAX` half on its own
+   *  (#2266). THE PLACE IS A WHOLE PIXEL: read on a real file (JOB 172, #6142), a spinner whose middle fell on 26.5 stood at
+   *  27, so a parent that changes by an odd amount leaves its layer half a pixel from the arithmetic. */
+  pinsFollow?: boolean;
   /** #2379 review — A DUPLICATED FILE: the same components and styles under the same names, with keys and style ids
    *  of its own (Figma gives a copy new ones). `keyPrefix` replaces the `K` of every component key; `styleIdPrefix`
    *  goes after `S:` in every style id. A test builds two files that differ only in these. */
@@ -839,6 +873,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const a = veil ? VEIL[`${veil[1]}/${veil[2]}`] ?? 0 : /\/overlay\//.test(name) ? 0.1 : name === 'color/border/transparent' ? 0 : 1;
     return { r: ((h & 0xff) + 16) / 300, g: (((h >> 8) & 0xff) + 16) / 300, b: (((h >> 16) & 0xff) + 16) / 300, a };
   };
+  /** #5890, `pinsFollow` — where Figma stands a pinned layer: where it was put, or on a whole pixel once its parent has moved it. */
+  const placed = (n: Node, axis: 'X' | 'Y', at: number): number => (Math.abs(at - (n[`_${axis.toLowerCase()}`] as number)) < 1e-6 ? at : Math.round(at));
   /** #2379 — `scaleConstrained`: after `n` changed size from `w0`×`h0`, scale its SCALE children by the same ratio. */
   const scaleKids = (n: Node, w0: number, h0: number): void => {
     const w1 = n.width as number, h1 = n.height as number;
@@ -978,6 +1014,47 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const natural = growers.reduce((a, c) => a + naturalWidth(c), 0);
     return naturalWidth(n) + Math.max(0, room - natural) / growers.length;
   };
+  // ── AN EMPTY HUG KEEPS ITS SIZE (`emptyHugHolds`, #6198) ───────────────────────────────────────────────
+  /** Is this an auto-layout frame with nothing visible in its flow? */
+  const holdsEmpty = (n: Node): boolean =>
+    !!opts.layoutModel && opts.emptyHugHolds !== false && ['FRAME', 'COMPONENT', 'SLOT'].includes(String(n.type))
+    && !!n.layoutMode && n.layoutMode !== 'NONE' && !flowOf(n).length;
+  const FRAME_DEFAULT = 100;   // `createFrame`'s size on the host
+  const heldSize = (n: Node): { w: number; h: number } =>
+    (n._heldSize as { w: number; h: number } | undefined)
+    ?? { w: typeof n._setW === 'number' ? n._setW : FRAME_DEFAULT, h: typeof n._setH === 'number' ? n._setH : FRAME_DEFAULT };
+  /** Record `c`'s parent's size when `c` is the last visible child in its flow, just before `c` is hidden or taken out. */
+  const holdParentSize = (c: Node): void => {
+    const p = c.parent as Node | null;
+    if (!opts.layoutModel || opts.emptyHugHolds === false || !p || !p.layoutMode || p.layoutMode === 'NONE') return;
+    const kids = flowOf(p);
+    if (kids.length === 1 && kids[0] === c) p._heldSize = { w: p.width as number, h: p.height as number };
+  };
+  // ── variable modes (`scriptModes`) ──
+  const scriptNames = Object.keys(opts.scriptModes?.modes ?? {});
+  const scriptCollection = { id: 'VC:script', name: opts.scriptModes?.collection ?? '', modes: scriptNames.map((name) => ({ modeId: `MODE:${name}`, name })) };
+  /** The instance whose text is being read: its main's layers answer in the mode around it, not around the main. */
+  let readFrom: Node | undefined;
+  const scriptAt = (n: Node): string => {
+    for (let at: Node | null | undefined = readFrom ?? n; at; at = at.parent as Node | null | undefined) {
+      const id = (at._modes as Record<string, string> | undefined)?.[scriptCollection.id];
+      if (id) return id.slice('MODE:'.length);
+    }
+    return scriptNames[0]!;
+  };
+  const metricsAt = (n: Node, style: string) => opts.scriptModes!.modes[scriptAt(n)]![style] ?? DEFAULT_STYLE_METRICS;
+  const installModes = (node: Node): void => {
+    if (!opts.scriptModes) return;
+    node._modes = {};
+    const known = (c: unknown): void => { if ((c as { id?: unknown } | null)?.id !== scriptCollection.id) throw new Error('in setExplicitVariableModeForCollection: Expected a collection'); };
+    Object.defineProperty(node, 'explicitVariableModes', { configurable: true, enumerable: false, get: () => ({ ...(node._modes as object) }) });
+    node.setExplicitVariableModeForCollection = (c: unknown, id: string) => {
+      known(c);
+      if (!scriptCollection.modes.some((m) => m.modeId === id)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${id}`);
+      (node._modes as Record<string, string>)[scriptCollection.id] = id;
+    };
+    node.clearExplicitVariableModeForCollection = (c: unknown) => { known(c); delete (node._modes as Record<string, string>)[scriptCollection.id]; };
+  };
   const textNatural = (n: Node): number =>
     ((n.characters as string) || '').length * 6 + (opts.textAdvance?.[String(n._textStyleId ?? '').replace(/^S:/, '')] ?? 0);
   /** What the node measures on its own — the width it HUGS to, before any parent fills it. */
@@ -1002,6 +1079,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
     // A HIDDEN child takes no cell either, under `layoutModel` — the host lays out visible children only,
     // which is what lets a boolean-driven part be measured on and off (textarea's grip and counter).
     const kids = flowOf(node);
+    // …the general rule (`emptyHugHolds`): the width it last had, never under its own floor.
+    if (holdsEmpty(node)) return Math.max(floorOf(node), heldSize(node).w);
     // NOTHING TO HUG (`fillFreezesHug`): a childless auto-layout frame keeps the width it was created or last set at.
     if (opts.layoutModel && opts.fillFreezesHug && node.type === 'FRAME' && node.layoutMode && node.layoutMode !== 'NONE' && !kids.length)
       return typeof node._setW === 'number' ? node._setW : 100;
@@ -1098,7 +1177,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
         node._constraints = v;
         const p = node.parent as Node | null;
         const c = v as { horizontal?: string; vertical?: string } | null;
-        if (!opts.layoutModel || !p) return;
+        if (opts.pinsFollow) { node._x = node.x; node._y = node.y; }
+        if (!(opts.layoutModel || opts.pinsFollow) || !p) return;
+        node._fromMidX = opts.pinsFollow && c?.horizontal === 'CENTER' ? (node._x as number) + (((node.width as number) || 0) - ((p.width as number) || 0)) / 2 : undefined;
+        node._fromMidY = opts.pinsFollow && c?.vertical === 'CENTER' ? (node._y as number) + (((node.height as number) || 0) - ((p.height as number) || 0)) / 2 : undefined;
         node._fromRight = c?.horizontal === 'MAX' ? ((p.width as number) || 0) - (node._x as number) - ((node.width as number) || 0) : undefined;
         node._fromBottom = c?.vertical === 'MAX' ? ((p.height as number) || 0) - (node._y as number) - ((node.height as number) || 0) : undefined;
         // A HORIZONTAL `STRETCH` (#2928, the foot pin): the host keeps both edges at their distance from the parent's,
@@ -1106,6 +1188,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         node._stretchRight = c?.horizontal === 'STRETCH' ? ((p.width as number) || 0) - ((node._x as number) || 0) - ((node.width as number) || 0) : undefined;
       },
       _fromRight: undefined as number | undefined,
+      _fromMidX: undefined as number | undefined,
+      _fromMidY: undefined as number | undefined,
       _stretchRight: undefined as number | undefined,
       _fromBottom: undefined as number | undefined,
       parent: null as Node | null,
@@ -1126,6 +1210,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       get x() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromRight === 'number') return ((p.width as number) || 0) - ((node.width as number) || 0) - node._fromRight;
+        if (node._absolute && p && typeof node._fromMidX === 'number') return placed(node, 'X', (((p.width as number) || 0) - ((node.width as number) || 0)) / 2 + node._fromMidX);
         if (node._absolute || !p || !p.layoutMode) return node._x as number;
         const bv = p.boundVariables as Record<string, { value?: number }>;
         const gap = bv.itemSpacing?.value ?? 0;
@@ -1156,13 +1241,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
         }
         return at;
       },
-      set x(v: number) { node._x = v; node._fromRight = undefined; },
+      set x(v: number) { node._x = v; node._fromRight = node._fromMidX = undefined; if (opts.pinsFollow) node.constraints = node._constraints; },
       // The cross axis, same shape. `counterAxisAlignItems` is CENTER on every row this projects, so a
       // flow child is vertically centered rather than top-stacked — asserting a spinner's `y` against a
       // top-aligned model would demand the wrong number and make the gate wrong the other way.
       get y() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromBottom === 'number') return ((p.height as number) || 0) - ((node.height as number) || 0) - node._fromBottom;
+        if (node._absolute && p && typeof node._fromMidY === 'number') return placed(node, 'Y', (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + node._fromMidY);
         if (node._absolute || !p || !p.layoutMode) return node._y as number;
         // A LITERAL top padding counts where no variable is bound (#3360: the first-line pair writes a number).
         // The top border counts where it is in layout (#4599), and a centered child moves by half the difference of the
@@ -1170,7 +1256,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0)) + strokeSide(p, 'Top');
         return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + (strokeSide(p, 'Top') - strokeSide(p, 'Bottom')) / 2;
       },
-      set y(v: number) { node._y = v; node._fromBottom = undefined; },
+      set y(v: number) { node._y = v; node._fromBottom = node._fromMidY = undefined; if (opts.pinsFollow) node.constraints = node._constraints; },
       // FIXED-OR-HUG. A bound axis is FIXED at its variable's value; everything else hugs its FLOW
       // children plus its own padding, with the border term on the hug axis only (a fixed axis absorbs
       // a stroke silently — the #503 finding restated as a model). ABSOLUTE children are excluded from
@@ -1197,18 +1283,17 @@ export const makeShim = (opts: ShimOpts = {}) => {
           // …or, hugging under a max width (#1762), as many as its run takes at the width it clamped to.
           const wraps = node.textAutoResize === 'HEIGHT' || typeof node.maxWidth === 'number';
           const lines = wraps && w > 0 ? Math.max(1, Math.ceil(textNatural(node) / w)) : 1;
-          return Math.max(litFloor, lines * (opts.textLineBox?.[String(node._textStyleId ?? '').replace(/^S:/, '')] ?? 0));
+          const boxed = opts.scriptModes && node._textStyleId ? metricsAt(node, String(node._textStyleId).replace(/^S:/, '')).lineHeight.value : undefined;
+          return Math.max(litFloor, lines * (boxed ?? opts.textLineBox?.[String(node._textStyleId ?? '').replace(/^S:/, '')] ?? 0));
         }
         // A LITERAL vertical padding counts where no variable is bound (#3360: the first-line pair writes a number).
         const pad = (bv.paddingTop?.value ?? (typeof node.paddingTop === 'number' ? node.paddingTop : 0)) + (bv.paddingBottom?.value ?? (typeof node.paddingBottom === 'number' ? node.paddingBottom : 0));
         const inFlow = ((node.children as Node[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE');
         const shown = inFlow.filter((c) => !(opts.layoutModel && c.visible === false));
-        // #5424 — AN AUTO-LAYOUT FRAME WHOSE CHILDREN ARE ALL HIDDEN KEEPS ITS SIZE, under `layoutModel`. Measured by the
-        // owner on a real file (2026-12-15): textarea's message row, its two cells both switched off, still measured the
-        // 24px of its message cell. The host lays out visible children only, and a frame with none left has nothing to
-        // re-hug, so it holds the size it last had. MODELED as the size it has with them shown. Before this the shim
-        // collapsed it to its padding, so a row of only switchable cells read as taking no space when it took 24px.
-        const flow = opts.layoutModel && node.layoutMode && node.layoutMode !== 'NONE' && !shown.length ? inFlow : shown;
+        // AN EMPTY HUG KEEPS ITS SIZE (`emptyHugHolds`, #6198 and #5424). A height that is FIXED is not a hug.
+        const hugsY = (node.layoutMode === 'VERTICAL' ? node.primaryAxisSizingMode : node.counterAxisSizingMode) !== 'FIXED';
+        if (hugsY && holdsEmpty(node)) return Math.max(bv.minHeight?.value ?? 0, litFloor, heldSize(node).h);
+        const flow = shown;
         // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A COLUMN (under
         // `layoutModel`) stacks its children, so its main axis is their sum plus the gaps between them.
         const content = opts.layoutModel && node.layoutMode === 'VERTICAL'
@@ -1269,6 +1354,12 @@ export const makeShim = (opts: ShimOpts = {}) => {
             bv[side] = { id: v.id, value: v.value };
           return;
         }
+        // HOST TRUTH (#6185): a text layer lists a bound text field as an ARRAY of aliases (`VariableAlias[]` in the
+        // typings, one per run), never the single alias a frame's padding or radius reads back as.
+        if (type === 'TEXT' && ['fontFamily', 'fontStyle', 'fontWeight', 'fontSize', 'lineHeight', 'letterSpacing', 'paragraphSpacing', 'paragraphIndent'].includes(prop)) {
+          bv[prop] = [{ type: 'VARIABLE_ALIAS', id: v.id }];
+          return;
+        }
         bv[prop] = { id: v.id, value: v.value };
         } finally { if (was) scaleKids(node, was[0], was[1]); }
       },
@@ -1289,7 +1380,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // …and its SIZE and LINE HEIGHT, as the host resolves them from the style (the reserved-lines floor
         // reads both). Only for a style this file holds, so an absent style leaves the node's metrics unset.
         const styleName = textStyles.find((s) => s.id === id)?.name;
-        if (styleName !== undefined) {
+        if (styleName !== undefined && opts.scriptModes) for (const k of ['fontSize', 'lineHeight'] as const)
+          Object.defineProperty(node, k, { configurable: true, enumerable: true, get: () => metricsAt(node, styleName)[k] });
+        else if (styleName !== undefined) {
           const m = opts.styleMetrics?.[styleName] ?? DEFAULT_STYLE_METRICS;
           node.fontSize = m.fontSize;
           node.lineHeight = { ...m.lineHeight };
@@ -1367,7 +1460,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // #2265 PR 2 — GONE FOR GOOD. A removed node is out of the tree; a member removed from a set is a member
       // whose instances, in a file using the library, stop updating after the next publish. Counted, so a test
       // can say nothing was removed without trusting the executor's own report.
-      remove() { detach(node); node.removed = true; removedNodes.push(node); },
+      remove() { holdParentSize(node); detach(node); node.removed = true; removedNodes.push(node); },
       // #2265 PR 2 — `InstanceNode.swapComponent`: the instance node stays, and points at another main.
       swapComponent(c: { createInstance?: () => Node }) {
         const tmp = c.createInstance?.();
@@ -1655,6 +1748,29 @@ export const makeShim = (opts: ShimOpts = {}) => {
         },
       });
     }
+    // AN EMPTY HUG KEEPS ITS SIZE (`emptyHugHolds`, see `ShimOpts`): the parent's size is read before its last visible child goes.
+    if (opts.layoutModel && opts.emptyHugHolds !== false) {
+      let visible: unknown = node.visible;
+      Object.defineProperty(node, 'visible', {
+        configurable: true, enumerable: true,
+        get: () => visible,
+        set: (v: unknown) => { if (v === false && visible !== false) holdParentSize(node); visible = v; },
+      });
+    }
+    // A FILLED AXIS REFUSES TO HUG (`growRefusesHug`, see `ShimOpts`).
+    if (opts.growRefusesHug !== false) for (const field of ['primaryAxisSizingMode', 'counterAxisSizingMode'] as const) {
+      let mode: unknown = node[field];
+      Object.defineProperty(node, field, {
+        configurable: true, enumerable: true,
+        get: () => mode,
+        set: (v: unknown) => {
+          const p = node.parent as Node | null;
+          const horizontal = (node.layoutMode === 'HORIZONTAL') === (field === 'primaryAxisSizingMode');
+          if (v === 'AUTO' && node.layoutGrow === 1 && p && (p.layoutMode === 'HORIZONTAL' ? horizontal : p.layoutMode === 'VERTICAL' && !horizontal)) return;
+          mode = v;
+        },
+      });
+    }
     // A FILL UNDER A HUG FREEZES THE HUG (`fillFreezesHug`, see `ShimOpts`): the column the child stretches across
     // stops hugging, at the width it measures when the stretch is written.
     if (opts.layoutModel && opts.fillFreezesHug) {
@@ -1672,6 +1788,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         },
       });
     }
+    installModes(node);
     return node;
   };
 
@@ -1772,6 +1889,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
   const shim = {
     variables: {
       getLocalVariablesAsync: async () => [...names].map(mkVar),
+      ...(opts.scriptModes ? { getLocalVariableCollectionsAsync: async () => [scriptCollection] } : {}),
       // Real Figma RETURNS a new paint rather than mutating — modelled, because the executor's
       // assignment back into the array is exactly what a forgotten `node.fills = [p]` would skip.
       setBoundVariableForPaint: (p: object, field: string, v: { id: string }) => ({ ...p, boundVariables: { [field]: { id: v.id } } }),
@@ -1851,13 +1969,19 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // are its main's): the text of the main it points at NOW, so a swap moves them. A catalog component has one
             // per TEXT property `compTexts` gives it, at the default metrics.
             if (main) Object.defineProperty(inst, '_liveMain', { configurable: true, enumerable: false, writable: true, value: main });
+            if (main && opts.instanceLayers?.test(owner === PAGE_OWNER ? name : owner.name)) {
+              const copy = (n: Node): Node => { const c = mkNode(String(n.type)); c.name = n.name; for (const k of (n.children as Node[] | undefined) ?? []) c.appendChild(copy(k)); return c; };
+              for (const k of (main.children as Node[] | undefined) ?? []) inst.appendChild(copy(k));
+            }
             const textsOf = (): Node[] => {
               const live = inst._liveMain as Node | undefined;
               const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown }): Node => ({ name, type: 'TEXT', fontSize: m.fontSize, lineHeight: m.lineHeight }) as unknown as Node;
               if (!live) return Object.keys(opts.compTexts?.[owner === PAGE_OWNER ? name : owner.name] ?? {}).map((k) => layer(k, DEFAULT_STYLE_METRICS));
               const out: Node[] = [];
               const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) { if (c.type === 'TEXT') out.push(layer(String(c.name), c as never)); else if (c.type === 'INSTANCE') out.push(...((c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT'))); else take(c); } };
-              take(live);
+              const outer = readFrom;
+              readFrom ??= inst;
+              try { take(live); } finally { readFrom = outer; }
               return out;
             };
             inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...textsOf()].filter(pred) : [vec]);
@@ -1898,18 +2022,23 @@ export const makeShim = (opts: ShimOpts = {}) => {
             Object.defineProperty(mainNow, 'parent', { enumerable: true, get: () => (ownerNode && ownerNode.type === 'COMPONENT_SET' ? defsOn({ name: String(ownerNode.name), type: owner.type }, ownerNode) : { ...owner }) });
             if (main && !(ownerNode && ownerNode.type === 'COMPONENT_SET')) defsOn(mainNow, main);
             Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: mainNow });
+            // …and the call the host offers for it under `documentAccess: dynamic-page`, which the paste reads (#5510).
+            Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, enumerable: false, writable: true, value: async () => inst.mainComponent });
             // An instance measures what its MAIN measures (`layoutModel`, a member this run built).
             // A FILLED instance (#1751) measures the width its parent gives it, and is as tall as its main
             // laid out at that width — so a message that wraps in a narrower field reads taller here too.
             if (main && opts.layoutModel) {
               inst._main = main;
-              Object.defineProperty(inst, 'width', { configurable: true, get: () => fillWidth(inst) ?? main.width });
+              // A size bound on the instance itself is its size, as on the host: a 24px icon placed at 16 (#5510).
+              const boundPx = (k: 'width' | 'height'): number | undefined => (inst.boundVariables as Record<string, { value?: number }>)[k]?.value;
+              Object.defineProperty(inst, 'width', { configurable: true, get: () => fillWidth(inst) ?? boundPx('width') ?? main.width });
               Object.defineProperty(inst, 'height', {
                 configurable: true,
                 get: () => {
                   // STRETCHED across a hugging row (`stretchFloorsHug`, #3347): the row's height, not its main's.
                   if (stretchesY(inst)) return stretchedHeight(inst);
-                  const w = fillWidth(inst);
+                  const w = fillWidth(inst), h = boundPx('height');
+                  if (h !== undefined) return h;
                   if (w === undefined) return main.height;
                   main._forcedWidth = w;
                   try { return main.height; } finally { delete main._forcedWidth; }
@@ -2061,6 +2190,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
       const span = (v: number[]) => (v.length ? Math.max(...v) - Math.min(...v) : 0);
       const vec = mkNode('VECTOR');
       (vec.resize as (w: number, h: number) => void)(span(nums.filter((_, i) => i % 2 === 0)), span(nums.filter((_, i) => i % 2 === 1)));
+      // #5709: where Figma puts the path on its artboard, for a suite that asks where a glyph sits. The box above is none.
+      if (opts.svgBox && d) { const [x, y, width, height] = opts.svgBox(d); Object.assign(vec, { x, y }); (vec.resize as (w: number, h: number) => void)(width, height); }
       const op = /\sopacity="([0-9.]+)"/.exec(el)?.[1];
       if (op !== undefined) vec.opacity = Number(op);
       const id = /\bid="([^"]*)"/.exec(el)?.[1];
@@ -2098,6 +2229,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // lands in exactly one chunk (#1848).
       if (opts.burn?.member && !memberBurned) { memberBurned = true; charge(opts.burn.member); }
       n.type = 'COMPONENT'; giveKey(n);
+      // AN EMPTY NAME IS NEVER KEPT (#6201): Figma answers it with the type's own name, `Component`.
+      let ownName = String(n.name ?? '');
+      Object.defineProperty(n, 'name', { configurable: true, enumerable: true, get: () => ownName, set: (v: string) => { ownName = v === '' ? 'Component' : v; } });
       // NATIVE SLOTS (#2417): a COMPONENT's `createSlot` makes a SLOT, which is a frame in every respect the build
       // writes (layout, padding, sizing, children). AS MEASURED: appended as the component's last child, named `Slot`;
       // the executor then moves it to the frame it replaces. On a member ALREADY IN A SET the set gains a
@@ -2563,6 +2697,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
           if (moved) n[key] = next;
         }
       });
+      // #4488 — A NEW SET'S VARIANTS CAN BE INSTANCED AT ONCE, as Figma's can. The search installs that here, so the
+      // first instance runs it: without this a part drawn from in the run that built it looked as if it had no instances.
+      if (opts.liveSets) for (const c of set.children as Node[]) if (!Object.getOwnPropertyDescriptor(c, 'createInstance'))
+        Object.defineProperty(c, 'createInstance', { configurable: true, enumerable: false, value: () => {
+          delete (c as Record<string, unknown>).createInstance;
+          (shim.root as { findAllWithCriteria(q: { types: string[] }): unknown }).findAllWithCriteria({ types: ['COMPONENT_SET'] });
+          return (c as unknown as { createInstance(): Node }).createInstance();
+        } });
       return set;
     },
     // A page the executor can SEARCH, not just append to. It finds its set here by name and type, so

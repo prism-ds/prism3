@@ -82,7 +82,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
-| `label` | `text` | 1 words, at most 2 | `wrap`: wraps onto more lines |
+| `label` | `text` | 1 word, at most 2 | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -91,6 +91,8 @@ Write to the length given; past it, the last column says what the component does
   - a hand-drawn line or a border-bottom on one item standing in for a separator
 
 ## Building it in code
+
+- Draw the line as a border, or give it background: CanvasText under @media (forced-colors: active). A contrast theme removes backgrounds, and the line with them
 
 ### Props
 
@@ -105,6 +107,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 14 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

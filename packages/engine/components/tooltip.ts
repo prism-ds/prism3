@@ -42,6 +42,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_INNERMOST, LONG_WORDS_BREAK, PANEL_EDGE } from '../shared-rules';
 
 export const tooltip: ComponentDef = {
   id: 'tooltip',
@@ -98,7 +99,7 @@ export const tooltip: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The arrow on the bubble's trigger side: under it at top, over it at bottom, after it at start, before it at
         // end. Only one arrow builds per member, so the order places it.
@@ -209,7 +210,7 @@ export const tooltip: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — start and end are logical: in right-to-left text a start tooltip sits on the trigger\'s right and its arrow flips to point at it, with no rename. The text is set in the document direction.',
+          'RTL — start and end are logical: in right-to-left text the row mirrors, so a start tooltip sits on the trigger\'s right and its arrow flips to point at it, with no rename. The text is set in the document direction.',
       },
       {
         class: 'localization',
@@ -253,13 +254,19 @@ export const tooltip: ComponentDef = {
       '2.5.3 Label in Name (in label mode the tooltip is the control\'s name, so the visible words and the name match)',
       '4.1.2 Name, Role, Value (in label mode the control takes its name from the tooltip)',
     ],
-    keyboard: 'Tab to the control shows the tooltip at once. Escape hides it and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.',
+    keyboard: 'Tab to the control shows the tooltip at once. Escape hides it, closes nothing else and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.',
     focus: 'Focus stays on the control. The tooltip never takes focus and holds nothing focusable.',
-    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled="true", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text.',
+    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don\'t run the action. The text is translatable; start and end swap sides in right-to-left text.',
   },
 
   content: {
     labelPattern: 'A few words in sentence case, with no period: "Add to favorites", "Copy link". On an icon-only control, name the action as a verb, never the icon\'s shape ("Close", not "X").',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The text wraps at the maximum width and never truncates. "A few
+  // words" is not a number, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
   },
 
   docs: {
@@ -268,7 +275,14 @@ export const tooltip: ComponentDef = {
       'Use label mode when an icon-only control has a tooltip',
       'Keep it to a few words of plain text',
       'Keep the words the same as the control\'s accessible name',
-      'Use `aria-disabled="true"` on an unavailable control that has a tooltip',
+      'Use `aria-disabled="true"` on an inactive control that has a tooltip',
+    ],
+    implementation: [
+      'Keep the tooltip beside its control in the page and show it in the top layer (`popover="manual"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name',
+      ESCAPE_INNERMOST,
+      PANEL_EDGE,
+      'Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows',
+      LONG_WORDS_BREAK,
     ],
     dont: [
       'Put a link, a button or anything focusable in a tooltip. Use a popover.',

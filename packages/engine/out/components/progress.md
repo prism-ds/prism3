@@ -21,7 +21,7 @@ Shown on the default member: shape `linear`, type `determinate`, status `active`
 
 1. **Container** — The column: the label and value, the track, and the message at complete and error. A linear bar fills the width it is placed in.
 2. **Header** — The label at the start and the value at the end, on one baseline, above the track and never inside it. A floor holds it one height whether or not a value shows, so a determinate and an indeterminate bar measure the same.
-3. **Label** — What is in progress, with an active verb. It is also the accessible name.
+3. **Label** — What is in progress, with an active verb. It fills the room the value leaves and wraps when it is long. It is also the accessible name.
 4. **Value** (optional) — The amount, end-aligned: a percentage, or a concrete amount such as "45 MB of 100 MB". The same text a screen reader gets as the value.
 5. **Value complete** (optional) — The amount at complete, "100%", end-aligned. Its own text, so it does not share the running bar's "50%".
 6. **Track** — The pale 4px track, the full length of the work. It is close to the page color, so the stop dot at its end marks where the work finishes.
@@ -77,7 +77,7 @@ Use Progress for system work that takes more than a few seconds: a determinate b
 - **Focus:** Never focusable. Focus stays where it was when the work started.
 - **Screen readers:** progressbar, named by the label. A polite live region beside it carries the milestone and end announcements.
 
-  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
+  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
 
 ### WCAG
 
@@ -101,6 +101,16 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 - **Labels:** Name the work with an active verb, in sentence case: "Uploading photo.jpg", "Saving your changes". Keep one label for the whole task rather than cycling through technical steps ("Resolving…", "Connecting…"), which flickers on screen and floods a screen reader.
 - **Errors:** Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `number` | — | — |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `valueText` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `field-message`
@@ -111,6 +121,10 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
   - a label printed inside the moving fill
 
 ## Building it in code
+
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- Let a long value wrap, as the label does, such as "45 MB of 100 MB, about 3 minutes left". Kept on one line, it runs past the edge of a narrow bar
+- A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText
 
 ### Props
 
@@ -128,12 +142,14 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 | `message` | string | — | no | The outcome, shown below the bar at complete and error with a glyph: past tense when done ("Upload complete"), the problem and the next step when it fails ("Upload failed. The connection dropped. Try again."). |
 | `showValue` | boolean | `true` | no | Whether the value text shows. On by default. A ring keeps it on: it has no end to mark, so the value is how the amount reads. |
 | `announce` | enum: 'milestones' \| 'end' \| 'none' | `milestones` | no | What a screen reader hears. milestones = once as the value passes 25, 50 and 75%, and again at the end. end = the end only. none = the host announces the work itself. An error is announced when it happens, except under none. |
-| `delay` | number | `400` | no | Milliseconds to wait before showing the bar. If the work finishes first, nothing shows, so a fast task does not flash a bar. |
+| `delay` | number | `400` | no | Milliseconds to wait before showing the bar. If the work succeeds first, nothing shows, so a fast task does not flash a bar. If it fails first, the bar and its error show at once. |
 | `minDisplay` | number | `500` | no | Milliseconds the bar stays once shown, so it does not vanish after one frame. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

@@ -5,7 +5,7 @@
         "primary": {
           "$type": "color",
           "$value": "{hds.core.palette.black}",
-          "$description": "Page surface — the canvas / base"
+          "$description": "Page surface — the base page, behind everything placed on it"
         },
         "secondary": {
           "$type": "color",
@@ -36,57 +36,57 @@
         },
         "raised": {
           "$type": "color",
-          "$value": "{hds.core.palette.black}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
+          "$value": "{hds.core.palette.neutral.850}",
+          "$description": "Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge"
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.300}",
+          "$value": "{hds.core.palette.primary.250}",
           "$description": "Bold brand fill — clears 7:1 on `background.secondary`"
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.300}",
+          "$value": "{hds.core.palette.success.250}",
           "$description": "Bold success fill — clears 7:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.300}",
+          "$value": "{hds.core.palette.warning.250}",
           "$description": "Bold warning fill — clears 7:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.300}",
+          "$value": "{hds.core.palette.danger.250}",
           "$description": "Bold danger fill — clears 7:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.300}",
+          "$value": "{hds.core.palette.info.250}",
           "$description": "Bold info fill — clears 7:1 on `background.secondary`"
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.900}",
+          "$value": "{hds.core.palette.primary.850}",
           "$description": "Subtle brand tint surface — banners, badges, selected rows"
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.900}",
+          "$value": "{hds.core.palette.success.850}",
           "$description": "Subtle success tint surface — banners, badges, selected rows"
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.900}",
+          "$value": "{hds.core.palette.warning.850}",
           "$description": "Subtle warning tint surface — banners, badges, selected rows"
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.900}",
+          "$value": "{hds.core.palette.danger.850}",
           "$description": "Subtle danger tint surface — banners, badges, selected rows"
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.900}",
+          "$value": "{hds.core.palette.info.850}",
           "$description": "Subtle info tint surface — banners, badges, selected rows"
         }
       },
@@ -98,37 +98,37 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.300}",
+          "$value": "{hds.core.palette.neutral.250}",
           "$description": "Secondary text — 7:1 on `background.secondary`"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.450}",
+          "$value": "{hds.core.palette.neutral.400}",
           "$description": "Tertiary text — 4.5:1 on `background.secondary`"
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.300}",
+          "$value": "{hds.core.palette.primary.250}",
           "$description": "brand text — 7:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.300}",
+          "$value": "{hds.core.palette.success.250}",
           "$description": "success text — 7:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.300}",
+          "$value": "{hds.core.palette.warning.250}",
           "$description": "warning text — 7:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.300}",
+          "$value": "{hds.core.palette.danger.250}",
           "$description": "danger text — 7:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.300}",
+          "$value": "{hds.core.palette.info.250}",
           "$description": "info text — 7:1 on `background.secondary` and on its own tint"
         },
         "on-brand": {
@@ -159,12 +159,12 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.300}",
+            "$value": "{hds.core.palette.primary.250}",
             "$description": "Link text — default, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.200}",
+            "$value": "{hds.core.palette.primary.150}",
             "$description": "Link text — hover, 7:1 on `background.secondary`"
           },
           "visited": {
@@ -174,12 +174,12 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.300}",
+            "$value": "{hds.core.palette.primary.250}",
             "$description": "Link text — focused, 7:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.100}",
+            "$value": "{hds.core.palette.primary.050}",
             "$description": "Link text — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -202,32 +202,32 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.500}",
+          "$value": "{hds.core.palette.primary.400}",
           "$description": "brand border — SC 1.4.11 non-text contrast, 4.5:1"
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.450}",
+          "$value": "{hds.core.palette.success.400}",
           "$description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.450}",
+          "$value": "{hds.core.palette.warning.400}",
           "$description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.450}",
+          "$value": "{hds.core.palette.danger.400}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.450}",
+          "$value": "{hds.core.palette.info.400}",
           "$description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.300}",
+          "$value": "{hds.core.palette.primary.250}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
         }
       },
@@ -239,37 +239,37 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.300}",
+          "$value": "{hds.core.palette.neutral.250}",
           "$description": "Secondary icon — 7:1 on `background.secondary`"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.450}",
+          "$value": "{hds.core.palette.neutral.400}",
           "$description": "Tertiary icon — 4.5:1 on `background.secondary`"
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.300}",
+          "$value": "{hds.core.palette.primary.250}",
           "$description": "brand icon — 7:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.300}",
+          "$value": "{hds.core.palette.success.250}",
           "$description": "success icon — 7:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.300}",
+          "$value": "{hds.core.palette.warning.250}",
           "$description": "warning icon — 7:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.300}",
+          "$value": "{hds.core.palette.danger.250}",
           "$description": "danger icon — 7:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.300}",
+          "$value": "{hds.core.palette.info.250}",
           "$description": "info icon — 7:1 on `background.secondary` and on its own tint"
         },
         "on-brand": {
@@ -300,12 +300,12 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.300}",
+            "$value": "{hds.core.palette.primary.250}",
             "$description": "Link icon — default, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.200}",
+            "$value": "{hds.core.palette.primary.150}",
             "$description": "Link icon — hover, 7:1 on `background.secondary`"
           },
           "visited": {
@@ -315,12 +315,12 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.300}",
+            "$value": "{hds.core.palette.primary.250}",
             "$description": "Link icon — focused, 7:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.100}",
+            "$value": "{hds.core.palette.primary.050}",
             "$description": "Link icon — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -330,27 +330,27 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.300}",
+              "$value": "{hds.core.palette.primary.250}",
               "$description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.200}",
+              "$value": "{hds.core.palette.primary.150}",
               "$description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.100}",
+              "$value": "{hds.core.palette.primary.050}",
               "$description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.300}",
+              "$value": "{hds.core.palette.primary.250}",
               "$description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
             },
             "selected": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.300}",
+              "$value": "{hds.core.palette.primary.250}",
               "$description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
@@ -362,68 +362,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.350}",
+              "$value": "{hds.core.palette.primary.250}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.250}",
+              "$value": "{hds.core.palette.primary.150}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.150}",
+              "$value": "{hds.core.palette.primary.050}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.350}",
+              "$value": "{hds.core.palette.primary.250}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.250}",
+              "$value": "{hds.core.palette.primary.150}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.150}",
+              "$value": "{hds.core.palette.primary.050}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.350}",
+              "$value": "{hds.core.palette.primary.250}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.250}",
+              "$value": "{hds.core.palette.primary.150}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.150}",
+              "$value": "{hds.core.palette.primary.050}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.350}",
+              "$value": "{hds.core.palette.primary.250}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.250}",
+              "$value": "{hds.core.palette.primary.150}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.150}",
+              "$value": "{hds.core.palette.primary.050}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
           },
@@ -431,17 +431,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)"
+              "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)"
+              "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)"
+              "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)"
             }
           },
           "subtle-fill": {
@@ -450,12 +450,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.5569,
-                  0.6784,
-                  0.6745
+                  0.498,
+                  0.749,
+                  0.749
                 ],
                 "alpha": 0.102,
-                "hex": "#8eadac"
+                "hex": "#7fbfbf"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -465,27 +465,27 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.300}",
+              "$value": "{hds.core.palette.danger.250}",
               "$description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.200}",
+              "$value": "{hds.core.palette.danger.150}",
               "$description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.100}",
+              "$value": "{hds.core.palette.danger.050}",
               "$description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.300}",
+              "$value": "{hds.core.palette.danger.250}",
               "$description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
             },
             "selected": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.300}",
+              "$value": "{hds.core.palette.danger.250}",
               "$description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
@@ -497,68 +497,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.350}",
+              "$value": "{hds.core.palette.danger.250}",
               "$description": "destructive interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.250}",
+              "$value": "{hds.core.palette.danger.150}",
               "$description": "destructive interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.150}",
+              "$value": "{hds.core.palette.danger.050}",
               "$description": "destructive interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.350}",
+              "$value": "{hds.core.palette.danger.250}",
               "$description": "destructive interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.250}",
+              "$value": "{hds.core.palette.danger.150}",
               "$description": "destructive interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.150}",
+              "$value": "{hds.core.palette.danger.050}",
               "$description": "destructive interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.350}",
+              "$value": "{hds.core.palette.danger.250}",
               "$description": "destructive interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.250}",
+              "$value": "{hds.core.palette.danger.150}",
               "$description": "destructive interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.150}",
+              "$value": "{hds.core.palette.danger.050}",
               "$description": "destructive interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.350}",
+              "$value": "{hds.core.palette.danger.250}",
               "$description": "destructive interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.250}",
+              "$value": "{hds.core.palette.danger.150}",
               "$description": "destructive interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.150}",
+              "$value": "{hds.core.palette.danger.050}",
               "$description": "destructive interactive indicator — pressed (the selection mark; matches the label)"
             }
           },
@@ -566,17 +566,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)"
+              "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)"
+              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)"
+              "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)"
             }
           }
         },
@@ -584,27 +584,27 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.neutral.850}",
+              "$value": "{hds.core.palette.neutral.800}",
               "$description": "neutral interactive fill — rest, clears 0:1 on `background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.neutral.750}",
+              "$value": "{hds.core.palette.neutral.700}",
               "$description": "neutral interactive fill — hover, clears 0:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.neutral.650}",
+              "$value": "{hds.core.palette.neutral.600}",
               "$description": "neutral interactive fill — pressed, clears 0:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{hds.core.palette.neutral.850}",
+              "$value": "{hds.core.palette.neutral.800}",
               "$description": "neutral interactive fill — focused, clears 0:1 on `background.secondary`"
             },
             "selected": {
               "$type": "color",
-              "$value": "{hds.core.palette.neutral.850}",
+              "$value": "{hds.core.palette.neutral.800}",
               "$description": "neutral interactive fill — selected, clears 0:1 on `background.secondary`"
             }
           },
@@ -715,17 +715,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)"
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.white-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)"
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           }
         }
@@ -733,27 +733,27 @@
       "disabled": {
         "fill": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.750}",
+          "$value": "{hds.core.palette.neutral.700}",
           "$description": "Disabled control fill — one muted neutral, any intent"
         },
         "on-fill": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.300}",
+          "$value": "{hds.core.palette.neutral.250}",
           "$description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
         },
         "text": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.450}",
+          "$value": "{hds.core.palette.neutral.400}",
           "$description": "Disabled text — reduced contrast, legible; clears 4.5:1"
         },
         "icon": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.450}",
+          "$value": "{hds.core.palette.neutral.400}",
           "$description": "Disabled icon — reduced contrast, legible; clears 4.5:1"
         },
         "border": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.450}",
+          "$value": "{hds.core.palette.neutral.400}",
           "$description": "Disabled control border — reduced contrast, legible; clears 4.5:1"
         }
       },
@@ -775,18 +775,18 @@
         "border": {
           "rest": {
             "$type": "color",
-            "$value": "{hds.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+            "$value": "{hds.core.palette.neutral.400}",
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
           },
           "hover": {
             "$type": "color",
-            "$value": "{hds.core.palette.neutral.300}",
-            "$description": "Form field hover border — four ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
+            "$value": "{hds.core.palette.neutral.150}",
+            "$description": "Form field hover border — five ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
           }
         },
         "placeholder": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.300}",
+          "$value": "{hds.core.palette.neutral.250}",
           "$description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
         },
         "caret": {
@@ -798,7 +798,7 @@
       "track": {
         "fill": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.600}",
+          "$value": "{hds.core.palette.neutral.500}",
           "$description": "Control track — 3:1 on page surfaces and under its ink"
         }
       },
@@ -970,7 +970,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.950}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder"
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`"
           },
           "brand": {
             "$type": "color",
@@ -1463,7 +1463,7 @@
             "rest": {
               "$type": "color",
               "$value": "{hds.core.palette.neutral.500}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
             },
             "hover": {
               "$type": "color",
@@ -1492,12 +1492,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0e0c0a"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1520,12 +1520,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0196,
-              "hex": "#0e0c0a"
+              "alpha": 0.149,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1554,12 +1554,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0e0c0a"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1582,12 +1582,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0e0c0a"
+              "alpha": 0.1804,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1616,12 +1616,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0588,
-              "hex": "#0e0c0a"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1644,12 +1644,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0e0c0a"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1678,12 +1678,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0e0c0a"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1706,12 +1706,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.051,
-              "hex": "#0e0c0a"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1740,12 +1740,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0e0c0a"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1768,12 +1768,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0e0c0a"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1802,12 +1802,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.1098,
-              "hex": "#0e0c0a"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1830,12 +1830,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0e0c0a"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1864,12 +1864,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0549,
-                0.0471,
-                0.0392
+                0,
+                0,
+                0
               ],
-              "alpha": 0.302,
-              "hex": "#0e0c0a"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,

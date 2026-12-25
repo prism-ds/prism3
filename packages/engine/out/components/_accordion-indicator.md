@@ -12,7 +12,7 @@
 The glyph an Accordion header shows to say whether its section is open: a chevron that points down when closed and up when open, or a plus that becomes a minus. It lives inside the Accordion and is never placed on its own. It is left out of the published library, so it cannot be placed from the library. Choose chevron or plus-minus on the Accordion; the open or closed glyph follows the Accordion's state. The glyph is decorative: the header button's expanded state carries the meaning.
 
 - **Purpose:** Show whether an Accordion section is open, with a chevron or a plus and minus inside its header.
-- **Use when:** Only as a child of an Accordion. Generate an Accordion, which places the indicator in each header.
+- **Use when:** Only inside an Accordion. Use the Accordion, which adds the indicator to each header.
 - **Avoid when:** Always on its own. Use an Accordion; for a plain icon, use an Icon.
 
 ## Anatomy
@@ -58,7 +58,7 @@ Part of an Accordion. Choose chevron or plus-minus on the Accordion; the glyph f
 ### WCAG
 
 - 1.4.1 Use of Color — open and closed differ by glyph, never by color alone
-- 1.4.11 Non-text Contrast — the glyph clears 3:1 against the page in the header's icon ink
+- 1.4.11 Non-text Contrast — the glyph clears 3:1 against the page in the header's icon color
 
 ### Motion
 
@@ -91,6 +91,8 @@ The indicator holds no copy.
 ## Specs
 
 Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

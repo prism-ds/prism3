@@ -14,10 +14,11 @@ import type { BrandInput } from './theme-types';
 //  - TINTED near-black, not pure black (Polaris/Radix/Comeau): a shadow base
 //    colour from the neutral (or a brand) hue at low chroma. `shadow.tint` is the
 //    expressive lever; `softness` (blur:offset ratio) is the personality lever.
-//  - MODE-AWARE, LIFT-PRIMARY: full shadow in light; in dark the surface ladder
-//    lift carries elevation and the shadow is REDUCED (faded, more present only at
-//    the top steps) — NOT nulled (M3/Atlassian retain it), NOT heavier (rejecting
-//    Ref Legacy's `inverse`). The semantic surface↔shadow pairing is Phase B.
+//  - MODE-AWARE: in dark the shadow is BLACK at `DARK_SHADOW_STRENGTH` times light's
+//    alpha (#5792, owner Q5792.6 B, 2026-12-22). It was reduced and tinted, which left
+//    it lighter than the page in two brands; five of the nine systems reviewed raise it
+//    and none reduces it. The surface step still lifts the panel; the shadow now shows.
+//    A brand's own dark tint (`modeLevers.<dark mode>.shadow.tint`) keeps its color.
 //  - offsetX = 0 (light directly above — the field-universal assumption); spread
 //    negative-and-growing to keep large shadows tight (Tailwind/Polaris/Radix).
 export type ShadowLayer = { offsetX: number; offsetY: number; blur: number; spread: number; alpha: number };
@@ -25,23 +26,29 @@ export type ShadowStep = { name: string; light: ShadowLayer[]; dark: ShadowLayer
 export type ShadowAxis = {
   steps: ShadowStep[];
   inset: ShadowStep;
-  colorRgb: RGB;                 // the tinted shadow base (layers vary only alpha)
+  colorRgb: RGB;                 // the tinted shadow base (layers vary only alpha): light's, and a light-based mode's
   softness: number;
   tint: { hue: number | null; amount: number };   // hue null: no hue to follow, the shadow is untinted (#2184, Q58 B)
   // Per-mode shadow (Phase D) — only modes whose `modeLevers.shadow` deviates. Each carries the
-  // RE-DERIVED layer-set for that mode's APPEARANCE (light-based → full layers; dark-based → reduced) at
-  // the mode's softness/tint, plus the mode's own tinted `colorRgb` (a tint override changes the colour).
+  // RE-DERIVED layer-set for that mode's APPEARANCE (light-based → light's layers; dark-based → dark's) at
+  // the mode's softness, plus the mode's own `colorRgb`: its own tint, or black in a dark-based mode with none.
   // `layers` is keyed by step name (incl. `inset`). Composites reference nothing here — the shadow leaf
   // attaches `$extensions.prism3.modes.<mode>` from this. Absent ⇒ byte-identical.
   shadowByMode?: Record<string, { appearance: 'light' | 'dark'; colorRgb: RGB; softness: number; tint: { hue: number | null; amount: number }; layers: Record<string, ShadowLayer[]> }>;
 };
-/** A dark-appearance mode's shadow, seeded from the axis's own reduced dark layers (#4131, owner decision A): what the
- *  built-in `hc-dark` takes in every brand that generates it, so the model "full in light, reduced in dark" holds in
- *  every dark mode. */
+/** How much stronger a dark shadow is than light's (#5792, owner Q5792.6 B): the alpha of every layer, times this. */
+export const DARK_SHADOW_STRENGTH = 2.5;
+/** A dark shadow's color, unless the mode sets its own tint: black. */
+export const DARK_SHADOW_RGB: RGB = { r: 0, g: 0, b: 0 };
+/** The color a mode paints its shadows in: its own entry's, or black in the built-in `dark`, or the brand's. */
+export const shadowColorIn = (shadow: ShadowAxis, mode: string): RGB =>
+  shadow.shadowByMode?.[mode]?.colorRgb ?? (mode === 'dark' ? DARK_SHADOW_RGB : shadow.colorRgb);
+/** A dark-appearance mode's shadow with no tint of its own, seeded from the axis's dark layers: what the built-in `hc-dark`
+ *  takes in every brand that generates it (#4131, owner decision A), so one dark model holds in every dark mode. */
 export const darkShadowSeed = (shadow: ShadowAxis): NonNullable<ShadowAxis['shadowByMode']>[string] => {
   const layers: Record<string, ShadowLayer[]> = { inset: shadow.inset.dark };
   for (const s of shadow.steps) layers[s.name] = s.dark;
-  return { appearance: 'dark', colorRgb: shadow.colorRgb, softness: shadow.softness, tint: shadow.tint, layers };
+  return { appearance: 'dark', colorRgb: DARK_SHADOW_RGB, softness: shadow.softness, tint: { hue: null, amount: 0 }, layers };
 };
 // Base ramp at softness 1 — [keyY, keyBlur, keySpread, keyAlpha, ambY, ambBlur, ambSpread, ambAlpha].
 // Anchored to Tailwind/Polaris/Ref Legacy curves; offsetY≈blur×0.6–0.7, spread tightens with size.
@@ -106,20 +113,15 @@ export const buildShadow = (defaultHue: number | null, input: BrandInput['shadow
       ? oklchToRgb({ l: tintL, c: 0, h: 0 })   // untinted: no hue, the same lift (Q58 B)
       : oklchToRgb({ l: tintL, c: maxChroma(tintL, tint.hue) * tint.amount, h: tint.hue });
   const layer = (a: LayerSpec): ShadowLayer => ({ offsetX: 0, offsetY: a[0], blur: Math.round(a[1] * softness), spread: a[2], alpha: a[3] });
-  // Dark: same geometry, alpha reduced and ramping UP with elevation (lower steps
-  // nearly disappear — the surface lift does the work; top steps keep a whisper).
-  const darkAlpha = (a: number, i: number): number => Math.round(a * (0.3 + 0.09 * i) * 100) / 100;
-  const darkLayer = (a: LayerSpec, i: number): ShadowLayer => ({ offsetX: 0, offsetY: a[0], blur: Math.round(a[1] * softness), spread: a[2], alpha: darkAlpha(a[3], i) });
-  const steps: ShadowStep[] = SHADOW_BASE.map((s, i) => ({
+  // Dark: the same geometry, every layer's alpha times `DARK_SHADOW_STRENGTH`, the inset's too.
+  const inDark = (l: ShadowLayer): ShadowLayer => ({ ...l, alpha: Math.round(l.alpha * DARK_SHADOW_STRENGTH * 100) / 100 });
+  const steps: ShadowStep[] = SHADOW_BASE.map((s) => ({
     name: s.name,
     light: [layer(s.key), layer(s.amb)],
-    dark: [darkLayer(s.key, i), darkLayer(s.amb, i)],
+    dark: [inDark(layer(s.key)), inDark(layer(s.amb))],
   }));
   // Inset (wells, pressed states, inputs) — a single inner shadow, light/dark.
-  const inset: ShadowStep = {
-    name: 'inset',
-    light: [{ offsetX: 0, offsetY: 2, blur: Math.round(4 * softness), spread: 0, alpha: 0.08 }],
-    dark: [{ offsetX: 0, offsetY: 2, blur: Math.round(4 * softness), spread: 0, alpha: 0.3 }],
-  };
+  const well: ShadowLayer = { offsetX: 0, offsetY: 2, blur: Math.round(4 * softness), spread: 0, alpha: 0.08 };
+  const inset: ShadowStep = { name: 'inset', light: [well], dark: [inDark(well)] };
   return { steps, inset, colorRgb, softness, tint };
 };

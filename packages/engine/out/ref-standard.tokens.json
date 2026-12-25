@@ -31,7 +31,7 @@
         "transparent": {
           "$type": "color",
           "$value": "#00000000",
-          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground",
+          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface",
           "$extensions": {
             "prism3": {
               "generated": true,
@@ -42,18 +42,18 @@
         "primary": {
           "100": {
             "$type": "color",
-            "$value": "#f0d1cf",
+            "$value": "#f6cfce",
             "$description": "Brand primary 100 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8861,
-                  "c": 0.0347,
-                  "h": 22.32
+                  "l": 0.8874,
+                  "c": 0.0441,
+                  "h": 19.75
                 },
-                "hex": "#f0d1cf",
+                "hex": "#f6cfce",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.42
@@ -62,18 +62,18 @@
           },
           "150": {
             "$type": "color",
-            "$value": "#ebbfbc",
+            "$value": "#fbb9b6",
             "$description": "Brand primary 150 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8416,
-                  "c": 0.0516,
-                  "h": 22.32
+                  "l": 0.8457,
+                  "c": 0.077,
+                  "h": 21.77
                 },
-                "hex": "#ebbfbc",
+                "hex": "#fbb9b6",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.65
@@ -82,18 +82,18 @@
           },
           "200": {
             "$type": "color",
-            "$value": "#e7aca8",
+            "$value": "#fea29d",
             "$description": "Brand primary 200 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7972,
-                  "c": 0.0702,
-                  "h": 22.32
+                  "l": 0.803,
+                  "c": 0.1103,
+                  "h": 23.19
                 },
-                "hex": "#e7aca8",
+                "hex": "#fea29d",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.93
@@ -102,18 +102,18 @@
           },
           "250": {
             "$type": "color",
-            "$value": "#e39895",
+            "$value": "#fe8a86",
             "$description": "Brand primary 250 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7527,
-                  "c": 0.0904,
-                  "h": 22.32
+                  "l": 0.7593,
+                  "c": 0.1414,
+                  "h": 23.02
                 },
-                "hex": "#e39895",
+                "hex": "#fe8a86",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 2.28
@@ -122,38 +122,38 @@
           },
           "300": {
             "$type": "color",
-            "$value": "#de8481",
+            "$value": "#ff6f6e",
             "$description": "Brand primary 300 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7082,
-                  "c": 0.1118,
-                  "h": 22.32
+                  "l": 0.7173,
+                  "c": 0.1765,
+                  "h": 22.97
                 },
-                "hex": "#de8481",
+                "hex": "#ff6f6e",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.71
+                "contrastOnWhite": 2.7
               }
             }
           },
           "350": {
             "$type": "color",
-            "$value": "#d96f6d",
+            "$value": "#f8555c",
             "$description": "Brand primary 350 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6638,
-                  "c": 0.1343,
-                  "h": 22.32
+                  "l": 0.6723,
+                  "c": 0.1985,
+                  "h": 21.87
                 },
-                "hex": "#d96f6d",
+                "hex": "#f8555c",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 3.25
@@ -162,38 +162,38 @@
           },
           "400": {
             "$type": "color",
-            "$value": "#d45859",
+            "$value": "#f23444",
             "$description": "Brand primary 400 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6193,
-                  "c": 0.1578,
-                  "h": 22.32
+                  "l": 0.6288,
+                  "c": 0.2231,
+                  "h": 22.67
                 },
-                "hex": "#d45859",
+                "hex": "#f23444",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.93
+                "contrastOnWhite": 3.92
               }
             }
           },
           "450": {
             "$type": "color",
-            "$value": "#ce3d44",
+            "$value": "#dd233a",
             "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5749,
-                  "c": 0.1822,
-                  "h": 22.32
+                  "l": 0.5794,
+                  "c": 0.216,
+                  "h": 22.08
                 },
-                "hex": "#ce3d44",
+                "hex": "#dd233a",
                 "band": "Mid",
                 "anchor": false,
                 "contrastOnWhite": 4.79
@@ -222,18 +222,18 @@
           },
           "550": {
             "$type": "color",
-            "$value": "#b50627",
+            "$value": "#b60125",
             "$description": "Brand primary 550 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.4892,
-                  "c": 0.1947,
-                  "h": 22.32
+                  "l": 0.4903,
+                  "c": 0.1973,
+                  "h": 22.67
                 },
-                "hex": "#b50627",
+                "hex": "#b60125",
                 "band": "Mid",
                 "anchor": false,
                 "contrastOnWhite": 6.95
@@ -846,18 +846,18 @@
         "secondary": {
           "100": {
             "$type": "color",
-            "$value": "#cedce4",
+            "$value": "#cadde6",
             "$description": "Brand secondary 100 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8871,
-                  "c": 0.0185,
-                  "h": 233.18
+                  "l": 0.8861,
+                  "c": 0.0239,
+                  "h": 227.76
                 },
-                "hex": "#cedce4",
+                "hex": "#cadde6",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.4
@@ -866,18 +866,18 @@
           },
           "150": {
             "$type": "color",
-            "$value": "#bbcfdb",
+            "$value": "#b0d1e2",
             "$description": "Brand secondary 150 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8432,
-                  "c": 0.0276,
-                  "h": 233.18
+                  "l": 0.8421,
+                  "c": 0.0424,
+                  "h": 230.3
                 },
-                "hex": "#bbcfdb",
+                "hex": "#b0d1e2",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.6
@@ -886,18 +886,18 @@
           },
           "200": {
             "$type": "color",
-            "$value": "#a7c2d2",
+            "$value": "#92c5e1",
             "$description": "Brand secondary 200 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7993,
-                  "c": 0.0376,
-                  "h": 233.18
+                  "l": 0.7975,
+                  "c": 0.0665,
+                  "h": 232.69
                 },
-                "hex": "#a7c2d2",
+                "hex": "#92c5e1",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.85
@@ -906,18 +906,18 @@
           },
           "250": {
             "$type": "color",
-            "$value": "#92b5ca",
+            "$value": "#6db9e2",
             "$description": "Brand secondary 250 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7554,
-                  "c": 0.0483,
-                  "h": 233.18
+                  "l": 0.7521,
+                  "c": 0.0959,
+                  "h": 233.62
                 },
-                "hex": "#92b5ca",
+                "hex": "#6db9e2",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 2.16
@@ -926,18 +926,18 @@
           },
           "300": {
             "$type": "color",
-            "$value": "#7da9c2",
+            "$value": "#50adda",
             "$description": "Brand secondary 300 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7114,
-                  "c": 0.0598,
-                  "h": 233.18
+                  "l": 0.7096,
+                  "c": 0.1095,
+                  "h": 232.24
                 },
-                "hex": "#7da9c2",
+                "hex": "#50adda",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 2.52
@@ -946,18 +946,18 @@
           },
           "350": {
             "$type": "color",
-            "$value": "#669cba",
+            "$value": "#359fd1",
             "$description": "Brand secondary 350 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6675,
-                  "c": 0.0718,
-                  "h": 233.18
+                  "l": 0.6646,
+                  "c": 0.1195,
+                  "h": 233.49
                 },
-                "hex": "#669cba",
+                "hex": "#359fd1",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 2.98
@@ -966,38 +966,38 @@
           },
           "400": {
             "$type": "color",
-            "$value": "#4f90b2",
+            "$value": "#2292c3",
             "$description": "Brand secondary 400 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6236,
-                  "c": 0.0844,
-                  "h": 233.18
+                  "l": 0.6227,
+                  "c": 0.1194,
+                  "h": 233.21
                 },
-                "hex": "#4f90b2",
+                "hex": "#2292c3",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.52
+                "contrastOnWhite": 3.51
               }
             }
           },
           "450": {
             "$type": "color",
-            "$value": "#3383aa",
+            "$value": "#1284b2",
             "$description": "Brand secondary 450 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5796,
-                  "c": 0.0974,
-                  "h": 233.18
+                  "l": 0.5776,
+                  "c": 0.1149,
+                  "h": 232.85
                 },
-                "hex": "#3383aa",
+                "hex": "#1284b2",
                 "band": "Mid",
                 "anchor": false,
                 "contrastOnWhite": 4.22
@@ -1248,18 +1248,18 @@
         "tertiary": {
           "100": {
             "$type": "color",
-            "$value": "#ead7d7",
+            "$value": "#edd6d7",
             "$description": "Brand tertiary 100 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8956,
-                  "c": 0.0211,
-                  "h": 18.01
+                  "l": 0.8952,
+                  "c": 0.0256,
+                  "h": 14.63
                 },
-                "hex": "#ead7d7",
+                "hex": "#edd6d7",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.38
@@ -1268,18 +1268,18 @@
           },
           "150": {
             "$type": "color",
-            "$value": "#e3c8c8",
+            "$value": "#ecc5c6",
             "$description": "Brand tertiary 150 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.856,
-                  "c": 0.0303,
-                  "h": 18.01
+                  "l": 0.8573,
+                  "c": 0.0444,
+                  "h": 16.31
                 },
-                "hex": "#e3c8c8",
+                "hex": "#ecc5c6",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.57
@@ -1288,18 +1288,18 @@
           },
           "200": {
             "$type": "color",
-            "$value": "#dcb9b9",
+            "$value": "#efb2b3",
             "$description": "Brand tertiary 200 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8163,
-                  "c": 0.0404,
-                  "h": 18.01
+                  "l": 0.82,
+                  "c": 0.0714,
+                  "h": 17.64
                 },
-                "hex": "#dcb9b9",
+                "hex": "#efb2b3",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.79
@@ -1308,18 +1308,18 @@
           },
           "250": {
             "$type": "color",
-            "$value": "#d5aaaa",
+            "$value": "#eea0a0",
             "$description": "Brand tertiary 250 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7766,
-                  "c": 0.0513,
-                  "h": 18.01
+                  "l": 0.7822,
+                  "c": 0.0933,
+                  "h": 19.38
                 },
-                "hex": "#d5aaaa",
+                "hex": "#eea0a0",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 2.06
@@ -1328,18 +1328,18 @@
           },
           "300": {
             "$type": "color",
-            "$value": "#cf9a9b",
+            "$value": "#ed8c8f",
             "$description": "Brand tertiary 300 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7369,
-                  "c": 0.063,
-                  "h": 18.01
+                  "l": 0.7433,
+                  "c": 0.1182,
+                  "h": 18.33
                 },
-                "hex": "#cf9a9b",
+                "hex": "#ed8c8f",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 2.4
@@ -1348,18 +1348,18 @@
           },
           "350": {
             "$type": "color",
-            "$value": "#c88b8c",
+            "$value": "#ea797e",
             "$description": "Brand tertiary 350 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6973,
-                  "c": 0.0752,
-                  "h": 18.01
+                  "l": 0.7057,
+                  "c": 0.1396,
+                  "h": 18.52
                 },
-                "hex": "#c88b8c",
+                "hex": "#ea797e",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 2.78
@@ -1368,18 +1368,18 @@
           },
           "400": {
             "$type": "color",
-            "$value": "#c17b7d",
+            "$value": "#e8626d",
             "$description": "Brand tertiary 400 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6576,
-                  "c": 0.0879,
-                  "h": 18.01
+                  "l": 0.6667,
+                  "c": 0.1663,
+                  "h": 17.85
                 },
-                "hex": "#c17b7d",
+                "hex": "#e8626d",
                 "band": "Mid",
                 "anchor": false,
                 "contrastOnWhite": 3.28
@@ -1388,18 +1388,18 @@
           },
           "450": {
             "$type": "color",
-            "$value": "#bb6b6e",
+            "$value": "#e04f5c",
             "$description": "Brand tertiary 450 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6179,
-                  "c": 0.1012,
-                  "h": 18.01
+                  "l": 0.6278,
+                  "c": 0.18,
+                  "h": 18.84
                 },
-                "hex": "#bb6b6e",
+                "hex": "#e04f5c",
                 "band": "Mid",
                 "anchor": false,
                 "contrastOnWhite": 3.85
@@ -1408,18 +1408,18 @@
           },
           "500": {
             "$type": "color",
-            "$value": "#b35b60",
+            "$value": "#d04252",
             "$description": "Brand tertiary 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5782,
-                  "c": 0.1149,
-                  "h": 18.01
+                  "l": 0.5858,
+                  "c": 0.1776,
+                  "h": 18.23
                 },
-                "hex": "#b35b60",
+                "hex": "#d04252",
                 "band": "Mid",
                 "anchor": false,
                 "contrastOnWhite": 4.58
@@ -1428,21 +1428,21 @@
           },
           "550": {
             "$type": "color",
-            "$value": "#a9414a",
+            "$value": "#b63342",
             "$description": "Brand tertiary 550 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5194,
-                  "c": 0.1359,
-                  "h": 18.01
+                  "l": 0.5234,
+                  "c": 0.1667,
+                  "h": 18.89
                 },
-                "hex": "#a9414a",
+                "hex": "#b63342",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 5.92
+                "contrastOnWhite": 5.93
               }
             }
           },
@@ -1468,101 +1468,101 @@
           },
           "650": {
             "$type": "color",
-            "$value": "#8a1b2d",
+            "$value": "#8f1029",
             "$description": "Brand tertiary 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.4177,
-                  "c": 0.1454,
-                  "h": 18.01
+                  "l": 0.4192,
+                  "c": 0.1577,
+                  "h": 18.54
                 },
-                "hex": "#8a1b2d",
+                "hex": "#8f1029",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 9.22
+                "contrastOnWhite": 9.23
               }
             }
           },
           "700": {
             "$type": "color",
-            "$value": "#781425",
+            "$value": "#7f0021",
             "$description": "Brand tertiary 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3747,
-                  "c": 0.133,
-                  "h": 18.01
+                  "l": 0.3781,
+                  "c": 0.1515,
+                  "h": 17.97
                 },
-                "hex": "#781425",
+                "hex": "#7f0021",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 10.9
+                "contrastOnWhite": 10.91
               }
             }
           },
           "750": {
             "$type": "color",
-            "$value": "#660c1d",
+            "$value": "#6a011b",
             "$description": "Brand tertiary 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3318,
-                  "c": 0.1206,
-                  "h": 18.01
+                  "l": 0.3331,
+                  "c": 0.1324,
+                  "h": 17.58
                 },
-                "hex": "#660c1d",
+                "hex": "#6a011b",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 12.84
+                "contrastOnWhite": 12.85
               }
             }
           },
           "800": {
             "$type": "color",
-            "$value": "#540615",
+            "$value": "#560114",
             "$description": "Brand tertiary 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2888,
-                  "c": 0.1082,
-                  "h": 18.01
+                  "l": 0.2882,
+                  "c": 0.1142,
+                  "h": 17.8
                 },
-                "hex": "#540615",
+                "hex": "#560114",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 14.85
+                "contrastOnWhite": 14.89
               }
             }
           },
           "850": {
             "$type": "color",
-            "$value": "#44020e",
+            "$value": "#45000f",
             "$description": "Brand tertiary 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2459,
-                  "c": 0.0958,
-                  "h": 18.01
+                  "l": 0.2477,
+                  "c": 0.0991,
+                  "h": 16.82
                 },
-                "hex": "#44020e",
+                "hex": "#45000f",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 16.65
+                "contrastOnWhite": 16.66
               }
             }
           },
@@ -5191,7 +5191,7 @@
         "primary": {
           "$type": "color",
           "$value": "{rsds.core.palette.white}",
-          "$description": "Page surface — the canvas / base",
+          "$description": "Page surface — the base page, behind everything placed on it",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -5445,7 +5445,7 @@
         "raised": {
           "$type": "color",
           "$value": "{rsds.core.palette.white}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface",
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -5466,10 +5466,11 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.black}",
-                  "aliasOf": "rsds.core.palette.black",
+                  "$value": "{rsds.core.palette.neutral.850}",
+                  "aliasOf": "rsds.core.palette.neutral.850",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge"
                 }
               },
               "figma": {
@@ -5512,10 +5513,10 @@
                   "description": "Bold brand fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.primary.250}",
-                  "aliasOf": "rsds.core.palette.primary.250",
-                  "contrast": 7.84,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.primary.200}",
+                  "aliasOf": "rsds.core.palette.primary.200",
+                  "contrast": 8.25,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold brand fill — clears 7:1 on `background.secondary`"
                 }
@@ -5560,10 +5561,10 @@
                   "description": "Bold success fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.success.300}",
-                  "aliasOf": "rsds.core.palette.success.300",
-                  "contrast": 7.64,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.success.250}",
+                  "aliasOf": "rsds.core.palette.success.250",
+                  "contrast": 7.89,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold success fill — clears 7:1 on `background.secondary`"
                 }
@@ -5608,10 +5609,10 @@
                   "description": "Bold warning fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.warning.300}",
-                  "aliasOf": "rsds.core.palette.warning.300",
-                  "contrast": 7.29,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.warning.250}",
+                  "aliasOf": "rsds.core.palette.warning.250",
+                  "contrast": 7.59,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold warning fill — clears 7:1 on `background.secondary`"
                 }
@@ -5656,10 +5657,10 @@
                   "description": "Bold danger fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.danger.300}",
-                  "aliasOf": "rsds.core.palette.danger.300",
-                  "contrast": 7.42,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.danger.250}",
+                  "aliasOf": "rsds.core.palette.danger.250",
+                  "contrast": 7.66,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold danger fill — clears 7:1 on `background.secondary`"
                 }
@@ -5704,10 +5705,10 @@
                   "description": "Bold info fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.info.300}",
-                  "aliasOf": "rsds.core.palette.info.300",
-                  "contrast": 7.5,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.info.250}",
+                  "aliasOf": "rsds.core.palette.info.250",
+                  "contrast": 7.72,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold info fill — clears 7:1 on `background.secondary`"
                 }
@@ -5736,7 +5737,7 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "#ce3d4433",
+                  "$value": "#dd233a33",
                   "tint": {
                     "color": "{rsds.color.foreground.brand}",
                     "opacity": "{rsds.opacity.20}"
@@ -5752,8 +5753,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.primary.900}",
-                  "aliasOf": "rsds.core.palette.primary.900",
+                  "$value": "{rsds.core.palette.primary.850}",
+                  "aliasOf": "rsds.core.palette.primary.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5798,8 +5799,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.success.900}",
-                  "aliasOf": "rsds.core.palette.success.900",
+                  "$value": "{rsds.core.palette.success.850}",
+                  "aliasOf": "rsds.core.palette.success.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5844,8 +5845,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.warning.900}",
-                  "aliasOf": "rsds.core.palette.warning.900",
+                  "$value": "{rsds.core.palette.warning.850}",
+                  "aliasOf": "rsds.core.palette.warning.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5890,8 +5891,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.danger.900}",
-                  "aliasOf": "rsds.core.palette.danger.900",
+                  "$value": "{rsds.core.palette.danger.850}",
+                  "aliasOf": "rsds.core.palette.danger.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5936,8 +5937,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.info.900}",
-                  "aliasOf": "rsds.core.palette.info.900",
+                  "$value": "{rsds.core.palette.info.850}",
+                  "aliasOf": "rsds.core.palette.info.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -6030,10 +6031,10 @@
                   "description": "Secondary text — 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.300}",
-                  "aliasOf": "rsds.core.palette.neutral.300",
-                  "contrast": 7.43,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.250}",
+                  "aliasOf": "rsds.core.palette.neutral.250",
+                  "contrast": 7.68,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Secondary text — 7:1 on `background.secondary`"
                 }
@@ -6078,10 +6079,10 @@
                   "description": "Tertiary text — 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.400}",
+                  "aliasOf": "rsds.core.palette.neutral.400",
+                  "contrast": 4.85,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Tertiary text — 4.5:1 on `background.secondary`"
                 }
@@ -6126,10 +6127,10 @@
                   "description": "brand text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.primary.250}",
-                  "aliasOf": "rsds.core.palette.primary.250",
-                  "contrast": 7.84,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.primary.200}",
+                  "aliasOf": "rsds.core.palette.primary.200",
+                  "contrast": 8.25,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "brand text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6174,10 +6175,10 @@
                   "description": "success text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.success.300}",
-                  "aliasOf": "rsds.core.palette.success.300",
-                  "contrast": 7.64,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.success.250}",
+                  "aliasOf": "rsds.core.palette.success.250",
+                  "contrast": 7.89,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "success text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6222,10 +6223,10 @@
                   "description": "warning text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.warning.300}",
-                  "aliasOf": "rsds.core.palette.warning.300",
-                  "contrast": 7.29,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.warning.250}",
+                  "aliasOf": "rsds.core.palette.warning.250",
+                  "contrast": 7.59,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "warning text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6270,10 +6271,10 @@
                   "description": "danger text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.danger.300}",
-                  "aliasOf": "rsds.core.palette.danger.300",
-                  "contrast": 7.42,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.danger.250}",
+                  "aliasOf": "rsds.core.palette.danger.250",
+                  "contrast": 7.66,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "danger text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6318,10 +6319,10 @@
                   "description": "info text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.info.300}",
-                  "aliasOf": "rsds.core.palette.info.300",
-                  "contrast": 7.5,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.info.250}",
+                  "aliasOf": "rsds.core.palette.info.250",
+                  "contrast": 7.72,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "info text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6367,7 +6368,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 9.19,
+                  "contrast": 10.86,
                   "against": "foreground.brand",
                   "min": 4.5
                 }
@@ -6413,7 +6414,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.95,
+                  "contrast": 10.4,
                   "against": "foreground.success",
                   "min": 4.5
                 }
@@ -6459,7 +6460,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.55,
+                  "contrast": 9.99,
                   "against": "foreground.warning",
                   "min": 4.5
                 }
@@ -6505,7 +6506,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.7,
+                  "contrast": 10.09,
                   "against": "foreground.danger",
                   "min": 4.5
                 }
@@ -6551,7 +6552,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.79,
+                  "contrast": 10.16,
                   "against": "foreground.info",
                   "min": 4.5
                 }
@@ -6584,7 +6585,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.primary.300}",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 5.86,
+                    "contrast": 5.88,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -6597,10 +6598,10 @@
                     "description": "Link text — default, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.primary.250}",
-                    "aliasOf": "rsds.core.palette.primary.250",
-                    "contrast": 7.84,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.200}",
+                    "aliasOf": "rsds.core.palette.primary.200",
+                    "contrast": 8.25,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — default, 7:1 on `background.secondary`"
                   }
@@ -6645,10 +6646,10 @@
                     "description": "Link text — hover, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.primary.150}",
-                    "aliasOf": "rsds.core.palette.primary.150",
-                    "contrast": 10.84,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.100}",
+                    "aliasOf": "rsds.core.palette.primary.100",
+                    "contrast": 11.19,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — hover, 7:1 on `background.secondary`"
                   }
@@ -6678,9 +6679,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.025}",
-                    "aliasOf": "rsds.core.palette.primary.025",
-                    "contrast": 14.78,
+                    "$value": "{rsds.core.palette.primary.050}",
+                    "aliasOf": "rsds.core.palette.primary.050",
+                    "contrast": 12.88,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -6695,8 +6696,8 @@
                   "hc-dark": {
                     "$value": "{rsds.core.palette.primary.025}",
                     "aliasOf": "rsds.core.palette.primary.025",
-                    "contrast": 16.6,
-                    "against": "neutral.900",
+                    "contrast": 14.78,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — visited, 7:1 on `background.secondary`"
                   }
@@ -6728,7 +6729,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.primary.300}",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 5.86,
+                    "contrast": 5.88,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -6741,10 +6742,10 @@
                     "description": "Link text — focused, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.primary.250}",
-                    "aliasOf": "rsds.core.palette.primary.250",
-                    "contrast": 7.84,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.200}",
+                    "aliasOf": "rsds.core.palette.primary.200",
+                    "contrast": 8.25,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — focused, 7:1 on `background.secondary`"
                   }
@@ -6776,7 +6777,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.primary.100}",
                     "aliasOf": "rsds.core.palette.primary.100",
-                    "contrast": 11.18,
+                    "contrast": 11.19,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -6791,8 +6792,8 @@
                   "hc-dark": {
                     "$value": "{rsds.core.palette.primary.050}",
                     "aliasOf": "rsds.core.palette.primary.050",
-                    "contrast": 14.47,
-                    "against": "neutral.900",
+                    "contrast": 12.88,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — pressed, 7:1 on `background.secondary`"
                   }
@@ -6978,9 +6979,9 @@
                   "description": "brand border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.primary.400}",
-                  "aliasOf": "rsds.core.palette.primary.400",
-                  "contrast": 5.33,
+                  "$value": "{rsds.core.palette.primary.350}",
+                  "aliasOf": "rsds.core.palette.primary.350",
+                  "contrast": 6.44,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "brand border — SC 1.4.11 non-text contrast, 4.5:1"
@@ -7026,9 +7027,9 @@
                   "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.success.450}",
-                  "aliasOf": "rsds.core.palette.success.450",
-                  "contrast": 5.46,
+                  "$value": "{rsds.core.palette.success.400}",
+                  "aliasOf": "rsds.core.palette.success.400",
+                  "contrast": 6.49,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -7074,9 +7075,9 @@
                   "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.warning.450}",
-                  "aliasOf": "rsds.core.palette.warning.450",
-                  "contrast": 5.36,
+                  "$value": "{rsds.core.palette.warning.400}",
+                  "aliasOf": "rsds.core.palette.warning.400",
+                  "contrast": 6.32,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -7122,9 +7123,9 @@
                   "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.danger.450}",
-                  "aliasOf": "rsds.core.palette.danger.450",
-                  "contrast": 5.35,
+                  "$value": "{rsds.core.palette.danger.400}",
+                  "aliasOf": "rsds.core.palette.danger.400",
+                  "contrast": 6.33,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -7170,9 +7171,9 @@
                   "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.info.450}",
-                  "aliasOf": "rsds.core.palette.info.450",
-                  "contrast": 5.43,
+                  "$value": "{rsds.core.palette.info.400}",
+                  "aliasOf": "rsds.core.palette.info.400",
+                  "contrast": 6.4,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -7356,10 +7357,10 @@
                   "description": "Secondary icon — 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.300}",
-                  "aliasOf": "rsds.core.palette.neutral.300",
-                  "contrast": 7.43,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.250}",
+                  "aliasOf": "rsds.core.palette.neutral.250",
+                  "contrast": 7.68,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Secondary icon — 7:1 on `background.secondary`"
                 }
@@ -7404,10 +7405,10 @@
                   "description": "Tertiary icon — 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.400}",
+                  "aliasOf": "rsds.core.palette.neutral.400",
+                  "contrast": 4.85,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Tertiary icon — 4.5:1 on `background.secondary`"
                 }
@@ -7452,10 +7453,10 @@
                   "description": "brand icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.primary.250}",
-                  "aliasOf": "rsds.core.palette.primary.250",
-                  "contrast": 7.84,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.primary.200}",
+                  "aliasOf": "rsds.core.palette.primary.200",
+                  "contrast": 8.25,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "brand icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -7500,10 +7501,10 @@
                   "description": "success icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.success.300}",
-                  "aliasOf": "rsds.core.palette.success.300",
-                  "contrast": 7.64,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.success.250}",
+                  "aliasOf": "rsds.core.palette.success.250",
+                  "contrast": 7.89,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "success icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -7548,10 +7549,10 @@
                   "description": "warning icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.warning.300}",
-                  "aliasOf": "rsds.core.palette.warning.300",
-                  "contrast": 7.29,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.warning.250}",
+                  "aliasOf": "rsds.core.palette.warning.250",
+                  "contrast": 7.59,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "warning icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -7596,10 +7597,10 @@
                   "description": "danger icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.danger.300}",
-                  "aliasOf": "rsds.core.palette.danger.300",
-                  "contrast": 7.42,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.danger.250}",
+                  "aliasOf": "rsds.core.palette.danger.250",
+                  "contrast": 7.66,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "danger icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -7644,10 +7645,10 @@
                   "description": "info icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.info.300}",
-                  "aliasOf": "rsds.core.palette.info.300",
-                  "contrast": 7.5,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.info.250}",
+                  "aliasOf": "rsds.core.palette.info.250",
+                  "contrast": 7.72,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "info icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -7693,7 +7694,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 9.19,
+                  "contrast": 10.86,
                   "against": "foreground.brand",
                   "min": 4.5
                 }
@@ -7739,7 +7740,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.95,
+                  "contrast": 10.4,
                   "against": "foreground.success",
                   "min": 4.5
                 }
@@ -7785,7 +7786,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.55,
+                  "contrast": 9.99,
                   "against": "foreground.warning",
                   "min": 4.5
                 }
@@ -7831,7 +7832,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.7,
+                  "contrast": 10.09,
                   "against": "foreground.danger",
                   "min": 4.5
                 }
@@ -7877,7 +7878,7 @@
                 "hc-dark": {
                   "$value": "{rsds.core.palette.black}",
                   "aliasOf": "rsds.core.palette.black",
-                  "contrast": 8.79,
+                  "contrast": 10.16,
                   "against": "foreground.info",
                   "min": 4.5
                 }
@@ -7910,7 +7911,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.primary.300}",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 5.86,
+                    "contrast": 5.88,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -7923,10 +7924,10 @@
                     "description": "Link icon — default, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.primary.250}",
-                    "aliasOf": "rsds.core.palette.primary.250",
-                    "contrast": 7.84,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.200}",
+                    "aliasOf": "rsds.core.palette.primary.200",
+                    "contrast": 8.25,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — default, 7:1 on `background.secondary`"
                   }
@@ -7971,10 +7972,10 @@
                     "description": "Link icon — hover, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.primary.150}",
-                    "aliasOf": "rsds.core.palette.primary.150",
-                    "contrast": 10.84,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.100}",
+                    "aliasOf": "rsds.core.palette.primary.100",
+                    "contrast": 11.19,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — hover, 7:1 on `background.secondary`"
                   }
@@ -8004,9 +8005,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.025}",
-                    "aliasOf": "rsds.core.palette.primary.025",
-                    "contrast": 14.78,
+                    "$value": "{rsds.core.palette.primary.050}",
+                    "aliasOf": "rsds.core.palette.primary.050",
+                    "contrast": 12.88,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -8021,8 +8022,8 @@
                   "hc-dark": {
                     "$value": "{rsds.core.palette.primary.025}",
                     "aliasOf": "rsds.core.palette.primary.025",
-                    "contrast": 16.6,
-                    "against": "neutral.900",
+                    "contrast": 14.78,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — visited, 7:1 on `background.secondary`"
                   }
@@ -8054,7 +8055,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.primary.300}",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 5.86,
+                    "contrast": 5.88,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -8067,10 +8068,10 @@
                     "description": "Link icon — focused, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.primary.250}",
-                    "aliasOf": "rsds.core.palette.primary.250",
-                    "contrast": 7.84,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.200}",
+                    "aliasOf": "rsds.core.palette.primary.200",
+                    "contrast": 8.25,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — focused, 7:1 on `background.secondary`"
                   }
@@ -8102,7 +8103,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.primary.100}",
                     "aliasOf": "rsds.core.palette.primary.100",
-                    "contrast": 11.18,
+                    "contrast": 11.19,
                     "against": "neutral.850",
                     "min": 4.5
                   },
@@ -8117,8 +8118,8 @@
                   "hc-dark": {
                     "$value": "{rsds.core.palette.primary.050}",
                     "aliasOf": "rsds.core.palette.primary.050",
-                    "contrast": 14.47,
-                    "against": "neutral.900",
+                    "contrast": 12.88,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — pressed, 7:1 on `background.secondary`"
                   }
@@ -8155,7 +8156,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.400}",
                       "aliasOf": "rsds.core.palette.primary.400",
-                      "contrast": 4.05,
+                      "contrast": 4.06,
                       "against": "neutral.850",
                       "min": 3
                     },
@@ -8168,10 +8169,10 @@
                       "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.250}",
-                      "aliasOf": "rsds.core.palette.primary.250",
-                      "contrast": 7.84,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 8.25,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
                     }
@@ -8203,7 +8204,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 5.86,
+                      "contrast": 5.88,
                       "against": "neutral.850",
                       "min": 3
                     },
@@ -8216,10 +8217,10 @@
                       "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.150}",
-                      "aliasOf": "rsds.core.palette.primary.150",
-                      "contrast": 10.84,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 11.19,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
                     }
@@ -8264,10 +8265,10 @@
                       "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.050}",
-                      "aliasOf": "rsds.core.palette.primary.050",
-                      "contrast": 14.47,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.025}",
+                      "aliasOf": "rsds.core.palette.primary.025",
+                      "contrast": 14.78,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
                     }
@@ -8299,7 +8300,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.400}",
                       "aliasOf": "rsds.core.palette.primary.400",
-                      "contrast": 4.05,
+                      "contrast": 4.06,
                       "against": "neutral.850",
                       "min": 3
                     },
@@ -8312,10 +8313,10 @@
                       "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.250}",
-                      "aliasOf": "rsds.core.palette.primary.250",
-                      "contrast": 7.84,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 8.25,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
                     }
@@ -8347,7 +8348,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.400}",
                       "aliasOf": "rsds.core.palette.primary.400",
-                      "contrast": 4.05,
+                      "contrast": 4.06,
                       "against": "neutral.850",
                       "min": 3
                     },
@@ -8360,10 +8361,10 @@
                       "description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.250}",
-                      "aliasOf": "rsds.core.palette.primary.250",
-                      "contrast": 7.84,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 8.25,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
                     }
@@ -8396,7 +8397,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.neutral.950}",
                     "aliasOf": "rsds.core.palette.neutral.950",
-                    "contrast": 4.93,
+                    "contrast": 4.94,
                     "against": "interactive.primary.fill.rest",
                     "min": 4.5
                   },
@@ -8410,7 +8411,7 @@
                   "hc-dark": {
                     "$value": "{rsds.core.palette.black}",
                     "aliasOf": "rsds.core.palette.black",
-                    "contrast": 9.19,
+                    "contrast": 10.86,
                     "against": "interactive.primary.fill.rest",
                     "min": 4.5
                   }
@@ -8443,7 +8444,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 6.58,
+                      "contrast": 6.61,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8455,9 +8456,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 10.86,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8489,7 +8490,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.200}",
                       "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 9.26,
+                      "contrast": 9.27,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8501,9 +8502,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.86,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 14.73,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8535,7 +8536,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.100}",
                       "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 12.56,
+                      "contrast": 12.57,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8547,9 +8548,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.100}",
-                      "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 14.72,
+                      "$value": "{rsds.core.palette.primary.025}",
+                      "aliasOf": "rsds.core.palette.primary.025",
+                      "contrast": 19.46,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8583,7 +8584,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 6.58,
+                      "contrast": 6.61,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8595,9 +8596,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 10.86,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8629,7 +8630,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.200}",
                       "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 9.26,
+                      "contrast": 9.27,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8641,9 +8642,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.86,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 14.73,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8675,7 +8676,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.100}",
                       "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 12.56,
+                      "contrast": 12.57,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8687,9 +8688,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.100}",
-                      "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 14.72,
+                      "$value": "{rsds.core.palette.primary.025}",
+                      "aliasOf": "rsds.core.palette.primary.025",
+                      "contrast": 19.46,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -8723,7 +8724,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 6.58,
+                      "contrast": 6.61,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8735,9 +8736,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 10.86,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8769,7 +8770,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.200}",
                       "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 9.26,
+                      "contrast": 9.27,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8781,9 +8782,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.86,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 14.73,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8815,7 +8816,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.100}",
                       "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 12.56,
+                      "contrast": 12.57,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8827,9 +8828,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.100}",
-                      "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 14.72,
+                      "$value": "{rsds.core.palette.primary.025}",
+                      "aliasOf": "rsds.core.palette.primary.025",
+                      "contrast": 19.46,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8863,7 +8864,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 6.58,
+                      "contrast": 6.61,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8875,9 +8876,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 10.86,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8909,7 +8910,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.200}",
                       "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 9.26,
+                      "contrast": 9.27,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8921,9 +8922,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.86,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 14.73,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8955,7 +8956,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.100}",
                       "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 12.56,
+                      "contrast": 12.57,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8967,9 +8968,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.primary.100}",
-                      "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 14.72,
+                      "$value": "{rsds.core.palette.primary.025}",
+                      "aliasOf": "rsds.core.palette.primary.025",
+                      "contrast": 19.46,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8991,7 +8992,7 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)",
+              "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -9045,7 +9046,7 @@
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)",
+              "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -9099,7 +9100,7 @@
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)",
+              "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -9169,12 +9170,12 @@
                   "legibleFor": "interactive.primary.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#d458591a",
+                      "$value": "#f234441a",
                       "tint": {
                         "color": "{rsds.color.interactive.primary.fill.rest}",
                         "opacity": "{rsds.opacity.10}"
                       },
-                      "contrast": 11.31,
+                      "contrast": 11.53,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -9191,12 +9192,12 @@
                       "legibleFor": "interactive.primary.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#e398951a",
+                      "$value": "#fea29d1a",
                       "tint": {
                         "color": "{rsds.color.interactive.primary.fill.rest}",
                         "opacity": "{rsds.opacity.10}"
                       },
-                      "contrast": 13.2,
+                      "contrast": 17.24,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -9246,10 +9247,10 @@
                       "description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 7.42,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 7.66,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
                     }
@@ -9279,11 +9280,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.400}",
-                      "aliasOf": "rsds.core.palette.danger.400",
-                      "contrast": 4.81,
+                      "$value": "{rsds.core.palette.danger.550}",
+                      "aliasOf": "rsds.core.palette.danger.550",
+                      "contrast": 2.87,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{rsds.core.palette.danger.800}",
@@ -9294,10 +9296,10 @@
                       "description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.200}",
-                      "aliasOf": "rsds.core.palette.danger.200",
-                      "contrast": 9.93,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 10.13,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
                     }
@@ -9327,11 +9329,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 6.61,
+                      "$value": "{rsds.core.palette.danger.600}",
+                      "aliasOf": "rsds.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{rsds.core.palette.danger.900}",
@@ -9342,10 +9345,10 @@
                       "description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.100}",
-                      "aliasOf": "rsds.core.palette.danger.100",
-                      "contrast": 12.99,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.danger.050}",
+                      "aliasOf": "rsds.core.palette.danger.050",
+                      "contrast": 13.09,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
                     }
@@ -9390,10 +9393,10 @@
                       "description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 7.42,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 7.66,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
                     }
@@ -9438,10 +9441,10 @@
                       "description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 7.42,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 7.66,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
                     }
@@ -9488,7 +9491,7 @@
                   "hc-dark": {
                     "$value": "{rsds.core.palette.black}",
                     "aliasOf": "rsds.core.palette.black",
-                    "contrast": 8.7,
+                    "contrast": 10.09,
                     "against": "interactive.destructive.fill.rest",
                     "min": 4.5
                   }
@@ -9533,9 +9536,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.350}",
-                      "aliasOf": "rsds.core.palette.danger.350",
-                      "contrast": 7.41,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 10.09,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -9579,9 +9582,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.250}",
-                      "aliasOf": "rsds.core.palette.danger.250",
-                      "contrast": 10.09,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -9625,9 +9628,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.150}",
-                      "aliasOf": "rsds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{rsds.core.palette.danger.050}",
+                      "aliasOf": "rsds.core.palette.danger.050",
+                      "contrast": 17.24,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -9673,9 +9676,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.350}",
-                      "aliasOf": "rsds.core.palette.danger.350",
-                      "contrast": 7.41,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 10.09,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -9719,9 +9722,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.250}",
-                      "aliasOf": "rsds.core.palette.danger.250",
-                      "contrast": 10.09,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -9765,9 +9768,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.150}",
-                      "aliasOf": "rsds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{rsds.core.palette.danger.050}",
+                      "aliasOf": "rsds.core.palette.danger.050",
+                      "contrast": 17.24,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -9813,9 +9816,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.350}",
-                      "aliasOf": "rsds.core.palette.danger.350",
-                      "contrast": 7.41,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 10.09,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9859,9 +9862,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.250}",
-                      "aliasOf": "rsds.core.palette.danger.250",
-                      "contrast": 10.09,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9905,9 +9908,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.150}",
-                      "aliasOf": "rsds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{rsds.core.palette.danger.050}",
+                      "aliasOf": "rsds.core.palette.danger.050",
+                      "contrast": 17.24,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9953,9 +9956,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.350}",
-                      "aliasOf": "rsds.core.palette.danger.350",
-                      "contrast": 7.41,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 10.09,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9999,9 +10002,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.250}",
-                      "aliasOf": "rsds.core.palette.danger.250",
-                      "contrast": 10.09,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -10045,9 +10048,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.danger.150}",
-                      "aliasOf": "rsds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{rsds.core.palette.danger.050}",
+                      "aliasOf": "rsds.core.palette.danger.050",
+                      "contrast": 17.24,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -10069,7 +10072,7 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)",
+              "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -10123,7 +10126,7 @@
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)",
+              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -10177,7 +10180,7 @@
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)",
+              "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -10256,10 +10259,10 @@
                       "against": "neutral.050"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.neutral.850}",
-                      "aliasOf": "rsds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.800}",
+                      "aliasOf": "rsds.core.palette.neutral.800",
+                      "contrast": 1.14,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -10298,10 +10301,10 @@
                       "against": "neutral.050"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.neutral.750}",
-                      "aliasOf": "rsds.core.palette.neutral.750",
-                      "contrast": 1.52,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.700}",
+                      "aliasOf": "rsds.core.palette.neutral.700",
+                      "contrast": 1.61,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -10340,10 +10343,10 @@
                       "against": "neutral.050"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.neutral.650}",
-                      "aliasOf": "rsds.core.palette.neutral.650",
-                      "contrast": 2.2,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.600}",
+                      "aliasOf": "rsds.core.palette.neutral.600",
+                      "contrast": 2.37,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -10382,10 +10385,10 @@
                       "against": "neutral.050"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.neutral.850}",
-                      "aliasOf": "rsds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.800}",
+                      "aliasOf": "rsds.core.palette.neutral.800",
+                      "contrast": 1.14,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -10424,10 +10427,10 @@
                       "against": "neutral.050"
                     },
                     "hc-dark": {
-                      "$value": "{rsds.core.palette.neutral.850}",
-                      "aliasOf": "rsds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.800}",
+                      "aliasOf": "rsds.core.palette.neutral.800",
+                      "contrast": 1.14,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -10472,7 +10475,7 @@
                   "hc-dark": {
                     "$value": "{rsds.core.palette.white}",
                     "aliasOf": "rsds.core.palette.white",
-                    "contrast": 15.95,
+                    "contrast": 13.95,
                     "against": "interactive.neutral.fill.rest",
                     "min": 4.5
                   }
@@ -11179,7 +11182,7 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)",
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -11233,7 +11236,7 @@
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)",
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -11287,7 +11290,7 @@
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)",
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -11366,8 +11369,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.750}",
-                  "aliasOf": "rsds.core.palette.neutral.750",
+                  "$value": "{rsds.core.palette.neutral.700}",
+                  "aliasOf": "rsds.core.palette.neutral.700",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -11412,9 +11415,9 @@
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.300}",
-                  "aliasOf": "rsds.core.palette.neutral.300",
-                  "contrast": 4.87,
+                  "$value": "{rsds.core.palette.neutral.250}",
+                  "aliasOf": "rsds.core.palette.neutral.250",
+                  "contrast": 4.76,
                   "against": "disabled.fill",
                   "min": 4.5,
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
@@ -11460,10 +11463,10 @@
                   "description": "Disabled text — reduced contrast, legible; clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.400}",
+                  "aliasOf": "rsds.core.palette.neutral.400",
+                  "contrast": 4.85,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Disabled text — reduced contrast, legible; clears 4.5:1"
                 }
@@ -11508,10 +11511,10 @@
                   "description": "Disabled icon — reduced contrast, legible; clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.400}",
+                  "aliasOf": "rsds.core.palette.neutral.400",
+                  "contrast": 4.85,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Disabled icon — reduced contrast, legible; clears 4.5:1"
                 }
@@ -11556,10 +11559,10 @@
                   "description": "Disabled control border — reduced contrast, legible; clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.400}",
+                  "aliasOf": "rsds.core.palette.neutral.400",
+                  "contrast": 4.85,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Disabled control border — reduced contrast, legible; clears 4.5:1"
                 }
@@ -12017,7 +12020,7 @@
         "fill": {
           "$type": "color",
           "$value": "{rsds.core.palette.transparent}",
-          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change",
+          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -12060,7 +12063,7 @@
           "rest": {
             "$type": "color",
             "$value": "{rsds.core.palette.neutral.450}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone",
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -12082,15 +12085,15 @@
                     "contrast": 4.61,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.neutral.500}",
-                    "aliasOf": "rsds.core.palette.neutral.500",
-                    "contrast": 4.55,
+                    "$value": "{rsds.core.palette.neutral.400}",
+                    "aliasOf": "rsds.core.palette.neutral.400",
+                    "contrast": 6.39,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   }
                 },
                 "figma": {
@@ -12133,12 +12136,12 @@
                     "description": "Form field hover border — four ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
                   },
                   "hc-dark": {
-                    "$value": "{rsds.core.palette.neutral.300}",
-                    "aliasOf": "rsds.core.palette.neutral.300",
-                    "contrast": 8.71,
+                    "$value": "{rsds.core.palette.neutral.150}",
+                    "aliasOf": "rsds.core.palette.neutral.150",
+                    "contrast": 13.35,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field hover border — four ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
+                    "description": "Form field hover border — five ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
                   }
                 },
                 "figma": {
@@ -12182,10 +12185,10 @@
                   "description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.300}",
-                  "aliasOf": "rsds.core.palette.neutral.300",
-                  "contrast": 7.43,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.250}",
+                  "aliasOf": "rsds.core.palette.neutral.250",
+                  "contrast": 7.68,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
                 }
@@ -12279,10 +12282,10 @@
                   "min": 3
                 },
                 "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.600}",
-                  "aliasOf": "rsds.core.palette.neutral.600",
-                  "contrast": 3.12,
-                  "against": "background.primary",
+                  "$value": "{rsds.core.palette.neutral.500}",
+                  "aliasOf": "rsds.core.palette.neutral.500",
+                  "contrast": 3.45,
+                  "against": "foreground.raised",
                   "min": 3
                 }
               },
@@ -12581,7 +12584,7 @@
                   "hc-light": {
                     "$value": "{rsds.core.palette.primary.300}",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 7.72,
+                    "contrast": 7.75,
                     "against": "inverse.background.secondary",
                     "min": 7,
                     "description": "Bold brand fill on an inverse surface — clears 7:1 on `inverse.background.secondary`"
@@ -13161,7 +13164,7 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "rsds.core.palette.primary.400",
-                "contrast": 4.55,
+                "contrast": 4.56,
                 "against": "inverse.background.secondary",
                 "min": 4.5,
                 "modes": {
@@ -13402,7 +13405,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.400",
-                  "contrast": 4.55,
+                  "contrast": 4.56,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -13416,7 +13419,7 @@
                     "hc-light": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "contrast": 7.75,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
@@ -13450,7 +13453,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.300",
-                  "contrast": 6.58,
+                  "contrast": 6.61,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -13498,7 +13501,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.100",
-                  "contrast": 12.56,
+                  "contrast": 12.57,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -13510,9 +13513,9 @@
                       "min": 4.5
                     },
                     "hc-light": {
-                      "$value": "{rsds.core.palette.primary.025}",
-                      "aliasOf": "rsds.core.palette.primary.025",
-                      "contrast": 19.46,
+                      "$value": "{rsds.core.palette.primary.050}",
+                      "aliasOf": "rsds.core.palette.primary.050",
+                      "contrast": 16.96,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
@@ -13546,7 +13549,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.400",
-                  "contrast": 4.55,
+                  "contrast": 4.56,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -13560,7 +13563,7 @@
                     "hc-light": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "contrast": 7.75,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — focused, 7:1 on `inverse.background.secondary`"
@@ -13594,7 +13597,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.200",
-                  "contrast": 9.26,
+                  "contrast": 9.27,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -13608,7 +13611,7 @@
                     "hc-light": {
                       "$value": "{rsds.core.palette.primary.100}",
                       "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 14.72,
+                      "contrast": 14.73,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link text on an inverse surface — pressed, 7:1 on `inverse.background.secondary`"
@@ -13727,7 +13730,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{rsds.core.palette.neutral.350}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder",
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -13788,7 +13791,7 @@
                   "hc-light": {
                     "$value": "{rsds.core.palette.primary.400}",
                     "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 5.33,
+                    "contrast": 5.35,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "description": "brand border on an inverse surface — SC 1.4.11 non-text contrast, 4.5:1"
@@ -14206,7 +14209,7 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "rsds.core.palette.primary.400",
-                "contrast": 4.55,
+                "contrast": 4.56,
                 "against": "inverse.background.secondary",
                 "min": 4.5,
                 "modes": {
@@ -14447,7 +14450,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.400",
-                  "contrast": 4.55,
+                  "contrast": 4.56,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -14461,7 +14464,7 @@
                     "hc-light": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "contrast": 7.75,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link icon on an inverse surface — default, 7:1 on `inverse.background.secondary`"
@@ -14495,7 +14498,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.300",
-                  "contrast": 6.58,
+                  "contrast": 6.61,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -14543,7 +14546,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.100",
-                  "contrast": 12.56,
+                  "contrast": 12.57,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -14555,9 +14558,9 @@
                       "min": 4.5
                     },
                     "hc-light": {
-                      "$value": "{rsds.core.palette.primary.025}",
-                      "aliasOf": "rsds.core.palette.primary.025",
-                      "contrast": 19.46,
+                      "$value": "{rsds.core.palette.primary.050}",
+                      "aliasOf": "rsds.core.palette.primary.050",
+                      "contrast": 16.96,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link icon on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
@@ -14591,7 +14594,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.400",
-                  "contrast": 4.55,
+                  "contrast": 4.56,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -14605,7 +14608,7 @@
                     "hc-light": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "contrast": 7.75,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link icon on an inverse surface — focused, 7:1 on `inverse.background.secondary`"
@@ -14639,7 +14642,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "rsds.core.palette.primary.200",
-                  "contrast": 9.26,
+                  "contrast": 9.27,
                   "against": "inverse.background.secondary",
                   "min": 4.5,
                   "modes": {
@@ -14653,7 +14656,7 @@
                     "hc-light": {
                       "$value": "{rsds.core.palette.primary.100}",
                       "aliasOf": "rsds.core.palette.primary.100",
-                      "contrast": 14.72,
+                      "contrast": 14.73,
                       "against": "inverse.background.secondary",
                       "min": 7,
                       "description": "Link icon on an inverse surface — pressed, 7:1 on `inverse.background.secondary`"
@@ -14930,7 +14933,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.primary.300}",
                       "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.72,
+                      "contrast": 7.75,
                       "against": "inverse.interactive.primary.fill.rest",
                       "min": 4.5
                     },
@@ -14970,7 +14973,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.93,
+                    "contrast": 4.94,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
@@ -14984,7 +14987,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.300}",
                         "aliasOf": "rsds.core.palette.primary.300",
-                        "contrast": 7.72,
+                        "contrast": 7.75,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -15016,7 +15019,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 7.14,
+                    "contrast": 7.16,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
@@ -15062,7 +15065,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.200",
-                    "contrast": 10.04,
+                    "contrast": 10.05,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
@@ -15076,7 +15079,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.100}",
                         "aliasOf": "rsds.core.palette.primary.100",
-                        "contrast": 14.72,
+                        "contrast": 14.73,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -15110,7 +15113,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.93,
+                    "contrast": 4.94,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
@@ -15124,7 +15127,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.300}",
                         "aliasOf": "rsds.core.palette.primary.300",
-                        "contrast": 7.72,
+                        "contrast": 7.75,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -15156,7 +15159,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 7.14,
+                    "contrast": 7.16,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
@@ -15202,7 +15205,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.200",
-                    "contrast": 10.04,
+                    "contrast": 10.05,
                     "against": "inverse.background.primary",
                     "min": 4.5,
                     "modes": {
@@ -15216,7 +15219,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.100}",
                         "aliasOf": "rsds.core.palette.primary.100",
-                        "contrast": 14.72,
+                        "contrast": 14.73,
                         "against": "inverse.background.primary",
                         "min": 7
                       },
@@ -15250,7 +15253,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.93,
+                    "contrast": 4.94,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
@@ -15264,7 +15267,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.300}",
                         "aliasOf": "rsds.core.palette.primary.300",
-                        "contrast": 7.72,
+                        "contrast": 7.75,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -15296,7 +15299,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 7.14,
+                    "contrast": 7.16,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
@@ -15342,7 +15345,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.200",
-                    "contrast": 10.04,
+                    "contrast": 10.05,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
@@ -15356,7 +15359,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.100}",
                         "aliasOf": "rsds.core.palette.primary.100",
-                        "contrast": 14.72,
+                        "contrast": 14.73,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -15390,7 +15393,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.93,
+                    "contrast": 4.94,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
@@ -15404,7 +15407,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.300}",
                         "aliasOf": "rsds.core.palette.primary.300",
-                        "contrast": 7.72,
+                        "contrast": 7.75,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -15436,7 +15439,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 7.14,
+                    "contrast": 7.16,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
@@ -15482,7 +15485,7 @@
                   "prism3": {
                     "role": "semantic",
                     "aliasOf": "rsds.core.palette.primary.200",
-                    "contrast": 10.04,
+                    "contrast": 10.05,
                     "against": "inverse.background.primary",
                     "min": 3,
                     "modes": {
@@ -15496,7 +15499,7 @@
                       "hc-light": {
                         "$value": "{rsds.core.palette.primary.100}",
                         "aliasOf": "rsds.core.palette.primary.100",
-                        "contrast": 14.72,
+                        "contrast": 14.73,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -17978,7 +17981,7 @@
             "rest": {
               "$type": "color",
               "$value": "{rsds.core.palette.neutral.550}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on",
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -18000,7 +18003,7 @@
                       "contrast": 4.55,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "hc-dark": {
                       "$value": "{rsds.core.palette.neutral.500}",
@@ -18008,7 +18011,7 @@
                       "contrast": 4.61,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     }
                   },
                   "figma": {
@@ -22459,14 +22462,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f08",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "0px"
                   },
                   {
-                    "color": "#0a0d0f05",
+                    "color": "#00000026",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "3px",
@@ -22477,14 +22480,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f08",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "0px"
                   },
                   {
-                    "color": "#0a0d0f05",
+                    "color": "#00000026",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "3px",
@@ -22535,14 +22538,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f0a",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "-1px"
                   },
                   {
-                    "color": "#0a0d0f08",
+                    "color": "#0000002e",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "6px",
@@ -22553,14 +22556,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f0a",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "-1px"
                   },
                   {
-                    "color": "#0a0d0f08",
+                    "color": "#0000002e",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "6px",
@@ -22611,14 +22614,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f0f",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
                     "spread": "-2px"
                   },
                   {
-                    "color": "#0a0d0f0a",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "12px",
@@ -22629,14 +22632,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f0f",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
                     "spread": "-2px"
                   },
                   {
-                    "color": "#0a0d0f0a",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "12px",
@@ -22687,14 +22690,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f12",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "3px",
                     "blur": "6px",
                     "spread": "-3px"
                   },
                   {
-                    "color": "#0a0d0f0d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "8px",
                     "blur": "20px",
@@ -22705,14 +22708,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f12",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "3px",
                     "blur": "6px",
                     "spread": "-3px"
                   },
                   {
-                    "color": "#0a0d0f0d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "8px",
                     "blur": "20px",
@@ -22763,14 +22766,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f17",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "8px",
                     "spread": "-4px"
                   },
                   {
-                    "color": "#0a0d0f12",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "14px",
                     "blur": "32px",
@@ -22781,14 +22784,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f17",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "8px",
                     "spread": "-4px"
                   },
                   {
-                    "color": "#0a0d0f12",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "14px",
                     "blur": "32px",
@@ -22839,14 +22842,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f1c",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "6px",
                     "blur": "12px",
                     "spread": "-6px"
                   },
                   {
-                    "color": "#0a0d0f17",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "22px",
                     "blur": "52px",
@@ -22857,14 +22860,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f1c",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "6px",
                     "blur": "12px",
                     "spread": "-6px"
                   },
                   {
-                    "color": "#0a0d0f17",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "22px",
                     "blur": "52px",
@@ -22909,7 +22912,7 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f4d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
@@ -22921,7 +22924,7 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0a0d0f4d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
@@ -22964,7 +22967,7 @@
         "2xs": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.16}",
-          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22976,7 +22979,7 @@
         "xs": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.18}",
-          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22988,7 +22991,7 @@
         "sm": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.20}",
-          "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)",
+          "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -23000,7 +23003,7 @@
         "md": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.24}",
-          "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)",
+          "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -23012,7 +23015,7 @@
         "lg": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.32}",
-          "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)",
+          "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -23024,7 +23027,7 @@
         "xl": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.40}",
-          "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)",
+          "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -23036,7 +23039,7 @@
         "2xl": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.64}",
-          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)",
+          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -23866,7 +23869,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.0}",
-          "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)",
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header, a menu item, a navigation item or a tab, so nothing around it clips it)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -24349,9 +24352,10 @@
         "info: default hue 245 — status.info is not set.",
         "action: the primary palette, by default — actionPalette is not set.",
         "danger: the brand's hue 21.95.",
+        "danger: the brand color looks the same as the danger color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.danger to another hue.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).",
         "motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
-        "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 249 at 0.15. Full shadows in light, reduced in dark, where surface lightness carries elevation.",
+        "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 249 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.",
         "gradient: none — the brand declares no gradients, and none are added by default.",
         "layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.",
         "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/600/700/900; families display wendysFresh, title wendysFresh, body Roboto, label wendysFresh, caption Roboto, eyebrow wendysFresh; 'default' type scale. 51 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 11 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",

@@ -80,7 +80,7 @@ export const pageNav: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` because the schema requires exactly one — NOT an interaction claim: the targets are the nested links.
         role: 'target',
         children: ['items'],
@@ -192,6 +192,12 @@ export const pageNav: ComponentDef = {
 
   content: {
     labelPattern: 'Each item is its page\'s own title, short and in sentence case: "Log in", "Create account", "Orders". The landmark\'s label names the area, such as "Account".',
+  },
+
+  // #5072 (batch 4; names approved 2026-12-07 on #5078). A narrow row wraps whole items onto a second line (codeOnly: the row in
+  // code).
+  contentModel: {
+    items: { kind: 'items', overflow: 'wrap' },
   },
 
   docs: {

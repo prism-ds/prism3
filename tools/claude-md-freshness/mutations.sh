@@ -132,6 +132,9 @@ assert_has   "M1" "$m1" "Differing: CLAUDE.md"
 assert_has   "M1" "$m1" "systemMessage"
 assert_has   "M1" "$m1" "105 artifacts"
 assert_lacks "M1" "$m1" "match origin/main"
+# #6154: this clone is at the remote's own commit, so the difference is the reader's edit and is announced as one.
+assert_has   "M1" "$m1" "NOT behind it"
+assert_lacks "M1" "$m1" "STALE INSTRUCTIONS"
 git -C "$WORK/current" checkout -q -- CLAUDE.md
 
 # ── M2 — the independence test, and the one a naive implementation passes ─────────────────────────
@@ -207,6 +210,28 @@ assert_has "TRUNC" "$t" "Full text: git diff ${C2} -- CLAUDE.md"
 tlines=$(printf '%s' "$t" | jq -r '.systemMessage' | wc -l | tr -d ' ')
 [ "$tlines" -lt 80 ] && ok "TRUNC: the capped message is ${tlines} lines, not the whole 200-line diff" \
                      || bad "TRUNC: the message is ${tlines} lines — the cap did not apply"
+
+# ── GONE — a CLAUDE.md main has deleted is still obeyed here ───────────────────────────────────────
+# #6154. The path is in this tree and in no tree the oracle has, so only the `git ls-files` half of the scope finds
+# it. Runs after every arm that names C2, because it moves the remote on to C3.
+echo
+echo "GONE  a CLAUDE.md deleted on main, still in this checkout, is named as differing"
+git clone -q "$WORK/remote.git" "$WORK/gone"
+git -C "$WORK/seed" rm -q sub/CLAUDE.md && git -C "$WORK/seed" commit -qm c3 && git -C "$WORK/seed" push -q origin main
+g=$(cd "$WORK/gone" && sh "$HOOK")
+assert_has   "GONE" "$g" "STALE INSTRUCTIONS"
+assert_has   "GONE" "$g" "Differing: sub/CLAUDE.md"
+assert_lacks "GONE" "$g" "match origin/main"
+
+# ── NEW — a CLAUDE.md main has added, which this checkout lacks ────────────────────────────────────
+# #6179. The other half of the scope: only `git ls-tree` over the oracle finds it. Moves the remote on to C4.
+echo
+echo "NEW   a CLAUDE.md added on main, not in this checkout, is named as differing"
+git clone -q "$WORK/remote.git" "$WORK/new"
+mkdir -p "$WORK/seed/added" && echo rules > "$WORK/seed/added/CLAUDE.md"
+git -C "$WORK/seed" add added && git -C "$WORK/seed" commit -qm c4 && git -C "$WORK/seed" push -q origin main
+n=$(cd "$WORK/new" && sh "$HOOK")
+assert_has   "NEW" "$n" "Differing: added/CLAUDE.md"
 
 # ── MEASUREMENT — the concurrent-fetch race the header claims is harmless ──────────────────────────
 # The behind-count hook fetches `origin main` in the same clone at the same moment. This is the number

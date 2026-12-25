@@ -57,7 +57,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | closeGlyph | `close` | icon set | drawn | type: dismissible |
 | textarea | gripGlyph | `resize-grip` | icon set | drawn | always |
 | toast | close | `close` | icon set | nested | always |
-|  | successGlyph | `status-success` | icon set | drawn | intent: success |
+|  | successGlyph | `status-success-solid` | icon set | drawn | intent: success |
 | tooltip | bottomGlyph | `tooltip-arrow-up` | component-owned | drawn | placement: bottom |
 |  | endGlyph | `tooltip-arrow-start` | component-owned | drawn | placement: end |
 |  | startGlyph | `tooltip-arrow-end` | component-owned | drawn | placement: start |
@@ -73,9 +73,8 @@ Parts that take any icon from the set. The file nominates the default unless the
 | button-destructive | leadingVisual, trailingVisual |
 | button-neutral | leadingVisual, trailingVisual |
 | card-number-field | leadingVisual |
+| choice-tile | visual |
 | flush-icon-button | icon |
-| flush-icon-button-destructive | icon |
-| flush-icon-button-neutral | icon |
 | icon-button | icon |
 | icon-button-destructive | icon |
 | icon-button-neutral | icon |
@@ -113,7 +112,7 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `more-horizontal` | breadcrumb-item, pagination-item |
 | `organization` | avatar |
 | `person` | avatar |
-| `placeholder` | button, button-destructive, button-neutral, card-number-field, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, number-input, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
+| `placeholder` | button, button-destructive, button-neutral, card-number-field, choice-tile, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, number-input, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
 | `plus` | _accordion-indicator, counter, number-input |
 | `progress-arc-determinate-medium` | progress |
 | `progress-arc-determinate-small` | progress |
@@ -129,8 +128,8 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `status-danger` | field-message, step-item |
 | `status-danger-solid` | banner |
 | `status-info-solid` | banner |
-| `status-success` | field-message, toast |
-| `status-success-solid` | banner |
+| `status-success` | field-message |
+| `status-success-solid` | banner, toast |
 | `status-warning` | field-message |
 | `status-warning-solid` | banner |
 | `tooltip-arrow-down` | tooltip |

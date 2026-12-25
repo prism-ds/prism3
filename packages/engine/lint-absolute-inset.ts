@@ -226,8 +226,9 @@ const MUST_COVER = [
   'button.focusRing', 'button-destructive.focusRing', 'button-neutral.focusRing', 'wallet-button.focusRing', 'sign-in-button.focusRing',
   'icon-button.focusRing', 'icon-button-destructive.focusRing', 'icon-button-neutral.focusRing',
   'toggle-button.focusRing', 'toggle-icon-button.focusRing',
-  'flush-icon-button.focusRing', 'flush-icon-button-destructive.focusRing', 'flush-icon-button-neutral.focusRing',
+  'flush-icon-button.focusRing',
   'checkbox-control.focusRing', 'radio-control.focusRing', 'switch-control.focusRing',
+  'choice-tile.focusRing',
   'tag.focusRing', 'tab-item.focusRing', 'accordion.focusRing', 'segmented-control-segment.focusRing', 'link.focusRing',
   'counter.focusRing', '_slider-thumb.focusRing', 'menu-item.focusRing',
   'counter.focusRing',
@@ -247,10 +248,11 @@ const MUST_CLEAR_STROKE = [
   'button.focusRing', 'button-destructive.focusRing', 'button-neutral.focusRing', 'wallet-button.focusRing', 'sign-in-button.focusRing',
   'icon-button.focusRing', 'icon-button-destructive.focusRing', 'icon-button-neutral.focusRing',
   'toggle-button.focusRing', 'toggle-icon-button.focusRing',
-  'flush-icon-button.focusRing', 'flush-icon-button-destructive.focusRing', 'flush-icon-button-neutral.focusRing',
+  'flush-icon-button.focusRing',
   'checkbox-control.focusRing', 'radio-control.focusRing', 'switch-control.focusRing',
-  'tag.focusRing', 'tab-item.focusRing', 'segmented-control-segment.focusRing', 'link.focusRing',
-  'counter.focusRing', '_slider-thumb.focusRing', 'menu-item.focusRing',
+  'choice-tile.focusRing',
+  'tag.focusRing', 'segmented-control-segment.focusRing', 'link.focusRing',
+  'counter.focusRing', '_slider-thumb.focusRing',
   'counter.focusRing',
   'pagination-item.focusRing',
 ];
@@ -273,7 +275,7 @@ const NOT_STROKE_CLEARED: Record<string, string> = {};
  * in every brand: a part offset outward while declaring itself inside is neither. Typed here, not read off the defs,
  * so a def that drops the declaration fails by name below rather than shrinking the list.
  */
-const MUST_DRAW_INSIDE = ['accordion.focusRing', 'nav-item.focusRing'];
+const MUST_DRAW_INSIDE = ['accordion.focusRing', 'nav-item.focusRing', 'menu-item.focusRing', 'tab-item.focusRing'];
 
 /** The naming convention, restated rather than imported from the projector — shortcut 1 above. */
 const nameOf = (ref: string): string => ref.replace(/\./g, '/');

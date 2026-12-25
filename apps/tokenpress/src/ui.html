@@ -2114,7 +2114,12 @@ class TokenPressUI {
           ? result.skippedSolidPaintStyles
           : [];
         const skippedCss = Array.isArray(result.skippedCssValues) ? result.skippedCssValues : [];
+        const failed = Array.isArray(result.failedCollections) ? result.failedCollections : [];
         const notes = [];
+        // First: a collection whose file could not be written is missing whole, not one style or value.
+        if (failed.length > 0) {
+          notes.push(`Couldn't export ${failed.length} collection(s): ${failed.join(", ")}`);
+        }
         if (skipped.length > 0) {
           // DTCG shadow type cannot represent BACKGROUND_BLUR / LAYER_BLUR;
           // surface skipped names so the author can re-author them as real

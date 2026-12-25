@@ -233,8 +233,6 @@ const ICON_OFFSET_DEFS: Record<string, string> = {
   // The flush icon button (#2457): its box IS the glyph, 20/20/24 (owner Q283.13 A, on #2427), so its medium
   // default is `sm`.
   'flush-icon-button': 'icon.size.*',
-  'flush-icon-button-destructive': 'icon.size.*',
-  'flush-icon-button-neutral': 'icon.size.*',
   // The Card number field's payment tile (#2343 PR 4): 20/20/24 at small, medium and large, the height #2429 §2 set and
   // the owner took with its 16 recommendations (Q-B10 A, 2026-10-26), so the tile never stands taller than the value
   // line. The medium default is `sm`; the field's own control and type families stay at `md`.
@@ -309,15 +307,15 @@ const LINK_ICON_RUNG = RUNG_ORDER[RUNG_ORDER.indexOf(DEFAULT_RUNG) - 3];
 /**
  * THE OWNER-PINNED PIXEL LADDER (#2428, owner decision Q330 A, 2026-10-15). Code input's cell takes its sizes from the
  * owner's table, in px, not from the tier: the medium cell's character is 20px (`title.sm`) and its caret as tall
- * (`icon.size.sm`), and its corner is the fields' 2px (`radius.sm`). So each named family defaults one rung below `md`,
+ * (`icon.size.sm`), and its corner was the fields' 2px until #5483 made it the fields' `radius.md`. So each named family defaults one rung below `md`,
  * by decision. Same guarantees as ICON_OFFSET_DEFS: the expectation is the RULE (`md` minus one), so a revert to `md`
  * and a slip to any other rung both fail BY NAME, every other family on the def still defaults to `md`, and the
  * admission is checked both directions below.
  */
 const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = {
   'code-input-cell': {
-    families: ['type.title.*.strong', 'icon.size.*', 'radius.*'],
-    why: 'Q330 A sets the medium cell\'s character at 20px, one title step below md, with a caret as tall and the fields\' 2px corner',
+    families: ['type.title.*.strong', 'icon.size.*'],
+    why: 'Q330 A sets the medium cell\'s character at 20px, one title step below md, with a caret as tall',
   },
   // #2983: the status label's text has been 12px (`label.sm`) since Badge shipped (owner decisions 2026-09-27/28). The
   // size axis keeps it as medium, today's label, and adds the 11px small below it, so medium stays one rung below md.
@@ -338,6 +336,10 @@ const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = 
     families: ['type.body.*.default', 'type.body.*.line-box'],
     why: 'Q852, as Checkbox.Row: a 14px medium label and a cell on its line box',
   },
+  'choice-tile': {
+    families: ['type.body.*.default', 'type.body.*.line-box'],
+    why: 'Q3102.10 A (#3102): the option rows\' label type, a 14px medium label and a cell on its line box',
+  },
   // #4110 (owner OD-A4 A): the initials take the nearest existing label rung to 40% of the box, 12px at the 32px
   // medium, one label step below md.
   avatar: {
@@ -347,6 +349,12 @@ const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = 
   'switch-row': {
     families: ['type.body.*.default', 'type.body.*.line-box'],
     why: 'Q852 and Q3153.2 A: Switch.Row takes the option rows\' 14px medium label and its line box',
+  },
+  // #5483: the value text sits beside the slider's FieldLabel and takes its type at each size, 12/14/16. Medium is the
+  // 14px it has been since #2669; only small and large moved.
+  slider: {
+    families: ['type.body.*.default'],
+    why: '#5483 sets the value text at the size of the FieldLabel beside it, 14px at medium, one body step below md',
   },
 };
 
@@ -412,11 +420,9 @@ const correctionsUsed = new Set<string>();
  */
 const RUNG_REPEATS: Record<string, { families: string[]; why: string }> = {
   'flush-icon-button': { families: ['icon.size.*'], why: 'Q283.13 A, "glyphs 20/20/24": small and medium on icon.size.sm' },
-  'flush-icon-button-destructive': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
-  'flush-icon-button-neutral': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
   link: { families: ['icon.size.*'], why: 'Q297.2 and D-A5 A: a 16px icon with 12, 14 and 16px text and 20px with 18px, so three sizes share icon.size.2xs and none takes the 18px step (#4017)' },
   'card-number-field': { families: ['icon.size.*:mark-height'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
-  'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large follow the control corner (control.size.{sm,md,lg}.radius = radius.sm), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
+  'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large take the fields\' corner (radius.md since #5483), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
 };
 
 /**
@@ -459,7 +465,7 @@ const NO_SIZE_AXIS: Record<string, string> = {
   'toast': 'one size: the brief names none and the owner approved one (#2668 call 11 A). It is built 360 wide as a literal (`placementWidth`), its type is one role (`type.body.sm.default`, #3165), its floor one rung (`size.md.height`, Q3165.1 A), its glyph one rung (`icon.size.sm`), and its nested Button and IconButton.Neutral are fixed at small; there is no size ladder to compare against the tier',
   'menu': 'one size: the panel takes its items\' one size (#4007, Q-FL2 on OD-M3 A); built 240 wide as a literal (`placementWidth`), with no size ladder to compare against the tier',
   'menu-group': 'one size: a heading over the items, one type role (`type.label.sm.emphasis`), with no size ladder (#4007)',
-  'menu-item': 'one size (#4007, Q-FL2 on OD-M3 A: Compact density gives the dense menu): its floor is one rung (`size.md.min-height`), its glyphs one rung (`icon.size.sm`), its label and secondary text one role each',
+  'menu-item': 'one size (#4007, Q-FL2 on OD-M3 A: Compact density gives the dense menu): its floor is one rung (`size.md.min-height`), its glyphs one rung (`icon.size.xs`), its label and secondary text one role each',
   'popover': 'one size: the proposal names none and the owner approved one member (#4008, Q-FL2 on OD-P2 A). It is built 320 wide as a literal (`placementWidth`), its title and body are one role each, and its nested close button is fixed at small; there is no size ladder to compare against the tier',
   'tooltip': 'one size: the brief names none and the owner approved one set of numbers (#4009 OD-T6). Its type is one role (`type.body.sm.default`), its padding two space steps, its arrow a literal 8px (`glyphPx`), and its max width a code-side literal, so no binding is keyed by size.',
   'button-group': 'a layout of Buttons has no size RUNG of its own — its axis is `layout`, its gaps are `space.*` steps, and each nested Button is medium and measured under its own name; a size axis for smaller actions is held for the owner (#2661)',
@@ -514,13 +520,11 @@ const SPACING_ONLY_LADDER: Record<string, string> = {
   // nested List.Item, which this gate checks on its own rungs.
   list: 'its only size-keyed binding is the item gap (`space.100` / `150` / `200`); the text and markers are sized by the nested List.Item, checked under its own name',
   // #2666: as List — the trail's gap between items is its own size binding; the text, links and separators are sized by
-  // the nested BreadcrumbItem and Link, each checked under its own name.
-  breadcrumbs: 'its only size-keyed binding is the gap between items (`space.050` / `100`); the steps are sized by the nested BreadcrumbItem and Link, checked under their own names',
+  // the nested Breadcrumb.Item and Link, each checked under its own name.
+  breadcrumbs: 'its only size-keyed binding is the gap between items (`space.050` / `100`); the steps are sized by the nested Breadcrumb.Item and Link, checked under their own names',
   // #3055: as Breadcrumbs — the gap between steps is its own size binding; the discs, names and lines are sized by the
   // nested StepItem and Link, each checked under its own name.
   steps: 'its only size-keyed binding is the gap between steps (`space.075` / `100`); the steps are sized by the nested StepItem and Link, checked under their own names',
-  // #2669 (owner Q550 e): the Slider's own size binding is its track, a border-width step per size.
-  slider: 'its only size-keyed binding is the track (`border-width.thick` / `heavy` / `x-heavy`, 2 / 4 / 6px), a stroke step with no `md`; the thumb is sized by the nested Slider.Thumb (`control.size.*.thumb`), checked under its own name',
 };
 
 /**
@@ -556,14 +560,14 @@ const DEFAULT_FIRST: Record<string, string> = {
   'toggle-button': Q1B,
   'toggle-icon-button': Q1B,
   'flush-icon-button': Q1B,
-  'flush-icon-button-destructive': Q1B,
-  'flush-icon-button-neutral': Q1B,
   'checkbox-control': Q1B,
   'checkbox-row': Q1B,
   'checkbox-group': Q1B,
   'radio-control': Q1B,
   'radio-row': Q1B,
   'radio-group': Q1B,
+  'choice-tile': Q1B,
+  'choice-tile-group': Q1B,
   'switch-control': Q1B,
   'switch-row': Q1B,
   tag: Q1B,
@@ -603,9 +607,10 @@ const DEFAULT_FIRST: Record<string, string> = {
 };
 
 const SIZE_BY_FOLLOW_ONLY: Record<string, string> = {
-  'checkbox-group': 'its inter-row gap is 0px (`space.0`, the rows self-space — #1623 sign-off), so the size axis binds nothing of its own and reaches the nested field-label and checkbox rows by `follow`',
+  'checkbox-group': 'its inter-row gap is 0px (`space.0`, the rows self-space — #1623 sign-off), so the size axis binds no `size.*` key of its own and reaches the nested field-label and checkbox rows by `follow`; its description\'s type is `description.*`, one step under the label (#5843)',
   'tag-group': 'its one gap is `space.100` at every size (Tag\'s group gap, held at no less than 8px), so the size axis binds nothing of its own and reaches the nested tags by `follow` (#1739)',
-  'radio-group': 'mirrors checkbox-group — a 0px inter-row gap (`space.0`, #1623 sign-off), so the size axis reaches the nested field-label and radio rows by `follow` only',
+  'radio-group': 'mirrors checkbox-group — a 0px inter-row gap (`space.0`, #1623 sign-off), so the size axis binds no `size.*` key and reaches the nested field-label and radio rows by `follow`; its description\'s type is `description.*` (#5843)',
+  'choice-tile-group': 'its gaps are fixed steps (`space.100` and `space.150`) at every size, so the size axis reaches the nested field-label and choice tiles by `follow` only (#3102)',
   'tabs': 'the tab list binds no size.* key of its own — its gap is 0px (`space.0`, each tab carries its own padding) and the baseline is a fixed 1px hairline — so the size axis reaches the six nested tabs by `follow` only (#2416)',
   'code-input': 'the field binds no size.* key of its own — its gaps are fixed `space.100` steps — so the size axis reaches the six nested cells by `follow` only; the label keeps one size (#2428)',
   'segmented-control': 'the control binds no size.* key of its own — its label gap is a fixed `space.100`, the track a 1px hairline with no padding, and each option carries its own height and padding — so the size axis reaches the nested label and the five options by `follow` only (#2418)',
@@ -648,12 +653,13 @@ const MUST_COVER = [
   'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button',
   'icon-button', 'icon-button-destructive', 'icon-button-neutral',
   'toggle-button', 'toggle-icon-button',
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral',
+  'flush-icon-button',
   'field-label', 'text-field', 'textarea', 'select', 'tag', 'tag-group', 'counter', 'slider', '_slider-thumb',
   'badge',
   'tab-item', 'tabs',
   'checkbox-control', 'checkbox-row', 'checkbox-group',
   'radio-control', 'radio-row', 'radio-group',
+  'choice-tile', 'choice-tile-group',
   'switch-control', 'switch-row',
   '_accordion-indicator', 'accordion',
   'list-item', 'list',

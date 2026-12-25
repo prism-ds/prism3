@@ -1,0 +1,95 @@
+/**
+ * The strip's messages, by id (#5484, "Messages, round three", step 1), no browser, no engine.
+ *
+ *   npx tsx apps/studio/test-messages.ts
+ *
+ * WHAT IT HOLDS: moving the words into one list changed none of them. TODAY is typed here, word for word as the strip
+ * showed each message on `main` at 09ba11f2: its line, its Details, and its buttons with their hooks, in order.
+ * INDEPENDENCE (docs/34): nothing here is built with `lineOf`'s parts or read from the list; `lineOf` is the one the strip
+ * draws with. Mutations, each failing by name: a word changed in `MESSAGES` → that id; `lineOf` dropping the body → each
+ * id with one; `act` numbering `dismiss` from 0 → `runs`; an id added to the list and not here → `every message`.
+ */
+import type { Offer } from './src/state/kept-work';
+import { lineOf, message, MESSAGES, type Message, type MessageId } from './src/state/messages';
+
+let executed = 0, failed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) { console.log(`  ✓ ${label}`); return; }
+  failed++;
+  console.error(`  ✗ ${label}`);
+};
+const J = JSON.stringify;
+const noop = (): void => {};
+const OFF = 'Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.';
+const WHY = 'The first breakpoint starts above 0px; set it to 0 or return to Auto.';
+
+const KEPT: Offer = { key: 'k', at: new Date(2026, 11, 22, 16, 10).getTime(), file: 'Shop', sure: true, start: { paste: '---' } } as unknown as Offer;
+const KEPT_30 = 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.';
+
+/** What each message is, its line, its Details and its buttons, as they stood before the list. */
+const TODAY: readonly (readonly [label: string, m: Message, level: string, line: string, detail: string | null, buttons: readonly (readonly [string, string])[]])[] = [
+  ['file-brand-refused', message('file-brand-refused', [WHY], noop, noop), 'banner danger', `This file's saved brand didn't resolve. ${OFF}`, WHY, []],
+  ['file-brand-unreadable', message('file-brand-unreadable', ['It is damaged.'], noop, noop), 'banner danger', `This file's saved brand couldn't be read: It is damaged. ${OFF}`, null, []],
+  ['other-tab-saved', message('other-tab-saved', [null], noop, noop), 'banner warning', 'Another tab has saved a newer brand, so this tab has stopped saving.', null,
+    [['Open the newer brand', 'saving-open-other'], ['Keep this one', 'saving-keep-this']]],
+  ['other-tab-saved, over a refusal', message('other-tab-saved', [WHY], noop, noop), 'banner warning', 'Another tab has saved a newer brand, so this tab has stopped saving.', WHY,
+    [['Open the newer brand', 'saving-open-other'], ['Keep this one', 'saving-keep-this']]],
+  ['change-refused', message('change-refused', [WHY], noop, noop), 'banner warning', "That change didn't apply: The first breakpoint starts above 0px; set it to 0 or return to Auto — you are seeing the last theme that resolved.", null, []],
+  ['first-breakpoint-refused', message('first-breakpoint-refused', [WHY], noop, noop), 'banner warning', "That change didn't apply: The first breakpoint starts above 0px; set it to 0 or return to Auto — you are seeing the last theme that resolved.", null,
+    [['Add a 0px breakpoint', 'error-fix']]],
+  ['not-saving', message('not-saving', [], noop, noop), 'banner warning', 'This browser isn’t saving your edits. Download design.md to keep them.', null, [['Download design.md', 'saving-download']]],
+  ['replace-brand, with edits', message('replace-brand', ['this file’s brand', 'the prism3 example', 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand? Your edits to the prism3 example are not saved anywhere else.', null,
+    [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
+  ['replace-brand, with none', message('replace-brand', ['a new brand', null, 'Prism3'], noop, noop), 'confirm warning', 'Replace the current brand with a new brand? Undo load brings Prism3 back until your next edit.', null,
+    [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
+  ['replace-brand, with no undo', message('replace-brand', ['this file’s brand', null, null], noop, noop), 'confirm warning', 'Replace the current brand with this file’s brand?', null,
+    [['Replace brand', 'overwrite-replace'], ['Cancel', 'overwrite-cancel']]],
+  ['file-brand-held', message('file-brand-held', [], noop, noop), 'banner info', 'This file holds a saved brand. Your choice came first, so it stays on screen.', null, [["Load the file's brand", 'error-fix']]],
+  ['file-brand-updated', message('file-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', "This file's saved brand was updated to load in this version: One. Two. Update file saves the change to the file.", null, [['Close', 'restore-migrated-close']]],
+  ['saved-brand-updated', message('saved-brand-updated', [['One.', 'Two.']], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Two.', null, [['Close', 'restore-migrated-close']]],
+  ['saved-brand-updated, not written back', message('saved-brand-updated', [['One.'], false], noop, noop), 'banner info', 'The saved brand was updated to load in this version: One. Your next edit saves the change in this browser.', null, [['Close', 'restore-migrated-close']]],
+  ['work-not-kept', message('work-not-kept', [], noop), 'banner warning', 'This computer isn’t keeping your unsaved work. Update the file, or download design.md, before you close Prism3.', null, [['Download design.md', 'kept-download']]],
+  ['work-not-kept, on a first run', message('work-not-kept', [], undefined), 'banner warning', 'This computer isn’t keeping your unsaved work. Update the file, or download design.md, before you close Prism3.', null, []],
+  ['review-not-kept', message('review-not-kept', []), 'banner warning', 'This file review is too large to keep on this computer. Finish it, or export the draft, before you close Prism3.', null, []],
+  ['kept-work', message('kept-work', [KEPT, null, 'Shop'], noop, noop), 'banner info', 'A pasted design.md from Dec 22, 4:10 PM is kept on this computer and not in this file.', KEPT_30, [['Bring back', 'kept-open'], ['Discard', 'kept-drop']]],
+  ['kept-work, from another file', message('kept-work', [{ ...KEPT, sure: false, file: 'Blog' }, null, 'Shop'], noop, noop), 'banner info', 'A pasted design.md from Dec 22, 4:10 PM is kept on this computer and not in this file. Made in “Blog”.', KEPT_30,
+    [['Bring back', 'kept-open'], ['Not now', 'kept-drop']]],
+  ['kept-work-cant-open', message('kept-work-cant-open', [KEPT], noop, noop), 'banner warning', 'This version of Prism3 can’t open the theme edits kept from Dec 22, 4:10 PM. Download them as design.md.', KEPT_30, [['Download design.md', 'kept-download'], ['Discard', 'kept-drop']]],
+  ['kept-work-discarded', message('kept-work-discarded', [KEPT], noop, noop), 'banner info', 'Discarded what was kept from Dec 22, 4:10 PM.', null, [['Undo', 'kept-undo'], ['Close', 'kept-close']]],
+  ['kept-work-unread', message('kept-work-unread', [], noop), 'banner warning', 'Prism3 couldn’t read the work kept on this computer. It is still there: close Prism3 and open it again.', null, [['Close', 'kept-close']]],
+  // The panel's toasts (#5866), as `toast.say` was given them on `main`.
+  ['run-finished', message('run-finished', ['File updated', 3, '0:48']), 'toast success', 'File updated · 3 sets · 0:48', null, []],
+  ['run-finished, one set', message('run-finished', ['File updated', 1, '0:48']), 'toast success', 'File updated · 1 set · 0:48', null, []],
+  ['run-finished, with no set', message('run-finished', ['Theme applied', 0, '0:48']), 'toast success', 'Theme applied · 0:48', null, []],
+  ['run-finished, with edits kept', message('run-finished', ['File updated', 3, '0:48', 2]), 'toast success', 'File updated · 3 sets · 2 edits kept · 0:48', null, []],
+  ['run-stopped', message('run-stopped', ['Button', '1 of 3 updated']), 'toast info', 'Stopped after Button, as you asked · 1 of 3 updated', null, []],
+  ['write-finished', message('write-finished', ['Specs']), 'toast success', 'Specs finished.', null, []],
+  ['write-stopped', message('write-stopped', ['Specs']), 'toast info', 'Specs stopped, as you asked.', null, []],
+];
+
+console.log('\n1. Each message says what it said before the list');
+for (const [label, m, level, line, detail, buttons] of TODAY) {
+  const drawn = [`${m.type} ${m.level}`, lineOf(m).replace(/\u202f/g, ' '), m.detail, [...m.actions, ...(m.dismiss ? [m.dismiss] : [])].map((b) => [b.label, b.hook])];
+  ok(J(drawn) === J([level, line, detail, buttons]), `#5484 ${label}: the same words, details and buttons (${J(drawn)})`);
+}
+// The saved brand the engine refused is drawn as three lines, not one (`entry.ts`).
+for (const [why, lines] of [
+  ['No primary color.', ["The saved brand didn't open, so Studio started without it.", 'No primary color.', 'Choosing a brand replaces the saved one. Export it first to keep a copy as design.md.']],
+  [null, ["The saved brand didn't open, so Studio started without it.", 'It’s damaged, or another version of Studio saved it.', 'Choosing a brand replaces the saved one. Export it first to keep a copy.']],
+] as const) {
+  const m = message('saved-brand-refused', [why], noop, noop);
+  ok(J([m.title, m.detail, m.body]) === J(lines) && J(m.actions.map((b) => [b.label, b.hook])) === J([['Export saved brand', 'refused-brand-export'], ['Clear saved brand', 'refused-brand-clear']]) && m.level === 'danger',
+    `#5484 saved-brand-refused, ${why ? 'refused' : 'damaged'}: the same three lines and two buttons (${J([m.title, m.detail, m.body])})`);
+}
+
+console.log('\n2. The list');
+const held = new Set([...TODAY.map(([, m]) => m.id), 'saved-brand-refused']);
+ok(Object.keys(MESSAGES).every((id) => held.has(id as MessageId)), `#5484 every message in the list is held here (${Object.keys(MESSAGES).filter((id) => !held.has(id as MessageId)).join(', ') || 'none missing'})`);
+const pressed: string[] = [];
+const m = message('replace-brand', ['a', null, null], () => pressed.push('replace'), () => pressed.push('cancel'));
+m.actions[0].run(); m.dismiss!.run();
+ok(J(pressed) === '["replace","cancel"]', `#5484 runs: the buttons run what they were given, in the list's order, the dismissing one last (${J(pressed)})`);
+
+console.log(`\n${executed - failed}/${executed} message assertions passed.`);
+if (failed) process.exit(1);

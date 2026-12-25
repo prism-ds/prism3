@@ -26,14 +26,16 @@
  *
  * With a description, the indicator, the leading icon, the shortcut and the chevron align to the label's FIRST line.
  * The row is top-aligned. The check column and the leading icon sit in one cell that `firstLine` centers on the label's
- * first line, as FieldMessage's glyph does (#3360): the corpus's 20px glyph beside a 16.1px label line sets the label
- * down by half the difference. The trailing cell is 20px tall and top-aligned, so its chevron and shortcut center on
+ * first line, as FieldMessage's glyph does (#3360): a 20px line, which holds the 18px glyphs (#5483), beside a 16.1px label line sets the label
+ * down by half the difference. The shortcut's cell and the arrow's are at least 20px tall and top-aligned, so both center on
  * the same line as the leading glyphs. A leading cell with nothing in it would still take the row's gap, so it has its
  * own `leading` toggle (held for the owner): on, it shows the check column and the icon each behind their own toggle.
  */
+import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 import { ComponentDef, PartDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_INNERMOST } from '../shared-rules';
 
 // ── Menu.Item ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -46,20 +48,20 @@ export const menuItem: ComponentDef = {
   tileGlyph: TILE_GLYPHS['menu'],
   summary: 'One action in a menu: a label, an optional icon, check, description, shortcut or submenu arrow.',
   description:
-    'One row of a Menu: an action, a checkbox or radio choice, or the way into a submenu. It holds a label, and can add a leading icon, a check column, a second line of description, a keyboard shortcut hint at the end, or an arrow that opens a submenu. The row highlights under the pointer and while it has keyboard focus. A destructive action takes the destructive ink. Menu places the items and owns the keyboard.',
+    'One row of a Menu: an action, a checkbox or radio choice, or the way into a submenu. It holds a label, and can add a leading icon, a check column, a second line of description, a keyboard shortcut hint at the end, or an arrow that opens a submenu. The row highlights under the pointer and while it has keyboard focus. A destructive action takes the destructive color. Menu places the items and owns the keyboard.',
 
   props: [
     { name: 'label', type: 'string', required: true, description: 'What the action does, in a few words: "Rename", "Move to folder".' },
     { name: 'type', type: "enum: 'action' | 'checkbox' | 'radio' | 'submenu'", values: ['action', 'checkbox', 'radio', 'submenu'], default: 'action', required: false, description: 'action runs something; checkbox turns an option on or off; radio picks one option of a group; submenu opens a further menu.' },
     { name: 'intent', type: "enum: 'default' | 'destructive'", values: ['default', 'destructive'], default: 'default', required: false, description: 'destructive for an action that deletes or cannot be undone. Actions only.' },
     { name: 'checked', type: 'boolean', default: false, required: false, description: 'Whether a checkbox or radio item is on. Checkbox and radio items only.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the item and stops it acting. It stays in the keyboard order, so a person can still find it.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the item and stops it acting: cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect. It stays in the keyboard order, so a person can still find it.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label. Decorative: the label carries the meaning.' },
     { name: 'description', type: 'string', required: false, description: 'A short second line under the label that says more about the action.' },
     { name: 'shortcut', type: 'string', required: false, description: 'A keyboard shortcut shown at the end, as a hint. The app owns the binding itself.' },
     { name: 'href', type: 'string', required: false, description: 'For an action that goes to a page: the address it opens.' },
     { name: 'textValue', type: 'string', required: false, description: 'The text typing a letter matches, when the label is not plain text. Defaults to the label.' },
-    { name: 'onSelect', type: 'function', required: false, description: 'Called when the item is chosen: a press, Enter, or Space on a checkbox or radio item.' },
+    { name: 'onSelect', type: 'function', required: false, description: 'Called when the item is chosen: a press, Enter or Space. Not called while disabled.' },
     { name: 'closeOnSelect', type: 'boolean', required: false, description: 'Whether choosing the item closes the menu. True for an action; checkbox and radio items keep the menu open.' },
   ],
 
@@ -80,11 +82,16 @@ export const menuItem: ComponentDef = {
     'gap': 'space.100',
     'zero': 'space.0',
     'radius': 'radius.md',
-    'icon': 'icon.size.sm',
+    // 18px (owner decision 7 A on #5483), a medium Button's icon, for the icon, the check and the submenu arrow. It was 20.
+    'icon': 'icon.size.xs',
+    // The line the icons and the label's first line center on, still 20px: with 12px above and below it is the row's 44, so
+    // smaller icons leave the row's height and the label where they were.
+    'line': 'icon.size.sm',
     'label-type': 'type.label.md.default',
     'secondary-type': 'type.body.sm.default',
-    'ring-width': 'focus.ring.width',
-    'ring-offset': 'focus.ring.offset',
+    // Drawn INSIDE the edge (owner decision 9 A on #5483), as Accordion's and Nav item's rings are: offset 0, and no stroke
+    // compensation. Outside, it covered 4px of the items above and below.
+    'ring-offset': 'focus.ring.offset-field',
 
     // ── THE HIGHLIGHT (OD-M6 A, K2 A): the neutral wash at hover, pressed and focus-visible, on both intents.
     'default.overlay.hover': 'color.interactive.neutral.overlay.hover',
@@ -131,8 +138,8 @@ export const menuItem: ComponentDef = {
         minHeight: 'min-height',
         padding: { block: 'padding-y', inlineLabel: 'padding-x' },
         gap: 'gap',
-        firstLine: { glyph: 'icon', text: 'label', glyphCell: 'leadCell', textCell: 'textCell' },
-        children: ['leadCell', 'textCell', 'trailCell', 'focusRing'],
+        firstLine: { glyph: 'line', text: 'label', glyphCell: 'leadCell', textCell: 'textCell' },
+        children: ['leadCell', 'textCell', 'trailCell', 'chevronCell', 'focusRing'],
         note: 'The item: the whole row is the target. It highlights with a light neutral wash at hover, press and keyboard focus, inset from the panel with rounded corners.',
       },
       leadCell: {
@@ -140,6 +147,7 @@ export const menuItem: ComponentDef = {
         role: 'presentation',
         optional: true,
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        minHeight: 'line',
         gap: 'gap',
         children: ['indicatorCell', 'leadingVisual'],
         note: 'The check column and the leading icon, centered on the label\'s first line. Off when an item has neither.',
@@ -161,7 +169,7 @@ export const menuItem: ComponentDef = {
         note: 'The check, shown on a checkbox or radio item that is on.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         size: 'icon',
         optional: true,
         nesting: { kind: 'swap' },
@@ -193,10 +201,10 @@ export const menuItem: ComponentDef = {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'row', align: 'center', justify: 'end', sizing: { x: 'hug', y: 'hug' } },
-        minHeight: 'icon',
-        gap: 'gap',
-        children: ['shortcut', 'chevronGlyph'],
-        note: 'The shortcut and the submenu arrow, at the end of the row, beside the label\'s first line.',
+        minHeight: 'line',
+        optional: true,
+        children: ['shortcut'],
+        note: 'The shortcut, at the end of the row, beside the label\'s first line. Off when the item has no shortcut.',
       },
       shortcut: {
         kind: 'text',
@@ -204,6 +212,17 @@ export const menuItem: ComponentDef = {
         paintSlot: 'indicator',
         optional: true,
         note: 'The keyboard shortcut, as a hint, in secondary text.',
+      },
+      // The arrow's own cell (#5483), 20px tall as the cells beside it are: the row is top-aligned, so an 18px arrow in the
+      // row itself would sit 1px above the label's center.
+      chevronCell: {
+        kind: 'box',
+        role: 'presentation',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
+        minHeight: 'line',
+        presentWhen: { type: ['submenu'] },
+        children: ['chevronGlyph'],
+        note: 'The submenu arrow\'s cell, beside the label\'s first line.',
       },
       chevronGlyph: {
         kind: 'vector', mirror: 'mirrors',   // points left in RTL, as Breadcrumbs' separator does
@@ -217,9 +236,9 @@ export const menuItem: ComponentDef = {
         when: 'focus-visible',
         nests: 'focus-ring',
         inset: 'ring-offset',
-        strokeInset: 'ring-width',
+        drawnInside: true,
         nesting: { kind: 'nest-fixed', variant: { surface: 'default' } },
-        note: 'The shared focus ring, around the item while it has keyboard focus, beside the highlight.',
+        note: 'The shared focus ring, drawn inside the item\'s edge while it has keyboard focus, on top of the highlight, so it never covers the item above or below.',
       },
     },
     codeOnly: [
@@ -269,7 +288,7 @@ export const menuItem: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left.',
+          'right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn.',
       },
       {
         class: 'localization',
@@ -309,7 +328,9 @@ export const menuItem: ComponentDef = {
       checked: { part: 'checkGlyph', default: false, figmaName: '↳ checked' },
       leadingIcon: { part: 'leadingVisual', default: true, figmaName: '↳ leading icon' },
       description: { part: 'description', default: false },
-      shortcut: { part: 'shortcut', default: false },
+      // The cell shows and hides with its shortcut (#6198): a hugging frame left with nothing visible keeps the size it had,
+      // 100×100 when nothing in it was ever shown.
+      shortcut: { part: ['trailCell', 'shortcut'], default: false, together: true },
     },
     swaps: { leadingIcon: { part: 'leadingVisual', figmaName: '↳ swap leading icon' } },
   },
@@ -317,20 +338,29 @@ export const menuItem: ComponentDef = {
   accessibility: {
     role: '`role="menuitem"`, `role="menuitemcheckbox"` or `role="menuitemradio"`, inside a `role="menu"`.',
     wcag: [
-      '1.4.3 Contrast (the label and secondary text clear 4.5:1 on the panel and on the highlight)',
+      '1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel; on the highlight a destructive label, the description and the shortcut can fall below it)',
       '1.4.11 Non-text Contrast (the check, icon and chevron clear 3:1; the keyboard-focused item adds the focus ring, because the highlight alone does not)',
-      '2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter)',
+      '2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter or Space)',
       '2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)',
       '2.5.8 Target Size (Minimum) (the whole row is the target, well above 24px)',
       '4.1.2 Name, Role, Value (the role, the checked state and a submenu\'s expanded state are set)',
     ],
-    keyboard: 'Set by the menu: Arrow Up and Down move between items, Enter acts, Space toggles a checkbox or radio item, Arrow Right opens a submenu (Arrow Left in right-to-left text).',
+    keyboard: 'Set by the menu: Arrow Up and Down move between items, Enter and Space act on the item, or toggle a checkbox or radio item, and Arrow Right opens a submenu (Arrow Left in right-to-left text).',
     focus: 'Roving focus: the focused item has `tabindex="0"`, the rest -1. A disabled item stays focusable. The focused item shows the highlight and the focus ring.',
     aria: 'aria-checked on a checkbox or radio item; aria-haspopup="menu" and aria-expanded on a submenu item; aria-disabled="true" on a disabled item; aria-keyshortcuts for a real shortcut. The check, chevron, icon and visible shortcut text are aria-hidden.',
   },
 
   content: {
     labelPattern: 'Start with a verb for an action ("Rename", "Move to folder"); name the option for a checkbox or radio item ("Show grid"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more ("Rename…").',
+  },
+
+  // #5072 (names approved 2026-12-07 on #5078). The label and description wrap (codeOnly: text expansion). The shortcut keeps one
+  // line and the label wraps beside it (owner decision 2026-12-24, Menu item A). No length is a number, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+    description: { kind: 'text', overflow: 'wrap' },
+    shortcut: { kind: 'text', overflow: 'grow' },
+    href: { kind: 'url' },
   },
 
   docs: {
@@ -340,6 +370,10 @@ export const menuItem: ComponentDef = {
       'Turn on the check column for every item once any item in the menu is checkable',
       'Put a destructive action last, after a divider',
       'Keep a disabled item in place so people learn where it lives',
+    ],
+    implementation: [
+      'Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Use a menu item to navigate a site. Use a link.',
@@ -351,7 +385,7 @@ export const menuItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'One action or option in a menu.',
-    whenToUse: 'Only as a child of Menu. Generate Menu, which places one item per action, inside a Menu.Group where the menu has sections.',
+    whenToUse: 'Only inside a Menu. Use the Menu, which adds one item per action, inside a Menu.Group where the menu has sections.',
     avoidWhen: 'The row navigates to a page (a link), or picks a form value (a select).',
     commonPartners: ['menu', 'menu-group', 'icon', 'divider'],
     triggerKeywords: ['menu item', 'menu option', 'menu action', 'checkable menu item', 'submenu item'],
@@ -375,13 +409,15 @@ export const menuItem: ComponentDef = {
   notes: {
     contested: [
       'HELD FOR THE OWNER: the chevron takes the item\'s icon ink (neutral, or destructive), not `color.icon.secondary` as the proposal\'s table drew it. The paint grammar gives an item one icon ink, which the check and the leading icon also take.',
-      'HELD FOR THE OWNER: the focus ring sits outside the row at the corpus offset (2px out, 2px wide). It fits inside the panel\'s 4px padding, and overlaps a neighbor by 4px. The proposal said inset; the engine has no inset ring.',
       'HELD FOR THE OWNER: the item\'s built width, 240px; the shortcut placeholder, ⌘K; the panel names "description text" and "shortcut text".',
     ],
     unverified: [
+      'The leading icon and the check center on the first line exactly while the label\'s line is 20px or less, as every example brand\'s is (16px). A taller line leaves them a little high, 0.25px at a 21px line (#5483).',
       'That the trailing cell centers on the first line in every brand: it does where the label\'s line is 20px, as in the corpus\'s `type.label.md`; elsewhere Figma top-aligns it and code offsets it.',
     ],
     evolution: [
+      'The focus ring is drawn inside the item (owner decision 9 A on #5483, 2026-12-23). It sat 2px outside and covered 4px of each neighbor.',
+      'The icon, the check and the submenu arrow are 18px (owner decision 7 A on #5483, 2026-12-23), a medium Button\'s icon, in place of 20px. The cells that hold them stay 20px, so the row stays 44px and the label stays centered.',
       'Owner decision Q-FL2 (2026-11-19, on #4007): every OD at its recommendation, with K1 B (menubar kept as an alias), K2 measured and so A (the highlight plus the focus ring), K3 B (checkable items never close the menu). Owner direction (2026-11-18): two-line items align to the first line.',
     ],
   },
@@ -460,7 +496,7 @@ export const menuGroup: ComponentDef = {
         note: 'The group heading, small and in secondary text. It is not an item and takes no focus.',
       },
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         slotSettings: { minChildren: 1, allowPreferredValuesOnly: true },
@@ -637,7 +673,7 @@ export const menu: ComponentDef = {
         note: 'The panel: the raised surface, its edge, its shadow and its corners, with the items inset 4px inside it.',
       },
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         slotSettings: { minChildren: 1, allowPreferredValuesOnly: true },
@@ -727,8 +763,8 @@ export const menu: ComponentDef = {
       '2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)',
       '4.1.2 Name, Role, Value (the trigger states its popup and whether it is expanded)',
     ],
-    keyboard: 'Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter acts, Space toggles, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on.',
-    focus: 'Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action.',
+    keyboard: 'Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter and Space act on the item, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on. In a submenu, Escape or Arrow Left (Arrow Right in right-to-left text) closes the submenu alone and returns focus to its parent item.',
+    focus: 'Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action. When a submenu closes, it returns to the parent item.',
     aria: 'On the trigger: aria-haspopup="menu", aria-expanded, and aria-controls pointing at the menu. The menu: aria-labelledby pointing at the trigger.',
   },
 
@@ -737,7 +773,7 @@ export const menu: ComponentDef = {
   },
 
   // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The panel stops at the viewport height and its items scroll inside (codeOnly:
-  // collision). Menu.Item is not modeled yet: its def does not say what a long shortcut does.
+  // collision).
   contentModel: {
     items: { kind: 'items', overflow: 'scroll' },
   },
@@ -749,6 +785,11 @@ export const menu: ComponentDef = {
       'Group related items, with a heading or a divider',
       'Put a destructive action last, after a divider',
       'Keep it to one level of submenu',
+    ],
+    implementation: [
+      'Never let the menu grow taller than the window: cap its height and scroll the items',
+      'Open a right-click menu from the contextmenu event, which Shift+F10 also sends, so it opens from the keyboard too',
+      ESCAPE_INNERMOST,
     ],
     dont: [
       'Use a menu for site navigation. Use links.',

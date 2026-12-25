@@ -107,6 +107,7 @@ EXCLUDED_PATHS=(
   'packages/engine/lint-*.ts'
   'apps/studio/test-*'
   'apps/studio/suites.json'
+  'apps/studio/suites/**'
   'apps/studio/README.md'
   # #660: the engine's top-level prose (its README, the CHANGELOG, the two committed reports). No site input is one,
   # and the check fails by name the day one becomes one. Top level only: `*` stops at a `/`, so engine markdown below

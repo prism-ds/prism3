@@ -283,6 +283,17 @@ export const headingStyle = (styles: readonly { name: string }[], size: DocBlock
 
 /** #3308 (Q3308.3 A): the def ids `_Doc-block` is built from, in the order a build makes them first. */
 export const DOC_BLOCK_DEFS: readonly string[] = [...new Set(Object.values(BLOCK_PARTS).map((p) => p.set))];
+/** THE FILE AS AN UPDATE THAT DRAWS USAGE PANELS WILL LEAVE IT (#5826), for what plans them: `api`, or, while it has no
+ *  `_Doc-block` but every set that is made from, a root that answers with one more set of that name. The update builds the
+ *  template before its first panel (`furnish`, `main.ts`), so a panel is due and has its room kept before the template is
+ *  there, and the run saves its version first. `draws`: the update has a panel to draw; without one nothing is kept. */
+export const withDocBlock = <T extends { root: { findAllWithCriteria(c: never): readonly unknown[] } }>(api: T, draws: boolean): T => {
+  const search = (c: unknown): readonly unknown[] => api.root.findAllWithCriteria(c as never);
+  const names = draws ? (search({ types: ['COMPONENT_SET'] }) as readonly DNode[]).filter((n) => n.type === 'COMPONENT_SET' && !(n as { removed?: unknown }).removed).map((n) => n.name) : [];
+  if (!DOC_BLOCK_DEFS.every((id) => names.includes(id)) || names.some((n) => isTemplateSet(n, DOC_BLOCK_SET))) return api;
+  const due = { type: 'COMPONENT_SET', name: DOC_BLOCK_SET, children: [] };
+  return { root: { findAllWithCriteria: (c: { types?: readonly string[] }) => (c.types?.includes('COMPONENT_SET') ? [...search(c), due] : search(c)) } } as unknown as T;
+};
 /** Whether the file holds the theme `_Doc-block` binds (its primary text color), the one need besides its sets. */
 export const docBlockThemed = async (api: Pick<DocBlockApi, 'variables'>): Promise<boolean> =>
   !!byTail(api.variables ? await api.variables.getLocalVariablesAsync() : [], BLOCK_COLORS.primary);
@@ -290,8 +301,9 @@ export const docBlockThemed = async (api: Pick<DocBlockApi, 'variables'>): Promi
 /**
  * Build `_Doc-block` on `page` unless it is there already, from the file's Badge, Tag, List.Item and Divider sets and
  * its semantic variables. Never throws for a missing piece: what the build needs and the file lacks is returned.
+ * `build` off (#5826: Docs keeps no usage panel and no spec), one already there is still repaired, and none is built.
  */
-export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Promise<DocBlockResult> => {
+export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage, build = true): Promise<DocBlockResult> => {
   const out: DocBlockResult = { status: 'skipped', missing: [], misses: [] };
   const has = page.findOne?.((node) => {
     const n = node as { type?: unknown; name?: unknown };
@@ -302,6 +314,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     const repaired = repairDocBlock(has, api, misses);
     return { ...out, status: 'present', repaired, misses: [...new Set(misses)] };
   }
+  if (!build) return out;
   const sets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[];
   const setOf = (name: string) => sets.find((s) => s.type === 'COMPONENT_SET' && s.name === name);
   const parts = Object.fromEntries(Object.entries(BLOCK_PARTS).map(([k, p]) => [k, setOf(p.set)])) as Record<keyof typeof BLOCK_PARTS, DNode | undefined>;
@@ -463,28 +476,42 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
  *  host turn after the build (JOB 128). A host that never lists it gets each panel's own "No specimen" line, as before. */
 export const LISTED_TRIES = 30;
 export const LISTED_WAIT_MS = 16;
-/** Whether a fresh instance of `_Doc-block`'s Specimen block lists the `Specimen` property: what each usage panel's
- *  specimen needs (`showSpecimen`, `doc-panel.ts`). The probe instance is removed at once. No template, or no Specimen
- *  block, is true: there is nothing to wait for, and the panel names what it lacks. */
-const specimenListed = (api: Pick<DocBlockApi, 'root'>): boolean => {
-  const set = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[]).find((n) => n.type === 'COMPONENT_SET' && n.name === DOC_BLOCK_SET);
-  const i = (set?.children ?? []).find((m) => m.name === docBlockVariant('Specimen'))?.createInstance?.() as (DNode & { componentProperties?: Record<string, unknown>; remove?(): void }) | undefined;
+type Specimen = DNode & { componentProperties?: Record<string, { value?: unknown }>; setProperties?(p: Record<string, unknown>): void; getMainComponentAsync?(): Promise<{ id?: string } | null>; remove?(): void };
+/** #4900: whether a Specimen block shows the component `id`, read off its `specimen` layer. Its property can't say: it
+ *  holds the new value whether or not the layer followed. True where the layer can't be read. */
+export const specimenShows = async (block: unknown, id: string): Promise<boolean> => {
+  const at = (n: DNode): DNode | undefined => (n.children ?? []).reduce<DNode | undefined>((f, c) => f ?? (c.name === 'specimen' ? c : at(c)), undefined);
+  const main = await (at(block as DNode) as Specimen | undefined)?.getMainComponentAsync?.();
+  return !main || main.id === id;
+};
+/** Whether a fresh Specimen block lists the `Specimen` property and shows the component it is set to: what each usage
+ *  panel's specimen needs (`showSpecimen`, `doc-panel.ts`). It is set to a component of the file that isn't the property's
+ *  default. The probe is removed at once. No template, or no Specimen block, is true: there is nothing to wait for, and the
+ *  panel names what it lacks. */
+const specimenReady = async (api: Pick<DocBlockApi, 'root'>): Promise<boolean> => {
+  const sets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[];
+  const i = (sets.find((n) => n.type === 'COMPONENT_SET' && n.name === DOC_BLOCK_SET)?.children ?? []).find((m) => m.name === docBlockVariant('Specimen'))?.createInstance?.() as Specimen | undefined;
   if (!i) return true;
-  try { return Object.keys(i.componentProperties ?? {}).some((k) => k === SPECIMEN || k.startsWith(`${SPECIMEN}#`)); }
-  finally { i.remove?.(); }
+  try {
+    const [key, held] = Object.entries(i.componentProperties ?? {}).find(([k]) => k === SPECIMEN || k.startsWith(`${SPECIMEN}#`)) ?? [];
+    if (!key) return false;
+    const other = sets.filter((n) => (DOC_BLOCK_DEFS as readonly string[]).includes(String(n.name))).flatMap((n) => n.children ?? []).find((m) => m.id && m.id !== held?.value);
+    if (!other) return true;
+    i.setProperties?.({ [key]: other.id });
+    return await specimenShows(i, other.id!);
+  } finally { i.remove?.(); }
 };
 /**
- * #4900: WAIT FOR `_Doc-block` TO BE LISTED ON ITS INSTANCES before a usage panel is drawn from it. The set lists the
- * `Specimen` property `ensureDocBlock` adds at once, but on the owner's Mac a new instance listed it only from the host's
- * next turn (JOB 128): a first run drew Tag's panel straight after building the template, and its anatomy specimens kept
- * the swap's Badge default, "_Doc-block has no Specimen property", while its Theming specimens, drawn after the panel's
- * first fresh font load, and every later panel, were right. So the waiting panels (`main.ts`, `docBlockNow`) are drawn
- * once a probe instance lists it, handing the thread back (`wait`) between probes, at most `LISTED_TRIES` times. True once
- * listed; false when it never was, and the panels are drawn regardless.
+ * #4900: WAIT UNTIL A NEW SPECIMEN BLOCK SHOWS WHAT IT IS SET TO before a usage panel is drawn from a template built in the
+ * same run. The owner's Mac was behind in two ways: a new instance listed the `Specimen` property only from the host's next
+ * turn (JOB 128), and once it was listed and set, the example still showed the template's Badge (JOB 133). So the waiting
+ * panels (`main.ts`, `docBlockNow`) are drawn once a probe shows another component, handing the thread back (`wait`)
+ * between probes, at most `LISTED_TRIES` times. False when it never did: the panels are drawn regardless, and each names
+ * an example that didn't change.
  */
 export const docBlockListed = async (api: Pick<DocBlockApi, 'root'>, wait: () => Promise<void>): Promise<boolean> => {
   for (let k = 0; ; k++) {
-    if (specimenListed(api)) return true;
+    if (await specimenReady(api)) return true;
     if (k >= LISTED_TRIES) return false;
     await wait();
   }
@@ -501,7 +528,8 @@ export const builtDocBlockItem = (r: DocBlockResult | null): string =>
 export const docBlockNote = (r: DocBlockResult): string => {
   if (r.status === 'present') return r.misses.length ? `, ${DOC_BLOCK_SET} kept (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : '';
   if (r.status === 'built') return `, built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}`;
+  if (!r.missing.length) return '';   // #5826: nothing in Docs needs it
   const sets = r.missing.filter((m) => m !== 'theme');
   const needs = [...(r.missing.includes('theme') ? ['run Update file with Theme ticked'] : []), ...(sets.length ? [`build ${sets.join(', ')}`] : [])];
-  return `, ${DOC_BLOCK_SET} not built: usage panels need it. ${needs.join(' and ').replace(/^./, (c) => c.toUpperCase())}, then run Set up file again`;
+  return `, ${DOC_BLOCK_SET} not built: usage sheets need it. ${needs.join(' and ').replace(/^./, (c) => c.toUpperCase())}, then run Set up file again`;
 };

@@ -44,8 +44,8 @@ import { isDerived } from '../state/verdict';
 import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
   iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageKeyOf, pageSteps, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rolesIn,
-  setBandPalette, setBandStep, setCenter, setGradientsOn, setRowOverride, setStopPalette, setStopPosition, setStopStep,
-  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, setInverseTier, setSurfaceBase, setSurfaceTier, stepHex, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
+  setBandPalette, setBandStep, setCenter, gradientLine, ownGradients, setGradientsOn, setRowOverride, setStopPalette, setStopPosition, setStopStep,
+  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, groundHexOf, setInverseTier, setSurfaceBase, setSurfaceTier, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
 } from '../state/fills-input';
 import { GLASS_NAME_HINT, GLASS_SOURCES, addGlassRole, glassLabel, glassNameRefusal, readGlassRoles, removeGlassRole, setGlassAlpha, setGlassSource, sourceOf } from '../state/glass-input';
@@ -71,6 +71,14 @@ const RAISED_COPY = {
   link: (lever: string): string => `Set by ${lever}`,
 } as const;
 
+/** The question the Gradients switch asks before it takes the brand's own gradients out (#6058). DRAFT for the owner, in
+ *  the mode-off confirm's words. */
+const GRADIENTS_OFF = {
+  title: (n: number): string => `Turn off Gradients: drops ${n} gradient${n === 1 ? '' : 's'}`,
+  back: 'Turning Gradients on again in this session brings them back.',
+  action: 'Turn off Gradients',
+} as const;
+
 /** Something drawn that search can hide and a refusal can mark. */
 type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement };
 
@@ -87,6 +95,8 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   let lastEdited: string | null = null;
   /** True while the re-pair confirm is open under the Icon section's Pair button (Q52, Q61). */
   let confirmPair = false;
+  /** True while the Gradients switch asks before it takes the brand's own gradients out (#6058). */
+  let confirmGradients = false;
   let items: Item[] = [];
   /** The open picker's focus, by role, from the last draw. */
   const pickers = new Map<string, () => void>();
@@ -544,7 +554,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const against = tf
       ? (roles[tf.ink] ? { hex: roles[tf.ink]!.hex, name: tf.ink, floor: tf.floor } : null)
       : res.against && res.against !== 'self' && (res.min ?? 0) > 0
-        ? { hex: roles[res.against]?.hex ?? (() => { const d = res.against!.lastIndexOf('.'); return stepHex(res.against!.slice(0, d), res.against!.slice(d + 1)) ?? '#ffffff'; })(), name: res.against, floor: res.min!, ...(also.length ? { also } : {}) }
+        ? { hex: groundHexOf(roles, res.against) ?? '#ffffff', name: res.against, floor: res.min!, ...(also.length ? { also } : {}) }
         : null;
     const ratio = !tf && res.against && res.against !== 'self' && typeof res.ratio === 'number'
       ? (against?.also?.length ? worstRatio(res.hex, against) : res.ratio) : null;
@@ -731,9 +741,24 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const b = leverBlock('gradients', { forId: 'p3-gradients-switch' });
     const on = !!brandState.gradients;
     const sw = switchButton('p3-gradients-switch', 'Gradients', 'gradients-switch',
-      (v) => edit('gradients', () => setGradientsOn(v)));
+      (v) => {
+        if (v || !ownGradients().length) { edit('gradients', () => setGradientsOn(v)); return; }
+        confirmGradients = true;
+        render();
+      });
     sw.set(on);
     b.el.querySelector('.p3-lever-head')?.append(sw.el);
+    // #6058: turning off asks when the brand has gradients of its own, as turning a mode off does, and lists them.
+    if (confirmGradients && ownGradients().length && !isDerived(currentMode)) {
+      const ul = h('ul', 'p3-confirm-list');
+      for (const g of ownGradients()) ul.append(h('li', undefined, gradientLine(g)));
+      b.ctl.append(inlineConfirm('gradients-off-confirm', {
+        title: GRADIENTS_OFF.title(ownGradients().length), body: [ul, GRADIENTS_OFF.back], action: GRADIENTS_OFF.action,
+        onConfirm: () => { confirmGradients = false; edit('gradients', () => setGradientsOn(false)); },
+        onCancel: () => { confirmGradients = false; render(); },
+        back: () => root.querySelector<HTMLElement>('[data-p3="gradients-switch"]'),
+      }));
+    } else confirmGradients = false;
     // Read-only in a derived mode (owner decision Q59), brand-wide as they are: the frame holds the panel (N-3 A).
     if (on) {
       const list = hook(h('div', 'p3-glist'), 'gradient-list');
@@ -934,7 +959,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     filter();
     if (focusGlassName) { focusGlassName = false; root.querySelector<HTMLElement>('#p3-glass-name')?.focus({ preventScroll: true }); }
     if (focusKey) {
-      again(focusStep ? (same) => same.find((n) => n.dataset.step === focusStep) : undefined)?.focus({ preventScroll: true });
+      (again(focusStep ? (same) => same.find((n) => n.dataset.step === focusStep) : undefined)
+        // Unpair and Pair are one button whose hook says its state, so pressing either lands on the other (#6064).
+        ?? (/^icons-(un)?pair$/.test(focusKey) ? root.querySelector<HTMLElement>('[data-p3="icons-unpair"], [data-p3="icons-pair"]') : null))?.focus({ preventScroll: true });
       // A control that is disabled after the edit (Return to Auto, once there is nothing to return) cannot hold
       // focus; the open picker's current step takes it, so Escape still reaches the picker.
       if (!root.contains(document.activeElement) && openRole) pickers.get(openRole)?.();
@@ -954,7 +981,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length : null);
   };
 
-  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openRole = null; confirmPair = false; render(); }), subscribe('search', filter));
+  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openRole = null; confirmPair = false; confirmGradients = false; render(); }), subscribe('search', filter));
   // Leaving the page clears its count, so the next page's search starts from its own.
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();

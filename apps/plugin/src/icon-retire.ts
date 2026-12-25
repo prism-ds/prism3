@@ -28,9 +28,10 @@
  *                          icon's key is taken out of them instead (`unlist`). A property nobody can read counts as one.
  *   not counted            a count that failed is not a count of zero.
  *   edited meanwhile       it reads differently after the count than before the first read (`faceOf`).
- *
- * WHAT IT CAN'T SEE (owner decision Q5 A, 2026-12-22; #5709): an edit the record has no field for, such as a glyph moved
- * or rotated, a blend mode, or a stroke's dashes or caps. The row and the guide say so.
+ *   set by hand            something Prism3 never leaves on an icon, which its record has no field for (#5709): a blend mode,
+ *                          a turn, a lock, an export setting (`setByHand`), or a component property.
+ *   not where it was drawn the glyph's place or size, or the icon's size, isn't the one its SVG gives (`asDrawn`). Its record
+ *                          can't say who changed it: a person, or a brand's own drawing from before.
  *
  * ── TWO READS, AND THE SECOND DECIDES ────────────────────────────────────────────────────────────────────
  *
@@ -43,10 +44,11 @@
  * Not executor code: `write-components.ts` does not import it, so it moves no `EXECUTOR_REVISION`.
  */
 import { COMPONENT_RENAMES } from '@prism3/engine';
-import { brandIconNames, componentDefs, componentDescription, figmaAnatomyMembers, planSetProperties, standaloneComponentDescription, withIconFallbacks, type BrandIcons } from '@prism3/engine/components';
+import { brandIconNames, componentDefs, componentDescription, figmaAnatomyMembers, glyphInkBox, planSetProperties, standaloneComponentDescription, withIconFallbacks, type BrandIcons } from '@prism3/engine/components';
 import { byWhy } from '../../studio/src/state/update-scope';
 import { failureDetail } from './apply-summary';
 import { SWAP_TARGET } from './build-deps';
+import { setByHand } from './by-hand';
 import { STAMP_SHAPE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, faceOf, markUnproven, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
 import { NS } from './persist-figma';
 import { ownDescription } from './update-plan';
@@ -70,7 +72,7 @@ export const retireNames = (icons: BrandIcons | undefined): Set<string> => {
 
 type PropDef = { type?: string; defaultValue?: unknown; preferredValues?: readonly { type: string; key: string }[] };
 export type Live = {
-  id: string; name: string; key?: string; type?: string; description?: string; parent?: Live | null; children?: readonly Live[]; removed?: boolean;
+  id: string; name: string; key?: string; type?: string; description?: string; documentationLinks?: readonly unknown[]; parent?: Live | null; children?: readonly Live[]; removed?: boolean;
   componentPropertyDefinitions?: Record<string, PropDef>;
   editComponentProperty?(key: string, edit: { preferredValues: { type: string; key: string }[] }): string;
   getSharedPluginData?(ns: string, k: string): string;
@@ -78,7 +80,7 @@ export type Live = {
   getInstancesAsync?(): Promise<unknown>;
   remove(): void;
 };
-type Root = { findAllWithCriteria(c: { types: string[] }): readonly unknown[] };
+export type Root = { findAllWithCriteria(c: { types: string[] }): readonly unknown[] };
 
 const stamped = (n: Live): boolean => { try { return STAMP_SHAPE.test(n.getSharedPluginData?.(NS, STAMP_KEY) ?? ''); } catch { return false; } };
 /** Whether `n` is a Prism3 icon under one of `names`. A name from before a rename counts as the name it has now. */
@@ -92,8 +94,9 @@ export type IconKept = { name: string; why: string };
 /** What the check offers: the icons a ticked delete would act on, and the ones it would leave, each with why. */
 export type IconOffer = { offer: { id: string; name: string }[]; kept: IconKept[] };
 /** What the apply did. `failed`: the host refused these removals. `gone`: someone else deleted these while the update ran.
- *  `listed`: the sets whose swap list still names a removed icon, each with why. `skipped`: the update stopped, so none was tried. */
-export type IconsRetired = { removed: string[]; kept: IconKept[]; failed: IconKept[]; gone: string[]; listed: IconKept[]; skipped?: true };
+ *  `listed`: the sets whose swap list still names a removed icon, each with why. `skipped`: the update stopped, so none was tried.
+ *  `stopped`: a person pressed Stop with this many still to do (#5884). */
+export type IconsRetired = { removed: string[]; kept: IconKept[]; failed: IconKept[]; gone: string[]; listed: IconKept[]; skipped?: true; stopped?: number };
 export const noneRetired = (): IconsRetired => ({ removed: [], kept: [], failed: [], gone: [], listed: [] });
 
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;
@@ -120,6 +123,7 @@ export const RETIRE_COPY = {
   gone: (name: string): string => `${name} was already deleted.`,
   listed: (x: IconKept): string => `${x.name} still lists a removed icon in its swap menu (${x.why}).`,
   skipped: 'No icons were removed, because the update stopped first.',
+  stopped: (k: number): string => `${n(k, 'more icon')} stayed because the update was stopped first.`,
   head: (k: number): string => (k ? `removed ${n(k, 'unused icon')}` : 'no icons removed'),
 } as const;
 
@@ -159,9 +163,39 @@ export const holdUnproven = async (icons: readonly unknown[], rewrites: boolean,
   }
 };
 
+/** Where each icon's glyph sits on its artboard: left, top, width, height. The six retired ones are in no plan any more. */
+const RETIRED_INK: Record<string, readonly number[]> = {
+  'minus-filled': [5, 11, 14, 2], 'plus-filled': [5, 5, 14, 14], 'plus-circle': [2, 2, 20, 20], 'plus-circle-filled': [2, 2, 20, 20],
+  'eye-filled': [1.182, 3, 21.637, 18], 'eye-off-filled': [1.182, 1.394, 21.637, 21.213],
+};
+const ARTBOARD = 24;
+let ink: Map<string, readonly number[]> | undefined;
+const inkOf = (v: string): readonly number[] | undefined => {
+  if (!ink) {
+    ink = new Map(Object.entries(RETIRED_INK));
+    for (const p of figmaAnatomyMembers(componentDefs.find((d) => d.id === 'icon')!, { swapTarget: SWAP_TARGET })) {
+      const box = glyphInkBox(/ d="([^"]*)"/.exec(p.root.glyphSvg ?? '')?.[1] ?? '');
+      if (typeof box !== 'string') ink.set(String(p.coord.name), [box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY]);
+    }
+  }
+  return ink.get(v);
+};
+/** The icon at its artboard's size, with its one glyph where Prism3's SVG puts it. Curves are sampled, so to a tenth. */
+const asDrawn = (c: Live): boolean => {
+  type Box = Live & { x?: number; y?: number; width?: number; height?: number };
+  const v = c.name.slice(PREFIX.length), want = inkOf(RENAMED.get(v) ?? v), at = c as Box, [g, ...more] = (c.children ?? []) as Box[];
+  const near = (a: number | undefined, b: number): boolean => Math.abs((a ?? NaN) - b) < 0.1;
+  return !!want && !!g && !more.length && near(at.width, ARTBOARD) && near(at.height, ARTBOARD) && [g.x, g.y, g.width, g.height].every((x, i) => near(x, want[i]));
+};
+/** What the record has no field for, or `null`. Awaits nothing, so the delete asks it again in the turn that removes. */
+const unrecorded = (c: Live): string | null => {
+  try { if (setByHand(c) || Object.keys(c.componentPropertyDefinitions ?? {}).length || c.documentationLinks?.length) return RETIRE_COPY.edited; } catch { return RETIRE_COPY.edited; }
+  return asDrawn(c) ? null : RETIRE_COPY.early;
+};
+
 /** Why an icon stays whatever uses it, or `null`. Everything but the instance count. */
 const keepReason = async (c: Live): Promise<string | null> => {
-  const why = await recordReason(c);
+  const why = await recordReason(c) ?? unrecorded(c);
   if (why) return why;
   // The description under the deprecation marks, against the one Prism3 recorded.
   const text = ownDescription(String(c.description ?? ''));
@@ -187,7 +221,7 @@ export const placesOf = (xs: readonly Live[]): string[] => [...new Set(xs.map((x
 const placedByHand = (x: Live): boolean => !above(x).some((p) => p.type === 'INSTANCE' || (p.type === 'COMPONENT' && stamped(p)));
 
 /** Everything that can hold component properties: each set, and each component that is no set's variant. */
-const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }) as readonly Live[]).filter((h) => h.parent?.type !== 'COMPONENT_SET');
+export const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }) as readonly Live[]).filter((h) => h.parent?.type !== 'COMPONENT_SET');
 /** Built by Prism3 and still its to update. A Duplicate's records name the nodes it was copied from, so it is the
  *  designer's here, as a set whose updates are off is. */
 export const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
@@ -260,10 +294,13 @@ export const offerIcons = async (root: Root, icons: readonly unknown[], names: R
 /** THE DELETE, after every set is written: each icon in `ids`, read again in full, removed only if nothing keeps it. `out` is
  *  the caller's, filled as it goes, so a run that throws part-way still says what it removed. `root` is the FILE's root, never the
  *  run's kept search: a component made while the update ran counts. */
-export const retireIcons = async (root: Root, ids: readonly string[], names: ReadonlySet<string>, out: IconsRetired, breathe?: () => Promise<void>): Promise<void> => {
+export const retireIcons = async (root: Root, ids: readonly string[], names: ReadonlySet<string>, out: IconsRetired, breathe?: () => Promise<void>, stop?: () => boolean): Promise<void> => {
   const live = new Map(iconsIn(root).map((c) => [c.id, [c, c.name]] as const));
-  const keys = new Set<string>();
-  for (const id of new Set(ids)) {
+  const keys = new Set<string>(), todo = [...new Set(ids)];
+  // #5884: Stop is read before each icon, and again after its count, so one pressed meanwhile keeps it.
+  const halted = (i: number): boolean => !!stop?.() && !!(out.stopped = todo.length - i);
+  for (const [i, id] of todo.entries()) {
+    if (halted(i)) break;
     const [c, name] = live.get(id) ?? [undefined, 'An icon'];
     try {
       if (!c || (!gone(c) && !isRetired(c, c.name, names))) { out.kept.push({ name, why: RETIRE_COPY.changed }); continue; }
@@ -273,10 +310,11 @@ export const retireIcons = async (root: Root, ids: readonly string[], names: Rea
         await breathe?.();
         const uses = await instancesOf(c);
         // Nothing is awaited from here to `remove()`.
-        why = !uses ? RETIRE_COPY.uncounted : uses.length ? RETIRE_COPY.used(uses.length, placesOf(uses)) : namedBy(c, holdersIn(root), false) ?? (faceOf(c) === was ? null : RETIRE_COPY.changed);
+        why = !uses ? RETIRE_COPY.uncounted : uses.length ? RETIRE_COPY.used(uses.length, placesOf(uses)) : namedBy(c, holdersIn(root), false) ?? (faceOf(c) === was && !unrecorded(c) ? null : RETIRE_COPY.changed);
       }
       if (gone(c)) out.gone.push(name);
       else if (why) out.kept.push({ name, why });
+      else if (halted(i)) break;
       else {
         const key = c.key;
         try { c.remove(); } catch (e) { out.failed.push({ name, why: failureDetail(e) }); continue; }
@@ -293,6 +331,6 @@ export const retireIcons = async (root: Root, ids: readonly string[], names: Rea
 
 /** What the run says of it, for the verdict's lines. */
 export const retiredLines = (r: IconsRetired): string[] => r.skipped ? [RETIRE_COPY.skipped]
-  : [...(r.removed.length ? [RETIRE_COPY.removed(r.removed)] : []), ...byWhy(r.kept).map(RETIRE_COPY.keptLine), ...r.gone.map(RETIRE_COPY.gone), ...retireFaults(r)];
+  : [...(r.removed.length ? [RETIRE_COPY.removed(r.removed)] : []), ...byWhy(r.kept).map(RETIRE_COPY.keptLine), ...r.gone.map(RETIRE_COPY.gone), ...(!r.stopped ? [] : r.removed.length || r.kept.length ? [RETIRE_COPY.stopped(r.stopped)] : [RETIRE_COPY.skipped]), ...retireFaults(r)];
 /** The lines that make the result a warning: a removal the host refused, and a swap list it would not let go of. */
 export const retireFaults = (r: IconsRetired | undefined): string[] => r ? [...r.failed.map(RETIRE_COPY.failed), ...r.listed.map(RETIRE_COPY.listed)] : [];

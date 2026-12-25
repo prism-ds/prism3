@@ -11,7 +11,8 @@
  *   · the scope line while the plugin scans, and the coverage line after, read from the report's own `scope` and
  *     `coverage` (S1's sidecar holds neither, so they come from the report, as S1's PR said they would);
  *   · the pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme;
- *   · the action palette's three choices, each the draft's button in that palette (Q-SR8 A);
+ *   · the action palette's three choices, each a square of the draft's button fill beside its name, as Q5484.2 A
+ *     draws them (Q-SR8 A had them as the draft's buttons);
  *   · the fonts the scan found, for the families' control (Q-SR9 A);
  *   · "Use these" (Q-SR11 A): the confirmed draft through the normal compile and contrast checks, a failure shown first.
  *
@@ -28,15 +29,36 @@ export const START_COPY = {
   area: 'Start',
   title: 'Start',
   fromFile: 'From this Figma file',
-  fromFileHint: 'Reads the selection, or this page when nothing is selected. Nothing in the file changes.',
+  // #5563, DRAFT: a scan somebody stopped, over the review of what it had read.
+  partial: 'You stopped this scan, so only what it had read is here.',
   openScan: 'Open a scan',
   openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).',
   saveScan: 'Save the scan',
   // #5345 (the start dialog's sources, now Start's): the color, example and design.md cards. "Start from a color" and the
   // examples' line are the owner's DRAFT list (comment 7795302498); the design.md card keeps the dialog's title.
-  fromColor: 'Start from a color',
+  // Q-FR2 A (the owner, 2026-12-24; the drawing in "The first run and the Components page"): with no brand open the brand color
+  // leads and the other ways in are one quiet list. Every string here is DRAFT. The web has no Figma file to add a brand to.
+  lead: (host: 'figma' | 'web'): string => (host === 'figma' ? 'Make a brand, then add it to this file.' : 'Make a brand, then export it.'),
+  fromColor: 'Start from your brand color',
+  colorHint: 'Prism3 builds the shades, text colors and components from it. Everything can be changed later.',
+  others: 'Other ways to start',
+  importHint: 'A brand brief saved from Prism3.',
+  pasteInstead: 'Paste',
+  blank: 'Start blank',
+  blankHint: 'Gray, with every setting at its default.',
+  fromFileHint: 'Reads the colors, type and spacing already in it.',
+  noFrames: 'This file has no frames to read yet.',
+  chooseScan: 'Scan…',
+  preview: 'Preview in this color',
+  previewOf: 'A button, a text field, a tag and seven shades in this color.',
+  previewCancel: 'Cancel', previewContinue: 'Continue', previewTag: 'Tag', previewField: 'Text field',
   examples: 'Explore an example',
-  examplesHint: 'Opens in a new project. This file is not changed.',
+  // Q5484.6 A: what choosing one does today. Each sentence is said only where it is true: with no brand open there is none to
+  // replace, and the web has no Figma file.
+  examplesHint: (host: 'figma' | 'web', open: boolean): string =>
+    [open ? 'Replaces the brand open here.' : '', host === 'figma' ? 'The Figma file changes only when you update it.' : ''].filter(Boolean).join(' '),
+  // #5979, DRAFT: in the add mode, under the ways in that open a new project rather than add a brand.
+  replacesHint: 'Opens in a new project, in place of the open brand.',
   importMd: 'Import a design.md',
   // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
   addTitle: 'Add a brand to this file',
@@ -72,8 +94,18 @@ export const START_COPY = {
   refused: (why: string): string => `The engine refused this draft: ${why}`,
   scanFailed: (why: string): string => (why ? `The scan stopped: ${why}` : 'The scan stopped'),
   notAReport: (why: string): string => `This file is not a scan Prism3 can read: ${why}`,
+  // #4869, DRAFT for the owner: the web fetches the review as a file of its own. It could not be had; and it came from a newer
+  // Studio than the page that is open.
+  reviewMissing: 'The review didn’t load. Check your connection, then open the scan again.',
+  reviewOutdated: 'The review didn’t load. Reload the page, then open the scan again.',
   scanAgain: 'Scan again',
   startOver: 'Start over',
+  // #6061: DRAFT for the owner.
+  overTitle: 'Start over?',
+  overBody: 'Your choices in this review are not saved anywhere else. Export the draft first to keep them.',
+  overGo: 'Discard choices',
+  lacks: (parts: readonly string[]): string => `it has no ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ` : ''}${parts[parts.length - 1]}`,
+  misshapen: 'part of it is not in the form a scan has',
   // #5563 Track 1, part 1: the overview of what the scan found. Every string is DRAFT (#5563), pre-approved by the owner.
   overviewTitle: 'What the scan found',
   overviewRaw: 'Raw values',
@@ -105,9 +137,10 @@ export const RADIUS_STEPS = [0, 0.5, 1, 1.5, 2] as const;
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** DRAFT (Q-SR12 A): the scope line while the plugin scans. */
-export const scopeLine = (p: { from: 'selection' | 'current-page'; frames: number; layers: number }): string =>
-  `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
+/** DRAFT (Q-SR12 A): the scope line while the plugin scans. A whole file is read a page at a time, so it names the page (#5563). */
+export const scopeLine = (p: { from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }): string =>
+  p.from === 'whole-file' ? `Reading the whole file: ${p.pages ? `page ${p.page} of ${p.pages}, ` : ''}${plural(p.layers, 'layer', 'layers')}`
+  : `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
 
 /** The share of layers bound to a style or a variable, over every usage the report sums (`bindingSummary`), as a whole
  *  percent. Read from the report, never from the seed. */
@@ -152,7 +185,11 @@ export const overviewOf = (r: FileFactsReport): Overview => {
     return { key, label, distinct: new Set(raw.map(valueOf)).size, uses, bound: all.reduce((n, x) => n + x.layers, 0) - uses, share: 0 };
   }).filter((g) => g.uses > 0);
   const raw = groups.reduce((n, g) => n + g.uses, 0);
-  for (const g of groups) g.share = Math.round((100 * g.uses) / raw);
+  // Whole percents that add up to 100: each rounded down, then the points left over to the largest remainders, in order.
+  const over = (g: OverviewGroup): number => (100 * g.uses) % raw;
+  for (const g of groups) g.share = Math.floor((100 * g.uses) / raw);
+  let left = groups.length ? 100 - groups.reduce((n, g) => n + g.share, 0) : 0;
+  for (const g of [...groups].sort((a, b) => over(b) - over(a))) if (left-- > 0) g.share++;
   return { raw, distinct: groups.reduce((n, g) => n + g.distinct, 0), pages: r.coverage.pages, groups };
 };
 /** A category's share for the legend: `<1%` for a share that rounds to nothing. */
@@ -179,17 +216,40 @@ export const saveScanName = (fileName: string | null | undefined): string => {
   return id === UNNAMED_ID ? 'file-facts.json' : `${id}.file-facts.json`;
 };
 
-/** A report read for review: refused, in the engine's words, when its format is not one this engine reads. Its id is
- *  the scanned file's name (`draftId`). */
+/** The parts of a scan the review reads. A report with the right format can still lack one (#6061): an agent wrote it. */
+const PARTS = ['coverage', 'bindingSummary', 'scope.pages', 'styles.text', 'usage.paints', 'usage.spacing', 'usage.radii',
+  'usage.typography.fontFamilies', 'usage.typography.fontWeights', 'usage.typography.fontSizes', 'usage.typography.lineHeights'] as const;
+const partOf = (r: unknown, path: string): unknown => path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | null | undefined)?.[k], r);
+
+/** A report read for review: refused, in the engine's words, when its format is not one this engine reads, and by name
+ *  when it lacks a part the review draws. Its id is the scanned file's name (`draftId`). */
 export const reviewOfReport = (report: unknown, fileName: string | null = null): { report: FileFactsReport; review: Review } | { error: string } => {
   try {
     const r = report as FileFactsReport;
     if (!r || typeof r !== 'object') throw new Error('it holds no JSON object');
     requireFactsFormat(r.format);
-    return { report: r, review: reviewFromSeed(seedFromFacts(r, draftId(fileName))) };
+    const lacks: string[] = PARTS.filter((p) => { const v = partOf(r, p); return p === 'coverage' || p === 'bindingSummary' ? !v || typeof v !== 'object' : !Array.isArray(v); });
+    // A `coverage` that is there and holds no counts would read "undefined layers".
+    if (!lacks.includes('coverage')) for (const n of ['layers', 'pages'] as const) if (typeof r.coverage[n] !== 'number') lacks.push(`coverage.${n}`);
+    if (lacks.length) throw new Error(START_COPY.lacks(lacks));
+    // The seed and every reading the screen draws, taken here once: a row in the wrong form is refused now, not by a blank
+    // page later.
+    try {
+      const review = reviewFromSeed(seedFromFacts(r, draftId(fileName)));
+      if (!Number.isFinite(boundShare(r))) throw new Error();
+      coverageLine(r); scopeOfReport(r); overviewOf(r); fileFonts(r); candidatesOf(r, review);
+      return { report: r, review };
+    } catch { throw new Error(START_COPY.misshapen); }
   } catch (e) {
     return { error: (e as Error).message };
   }
+};
+
+/** Whether kept choices are choices about this review (Q5976.4.5): the same form, over the same proposals. A build that
+ *  reads the scan another way proposes other values, and its review can't hold them. */
+export const samePicks = (fresh: Review, kept: Review): boolean => {
+  const form = (r: Review): string => JSON.stringify([r?.format, r?.seedRule, Object.entries(r?.picks ?? {}).map(([k, p]) => [k, p?.proposed ?? null])]);
+  return form(fresh) === form(kept);
 };
 
 /** Every font family the scan saw (usage and text styles), most-used first, for the families' list (Q-SR9 A). */
@@ -242,6 +302,25 @@ const roleHex = (input: BrandInput, role: string): string => {
   return m.roles[role]?.hex ?? '#000000';
 };
 const firstFamily = (f: string | readonly string[] | null | undefined): string | null => (typeof f === 'string' ? f : f?.[0] ?? null);
+/** What Start's preview draws of a brand that isn't chosen yet (Q-FR2 A): its light mode, whatever the panel's own theme is. */
+export type BrandPreview = { readonly surface: string; readonly text: string; readonly hint: string; readonly fill: string; readonly onFill: string; readonly ink: string; readonly edge: string; readonly field: string; readonly tag: string; readonly tagInk: string; readonly shades: readonly string[] };
+const SHADES = [25, 100, 300, 450, 600, 750, 950];
+export const brandPreview = (input: BrandInput): BrandPreview | null => {
+  try {
+    const theme = brandTheme(input), roles = resolveAllModes(theme)[0].roles;
+    const hex = (role: string): string => roles[role].hex;
+    const steps = theme.palettes.find((p) => p.palette === 'primary')!.steps;
+    return {
+      surface: hex('background.primary'), text: hex('text.primary'), hint: hex('text.secondary'),
+      fill: hex('interactive.primary.fill.rest'), onFill: hex('interactive.primary.on-fill'), ink: hex('interactive.primary.text.rest'), edge: hex('interactive.primary.border.rest'),
+      field: hex('field.border.rest'), tag: hex('foreground.brand-subtle'), tagInk: hex('text.brand'),
+      shades: SHADES.map((n) => steps.find((x) => x.num === n)!.hex),
+    };
+  } catch {
+    return null;
+  }
+};
+
 /** The pinned preview's colors in the draft theme's first mode: the page, its text, and the main action. `null` when
  *  the engine refuses the draft. */
 export const previewOf = (input: BrandInput): PreviewColors | null => {

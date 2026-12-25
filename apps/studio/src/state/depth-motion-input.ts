@@ -22,8 +22,8 @@
  * TWO BYTE-LEVEL TRAPS, KEPT ON PURPOSE (the S9 scoping report; changing either is a behavior change):
  *   · Light's shadow tint is written ONE KEY AT A TIME (`shadow.tint.hue`, then `shadow.tint.amount`), so a
  *     brand can hold a partial `{ hue }` and the engine fills the other key from its default;
- *   · outside Light, a shadow slider that lands EXACTLY on the brand value it was drawn against clears the
- *     mode's override (pruned), so no redundant "equals the brand" override lingers.
+ *   · outside Light, a shadow slider that lands EXACTLY on the unset value it was drawn against (the brand's, or black
+ *     for a dark mode's tint, `inheritedShadow`) clears the mode's override (pruned), so no redundant override lingers.
  * Tempo commits through `applyFull()` at the caller (#800).
  */
 import { EASING_ROLE_DEFAULTS } from '@prism3/engine';
@@ -47,12 +47,22 @@ export const shadowOverride = (mode: string, key: ShadowKey): number | undefined
 /** The brand's AUTHORED tint (`shadow.tint`), possibly partial, or `undefined`. */
 export const authoredTint = (): { hue?: number; amount?: number } | undefined => brandState.shadow?.tint;
 
+/** The value `mode` takes for `key` while it is unset. The brand's, except the tint amount in a dark mode that sets no tint
+ *  hue: a dark shadow is black unless the mode asks for a tint (#5792), so there it is 0. An added brand's light and dark
+ *  hold one tint between them, and the engine gives it to light alone, so its dark mode is black whatever hue is set
+ *  (#6218, owner decision A, 2026-12-24). */
+export const inheritedShadow = (mode: string, key: ShadowKey): number | null => {
+  const custom = brandState.customModes?.find((m) => m.name === mode);
+  const dark = mode === 'dark' || custom?.base === 'dark', tints = custom?.brand === undefined && shadowOverride(mode, 'tint.hue') !== undefined;
+  return dark && key === 'tint.amount' && !tints ? 0 : brandShadowValue(key);
+};
+
 /** One shadow key. In Light: writes `shadow.<key>` (the tint one key at a time, so a partial tint stays
  *  partial). In another mode: writes `modeLevers[mode].shadow.<key>`, or clears it (pruned) when `v` is
- *  `undefined` (the Auto reset) or lands exactly on `brandValue`, the brand value the slider was drawn against
- *  (`brandShadowValue(key)` unless the caller passes the one it drew). Returns whether the mode holds an
+ *  `undefined` (the Auto reset) or lands exactly on `brandValue`, the unset value the slider was drawn against
+ *  (`inheritedShadow(mode, key)` unless the caller passes the one it drew). Returns whether the mode holds an
  *  override after the write; always `false` in Light, which IS the brand value. */
-export const setShadow = (mode: string, key: ShadowKey, v: number | undefined, brandValue: number | null = brandShadowValue(key)): boolean => {
+export const setShadow = (mode: string, key: ShadowKey, v: number | undefined, brandValue: number | null = inheritedShadow(mode, key)): boolean => {
   if (mode === 'light') { setPath(brandState, `shadow.${key}`, v); return false; }
   const overriding = v !== undefined && v !== brandValue;
   setModeLever(mode, `shadow.${key}`, overriding ? v : undefined);

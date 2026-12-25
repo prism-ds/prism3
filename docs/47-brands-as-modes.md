@@ -124,8 +124,8 @@ happens when a second brand's new modes would take a name the file already has i
 
 Owner, on §4 question C (PR #4696, comment 7256043709), A: `harbor-light` and `harbor-dark`. Under the brand layer
 (§2.16) these are the engine's internal per-appearance modes of an added brand. They are not Figma mode names, since
-`color`'s modes stay the appearances, and a consumer meets them only in a two-brand file's DTCG and CSS until phase 8's
-`data-brand`. The rule lives in `brandModeName`.
+`color`'s modes stay the appearances, and a consumer meets them only in a two-brand file's DTCG and in the older `data-theme` names of its CSS,
+where `data-brand` (§3 step 8) is the way to pick a brand. The rule lives in `brandModeName`.
 
 ### 2.14 Decided (2026-11-29, #4472): an added brand may add new color and font primitives; its sizes, radius, spacing and motion come from the shared scales
 
@@ -315,6 +315,33 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
 7. **Studio.** The brand switcher (§2.8), Add a brand, and contrast per pair.
 8. **Consumers and MCP.** `data-brand` CSS, shadcn and Tailwind per brand, `theme_brand` taking brands, contrast
    failures keyed by brand and appearance.
+   **`data-brand` in the token CSS, built (2026-12-23).** `@prism3/tokens`, `cli.ts --css` and `export_theme`'s `css` answer
+   `data-brand="<brand>"` beside `data-theme="light|dark|hc-light|hc-dark"`, each on any element at any depth. An element
+   takes its nearest brand in its nearest mode. A brand's name is its mode in Figma's `brand` (§2.16), and the token names
+   don't change. With no `data-theme` above it a brand follows the OS.
+   - **How.** "Nearest" can't be said with descendant selectors, so each brand and mode has one `@scope` rule
+     (`brandSelectors`, `packages/tokens/sd.ship.mjs`). It holds only the names that can differ between the file's brands and
+     modes (`buildBrandScope`), 286 of Prism3's 940, since every other is inherited. Prism3's CSS goes from 165 KB to
+     179 KB gzipped.
+   - **Compatibility.** Every rule and selector from before is unchanged, so `data-theme="brand-b-dark"` still works, and is
+     what a browser without `@scope` falls back on. A file with one brand ships the same bytes. No guaranteed name moves, so
+     `CONTRACT_VERSION` stays (§2.10).
+   - **The engine says which mode is whose** in the canonical tree (`$extensions.prism3.brands`), so whatever holds the tree
+     can write CSS per brand.
+   - **A brand without one of the file's modes** shows its light there. Only a mode started from dark in a file with Dark off
+     makes one (§4.6).
+   - Gates: `lint-brand-css.ts` nests both attributes in Chromium and compares each element with its nearest pair and with
+     the Figma emission; `check-package.mjs` [BRAND] holds each rule to the engine's tree.
+   **shadcn, Tailwind and the MCP, built (2026-12-23).** The shadcn/ui and Tailwind themes answer the same `data-brand`, on any
+   element, beside shadcn's `.dark` (`brandRules`, `packages/engine/web-themes.ts`). They set only what differs. A radius,
+   font or easing two brands don't share is read from `--<key>-value`, as shadows are (#4309), because Tailwind writes a
+   literal into each utility. Light inside dark stays out, as in stock shadcn, and so does high contrast, which those
+   themes don't carry (Q-WB1, #4472 comment 7984629868, open; built as recommended). A file with one brand ships the same bytes.
+   `theme_brand` and `export_theme` take `brands`, a list added to `brand` by `addBrandAsModes`. The result lists every brand
+   with its modes and what the file kept, and each contrast failure carries `brand` and `appearance` (Q-WB2, same comment,
+   open; built as recommended). A call with one brand returns what it did.
+   Gates: `lint-brand-css.ts` [THEME] compiles both themes in stock Tailwind and compares each nested element with the token
+   CSS; `lint-shadcn-contrast.ts` measures Brand B; `test.ts` #4472 MCP brands (a) to (e).
 9. **Guides and skills.** `prism3-theme`, `prism3-build-ui`, and a public guide.
 
 The proposal's risks and its gates per phase are in #4472's comment 7200650159 and not restated here: the color

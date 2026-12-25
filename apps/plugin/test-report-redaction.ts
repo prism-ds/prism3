@@ -320,8 +320,8 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
 // message fails by name. The phrases are literals typed here.
 {
   const src = (await import('node:fs')).readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
-  for (const phrase of ['No canvas labels for ${defId}: Figma refused the write (', 'No usage panel for ${defId}: Figma refused the write (',
-    'No spec panel for ${def.id}: Figma refused the write (', 'not drawn, Figma refused the write (', 'the named version could not be saved (',
+  for (const phrase of ['No canvas labels for ${defId}: Figma refused the write (', '${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (',
+    'No specs sheet for ${def.id}: Figma refused the write (', 'not drawn, Figma refused the write (', 'the named version could not be saved (',
     'the engine could not plan it (']) {
     const at = src.indexOf(phrase);
     ok(at >= 0 && src.startsWith('${failureDetail(e)})', at + phrase.length),
@@ -443,6 +443,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['agent-write-guard.ts', 'const errText', 'data', "the node writes' `refused` and their handler-threw message, agent data only (#5316)"],
   ['agent-writes.ts', 'const errText', 'data', "set-properties' `refused` details, agent data only (#5316)"],
   ['build-deps.ts', 'DependencyBuildError', 'data', 'thrown, and posted by main.ts and update-apply.ts with failureDetail'],
+  ['brand-def.ts', 'try { brandTheme(input)', 'engine', "why a saved brand can't be used (#6076): it goes to the verdict's causes, never its lines"],
   ['canvas-furniture.ts', 'furniture:', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
   ['dev-commands.ts', 'run-code:', 'data', 'a dev-only command, answered to the agent'],
   ['host-detail.ts', 'e instanceof Error ? e.message', 'helper', 'failureDetail itself'],
@@ -455,6 +456,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['main.ts', "type: 'update-check'", 'data', "Update file's check error, not Activity"],
   ['main.ts', "type: 'style-guide-catalog'", 'data', "the Style guides page's catalog error, not Activity"],
   ['main.ts', "type: 'scan-error'", 'data', "Start's scan error (#2075 S2), on Start's own line, not Activity"],
+  ['main.ts', "type: 'layer-scan-error'", 'data', "the layer scan's error (#5563), which no screen reads yet, not Activity"],
   ['main.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the engine's refusal sentence; a host throw posts failureDetail"],
   ['main.ts', "type: 'panels-clean-result'", 'data', "Clean up's panel tab, not Activity"],
   ['main.ts', 'planOverride(stored, changes)', 'data', 'sink.data; the refusal line is fixed text'],
@@ -463,7 +465,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   // The whole file: the MCP paste runtime inside `use_figma`, whose results go to the MCP caller, never the panel.
   ['mcp-steps.ts', '', 'data', 'the MCP paste runtime: results go to the MCP caller, never the panel'],
   ['persist-figma.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the bar Reset's read: the engine's refusal sentence, in `saved-input`'s error, which the panel does not show; a host throw posts failureDetail"],
-  ['panel-census.ts', 'node.remove?.()', 'data', "Clean up's panel tab, not Activity"],
+  ['panel-census.ts', 'misses.push(', 'data', "Clean up's panel tab, not Activity"],
   ['preload-fonts.ts', "'load failed'", 'data', 'the apply line names the face only'],
   ['prune-figma.ts', 'counts.failed.push', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
   ['theme-ports.ts', '/Limited to (\\d+) modes?/i.exec(', 'data', "the mode probe's cap: only the number it parses is kept, posted as the refusal's count and agent data"],
@@ -513,7 +515,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
       ['an unreadable set', `⚠ 1 misses (set -> definitions UNREADABLE on the combine-time handle (${fd(e)}) and READABLE on a freshly-resolved one)`],
       ['the slot carry', unkeptLine('Card', { kind: 'rows', bytes: 0, refused: fd(e) })],
       ['the marking', `✗ write failed — ${partialWriteItem({ loose: 2, parked: 0, frame: null, intoExistingSet: 0, markError: fd(e) })}`],
-      ['the contrast note', `The saved brand did not resolve (${fd(e)}), so the contrast column reads "—"`],
+      ['the contrast note', `The saved brand did not resolve (${fd(e)}), so contrast reads "—"`],
       ['the restore', `Saved brand not restored — ${fd(e)}`],
       // #4690 review: an animation entry the host refused, in the shape `write-animation-styles.ts` pushes it.
       ['an animation entry', `Animation styles: 59 (+59); 1 value not written: Dialog/enter/panel/default: the scale entry ('Scale') was not added, Figma refused the write (${fd(e)})`],

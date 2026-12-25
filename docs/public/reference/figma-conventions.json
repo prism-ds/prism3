@@ -51,9 +51,7 @@
               "icon-button",
               "icon-button-destructive",
               "icon-button-neutral",
-              "flush-icon-button",
-              "flush-icon-button-destructive",
-              "flush-icon-button-neutral"
+              "flush-icon-button"
             ],
             "usagePanelLead": "icon-button"
           },
@@ -96,6 +94,14 @@
               "radio-group"
             ],
             "usagePanelLead": "radio-row"
+          },
+          {
+            "name": "↳ Choice tile",
+            "components": [
+              "choice-tile",
+              "choice-tile-group"
+            ],
+            "usagePanelLead": "choice-tile-group"
           },
           {
             "name": "↳ Switch",
@@ -491,7 +497,7 @@
         "kind": "components",
         "page": "↳ Icons & assets",
         "section": "Foundations",
-        "members": 86,
+        "members": 90,
         "variantProperties": [],
         "values": [
           "button/apple-pay-black",
@@ -542,6 +548,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -550,6 +557,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -562,6 +570,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -574,6 +583,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",
@@ -1190,7 +1200,7 @@
         "kind": "component set",
         "page": "↳ Icon button",
         "section": "Components",
-        "members": 60,
+        "members": 120,
         "variantProperties": [
           {
             "name": "shape",
@@ -1204,6 +1214,13 @@
             "values": [
               "default",
               "inverse"
+            ]
+          },
+          {
+            "name": "tone",
+            "values": [
+              "neutral",
+              "primary"
             ]
           },
           {
@@ -1238,118 +1255,6 @@
           ]
         },
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button.md"
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "name": "FlushIconButton.Destructive",
-        "figmaName": "flush-icon-button-destructive",
-        "kind": "component set",
-        "page": "↳ Icon button",
-        "section": "Components",
-        "members": 60,
-        "variantProperties": [
-          {
-            "name": "shape",
-            "values": [
-              "flush",
-              "round"
-            ]
-          },
-          {
-            "name": "surface",
-            "values": [
-              "default",
-              "inverse"
-            ]
-          },
-          {
-            "name": "size",
-            "values": [
-              "medium",
-              "small",
-              "large"
-            ]
-          },
-          {
-            "name": "state",
-            "values": [
-              "rest",
-              "hover",
-              "pressed",
-              "focus-visible",
-              "disabled"
-            ]
-          }
-        ],
-        "properties": [
-          {
-            "name": "swap icon",
-            "type": "INSTANCE_SWAP",
-            "swapTarget": "icon/placeholder"
-          }
-        ],
-        "codeOnly": {
-          "states": [
-            "inactive"
-          ]
-        },
-        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button-destructive.md"
-      },
-      {
-        "id": "flush-icon-button-neutral",
-        "name": "FlushIconButton.Neutral",
-        "figmaName": "flush-icon-button-neutral",
-        "kind": "component set",
-        "page": "↳ Icon button",
-        "section": "Components",
-        "members": 60,
-        "variantProperties": [
-          {
-            "name": "shape",
-            "values": [
-              "flush",
-              "round"
-            ]
-          },
-          {
-            "name": "surface",
-            "values": [
-              "default",
-              "inverse"
-            ]
-          },
-          {
-            "name": "size",
-            "values": [
-              "medium",
-              "small",
-              "large"
-            ]
-          },
-          {
-            "name": "state",
-            "values": [
-              "rest",
-              "hover",
-              "pressed",
-              "focus-visible",
-              "disabled"
-            ]
-          }
-        ],
-        "properties": [
-          {
-            "name": "swap icon",
-            "type": "INSTANCE_SWAP",
-            "swapTarget": "icon/placeholder"
-          }
-        ],
-        "codeOnly": {
-          "states": [
-            "inactive"
-          ]
-        },
-        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button-neutral.md"
       },
       {
         "id": "toggle-button",
@@ -1837,7 +1742,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/checkbox-group.md"
       },
       {
@@ -1961,8 +1875,140 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/radio-group.md"
+      },
+      {
+        "id": "choice-tile",
+        "name": "ChoiceTile",
+        "figmaName": "choice-tile",
+        "kind": "component set",
+        "page": "↳ Choice tile",
+        "section": "Components",
+        "members": 120,
+        "variantProperties": [
+          {
+            "name": "selection",
+            "values": [
+              "unchecked",
+              "checked"
+            ]
+          },
+          {
+            "name": "indicator",
+            "values": [
+              "radio",
+              "checkbox"
+            ]
+          },
+          {
+            "name": "status",
+            "values": [
+              "default",
+              "error"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "small",
+              "large"
+            ]
+          },
+          {
+            "name": "state",
+            "values": [
+              "rest",
+              "hover",
+              "pressed",
+              "focus-visible",
+              "disabled"
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "label",
+            "type": "TEXT"
+          },
+          {
+            "name": "icon",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ swap icon",
+            "type": "INSTANCE_SWAP",
+            "swapTarget": "icon/placeholder"
+          },
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
+        "codeOnly": {
+          "states": [
+            "read-only"
+          ]
+        },
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile.md"
+      },
+      {
+        "id": "choice-tile-group",
+        "name": "ChoiceTile.Group",
+        "figmaName": "choice-tile-group",
+        "kind": "component set",
+        "page": "↳ Choice tile",
+        "section": "Components",
+        "members": 48,
+        "variantProperties": [
+          {
+            "name": "columns",
+            "values": [
+              "3",
+              "1",
+              "2",
+              "4"
+            ]
+          },
+          {
+            "name": "selection mode",
+            "values": [
+              "single",
+              "multiple"
+            ]
+          },
+          {
+            "name": "status",
+            "values": [
+              "default",
+              "error"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "small",
+              "large"
+            ]
+          }
+        ],
+        "properties": [],
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile-group.md"
       },
       {
         "id": "switch-control",
@@ -2115,6 +2161,10 @@
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
             "swapTarget": "icon/placeholder"
+          },
+          {
+            "name": "label",
+            "type": "BOOLEAN"
           },
           {
             "name": "message",
@@ -3073,7 +3123,7 @@
       },
       {
         "id": "_breadcrumb-separator",
-        "name": "BreadcrumbSeparator",
+        "name": "Breadcrumb.Separator",
         "figmaName": "_breadcrumb-separator",
         "kind": "component set",
         "private": true,
@@ -3094,7 +3144,7 @@
       },
       {
         "id": "breadcrumb-item",
-        "name": "BreadcrumbItem",
+        "name": "Breadcrumb.Item",
         "figmaName": "breadcrumb-item",
         "kind": "component set",
         "page": "↳ Breadcrumbs",
@@ -3772,9 +3822,9 @@
           {
             "name": "header",
             "values": [
+              "value",
               "both",
               "label",
-              "value",
               "none"
             ]
           },
@@ -3921,6 +3971,10 @@
           }
         ],
         "properties": [
+          {
+            "name": "label",
+            "type": "BOOLEAN"
+          },
           {
             "name": "message",
             "type": "BOOLEAN"
@@ -4464,6 +4518,16 @@
         ]
       },
       {
+        "component": "choice-tile-group",
+        "property": "items",
+        "settings": {
+          "minChildren": 1
+        },
+        "preferred": [
+          "choice-tile"
+        ]
+      },
+      {
         "component": "tag-group",
         "property": "items",
         "settings": {
@@ -4769,6 +4833,8 @@
       "radio-control",
       "radio-row",
       "radio-group",
+      "choice-tile",
+      "choice-tile-group",
       "switch-control",
       "switch-row",
       "select",
@@ -4784,8 +4850,6 @@
       "_accordion-indicator",
       "accordion",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "list-item",
       "list",
       "segmented-control-segment",

@@ -13,7 +13,7 @@
  * `tree: below the table level nothing carries a box`; REM on by default → `draw: the defaults (H4–H9) …`; the
  * selection always sent as keys → `draw: every table selected sends no tables filter …`.
  */
-import { recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
+import { addOf, changedOf, recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0;
@@ -260,6 +260,18 @@ console.log('#4762 style guides in Update file');
     `#5410 back and forth: Chosen, All, None and Chosen again keeps the list; None empties the queue; Chosen with no list starts from the tables the file holds (${JSON.stringify(round.list)})`);
   const reAll = withAdded(CURRENT, recOf({ choice: 'all', list: [PAL] }), new Set([1]), null);
   ok(reAll.choice === 'all' && reAll.added.length === N0 && same(reAll.list, [PAL]), `#5410 add under All queues every table again and stays All (${reAll.choice}, ${reAll.added.length})`);
+}
+
+/* #5817: what a save sends. Expected typed here. (mutation: `changedOf` answering all of `next` → `#5817 one option`) */
+{
+  const was = readSaved({ tables: ['a'], view: null, opt: { header: 'dark', rem: true }, added: ['a'], choice: 'chosen', list: ['a'] })!;
+  const sends = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+  ok(sends(changedOf(was, { ...was, opt: { ...was.opt, header: 'light' } }), { opt: { header: 'light' } }), '#5817 one option: a save sends that option, and nothing of the others, the tables or the choice');
+  ok(sends(changedOf(was, { ...was, choice: 'all' }), { choice: 'all' }) && sends(changedOf(was, { ...was, added: ['a', 'b'], list: ['a', 'b'] }), { added: ['a', 'b'], list: ['a', 'b'] }), '#5817 a choice, an add: each sends its own fields');
+  ok(sends(changedOf(null, was), was), '#5817 no record yet: the whole of it');
+  // #5948 (mutation: `addOf` sending `changedOf` alone → this)
+  ok(sends(addOf(was, { ...was, view: 'C:core' }), { sent: { view: 'C:core', choice: 'chosen', added: ['a'], list: ['a'] }, over: { added: ['a'], list: ['a'] } }),
+    '#5948 an add: it sends the choice, the queue and the list even when none changed here, and the two it knew');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

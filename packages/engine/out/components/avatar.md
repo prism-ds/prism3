@@ -63,12 +63,12 @@ Use an avatar to show who something belongs to: the author of a comment, the per
 - **Focus:** Never focusable. A button holding an avatar carries the focus ring.
 - **Screen readers:** img, with the name as its accessible name, when the avatar is the only sign of who it is. None, hidden from assistive technology, when the name is visible beside it.
 
-  Informative, when the avatar is the only sign of who it is: give the photo an alt, or the container an aria-label for the initials and the glyph, that is the name, "Jane Doe", never "Avatar of Jane Doe" and never the initials. Decorative, when the name is visible beside it: alt="" and aria-hidden="true", so the name is read once. The name stays the same when the photo fails to load. With presence, the status joins the name, "Jane Doe, online", and the dot is aria-hidden. Use the name as the interface shows it: when the screen shows "Jane D.", the name is "Jane D.", never more of the record. The name is translatable; nothing in the avatar mirrors except the dot's corner.
+  Informative, when the avatar is the only sign of who it is: put `role="img"` and an `aria-label` on the container, and `aria-hidden="true"` on the photo, the initials and the glyph inside it. The label is the name, "Jane Doe", never "Avatar of Jane Doe" and never the initials. Decorative, when the name is visible beside it: alt="" and aria-hidden="true", so the name is read once. The name stays the same when the photo fails to load. With presence, the status joins the name, "Jane Doe, online", and the dot is aria-hidden. Use the name as the interface shows it: when the screen shows "Jane D.", the name is "Jane D.", never more of the record. The name is translatable; nothing in the avatar mirrors except the dot's corner.
 
 ### WCAG
 
 - 1.1.1 Non-text Content (the name is the text alternative, and an empty alternative when the avatar is decorative)
-- 1.4.1 Use of Color, as intent (presence is in the accessible name as a word, so the dot color is never the only signal)
+- 1.4.1 Use of Color, as intent (presence is a word in the accessible name for screen readers, and a word shown nearby for everyone else, because the dots differ by color alone)
 - 1.4.3 Contrast (the initials, `color.text.primary` on `color.foreground.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)
 - 1.4.11 Non-text Contrast, as intent (the presence dot is Badge's, separated from the picture by a ring in the page color)
 - 4.1.2 Name, Role, Value (an informative avatar exposes the name; a decorative one exposes nothing)
@@ -106,13 +106,15 @@ Write the name the way the interface writes it next to the avatar, with the same
 | `decorative` | boolean | `false` | no | Set it when the name is already visible beside the avatar, as in a list row or a comment header. The avatar is then hidden from assistive technology, so the name is not read twice. |
 | `shape` | enum: 'circular' \| 'square' | `circular` | no | circular = a person. square = a team, an organization or an app. The shape also picks the glyph shown when there is no photo and no name. |
 | `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' \| 'x-large' | `medium` | no | x-small = 20px, for dense lists and inline mentions. small = 24px, the size of a medium icon. medium = 32px, the default. large = 40px. x-large = 64px, for a profile header. Below medium the initials are one letter. |
-| `presence` | enum: 'online' \| 'away' \| 'busy' \| 'offline' | — | no | Shows a status dot on the bottom corner, in the badge tone for the status: online = success, away = warning, busy = danger, offline = neutral. Absent, there is no dot. The status is also added to the accessible name, so color is never the only signal. |
+| `presence` | enum: 'online' \| 'away' \| 'busy' \| 'offline' | — | no | Shows a status dot on the bottom corner, in the badge tone for the status: online = success, away = warning, busy = danger, offline = neutral. Absent, there is no dot. The accessible name carries the status for screen readers only, so show the word nearby for everyone else. |
 | `getInitials` | function | — | no | Replaces the default initials rule, for names it does not fit. The default takes the first letters of the first and last words, uppercased, one letter for a one-word name, the part before the at sign of an email address, and one character for a Chinese, Japanese or Korean name. |
 | `fallbackDelay` | number | — | no | How long to wait before showing the initials while the photo loads, so a fast photo does not flash the initials first. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

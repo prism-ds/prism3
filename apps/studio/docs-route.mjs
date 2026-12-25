@@ -9,15 +9,16 @@
  * studio's and the plugin's Docs links open (`index.html`, served at `/docs/`, #2637 Q384); the site build fails
  * without any of them.
  *
- * Guide pages (#3176, Q3176.3 A): `guides/<name>.html` is not a file. Both hosts draw it from `guides/<name>.md` with
- * `renderGuide` (`docs-markdown.mjs`): `serveDocs` on request, and the site build through `guidePages()`, so the two
- * answer the same bytes. The agent entry points (#5171) are drawn the same way, from `llms.txt`: `agentEntryPoints()`.
+ * Drawn pages (#3176, Q3176.3 A; #5983): the home page is `index.html`'s content in the shell, `_page.html`, and
+ * `<section>/<name>.html`, for a guide, a release note or a report, is not a file.
+ * Both hosts draw it from `<section>/<name>.md` with `renderPage` (`docs-markdown.mjs`): `serveDocs` on request, and the
+ * site build through `drawnPages()`, so the two answer the same bytes. The agent entry points (#5171) are drawn the same way, from `llms.txt`: `agentEntryPoints()`.
  * A file whose name starts with `_` (the page template) is neither served nor copied.
  */
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderGuide } from './docs-markdown.mjs';
+import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 export const DOCS_DIR = resolve(root, '../../docs/public');
@@ -32,6 +33,7 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 };
 export const contentType = (file) => TYPES[extname(file)] ?? 'application/octet-stream';
 
@@ -42,15 +44,16 @@ export const docsFiles = () => readdirSync(DOCS_DIR, { recursive: true, withFile
   .map((e) => relative(DOCS_DIR, join(e.parentPath, e.name)).split(sep).join('/'))
   .sort();
 
-const GUIDES_DIR = join(DOCS_DIR, 'guides');
+/** The site's 404 page. Vercel serves the root's `404.html` for any address nothing is at. */
+export const missingPage = () => renderMissing(DOCS_DIR);
 
-/** Every guide page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: one per
- *  `guides/<name>.md`. */
-export const guidePages = () => readdirSync(GUIDES_DIR)
+/** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, then one
+ *  per `<section>/<name>.md`. */
+export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR) }, ...SECTIONS.flatMap((section) => readdirSync(join(DOCS_DIR, section))
   .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
   .map((f) => f.slice(0, -3))
   .sort()
-  .map((name) => ({ path: `guides/${name}.html`, html: renderGuide(GUIDES_DIR, name) }));
+  .map((name) => ({ path: `${section}/${name}.html`, html: renderPage(DOCS_DIR, section, name) })))];
 
 const LINK = /\]\(([^)\s]+)\)/g;
 const isRelative = (url) => !/^([a-z]+:|\/)/i.test(url);
@@ -78,10 +81,11 @@ export const agentEntryPoints = () => {
   return [{ path: 'llms.txt', text: rootLlms(llms) }, { path: 'llms-full.txt', text: full }, { path: 'docs/llms-full.txt', text: full }];
 };
 
-/** The guide page a request path names, as HTML, or null. */
-const guidePage = (urlPath) => {
-  const m = /^\/docs\/guides\/([\w-]+)\.html$/.exec(decodeURIComponent(urlPath.split('?')[0]));
-  return m ? renderGuide(GUIDES_DIR, m[1]) : null;
+/** The drawn page a request path names, as HTML, or null. A section's folder answers with its index, as the deploy does. */
+const drawnPage = (urlPath) => {
+  if (/^\/docs\/(index\.html)?$/.test(urlPath.split('?')[0])) return renderHome(DOCS_DIR);
+  const m = /^\/docs\/([\w-]+)\/(?:([\w.-]+)\.html)?$/.exec(decodeURIComponent(urlPath.split('?')[0]));
+  return m ? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
 };
 
 /** What a request path names under `docs/public/`, or null when it is outside the route or outside the directory. */
@@ -117,19 +121,26 @@ export const docsPath = (urlPath) => {
   return null;
 };
 
+/** Whether a request path decodes to something a file could be named. */
+const readable = (path) => { try { return !decodeURIComponent(path).includes('\0'); } catch { return false; } };
+
 /** Answer a `/docs` request, or an agent entry point at the root, and return true, or return false for any other path. */
 export const serveDocs = (req, res) => {
   const path = req.url.split('?')[0];
   const entry = path.endsWith('.txt') && agentEntryPoints().find((e) => path === `/${e.path}`);
   if (entry) { res.writeHead(200, { 'content-type': TYPES['.txt'], 'cache-control': 'no-store' }); res.end(entry.text); return true; }
   if (path !== '/docs' && !path.startsWith(DOCS_ROUTE)) return false;
+  // Every read below decodes the path. One that can't be decoded, or that holds a NUL no file name can, is answered here.
+  if (!readable(path)) { res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }); res.end('bad request: that address can\'t be read\n'); return true; }
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }
-  const page = guidePage(req.url);
+  const page = drawnPage(req.url);
   if (page !== null) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(page); return true; }
   const file = docsPath(req.url);
+  if (!file && !/\.(?!html$)\w+$/.test(path)) { res.writeHead(404, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(missingPage()); return true; }
   if (!file) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`not found: ${path}\n`); return true; }
   res.writeHead(200, { 'content-type': contentType(file), 'cache-control': 'no-store' });
-  createReadStream(file).pipe(res);
+  // A file that goes away between the check and the read ends this answer, not the server.
+  createReadStream(file).on('error', () => res.destroy()).pipe(res);
   return true;
 };

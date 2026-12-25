@@ -65,7 +65,7 @@
     },
     {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -505,7 +505,7 @@
     },
     {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -1299,6 +1299,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -1441,6 +1444,190 @@
       "sizeDefault": "medium"
     },
     {
+      "id": "choice-tile",
+      "name": "ChoiceTile",
+      "category": "form",
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible",
+        "disabled",
+        "read-only"
+      ],
+      "projectedStates": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible",
+        "disabled"
+      ],
+      "axes": {
+        "selection": [
+          "unchecked",
+          "checked"
+        ],
+        "indicator": [
+          "radio",
+          "checkbox"
+        ],
+        "size": [
+          "medium",
+          "small",
+          "large"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "props": [
+        {
+          "name": "value"
+        },
+        {
+          "name": "label"
+        },
+        {
+          "name": "description"
+        },
+        {
+          "name": "icon"
+        },
+        {
+          "name": "validation",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "name": "disabled",
+          "default": false
+        },
+        {
+          "name": "readOnly",
+          "default": false
+        },
+        {
+          "name": "size",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        }
+      ],
+      "sizes": [
+        "medium",
+        "small",
+        "large"
+      ],
+      "sizeDefault": "medium"
+    },
+    {
+      "id": "choice-tile-group",
+      "name": "ChoiceTile.Group",
+      "category": "form",
+      "states": [],
+      "projectedStates": [],
+      "axes": {
+        "columns": [
+          "3",
+          "1",
+          "2",
+          "4"
+        ],
+        "selectionMode": [
+          "single",
+          "multiple"
+        ],
+        "size": [
+          "medium",
+          "small",
+          "large"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "props": [
+        {
+          "name": "label"
+        },
+        {
+          "name": "items"
+        },
+        {
+          "name": "selectionMode",
+          "default": "single",
+          "values": [
+            "single",
+            "multiple"
+          ]
+        },
+        {
+          "name": "columns",
+          "default": "3",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "name": "value"
+        },
+        {
+          "name": "defaultValue"
+        },
+        {
+          "name": "onChange"
+        },
+        {
+          "name": "required",
+          "default": false
+        },
+        {
+          "name": "size",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "name": "name"
+        },
+        {
+          "name": "validation",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "name": "validationMessage"
+        },
+        {
+          "name": "disabled",
+          "default": false
+        }
+      ],
+      "sizes": [
+        "medium",
+        "small",
+        "large"
+      ],
+      "sizeDefault": "medium"
+    },
+    {
       "id": "code-input",
       "name": "CodeInput",
       "category": "form",
@@ -1476,6 +1663,10 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "hideLabel",
+          "default": false
         },
         {
           "name": "length",
@@ -2044,6 +2235,10 @@
         "surface": [
           "default",
           "inverse"
+        ],
+        "tone": [
+          "neutral",
+          "primary"
         ]
       },
       "props": [
@@ -2094,197 +2289,11 @@
           ]
         },
         {
-          "name": "isInactive",
-          "default": false
-        },
-        {
-          "name": "disabled",
-          "default": false
-        }
-      ],
-      "sizes": [
-        "medium",
-        "small",
-        "large"
-      ],
-      "sizeDefault": "medium"
-    },
-    {
-      "id": "flush-icon-button-destructive",
-      "name": "FlushIconButton.Destructive",
-      "category": "form",
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "projectedStates": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled"
-      ],
-      "axes": {
-        "shape": [
-          "flush",
-          "round"
-        ],
-        "size": [
-          "medium",
-          "small",
-          "large"
-        ],
-        "surface": [
-          "default",
-          "inverse"
-        ]
-      },
-      "props": [
-        {
-          "name": "icon"
-        },
-        {
-          "name": "aria-label"
-        },
-        {
-          "name": "aria-labelledby"
-        },
-        {
-          "name": "onClick"
-        },
-        {
-          "name": "type",
-          "default": "button",
+          "name": "tone",
+          "default": "neutral",
           "values": [
-            "button",
-            "submit",
-            "reset"
-          ]
-        },
-        {
-          "name": "shape",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        {
-          "name": "size",
-          "default": "medium",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "name": "surface",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
-          ]
-        },
-        {
-          "name": "isInactive",
-          "default": false
-        },
-        {
-          "name": "disabled",
-          "default": false
-        }
-      ],
-      "sizes": [
-        "medium",
-        "small",
-        "large"
-      ],
-      "sizeDefault": "medium"
-    },
-    {
-      "id": "flush-icon-button-neutral",
-      "name": "FlushIconButton.Neutral",
-      "category": "form",
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "projectedStates": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled"
-      ],
-      "axes": {
-        "shape": [
-          "flush",
-          "round"
-        ],
-        "size": [
-          "medium",
-          "small",
-          "large"
-        ],
-        "surface": [
-          "default",
-          "inverse"
-        ]
-      },
-      "props": [
-        {
-          "name": "icon"
-        },
-        {
-          "name": "aria-label"
-        },
-        {
-          "name": "aria-labelledby"
-        },
-        {
-          "name": "onClick"
-        },
-        {
-          "name": "type",
-          "default": "button",
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ]
-        },
-        {
-          "name": "shape",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        {
-          "name": "size",
-          "default": "medium",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "name": "surface",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
+            "neutral",
+            "primary"
           ]
         },
         {
@@ -4160,6 +4169,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -4168,6 +4178,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -4180,6 +4191,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -4192,6 +4204,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",
@@ -4252,6 +4265,7 @@
             "social/apple-mono",
             "social/discord",
             "social/discord-mono",
+            "social/discord-white",
             "social/dribbble",
             "social/dribbble-mono",
             "social/facebook",
@@ -4260,6 +4274,7 @@
             "social/figma-mono",
             "social/github",
             "social/github-mono",
+            "social/github-white",
             "social/google",
             "social/google-mono",
             "social/instagram",
@@ -4272,6 +4287,7 @@
             "social/messenger-mono",
             "social/pinterest",
             "social/pinterest-mono",
+            "social/pinterest-white",
             "social/reddit",
             "social/reddit-mono",
             "social/snapchat",
@@ -4284,6 +4300,7 @@
             "social/tumblr-mono",
             "social/twitch",
             "social/twitch-mono",
+            "social/twitch-white",
             "social/whatsapp",
             "social/whatsapp-mono",
             "social/x",
@@ -4397,6 +4414,9 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "description"
         },
         {
           "name": "items"
@@ -4572,7 +4592,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -4833,6 +4853,10 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "hideLabel",
+          "default": false
         },
         {
           "name": "value"
@@ -5101,9 +5125,9 @@
           "range"
         ],
         "header": [
+          "value",
           "both",
           "label",
-          "value",
           "none"
         ]
       },
@@ -5113,7 +5137,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -6596,6 +6620,10 @@
         {
           "name": "wording",
           "default": "plain"
+        },
+        {
+          "name": "fullWidth",
+          "default": false
         }
       ],
       "sizes": [
@@ -6625,16 +6653,6 @@
         "code-input-cell"
       ],
       "basis": "components named CodeInput or CodeInput.<variant>, where the suffix is not a role"
-    },
-    {
-      "kind": "variant family",
-      "name": "FlushIconButton",
-      "members": [
-        "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral"
-      ],
-      "basis": "components named FlushIconButton or FlushIconButton.<variant>, where the suffix is not a role"
     },
     {
       "kind": "variant family",
@@ -6681,6 +6699,7 @@
       "members": [
         "button-group",
         "checkbox-group",
+        "choice-tile-group",
         "menu-group",
         "radio-group",
         "tag-group"
@@ -6691,6 +6710,7 @@
       "kind": "role peers",
       "name": "*.Item",
       "members": [
+        "breadcrumb-item",
         "list-item",
         "menu-item",
         "pagination-item",
@@ -6703,7 +6723,6 @@
       "name": "button",
       "members": [
         "button",
-        "flush-icon-button",
         "icon-button"
       ],
       "basis": "button and every component that inherits from it, directly or through another"
@@ -6713,7 +6732,6 @@
       "name": "button-destructive",
       "members": [
         "button-destructive",
-        "flush-icon-button-destructive",
         "icon-button-destructive"
       ],
       "basis": "button-destructive and every component that inherits from it, directly or through another"
@@ -6723,7 +6741,7 @@
       "name": "button-neutral",
       "members": [
         "button-neutral",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "icon-button-neutral",
         "toggle-button",
         "toggle-icon-button"
@@ -6752,13 +6770,12 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "counter",
       "field-label",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6811,12 +6828,11 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "counter",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6862,11 +6878,10 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6897,8 +6912,6 @@
       "button-destructive",
       "button-neutral",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6930,9 +6943,8 @@
       "button-neutral",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6955,6 +6967,7 @@
     "read-only": [
       "card-number-field",
       "checkbox-row",
+      "choice-tile",
       "number-input",
       "password-field",
       "radio-row",
@@ -6974,13 +6987,12 @@
       "card-number-field",
       "checkbox-control",
       "checkbox-row",
+      "choice-tile",
       "code-input",
       "code-input-cell",
       "counter",
       "field-label",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -7062,6 +7074,19 @@
         ],
         "components": [
           "toggle-button"
+        ]
+      }
+    ],
+    "columns": [
+      {
+        "values": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "components": [
+          "choice-tile-group"
         ]
       }
     ],
@@ -7199,6 +7224,15 @@
         "components": [
           "_accordion-indicator",
           "accordion"
+        ]
+      },
+      {
+        "values": [
+          "checkbox",
+          "radio"
+        ],
+        "components": [
+          "choice-tile"
         ]
       }
     ],
@@ -7439,6 +7473,16 @@
       {
         "values": [
           "checked",
+          "unchecked"
+        ],
+        "components": [
+          "choice-tile",
+          "radio-control"
+        ]
+      },
+      {
+        "values": [
+          "checked",
           "indeterminate",
           "unchecked"
         ],
@@ -7448,20 +7492,22 @@
       },
       {
         "values": [
-          "checked",
-          "unchecked"
-        ],
-        "components": [
-          "radio-control"
-        ]
-      },
-      {
-        "values": [
           "off",
           "on"
         ],
         "components": [
           "switch-control"
+        ]
+      }
+    ],
+    "selectionMode": [
+      {
+        "values": [
+          "multiple",
+          "single"
+        ],
+        "components": [
+          "choice-tile-group"
         ]
       }
     ],
@@ -7492,17 +7538,6 @@
       },
       {
         "values": [
-          "flush",
-          "round"
-        ],
-        "components": [
-          "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral"
-        ]
-      },
-      {
-        "values": [
           "circle",
           "rect",
           "text"
@@ -7518,6 +7553,15 @@
         ],
         "components": [
           "progress"
+        ]
+      },
+      {
+        "values": [
+          "flush",
+          "round"
+        ],
+        "components": [
+          "flush-icon-button"
         ]
       }
     ],
@@ -7539,11 +7583,11 @@
           "checkbox-control",
           "checkbox-group",
           "checkbox-row",
+          "choice-tile",
+          "choice-tile-group",
           "counter",
           "field-label",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "icon-button",
           "icon-button-destructive",
           "icon-button-neutral",
@@ -7649,6 +7693,8 @@
           "checkbox-control",
           "checkbox-group",
           "checkbox-row",
+          "choice-tile",
+          "choice-tile-group",
           "code-input",
           "code-input-cell",
           "radio-control",
@@ -7794,8 +7840,6 @@
           "button-destructive",
           "button-neutral",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "focus-ring",
           "icon-button",
           "icon-button-destructive",
@@ -7855,6 +7899,15 @@
         ],
         "components": [
           "link"
+        ]
+      },
+      {
+        "values": [
+          "neutral",
+          "primary"
+        ],
+        "components": [
+          "flush-icon-button"
         ]
       }
     ],
@@ -8209,12 +8262,6 @@
         "id": "flush-icon-button"
       },
       {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
-      },
-      {
         "id": "icon-button"
       },
       {
@@ -8239,12 +8286,6 @@
     "aria-labelledby": [
       {
         "id": "flush-icon-button"
-      },
-      {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
       },
       {
         "id": "icon-button"
@@ -8406,6 +8447,18 @@
         ]
       }
     ],
+    "columns": [
+      {
+        "id": "choice-tile-group",
+        "default": "3",
+        "values": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      }
+    ],
     "connector": [
       {
         "id": "step-item",
@@ -8505,6 +8558,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -8552,13 +8608,22 @@
     ],
     "description": [
       {
+        "id": "checkbox-group"
+      },
+      {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile"
       },
       {
         "id": "dialog"
       },
       {
         "id": "menu-item"
+      },
+      {
+        "id": "radio-group"
       },
       {
         "id": "radio-row"
@@ -8619,6 +8684,14 @@
         "default": false
       },
       {
+        "id": "choice-tile",
+        "default": false
+      },
+      {
+        "id": "choice-tile-group",
+        "default": false
+      },
+      {
         "id": "code-input",
         "default": false
       },
@@ -8632,14 +8705,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": false
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": false
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": false
       },
       {
@@ -8884,6 +8949,10 @@
       {
         "id": "sign-in-button",
         "default": false
+      },
+      {
+        "id": "wallet-button",
+        "default": false
       }
     ],
     "getHref": [
@@ -8972,16 +9041,24 @@
     ],
     "hideLabel": [
       {
+        "id": "code-input",
+        "default": false
+      },
+      {
         "id": "counter",
         "default": true
       },
       {
         "id": "search-field",
+        "default": true
+      },
+      {
+        "id": "select",
         "default": false
       },
       {
         "id": "slider",
-        "default": false
+        "default": true
       }
     ],
     "hideTitle": [
@@ -9029,16 +9106,13 @@
         "id": "banner"
       },
       {
+        "id": "choice-tile"
+      },
+      {
         "id": "field-message"
       },
       {
         "id": "flush-icon-button"
-      },
-      {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
       },
       {
         "id": "icon-button"
@@ -9255,14 +9329,6 @@
         "default": false
       },
       {
-        "id": "flush-icon-button-destructive",
-        "default": false
-      },
-      {
-        "id": "flush-icon-button-neutral",
-        "default": false
-      },
-      {
         "id": "icon-button",
         "default": false
       },
@@ -9364,6 +9430,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "list"
       },
       {
@@ -9450,6 +9519,12 @@
       },
       {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile"
+      },
+      {
+        "id": "choice-tile-group"
       },
       {
         "id": "code-input"
@@ -9778,6 +9853,9 @@
         "id": "checkbox-row"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -9908,6 +9986,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -9916,6 +9995,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -9928,6 +10008,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -9940,6 +10021,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",
@@ -9995,6 +10077,9 @@
       },
       {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile-group"
       },
       {
         "id": "code-input"
@@ -10058,12 +10143,6 @@
       },
       {
         "id": "flush-icon-button"
-      },
-      {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
       },
       {
         "id": "icon-button"
@@ -10378,6 +10457,10 @@
         "default": false
       },
       {
+        "id": "choice-tile",
+        "default": false
+      },
+      {
         "id": "number-input",
         "default": false
       },
@@ -10447,6 +10530,10 @@
       },
       {
         "id": "checkbox-row",
+        "default": false
+      },
+      {
+        "id": "choice-tile-group",
         "default": false
       },
       {
@@ -10555,6 +10642,16 @@
         "default": false
       }
     ],
+    "selectionMode": [
+      {
+        "id": "choice-tile-group",
+        "default": "single",
+        "values": [
+          "single",
+          "multiple"
+        ]
+      }
+    ],
     "separator": [
       {
         "id": "breadcrumb-item",
@@ -10584,22 +10681,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": "flush",
-        "values": [
-          "flush",
-          "round"
-        ]
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": "flush",
-        "values": [
-          "flush",
-          "round"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": "flush",
         "values": [
           "flush",
@@ -10886,6 +10967,24 @@
         ]
       },
       {
+        "id": "choice-tile",
+        "default": "medium",
+        "values": [
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
+        "id": "choice-tile-group",
+        "default": "medium",
+        "values": [
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
         "id": "code-input",
         "default": "medium",
         "values": [
@@ -10934,24 +11033,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": "medium",
-        "values": [
-          "small",
-          "medium",
-          "large"
-        ]
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": "medium",
-        "values": [
-          "small",
-          "medium",
-          "large"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": "medium",
         "values": [
           "small",
@@ -11495,22 +11576,6 @@
         ]
       },
       {
-        "id": "flush-icon-button-destructive",
-        "default": "default",
-        "values": [
-          "default",
-          "inverse"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
-        "default": "default",
-        "values": [
-          "default",
-          "inverse"
-        ]
-      },
-      {
         "id": "focus-ring",
         "default": "default",
         "values": [
@@ -11610,6 +11675,14 @@
         ]
       },
       {
+        "id": "flush-icon-button",
+        "default": "neutral",
+        "values": [
+          "neutral",
+          "primary"
+        ]
+      },
+      {
         "id": "icon",
         "default": "inherit",
         "values": [
@@ -11702,24 +11775,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": "button",
-        "values": [
-          "button",
-          "submit",
-          "reset"
-        ]
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": "button",
-        "values": [
-          "button",
-          "submit",
-          "reset"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": "button",
         "values": [
           "button",
@@ -11874,6 +11929,22 @@
         ]
       },
       {
+        "id": "choice-tile",
+        "default": "default",
+        "values": [
+          "default",
+          "error"
+        ]
+      },
+      {
+        "id": "choice-tile-group",
+        "default": "default",
+        "values": [
+          "default",
+          "error"
+        ]
+      },
+      {
         "id": "code-input",
         "default": "default",
         "values": [
@@ -12006,6 +12077,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -12048,6 +12122,12 @@
       },
       {
         "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile"
+      },
+      {
+        "id": "choice-tile-group"
       },
       {
         "id": "code-input"
@@ -12226,25 +12306,17 @@
       "kind": "state set",
       "subject": "role peers: *.Item",
       "components": [
+        "breadcrumb-item"
+      ],
+      "detail": "breadcrumb-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
+    },
+    {
+      "kind": "state set",
+      "subject": "role peers: *.Item",
+      "components": [
         "list-item"
       ],
       "detail": "list-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
-    },
-    {
-      "kind": "state set",
-      "subject": "substrate: button",
-      "components": [
-        "flush-icon-button"
-      ],
-      "detail": "flush-icon-button differs from the group's common set [disabled, focus-visible, hover, inactive, pending, pressed, rest] — lacks pending"
-    },
-    {
-      "kind": "state set",
-      "subject": "substrate: button-destructive",
-      "components": [
-        "flush-icon-button-destructive"
-      ],
-      "detail": "flush-icon-button-destructive differs from the group's common set [disabled, focus-visible, hover, inactive, pending, pressed, rest] — lacks pending"
     },
     {
       "kind": "state set",
@@ -12308,6 +12380,14 @@
     },
     {
       "kind": "state not drawn",
+      "subject": "choice-tile",
+      "components": [
+        "choice-tile"
+      ],
+      "detail": "choice-tile declares the state read-only, which the design-file state axis does not draw"
+    },
+    {
+      "kind": "state not drawn",
       "subject": "code-input",
       "components": [
         "code-input"
@@ -12321,22 +12401,6 @@
         "flush-icon-button"
       ],
       "detail": "flush-icon-button declares the state inactive, which the design-file state axis does not draw"
-    },
-    {
-      "kind": "state not drawn",
-      "subject": "flush-icon-button-destructive",
-      "components": [
-        "flush-icon-button-destructive"
-      ],
-      "detail": "flush-icon-button-destructive declares the state inactive, which the design-file state axis does not draw"
-    },
-    {
-      "kind": "state not drawn",
-      "subject": "flush-icon-button-neutral",
-      "components": [
-        "flush-icon-button-neutral"
-      ],
-      "detail": "flush-icon-button-neutral declares the state inactive, which the design-file state axis does not draw"
     },
     {
       "kind": "state not drawn",
@@ -12489,6 +12553,16 @@
     },
     {
       "kind": "axis values",
+      "subject": "axis indicator",
+      "components": [
+        "_accordion-indicator",
+        "accordion",
+        "choice-tile"
+      ],
+      "detail": "the indicator axis takes 2 value sets — [chevron, plus-minus] in _accordion-indicator, accordion; [checkbox, radio] in choice-tile"
+    },
+    {
+      "kind": "axis values",
       "subject": "axis inset",
       "components": [
         "button",
@@ -12544,6 +12618,7 @@
       "subject": "axis selection",
       "components": [
         "checkbox-control",
+        "choice-tile",
         "nav-item",
         "pagination-item",
         "radio-control",
@@ -12554,7 +12629,7 @@
         "toggle-button",
         "toggle-icon-button"
       ],
-      "detail": "the selection axis takes 4 value sets — [selected, unselected] in nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, indeterminate, unchecked] in checkbox-control; [checked, unchecked] in radio-control; [off, on] in switch-control"
+      "detail": "the selection axis takes 4 value sets — [selected, unselected] in nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, unchecked] in choice-tile, radio-control; [checked, indeterminate, unchecked] in checkbox-control; [off, on] in switch-control"
     },
     {
       "kind": "axis values",
@@ -12562,15 +12637,13 @@
       "components": [
         "avatar",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
         "progress",
         "skeleton"
       ],
-      "detail": "the shape axis takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [flush, round] in flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress"
+      "detail": "the shape axis takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress; [flush, round] in flush-icon-button"
     },
     {
       "kind": "axis values",
@@ -12590,13 +12663,13 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "code-input",
         "code-input-cell",
         "counter",
         "field-label",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -12634,7 +12707,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, number-input, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, number-input, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",
@@ -12644,6 +12717,8 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "code-input",
         "code-input-cell",
         "field-message",
@@ -12662,7 +12737,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, number-input, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image"
+      "detail": "the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, number-input, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image"
     },
     {
       "kind": "axis values",
@@ -12691,10 +12766,11 @@
       "components": [
         "badge",
         "banner",
+        "flush-icon-button",
         "icon",
         "link"
       ],
-      "detail": "the tone axis takes 3 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link"
+      "detail": "the tone axis takes 4 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link; [neutral, primary] in flush-icon-button"
     },
     {
       "kind": "axis values",
@@ -12839,6 +12915,22 @@
     },
     {
       "kind": "size order",
+      "subject": "choice-tile",
+      "components": [
+        "choice-tile"
+      ],
+      "detail": "choice-tile declares its sizes as [medium, small, large], not smallest first"
+    },
+    {
+      "kind": "size order",
+      "subject": "choice-tile-group",
+      "components": [
+        "choice-tile-group"
+      ],
+      "detail": "choice-tile-group declares its sizes as [medium, small, large], not smallest first"
+    },
+    {
+      "kind": "size order",
       "subject": "code-input",
       "components": [
         "code-input"
@@ -12868,22 +12960,6 @@
         "flush-icon-button"
       ],
       "detail": "flush-icon-button declares its sizes as [medium, small, large], not smallest first"
-    },
-    {
-      "kind": "size order",
-      "subject": "flush-icon-button-destructive",
-      "components": [
-        "flush-icon-button-destructive"
-      ],
-      "detail": "flush-icon-button-destructive declares its sizes as [medium, small, large], not smallest first"
-    },
-    {
-      "kind": "size order",
-      "subject": "flush-icon-button-neutral",
-      "components": [
-        "flush-icon-button-neutral"
-      ],
-      "detail": "flush-icon-button-neutral declares its sizes as [medium, small, large], not smallest first"
     },
     {
       "kind": "size order",
@@ -13223,11 +13299,13 @@
       "kind": "prop default",
       "subject": "prop hideLabel",
       "components": [
+        "code-input",
         "counter",
         "search-field",
+        "select",
         "slider"
       ],
-      "detail": "hideLabel defaults differ over the same values — false in search-field, slider; true in counter"
+      "detail": "hideLabel defaults differ over the same values — false in code-input, select; true in counter, search-field, slider"
     },
     {
       "kind": "prop default",
@@ -13347,6 +13425,22 @@
         "checkbox-row"
       ],
       "detail": "checkbox-row has the variant axis status and no prop of that name"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "choice-tile",
+      "components": [
+        "choice-tile"
+      ],
+      "detail": "choice-tile has the variant axes selection, indicator and status and no props of those names"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "choice-tile-group",
+      "components": [
+        "choice-tile-group"
+      ],
+      "detail": "choice-tile-group has the variant axis status and no prop of that name"
     },
     {
       "kind": "axis without prop",

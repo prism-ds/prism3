@@ -12,8 +12,9 @@ name: gates
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # #6147: a push to `main` runs this file through `main-push.yml`, and only when no merge-queue run already passed on
+  # exactly the same commit over exactly the same parent. Called that way, the event here is still `push`.
+  workflow_call:
   # #3698 R3 (owner decision 2026-11-12): THE MERGE QUEUE. Two PRs can each pass against a base that no longer exists
   # and merge with no git conflict, leaving `main` red or `out/` stale (semantic staleness, the one failure a text merge
   # cannot see). With a merge queue on `main`, GitHub builds each queued PR on top of `main` plus the PRs ahead of it
@@ -35,8 +36,10 @@ on:
     types: [checks_requested]
 
 # #4126: THE TOKEN SCOPE. Without this key every job's `GITHUB_TOKEN` gets the repository's default workflow
-# permissions, a setting nobody sees in review that can be read-write. No step here writes through the token: no
-# step names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API, and none of `.github/scripts/` does either. The
+# permissions, a setting nobody sees in review that can be read-write. No step here writes through the token
+# (`queue-exit.sh` lists the remote's branches with it, which is a read): no
+# step here names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API. In `.github/scripts/`, `push-relies.sh` does: `main-push.yml`
+# runs it, with that workflow's own token. The
 # summary and outputs are runner files, and `actions/cache` and `upload-artifact`/`download-artifact` use the runner's
 # own runtime token, not this one's scopes. So every job reads the repository and nothing more. A job that ever needs
 # more widens on that job only, and `lint-doc-gates.ts` (`permissionGaps`) fails until the grant is registered there.
@@ -48,9 +51,9 @@ env:
   MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
 
 # A force-push to a PR supersedes the previous run; don't burn minutes finishing a stale one. A push
-# run on main is never cancelled (#2617): it is the only run that compares a squash with its parent
-# (`comparison-base.ts`), so a run cancelled by the next squash would leave that squash compared with
-# nothing. 19 of 40 consecutive push runs on main had ended `cancelled` before this. Each push run
+# run on main is never cancelled (#2617): where no merge-queue run stands in for it (#6147), it is the only run that
+# compares a squash with its parent (`comparison-base.ts`), so a run cancelled by the next squash would leave that squash
+# compared with nothing. 19 of 40 consecutive push runs on main had ended `cancelled` before this. Each push run
 # gets its own group (keyed by SHA), not just `cancel-in-progress: false`: within one shared group
 # GitHub still cancels a PENDING run when a third arrives, so a burst of three squashes would drop one.
 concurrency:
@@ -69,38 +72,31 @@ jobs:
   # WHY THESE FIVE. The ordering `verify.ts` declares (`after:`) decides the floor: a gate sits in a job
   # that also runs what it is after. The rest is wall time: `chrome` is alone because it is the long
   # pole, and every other job is sized to finish well inside it. Since #2898 `chrome` is a matrix of shards, and
-  # the one gate after it that reads its output, `chrome-shards`, is its own job: it needs every shard's record,
-  # and an artifact is the only way one job reads another's (it reads a record, never a bundle).
+  # the one gate after it that reads its output needs every shard's record, so it runs in `gates` (#4108), which already
+  # waits for them all. An artifact is the only way one job reads another's output (it reads a record, never a bundle).
+  #
+  # ONE HOP, NOT FOUR (#4108). A job that needs another is created only when that one ends, and then queues behind
+  # everything created meanwhile. On 2026-12-23 each such hop waited 13 to 14 minutes at the median for under a minute of
+  # work. So no job here waits for another but `gates`, and each browser job makes the docs-only decision itself.
   #   engine    the engine and doc gates, no build and no browser.
   #   studio    the web workspace: typecheck, unit tests, build, then the smoke suite.
   #   plugin    the plugin workspace: both builds, the bundle lints and its three browser suites.
   #   plugin-shim  the plugin's shim tests, in shards (#3039): they read no build, so they run beside `plugin`.
   #   chrome    the chrome suite, which drives both bundles, in shards (#2898).
-  #   chrome-shards  every chrome section ran in exactly one shard, then the suite's end-of-run checks over them all.
   #   surfaces  what reads both bundles or TokenPress: export parity, the two exporters, and the two
   #             prose gates that scan both built bundles, so they run after both builds (CLAUDE.md, principle 4).
+  #   gates     every job above succeeded; then every chrome section ran in exactly one shard, and the suite's
+  #             end-of-run checks over them all.
 
-  # #3698 R4 (owner decision 2026-11-12) — THE DOCS-ONLY EXEMPTION, decided once. A pull request whose every changed
-  # file is docs skips the browser jobs (`studio`, `plugin`, `plugin-shim`, `chrome`, `chrome-shards`, `surfaces`): each carries
-  # `if: needs.changes.outputs.docs_only != 'true'`. It is a NAMED exemption, never a bare skip: `gates` passes a
-  # skipped browser job only when this job succeeded and said `true`, and records the exemption by name in its log
-  # and the run summary (`all-gates.sh`). The engine job always runs. Which files count as docs, and why every doubt
-  # resolves to "run everything", is `docs-only.sh`'s header. A push to main never qualifies.
-  changes:
-    runs-on: ubuntu-latest
-    outputs:
-      docs_only: ${{ steps.classify.outputs.docs_only }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Decide the docs-only exemption (#3698 R4)
-        id: classify
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: bash .github/scripts/docs-only.sh
+  # #3698 R4 (owner decision 2026-11-12) — THE DOCS-ONLY EXEMPTION. A pull request whose every changed file is docs
+  # skips the work of the browser jobs (`studio`, `plugin`, `plugin-shim`, `chrome`, `surfaces`). Until #4108 a `changes`
+  # job decided it, and those jobs waited for it. Now each decides in its own "Decide the docs-only exemption" step,
+  # every step after that one carries `if: steps.docs-only.outputs.docs_only != 'true'`, and the job ends `success` with
+  # the decision as its output. It is a NAMED exemption, never a bare skip: `gates` decides again from its own checkout,
+  # fails a job that skipped its steps where it does not agree, and records the exemption by name in its log and the run
+  # summary (`all-gates.sh`). `gates` now accepts no `skipped` job at all. `lint-doc-gates.ts` holds the steps, the
+  # outputs and the list. The engine job always runs. Which files count as docs, and why every doubt resolves to "run
+  # everything", is `docs-only.sh`'s header. A push to main never qualifies.
 
   engine:
     runs-on: ubuntu-latest
@@ -120,11 +116,39 @@ jobs:
       # `0` rather than `2`: depth-2 gives HEAD~1, which is the base only when the branch is exactly one
       # commit long. A merge base against `origin/main` needs the branch point, and that is an unbounded
       # number of commits back — `docs/44` §6.6 proposed `2` before that was measured.
-      - uses: actions/checkout@v7
+      # #6152 — THE CHECKOUT, RETRIED ONCE, in every job through the same three steps. The action already tries its fetch
+      # three times inside about 40 seconds, and on 2026-12-23 GitHub answered six jobs with a broken pack for longer than
+      # that; three queue entries fell with them. So a first checkout that fails is not the job's failure: the next step
+      # empties the workspace and waits a minute, and the third checks out again. That one carries no
+      # `continue-on-error`, so a checkout that fails twice fails the job, under its own name. `lint-doc-gates.ts` arm 13
+      # holds every job to these three steps, field by field, and holds `continue-on-error` to the first of them.
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # #6152 — a merge group that has left the queue ends here: its branch is gone, so nothing its run finds can merge. Every
+      # job but `gates` asks this right after its checkout, and some again before a long suite, because a group can leave at
+      # any time. A live group, any other event and every doubt carry on (`queue-exit.sh`'s header). `gates` never asks: it
+      # runs in every case and reports the failure.
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -148,7 +172,7 @@ jobs:
       # stale tree after the next lockfile change.
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -162,7 +186,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -174,6 +198,9 @@ jobs:
 
       - name: Engine unit tests
         run: npx tsx packages/engine/test.ts
+
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       # The MCP surface, driven over the REAL stdio transport as a subprocess. test.ts covers
       # handleRpc/callTool in-process; this covers what a CLIENT meets — newline framing, a message
@@ -280,25 +307,25 @@ jobs:
       # The token-NAME contract (#464). Deliberately NOT part of `regen`: regen rewrites every
       # generated artifact, so if the baseline were regenerated a deleted token would rewrite the
       # baseline to agree with the deletion and both gates would go green. The baseline is only
-      # rewritten by an explicit `--accept`, which itself refuses unless CONTRACT_VERSION has
-      # already been raised by the increment the diff requires.
+      # rewritten by an explicit `--accept`. The change note declares the class, and the fold raises the number.
       - name: Token name contract (breaking-change gate)
         run: npx tsx packages/engine/token-contract.ts --check
 
       # The step above holds the constant to the baseline's recorded number, and both are in the tree, so
       # writing the old number back into both after an --accept passed it (#2334). This reads the baseline
-      # and CONTRACT_VERSION at the merge base (the first parent on main's push run) and requires a MAJOR
-      # increment for a removed or retyped guaranteed path, at least a MINOR for an added one, and the
-      # base's own number when nothing moved. Needs history: the job-level `fetch-depth: 0` above.
-      # The component contract and component schema numbers are held the same way (#3978, #5520), and every
-      # format-history row the base records must be unchanged (#4512).
+      # and CONTRACT_VERSION at the merge base (the first parent on main's push run) and requires the PR's
+      # change note to declare the change at its class (#5976): breaking for a removed or retyped path, additive
+      # for an added one. A PR raises no contract number; the fold raises each once, by the highest class.
+      # Needs history: the job-level `fetch-depth: 0` above. The component contract is held the same way
+      # (#3978, #5520), the component schema by the number its own PR raises, and every format-history row
+      # the base records must be unchanged (#4512).
       - name: "CONTRACT_VERSION moved by the increment the surface needs, against the base (#2334)"
         run: npx tsx packages/engine/lint-contract-version.ts
 
       # #1325 (owner decision Q-CC1 A): the component contract and the component schema, the token contract's
       # pattern one layer over. COMPONENT_CONTRACT_VERSION answers for each def's names, props, values, states,
       # variants and slots; COMPONENT_SCHEMA_VERSION for the shape of one published entry. The baseline,
-      # schema/component-contract.json, is not a regen artifact: only --accept writes it, after the bump.
+      # schema/component-contract.json, is not a regen artifact: only --accept writes it.
       - name: "Component contract and component schema (breaking-change gate, #1325)"
         run: npx tsx packages/engine/component-contract.ts --check
       # #2637 — the agent reference, docs/public/reference/commands.json, still matches the code: every MCP
@@ -902,6 +929,9 @@ jobs:
       - name: Interactive controls meet the 44px hit-target floor
         run: npx tsx packages/engine/lint-hit-target.ts
 
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
+
       # #957 — the LEVER SWEEP. Every other gate sees a brand at its own settings, and the contract
       # corpus runs almost every lever at its default, so a lever that deletes something OFF its default
       # sits where no gate is handed the input (#895, #957, and #1608's 96 button misses, found by a
@@ -1159,6 +1189,18 @@ jobs:
       - name: The gates aggregator fails on any result but success (#3736)
         run: bash .github/scripts/test-all-gates.sh
 
+      # #6152 — the test for `.github/scripts/queue-exit.sh`, which ends the jobs of a merge group that has left the queue:
+      # a branch shown to be gone twice stops the job, and a live branch, another event or any failed or partial lookup
+      # carries on. A bare repository in $TMPDIR, no network.
+      - name: The merge-queue exit stops only a group that has left the queue (#6152)
+        run: bash .github/scripts/test-queue-exit.sh
+
+      # #6147 — the test for `.github/scripts/push-relies.sh`, which lets a push to main rely on the merge-queue run that
+      # passed on the same commit over the same parent. Each condition broken alone must run every gate instead, and a skip
+      # with no run named is red. A stand-in for `gh api` and a repository in $TMPDIR, no network.
+      - name: A push relies only on a merge-queue run that passed on the same commit (#6147)
+        run: bash .github/scripts/test-push-relies.sh
+
       # #4634 — the test for `.github/scripts/deploy-freshness.mjs`, the daily production-freshness monitor
       # (`deploy-freshness.yml`). The monitor reads production and is NOT a merge gate; this tests its decision and its
       # git half, with no network: literal cases, and a throwaway repo in $TMPDIR carrying the real `vercel-ignore.sh`.
@@ -1172,25 +1214,43 @@ jobs:
         run: npx tsx .github/scripts/test-registry-served.ts
 
   studio:
-    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
-    needs: [changes]
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    # #3698 R4: on a docs-only pull request every step after the decision is skipped, and `gates` checks the reason.
+    outputs:
+      docs_only: ${{ steps.docs-only.outputs.docs_only }}
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1204,7 +1264,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1212,8 +1272,17 @@ jobs:
             packages/*/node_modules
           key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
+      - name: Decide the docs-only exemption (#3698 R4)
+        id: docs-only
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/docs-only.sh
+
       # esbuild (and therefore the Vercel build) does not typecheck. These do.
       - name: Typecheck web
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio typecheck
 
       # apps/studio's FIRST test step, and the reason it can exist is that #722 put the provenance
@@ -1228,9 +1297,11 @@ jobs:
       # nowhere"). Neither half subsumes the other, and its section 8 mutates each check to confirm it
       # goes red on the defect it exists for.
       - name: Studio unit tests
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio test
 
       - name: Build web
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio build
 
       # The Vercel Ignored Build Step (apps/studio/vercel-ignore.sh) skips a deploy when a commit touches
@@ -1239,12 +1310,14 @@ jobs:
       # ship nothing and the site would go stale with every gate green. This checks the list against
       # esbuild's real metafile.
       - name: Vercel ignore list matches the real bundle
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio check:ignore
 
       # The web builds the component definitions into a second output, dist/component-specs.js, through the
       # plugin's maintainer-prose strip (#3429). The plugin job's step reads only the plugin's bundles, so this
       # one reads the web chunk against the same real defs: no notes or codeOnly prose, no Prism 2, every summary.
       - name: The built web specs chunk ships no maintainer notes and no Prism 2 in component text (#3429)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx apps/plugin/lint-bundle-prose.ts --web
 
       # The studio enforces contrast on every brand it GENERATES; this holds it to the same bar for
@@ -1258,28 +1331,39 @@ jobs:
       # a legal token faded through `opacity` or inked onto a fixed ground (#555), which no value
       # check can see.
       - name: Studio chrome clears its own contrast floors
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio lint:contrast
+
+      # #5484: what the strip, the panel's toast and Figma's own toast say comes from two lists, by id. No error class,
+      # arrow or token path in a sentence, and something to do for each warning that lasts. Reads source; builds nothing.
+      - name: Every message is in the list, in plain words, with something to do (#5484)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npx tsx apps/studio/lint-messages.ts
 
       # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348).
       - name: Resolve the Playwright version (#2323)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         id: playwright
         run: |
           echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # #2201: deleting a LIVE rule from apps/studio/src/styles.css left every suite green (the review of
@@ -1293,21 +1377,36 @@ jobs:
       # which re-sweeps and refuses to forget a rule the DOM still draws unless it is named with --allow.
       # The browser comes from the verdict step.
       - name: "A live styles.css rule is not removed without an accept (#2201)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio lint:live-css
 
       # #2997 gates 1 and 2 — the shadcn theme, rendered fresh and measured in Chromium (installed above): every typed
       # ink-on-ground pair clears the higher of WCAG and the engine's own floor, and every oklch() parses back to the
       # emitted 8-bit color. In this job because it is where the browser is.
       - name: The shadcn theme clears its contrast floors in Chromium (#2997)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx packages/engine/lint-shadcn-contrast.ts
       - name: Every shadcn oklch() is the emitted color, through Chromium (#2997)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx packages/engine/lint-shadcn-roundtrip.ts
 
       # #4152 — the shipped token CSS, built for every example brand and two planted ones, read back in Chromium: each type
       # style computes its phone size, line height and letter spacing below 768px and its desktop ones from 768px, at the
       # edge (767.98), at two zoomed widths, in every theme and import order. Here because it is where the browser is.
       - name: The token CSS gives a phone the phone type sizes, in Chromium (#4152)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx packages/engine/lint-mobile-type.ts
+
+      # #4472 — the same shipped CSS for a file with an added brand (Prism3 with Brand B, and two planted files): `data-brand`
+      # and `data-theme` nested in each other up to six deep, with a dark system, reduced motion and a phone. Each element
+      # shows its nearest brand in its nearest mode, and Prism3's colors are the ones the Figma emission holds.
+      - name: Brand and color mode switch separately in the token CSS, in Chromium (#4472)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npx tsx packages/engine/lint-brand-css.ts
+
+      - name: This merge group is still in the queue (#6152)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: bash .github/scripts/queue-exit.sh
 
       # The studio's DOM/interaction coverage (#767, deciding #333) — and the ONLY step in this
       # workflow that runs a browser. It loads every page in every mode across both corpus brands
@@ -1357,28 +1456,47 @@ jobs:
       # branch that added this step. Same reason the "Plugin main.js has 0 node: builtins" step above
       # is quoted, one character class along.
       - name: "Studio headless smoke suite (#775)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio test:smoke
 
   plugin:
-    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
-    needs: [changes]
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    # #3698 R4: on a docs-only pull request every step after the decision is skipped, and `gates` checks the reason.
+    outputs:
+      docs_only: ${{ steps.docs-only.outputs.docs_only }}
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1392,7 +1510,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1400,13 +1518,23 @@ jobs:
             packages/*/node_modules
           key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
+      - name: Decide the docs-only exemption (#3698 R4)
+        id: docs-only
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/docs-only.sh
+
       # Two contexts, checked separately: the main thread (figma.*, no DOM) and the UI iframe (DOM,
       # no figma.*). CONTRIBUTING §3 documents both as a plugin gate; missing from this workflow's
       # initial cut (#298) — only Build plugin ran.
       - name: Typecheck plugin
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin typecheck
 
       - name: Build plugin
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin build
 
       # THE RELEASE BUILD (#2530, owner Q239 A): `release/`, with `PRISM3_DEV` false, so every dev-only branch (any dev
@@ -1415,11 +1543,13 @@ jobs:
       # `lint-release-bundle.ts` below checks it carries none of the dev-only code; `lint-sandbox-reject.ts` scans its
       # main.js too.
       - name: Build plugin (release)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin build:release
 
       # dist/main.js runs in Figma's sandboxed main thread, which has no node: builtins. A regression
       # here breaks the plugin at load in Figma, not at typecheck or build time.
       - name: "Plugin main.js has 0 node: builtins"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: |
           set -euo pipefail
           if grep -q "node:" apps/plugin/dist/main.js; then
@@ -1435,7 +1565,7 @@ jobs:
       #
       # So: the browser is CACHED, keyed on the Playwright version the lockfile resolves, and the
       # install runs once, here, with its own time limit. Each attempt is bounded (`timeout 240`) and
-      # retried twice, because a mirror stall is transient far more often than it is persistent; three
+      # retried, because a mirror stall is transient far more often than it is persistent; four
       # failures fail the JOB, named, because the install is SETUP FOR A GATE and a gate that silently
       # does not run is the failure this whole file exists to prevent. Never `continue-on-error`.
       # `--with-deps` stays: a cache restores the browser, not the system libraries it loads.
@@ -1452,27 +1582,33 @@ jobs:
       # died on "Could not get lock". The loop now lives in `.github/scripts/install-chromium.sh`, which
       # bounds apt itself (fetch timeouts and retries, a lock wait) and clears a leftover `apt-get` and runs
       # `dpkg --configure -a` before each retry. Its test, with a stand-in that leaves a lock-holding child,
-      # is `.github/scripts/test-install-chromium.sh`. 15 minutes: three 4-minute attempts, and up to 90 s
-      # of clearing before each retry, so the step's own limit never cuts off the named error.
+      # is `.github/scripts/test-install-chromium.sh`. #6152: three quick failures used to spend every attempt within
+      # four seconds of one bad mirror answer, so a fourth attempt follows after a minute's pause. 25 minutes: four
+      # 4-minute attempts, up to 90 s of clearing before each retry and the pause, so the step's own limit never cuts
+      # off the named error.
       - name: Resolve the Playwright version (#2323)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         id: playwright
         run: |
           echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # The panel's own browser suite (#870) — the SECOND step in this workflow that runs a browser,
@@ -1496,7 +1632,12 @@ jobs:
       # silently truncated on a first CI run, so the convention here is to quote any name carrying one
       # rather than to re-derive the rule per step.
       - name: "Component-build verdict suite (#870)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin test:verdict
+
+      - name: This merge group is still in the queue (#6152)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: bash .github/scripts/queue-exit.sh
 
       # #874: build every projected def, READ THE RESULT BACK OUT OF THE HOST, and diff it against the
       # plan that built it. docs/14 §4 specified this on 2026-07-03 and nothing built it.
@@ -1520,6 +1661,7 @@ jobs:
       # 0s). An ABSENT run, not a pending one, which is why no `gates` check appeared on the PR at all.
       # `npm run verify` cannot see this: it runs each gate directly, never through ci.yml (#1213).
       - name: "Component round-trip: the file holds what the plan declared (#874)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin test:roundtrip
 
       # #1197: the plugin's start moment. A separate suite from the verdict one because the subject is a
@@ -1529,6 +1671,7 @@ jobs:
       # a brand must still hydrate (#1184), because every other case here makes the start screen appear
       # more often and that is the one a too-eager trigger breaks.
       - name: Plugin start-moment suite (#1197)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin test:start
 
       # THE SECOND DIRECTION (#865). Every write the component executor makes is verified by a read-back
@@ -1554,6 +1697,7 @@ jobs:
       # (A5) — plus corpus reach (A0), node-type representation (A2) and row exercise (A3), because a
       # sweep that builds no VECTOR reports its VECTOR rows as passing.
       - name: Every visually-significant property on a built node traces to a decision
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx apps/plugin/lint-unclaimed-defaults.ts
 
       # THE FIGMA MAIN-THREAD SANDBOX REJECT SCAN (#1461). Figma's plugin sandbox
@@ -1565,6 +1709,7 @@ jobs:
       # build; scoped to main.js (ui.html is a browser iframe where import() is valid syntax). It scans both builds'
       # main.js (#2530): the release build's is rewritten by minifySyntax.
       - name: The built main.js carries no Figma-sandbox-rejected token sequence (#1461)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx apps/plugin/lint-sandbox-reject.ts
 
       # WHAT THE BUILT PLUGIN SHIPS OF A COMPONENT DEF (#1623 sign-off). A def's `notes` and
@@ -1572,12 +1717,14 @@ jobs:
       # text cites no Prism 2; every def's one-line summary (the Figma description) is present. Reads
       # both built bundles against the real defs, so it runs after the plugin build.
       - name: The built plugin ships no maintainer notes and no Prism 2 in component text (#1623)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx apps/plugin/lint-bundle-prose.ts
 
       # THE RELEASE BUILD CARRIES NO DEV-ONLY CODE (#2530). Each dev-only marker, authored in the gate, must be found
       # in dist/ (so it names real code) and absent from release/, and release/manifest.json must be manifest.json
       # less devAllowedDomains with its bundle paths beside it. Runs after both plugin builds.
       - name: The release build carries no dev-only code (#2530)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx apps/plugin/lint-release-bundle.ts
 
       # #3138 (THE OWNER'S NETWORK MODEL): one codebase, two plugins. "Prism3 Studio" (release/) reaches only the domains
@@ -1585,6 +1732,7 @@ jobs:
       # at all. The domains, the reference-only hosts and the request primitives are authored in the gate (docs/34). Runs
       # after the release build, which builds both.
       - name: Each plugin build reaches only what its manifest allows (#3138)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx apps/plugin/lint-network-reach.ts
 
   # #3039: THE PLUGIN SHIM TESTS IN SHARDS. `plugin` was the whole critical path (the shim tests alone ran 1276-2112 s of
@@ -1598,27 +1746,45 @@ jobs:
   # cancel the others' reports. `gates` needs this job, and a matrix job's result is `success` only when every shard
   # succeeded.
   plugin-shim:
-    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
-    needs: [changes]
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    # #3698 R4: on a docs-only pull request every step after the decision is skipped, and `gates` checks the reason.
+    outputs:
+      docs_only: ${{ steps.docs-only.outputs.docs_only }}
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1632,7 +1798,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1640,31 +1806,44 @@ jobs:
             packages/*/node_modules
           key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
+      - name: Decide the docs-only exemption (#3698 R4)
+        id: docs-only
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/docs-only.sh
+
       # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348, #2951).
       - name: Resolve the Playwright version (#2323)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         id: playwright
         run: |
           echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # write / readback / persist / float / styles shims against an in-memory Figma API shim. After the Chromium install
       # since #3204: `test-agent-bridge.ts` opens a web page whose sandboxed iframe tries to pose as the plugin.
       - name: Plugin shim tests
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         env:
           SUITE_SHARD: ${{ matrix.shard }}
         run: npm run -w @prism3/plugin test
@@ -1676,10 +1855,10 @@ jobs:
   # others' reports. `gates` needs this job, and a matrix job's result is `success` only when every shard succeeded.
   # What no result can show, a section in no shard or in two, is `chrome-shards`'s check below.
   chrome:
-    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
-    needs: [changes]
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    # #3698 R4: on a docs-only pull request every step after the decision is skipped, and `gates` checks the reason.
+    outputs:
+      docs_only: ${{ steps.docs-only.outputs.docs_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -1687,18 +1866,36 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1712,7 +1909,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1720,32 +1917,46 @@ jobs:
             packages/*/node_modules
           key: ${{ steps.node-modules.outputs.cache-primary-key }}
 
+      - name: Decide the docs-only exemption (#3698 R4)
+        id: docs-only
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/docs-only.sh
+
       # The two bundles this suite drives, built here: a build takes seconds (see the comment on `jobs:`).
       - name: Build web
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio build
       - name: Build plugin
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin build
 
       # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348).
       - name: Resolve the Playwright version (#2323)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         id: playwright
         run: |
           echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # UI redesign S1.2: the new shell's chrome, measured as rendered, in both hosts — text at 4.5:1,
@@ -1757,7 +1968,7 @@ jobs:
       #
       # #2898: in shard `CHROME_SHARD` (an `env:` value, not an argument, so the command is the one `verify.ts` runs
       # whole). The shard writes its record, each assertion under its section and what the end-of-run checks read, to
-      # `apps/studio/chrome-record/shard-<n>.json`; the next step hands it to `chrome-shards`.
+      # `apps/studio/chrome-record/shard-<n>.json`; the next step hands it to `gates`.
       #
       # #4520: `CHROME_LANES: both` runs the shard's two lanes as two processes, since the suite keeps about one of the
       # runner's four CPUs busy. Each lane writes its own record, `shard-<n>a.json` and `shard-<n>b.json`.
@@ -1766,92 +1977,58 @@ jobs:
       # 1165 s as one process (15 runs, 2026-12-22), and take less as two. Inside it, the suite's own section watchdog fails a
       # stalled section by name at 600 s. `lint-doc-gates.ts` arm 9 holds this line.
       - name: New shell chrome suite (UI redesign S1.2)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         timeout-minutes: 30
         env:
           CHROME_SHARD: ${{ matrix.shard }}
           CHROME_LANES: both
         run: npm run -w @prism3/studio test:chrome
-      - name: Hand the shard's record to chrome-shards (#2898)
-        uses: actions/upload-artifact@v7
+      - name: Hand the shard's record to gates (#2898)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: chrome-record-${{ matrix.shard }}
           path: apps/studio/chrome-record/
           if-no-files-found: error
 
-  # #2898: the shards' records, together. Every section the UNSHARDED suite lists (`test-chrome.mjs --list`) ran in
-  # exactly one shard, by name, never read off the shard map; then the end-of-run checks, which read the whole sweep
-  # (#2238's check boxes on each host and theme, every hook the suite names rendered), run once over what every shard saw.
-  chrome-shards:
-    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
-    needs: [changes, chrome]
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
-      # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Restore the installed workspace (#4115)
-        id: node-modules
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            node_modules
-            apps/*/node_modules
-            packages/*/node_modules
-          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
-      - name: Install workspace deps
-        env:
-          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
-        run: |
-          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
-      - name: Save the installed workspace (#4115)
-        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            node_modules
-            apps/*/node_modules
-            packages/*/node_modules
-          key: ${{ steps.node-modules.outputs.cache-primary-key }}
-
-      - name: Collect every shard's record (#2898)
-        uses: actions/download-artifact@v8
-        with:
-          pattern: chrome-record-*
-          path: apps/studio/chrome-record
-          merge-multiple: true
-
-      - name: Every chrome section ran in exactly one shard (#2898)
-        run: npm run -w @prism3/studio test:chrome-shards
-
   surfaces:
-    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
-    needs: [changes]
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
+    # #3698 R4: on a docs-only pull request every step after the decision is skipped, and `gates` checks the reason.
+    outputs:
+      docs_only: ${{ steps.docs-only.outputs.docs_only }}
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1865,40 +2042,54 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
             apps/*/node_modules
             packages/*/node_modules
           key: ${{ steps.node-modules.outputs.cache-primary-key }}
+
+      - name: Decide the docs-only exemption (#3698 R4)
+        id: docs-only
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/docs-only.sh
 
       # Both bundles, built here: the gates below read both (see the comment on `jobs:`).
       - name: Build web
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio build
       - name: Build plugin
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin build
 
       # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348).
       - name: Resolve the Playwright version (#2323)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         id: playwright
         run: |
           echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v6
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # #2351 gap 1: the web studio's token export and the plugin's token export of the same brand are
@@ -1909,6 +2100,7 @@ jobs:
       # is the engine's Node CLI emission, which runs no studio code, so a defect shared by both bundles
       # still fails. AFTER BOTH BUILDS. The browser comes from the verdict step.
       - name: "The web and plugin token exports agree, byte for byte (#2351)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio test:export-parity
 
       # #4571 PR 3: the motion stage plays the engine's data. Each element Motion's stage moves carries, as Chromium
@@ -1916,7 +2108,12 @@ jobs:
       # mode, for the example brands (the committed out/) and a fixture brand the gate compiles with the engine's CLI.
       # The preview's own timing helper is never read. AFTER THE WEB BUILD. The browser comes from the verdict step.
       - name: "The motion stage plays the emitted presets (#4571)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio test:plays-the-data
+
+      - name: This merge group is still in the queue (#6152)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: bash .github/scripts/queue-exit.sh
 
       # #4902: the ACCEPT path of the live-css gate, run end to end. `lint:live-css` (studio job) checks styles.css
       # against live-css.json and never sweeps, so #4894's first head broke `--accept` ("opened no frame carrying
@@ -1928,6 +2125,7 @@ jobs:
       # these three already reach every corner. AFTER BOTH BUILDS (it rebuilds them itself, as a real accept does).
       # The browser comes from the install step above.
       - name: "The live-css accept path sees every corner's frame (#4902)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         timeout-minutes: 30
         run: npm run -w @prism3/studio check:live-css-accept
 
@@ -1936,7 +2134,14 @@ jobs:
       # can catch a regression in the OUT direction (Figma -> DTCG). Its runner asserts a per-file
       # census against the pre-port vitest baseline, so a test quietly vanishing fails too.
       - name: TokenPress tests
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/tokenpress test
+
+      # TokenPress's own ESLint config, over its `src` (#6047). It failed on a clean clone with nothing running it, so a
+      # newcomer's first `npm run lint` showed errors they hadn't made. An error fails; a warning doesn't.
+      - name: Lint TokenPress
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npm run -w @prism3/tokenpress lint
 
       # The exporter writes __PLUGIN_VERSION__ into every tree's $extensions.generator.version, and
       # it is a bare identifier with no runtime declaration — an absent bundler define ships a plugin
@@ -1944,6 +2149,7 @@ jobs:
       # and jszip's setImmediate shim) against what it actually wrote. dist/ is gitignored, so a
       # regression here is invisible to typecheck, to lint and to every source grep.
       - name: Build TokenPress
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/tokenpress build
 
       # The two DTCG exporters — prism3's emitter and TokenPress's, separate codebases sharing no code
@@ -1961,6 +2167,7 @@ jobs:
       # file and TRACKED as #747 (under #697, which must close it): the types arm only sees paths that
       # PAIR, which is 71-73 paths per brand — ~14% of the paired surface — that it cannot type-check.
       - name: The two DTCG exporters agree where a difference would be a defect
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx tools/exporter-comparison/gate.ts
 
       # #2351 gap 2 (offline): after the plugin's Apply Theme writes a brand into the file shim
@@ -1972,6 +2179,7 @@ jobs:
       # carved out as a bijection and checked as written (#2365). After the exporter gate, which holds the
       # emission's export to the engine's DTCG.
       - name: "The plugin's applied file exports what the engine emits (#2351)"
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin test:readback-parity
 
       # US English in shipped text. Runs AFTER BOTH BUILDS on purpose: `engine/levers.ts` prose is
@@ -1982,6 +2190,7 @@ jobs:
       # node:-builtin check. Gates out/, the emitted schema + reports, and both built bundles — there is
       # no reported-but-not-fatal surface left, the two CLAUDE.md once held open having been converted.
       - name: US-English gate (shipped text)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx packages/engine/lint-us-english.ts
 
       # Voice-standard §2 banned-phrase list ("simply", "just" outside its exactly/barely sense,
@@ -1992,24 +2201,98 @@ jobs:
       # `apps/studio/dist/*.js` bundle, so it has to run after the web build too. Its client-name arm
       # (#1824) also reads `apps/plugin/dist` raw, so "Build plugin" is load-bearing for it as well.
       - name: Voice lint gate (shipped text)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx packages/engine/lint-voice.ts
 
   # THE ONE CHECK THE MERGE RULE READS, under the name it has always had. Before Q503 A the whole run was
   # one job with the id `gates`, so its check run was named `gates`; this job keeps that id, so branch
   # protection and anything reading the check run named `gates` read this one, and the five jobs above
-  # report beside it as `engine`, `studio`, `plugin`, `chrome` (one per shard since #2898), `chrome-shards` and `surfaces`.
+  # report beside it as `engine`, `studio`, `plugin`, `chrome` (one per shard since #2898) and `surfaces`.
   #
   # `if: always()`, because a job whose `needs` failed is SKIPPED, and a required check reading `skipped`
   # lets the PR merge. The step decides instead: anything but `success` from any job fails it, by name
   # (`.github/scripts/all-gates.sh`, tested by `test-all-gates.sh` beside it). `needs` must list every
   # other job in this file; `lint-doc-gates.ts` fails when one is missing.
   gates:
-    needs: [changes, engine, studio, plugin, plugin-shim, chrome, chrome-shards, surfaces]
+    needs: [engine, studio, plugin, plugin-shim, chrome, surfaces]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Decided again here, from this job's own checkout, so a browser job that skipped its steps is held to a second answer.
+      - name: Decide the docs-only exemption (#3698 R4)
+        id: docs-only
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/docs-only.sh
       - name: Every gate job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
+          DOCS_ONLY: ${{ steps.docs-only.outputs.docs_only }}
         run: bash .github/scripts/all-gates.sh
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
+      - name: Install workspace deps
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
+
+      # #2898: the shards' records, together, read here since #4108: they exist only once every shard has finished, so a
+      # job of its own for this stood in the runner queue once more. Every section the UNSHARDED suite lists
+      # (`test-chrome.mjs --list`) ran in exactly one shard, by name, never read off the shard map; then the end-of-run
+      # checks, which read the whole sweep
+      # (#2238's check boxes on each host and theme, every hook the suite names rendered), run once over what every shard saw.
+      - name: Collect every shard's record (#2898)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: chrome-record-*
+          path: apps/studio/chrome-record
+          merge-multiple: true
+
+      - name: Every chrome section ran in exactly one shard (#2898)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npm run -w @prism3/studio test:chrome-shards

@@ -31,7 +31,7 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
   id: 'number-input',
   // The Text field drawing until the owner approves one of its own (#2606).
   tileGlyph: TILE_GLYPHS['text-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'NumberInput',
   aliases: ['number-field', 'numeric-input', 'numeric-stepper', 'spin-button'],
   summary: 'Number field: a typed number, with minus and plus buttons at its end to nudge it.',
@@ -57,14 +57,14 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
     { name: 'validation', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it (SC 3.3.3), such as "Enter a number from 1 to 20".' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message below the input. Never hides a message the field needs: turn it on wherever there is helper or validation text.' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled. Disables both buttons with the field.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Focusable, copyable and submitted, and passes contrast. The buttons are not shown, because the number cannot change.' },
     { name: 'decrementLabel', type: 'string', required: false, description: 'The minus button\'s accessible name. Defaults to "Decrease" followed by the label, such as "Decrease weight".' },
     { name: 'incrementLabel', type: 'string', required: false, description: 'The plus button\'s accessible name. Defaults to "Increase" followed by the label.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An optional leading glyph before the number and its prefix, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation in progress; sets aria-busy; does not block typing.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type, the nested label and the padding scale with it, and the buttons\' glyphs are 20, 20 and 24px. Each button\'s hit area is 44px wide and as tall as the field, so 44×44px at medium. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type, the nested label and the padding scale with it, and the buttons\' glyphs are 20, 20 and 24px. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Each button\'s hit area is 44px wide and as tall as the field\'s tap area, so 44×44px at medium. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted. Both buttons\' aria-controls name it.' },
     { name: 'name', type: 'string', required: false, description: 'The form field name. The form submits the plain number, never the formatted text, and nothing when the field is empty.' },
   ],
@@ -73,6 +73,12 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
   valueDefault: '1',
   placeholderDefault: '0',
   codeOnly: [
+    {
+      class: 'hit-target',
+      disposition: 'unsupported',
+      description:
+        'the MEDIUM Field\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+    },
     {
       class: 'responsive-layout',
       disposition: 'carried',
@@ -89,7 +95,7 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
       class: 'hit-target',
       disposition: 'unsupported',
       description:
-        'touch-target-expansion — each button draws a 20 or 24px glyph, and in code its hit area is 44px wide and as tall as the field, through a transparent `::before` inset outward and centered on the glyph: 44×36px at small, 44×44 at medium and 44×56 at large. The two centers are 44px apart, so the areas meet and never overlap. Small is under 44px tall by the owner\'s decision that a small field does not grow on touch (#4017), and it clears the 24px of WCAG 2.5.8. This replaces the flush icon button\'s own 44×44 at small, which would reach past the field onto the label and the message.',
+        'touch-target-expansion — each button draws a 20 or 24px glyph, and in code its hit area is 44px wide and as tall as the field\'s tap area, through a transparent `::before` inset outward and centered on the glyph: 44×36px at small, 44×44 at medium and 44×56 at large at the default density. At compact, where a medium field is drawn 36px, a medium button\'s area stays 44 tall with the field\'s. The two centers are 44px apart, so the areas meet and never overlap. Small is under 44px tall by the owner\'s decision that a small field does not grow on touch (#4017), and it clears the 24px of WCAG 2.5.8. This replaces the flush icon button\'s own 44×44 at small, which would reach past the field onto the label and the message.',
     },
     {
       class: 'responsive-layout',
@@ -210,7 +216,7 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
       '3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion (the limits in the helper text, and an error that names them)',
       '4.1.3 Status Messages (a button press announces the new number through the shared polite live region)',
       '1.4.11 Non-text Contrast (TextField\'s field boundary; the glyphs target 3:1 against the page)',
-      '2.4.7 Focus Visible / 2.4.13 Focus Appearance (intent)',
+      '2.4.7 Focus Visible',
       '2.5.8 Target Size (Minimum) (the field, and each button: 44×36px at small, 44×44 at medium and 44×56 at large, through its code-side hit area)',
       '2.5.5 Target Size (Enhanced) (44×44, as intent, at medium and large; small is 36px tall)',
     ],
@@ -241,7 +247,9 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
       'Set the button at its limit to disabled rather than hiding it, so the row does not move',
     ],
     implementation: [
-      'Make each button\'s hit area 44px wide and as tall as the field, with a transparent `::before` inset outward and centered on the glyph; the two centers are 44px apart, so the areas never overlap',
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box',
+      'Make each button\'s hit area 44px wide and as tall as the field\'s tap area, with a transparent `::before` inset outward and centered on the glyph; the two centers are 44px apart, so the areas never overlap',
+      'Keep focus where it is when a button is pressed (`preventDefault()` on mousedown): the buttons are not Tab stops, so focus must not land there',
       'Use a text input with `role="spinbutton"`, not `type="number"`, and set its input mode so a phone shows the right keyboard',
       'Read and write numbers with the locale\'s own marks, format when the field is left, and submit the plain number',
     ],
@@ -258,13 +266,13 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
     primaryPurpose: 'Capture an exact number the user types, with optional limits, a step, a unit and buttons to nudge it.',
     whenToUse: 'The user knows the number and can type it: a weight, a measurement, a budget, a price, a percent, an age. It may be large, exact, negative or a decimal.',
     avoidWhen: 'The number is a small count usually changed by one, such as items in a bag (Counter). It is a rough amount where its place in a range matters more than the exact number (Slider). The digits are not an amount, such as a postal code, a phone number or an order number (TextField). It is a card number (CardNumberField) or a one-time code (CodeInput).',
-    commonPartners: ['field-label', 'field-message', 'flush-icon-button-neutral', 'text-field', 'select', 'button', 'icon'],
+    commonPartners: ['field-label', 'field-message', 'flush-icon-button', 'text-field', 'select', 'button', 'icon'],
     triggerKeywords: ['number input', 'number field', 'numeric input', 'numeric field', 'amount', 'price field', 'weight', 'measurement', 'spin button'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['field-label', 'field-message', 'flush-icon-button-neutral'],
+    composesWith: ['field-label', 'field-message', 'flush-icon-button'],
     alternativeTo: ['text-field', 'counter', 'slider'],
     replacesPatterns: ['`type="number"` for a typed number', 'a text field with the unit typed into it', 'a number moved into range without saying so'],
   },

@@ -37,6 +37,8 @@ export class FileShim {
   collections: any[] = [];
   vars: any[] = [];
   styles: Record<'effect' | 'paint' | 'grid' | 'text', any[]> = { effect: [], paint: [], grid: [], text: [] };
+  /** Each style's consumers by style id, or the error Figma answers with. */
+  styleConsumers = new Map<string, { node: { name: string }; fields: string[] }[] | Error>();
   private seq = 0;
   private minted = new WeakSet<object>();
   private rootData = new Map<string, string>();
@@ -193,6 +195,8 @@ export class FileShim {
       ...(kind === 'text' ? { fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12 } : {}),
       setBoundVariable(field: string, v: any) { if (v) this.boundVariables[field] = { type: 'VARIABLE_ALIAS', id: v.id }; else delete this.boundVariables[field]; },
       remove() { s.removed = true; shim.styles[kind] = shim.styles[kind].filter((x) => x !== s); },
+      /** #6010: the layers using it, which a suite sets in `styleConsumers`; none by default. */
+      async getStyleConsumersAsync() { const c = shim.styleConsumers.get(this.id) ?? []; if (c instanceof Error) throw c; return c; },
     }, 'style', this.use);
     this.styles[kind].push(s);
     return s;

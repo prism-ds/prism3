@@ -121,6 +121,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CHECKED_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const switchControl: ComponentDef = {
   id: 'switch-control',
@@ -137,7 +138,7 @@ export const switchControl: ComponentDef = {
   // Row's.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The on/off appearance. Driven by the host row — a bare Switch.Control is styled by the coordinate, not wired to state here. The flip is immediate by the Row\'s contract; this atom only renders the two positions.' },
-    { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'Two rungs, not three: switches rarely warrant a large. Scales the track\'s height and length and the thumb\'s diameter. All read control.size.*, which moves a rung with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow.' },
+    { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'Two sizes, not three: switches rarely warrant a large. Scales the track\'s height and length and the thumb\'s diameter. All read control.size.*, which moves a step with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled skin — a contrast-exempt fill/border/thumb treatment. Set on the host, followed here.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751), projected as the `status` axis, its first two values only.
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The validation status. error draws the danger border on the track at every interaction state; default is neutral. Set by the host row and followed here.' },
@@ -391,7 +392,7 @@ export const switchControl: ComponentDef = {
   },
 
   docs: {
-    usage: 'Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a fix to its border weight or its fill grammar reaches the row without being copied. Build it before the row that nests it (the nest resolves by name against the live file). A standalone use is only for a control with an external label and its own aria wiring.',
+    usage: 'Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a fix to its border weight or its fill grammar reaches the row without being copied. A standalone use is only for a control with an external label and its own aria wiring.',
     do: [
       'Let thumb position carry the state; track color and the stroke support it, and a disabled switch keeps only thumb position and the stroke',
       'Supply an external `aria-label` only when using the control genuinely alone',
@@ -399,6 +400,7 @@ export const switchControl: ComponentDef = {
     implementation: [
       'Nest this from Switch.Row rather than redrawing the track per host',
       'Let the host row pass selection and state through, and follow its size, so the nested control tracks the row',
+      CHECKED_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Place a bare track as the clickable element — the labeled row is the hit target, and a compact small track (16px) is under the SC 2.5.8 minimum on its own',
@@ -430,7 +432,7 @@ export const switchControl: ComponentDef = {
   // KB switch brief §8. The keys are the schema's (`enter` / `exit` / `reduceMotion`); the thumb slide is a
   // state transition, so it is carried in `reduceMotion` beside its reduced form, button's precedent.
   // #2857 phase 2 (Q-PT2 A): the motion field names its patterns, and its prose is generated from them.
-  motion: motionOf(['switch/toggle'], { enter: 'The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`), never animate width or layout, and do not spring it.', reduceMotion: 'On an async toggle the thumb snaps to the new position and a spinner cross-fades onto it; if the change fails, the thumb slides back.' }),
+  motion: motionOf(['switch/toggle'], { enter: 'The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`) toward the inline end: `translateX` does not mirror, so reverse its sign in right-to-left text. Never animate width or layout, and do not spring it.', reduceMotion: 'On an async toggle the thumb snaps to the new position and a spinner cross-fades onto it; if the change fails, the thumb slides back.' }),
 
   notes: {
     contested: [

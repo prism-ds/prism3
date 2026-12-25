@@ -100,6 +100,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   preferred: ['box'],
   preferredWhenBuilt: ['box'],
   characters: ['text'],
+  strut: ['text'],
   paintSlots: ['box'],
   paintGroup: ['box'],
   gradient: ['box'],
@@ -153,7 +154,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   atNextStart: ['box'],
   hiddenWhenAbsent: ['box'],
   scaleWithParent: ['vector'],
-  stackCentered: ['vector'],
+  stackCentered: ['vector', 'nest'],
   note: ALL,
   // #3986: every kind may say what it does in right-to-left text; `anatomyErrors` refuses a VALUE on a kind it cannot
   // describe (`reverses` off a box, `mirrors` on a box or a text), never the field.

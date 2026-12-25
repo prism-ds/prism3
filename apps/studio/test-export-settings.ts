@@ -20,7 +20,7 @@
  * from the real trees disagreeing (the top-level `$extensions` sibling, and camelCase's `padding-x-`
  * collision). If this file is ever given a hand-written tree "for speed", it stops being a check.
  */
-import { FORMAT_OPTION, FORMAT_DESC,
+import { exportGroups,
   ALL_SETTINGS, ALL_SOURCES, AVAILABLE_SOURCES, ARTIFACTS, DTCG_SETTINGS, DESIGN_MD_SETTINGS,
   SAMPLE_CRITERIA, defaultSettings, visibleSettings, projectDtcg, mergeFiles,
   fileNames, previewFiles, sampleLeaves, leavesOf, rootKeyOf, renameSegment, unrenameSegment,
@@ -90,11 +90,11 @@ ok(allSegments.length > 100, `${allSegments.length} distinct path segments acros
 console.log('\n=== 1. declarations ===');
 none(declarationDefects(), 'every setting declares a usable source, artifact, default and options');
 none(jargonDefects(), 'no label or description reads as an engine identifier');
-ok(ARTIFACTS.map((a) => a.id).join(',') === 'dtcg,design-md,component-specs', `three artifacts (${ARTIFACTS.map((a) => a.id).join(', ')}) — the third is the component specs (#3425); Style-Dictionary-native is not one (#720)`);
-// The format (the lane after #2997): an option of the tokens' artifact, the switcher staying three tabs (#3553 Q-UI11 A).
-ok(FORMAT_OPTION.artifact === 'dtcg' && FORMAT_OPTION.options.map((o) => o.value).join(',') === 'dtcg,shadcn,tailwind' && FORMAT_OPTION.def === 'dtcg',
-  `the tokens' format is design tokens by default, or a shadcn/ui or Tailwind theme (${FORMAT_OPTION.options.map((o) => o.value).join(', ')}; default ${FORMAT_OPTION.def})`);
-ok(Object.keys(FORMAT_DESC).sort().join(',') === 'shadcn,tailwind', 'each theme format has the description shown in place of the tokens\' when it is chosen');
+ok(ARTIFACTS.map((a) => a.id).join(',') === 'shadcn,tailwind,dtcg,design-md,component-specs', `five downloads, in the page's order (${ARTIFACTS.map((a) => a.id).join(', ')}); Style-Dictionary-native is not one (#720)`);
+// #5484 Q-EX2 A: grouped by who the file is for. Every download is in a card that exists, and every card has one.
+for (const host of ['web', 'plugin'] as const) ok(exportGroups(host).map((g) => `${g.title}: ${ARTIFACTS.filter((a) => a.group === g.id).map((a) => a.label).join(', ')}`).join(' | ')
+  === 'For a developer: shadcn/ui theme, Tailwind theme, Token files | Keep or move this brand: Brand brief | Components: Component specs', `#5484 ${host}: each card holds the downloads for its reader`);
+ok(exportGroups('web')[1].desc !== exportGroups('plugin')[1].desc && /^Your browser/.test(exportGroups('web')[1].desc) && /^This file/.test(exportGroups('plugin')[1].desc), '#5484 the brand card says where each host keeps the brand');
 ok(ALL_SETTINGS.every((s) => s.artifact !== 'component-specs'), 'component specs carry no shape settings — the brand\'s component settings shape them (#3425)');
 ok(DTCG_SETTINGS.length === 4, `DTCG carries four shape settings (${DTCG_SETTINGS.map((s) => s.key).join(', ')})`);
 ok(DESIGN_MD_SETTINGS.length === 0, 'design.md carries no shape settings — each candidate #720 named fails its own rules');
@@ -272,11 +272,11 @@ for (const { id, tree } of corpus) {
 }
 
 // =============================================================================================
-// 7b. The download is the CONSUMER set, metadata off by default (#2552, owner decision Q250 A)
+// 7b. The download is the CONSUMER set, metadata off by default (#2552, owner decision Q250 A; media overlays #5790)
 // =============================================================================================
 //
 // The expected side is the engine's COMMITTED output, read off disk: `out/<id>.base.tokens.json` and each
-// `out/<id>.<mode>.overlay.tokens.json`, written by the engine's Node path and held by `regen --check` and
+// `out/<id>.<mode>.overlay.tokens.json` and `out/<id>.*.media.tokens.json` (#5790), written by the engine's Node path and held by `regen --check` and
 // `lint-consumer-build.ts`; nothing here derives them from `exportDtcg`. The file LIST is read from the
 // directory too, so a mode the export dropped fails by name. Metadata on has no committed counterpart: it
 // is held to "the same files, and each is its default file with $extensions put back" by `metadataDefects`.
@@ -285,17 +285,20 @@ console.log('\n=== 7b. the download is the consumer set (#2552) ===');
 ok(METADATA_OPTION.def === 'off', `"${METADATA_OPTION.label}" is off by default`);
 ok(!ALL_SETTINGS.some((s) => (s.key as string) === METADATA_OPTION.key), 'build metadata is not a shape setting — removing $extensions is not reversible (#720 rule 2)');
 for (const { id, tree } of corpus) {
-  const want = readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).sort();
+  const want = readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
   const got = exportDtcg(tree, id, defaultSettings());
   ok(want.length >= 4 && JSON.stringify(got.map((f) => f.name).sort()) === JSON.stringify(want),
     `${id}: the default download is the consumer set — ${got.map((f) => f.name).join(', ')}`);
+  // #5790: the two names typed here, so dropping one from every route at once still fails by name.
+  // BY-NAME MUTATION: drop either file from `mediaOverlayFiles` → this arm names it.
+  for (const m of ['reduced-motion', 'mobile']) ok(got.some((f) => f.name === `${id}.${m}.media.tokens.json`), `${id}: #5790 the download holds ${id}.${m}.media.tokens.json`);
   ok(JSON.stringify(exportFileNames(tree, id, defaultSettings())) === JSON.stringify(got.map((f) => f.name)), `${id}: the file list names exactly what the download writes`);
   const unequal = got.filter((f) => !want.includes(f.name) || f.text !== readFileSync(join(OUT, f.name), 'utf8')).map((f) => f.name);
   ok(unequal.length === 0, `${id}: every default file is the committed out/<name> byte for byte${unequal.length ? ` — differs: ${unequal.join(', ')}` : ''}`);
   ok(got.every((f) => !f.text.includes('"$extensions"')), `${id}: no default file carries $extensions`);
   const onFiles = exportDtcg(tree, id, defaultSettings(), true);
-  ok(onFiles.length === got.length && onFiles.every((f) => f.text.includes('"$extensions"')),
-    `${id}: with build metadata on, the same ${onFiles.length} files, each carrying its $extensions`);
+  ok(onFiles.length === got.length && onFiles.every((f) => f.text.includes('"$extensions"') === !f.name.endsWith('.media.tokens.json')),
+    `${id}: with build metadata on, the same ${onFiles.length} files, each but the media overlays (which have none) carrying its $extensions`);
   ok(![...got, ...onFiles].some((f) => f.name === `${id}.tokens.json`), `${id}: the single-file ${id}.tokens.json is never offered`);
   ok(exportPreview(tree, id, defaultSettings()).every((f) => !f.text.includes('"$extensions"') && f.name.startsWith(`${id}.base`)),
     `${id}: the default preview samples the base file the download writes, with no $extensions`);

@@ -111,6 +111,32 @@ type Marker = { name: string; re: RegExp; in: readonly Bundle[]; positive: strin
 // Absent from BOTH releases.
 const DEV_ONLY: readonly Marker[] = [
   {
+    // #5563: Remap waits for its match and Apply steps (`shell/pages.ts` `REMAP_AREA`): no tile on a release's rail.
+    name: 'dev-remap-tile',
+    re: /label:\s*["']Remap["']/,
+    in: ['ui.html'],
+    positive: '{ id: "remap", label: "Remap" }',
+    negative: '{ id: "remap", label: "Remaps" }',
+    what: "Remap's place in the rail, held out of a release until it can match and apply (#5563)",
+  },
+  {
+    name: 'dev-remap-page',
+    re: /["']remap-page["']/,
+    in: ['ui.html'],
+    positive: 'hook(h("div", "p3-docs"), "remap-page")',
+    negative: 'hook(h("div", "p3-docs"), "remap-pages")',
+    what: "Remap's page (`shell/remap.ts`), held out of a release with its tile (#5563)",
+  },
+  {
+    // The build leaves the page's rules out too (`DEV_ONLY`, `chrome/esbuild-plugin.mjs`), so no class of it is named at all.
+    name: 'dev-remap-styles',
+    re: /p3-remap/,
+    in: ['ui.html'],
+    positive: '.p3-remap-head{display:flex}',
+    negative: '.p3-review-head{display:flex}',
+    what: "Remap's styles, which nothing in a release can match (#5563)",
+  },
+  {
     name: 'dev-command-name',
     re: /\brun-code\b/,
     in: ['main.js'],

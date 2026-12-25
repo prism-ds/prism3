@@ -497,7 +497,7 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'st
   type Tagged = Node & { setSharedPluginData(ns: string, k: string, v: string): void };
   const panel = (on: number, def: string): Tagged => {
     const n = mkNode('FRAME', `${def} usage`) as Tagged;
-    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set: `SET:${def}`, state: 'live' }));
+    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set: `SET:${def}`, state: 'live', id: String(n.id ?? '') }));
     pages[on].children.push(n);
     n.parent = pages[on] as unknown as Node;
     return n;
@@ -1105,7 +1105,10 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   // Title (#2456): 1,200,000 → 1,300,000. 76 sets and 28 more members, 1,208,483 calls (1,192,095 without it; fresh read
   // 2,767,029), so 1,200,000 fails on this tree. 1,300,000 leaves about 91,000, and the regressions this cap exists for
   // still land at 2.7M.
-  const CHECK_CAP = 1_300_000;
+  // #6123: 1,300,000 → 350,000. The check asks each component its type once, not once per set, and takes how a member draws
+  // from the read it holds: 229,830 calls (1,229,389 before; fresh read 1,831,559, from 2,836,438). Either one put back
+  // passes 350,000. The room is about 120,000, some forty sets at about 3,000 calls a set.
+  const CHECK_CAP = 350_000;
   const checkOf = async (): Promise<{ msg: any; calls: number; progress: { msg: any; turn: number; i: number }[]; answerAt: number }> => {
     const at = posted.length;
     calls = 0; callsIn.clear();

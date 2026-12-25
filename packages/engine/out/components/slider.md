@@ -17,7 +17,7 @@ A slider picks an approximate value, or a range between two values, by moving a 
 
 ## Anatomy
 
-Shown on the default member: size `medium`, type `single`, header `both`.
+Shown on the default member: size `medium`, type `single`, header `value`.
 
 1. **Container** — The slider: the field (label, value, track and milestones), then the optional inputs and message. It fills its column.
 2. **Field** — The header, the track and the milestones, with no space between them.
@@ -29,7 +29,7 @@ Shown on the default member: size `medium`, type `single`, header `both`.
 8. **Track** — The track: one thickness (2, 4 or 6px by size), the full range, across the control. The selected bar runs along it and the thumbs sit on it.
 9. **Space start** — The track before the minimum thumb of a range, outside the selected range. Paints nothing: the track shows through.
 10. **Thumb min** — The minimum thumb of a range. It stays at rest while the maximum thumb shows the state.
-11. **Bar** — The selected part of the track, in ink at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track's own ends, and square where it meets a thumb, so it meets the disc with no gap.
+11. **Bar** — The selected part of the track, in the neutral text color at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track's own ends, and square where it meets a thumb, so it meets the disc with no gap.
 12. **Thumb** — The thumb of a single value, or the maximum thumb of a range. It shows the state.
 13. **Space end** — The track after the thumb, outside the selected value or range. Paints nothing: the track shows through.
 14. **Milestones** (optional) — Labels under the track for the minimum, a value between and the maximum, evenly spaced; off by default, with no tick marks.
@@ -46,9 +46,9 @@ Shown on the default member: size `medium`, type `single`, header `both`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
+| `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the number inputs follow it. The 44px hit area stays the same at every size. |
 | `type` | `single`, `range` | once, when authored | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
-| `header` | `both`, `label`, `value`, `none` | once, when authored | Set by `hideLabel` and `showValue`. |
+| `header` | `value`, `both`, `label`, `none` | once, when authored | Set by `hideLabel` and `showValue`. |
 
 ### States
 
@@ -56,22 +56,22 @@ Shown on the default member: size `medium`, type `single`, header `both`.
 
 ## Usage guidelines
 
-Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. Don't use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).
+Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. The label is hidden by default and still names the slider; show it in a form, beside other sliders, or where nothing around it names the dimension. Don't use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
 ### Do
 
-- Name the dimension with a visible label
+- Give every slider a label, and show it where nothing around the slider names the dimension
 - Format the value with its unit or currency, and use the same text for `aria-valuetext`
 - Turn on the paired inputs when an exact value matters
 
 ### Don't
 
 - Use a slider for a precise value over a wide range; a 300px track cannot reach every value
-- Leave the thumbs of a range unnamed
+- Leave the thumbs of a range unnamed — a screen reader user could not tell the minimum from the maximum
 - Show the value only in a bubble during a drag; it is gone when the drag ends
-- Animate the thumb while it is dragged
+- Animate the thumb while it is dragged — it would lag behind the pointer
 
 ## Accessibility
 
@@ -88,10 +88,10 @@ Use a slider for an approximate value, or a range, where seeing the position wit
 - 1.4.11 Non-text Contrast (the track, the selected part and the thumb target 3:1 against the page, and the selected part 3:1 against the track)
 - 1.4.1 Use of Color (the selected part is bounded by the thumbs, and the value text states it, so it is not told apart by color alone)
 - 2.4.7 Focus Visible / 2.4.13 Focus Appearance (the focus ring on the thumb, as intent)
-- 2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)
+- 2.5.7 Dragging Movements (a click on the rail moves a thumb without dragging)
 - 2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)
-- 3.3.2 Labels or Instructions (a visible label names the dimension)
+- 3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)
 
 ### Motion
 
@@ -106,6 +106,17 @@ The label names the dimension. The value text shows the value with its unit; a r
 - **Labels:** Name the dimension, in sentence case: "Price", "Volume", "Text size". The value text carries the unit, currency or percent, formatted for the locale ("$40 – $120", "120%").
 - **Errors:** Say what is wrong and how to fix it, in the field message: "Enter a maximum of 200 or less."
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `number` | — | — |
+| `defaultValue` | `number` | — | — |
+| `min` | `number` | — | — |
+| `max` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `field-label`, `_slider-thumb`, `text-field`, `field-message`
@@ -118,42 +129,46 @@ The label names the dimension. The value text shows the value with its unit; a r
 ## Building it in code
 
 - Bind costly work, such as a network filter, to `onChangeEnd`
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText
 
 ### Props
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `label` | string \| node | — | yes | Names the dimension being set, such as "Price" or "Volume". Shown above the track, and the accessible name of a single thumb. |
-| `hideLabel` | boolean | `false` | no | Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. For a slider whose purpose is plain from where it sits. Never display: none. |
+| `label` | string \| node | — | yes | Names the dimension being set, such as "Price" or "Volume". Required, even when hidden: it is the accessible name of a single thumb. Shown above the track when hideLabel is false. |
+| `hideLabel` | boolean | `true` | no | Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. On by default: what sits around a slider usually names it. Set it to false to show the label above the track. Never display: none. |
 | `value` | number \| [number, number] | — | no | The value. A number sets one thumb; a pair of numbers, such as [40, 120], sets a range with two thumbs. Controlled; pair it with onChange. |
 | `defaultValue` | number \| [number, number] | — | no | The starting value when the slider manages its own state. A pair starts a range. |
 | `onChange` | function | — | no | Called on every change while dragging or stepping, for a live preview. |
 | `onChangeEnd` | function | — | no | Called once when the pointer is released or a key step ends. Bind costly work here, such as a network filter, so a drag does not call it for every pixel. |
 | `min` | number | `0` | no | The lowest value. |
 | `max` | number | `100` | no | The highest value. |
-| `step` | number | `1` | no | The amount one arrow key or one snap moves. Every value is rounded to the nearest exact multiple of the step before onChange. |
+| `step` | number | `1` | no | The amount one arrow key or one snap moves. Before onChange, every value is rounded to the nearest step counted from min, and never goes past the last step at or below max. |
 | `largeStep` | number | — | no | The amount Page Up and Page Down move. Ten steps when not set. |
-| `minStepsBetweenThumbs` | number | `0` | no | For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other. |
+| `minStepsBetweenThumbs` | number | `0` | no | For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other. When both share a value, a click below it moves the minimum and a click above it moves the maximum; a press on the stack waits for the first movement and takes the thumb that can go that way. |
 | `formatOptions` | Intl.NumberFormatOptions | — | no | How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb's aria-valuetext from one formatter, so what is seen and what is heard match. |
 | `thumbLabels` | [string, string] | — | no | For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required. |
 | `type` | enum: 'single' \| 'range' | `single` | no | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the number inputs follow it. The 44px hit area stays the same at every size. |
 | `showValue` | boolean | `true` | no | Shows the value text above the track. Turn it off only when the paired inputs show the value instead. |
 | `showMilestones` | boolean | `false` | no | Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position. |
 | `milestones` | Array\<number \| { value: number; label: string }> | — | no | The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled. |
-| `showInputs` | boolean | `false` | no | Shows paired number inputs under the track: one for a single value, "Minimum" and "Maximum" for a range. Typing moves the thumb; dragging updates the input. With inputs on, turn the value text off. |
+| `showInputs` | boolean | `false` | no | Shows paired number inputs under the track: one for a single value, "Minimum" and "Maximum" for a range. Typing moves the thumb once the entry is in range; dragging updates the input. Never rewrite the field while it has focus: an out-of-range entry stays and shows the error. With inputs on, turn the value text off. |
 | `helpText` | string \| node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the slider, in a field message. |
 | `showMessage` | boolean | `false` | no | Whether the field message is shown under the slider. Off by default; turn it on to show the help or error text. Never hides a message the slider needs: turn it on wherever there is help text or an error. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | error marks the slider invalid: the field message shows the error status and each thumb carries aria-invalid. A slider's own value is always in range, so an error comes from a paired input or from validation elsewhere in the form. |
 | `validationMessage` | string | — | no | The error text, shown in the field message and added to aria-describedby. Say what is wrong and how to fix it. |
 | `required` | boolean | `false` | no | Turns on the FieldLabel's required marker and adds "required" to each thumb's accessible name, such as "Price range, required". Sets no aria-required, which the slider role does not support. |
 | `disabled` | boolean | `false` | no | Takes the slider out of interaction and out of the form payload, and dims it. |
-| `readOnly` | boolean | `false` | no | The thumbs stay focusable and the value is still submitted, but it cannot change. Looks like rest. |
+| `readOnly` | boolean | `false` | no | The thumbs stay focusable and the value is still submitted, but it cannot change. Set aria-readonly="true", ignore keys and pointer in script, and say "Read only" in the help text, because it looks like rest. |
 | `name` | string | — | no | The form field name. A range submits two values. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -161,8 +176,7 @@ Generated from the plan that builds the design-file component: 120 members. Valu
 | --- | --- | --- |
 | `container` | frame | every member |
 | `container/field` | frame | every member |
-| `container/field/header` | frame | header=both or label or value |
-| `container/field/header/label` | instance | header=both or label |
+| `container/field/header` | frame | header=value or both or label |
 | `container/field/header/valueSingle` | text | 30 of 120 members |
 | `container/field/control` | frame | every member |
 | `container/field/control/track` | frame | every member |
@@ -176,6 +190,7 @@ Generated from the plan that builds the design-file component: 120 members. Valu
 | `container/inputs` | frame | every member |
 | `container/inputs/inputSingle` | instance | type=single |
 | `container/message` | instance | every member |
+| `container/field/header/label` | instance | header=both or label |
 | `container/field/header/valueRange` | text | 30 of 120 members |
 | `container/field/control/track/spaceStart` | frame | type=range |
 | `container/field/control/track/thumbMin` | instance | type=range |
@@ -274,20 +289,75 @@ Keyed by `size`.
 | size=medium | `container/field/milestones/milestone` | `type.body.xs.default` |
 | size=medium | `container/field/milestones/maxLabel` | `type.body.xs.default` |
 | size=medium | `container/field/header/valueRange` | `type.body.sm.default` |
-| size=small | `container/field/header/valueSingle` | `type.body.sm.default` |
+| size=small | `container/field/header/valueSingle` | `type.body.xs.default` |
 | size=small | `container/field/milestones/minLabel` | `type.body.xs.default` |
 | size=small | `container/field/milestones/milestone` | `type.body.xs.default` |
 | size=small | `container/field/milestones/maxLabel` | `type.body.xs.default` |
-| size=small | `container/field/header/valueRange` | `type.body.sm.default` |
-| size=large | `container/field/header/valueSingle` | `type.body.sm.default` |
+| size=small | `container/field/header/valueRange` | `type.body.xs.default` |
+| size=large | `container/field/header/valueSingle` | `type.body.md.default` |
 | size=large | `container/field/milestones/minLabel` | `type.body.xs.default` |
 | size=large | `container/field/milestones/milestone` | `type.body.xs.default` |
 | size=large | `container/field/milestones/maxLabel` | `type.body.xs.default` |
-| size=large | `container/field/header/valueRange` | `type.body.sm.default` |
+| size=large | `container/field/header/valueRange` | `type.body.md.default` |
 
 ### Color
 
 Keyed by `type`, `header`, `state`.
+
+**type=single, header=value, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.disabled.text` | — |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
 
 **type=single, header=both, state=rest**
 
@@ -394,61 +464,6 @@ Keyed by `type`, `header`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
 
-**type=single, header=value, state=rest**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=single, header=value, state=hover**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=single, header=value, state=pressed**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=single, header=value, state=focus-visible**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=single, header=value, state=disabled**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueSingle` | — | — | `color.disabled.text` | — |
-| `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
-| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
-
 **type=single, header=none, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
@@ -493,6 +508,61 @@ Keyed by `type`, `header`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
+
+**type=range, header=value, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.track.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.disabled.text` | — |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
 | `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
@@ -604,61 +674,6 @@ Keyed by `type`, `header`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
 
-**type=range, header=value, state=rest**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=range, header=value, state=hover**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=range, header=value, state=pressed**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=range, header=value, state=focus-visible**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.track.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=range, header=value, state=disabled**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueRange` | — | — | `color.disabled.text` | — |
-| `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
-| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
-
 **type=range, header=none, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
@@ -711,13 +726,13 @@ Keyed by `type`, `header`, `state`.
 
 ### Nesting and properties
 
-- `container/field/header/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
 - `container/field/control/track/thumb` nests `_slider-thumb` at `size=medium, state=rest`; `state=hover` takes `state=hover`, `state=pressed` takes `state=pressed`, `state=focus-visible` takes `state=focus-visible`, `state=disabled` takes `state=disabled`; follows `size`
-- `container/inputs/inputSingle` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`
+- `container/inputs/inputSingle` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`; follows `size`
 - `container/message` nests `field-message` at `status=default`
+- `container/field/header/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
 - `container/field/control/track/thumbMin` nests `_slider-thumb` at `size=medium, state=rest`; `state=disabled` takes `state=disabled`; follows `size`
-- `container/inputs/inputMin` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`
-- `container/inputs/inputMax` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`
+- `container/inputs/inputMin` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`; follows `size`
+- `container/inputs/inputMax` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`; follows `size`
 
 | Property | Type | Default |
 | --- | --- | --- |

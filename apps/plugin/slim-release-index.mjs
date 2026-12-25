@@ -19,6 +19,11 @@
  * `test-release-index-slim.ts` holds the slim form to that: every reader returns the same words on the slim index as
  * on the full one, and what is dropped cannot change the bytes.
  *
+ * WRITTEN SHORT (#2875). Reader summaries are longer than "builds differently", and the main thread had about 300 B for
+ * the next release. So the slim index is bundled packed (`packReleaseIndex`): an item's class, area and kind are an
+ * index into a table, its set is written once instead of twice, and a sentence several sets share is written once. The
+ * module unpacks it on load to exactly the slim form, so the readers see no difference.
+ *
  * This keeps the per-release cost to the Figma items alone. It does not cap how many older releases are bundled: their
  * Figma items are what "Last changed in" and the publish description list for a file built long ago.
  */
@@ -51,13 +56,38 @@ export const slimReleaseIndex = (ix) => {
   };
 };
 
-/** The esbuild plugin: the release index, slimmed. */
+/** What the packed module runs to restore one item: `[head, set, tail]`, where a numeric tail is a shared one. */
+const UNPACK = '([h,s,t])=>({...H[h],component:s,text:`\\`${s}\\`${typeof t=="number"?T[t]:t}`})';
+
+/** A slim index as the source of an ES module whose default export deep-equals it. An item that does not open with its
+ *  own set's name (a token item) is written as it is. */
+export const packReleaseIndex = (slim) => {
+  const heads = [], tails = [], uses = new Map();
+  const tailOf = (i) => (i.component && i.text.startsWith(`\`${i.component}\``) ? i.text.slice(i.component.length + 2) : null);
+  for (const r of slim.releases) for (const i of r.items) { const t = tailOf(i); if (t !== null) uses.set(t, (uses.get(t) ?? 0) + 1); }
+  const at = (list, x) => { const n = list.indexOf(x); return n < 0 ? list.push(x) - 1 : n; };
+  const pack = (i) => {
+    const t = tailOf(i);
+    if (t === null) return i;
+    const { component, text, ...head } = i;
+    return [at(heads, JSON.stringify(head)), component, uses.get(t) > 1 ? at(tails, t) : t];
+  };
+  const releases = slim.releases.map((r) => ({ ...r, items: r.items.map(pack) }));
+  return [
+    `const H=[${heads.join(',')}],T=${JSON.stringify(tails)},u=${UNPACK};`,
+    `const x=${JSON.stringify({ ...slim, releases })};`,
+    'for(const r of x.releases)r.items=r.items.map(i=>Array.isArray(i)?u(i):i);',
+    'export default x;',
+  ].join('\n');
+};
+
+/** The esbuild plugin: the release index, slimmed and packed. */
 export const slimReleaseIndexPlugin = {
   name: 'slim-release-index',
   setup(build) {
     build.onLoad({ filter: /[\\/]docs[\\/]public[\\/]releases[\\/]index\.json$/ }, async (args) => ({
-      contents: JSON.stringify(slimReleaseIndex(JSON.parse(await readFile(args.path, 'utf8')))),
-      loader: 'json',
+      contents: packReleaseIndex(slimReleaseIndex(JSON.parse(await readFile(args.path, 'utf8')))),
+      loader: 'js',
     }));
   },
 };

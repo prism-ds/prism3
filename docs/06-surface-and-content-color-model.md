@@ -1,7 +1,7 @@
-# 06 — Surface & content colour model (proposal)
+# 06 — Surface & content colour model
 
-**Status:** proposal, for red-line. Supersedes parts of the current semantic
-layer once accepted. Date: 2026-06-29.
+**Status:** accepted and built; this is the model the engine emits (status updated 2026-12-24). It
+was written as a proposal on 2026-06-29, so it still speaks of the layer it replaced as current.
 
 > This rewrites the *semantic colour vocabulary* — the background / foreground /
 > text / icon / action / border roles — not the primitive ramps or the generation
@@ -86,7 +86,7 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 | `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
-| `foreground.{…}-subtle` | semantic.50 | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
+| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray one lighter than 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
 
 Tonal **in both modes** — surfaces step in tone; **shadow is additive** for things
 that genuinely float (a dialog = a foreground surface + `shadow.lg`), not the sole
@@ -124,8 +124,8 @@ deeper carries a text promise, by design.
   its own second tier, moved by `surfaces.<mode>.inverseSecondary`. A brand that needs text on a
   deeper surface moves the floor there, and every floor-gated ink re-derives to clear it. HC
   modes follow the floor their family declares (§4). With none declared, high contrast light uses
-  light's, and high contrast dark keeps its own, `neutral.900`, which the dark page's move (#5792)
-  did not touch.
+  light's, and high contrast dark uses its raised panel, `neutral.850` (#5792), or the brand's own
+  dark floor where that is lighter.
 - **Why the least step.** An ink that just clears the floor leaves the brand the most room to
   run light. Holding every ink on the deepest tier would darken links and secondary text in
   every brand for surfaces most layouts never put text on.
@@ -178,7 +178,8 @@ Owner decision, amending Q3049.4 on #3049, which made the card the default.
   their panel with it, so all three turn white. High contrast light was already white in every example brand.
   The shadcn/ui and Tailwind themes' `popover` binds it too since #5812 (owner decision, 2026-12-22), so it follows
   the same setting.
-- **What it leaves.** Dark and high contrast dark, where the panel holds the card surface whatever the setting says.
+- **What it leaves.** Dark, where the panel holds the card surface whatever the setting says, or one step past it on a
+  black page (#5976, below), and high contrast dark, which has its own step (#5792, below).
   Their values are decided on #5792.
 - **No border on dialogs** (owner, 2026-12-22, #3103). The panel separates from the page by its surface, its shadow
   and the scrim. Popover and Menu keep the hairline edge they have.
@@ -224,11 +225,12 @@ its accessibility bar in every context (#573).
 
 - **Light & dark are now symmetric:** both step surfaces tonally. Light no longer
   converges to white; dark keeps its lift. Shadow is an additive elevation cue in
-  both, strongest in light.
+  both: in dark it is black at 2.5 times light's strength (#5792).
 - **High contrast carries elevation by border, not surface.** `background` and
   `foreground` tiers collapse toward the base in HC (they're indistinguishable as
   near-base tints anyway), and the HC-escalated `border.*` does the separating. (This
-  generalises the earlier hc-dark fix to the new two-layer model.)
+  generalises the earlier hc-dark fix to the new two-layer model.) **One exception (Q5792.6 F,
+  2026-12-22): in high contrast dark a raised surface is `neutral.850`,** below.
 - **The relationship rule is a resolution constraint:** a `foreground` tier is
   resolved to read against the `background` tier it sits on; `text`/`icon` against
   the surface they're on; saturated fills against the most-tinted supported surface
@@ -307,7 +309,80 @@ Owner decisions Q5792.1 B, .2 B and .3 B, after a review of nine published syste
 - **A declared floor from the old page.** `surfaces.dark.floorStep: 950` with no page of its own meant "the floor is
   the page". It still does: the floor is the page the mode now starts from. A floor off a page the brand declared is
   refused, as before.
-- **High contrast dark is unmoved.** Its page is black, and its floor and tint still derive from 950.
+- **High contrast dark's page stays black.** Its floor and tint follow its raised panel (next section).
+
+#### Decided (2026-12-22, #5792): raised surfaces in high contrast dark are neutral 850, and dark shadows are black at 2.5 times light's strength
+
+Owner decision Q5792.6 B and F. Dialogs have no border (#3103), so the surface and the shadow have to separate them.
+
+- **The panel.** In high contrast dark `foreground.raised` (a dialog, menu or popover) is `neutral.850`, 1.32:1 off a
+  page and card that stay pure black, where neither a shadow nor the scrim can show. This is the one exception to
+  "high contrast carries elevation by border, not surface" (§4).
+- **Every color clears its limit there.** The panel is high contrast dark's contrast floor, and colors fitted on the
+  page or a card (field and brand borders, the destructive ink, an accent's ink, the slider's rail) are held to their
+  limit on it too. The gray button, the disabled fill and the quiet status tints step from it, to 800, 700 and 850.
+- **The shadow.** In every dark mode each layer is black at 2.5 times light's alpha, the inset too. It was reduced and
+  tinted. A dark mode that sets its own `shadow.tint` keeps its color; the strength is not a setting.
+
+#### Decided (2026-12-23, #5976): a black dark page lifts its menus and dialogs one step above the card
+
+Owner decision Q-BL3.3 A. A brand that sets `surfaces.dark.base: black` had its second tier, card, menu and dialog on one
+step, 950, where no shadow shows on the page.
+
+- **The panel.** `foreground.raised` is the step past the card there: 900 over a 950 card.
+- **Every color clears its limit there.** The panel is that mode's contrast floor, as in high contrast dark. In practice
+  the success text and icon go one step lighter, and a red brand's danger border. A deep brand color's links and text
+  buttons do too, to stay readable on a status background inside a dialog. Button fills don't move.
+- **The tracks step up too** (owner decision Q-BL3.6 A, 2026-12-24). `foreground.secondary` is 850 and `foreground.tertiary`
+  800, or a progress or tab track would be the dialog's own color. A field's or switch's edge must still reach 3:1 drawn
+  on either, so `field.border.*` steps lighter, and so do the danger, warning and success borders a field takes in those
+  states. The status borders are shared, so banners and badges on that page get them as well.
+- **Only a black page.** At 950 the card and menu already stand off the page, and the owner declined to move them. Every
+  other dark page keeps its panel on the card.
+- **A brand's own colors win.** An override of `foreground.raised` stays, and one of the card still carries the panel.
+  Either one turns the lift off in that mode, grays and edges included, so the brand keeps every color it had.
+
+#### Decided (2026-12-23, #5976): on a gray light page, quiet status backgrounds are the status color at 10%
+
+Owner decisions Q-R10.7 B and Q-BL3.1 A. They took the first ramp step past the page, so the darker the page, the more
+vivid they were: mint, orange, pink and sky banners on a page at 100.
+
+- **The wash.** `foreground.{brand,success,warning,danger,info}-subtle` is that mode's solid fill at `opacity.10`, as dark's
+  is at `opacity.20`. It stands off the page about as far as before, 1.12:1, without the vivid color.
+- **Where.** Light, and an added brand's light, when the page is a gray step lighter than 400. From 400 down the solid step
+  stays: dialogs are white there, and no text color reads on the wash over both. A white page keeps its solid 025 step, and
+  high contrast light, whose page is white, does too (#6023).
+- **Every ink keeps its limit** on the blend over the page, its second tier, a card and a dialog, so some step darker.
+- **A brand's own colors win.** An override of the background stays solid, and one of the solid fill carries the wash.
+
+## 6c. Brand ramps hold their color strength (2026-12-23, #5976)
+
+#### Decided (2026-12-23, #5976): a brand ramp holds its brand color's strength, step for step at the same lightness
+
+Review 10 on #5976 found that the step a button needs is dull. A ramp's color strength peaked at the brand color
+and fell away from it, so a pastel rose's light button was gray-mauve and a navy's dark button was slate.
+
+- **The rule (owner Q-R10.1, Q-BL1 C).** The primary ramp and each added brand color's ramp hold the brand color's
+  own chroma through the middle of the ramp, lifted by the square root of how much more chroma sRGB shows at that
+  step than at the brand color's lightness, and capped at three times the brand color's chroma and at the gamut.
+- **The ends stay quiet.** The hold fades out between OKLCH lightness 0.60 and 0.93 toward white, and between 0.32
+  and 0.16 toward black, so the lightest steps, which quiet backgrounds use, are the arc's.
+- **Lightness does not move.** Each unpinned step is solved to the luminance the arc gives it, so every contrast
+  ratio a mode measures holds and the modes pick the steps they picked before. The brand color's step is exact.
+  The emitted hex is then matched to the arc step's hex, within one unit a channel, and what rounding leaves goes
+  the safe way: a step lighter than 500 is never darker than the arc's, and a step darker than 500 never lighter.
+- **One hue per ramp (Q-BL2 A).** A yellow's darker steps stay on the yellow's hue. A color already at the edge of
+  sRGB, such as a neon's darker steps, has no strength left to hold and does not move.
+- **Not held:** the gray ramp, pinned or not, the success, warning and info ramps, and the reference brand's
+  measured ramps. A red brand's danger color is a copy of its own ramp, so it holds with it. An extra
+  pinned color is still checked against the arc, so no pin is newly refused or newly accepted.
+- **Keeping the ramp as it was (Q-BL3 B).** `rampStrength: classic` in the brand input builds the ramps as they
+  were, value for value. `held` is the default. The owner chose the name (2026-12-23).
+  It is not a lever. The reference redesign seed sets `classic`.
+- **Deep brands in dark (Q-R10.3 B)** follow from the rule: the same step, from the richer ramp.
+
+Measured on 214 brands in light, dark and both high contrast modes before the build: no contrast check that
+passed failed, and no floor changed. Pictures and numbers: #5976, "Brand look, part 1".
 
 ## 7. Engine impact
 

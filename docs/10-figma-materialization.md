@@ -111,7 +111,22 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
   vowel marks. A brand with long Arabic text can set `lineHeights.body` itself, and its medium fields then grow.
 - **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, below.
 - **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
-- **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.
+- **The token files and CSS carry the same values.** Both emitters read `script-type.ts`. Code keeps the line height as a
+  ratio, where Figma holds whole pixels.
+- **The page's language turns it on in CSS** (Q-RC12 A, 2026-12-24): `lang="ar"`, regional forms included. Another language
+  inside an Arabic page goes back to the brand's own type. Persian and Urdu would each be added.
+
+#### Decided (2026-12-22, #5510): a brand's heaviest weight limits its Arabic too
+
+- **Q-RC5 A.** Both scripts look about equally heavy. The heaviest weight is the `max` weight role, per brand;
+  at 900, the engine's default, it limits nothing. It also limits a number set in `scripts.arabic.weights`.
+- **Never under Latin.** A role the brand sets heavier than its `max` keeps that weight in Arabic as in Latin. Prism3's
+  Brand B is one: `max` 400 for headings, `strong` 600 for body text.
+- **It limits, and does nothing else.** A brand that moves another weight number doesn't move Arabic.
+- **How it switches.** Where a brand changes an Arabic cut, that cut is a hidden
+  `<root>/core/font/script-style/<script>/<category>/<role>` variable. `script`'s `arabic` mode aliases it, and the
+  brand layer gives it a twin. Other files get no such variable.
+- **A cut the Arabic font lacks** takes the nearest it has when the theme is applied, as a Latin one does (#4474).
 
 #### Decided (2026-12-22, #5510): right-to-left components are sets of their own, made from the left-to-right ones
 
@@ -333,8 +348,8 @@ Figma-target rendering (role→scopes, name transform, per-mode alias) lives in 
 - **Shadow + gradient — ✅ BUILT (2026-07-02).** `engine/emit-figma.ts` → `out/figma/ref-legacy/`
   `shadow-styles.json` (14 Effect Style specs) + `gradient-styles.json` (0 for Ref Legacy — opt-in).
   Shadow emits TWO style sets per step (`shadow/xs..2xl + shadow/inset` for light-mode
-  canonical; `shadow-dark/xs..2xl + shadow-dark/inset` for the reduced-alpha dark surface-lift
-  pattern) because Figma Effect Styles don't support modes — a plugin/component swaps the
+  canonical; `shadow-dark/xs..2xl + shadow-dark/inset` for dark, reduced-alpha
+  then and black at 2.5 times light's strength since #5792) because Figma Effect Styles don't support modes — a plugin/component swaps the
   pair at mode transition. Every effect layer parsed to Figma primitives: `type` (INNER_SHADOW
   for `inset`, DROP_SHADOW for the ramp), `{r,g,b,a}` float32 colour, `offset {x,y}`, `radius`,
   `spread`, `visible: true`, `blendMode: 'NORMAL'`. Gradient is opt-in: Ref Legacy has none (empty
@@ -444,7 +459,7 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
 3. **Shadow → Effect Style + gradient → Paint Style — ✅ DONE (2026-07-02, #35).** Styles,
    not variables (§08 §5 variable-type ceiling). Shadow emits **two style sets** per step
    because Figma Effect Styles don't support modes: `shadow/xs..2xl + shadow/inset` (light) +
-   `shadow-dark/*` (dark, reduced-alpha surface-lift). Ref Legacy → 14 Effect Styles. Gradient is
+   `shadow-dark/*` (dark: black, 2.5 times light's strength, #5792). Ref Legacy → 14 Effect Styles. Gradient is
    opt-in per brand: Ref Legacy emits empty (consistent shape), aurora emits 2 Paint Styles (brand +
    glow) with 2 canonical stops + 5 `sampledStops` (sRGB pre-sample of the OKLCH curve;
    Figma interpolates in sRGB only) + a11y worst-on-white/black ratios per style. 14 new

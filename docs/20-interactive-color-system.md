@@ -69,6 +69,35 @@ destructiveAnchorStep?: number;  // optional fill-step override for the built-in
 
 *Forward note (2026-09-29, #1626 / #1763): `fill.focused` and `fill.selected` resolve to the `fill.rest` step in every mode; only `hover` and `pressed` walk. On the inverse band, the brand `on-fill` is picked to clear 4.5:1 on all five state fills, not on rest alone. See `docs/00-progress.md`.*
 
+#### Decided (2026-12-22, #5792): in dark, a solid button's hover and pressed fills move away from its label
+
+Q5792.7 B, .8 B, .9 B and .10 A. Under a white label, hover is the next darker step a person can see (ΔE00 4) and pressed the
+one after; under a dark label both keep stepping lighter. Hover and pressed in `dark` hold 2:1 on the page, the control floor
+and a dialog; `rest`, `focused` and `selected` hold 3:1. On the page, `on-fill` clears 4.5:1 on hover and pressed too, in
+every mode, which replaces the #1456 and #1626 exemption there. The inverse band keeps it. Gray buttons don't change.
+
+#### Decided (2026-12-23, #5976): a light button takes a white label where one shade darker fits it, and its label never fades
+
+Q-R10.9 B and Q5792.13 A. In `light`, where a colored button's rest step takes a dark label and white reaches 4.5:1 one ramp step darker, the button rests on that step with a white label. Hover and pressed get darker from there, so the label only gains.
+
+A dark label is left where one step is not enough, where the brand set the rest step itself, or where it holds its controls to the page alone. There, if the usual darker states would take the label under 4.5:1, hover and pressed are the next two visible lighter steps, and may stand at 2:1 on the page, as in dark. A pastel, whose label never fades, keeps its darker states. This ends the last page exemption from that minimum; the inverse band keeps its own. Both are defaults: a step or a state color the brand sets stays.
+
+#### Decided (2026-12-23, #5976): a red brand's Delete steps away from its Save
+
+Q-R10.5 B and Q-R10.6 B. A red brand's danger used to copy its primary, so Save and Delete were one button. Every brand that places no danger of its own now gets the standard red, hue 27. In each mode, Delete steps darker until it is 15 ΔE (CIEDE2000) from the main button, no darker than 750 and never under the red chroma floor. On a dark page, where darker runs out, it steps lighter. Where no step reaches 15, it takes the furthest. An outline or text Delete is judged on its own the same way, against its Save's label, on the page and the inverse band. Danger's messages, words and icons follow the filled button's step, and the focus ring also clears the danger message behind it in dark.
+
+"Red" is now within 12° of hue 27; it was 20°, which took in orange. The distance, not the hue, decides whether Delete moves.
+
+It is a default. `status.danger`, `roleColors.danger`, `destructiveAnchorStep` and a destructive `modeAnchors` step each turn it off for the whole brand, which then keeps what it had, a red primary's copied ramp included. In a file with an added brand, that brand's own danger color or Delete step stands in its modes alone.
+
+High contrast can't always reach the distance: both buttons must clear 7:1 there, which leaves only near-black or near-white reds.
+
+#### Decided (2026-12-22, #4159): a pressed label clears its minimum on the wash under it
+
+A on both questions. In dark and high contrast, an outline or text control's pressed label is measured on the neutral or
+tinted wash over one background per mode, the page's or the inverse band's. A miss moves the label along its own ramp, never
+the wash. Light keeps the owner's earlier exemption (#1387).
+
 **Naming.** `name` (or the palette name it defaults to) must be a single lowercase slug and must be **unique** and **must not collide** with a built-in column (`primary`/`neutral`/`destructive`) — the engine throws a clear error otherwise, mirroring the `actionPalette`/`brandColors` validation. The `palette` must be a **defined palette** (validated like `actionPalette`); an undefined palette throws.
 
 **Placement.** By default a column's rest fill anchors at the palette's pinned step (a `brandColors` accent → its own lightness step; `primary` → the primary anchor; an unanchored neutral/status palette → the 500 mid pivot), then the engine nudges to clear the fill's contrast floor. `anchorStep` overrides that placement per column. The built-in primary/destructive columns take the same override via `actionAnchorStep` / `destructiveAnchorStep`.
@@ -138,6 +167,18 @@ Gate note, because the cheap-looking gate here does not hold: `lint-overlay-comp
 **Values are unchanged, and that is the whole point of the change being cheap.** The three floors stay in `VEIL_RUNGS` as the **default-picker** — each rung still derives to the least alpha step clearing its floor — so the emitted alphas are byte-identical (`dark 50/60/70, light 40/50/60`); only the six token *names* and their `$description` prose move. `subtle`←`large`, `medium`←`body`, `strong`←`enhanced`, preserving weakest→darkest order.
 
 It is a contract rename (`CONTRACT_VERSION` MAJOR 9.4.0 → 10.0.0, the class `token-contract.ts --check` demanded), recorded in `DEPRECATIONS` so a consumer or codemod can follow it; the Figma variable rename derives from those entries and needs no `MATERIALIZATION_RENAMES` rule, because a rung rename moves the *role* and so projects to a real variable rename (a materialization rule would double-claim it). `ENGINE_VERSION` bumps to 0.59.0 for the name/emission change. `modes.ts`'s veil design note carries the same reasoning beside the code.
+
+#### Decided (2026-12-23, #5976): a hero with no hue takes the strong end of gray for the main button
+
+Q-R10.4 B, Q-BL2.4 A and Q-BL2.5 A. A black, white or gray hero gave a mid-gray main button beside a gray one and a disabled one. A hero counts as having no hue at chroma 0.015 or less (`HUELESS_HERO_C`). Its main button then rests at step 900 in light and 050 in dark, or on the hero itself where that is further out: a black hero keeps its black in light, a white one its white in dark. The outline and text labels, links and selection marks follow, the inverse band takes the other end, and the focus ring takes the info palette. High contrast does the same.
+
+It is a default. A brand that sets `actionPalette`, `roleColors.action`, `actionAnchorStep`, a mode's own primary anchor or a mode's own primary palette (`modePalettes`) keeps exactly what it had. An added brand's gray hero takes the default in its own modes.
+
+#### Decided (2026-12-23, #5976): hover and pressed go the same way when a ramp runs out
+
+Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
+
+It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links keep their own spacing (#1486); the owner chose to give them the same rule as a follow-up (Q-BL2.6 A).
 
 ### 8.3 Decided (2026-11-18, #1043): the scrim's steps are declared taste, not a derivation
 
@@ -412,7 +453,7 @@ the existing gated families (per §15: *the field's interaction states come from
 |---|---|---|
 | `field.fill` | the field fill — a subtly *inset* neutral so the field reads as an input even before focus | surface (min 0); the value ink `text.primary` clears on it (it tracks the page tier) |
 | `field.border.rest` | the resting boundary | **gated `nonTextMin` (3:1 / 4.5 HC) against `background.primary`** — SC 1.4.11. **This is the improvement over Prism2**, whose resting input border sat sub-3:1 and leaned entirely on focus |
-| `field.border.hover` | a *stronger* boundary on pointer hover: four ramp steps above rest since #2926 (two before), about 1.9–2.2:1 rest→hover, and the field's only drawn hover cue (a field takes no hover wash since #2926; buttons keep theirs) | **gated `nonTextMin` (3:1 / 4.5 HC) against `background.secondary`**, the darkest permissible ground |
+| `field.border.hover` | a *stronger* boundary on pointer hover: four ramp steps above rest since #2926 (two before; five in high contrast dark since #5792), about 1.9–2.2:1 rest→hover, and the field's only drawn hover cue (a field takes no hover wash since #2926; buttons keep theirs) | **gated `nonTextMin` (3:1 / 4.5 HC) against `background.secondary`**, the darkest permissible ground |
 | `field.placeholder` | placeholder / hint ink on the field fill | **gated `secondaryMin` (4.5) against `field.fill`** — a *readable* hint, not the sub-AA placeholder Prism2 (and most systems) ship |
 | `field.caret` | the text insertion point, a filled bar (#5564, owner decision 2026-12-21). It holds `text.primary`'s value in every brand and mode, override included; `caret-color` in code | **gated `primaryMin` (7:1 / 15 HC) against `background.secondary`**, the ground `field.border.*` is gated on. Its twin is `inverse.field.caret` |
 
@@ -444,6 +485,23 @@ away from the page and takes the first step that clears all four pairs. The Slid
 light and dark mode. Hover and pressed thumbs are momentary and carry no floor on it (owner Q3 A). Progress and the
 switch Off fill stay pale (`foreground.secondary`), and the switch Off stroke stays `field.border.*`. The leaf path is
 DRAFT until the owner confirms it.
+
+### Decided (2026-12-23, #5976): a bright brand color can stay exact on its light buttons, with an edge that holds the 3:1
+
+Owner decisions Q-P4.1 A to .6 A. In light a fill has to stand 3:1 off the page, so a bright color was walked down its ramp:
+neon yellow became olive. With `exactBrandColor` on ("Exact brand color", off by default):
+
+- **The fill** is the color as entered. Its label is dark and clears 4.5:1 at rest, hover and pressed. Hover and pressed are
+  one and two steps darker, or both lighter where darker would take the label under its bar.
+- **The edge,** `interactive.<c>.fill-edge`, is the step the fill would have taken. It carries the 3:1 the fill gives up, on
+  every page tier. It is 1px, on the stroke a filled button already had for contrast themes (#5637), and is transparent in
+  every other mode and on the inverse band.
+- **Selected controls don't change.** They keep `fill.selected`, with hover, pressed and mark roles of their own:
+  `selected-fill.hover`, `selected-fill.pressed` and `on-selected-fill`. The button's roles no longer hold those values.
+- **Where it acts.** Light, on a color set whose entered color misses 3:1 on a page tier. A step the brand pins, or sets with
+  an override, wins. A brand it changes nothing for gets none of the names, so off is today's output exactly.
+- **shadcn/ui and Tailwind.** `--primary` keeps the dark step, because shadcn also uses it as link text, a checked box and a
+  progress bar. The default Button takes the exact color through `--primary-fill` and three variables beside it.
 
 ---
 

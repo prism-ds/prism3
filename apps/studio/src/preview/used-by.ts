@@ -27,10 +27,20 @@ export const USED_BY = {
         "IconButton",
         "ToggleButton",
         "ToggleIconButton",
+        "TextField",
+        "Textarea",
+        "ChoiceTile",
+        "Select",
         "Avatar",
         "SegmentedControl",
+        "PasswordField",
+        "Counter",
         "Pagination",
+        "SearchField",
+        "CardNumberField",
+        "NumberInput",
         "Banner",
+        "CodeInput",
         "Skeleton",
         "Menu",
         "Tooltip"
@@ -58,18 +68,9 @@ export const USED_BY = {
       ],
       "radius.sm": [
         "ProviderLogo",
-        "TextField",
-        "Textarea",
-        "Select",
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "PasswordField",
-        "Counter",
-        "SearchField",
-        "CardNumberField",
-        "NumberInput",
-        "CodeInput",
         "Skeleton"
       ],
       "radius.xl": [
@@ -95,10 +96,20 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "TextField",
+        "Textarea",
+        "ChoiceTile",
+        "Select",
         "Avatar",
         "SegmentedControl",
+        "PasswordField",
+        "Counter",
         "Pagination",
+        "SearchField",
+        "CardNumberField",
+        "NumberInput",
         "Banner",
+        "CodeInput",
         "Skeleton",
         "Menu",
         "Tooltip"
@@ -126,18 +137,9 @@ export const USED_BY = {
       ],
       "radius.sm": [
         "ProviderLogo",
-        "TextField",
-        "Textarea",
-        "Select",
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "PasswordField",
-        "Counter",
-        "SearchField",
-        "CardNumberField",
-        "NumberInput",
-        "CodeInput",
         "Skeleton"
       ],
       "radius.xl": [
@@ -156,8 +158,10 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
+        "Counter",
         "Pagination",
         "Banner",
         "Skeleton",
@@ -205,7 +209,6 @@ export const USED_BY = {
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "Counter",
         "Skeleton"
       ],
       "radius.xl": [
@@ -241,8 +244,10 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
+        "Counter",
         "Pagination",
         "Banner",
         "Skeleton",
@@ -275,7 +280,6 @@ export const USED_BY = {
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "Counter",
         "Skeleton"
       ],
       "radius.xl": [
@@ -295,6 +299,7 @@ export const USED_BY = {
       "TextField",
       "Checkbox.Row",
       "Radio.Row",
+      "ChoiceTile",
       "Select",
       "Tag",
       "Tab.Item",
@@ -316,16 +321,22 @@ export const USED_BY = {
       "FlushIconButton",
       "ToggleButton",
       "ToggleIconButton",
+      "TextField",
       "Checkbox.Row",
       "Radio.Row",
       "Switch.Row",
+      "Select",
       "Tag",
       "Tab.Item",
       "Divider",
       "SegmentedControl",
+      "PasswordField",
       "Toast",
       "Counter",
-      "Pagination"
+      "Pagination",
+      "SearchField",
+      "CardNumberField",
+      "NumberInput"
     ],
     "size.sm.height": [
       "Button",
@@ -338,6 +349,7 @@ export const USED_BY = {
       "TextField",
       "Checkbox.Row",
       "Radio.Row",
+      "ChoiceTile",
       "Switch.Row",
       "Select",
       "Tag",

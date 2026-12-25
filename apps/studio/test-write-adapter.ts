@@ -54,6 +54,9 @@ accepts('component-result that completed with misses', { type: 'component-result
 // #2265: the update check's verdict, its own kind, so it can never be read as a build's.
 accepts('component-update-result', { type: 'component-update-result', ok: true, headline: 'Would change 1 of 26', summary: 's', lines: ['a: 1 to update.', 'b: up to date.'] },
   { kind: 'component-update-result', ok: true, headline: 'Would change 1 of 26', summary: 's', lines: ['a: 1 to update.', 'b: up to date.'], publish: null, causes: null, completed: false });
+// #5866: carried only when the host says it.
+accepts('#5866 component-update-result that left something to look at', { type: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 's', look: true },
+  { kind: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 's', lines: null, publish: null, causes: null, completed: false, look: true });
 accepts('component-update-result without a headline', { type: 'component-update-result', ok: false, summary: 's' },
   { kind: 'component-update-result', ok: false, headline: '✗ check failed', summary: 's', lines: null, publish: null, causes: null, completed: false });
 // #2858: an Update's publish description is carried; anything but a non-empty string is dropped.
@@ -77,6 +80,9 @@ accepts('component-result with a malformed completed', { type: 'component-result
   { kind: 'component-result', ok: false, headline: '✗ x', summary: 's', completed: false , lines: null, causes: null });
 accepts('file-setup-result', { type: 'file-setup-result', ok: true, headline: '✓ 9 pages', summary: 'p' },
   { kind: 'file-setup-result', ok: true, headline: '✓ 9 pages', summary: 'p' });
+// #6016 (mutation: `completed` dropped from the adapter's `file-setup-result` → this arm): partly refused, and run to its end.
+accepts('#6016 file-setup-result that completed with a part refused', { type: 'file-setup-result', ok: false, completed: true, headline: '⚠ file partly set up', summary: 'p' },
+  { kind: 'file-setup-result', ok: false, headline: '⚠ file partly set up', summary: 'p', completed: true });
 accepts('file-setup-result without a headline', { type: 'file-setup-result', ok: false, summary: 'p' },
   { kind: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: 'p' });
 accepts('style-guide-result', { type: 'style-guide-result', ok: true, headline: '✓ 4 tables', summary: 't' },
@@ -86,7 +92,7 @@ accepts('style-guide-result', { type: 'style-guide-result', ok: true, headline: 
 accepts('apply-result with its lines', { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'a, b', lines: ['a', 'b'] },
   { kind: 'apply-result', ok: true, headline: '✓ applied', summary: 'a, b', lines: ['a', 'b'], collisions: null, chosen: null });
 // #3326: a verdict's causes, each field checked; a list with one malformed entry is dropped whole, and an empty list kept.
-const CAUSE = { kind: 'warn', subject: 'badge', what: 'built with problems', reasons: ['No usage panels drawn.'] };
+const CAUSE = { kind: 'warn', subject: 'badge', what: 'built with problems', reasons: ['No usage sheets drawn.'] };
 accepts('component-result with its causes', { type: 'component-result', ok: false, completed: true, headline: '⚠ built', summary: 's', lines: ['s'], causes: [CAUSE, { kind: 'bad', subject: null, what: 'check failed', reasons: [], todo: 'Run it again.' }] },
   { kind: 'component-result', ok: false, headline: '⚠ built', summary: 's', completed: true, lines: ['s'], causes: [CAUSE, { kind: 'bad', subject: null, what: 'check failed', reasons: [], todo: 'Run it again.' }] });
 // Every optional field, when a string, is carried through as sent.
@@ -156,10 +162,12 @@ accepts('restore-input-empty', { type: 'restore-input-empty' }, { kind: 'restore
 // #2879: the file check's two messages. The library answer is validated at the boundary: counts are whole and not
 // negative, versions are semvers, a blank name is no name, and one that states no evidence is dropped.
 accepts('restore-input-reading', { type: 'restore-input-reading' }, { kind: 'restore-input-reading' });
-accepts('restore-input-library', { type: 'restore-input-library', library: { name: ' Product Library ', versions: ['0.231.0', 'x', 7, '0.237.0'], instances: 12, bindings: 3.5 } },
-  { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.231.0', '0.237.0'], instances: 12, bindings: 0 } });
+accepts('restore-input-library', { type: 'restore-input-library', library: { name: ' Product Library ', versions: ['0.231.0', 'x', 7, '0.237.0'], instances: 12, bindings: 3.5, styles: 2 } },
+  { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.231.0', '0.237.0'], instances: 12, bindings: 0, styles: 2 } });
 accepts('restore-input-library with no name', { type: 'restore-input-library', library: { name: '  ', versions: [], instances: 0, bindings: 4 } },
-  { kind: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 4 } });
+  { kind: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 4, styles: 0 } });
+accepts('restore-input-library with styles alone', { type: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 0, styles: 1 } },
+  { kind: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 0, styles: 1 } });
 accepts('restore-input-library with no evidence, as restore-input-empty (the start window, never a hanging "Reading this file")',
   { type: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 0, bindings: -2 } }, { kind: 'restore-input-empty' });
 accepts('restore-input-library with no library, as restore-input-empty', { type: 'restore-input-library' }, { kind: 'restore-input-empty' });
@@ -274,6 +282,11 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
   const RT = { offer: [{ id: '1:1', name: 'icon/plus' }], kept: [{ name: 'icon/check', why: 'edited by hand' }] };
   accepts('update-check with an icon offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], retire: RT }, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null, retire: RT });
   accepts('update-check with a malformed icon offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], retire: { offer: [{ name: 'icon/plus' }, { id: 7, name: 'icon/minus' }, null], kept: 'x' } } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null });
+  // #5556: the sizes a removal takes, and a line for each kept. A row with no set, no size or no count offers nothing.
+  // (mutation: `sizesOfferOf` passing `offer` through unchecked → `update-check with a malformed sizes offer`)
+  const SZ = { offer: [{ def: 'button', sizes: ['small', 'large'], variants: 288 }], kept: ['tag large kept (15 variants): 1 instance uses it (Filters on Cards).'] };
+  accepts('update-check with a sizes offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], sizes: SZ }, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null, sizes: SZ });
+  accepts('update-check with a malformed sizes offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], sizes: { offer: [{ def: 'button', sizes: [], variants: 2 }, { def: 'tag', sizes: ['large'], variants: 0 }, { sizes: ['large'], variants: 1 }, null], kept: [7] } } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null });
   accepts('update-check with a published set\'s breaks line', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, breaks: '2 changes affect files that use this library: 2 Button members retired. Their instances keep working and show as deprecated.' }, base] },
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, breaks: '2 changes affect files that use this library: 2 Button members retired. Their instances keep working and show as deprecated.' }, base], error: null });
   accepts('update-check with a malformed breaks line leaves it off', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, breaks: 7 }] },

@@ -14,7 +14,7 @@ A control for a binary on/off setting that takes effect immediately — no save,
 
 - **Purpose:** Set a binary on/off value that takes effect immediately, with no save step, via a labeled row that nests the track-and-thumb control.
 - **Use when:** A single independent setting that applies the moment it is flipped — a notification preference, dark mode, a feature flag — usually in a settings row or list with the label leading.
-- **Avoid when:** The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (ToggleButton), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.
+- **Avoid when:** The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (ToggleButton), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.
 
 ## Anatomy
 
@@ -30,7 +30,7 @@ Shown on the default member: size `medium`, status `default`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small` | once, when authored | Two rungs, not three: switches rarely warrant a large. Scales the row: the label-to-control gap, the row's minimum height, the label's type, and — passed through to the nested control by follow — the track's height and length and the thumb's diameter. |
+| `size` | `medium`, `small` | once, when authored | Two sizes, not three: switches rarely warrant a large. Scales the row: the label-to-control gap, the row's minimum height, the label's type, and — passed through to the nested control by follow — the track's height and length and the thumb's diameter. |
 | `status` | `default`, `error` | at runtime | Set by `validation`. The outcome status. error draws the danger border on the track when a change did not take and the thumb reverted; pair it with a status message that says so. default is neutral. |
 
 ### States
@@ -39,7 +39,7 @@ Shown on the default member: size `medium`, status `default`.
 
 ## Usage guidelines
 
-Use for a binary on/off setting that applies immediately — notifications, dark mode, Wi-Fi, a feature flag in a settings panel. Compose into a list or settings row with the label leading and the switch at the trailing edge, which is the habitat this control comes from. There is no group: a panel of switches is a list of rows, and each switch owns its own independent boolean and fires its own mutation. Default to optimistic updates with revert-and-message on failure, and reach for pending only where an inconsistent intermediate would genuinely harm.
+Use for a binary on/off setting that applies immediately — notifications, dark mode, Wi-Fi, a feature flag in a settings panel. Compose into a list or settings row with the label leading and the switch at the trailing edge. There is no group: a panel of switches is a list of rows, and each switch owns its own independent boolean and fires its own mutation. Default to optimistic updates with revert-and-message on failure, and reach for pending only where an inconsistent intermediate would genuinely harm.
 
 **In RTL.** The layout mirrors: the start edge is on the right. The control flips to point the other way.
 
@@ -54,7 +54,7 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 ### Don't
 
 - Use a switch for a binary that is submitted with a form — if a Save or Submit button commits these same controls it is a Checkbox.Row
-- Use a switch whose toggle reveals a sub-form that must be filled before the data is valid — that is progressive disclosure, not an immediate mutation, and it is the most common real misuse
+- Use a switch whose toggle reveals a sub-form that must be filled before the data is valid — a switch applies at once, so the setting would be on before its form is complete
 - Put `aria-pressed` on a switch — it corrupts the announcement; `aria-pressed` is a toggle button
 - Reach for a Switch.Group — there is none, deliberately: a settings list is a list of rows
 - Hardcode "On"/"Off" text beside the label — thumb position and the role announcement already carry it
@@ -69,14 +69,14 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 - **Focus:** `:focus-visible` ring on the track, never the thumb — the thumb moves, and a ring that travels with it reads as two indicators. Offset, at least 3:1, keyboard traversal only. A read-only switch stays in the tab order and stays focusable; a disabled one is removed from it.
 - **Screen readers:** switch (native `<input type="checkbox" role="switch">`), announced "on"/"off", not "checked" — the role plus the native checked state
 
-  Three roles are often confused: checkbox is role="checkbox" (announced "checked"), switch is role="switch" (announced "on"/"off"), and a toggle button is role="button" + aria-pressed (announced "pressed"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — \<input type="checkbox" role="switch"> keeps focus, activation and the accessibility tree for free. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The control draws no state icon, so the native checked state is the only thing that tells assistive technology on from off: keep it in step with what is shown. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role="switch" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native \<label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly.
+  Three roles are often confused: checkbox is role="checkbox" (announced "checked"), switch is role="switch" (announced "on"/"off"), and a toggle button is role="button" + aria-pressed (announced "pressed"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — \<input type="checkbox" role="switch"> keeps focus, activation and the accessibility tree. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The control draws no state icon, so the native checked state is the only thing that tells assistive technology on from off: keep it in step with what is shown. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role="switch" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native \<label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly.
 
 ### WCAG
 
 - 4.1.2 Name, Role, Value (the switch role and the native checked state doing the work)
 - 1.4.1 Use of Color (thumb position distinguishes on from off, never track color alone; at disabled, thumb position and the off stroke are the only cues)
 - 1.4.11 Non-text Contrast (the off-state track must be distinguishable from the background) / 2.4.13 Focus Appearance (as intent)
-- 2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)
+- 2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control height for its size, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)
 - 4.1.3 Status Messages (the async outcome or error of an immediate change)
 
 ### Motion
@@ -114,8 +114,9 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
 - Default to optimistic: flip immediately, then revert and say what failed if the effect did not take
-- Guard the re-toggle race — lock input on the first interaction until the effect resolves
+- Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus
 
 ### Props
 
@@ -124,16 +125,18 @@ Write to the length given; past it, the last column says what the component does
 | `checked` | boolean | — | no | The binary, with defaultChecked for the uncontrolled form — native naming. onChange is expected to apply the effect immediately: that expectation is the component's contract, and a switch whose change is committed by a later Save button is a Checkbox.Row. For an async effect the controlled value is the server-confirmed source of truth with optimistic local state layered over it. |
 | `label` | node | — | no | Rich content, and part of the hit target — the Checkbox.Row label model, inherited. Names the setting as a stable noun or adjective phrase in sentence case ("Airplane mode"), never the state ("Airplane mode is on") and never an action ("Turn on airplane mode"). It does not change on toggle: a label that flips Enable/Disable is disorienting and is a common bug. |
 | `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the consequence of the setting, what turning it on does. |
-| `labelPosition` | enum: 'leading' \| 'trailing' | `leading` | no | Where Switch.Row differs structurally from Checkbox.Row and Radio.Row, whose control always leads. Defaults to label-leading because a switch's habitat is the settings row, with the toggle at the row's trailing edge where the eye expects it; flip to control-leading when a switch sits inline among other form controls. A prop and not a variants axis: it changes a row's direction and no ink at any coordinate, so it is an anatomy concern (see the header). |
+| `labelPosition` | enum: 'leading' \| 'trailing' | `leading` | no | Where Switch.Row differs structurally from Checkbox.Row and Radio.Row, whose control always leads. Defaults to label-leading because a switch usually sits in a settings row, with the toggle at the row's trailing edge where the eye expects it; flip to control-leading when a switch sits inline among other form controls. A prop and not a variants axis: it changes a row's direction and no color in any variant, so it is an anatomy concern (see the header). |
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested switch takes its disabled skin and the label dims. Reserve for a setting that does not apply in the current state. |
-| `isPending` | boolean | `false` | no | A first-class state here, because an immediate change can still wait on the network. Locks input, swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful. |
-| `readOnly` | boolean | `false` | no | Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly="true", focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled. |
+| `isPending` | boolean | `false` | no | A first-class state here, because an immediate change can still wait on the network. Locks input (set aria-disabled="true" and cancel the click with event.preventDefault(), or the native checkbox still flips), swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful. |
+| `readOnly` | boolean | `false` | no | Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly="true" with the click canceled by event.preventDefault(), or the native checkbox still flips, focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The outcome status. error draws the danger border on the track when a change did not take and the thumb reverted; pair it with a status message that says so. default is neutral. |
-| `size` | enum: 'small' \| 'medium' | `medium` | no | Two rungs, not three: switches rarely warrant a large. Scales the row: the label-to-control gap, the row's minimum height, the label's type, and — passed through to the nested control by follow — the track's height and length and the thumb's diameter. |
+| `size` | enum: 'small' \| 'medium' | `medium` | no | Two sizes, not three: switches rarely warrant a large. Scales the row: the label-to-control gap, the row's minimum height, the label's type, and — passed through to the nested control by follow — the track's height and length and the thumb's diameter. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

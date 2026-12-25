@@ -277,6 +277,50 @@ console.log('\n5. #5879: a file an earlier build made is offered what changed si
   ok(readLedger(kept).button?.build === 'one', '#5879 record: an entry keeps its build when read back');
 }
 
+console.log('\n6. #5918: a definition whose words alone changed is not offered');
+{
+  // Button's def as an older build held it: other words, the same drawing. Then one whose drawing differs as well.
+  const reworded = { ...defOf('button'), usage: { ...(defOf('button') as { usage?: object }).usage, guidelines: 'Older words.' } } as typeof m extends (d: infer D) => unknown ? D : never;
+  const nowIn = (build: string) => (id: string) => entryFor(m(defOf(id)), undefined, undefined, undefined, build);
+  const read = (was: ReturnType<typeof entryFor>, build = 'two') => { const l = { button: was }, ask = needsPrint(l, ['button'], nowIn(build)); return dueOf(l, ['button'], nowIn(build), (id) => (ask.includes(id) ? printNow(id) : null)).button; };
+  const words = entryFor(m(reworded), plansOf('button'), undefined, undefined, 'one');
+  ok(words.def !== nowIn('two')('button').def, 'fixture: the older words move the definition\'s hash');
+  ok(same(read(words), { state: 'current' }), `#5918 words only/another build: current, nothing to update (${JSON.stringify(read(words))})`);
+  const redrawn = entryFor(m(reworded), older, undefined, undefined, 'one');
+  ok(same(read(redrawn), { state: 'due', reason: 'definition' }), `#5918 drawing changed too: due (${JSON.stringify(read(redrawn))})`);
+  const { build: _b, ...unnamed } = redrawn;
+  ok(same(read(unnamed), { state: 'due', reason: 'definition' }), '#5918 drawing changed too/no build recorded: a file from before the build was recorded is offered it');
+  const { print: _p, ...unprinted } = words;
+  ok(same(read(unprinted), { state: 'due', reason: 'definition' }), '#5918 no plans recorded: a set nothing can compare is still offered');
+  ok(same(read({ ...words, build: nowIn('two')('button').build }), { state: 'due', reason: 'definition' }) && same(needsPrint({ button: { ...words, build: nowIn('two')('button').build } }, ['button'], nowIn('two')), []),
+    '#5918 one build: a definition only a lever can have moved is due at once, with no plans compared');
+}
+
+console.log('\n7. #5968: a family member\'s Do or Don\'t change makes the lead\'s panel due');
+{
+  // Button's panel shows Button destructive's Do and Don't items too. Both entries here are from before an entry named its panel's
+  // words, so only the defs can say. Destructive's words moved since; its drawing, and all of Button, did not.
+  const D = 'button-destructive', ids = ['button', D], build = 'two', panel = { panel: 6, changed: 'c', line: 'l' };
+  const reworded = { ...defOf(D), usage: { ...(defOf(D) as { usage?: object }).usage, do: ['An older item.'] } } as never;
+  const today = (id: string) => ({ ...entryFor(m(defOf(id)), undefined, undefined, undefined, build), ...(id === 'button' ? { ...panel, text: 'today' } : {}) });
+  const held = (id: string, def: never = defOf(id) as never) => ({ ...entryFor(m(def), plansOf(id), undefined, undefined, build), ...(id === 'button' ? panel : {}) });
+  const print = (id: string) => printNow(id);
+  const read = (l: Record<string, ReturnType<typeof held>>) => dueOf(l as never, ids, today as never, print).button;
+  const old = { button: held('button'), [D]: held(D, reworded) };
+  ok(old[D].def !== today(D).def && old.button.def === today('button').def, 'fixture: only the destructive button\'s definition moved');
+  ok(same(read(old), { state: 'due', reason: 'panel' }), `#5968 member moved: Button is due for its panel (${JSON.stringify(read(old))})`);
+  ok(same(read({ button: held('button'), [D]: held(D) }), { state: 'current' }), '#5968 nothing moved: Button reads current');
+  ok(same(read({ button: { ...held('button'), text: 'today' } as never, [D]: held(D, reworded) }), { state: 'current' }), '#5968 words named: an entry that names its panel\'s words answers by them alone');
+  ok(same(read({ button: held('button'), [D]: { ...held(D, reworded), engine: '0.0.0-other' } }), { state: 'current' }), '#5968 another version: a fold is the "Last changed in" block\'s to say, as before');
+  // Recorded again with nothing checking the panel, and the member updated alone: each still leaves Button due.
+  const quiet = quietOf({ button: { ...old.button, build: 'one' }, [D]: old[D] } as never, { button: { state: 'current' } }, (id) => { const { panel: _p, changed: _c, line: _l, text: _t, ...e } = today(id) as never as Record<string, unknown>; return e as never; });
+  ok((quiet.button as { text?: string } | undefined)?.text === '', `#5968 recorded again: the entry says its words may have moved (${JSON.stringify(quiet.button?.text)})`);
+  const rr = root();
+  recordSets(rr, old as never);
+  recordSets(rr, { [D]: held(D) } as never);
+  ok(same(read(readLedger(rr) as never), { state: 'due', reason: 'panel' }), `#5968 member updated alone: Button is still due for its panel (${JSON.stringify(read(readLedger(rr) as never))})`);
+}
+
 console.log('\n9. The published conventions name the shell\'s swap target');
 {
   // Independent of `emit-figma-conventions.ts`: the value read here is the plugin's own literal, not the emitter's constant.

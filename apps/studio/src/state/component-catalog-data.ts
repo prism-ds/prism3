@@ -4,7 +4,7 @@
  * is stale.
  *
  * The component catalog as data, so the web bundle never imports the definitions themselves (UI redesign S8.1, T1;
- * the generator's header says why). The plugin computes the same catalog live.
+ * the generator's header says why). The plugin reads it too, and adds the Queue tiles.
  */
 import type { Catalog } from './component-catalog';
 
@@ -36,7 +36,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 86,
+    "members": 90,
     "nests": []
   },
   {
@@ -464,42 +464,6 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "flush-icon-button",
     "name": "FlushIconButton",
     "category": "form",
-    "summary": "Icon-only brand action inside a component: a bare glyph or a light circle. Needs an accessible name.",
-    "unit": "variants",
-    "spacing": [],
-    "page": "Icon button",
-    "section": "Components",
-    "glyph": null,
-    "buildable": true,
-    "reason": null,
-    "members": 60,
-    "nests": [
-      "icon",
-      "focus-ring"
-    ]
-  },
-  {
-    "id": "flush-icon-button-destructive",
-    "name": "FlushIconButton.Destructive",
-    "category": "form",
-    "summary": "Icon-only destructive action in a component: a bare glyph or light circle. Needs an accessible name.",
-    "unit": "variants",
-    "spacing": [],
-    "page": "Icon button",
-    "section": "Components",
-    "glyph": null,
-    "buildable": true,
-    "reason": null,
-    "members": 60,
-    "nests": [
-      "icon",
-      "focus-ring"
-    ]
-  },
-  {
-    "id": "flush-icon-button-neutral",
-    "name": "FlushIconButton.Neutral",
-    "category": "form",
     "summary": "Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.",
     "unit": "variants",
     "spacing": [],
@@ -508,7 +472,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 60,
+    "members": 120,
     "nests": [
       "icon",
       "focus-ring"
@@ -618,7 +582,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "field-message",
     "name": "FieldMessage",
     "category": "feedback",
-    "summary": "Helper or validation caption below a field; status sets its icon and ink.",
+    "summary": "Helper or validation caption below a field; status sets its icon and text color.",
     "unit": "variants",
     "spacing": [],
     "page": "Field Message",
@@ -664,7 +628,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -716,7 +680,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-y",
-        "ref": "space.100"
+        "ref": "space.150"
       }
     ],
     "page": "Textarea",
@@ -795,7 +759,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "checkbox-group",
     "name": "Checkbox.Group",
     "category": "form",
-    "summary": "Labeled stack of Checkbox rows. Owns the value array, required and validation. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "Labeled stack of Checkbox rows. Owns the value array, required and validation.",
     "unit": "variants",
     "spacing": [],
     "page": "Checkbox",
@@ -873,7 +837,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "radio-group",
     "name": "Radio.Group",
     "category": "form",
-    "summary": "Labeled stack of Radio rows. Owns the shared name, one value and validation. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "Labeled stack of Radio rows. Owns the shared name, one value and validation.",
     "unit": "variants",
     "spacing": [],
     "page": "Radio",
@@ -885,6 +849,87 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": [
       "field-label",
       "radio-row",
+      "field-message"
+    ]
+  },
+  {
+    "id": "choice-tile",
+    "name": "ChoiceTile",
+    "category": "form",
+    "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "size.medium.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.small.pad-x",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.large.pad-x",
+        "ref": "space.250"
+      },
+      {
+        "key": "size.medium.pad-y",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.pad-y",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.pad-y",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.medium.gap",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 120,
+    "nests": [
+      "radio-control",
+      "icon",
+      "focus-ring",
+      "checkbox-control"
+    ]
+  },
+  {
+    "id": "choice-tile-group",
+    "name": "ChoiceTile.Group",
+    "category": "form",
+    "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "tile-gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 48,
+    "nests": [
+      "field-label",
+      "choice-tile",
       "field-message"
     ]
   },
@@ -972,7 +1017,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1173,7 +1218,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "tag-group",
     "name": "Tag.Group",
     "category": "foundations",
-    "summary": "A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal.",
     "unit": "variants",
     "spacing": [],
     "page": "Tag",
@@ -1234,7 +1279,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "tabs",
     "name": "Tabs",
     "category": "navigation",
-    "summary": "A row of tabs that switches between panels of related content in place. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "A row of tabs that switches between panels of related content in place.",
     "unit": "variants",
     "spacing": [],
     "page": "Tabs",
@@ -1377,7 +1422,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "list",
     "name": "List",
     "category": "data",
-    "summary": "Short UI items after a bullet, number or icon. For running text, use a native text list. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "Short UI items after a bullet, number or icon. For running text, use a native text list.",
     "unit": "variants",
     "spacing": [
       {
@@ -1454,7 +1499,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "segmented-control",
     "name": "SegmentedControl",
     "category": "form",
-    "summary": "A row of two to five options in one track, where exactly one is selected and all stay visible. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "A row of two to five options in one track, where exactly one is selected and all stay visible.",
     "unit": "variants",
     "spacing": [],
     "page": "Segmented control",
@@ -1576,7 +1621,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 64,
     "nests": [
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "divider",
       "button-group"
@@ -1615,7 +1660,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1675,13 +1720,13 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "members": 2,
     "nests": [
       "button",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon"
     ]
   },
   {
     "id": "_breadcrumb-separator",
-    "name": "BreadcrumbSeparator",
+    "name": "Breadcrumb.Separator",
     "category": "navigation",
     "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.",
     "unit": "variants",
@@ -1698,7 +1743,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
   },
   {
     "id": "breadcrumb-item",
-    "name": "BreadcrumbItem",
+    "name": "Breadcrumb.Item",
     "category": "navigation",
     "summary": "One step in a breadcrumb trail: a link, the current page, or the collapsed steps.",
     "unit": "variants",
@@ -1721,7 +1766,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": [
       "link",
       "_breadcrumb-separator",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon"
     ]
   },
@@ -1729,7 +1774,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "breadcrumbs",
     "name": "Breadcrumbs",
     "category": "navigation",
-    "summary": "The path to the current page as links, with the current page last and not a link. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "The path to the current page as links, with the current page last and not a link.",
     "unit": "variants",
     "spacing": [
       {
@@ -1772,7 +1817,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "members": 18,
     "nests": [
       "field-label",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "field-message",
       "focus-ring"
@@ -1782,7 +1827,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "pagination-item",
     "name": "Pagination.Item",
     "category": "navigation",
-    "summary": "A pagination cell: a page, the gap marker, previous or next. The current page is marked.",
+    "summary": "One pagination cell: a page number, the ellipsis (…) for hidden pages, or previous or next.",
     "unit": "variants",
     "spacing": [],
     "page": "Pagination",
@@ -1800,7 +1845,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "pagination",
     "name": "Pagination",
     "category": "navigation",
-    "summary": "Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "Moves between pages of a long list or set of results, and shows which page is open.",
     "unit": "variants",
     "spacing": [],
     "page": "Pagination",
@@ -1863,7 +1908,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1919,7 +1964,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1976,7 +2021,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1996,7 +2041,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": [
       "field-label",
       "icon",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "field-message"
     ]
   },
@@ -2030,14 +2075,14 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       "icon",
       "link",
       "button",
-      "flush-icon-button-neutral"
+      "flush-icon-button"
     ]
   },
   {
     "id": "_slider-thumb",
     "name": "Slider.Thumb",
     "category": "form",
-    "summary": "The thumb a slider moves: an ink disc that sits on the track. Used only inside a slider.",
+    "summary": "The thumb a slider moves: a solid disc in the text color, on the track. Used only inside a slider.",
     "unit": "variants",
     "spacing": [],
     "page": "Slider",
@@ -2064,10 +2109,10 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 120,
     "nests": [
-      "field-label",
       "_slider-thumb",
       "text-field",
-      "field-message"
+      "field-message",
+      "field-label"
     ]
   },
   {
@@ -2089,7 +2134,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "code-input",
     "name": "CodeInput",
     "category": "form",
-    "summary": "Field for a one-time code: one input, shown as a row of cells, one per character. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
+    "summary": "Field for a one-time code: one input, shown as a row of cells, one per character.",
     "unit": "variants",
     "spacing": [],
     "page": "Code input",
@@ -2178,7 +2223,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 1,
     "nests": [
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "button-group"
     ]
@@ -2214,7 +2259,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "steps",
     "name": "Steps",
     "category": "navigation",
-    "summary": "A person's place in a fixed sequence of steps. Size and orientation apply to the items you haven't edited. After editing an item, select the items and set their size and orientation.",
+    "summary": "A person's place in a fixed sequence of steps.",
     "unit": "variants",
     "spacing": [
       {

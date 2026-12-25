@@ -46,7 +46,7 @@ export const libraryMeta = (l: LibraryFileView): string => {
   const v = l.versions;
   if (v.length === 1) return `Prism3 library · built by Prism3 ${v[0]}`;
   if (v.length > 1) return `Prism3 library · built by Prism3 ${v[0]}–${v[v.length - 1]} (${v.length} versions on this page)`;
-  // DRAFT (#2879): when only variables from it are on this page, no component was there to carry a stamp.
+  // DRAFT (#2879): when only variables or styles from it are on this page, no component was there to carry a stamp.
   return l.instances > 0
     ? 'Prism3 library · version not recorded — its components carry no build stamp'
     : 'Prism3 library · version not recorded — no component from it is on this page';
@@ -55,8 +55,11 @@ export const libraryMeta = (l: LibraryFileView): string => {
 /** The evidence: what on THIS page comes from the library. */
 export const libraryEvidence = (l: LibraryFileView): string => {
   const parts = [l.instances > 0 ? plural(l.instances, 'instance', 'instances') : null,
-    l.bindings > 0 ? plural(l.bindings, 'variable binding', 'variable bindings') : null].filter((x): x is string => !!x);
-  return `This page uses ${parts.join(' and ')} from it. The file has no Prism3 variables of its own.`;
+    l.bindings > 0 ? plural(l.bindings, 'variable binding', 'variable bindings') : null,
+    l.styles > 0 ? plural(l.styles, 'style', 'styles') : null].filter((x): x is string => !!x);
+  // DRAFT (#2879): the styles, and the comma a third part needs.
+  const list = parts.length > 2 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts.join(' and ');
+  return `This page uses ${list} from it. The file has no Prism3 variables of its own.`;
 };
 
 export type Home = {

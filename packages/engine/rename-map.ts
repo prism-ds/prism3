@@ -121,7 +121,7 @@
  * Pure and host-neutral (imports `DEPRECATIONS` and nothing else) so `test.ts` drives it with no
  * Figma present, in the same split as `write-plan.ts` vs `write-figma.ts`.
  */
-import { DEPRECATIONS, REASSIGNED_PATHS, satisfiesBump, type Deprecation, type Reassignment } from './version';
+import { DEPRECATIONS, PENDING_CONTRACT, REASSIGNED_PATHS, satisfiesBump, type Deprecation, type Reassignment } from './version';
 // The dotted-path → slash-path mapping is stated ONCE, in `anatomy-figma`, precisely so a second copy
 // cannot drift from the emitters. Re-deriving it here would be a duplicate that this module's own gate
 // could not distinguish from the original.
@@ -334,8 +334,10 @@ export const projectionsOf = (d: Deprecation): VarRename[] => {
 };
 
 /** Strictly newer, in terms of the one semver comparator this repo owns — `'patch'` accepts an
- *  increment at any level, so this is "b < a" and not "b is a patch behind a". */
-const newer = (a: string, b: string): boolean => satisfiesBump(b, a, 'patch');
+ *  increment at any level, so this is "b < a" and not "b is a patch behind a". A rename the fold has not numbered
+ *  yet (`PENDING_CONTRACT`) is newer than every numbered one: a build made between two releases carries it. */
+const newer = (a: string, b: string): boolean =>
+  a !== b && (a === PENDING_CONTRACT || (b !== PENDING_CONTRACT && satisfiesBump(b, a, 'patch')));
 
 /**
  * The derived variable map. Callers filter by collection; the executor does exactly that.
@@ -929,7 +931,7 @@ export type Named = { name: string; readonly id?: string; readonly valuesByMode?
 
 /** The px a FLOAT variable holds in its first mode, one alias after another followed through `all`; undefined where it
  *  can't be read. */
-const floatOf = (v: Named | undefined, all: readonly Named[]): unknown => {
+export const floatOf = (v: Named | undefined, all: readonly Named[]): unknown => {
   const x = Object.values(v?.valuesByMode ?? {})[0] as { id?: string } | number | undefined;
   return typeof x === 'object' ? floatOf(all.find((o) => o.id === x.id), all) : x;
 };

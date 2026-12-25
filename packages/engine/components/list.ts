@@ -40,7 +40,7 @@ export const list: ComponentDef = {
   category: 'data',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['list'],
-  summary: 'Short UI items after a bullet, number or icon. For running text, use a native text list. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Short UI items after a bullet, number or icon. For running text, use a native text list.',
   description:
     'A vertical run of short items, each after a bullet, a number or an icon, with the marker, its size and color, the indent and the space between items all bound to tokens. Unordered when the order carries no meaning, ordered when it does (steps, a ranking), and icon for a set of points such as requirements or features. Every item\'s text starts at one edge and wraps under itself. Use it for lists a designer lays out: password rules, feature lists, icon checklists, steps. For lists inside running text that a writer edits as normal copy, such as an article body, terms or long help text, use a native text list instead.',
 
@@ -88,7 +88,7 @@ export const list: ComponentDef = {
         note: 'The list: a column holding the items slot. It fills its column.',
       },
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // Owner decision Q307 A: at least one item, and only a list-item (#2646's slot constraints).
@@ -182,6 +182,9 @@ export const list: ComponentDef = {
       'Keep items short and parallel',
       'Put each item\'s state in its text when an icon shows it',
       'Use a native text list inside running text a writer edits',
+    ],
+    implementation: [
+      'Set each item\'s number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item\'s value for you',
     ],
     dont: [
       'Type numbers or bullet characters into the item text',

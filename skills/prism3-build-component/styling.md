@@ -75,7 +75,7 @@ Each entry names only the parts and keys that setting rewrites, and the validato
 | Setting | Entry on the def | Today on |
 |---|---|---|
 | `controlShape` (Pill, Boxed, Hairline) | `{ capsules: ['radius.md'] }`: the corner refs every shape but Rounded repoints (Pill to `radius.capsule`). All of Control shape's reach is here; a `pill-radius` line in `derived` is description only. Check the provider's corner rules first, and clamp in `codeOnly` where one caps the corner | Button, Icon button (square shape), Wallet button (Google Pay clamped to half the height), Sign-in button |
-| `controlShape` (Boxed, Hairline) | `{ squares: ['radius.sm'] }`: the corner refs Boxed and Hairline square and Pill leaves alone | the fields (Code input's cell included), Checkbox |
+| `controlShape` (Boxed, Hairline) | `{ squares: ['radius.md'] }`: the corner refs Boxed and Hairline square and Pill leaves alone | the fields (Code input's cell included), Checkbox |
 | `fieldStyle` | `{ frame: 'control' }`, the box Underline redraws; add `setting: 'searchFieldStyle'` to follow the Search field style | the seven field defs |
 | `tagStyle` | `{ frame, row, labelRow, slot }`, the four parts Underline reaches | Tag |
 | `buttonLabelWeight` | `{ labels: true }`: "Control label weight" reaches a def outside the button family, rebinding each size's label type | Tag |
@@ -112,6 +112,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `scrimStrength` | value | one token's value moves: `color.scrim.default`, the dialog's backdrop, aliases a heavier existing `black-alpha` step; no name changes |
 | `interactiveGround` | value | interactive role values move: the fills, disabled text and icon, field borders, the destructive outline and the field status borders are measured on the page instead of the contrast floor, in light and dark; no binding or name changes |
 | `interactiveBorder` | value | the page band's resting outline edge, `interactive.<c>.border.rest`, takes the label's ink (`bold`) or a lighter step of its ramp that holds 3:1 (`subtle`), in light and dark; hover, pressed and the selection marks never move; no binding or name changes |
+| `exactBrandColor` | value | on, a bright brand color stays as entered on the light filled button and icon button, which draw an edge that holds the 3:1; a selected checkbox, radio or switch keeps its fill and mark through roles of its own. Those roles exist only for a brand it changes, and `applyExactColor` binds them, so a def binds none of them itself |
 | `glassRoles` | value | adds brand-dependent `color.glass.<name>` fills; a def binds `glass.surface`, never a brand's own glass role |
 | `strictInteractiveContrast` | value | swaps the inverse label ink token |
 | `statusSubtleInks` | value | adds or removes the twenty brand-dependent subtle inks, `color.(inverse.)text\|icon.<status>-subtle`; a def binds none of them |

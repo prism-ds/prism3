@@ -34,6 +34,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES, INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 type IntentFamily = 'primary' | 'neutral' | 'destructive';
 
@@ -149,14 +150,14 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     // def depends on and does not state is an API no reader of this def can see. `onClick` is the action;
     // `type` carries Button's submit-trap default, which matters most here — an icon-only control inside a
     // form (a clear-field ×, a row delete) is exactly the one nobody expects to submit it.
-    { name: 'onClick', type: 'function', required: false, description: 'Action handler. Suppressed while isPending or isInactive.' },
+    { name: 'onClick', type: 'function', required: false, description: 'Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn\'t submit.' },
     { name: 'type', type: "enum: 'button' | 'submit' | 'reset'", values: ['button', 'submit', 'reset'], default: 'button', required: false, description: "Defaults to 'button', as Button does — the platform default is 'submit', so an icon button inside a form (a clear-field ×, a row delete) would submit it. Set 'submit' explicitly." },
     { name: 'appearance', type: "enum: 'filled' | 'outline' | 'ghost'", values: ['filled', 'outline', 'ghost'], default: 'ghost', required: false, description: 'Default ghost — icon-only actions usually sit in toolbars, not as filled calls to action. The third appearance is ghost (a borderless, fill-less icon action) because an icon-only control has no text; Button keeps text. Emphasis is the appearance axis; the color is the component (IconButton / IconButton.Destructive / IconButton.Neutral).' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Square control; height drives both dimensions.' },
     { name: 'shape', type: "enum: 'square' | 'circular'", values: ['square', 'circular'], default: 'square', required: false, description: 'The corner silhouette, and geometry only. square is the button\'s normal rounded rectangle (radius.md); circular is full-round (radius.round), the tap target read as a disc. No color, state, or token difference between the two — only the corner radius — which is why it is a 2-value option and not a separate component (each intent, by contrast, binds its own interactive color family). Both stay square in dimension (height drives width); shape rounds the corners, it does not change the box.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the icon button sits on, as on Button. default for a normal page; inverse for a dark or brand-filled band, where the control binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the icon button sits on, as on Button. default for a normal page; inverse for ${INVERSE_BAND}; the control binds its color.inverse counterparts there, so fill, icon, border, overlay and the disabled treatment keep contrast. ${NOT_ON_BRAND} An inverse icon button takes the shared white-inverse treatment: a white fill and a per-family icon color derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.` },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Swaps the icon for a spinner after a short delay, keeps focus (aria-disabled, not native disabled), suppresses re-fire, and announces busy through a polite live region. The square keeps its size.' },
-    { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for relevant-but-blocked actions — retains tab order and surfaces the blockage reason on focus.' },
+    { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for relevant-but-blocked actions — retains tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, reserved for controls irrelevant to the view; removes it from the tab order.' },
   ],
 
@@ -252,6 +253,13 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     'border-width': 'border-width.hairline',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
+    // The state change and the press, bound as Button binds them (#5483, #4625): see `button.ts`.
+    'motion.state': 'motion.preset.state.duration',
+    'motion.state-easing': 'motion.preset.state.easing',
+    'motion.state-reduced': 'motion.preset.state.duration-reduced',
+    'motion.press': 'motion.preset.press.duration',
+    'motion.press-easing': 'motion.preset.press.easing',
+    'motion.press-reduced': 'motion.preset.press.duration-reduced',
     // square sizing — one dimension token drives width AND height
     'size.small.side': 'size.sm.height',
     'size.medium.side': 'size.md.height',
@@ -588,7 +596,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     ],
     keyboard: 'Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.',
     focus: 'Same offset `:focus-visible` ring as Button; retained through pending/inactive.',
-    aria: 'The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).',
+    aria: 'The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and write "Saving…" into a role="status" region outside the button that is already on the page and empty, and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).',
   },
 
   content: {
@@ -596,7 +604,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
   },
 
   docs: {
-    usage: 'Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.',
+    usage: 'Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.',
     do: [
       'Always give it an accessible name (a verb)',
       'Use recognizable, conventional icons (close = ×, more = ⋯); pair novel icons with a visible label instead',
@@ -604,6 +612,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     ],
     implementation: [
       'Expand the hit area to meet target-size minimums even when the icon is visually small',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Ship it without an accessible name ("button, unlabeled")',
@@ -629,7 +638,8 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     // #1700 — what the anatomy nests: the ring (absolute) and the pending spinner (an overlay swap). The
     // `icon` the required slot carries is a partner, not a part — a slot names no component (#513).
     composesWith: ['focus-ring', 'spinner'],
-    alternativeTo: [inheritsFrom, family === 'primary' ? 'flush-icon-button' : `flush-icon-button-${family}`],
+    // #5629: the flush icon button has no destructive tone.
+    alternativeTo: [inheritsFrom, ...(family === 'destructive' ? [] : ['flush-icon-button'])],
     planned: [],
     replacesPatterns: ['`div[role=button]` wrapping an icon', 'a `<button>` holding only an `<svg>` and no accessible name'],
   },
@@ -639,9 +649,8 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     enter: 'none (present on mount)',
     exit: 'none',
     // Owner decision Q-CC29a A (#3554): the press scale is stated, Button's 0.98, so the clause that resolves
-    // scale to none under reduced motion names a scale that exists. Q-MD4 A (#3555): the brief's ~100–150ms maps to
-    // motion.duration.fast.
-    reduceMotion: 'State transitions (background, border) run on motion.duration.fast with motion.easing-role.default. A subtle press (scale 0.98), as on Button, gives tactile feedback. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.duration-reduced.fast, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless.',
+    // scale to none under reduced motion names a scale that exists. The presets are Button's (#5483), bound in `tokens`.
+    reduceMotion: 'State transitions (background, border) run on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its color change run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless.',
   },
 
   notes: {
@@ -658,7 +667,6 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
       'RESOLVED (#1697): the pending member swaps in the real spinner. The disabled edge #1697 also rebound to the disabled icon ink was superseded by Q346 (#2749): a border never binds an icon or text role, so it binds `color.disabled.border`.',
     ],
     unverified: [
-      'motion timing — the state transition names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.',
       'the focus ring clears 3:1 against the page in every mode (gated, focus-ring.ts); its contrast against the host\'s own edge or fill is not measured.',
     ],
   },
@@ -698,6 +706,7 @@ export const iconButtonDestructive: ComponentDef = makeIconButton(
     // Button brief §10: `danger` / `destructive` are the aliases consumers reach for.
     triggerKeywords: ['delete icon button', 'trash button', 'remove icon button', 'danger icon button', 'destructive icon button'],
     avoidWhen: 'The action is not destructive → use IconButton, or IconButton.Neutral for one with no brand emphasis.',
+    whenToUse: 'A self-evident action that deletes or removes something where space is tight, such as the delete icon on a table row.',
     generationPriority: 3,
     // Button brief §5, the destructive-pairing rule, applied to a row action.
     do: [
@@ -716,7 +725,7 @@ export const iconButtonNeutral: ComponentDef = makeIconButton(
   {
     triggerKeywords: ['close button', 'dismiss button', 'toolbar icon button', 'neutral icon button', 'row action'],
     avoidWhen: 'The action carries the brand → use IconButton. It deletes or removes something → use IconButton.Destructive.',
-    whenToUse: 'A self-evident, conventional action in a space-constrained context (toolbar, table row, card header, close affordance).',
+    whenToUse: 'A self-evident toolbar, table row or close action that shouldn\'t draw the brand color, where space is tight.',
     generationPriority: 2,
     do: [],
   },

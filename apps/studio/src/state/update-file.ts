@@ -42,13 +42,13 @@
 import type { Catalog } from './component-catalog';
 import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
-import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
+import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
-import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf } from './update-scope';
+import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf } from './update-scope';
 
 /** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
-export { byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf };
+export { byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf };
 export type { CatalogOrder } from './update-scope';
 
 /** `update` is the in-place update of the due sets (Q2909.8 A); `sets` builds the add queue (#3129); `cover` draws the
@@ -59,7 +59,9 @@ export const STEP_ORDER: readonly StepKey[] = ['setup', 'theme', 'update', 'sets
 
 /** What the checklist reads when it opens: the file's sets, whether it is set up, and what the ledger says is due
  *  (`file-sets`). */
-export type FileSets = { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null; readonly due: Readonly<Record<string, SetDueView>>;
+export type FileSets = { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
+  /** #6013: a newer Prism3 wrote the file: `error` is the host's words for it, to show as they are. */
+  readonly newer?: true; readonly due: Readonly<Record<string, SetDueView>>;
   /** #3110: the host's answer at open, from the as-built ledger alone, before any page loaded: the sets the ledger names,
    *  not every set the file holds. A set it does not name reads Checking until the full read lands, and the checklist
    *  waits for that read. */
@@ -160,6 +162,8 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
   /** #5198 slice 2: what Theme would change, from the file's value record against the panel's brand (`theme-record.ts`);
    *  null or absent with no whole record, or with nothing due. */
   readonly themeDetail?: ThemeDetail | null;
+  /** #6017: the font families the last Theme run lacked: still missing, or, with `theme` true, here now and why it is due. */
+  readonly themeFonts?: readonly string[];
   /** #3137: as `FileSets`' own, from the last full read's census. */
   readonly unpaneled?: readonly string[]; readonly panelLeads?: number;
   /** #4876, #5415: as `FileSets`' own. */
@@ -180,7 +184,10 @@ export type BadgeParts = { readonly add: number; readonly due: number; readonly 
 /** #3422 Q44.2 A (the review's recommendation; the owner's to confirm): whether the live recount measured the file and
  *  found it matching the brand. Only then does the Theme row read "Up to date". Before the first answer, when it could
  *  not read the file, or on the demo brand (no recount is shown), nothing was compared, so the row has no tag. */
-export const themeMatchesOf = (live: LiveDue | null): boolean => !!live && !live.error && !live.theme;
+export const themeMatchesOf = (live: LiveDue | null): boolean => !!live && !live.error && !live.theme && !live.themeFonts?.length;
+/** #6017: the Theme row's line about the fonts its last run lacked, or null when it lacked none. */
+export const themeFontsLine = (live: LiveDue | null): string | null =>
+  live && !live.error && live.themeFonts?.length ? (live.theme ? UPDATE_COPY.themeFontsBack : UPDATE_COPY.themeFontsMissing)(live.themeFonts) : null;
 /** `guides`: how many tables the Style guides step would draw (`guidesRunOf`) as the host last listed the file's tables,
  *  null before it has listed them (it lists them as Update file or Docs › Style guides opens, not at load). */
 export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null, guides: number | null = null): BadgeParts => {
@@ -201,7 +208,7 @@ export const listedTicks = (t: Ticks, guides: number | null): Ticks => (t.guides
 
 /** #3467 (Q3 A): whether the checklist offers Set up file: on a file that is not set up (Q668 A), ticked by default, and
  *  on a set-up file while the host's read lists something setup owns that the file lacks (`setupIncomplete`), unticked. */
-export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): boolean => !f.setUp || !!f.setupIncomplete?.length;
+export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): boolean => setupRowOf(f) !== null;
 
 /** The steps a set of ticks runs, in order. Set up file is a step only while it is offered (`setupOfferedOf`); `sets`
  *  only while it has a set to build (the add queue, `queuedOf`, or the panels' prerequisites, `panelsFirstOf`); `cover`
@@ -225,6 +232,11 @@ export const brandFor = <B>(theme: boolean, panel: B): B | undefined => (theme ?
  *  that lists others (Theme unticked, so another icon map) reads unticked again, since nobody agreed to that list. */
 export const retireKey = (r: { readonly offer: readonly { readonly id: string }[] } | null | undefined): string | null =>
   r?.offer.length ? r.offer.map((x) => x.id).sort().join(' ') : null;
+
+/** #5556: the removal offered for the sets this run updates, and its tick's key, as `retireKey`: a list that changes under
+ *  the tick reads unticked again. */
+export const sizesOfferFor = <O extends { readonly def: string }>(r: { readonly offer: readonly O[] } | null | undefined, defs: readonly string[]): O[] => (r?.offer ?? []).filter((x) => defs.includes(x.def));
+export const sizesKey = (offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]): string | null => (offer.length ? offer.map((x) => `${x.def}=${x.sizes.join()}=${x.variants}`).join(' ') : null);
 
 /** #3421: the run's check again, before its update applies: each set must read as the person reviewed it, apart from a
  *  set reviewed as blocked only by Theme's variables and styles, which Theme has written since, so it reads otherwise
@@ -291,7 +303,9 @@ export type UpdateRun = {
     /** #3421: each Kept edits set's own choice (`keptChoicesOf`). Absent when none. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. Absent when none. */
-    readonly retire?: readonly string[] } | null;
+    readonly retire?: readonly string[];
+    /** #5556: the sets ticked to remove their turned-off sizes, by def. Absent when none. */
+    readonly dropSizes?: readonly string[] } | null;
   /** #5415: the Cover row was held, so every step of the run leaves the cover as it is. */
   readonly holdCover?: true;
   readonly results: readonly StepResult[];
@@ -307,6 +321,8 @@ export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps
 
 /** The run after the running step's verdict: done after a failure, after Stop, or after the last step. A step that is
  *  not `ok` but did all it was asked (`warn`, #3308: every set built, some with problems) is not a failure: the run goes on. */
+/** #6419: a run's edits kept, over every set's result. */
+export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number => (rs ?? []).reduce((n, r) => n + (r.edits ?? 0), 0);
 export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
@@ -341,20 +357,22 @@ export const engineWhy = (m: MovedView): string => {
  *  write it does not make: the button stays disabled. DRAFT (OWNER DECISION: copy). */
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
   /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
-  readonly agent?: string | null }): string | null =>
-  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits(o.agent) : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
+  readonly agent?: string | null;
+  /** #6065: a count of the last change is on its way, so whether there is anything to write is not known yet. */
+  readonly counting?: boolean }): string | null =>
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : UPDATE_COPY.nothing(o.blocked);
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
 /** #5012 (Q5012.2 A): `moved`, a set moved away from its labels, backdrop or usage panel. */
-export type StatusWord = 'settings' | 'engine' | 'description' | 'moved' | 'hand' | 'blocked';
+export type StatusWord = 'settings' | 'engine' | 'description' | 'moved' | 'labels' | 'hand' | 'blocked';
 /** #5198 slice 1: a due set's status word. Hand edits name it first (the update keeps them, by default); else why it is
  *  due: an engine, executor or usage-panel change is a Prism3 update, a description its own word, every other reason the
  *  brand's settings. */
 export const statusWordOf = (d: SetDueView | undefined, handEdited: number): StatusWord | null => {
   if (handEdited > 0) return 'hand';
   if (d?.state !== 'due') return null;
-  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : d.reason === 'moved' ? 'moved' : 'settings';
+  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : d.reason === 'moved' || d.reason === 'labels' ? d.reason : 'settings';
 };
 /** #5198 slice 1: the master checkbox's state over the rows that carry changes: on when every one is in this update,
  *  off when none is, mixed between. No row: off. */
@@ -379,33 +397,62 @@ export const masterOf = (k: number, n: number): 'on' | 'mixed' | 'off' => (n > 0
 export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'specs', 'tables', 'pages'] as const;
 export type CleanGroup = typeof CLEAN_GROUPS[number];
 
+/** The words of the checklist that Components' tags and History draw on the web too. Each is a constant of its own, and
+ *  `UPDATE_COPY` names them, so the web build keeps these and drops the rest of the plugin's checklist (about 4 KB gzip). A
+ *  screen both hosts draw reads these, never `UPDATE_COPY`; `test-prod-bundle.ts` holds the web bundle to it. */
+export const SET_STATUS_WORD = { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>;
+export const ROW_STATE_WORD = { done: 'Done', running: 'Running', waiting: 'Waiting' } as Record<RowRunState, string>;
+export const ROW_TONE_WORD = { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>;
+export const backToWords = (level: string): string => `Back to ${level}`;
+export const TAB_HISTORY = 'History';
+/** #6419, DRAFT for the owner: `edits`, how many of a person's edits the run kept. */
+export const receiptSubWords = (done: number, of: number, took: string | null, edits = 0): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}${edits ? ` · your ${edits === 1 ? 'edit was' : `${edits} edits were`} kept` : ''}`;
+/** #6419, DRAFT for the owner: the run's way back, by the name Figma's version history lists it under. */
+export const versionWords = (title: string): string => `Version saved in Figma: “${title}”`;
+
+/** What a check found on a set it can update. #6351: "variant" is the word on screen (`docs/voice-standard.md` §7), and an
+ *  update that redraws none says what it does instead (`beside`), never "0 of 45". `update` counts neither the variants with
+ *  no as-built record, which the update writes too, nor the hand-edited ones, whose edits it keeps or replaces: each is
+ *  said, and "No variant changes" is for a set with none of them. `beside` also counts the variants of a size turned off.
+ *  The first count names what it counts. */
+const checkedLine = (c: CheckedSetView): string => {
+  const parts = [c.update ? `${c.update} of ${c.members} variant${c.members === 1 ? ' changes' : 's change'}` : '', c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', ...(c.beside ?? [])].filter(Boolean);
+  const counted = (n: number, words: string): void => { if (n) parts.push(`${n}${parts.length ? '' : n === 1 ? ' variant' : ' variants'} ${words}`); };
+  counted(c.noBaseline, 'to update, with no as-built record');
+  counted(c.handEdited, 'edited by hand');
+  const line = parts.join(' · ') || 'No variant changes';
+  return line[0].toUpperCase() + line.slice(1);
+};
+
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
   /** #4992 S1 (approved by the owner as built, 2026-12-06): the top bar's button that opens the Updates drawer, the drawer's title,
-   *  its collapse control's name and its two tabs, each tab's count after a middle dot. */
+   *  its collapse control's name and its two tabs. #5867: a tab's count stands beside its label, with no middle dot. */
   button: 'Updates',
   title: 'Updates',
   collapse: 'Hide updates',
   tabQueue: 'Queue',
   tabClean: 'Clean up',
-  tabCount: (label: string, n: number | null): string => (n ? `${label} · ${n}` : label),
-  /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups, its rows and their Remove (✕) names, the left-out group and its Add. */
+  /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups and its rows. The `added`, `due` and `docs` groups are the run receipt's now (#5880). */
   groupFile: 'File',
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
   themeChanged: 'Differs from the brand',
+  /** #678 (owner decision Q-HE4 A, 2026-12-24; DRAFT words): until Prism3 records what it wrote, an edit to a variable or a
+   *  style can't be told from its own value, so the row says so, and, ticked, that the update writes every one. */
+  themeUnseen: 'Prism3 can’t see edits to variables or styles yet.',
+  themeWritesAll: 'This update writes all of them, replacing any edit.',
+  /** #6017 (DRAFT): the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */
+  themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: Prism3 can’t use ${andList([...f])} here. Check that ${f.length === 1 ? 'it’s' : 'they’re'} installed`,
+  themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
   groupAdded: 'Components · added',
   groupDue: 'Components · out of date',
-  groupDocs: 'Docs · added',
+  groupDocs: 'Docs',
   needs: (names: readonly string[]): string => `+ ${names.join(', ')}`,
-  removeName: (name: string): string => `Remove ${name}`,
-  panelsCount: (n: number): string => plural(n),
-  leftOut: 'Not in this update',
-  addBack: 'Add',
-  addBackName: (name: string): string => `Add ${name}`,
+  panelsCount: (n: number): string => `${n} component${n === 1 ? '' : 's'}`,
   /** #4992 S1 (approved, 2026-12-06; board B6): the empty Queue, then the last check's result and Check again. */
   empty: 'Nothing queued',
-  emptyLead: 'Sets chosen on Components, and usage panels, style guides or a cover added in Docs, are listed here.',
+  emptyLead: 'What you choose on Components and in Docs is listed here.',
   lastCheck: 'Last check',
   setsUpToDate: (n: number): string => `${plural(n)} up to date`,
   setsOutOfDate: (n: number): string => `${plural(n)} out of date`,
@@ -416,7 +463,8 @@ export const UPDATE_COPY = {
   readError: 'Couldn’t read this file’s component sets. Close this and try again.',
   leadFresh: 'This file isn’t set up for Prism3 yet. This first update sets it up.',
   setup: 'Set up file',
-  setupSub: 'The pages, the templates and the style-guide cells.',
+  /** #5826 (DRAFT): what every file needs. The parts only Docs uses are built when something in Docs is first drawn. */
+  setupSub: 'The pages, and the templates for their headers and labels.',
   /** #3467 (Q3 A): Set up file's line on a set-up file that lacks something setup owns. DRAFT for the owner's sign-off. */
   setupMissing: (names: readonly string[]) => `Builds what this file lacks: ${names.join(', ')}.`,
   theme: 'Theme',
@@ -438,11 +486,13 @@ export const UPDATE_COPY = {
   updateStep: 'Update sets in place',
   /** A due set's one-line reason (#3082 Q811 A): a setting it follows, or what an engine update moved in its drawing. */
   dueWhy: (d: Extract<SetDueView, { state: 'due' }>): string => (d.reason === 'engine' ? (d.moved ? engineWhy(d.moved) : UPDATE_COPY.engineUnprinted)
-    : d.reason === 'executor' ? 'Engine update: Prism3 draws components differently' : d.reason === 'panel' ? 'Engine update: Prism3 draws usage panels differently'
+    : d.reason === 'executor' ? 'Engine update: Prism3 draws components differently' : d.reason === 'panel' ? 'Engine update: Prism3 draws usage sheets differently'
     // #4895 (approved by the owner, 2026-12-04): only the description Prism3 writes on the set moved.
     : d.reason === 'description' ? 'Due · its description changed'
     // #5012 (Q5012.2 A, DRAFT wording approved by the owner, 2026-12-17): the set was moved away from its labels,
     // backdrop or usage panel, which the update redraws beside it.
+    // #6016, DRAFT: Figma refused the set's canvas labels when it was last written.
+    : d.reason === 'labels' ? 'Due · its canvas labels weren’t drawn'
     : d.reason === 'moved' ? 'Due · the set moved' : 'Due · its settings changed'),
   /** #3090 finding 1: an engine update over a set recorded before Prism3 kept a print of its drawing, so nothing can be
    *  named; the next update records the print. DRAFT (Q2909.10 A). */
@@ -457,12 +507,12 @@ export const UPDATE_COPY = {
   /** #3421 (DRAFT, Q3421.1): a set only Theme's variables and styles block, with Theme ticked. */
   afterTheme: 'Updated after Theme — Theme writes the variables and styles it binds first',
   /** #5252 (the owner's option D, 2026-12-11; the words as mocked in "Option D: grouped"): the Queue's subgroup for the sets
-   *  Theme unblocks, its heading and the reason said once under it, in place of `afterTheme` on every row. */
-  afterThemeTitle: (n: number): string => `After Theme (${n})`,
+   *  Theme unblocks, its heading (its count beside it, #5867) and the reason said once under it, in place of `afterTheme` on every row. */
+  afterThemeTitle: 'After Theme',
   afterThemeWhy: (n: number): string => n === 1 ? 'Theme writes the variables and styles this set binds first, so it updates after Theme.'
     : 'Theme writes the variables and styles these sets bind first, so they update after Theme.',
   checked: (c: CheckedSetView, theme = false, nameOf?: (id: string) => string): string => c.blocked ? (theme && c.themeBlocked ? UPDATE_COPY.afterTheme : blockedLine(c.reasons, theme, nameOf))
-    : c.upToDate ? 'No member changes' : [`${c.update} of ${c.members} members change`, c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', c.handEdited ? `${c.handEdited} edited by hand` : ''].filter(Boolean).join(' · '),
+    : c.upToDate ? 'No variant changes' : checkedLine(c),
   /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): the Kept edits section, and each kept set's line. */
   kept: 'Kept edits',
   keptSub: (n: number): string => `${plural(n)} ${n === 1 ? 'holds' : 'hold'} hand edits over changes Prism3 makes. Each stays here until Overwrite or Accept as baseline is chosen for it.`,
@@ -485,11 +535,11 @@ export const UPDATE_COPY = {
   handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
   unrecorded: (n: number): string => `${n} set${n === 1 ? '' : 's'} not checked yet: built before Prism3 kept a record.`,
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
-  saves: 'Saves a version first. If Figma refuses the save, nothing is written.',
-  status: { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>,
+  saves: 'Saves a version first.',
+  status: SET_STATUS_WORD,
   /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, approved 2026-12-06: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
-  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage panels' : '',
+  badgeName: (p: BadgeParts): string => ['Updates', p.add ? `${p.add} to add` : '', p.due ? `${p.due} due` : '', p.theme ? 'theme' : '', p.panels ? 'usage' : '',
     // #4762 (approved, comment 7351965380): the Style guides row's part, as the Usage panels group's.
     p.guides ? 'style guides' : '',
     // #4876, DRAFT: the Specs row's part.
@@ -497,22 +547,29 @@ export const UPDATE_COPY = {
     // #5415, DRAFT: the Cover row's part.
     p.cover ? 'cover' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
-  panels: 'Usage panels',
-  panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.',
-  panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.`,
-  panelsShow: (n: number): string => `Show the ${n} sets`,
-  cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
+  panels: 'Usage',
+  panelsAll: 'No component in this file has its usage sheet yet. Each is drawn beside its component, and components move apart to make room. No variant changes.',
+  panelsSome: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet. Each is drawn beside its component, and components move apart to make room. No variant changes.`,
+  panelsShow: (n: number): string => `Show the ${n} components`,
+  cleanPanels: (n: number): string => `${n} usage sheet${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */
-  cleanPanelsKeep: 'Panels edited by hand stay. Adding usage panels in Docs draws them back.',
+  cleanPanelsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
   /** #4100 (DRAFT for the owner): the opt-in icon delete: its row, what it removes, the rule it keeps to, and each icon
    *  it leaves, with why. */
   groupIcons: 'Unused icons',
   retire: 'Remove unused icons',
   retireLine: (names: readonly string[]): string => `${names.join(', ')} · Prism3 no longer builds ${names.length === 1 ? 'it' : 'them'} for this brand`,
   retireRule: 'After the update, each one is removed only if nothing in this file uses it.',
-  /** Owner decision Q5 A (#5667, 2026-12-22). DRAFT wording. */
-  retireLimit: 'Prism3 can’t tell if a glyph was only moved or rotated.',
   retireKept: (x: { readonly names: readonly string[]; readonly why: string }): string => `Kept ${x.names.join(', ')}: ${x.why}.`,
+  /** #5556 (DRAFT, pre-approved): the opt-in removal of the sizes a brand turned off: its row, what it takes, and what the
+   *  check cannot see. The host sends a line for each size it keeps. */
+  groupSizes: 'Sizes turned off',
+  dropSizes: 'Remove sizes turned off',
+  dropSizesLine: (name: string, sizes: readonly string[], variants: number): string => `${name}: ${sizes.join(', ')} (${variants} variant${variants === 1 ? '' : 's'}) · removed by the Sizes setting`,
+  dropSizesRule: 'Each size is counted again after the update, and removed only if nothing in this file uses it.',
+  /** What a variant's record can't show (Q5 A). The guide has the whole list. DRAFT since #5709, which the check now sees most of. */
+  dropSizesUnseen: 'Prism3 can’t tell if a layer in one was only moved or resized, or if something was changed inside a nested component. Look through these sizes before you remove them.',
+  dropSizesLimit: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
   guides: 'Style guides',
   /** #4876, #5417: the Specs row (owner decision 2026-12-04, item 11: the name is "Specs"). Its count, DRAFT. */
   specs: 'Specs',
@@ -522,11 +579,13 @@ export const UPDATE_COPY = {
   coverLine: { missing: 'Drawn on the Cover page, with the brand’s name and Prism3 version.', stale: 'Its name, version or design is behind. Hand edits on it stay.' } as Record<'missing' | 'stale', string>,
   /** #3308 (Q3308.4 A): the last step of a run that sets the file up and writes its theme. DRAFT. */
   coverStep: 'Cover and About this library',
-  guidesSub: 'Drawn with the settings in Docs. A rerun updates each table in place.',
+  guidesSub: 'Drawn with the settings in Docs. A rerun updates each one in place.',
   /** #4480 (owner decision Q2 A, 2026-11-23; DRAFT for the owner): the Style guides row's chip, the tables the step will
    *  draw, counted before the run (`guidesRunOf`, #4762). */
   guidesCount: (n: number): string => (n === 0 ? 'No tables' : `${n} table${n === 1 ? '' : 's'}`),
   go: 'Update file',
+  /** #6065 (DRAFT): beside Update file, while the change just made is still being counted. */
+  counting: 'Checking your last change…',
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */
   nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: the queue is empty.'),
   goFresh: 'Set up and update',
@@ -538,10 +597,10 @@ export const UPDATE_COPY = {
    *  a set the update reaches (Q3170.2 A's words); and the polite line as a row starts. */
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
-  rowState: { done: 'Done', running: 'Running', waiting: 'Waiting' } as Record<RowRunState, string>,
+  rowState: ROW_STATE_WORD,
   /** #4992 S2 (owner call 12, 2026-12-06: a set that failed, or was built with problems, gets its own mark, never the ok
    *  check, and still counts as finished). DRAFT for the owner: its word in place of "Done". */
-  rowTone: { bad: 'Failed', warn: 'With problems' } as Record<'bad' | 'warn', string>,
+  rowTone: ROW_TONE_WORD,
   runSay: (name: string, at: number, of: number): string => `${name}, ${at} of ${of}`,
   /** #4992 S3 (boards B3, B11). Owner-approved 2026-12-07: the rail's Expand; the rail's line, the row running now (or
    *  what the step is doing) and the run's clock; and the minimized strip's line, the button's words and the row running
@@ -554,41 +613,47 @@ export const UPDATE_COPY = {
    *  receipt, its head under the run's verdict, each row's result where it is not a set the update reached (Updated,
    *  Q3170.2 A) or one that failed or had problems (S2 call 12), its link into History and its Done; and the top bar's
    *  button while a result is not yet seen, its word and its name. */
-  tabHistory: 'History',
-  receiptSub: (done: number, of: number, took: string | null): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}`,
+  tabHistory: TAB_HISTORY,
+  receiptSub: receiptSubWords,
   receiptWord: { added: 'Added', theme: 'Applied', setup: 'Set up', drawn: 'Drawn' } as Record<'added' | 'theme' | 'setup' | 'drawn', string>,
+  /** #6419, #6418, DRAFT: a row's line and word where the set holds a person's edits. */
+  editsKept: (n: number): string => `${n} edit${n === 1 ? '' : 's'} kept`,
+  notUpdated: 'Not updated',
   receiptHistory: 'Show in History',
   receiptDone: 'Done',
   unseen: { ok: 'Done', warn: 'Done', bad: 'Failed' } as Record<'ok' | 'warn' | 'bad', string>,
+  /** #5866, DRAFT: a stopped run that also left something to look at. It never reads "Done". */
+  unseenStopped: 'Stopped',
+  unseenStoppedName: 'Updates, the update was stopped, not seen yet',
   unseenName: (kind: 'ok' | 'warn' | 'bad'): string => `Updates, the update ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}, not seen yet`,
   /** #4992 S5 (boards B8–B10). Approved by the owner, 2026-12-07: the group an agent's run is listed in at the head of the Queue, its
    *  Stop and Stop's name, the row's line once Stop is pressed (an update stops after the set it is on, a style guide
    *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button's name
    *  while an agent's run goes, and why Update file waits (B10). The row's Agent tag is History's (#1788) and its state word
    *  S2's "Running". */
-  agentGroup: 'Running now',
+  /** #5867 (approved as drawn, 2026-12-22): the agent's run, in its card at the head of the Queue. */
+  agentRun: (title: string): string => `Agent · ${title}`,
   agentStop: 'Stop',
   agentStopName: (title: string): string => `Stop the agent’s ${title}`,
-  agentStopping: (unit: 'set' | 'table'): string => `Stopping after this ${unit}`,
+  agentStopping: (unit: 'set' | 'table' | 'layer'): string => `Stopping after this ${unit}`,
   agentNoStop: 'Runs to its end — it has no safe place to stop.',
   agentName: (title: string): string => `Updates, the agent is running ${title}`,
-  agentWaits: (title: string): string => `The agent’s ${title} is writing this file. Update file is available when it ends.`,
+  /** #5867 (approved as drawn, 2026-12-22): the agent is named in its card above. */
+  agentWaits: 'Update file is available when the agent’s run ends.',
   /** #5198 slice 1 (the Queue as Figma's Publish dialog; the strings approved as drawn on the Q4 board, owner, 2026-12-09):
    *  the master checkbox and its count, a held row's line, a component row's menu item, the foot's count and Cancel, the
    *  groups' labels and counts, and the status words on each row's right. */
-  inUpdate: (k: number, n: number): string => `In this update (${k} of ${n})`,
+  inUpdate: 'In this update',
+  /** #5867: a master checkbox's count, muted after its label, "5 of 7". */
+  countOf: (k: number, n: number): string => `${k} of ${n}`,
   held: 'Held · stays for a later update',
   removeFromQueue: 'Remove from queue',
   /** The ⋯ menu items' second lines and a queued row's status word, as the Q4 board draws them (approved, 2026-12-09). */
   removeFromQueueSub: 'Pick it on Components to add it back.',
   turnOffSub: 'Update file leaves this set as it is.',
   added: 'Added',
-  updatingOf: (k: number, n: number): string => `Updating ${k} of ${n} changes`,
-  /** #5207 (the q4-running board, approved as drawn, 2026-12-09): the running Queue's foot, the rows this opening held
-   *  and the sets it can't update, "2 held · 1 can't update". The forms the board doesn't draw, "1 held",
-   *  "n can't update" past one, and a zero count: its part is left out, and with both at zero there is no line (null). */
-  runFoot: (held: number, blocked: number): string | null =>
-    [...(held ? [`${held} held`] : []), ...(blocked ? [`${blocked} can’t update`] : [])].join(' · ') || null,
+  /** #5867 (the words approved as drawn, 2026-12-22): the sets it can't update join the count, and `saves` follows it. */
+  updatingOf: (k: number, n: number, blocked = 0): string => `Updating ${k} of ${n} changes${blocked ? ` · ${blocked} can’t update` : ''}`,
   /** #5207: a running row's status while a set's build counts its variants, "Updating · 12 of 18 variants" (the board's).
    *  The singular, "Updating · 1 of 1 variant". */
   runVariants: (done: number, total: number): string => `Updating · ${done} of ${total} ${total === 1 ? 'variant' : 'variants'}`,
@@ -597,7 +662,7 @@ export const UPDATE_COPY = {
   groupCount: (label: string, n: number): string => `${label} (${n})`,
   cantUpdate: 'Can’t update',
   unchanged: 'Unchanged',
-  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', moved: 'Moved', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
+  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', moved: 'Moved', labels: 'No labels', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
   /** #5198 slice 2 (the Theme slide-over; the strings drawn on the q4-theme-slide board, approved as drawn, 2026-12-09, and
    *  the words the owner's answers of 2026-12-10 name). Every string marked DRAFT is not on the board, and is the owner's. */
   themeNote: 'Theme is in or out as a whole. Hold it on the list with its checkbox.',
@@ -622,25 +687,41 @@ export const UPDATE_COPY = {
   /** A style kind's head: DRAFT, in the collection head's form. */
   changedStyles: (n: number, total: number): string => `${n} changed ${n === 1 ? 'style' : 'styles'} · ${total} ${total === 1 ? 'style' : 'styles'}`,
   /** The slide-over's back control's accessible name (DRAFT). */
-  backTo: (level: string): string => `Back to ${level}`,
+  backTo: backToWords,
   /** A value pair's words for a screen reader, the mode it shows first (DRAFT). */
   pairName: (mode: string, from: string | null, to: string): string => (from === null ? `${mode}: ${to}` : `${mode}: ${from} → ${to}`),
   /** #5198 slice 1 (approved by the owner, 2026-12-09): a ⋯ button's accessible name, for its set or for Components. */
   moreName: (name: string): string => `More actions for ${name}`,
   /** #5016 (owner decision 2026-12-06: yes; the words approved by the owner, 2026-12-07): a due row whose update also draws the set's usage panel. */
-  duePanel: '+ usage panel',
+  duePanel: '+ usage sheet',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
-  cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
+  /** #6140 (Q-HE7 A; DRAFT words): the lead, the word after a name, and the line that says why a row starts unticked. */
+  cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything that may be yours, or that other files may use, starts unticked.',
+  cleanWhy: { edited: 'Edited', published: 'Published', unchecked: 'Not checked' },
+  cleanWhyLine: (y: PruneWhy, vars: number | null): string => (vars ? `${vars} variable${vars === 1 ? '' : 's'} the brand doesn’t write · ` : '') + (y.w === 'published' ? 'Other files may use it. Prism3 can’t see them.'
+    : y.w === 'unchecked' ? (vars ? `Prism3 can’t tell who made ${vars === 1 ? 'it' : 'them'}` : 'Prism3 can’t tell whether it was edited. Kept unless you tick it.') : y.of ? `A copy of ${y.of}. Kept unless you tick it.` : 'Its name or description was changed. Kept unless you tick it.'),
+  cleanTableEdited: 'Edited, moved or copied since Prism3 drew it.',
+  cleanTableOld: 'Too old for Prism3 to tell whether it was edited.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
+  /** #6015 (the issue's recommendation A), DRAFT: why a removal of usage panels, specs or tables failed, or how far it got. */
+  cleanFailed: (what: string, v: { removed: number; failed: number; error: string }): string => {
+    const why = v.error.replace(/\.$/, '');
+    if (v.failed && v.removed) return `${v.removed} of ${v.removed + v.failed} ${what} removed. The rest couldn’t be: ${why}.`;
+    if (v.removed) return `${v.removed} ${what} removed, then the file couldn’t be read: ${why}.`;
+    return `Couldn’t remove these ${what}: ${why}. Nothing was changed.`;
+  },
+  cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
+  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides' },
+  /** #6010, DRAFT: nothing to remove, with what stays named under it. */
+  cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
    *  checkbox list. The group labels, in `CLEAN_GROUPS` order. */
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',
-    panels: 'Usage panels', specs: 'Specs', tables: 'Style-guide tables', pages: 'Pages' } as Record<CleanGroup, string>,
+    panels: 'Usage', specs: 'Specs', tables: 'Style guides', pages: 'Pages' } as Record<CleanGroup, string>,
   styleKind: { paint: 'Color', text: 'Text', effect: 'Effect', grid: 'Grid' } as Record<string, string>,
-  /** The master: "Remove" bold, "(18 of 20)" muted. */
+  /** The master, its count (`countOf`) muted after it. */
   cleanMaster: 'Remove',
-  cleanMasterOf: (k: number, n: number): string => `(${k} of ${n})`,
   /** Each row's second line (the board's), and its status word. */
   cleanStyleLine: (kind: string): string => `${kind} style · Prism3 no longer writes it`,
   /** DRAFT (#5198 slice 4): the singular, which the board does not draw. */
@@ -649,19 +730,18 @@ export const UPDATE_COPY = {
   cleanModeLine: (collection: string): string => `Mode in ${collection} · its value goes from every variable`,
   /** DRAFT (#5198 slice 4): the singular, which the board does not draw. */
   cleanLabelsLine: (n: number): string => (n === 1 ? '1 canvas label Prism3 no longer draws' : `${n} canvas labels Prism3 no longer draws`),
-  cleanPanelLine: 'Usage panel · panels are off in Docs',
+  cleanPanelLine: 'Usage sheet · set to None in Docs',
   /** #5411, DRAFT for the owner: a spec's second line, its status word (`cleanWord.specs`) and the note under the group. */
-  cleanSpecLine: 'Spec · specs are set to None in Docs',
-  cleanSpecsKeep: 'Specs edited by hand stay. Choosing components in Docs draws the rest back.',
-  cleanTableLine: 'Style-guide table Prism3 no longer draws',
+  cleanSpecLine: 'Specs sheet · set to None in Docs',
+  cleanSpecsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
-  cleanTableOffLine: 'Style-guide table · style guides are set to None in Docs',
-  cleanTablesKeep: 'Tables changed by hand stay, and aren’t listed here.',
+  cleanTableOffLine: 'Style guide · set to None in Docs',
+  cleanTablesKeep: 'Style guides edited by hand stay, and aren’t listed here.',
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
   cleanPageLine: 'Page a move left empty · its sets are on their new pages',
   cleanPagesNote: 'A page is listed only while nothing else is on it, and removed only if that is still so.',
-  cleanWord: { stale: 'Stale', panels: 'Panels off', specs: 'Set to None', guides: 'Set to None', retired: 'Retired', empty: 'Empty' },
+  cleanWord: { stale: 'Stale', panels: 'Set to None', specs: 'Set to None', guides: 'Set to None', retired: 'Retired', empty: 'Empty' },
   /** A held row's second line, in place of its own. */
   cleanHeld: 'Kept · stays for a later clean-up',
   /** The foot's line. DRAFT (#5198 slice 4): the singular, which the board does not draw. */
@@ -672,8 +752,7 @@ export const UPDATE_COPY = {
   /** DRAFT (#5198 slice 4): the chevron's accessible name, which the board draws as a bare chevron. */
   cleanSlideOpen: (collection: string): string => `Stale variables in ${collection}`,
   /** #1577: the styles admitted by their description alone, named under Styles (not on the board; asked on #5198). */
-  cleanRenamed: (names: readonly string[]): string => `Renamed by hand: ${names.join(', ')}. Included because each still carries the description Prism3 wrote.`,
-  cleanConsequence: 'Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.',
+  cleanConsequence: 'Deleting a style or variable unbinds any layer that uses it.',
   remove: (n: number): string => `Remove ${n} item${n === 1 ? '' : 's'}`,
   /** #3711 (Q-UF2 A), DRAFT: the button while the update passes changes on to files that use the library, and the
    *  callout above it that names each one. */
@@ -768,7 +847,7 @@ export const blockedReason = (reasons: readonly string[] | undefined, theme = fa
   reasonText(reasons, theme, nameOf, (why) => `${why.charAt(0).toUpperCase()}${why.slice(1)}`);
 
 /** Each step's name in the checklist and in the run line. */
-export const STEP_TITLE: Readonly<Record<StepKey, string>> = { setup: UPDATE_COPY.setup, theme: UPDATE_COPY.theme, update: UPDATE_COPY.updateStep, sets: UPDATE_COPY.toAdd, guides: UPDATE_COPY.guides, specs: UPDATE_COPY.specs, cover: UPDATE_COPY.coverStep };
+export const STEP_TITLE: Readonly<Record<StepKey, string>> = /* @__PURE__ */ ((c) => ({ setup: c.setup, theme: c.theme, update: c.updateStep, sets: c.toAdd, guides: c.guides, specs: c.specs, cover: c.coverStep }))(UPDATE_COPY);
 
 /** #3711 (Q-UF2 A): the changes the update step would pass on to files that use the library, from the sets it runs
  *  (`updateDefsOf`), each named, and how many in all. The callout above the button lists the lines; the button carries
@@ -796,8 +875,8 @@ export const libraryChangesOf = (defs: readonly string[], check: { readonly sets
 /** #4992 S1: how many items the Queue lists, the number its tab and Update file carry. Set up file, Theme, the Usage
  *  panels group and the Style guides row count one each; each queued set, each due set left in and each Kept edits set
  *  whose choice runs it, one each. */
-export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean; readonly icons?: boolean; readonly specs?: boolean; readonly cover?: boolean }): number =>
-  (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0) + (n.icons ? 1 : 0) + (n.specs ? 1 : 0) + (n.cover ? 1 : 0);
+export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean; readonly icons?: boolean; readonly sizes?: boolean; readonly specs?: boolean; readonly cover?: boolean }): number =>
+  (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0) + (n.icons ? 1 : 0) + (n.sizes ? 1 : 0) + (n.specs ? 1 : 0) + (n.cover ? 1 : 0);
 
 /** #5198 slice 4: what one Clean up row holds when its checkbox is cleared, as the host's delete names it: a style, a
  *  collection (its stale variables, or a stranded one whole), a mode of a collection, one set's canvas labels and
@@ -825,7 +904,9 @@ export type CleanTile = { readonly style: string } | { readonly collection: Coll
  * `word`, its second line and status word; `vars`, a collection's stale variables for its read-only slide-over.
  */
 export type CleanItem = { readonly key: string; readonly group: CleanGroup; readonly name: string; readonly line: string; readonly word: string;
-  readonly n: number; readonly tile: CleanTile; readonly hold: CleanHold; readonly vars?: readonly string[] };
+  readonly n: number; readonly tile: CleanTile; readonly hold: CleanHold; readonly vars?: readonly string[];
+  /** #6140 (Q-HE7 A): it starts unticked, and this says why. */
+  readonly why?: PruneWhy['w'] };
 
 /**
  * #5198 slice 4: Clean up's rows, in `CLEAN_GROUPS` order: a style per row; a collection per row, plan-owned (its stale
@@ -838,7 +919,7 @@ export const cleanItemsOf = (o: {
   readonly panels: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
   /** #5411: the specs, counted as the usage panels are, while Docs › Specs is None. */
   readonly specs?: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
-  readonly tables: readonly { readonly id: string; readonly name: string }[];
+  readonly tables: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
   /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
   readonly offTables?: readonly { readonly id: string; readonly name: string }[];
   readonly setName: (id: string) => string;
@@ -873,13 +954,18 @@ export const cleanItemsOf = (o: {
   }
   for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
-  const off = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
+  const off: readonly (typeof o.tables)[number][] = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
   for (const t of [...o.tables, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: off.includes(t) ? W.guides : W.retired,
-    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : UPDATE_COPY.cleanTableLine, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id } });
+    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : t.unrecorded ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
+    // A run removes the tables nobody changed by itself, so one still listed was edited, moved or copied, or can't be checked.
+    ...(off.includes(t) ? {} : { why: t.unrecorded ? 'unchecked' as const : 'edited' as const }) });
   // #5392: an empty former page per row, named as the Pages panel names it (no "↳ "), held by its full name.
   for (const page of g?.pages ?? []) out.push({ key: `page=${page}`, group: 'pages', name: page.replace(/^↳ /, ''), n: 1, word: W.empty,
     line: UPDATE_COPY.cleanPageLine, tile: { row: 'setup' }, hold: { kind: 'page', name: page } });
-  return out;
+  return out.map((x): CleanItem => {
+    const y = g?.why && Object.prototype.hasOwnProperty.call(g.why, x.key) ? g.why[x.key] : null;
+    return y ? { ...x, why: y.w, line: UPDATE_COPY.cleanWhyLine(y, x.group === 'variables' ? x.n : null) } : x;
+  });
 };
 
 /** #5198 slice 4: how many items Remove takes now (`k`, the rows not held) out of every item listed (`n`). */
@@ -906,6 +992,7 @@ export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<st
     modes: ph.flatMap((h) => (h.kind === 'mode' ? [{ collection: h.collection, mode: h.mode }] : [])),
     furniture: ph.flatMap((h) => (h.kind === 'furniture' ? [h.def] : [])),
     pages: ph.flatMap((h) => (h.kind === 'page' ? [h.name] : [])),
+    also: pruneRows.filter((x) => x.why && !held.has(x.key)).map((x) => x.key),
   };
   return {
     prune: pruneRows.some((x) => !held.has(x.key)) ? prune : null,

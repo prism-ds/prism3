@@ -45,20 +45,29 @@
  * reads "fades instead", and the bars tell the reduced time. At rest and after Play, in every brand and mode. The specimens too:
  * every property a specimen moves is on its preset's `duration-reduced`.
  *
- * COMPARE (§3.4, Q-ME5 A): with the Compare switch on, the stage draws two sides, "This brand" and "Default", from one
- * Play. The default side plays a SECOND emission: the brand's design.md with every motion lever dropped but its tempo
- * (`defaultInputOf`, the gate's own reading of Q-ME5 A), compiled by the same CLI. Each side's transitions are its own
- * emission's; one Play sets both running; a brand row is marked changed exactly where its preset or its timing differs
- * from the default's, by the two emissions; and the bars of both sides share one time axis. With Reduced motion on too
- * (the fixture's first mode), each side plays its own emission's reduced timings and kinds.
+ * COMPARE (§3.4; Q-MO5 A, #5484): with a Compare choice made, the stage draws two sides, the baseline then this brand, from
+ * one Play. "Default" plays a SECOND emission: the brand's design.md with every motion lever dropped but its tempo
+ * (`defaultInputOf`, the gate's own reading), compiled by the same CLI. "Before" plays the brand as it was when Motion
+ * opened: the fixture's tempo is moved on the page, the emission it opened on is what the baseline must play, and a third
+ * emission, the fixture's brief at the new tempo, is what the brand must. Each side's transitions are its own
+ * emission's; one Play sets both running; a brand row is marked exactly where its preset or its timing differs from the
+ * baseline's, by the two emissions, and against Before it says the time it had; with Compare off again the one timeline
+ * still says it; and leaving Motion and coming back starts from the brand as it then is. The bars of both sides share one
+ * time axis. With Reduced motion on too (the fixture's first mode), each side plays its own emission's reduced timings
+ * and kinds. Mutations: Before built on the default → `… Compare Before: base side …`; the mark read against the
+ * default with Compare off → `… Compare off, after the edit …`; the snapshot kept across visits → `… Motion opened again …`.
+ *
+ * THE WALL (#5484): every preset's tile on the settings draws the stage's own scene, so each of its elements is held to the same
+ * emitted timing, in every brand and mode. Mutation: a tile's timing typed (`tileScene` handed another theme's motion) →
+ * `<brand> <mode>: tile '<preset>' …: duration …`.
  *
  * SHAPES YOU CAN SEE (#5816): each surface the stage draws (the Dialog panel, Toast, Tooltip, Popover, the step specimen's
  * cards) differs from what is behind it, or has a border that does, in every mode Studio offers of all five example brands
  * (the reference brand's brief declares Light alone): a white shape on a white page passes every timing above and shows nothing. Both sides are what Chromium computed, composited
  * here with this file's own contrast math; no role, token or paint helper is read, so moving a color cannot move the
  * expectation. A shadow never counts: it is drawn black, and says nothing on a dark page. Toast filled with the panel's white
- * again fails `#5816 prism3 light: 'toast/enter' toast can be seen …`. The one case that can't pass, the Dialog in high contrast
- * dark, is listed in `UNSEEN` with its issue, and fails there once it can be seen.
+ * again fails `#5816 prism3 light: 'toast/enter' toast can be seen …`. In high contrast dark the page
+ * and the scrim are black, and the Dialog's neutral 850 panel is what can be seen (#5792, #4689); black again fails there.
  *
  * ── independence (docs/34) ────────────────────────────────────────────────────────────────────────
  *
@@ -77,8 +86,8 @@
  *
  * Mutations PR 4 adds, each failing by name (in the PR's Ready post): the reduced duration ignored (`trackTiming` keeping the
  * full duration under the switch) → `… track '<k>' reduced at rest (<css>): duration …`; every reduced kind played as keep
- * → `… track '<k>' reduced …: off, it does not transition`; Compare's default built at Standard tempo (Q-ME5 B) → the
- * fixture's `dark: Compare: … default side …` arms.
+ * → `… track '<k>' reduced …: off, it does not transition`; Compare's default built at Standard tempo → the
+ * fixture's `dark: Compare Default: … base side …` arms.
  *
  * THE LOOPS (#4693, owner decision A): the stage's Loops row draws the spinner's turn and the progress sweep, each beside
  * its reduced-motion substitute. In every mode of every brand: at rest, and after a Motion edit's play, none of the four
@@ -113,7 +122,7 @@ import { chromium, type Page } from 'playwright';
 import { parseDesignMd, toDesignMd, type BrandInput } from '@prism3/engine';
 import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openPaste } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -138,7 +147,7 @@ const CSS_OF: Record<string, string[]> = { opacity: ['opacity'], transform: ['tr
 /** A reduced track's words on the timeline (#4571 PR 4; approved on #4680, 2026-11-29: the fade row is the owner's B),
  *  and Compare's two sides. */
 const KIND_WORD = { fade: 'fades instead', off: 'off' } as const;
-const SIDE_CAPS = ['This brand', 'Default'];
+const SIDE_CAPS = { default: ['Default', 'This brand'], before: ['Before', 'Now'] } as const;
 /** The floor on patterns per brand: the starter set is 22 (Q-PT16 A). */
 const MIN_PATTERNS = 22;
 /** The 22 chip labels, as the owner approved them (#4665, 2026-11-28; three changed on #4676, 2026-11-28). Typed by
@@ -218,7 +227,7 @@ const fixtureInput = (): BrandInput => {
   input.modeLevers = { ...ml, dark: { ...(ml.dark ?? {}), tempo: 'relaxed', easings: { enter: 'expressive' } } } as BrandInput['modeLevers'];
   return input;
 };
-/** Compare's default (Q-ME5 A, the gate's own reading): the brand with every motion lever dropped but its tempo, the
+/** Compare's default (the gate's own reading): the brand with every motion lever dropped but its tempo, the
  *  brand's and each mode's. Compiled by the CLI below, so the default side is held to an emission, not to Studio code. */
 const defaultInputOf = (input: BrandInput): BrandInput => {
   const out = JSON.parse(JSON.stringify(input)) as BrandInput & { modeLevers?: Record<string, Record<string, unknown>> };
@@ -250,9 +259,22 @@ if (cli.status !== 0) process.exit(1);
 /** The brands: the start screen's example chips, against the committed emission, and the fixture, pasted. Each with its
  *  Compare default, compiled here. */
 const exampleInput = (id: string): BrandInput => parseDesignMd(readFileSync(join(EXAMPLES, `${id}.design.md`), 'utf8')).input;
-const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted; base: Emitted }[] = [
+/** The tempo the Before arm moves the fixture to, and the fixture at it, compiled. */
+const MOVED_TEMPO = 'relaxed';
+const movedEmission = (): Emitted => {
+  const dir = join(fixtureDir, 'moved');
+  mkdirSync(dir);
+  const input = fixtureInput();
+  ok(input.motionPersonality?.tempo !== MOVED_TEMPO, `fixture: its own tempo isn't ${MOVED_TEMPO}, so moving it changes it`);
+  input.motionPersonality = { ...input.motionPersonality, tempo: MOVED_TEMPO } as BrandInput['motionPersonality'];
+  writeFileSync(join(dir, 'moved.design.md'), toDesignMd(input));
+  const r = compile(join(dir, 'moved.design.md'), dir);
+  ok(r.status === 0, `fixture: the engine CLI compiles it at ${MOVED_TEMPO} (exit ${r.status})`);
+  return load(FIXTURE_ID, dir);
+};
+const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted; base: Emitted; moved?: Emitted }[] = [
   ...['prism3', 'aurora', 'harbor'].map((id) => ({ label: id, chip: id, emitted: load(id, OUT), base: defaultEmission(id, exampleInput(id), id) })),
-  { label: 'fixture', paste: fixtureMd, emitted: load(FIXTURE_ID, fixtureDir), base: defaultEmission('fixture', fixtureInput(), FIXTURE_ID) },
+  { label: 'fixture', paste: fixtureMd, emitted: load(FIXTURE_ID, fixtureDir), base: defaultEmission('fixture', fixtureInput(), FIXTURE_ID), moved: movedEmission() },
 ];
 // The fixture differs where it means to: a guard that its edits reached the emission at all.
 {
@@ -264,7 +286,7 @@ const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted; 
   const d = BRANDS.at(-1)!.base;
   ok(!String(resolve(d.tree, `${d.root}.motion.preset.state.easing`, 'light')).startsWith('linear('), "fixture: Compare's default drops the spring");
   ok(d.patterns['toast/enter']?.tracks.find((t) => t.element === 'toast' && t.property === 'transform')?.preset === 'motion.preset.fade', "fixture: Compare's default drops the track override");
-  ok(resolve(d.tree, `${d.root}.motion.preset.surface.duration`, 'dark') === resolve(f.tree, `${f.root}.motion.preset.surface.duration`, 'dark'), "fixture: Compare's default keeps dark's own tempo (Q-ME5 A)");
+  ok(resolve(d.tree, `${d.root}.motion.preset.surface.duration`, 'dark') === resolve(f.tree, `${f.root}.motion.preset.surface.duration`, 'dark'), "fixture: Compare's default keeps dark's own tempo");
   // Every track carries a reduced kind in the agent file: the reduced arm's oracle.
   ok(BRANDS.every((x) => Object.values(x.emitted.patterns).every((p) => p.tracks.every((t) => ['keep', 'fade', 'off'].includes(t.reduced ?? '')))), 'every brand: each track names its reduced kind in the agent file');
 }
@@ -329,16 +351,22 @@ const timelineOf = (page: Page, side = 'brand') => page.evaluate((sd) => [...doc
   }), side) as Promise<Bar[]>;
 /** Each timeline row of a side: its track, its reduced kind, whether it is marked changed, its label, and whether it has
  *  a bar. */
-type Row = { track: string; reduced: string | null; changed: boolean; label: string; bar: boolean };
+type Row = { track: string; reduced: string | null; changed: boolean; label: string; mark: string | null; bar: boolean };
 const rowsOf = (page: Page, side = 'brand') => page.evaluate((sd) => [...document.querySelectorAll<HTMLElement>('[data-p3="motion-timeline-row"]')]
   .filter((r) => r.closest<HTMLElement>('[data-motion-side]')?.dataset.motionSide === sd)
   .map((r) => ({ track: r.dataset.motionTrack ?? '', reduced: r.dataset.reduced ?? null, changed: r.dataset.changed === 'true',
-    label: (r.querySelector('.mo-tl-ms')?.textContent ?? '').trim(), bar: !!r.querySelector('[data-p3="motion-timeline-bar"]') })), side) as Promise<Row[]>;
+    label: (r.querySelector('.mo-tl-ms')?.textContent ?? '').trim(), mark: r.querySelector('[data-p3="motion-timeline-changed"]')?.textContent ?? null, bar: !!r.querySelector('[data-p3="motion-timeline-bar"]') })), side) as Promise<Row[]>;
 /** Turn one of the stage's view switches on or off, and wait for the repaint to show it. */
 const setSwitch = async (page: Page, role: string, on: boolean): Promise<void> => {
   const sel = `[data-p3="${role}"]`;
   if ((await page.locator(sel).getAttribute('aria-checked')) !== String(on)) await hooks.click(page.locator(sel));
   await page.waitForFunction(([q, v]) => document.querySelector(q)?.getAttribute('aria-checked') === v, [sel, String(on)] as const, { timeout: 5000 });
+};
+/** Choose what the stage compares with, and wait for the repaint to show it (two sides, or one for off). */
+const chooseCompare = async (page: Page, v: 'off' | 'before' | 'default'): Promise<void> => {
+  await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), v);
+  await page.waitForFunction((x) => (document.querySelector('[data-p3="motion-stage-compare"]') as HTMLSelectElement | null)?.value === x
+    && document.querySelectorAll('[data-p3="motion-side-cap"]').length === (x === 'off' ? 0 : 2), v, { timeout: 5000 });
 };
 /** The pattern on the stage: its preset chosen, its Used by chip clicked. */
 const showPattern = async (page: Page, e: Emitted, pattern: string): Promise<void> => {
@@ -349,8 +377,10 @@ const showPattern = async (page: Page, e: Emitted, pattern: string): Promise<voi
 const usedByChips = (page: Page) => page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.pattern ?? ''));
 
 const choosePreset = async (page: Page, preset: string): Promise<void> => {
-  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), preset, { timeout: 15000 });
-  await page.waitForFunction((p) => (document.querySelector('[data-p3="motion-stage-preset"]') as HTMLSelectElement | null)?.value === p, preset, { timeout: 5000 });
+  const tile = page.locator(`[data-p3="motion-tile"][data-preset="${preset}"]`);
+  if (!(await tile.count())) await hooks.click(page.locator('[data-p3="motion-wall-more"]'));
+  await hooks.click(tile, { timeout: 15000 });
+  await page.waitForFunction((p) => (document.querySelector('[data-p3="motion-stage-preset"]') as HTMLElement | null)?.dataset.preset === p, preset, { timeout: 5000 });
 };
 const chooseMode = async (page: Page, mode: string): Promise<void> => {
   const sel = page.locator('[data-p3="mode-select"]');
@@ -482,8 +512,6 @@ const SURFACES: Record<string, { element: string; shadow: boolean }> = {
 /** The least a fill or a border differs from what is behind it. 1.1 sits over the panel's gray on a white page (1.07) and
  *  under the faintest pair the brands mean to show, the Dialog on its scrim in dark (1.14); a hairline is thin, so more. */
 const FILL_FLOOR = 1.1, BORDER_FLOOR = 1.5;
-/** What can't be seen, with why: page, scrim and panel are all black, and a Dialog has no border (#3103). #4689 has it. */
-const UNSEEN = (component: string, mode: string): boolean => component === 'dialog' && mode.endsWith('hc-dark');
 type Rgba = [number, number, number, number];
 const rgbaOf = (v: string): Rgba => {
   const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(v);
@@ -513,15 +541,14 @@ const shapesOf = (page: Page, sel: string) => page.evaluate((q) => {
   });
 }, sel) as Promise<Shape[]>;
 /** One shape can be seen: its fill, or all four of its borders, against what is behind it. */
-const checkShape = (at: string, x: Shape, unseen: boolean): void => {
+const checkShape = (at: string, x: Shape): void => {
   const under = x.behind.map(rgbaOf).reduce((below, layer) => over(layer, below), [255, 255, 255, 1]);
   const fill = over(rgbaOf(x.fill), under);
   const byFill = contrastOf(fill, under);
   const byBorder = Math.min(...x.borders.map((b) => (b.width > 0 ? contrastOf(over(rgbaOf(b.color), fill), under) : 1)));
   const seen = byFill >= FILL_FLOOR || byBorder >= BORDER_FLOOR;
   const said = `fill ${byFill.toFixed(2)}:1, border ${byBorder.toFixed(2)}:1 against what is behind it`;
-  if (unseen) ok(!seen, `#5816 ${at} still can't be seen, as #4689 records; drop it from UNSEEN once it can (${said})`);
-  else ok(seen, `#5816 ${at} can be seen: its fill differs from what is behind it, or its border does (${said})`);
+  ok(seen, `#5816 ${at} can be seen: its fill differs from what is behind it, or its border does (${said})`);
 };
 /** Every surface the stage draws, at rest in the mode in view: each pattern of the four components, and the cards. */
 const checkShapes = async (page: Page, e: Emitted, at: string, mode: string): Promise<void> => {
@@ -534,7 +561,7 @@ const checkShapes = async (page: Page, e: Emitted, at: string, mode: string): Pr
     ok(got.length === 1, `${at}: '${pattern}' draws one ${want.element} (${got.length})`);
     for (const x of got) {
       seen.add(component);
-      checkShape(`${at}: '${pattern}' ${want.element}`, x, UNSEEN(component, mode));
+      checkShape(`${at}: '${pattern}' ${want.element}`, x);
       ok((x.shadow !== 'none') === want.shadow, `${at}: '${pattern}' ${want.element} ${want.shadow ? 'has its component\'s shadow' : 'has no shadow, as its component'} (${x.shadow})`);
     }
   }
@@ -542,7 +569,7 @@ const checkShapes = async (page: Page, e: Emitted, at: string, mode: string): Pr
   await choosePreset(page, 'step');
   const cards = await shapesOf(page, '.mo-card');
   ok(cards.length === 4, `${at}: the step specimen draws four cards (${cards.length})`);
-  for (const [i, x] of cards.entries()) checkShape(`${at}: step card ${i + 1}`, x, false);
+  for (const [i, x] of cards.entries()) checkShape(`${at}: step card ${i + 1}`, x);
 };
 /** A reduced pattern's tracks against their reduced timings and kinds (the agent file's), as the stage computes them now. */
 const checkReduced = async (page: Page, at: string, pattern: string, tracks: Track[], wants: Map<string, Want>, when: string, side = 'brand'): Promise<void> => {
@@ -614,7 +641,7 @@ const openMotion = async (page: Page, b: { chip?: string; paste?: string }): Pro
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
   if (b.chip) await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: b.chip }));
   else {
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), b.paste!);
     await hooks.click(page.locator('[data-p3="start-import"]'));
   }
@@ -644,6 +671,8 @@ try {
     page.on('pageerror', (x) => errors.push(`uncaught: ${x.message}`));
     try {
       await openMotion(page, b);
+      // The stage as it opens, before a tile is pressed: pressing one plays it, and its button says Replay from then on.
+      const first = await press(page);
 
       const presets = Object.keys((at(e.tree, `${e.root}.motion.preset`) ?? {}) as object).filter((k) => !k.startsWith('$'));
       const patternNames = Object.keys(e.patterns);
@@ -664,7 +693,7 @@ try {
 
       const modes = await modesOf(page);
       ok(modes.length >= 2, `${b.label}: the preview offers ${modes.length} modes (${modes.join(', ')})`);
-      const pressed = new Set<string>();
+      const pressed = new Set<string>([first]);
       let edits = 0;
       for (const mode of modes) {
         await chooseMode(page, mode);
@@ -705,7 +734,7 @@ try {
           // In an added brand's mode too: the edit is written to all of that brand's modes, so the engine takes it (#5734).
           if (pi === 0 && await motionEdit(page)) {
             edits++;
-            const [played] = await playedOn(page, pattern, [null]);
+            const [played] = await playedOn(page, pattern, ['brand']);
             ok(played > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (${played} transitions played)`);
             await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after a Motion edit', false);
             await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, 'after a Motion edit');
@@ -732,6 +761,28 @@ try {
             for (const [m, p] of props) await compare(page, `${b.label} ${mode}: specimen '${preset}' element '${m.element}' ${tag}`, m, p, want);
           }
         }
+
+        // THE WALL (#5484): each tile plays its own preset's emitted timing, in this mode, on the elements it moves.
+        let tilesSeen = 0;
+        for (const preset of presets) {
+          const name = await page.evaluate((p) => document.querySelector<HTMLElement>(`[data-p3="motion-tile"][data-preset="${p}"] [data-pattern]`)?.dataset.pattern ?? null, preset);
+          if (name === null) { ok(false, `${b.label} ${mode}: tile '${preset}' is drawn on the wall`); continue; }
+          const at = `${b.label} ${mode}: tile '${preset}'`;
+          if (name.startsWith('specimen:')) {
+            const want = expectedOf(e, `motion.preset.${preset}`, mode);
+            const moved = await movedOn(page, name, 'tile');
+            ok(name === `specimen:${preset}` && moved.length > 0, `${at}: a preset no component uses moves its own sample (${name})`);
+            for (const m of moved) for (const p of Object.keys(m.entries)) await compare(page, `${at} element '${m.element}'`, m, p, want);
+          } else {
+            const tracks = e.patterns[name]?.tracks ?? [];
+            ok(tracks.some((t) => t.preset === `motion.preset.${preset}`), `${at}: its scene, ${name}, moves something on ${preset}`);
+            const wants = new Map<string, Want>();
+            for (const t of tracks) wants.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(e, t.preset, mode)));
+            await checkPattern(page, `${at}`, name, tracks, wants, 'at rest', 'tile');
+          }
+          tilesSeen++;
+        }
+        ok(tilesSeen === presets.length, `${b.label} ${mode}: the wall draws a tile for every preset (${tilesSeen} of ${presets.length})`);
 
         await checkShapes(page, e, `${b.label} ${mode}`, mode);
 
@@ -780,59 +831,98 @@ try {
         await setSwitch(page, 'motion-stage-reduced-view', false);
       }
 
-      // COMPARE (§3.4, Q-ME5 A): the fixture in every mode, each example in its first; with Reduced motion on too in the
+      // COMPARE (§3.4, Q-MO5 A): the fixture in every mode, each example in its first; with Reduced motion on too in the
       // fixture's first mode.
-      const base = b.base;
       let marks = 0;
+      const compareSides = async (mode: string, which: 'before' | 'default', now: Emitted, base: Emitted, reduced: boolean): Promise<void> => {
+        const tag = `Compare ${which === 'before' ? 'Before' : 'Default'}${reduced ? ', reduced' : ''}`;
+        for (const [pi, pattern] of patternNames.entries()) {
+          await showPattern(page, now, pattern);
+          const at = `${b.label} ${mode}: ${tag}: pattern '${pattern}'`;
+          const caps = await page.locator('[data-p3="motion-side-cap"]').allTextContents();
+          ok(JSON.stringify(caps) === JSON.stringify(SIDE_CAPS[which]), `#5484 ${at}: two sides, ${SIDE_CAPS[which].join(' then ')} (${JSON.stringify(caps)})`);
+          const of = (x: Emitted, t: Track) => (reduced ? reducedOf : expectedOf)(x, t.preset, mode);
+          const bt = now.patterns[pattern]!.tracks, dt = base.patterns[pattern]!.tracks;
+          const bw = new Map<string, Want>(), dw = new Map<string, Want>();
+          for (const t of bt) bw.set(`${t.element}.${t.property}`, await normalize(page, of(now, t)));
+          for (const t of dt) dw.set(`${t.element}.${t.property}`, await normalize(page, of(base, t)));
+          // One time axis across the two sides: the longest of either.
+          const live = (ts: Track[], w: Map<string, Want>) => ts.filter((t) => !reduced || t.reduced !== 'off').map((t) => w.get(`${t.element}.${t.property}`)!);
+          const total = totalOf(live(bt, bw), live(dt, dw));
+          barsTell(`${at}: brand side`, await timelineOf(page, 'brand'), bw, total);
+          barsTell(`${at}: base side`, await timelineOf(page, 'base'), dw, total);
+          marks += await checkMarks(at, bt, dt, bw, dw, reduced, which);
+          ok((await rowsOf(page, 'base')).every((r) => !r.changed), `${at}: no base row is marked changed`);
+          const check = reduced ? checkReduced : checkPattern;
+          const pre = `${b.label} ${mode}: ${tag}`;
+          await check(page, `${pre}: brand side`, pattern, bt, bw, 'at rest', 'brand');
+          await check(page, `${pre}: base side`, pattern, dt, dw, 'at rest', 'base');
+          await logTransitions(page);
+          const label = await press(page);
+          if (pi === 0 || !reduced) {
+            const [rb, rd] = await playedOn(page, pattern, ['brand', 'base']);
+            ok(rb > 0 && rd > 0, `${at}: one ${label} plays both sides (${rb} and ${rd} transitions played)`);
+          }
+          await check(page, `${pre}: brand side`, pattern, bt, bw, `after ${label}`, 'brand');
+          await check(page, `${pre}: base side`, pattern, dt, dw, `after ${label}`, 'base');
+        }
+      };
+      /** A brand row is marked exactly where its preset, timing or reduced kind differs from the baseline's. Against the
+       *  brand as it was, a track whose time moved says the time it had; every other mark is "changed". */
+      const checkMarks = async (at: string, bt: Track[], dt: Track[], bw: Map<string, Want>, dw: Map<string, Want>, reduced: boolean, which: 'before' | 'default'): Promise<number> => {
+        const rows = await rowsOf(page, 'brand');
+        let n = 0;
+        for (const t of bt) {
+          const key = `${t.element}.${t.property}`;
+          const d = dt.find((x) => `${x.element}.${x.property}` === key);
+          const want = !d || d.preset !== t.preset || JSON.stringify(bw.get(key)) !== JSON.stringify(dw.get(key)) || (reduced && d.reduced !== t.reduced);
+          const got = rows.find((r) => r.track === key);
+          if (want) n++;
+          const was = d ? msOf(dw.get(key)!.duration) : 0;
+          const moved = which === 'before' && !!d && msOf(bw.get(key)!.duration) !== was && !(reduced && (d.reduced === 'off' || t.reduced === 'off'));
+          const words = !want ? null : moved ? `was ${Math.round(was)}ms` : 'changed';
+          ok(got?.changed === want && got.mark === words, `${at}: track '${key}' is ${want ? `marked ${JSON.stringify(words)}` : 'not marked'}${got?.changed === want && got.mark === words ? '' : `, got ${JSON.stringify(got?.mark ?? null)}`}`);
+        }
+        return n;
+      };
       for (const [mi, mode] of modes.entries()) {
         if (b.label !== 'fixture' && mi > 0) break;
         await chooseMode(page, mode);
-        await setSwitch(page, 'motion-stage-compare', true);
+        await chooseCompare(page, 'default');
         for (const reduced of b.label === 'fixture' && mi === 0 ? [false, true] : [false]) {
           await setSwitch(page, 'motion-stage-reduced-view', reduced);
-          const tag = reduced ? 'Compare, reduced' : 'Compare';
-          for (const [pi, pattern] of patternNames.entries()) {
-            await showPattern(page, e, pattern);
-            const at = `${b.label} ${mode}: ${tag}: pattern '${pattern}'`;
-            const caps = await page.locator('[data-p3="motion-side-cap"]').allTextContents();
-            ok(JSON.stringify(caps) === JSON.stringify(SIDE_CAPS), `#4571 ${at}: two sides, ${SIDE_CAPS.join(' and ')} (${JSON.stringify(caps)})`);
-            const of = (x: Emitted, t: Track) => (reduced ? reducedOf : expectedOf)(x, t.preset, mode);
-            const bt = e.patterns[pattern]!.tracks, dt = base.patterns[pattern]!.tracks;
-            const bw = new Map<string, Want>(), dw = new Map<string, Want>();
-            for (const t of bt) bw.set(`${t.element}.${t.property}`, await normalize(page, of(e, t)));
-            for (const t of dt) dw.set(`${t.element}.${t.property}`, await normalize(page, of(base, t)));
-            // One time axis across the two sides: the longest of either.
-            const live = (ts: Track[], w: Map<string, Want>) => ts.filter((t) => !reduced || t.reduced !== 'off').map((t) => w.get(`${t.element}.${t.property}`)!);
-            const total = totalOf(live(bt, bw), live(dt, dw));
-            barsTell(`${at}: brand side`, await timelineOf(page, 'brand'), bw, total);
-            barsTell(`${at}: default side`, await timelineOf(page, 'default'), dw, total);
-            // Changed exactly where the brand's preset, timing or reduced kind differs from the default's.
-            const rows = await rowsOf(page, 'brand');
-            for (const t of bt) {
-              const key = `${t.element}.${t.property}`;
-              const d = dt.find((x) => `${x.element}.${x.property}` === key);
-              const want = !d || d.preset !== t.preset || JSON.stringify(bw.get(key)) !== JSON.stringify(dw.get(key)) || (reduced && d.reduced !== t.reduced);
-              const got = rows.find((r) => r.track === key)?.changed;
-              if (want) marks++;
-              ok(got === want, `${at}: track '${key}' is ${want ? '' : 'not '}marked changed${got === want ? '' : `, got ${got}`}`);
-            }
-            ok((await rowsOf(page, 'default')).every((r) => !r.changed), `${at}: no default row is marked changed`);
-            const check = reduced ? checkReduced : checkPattern;
-            const pre = `${b.label} ${mode}: ${tag}`;
-            await check(page, `${pre}: brand side`, pattern, bt, bw, 'at rest', 'brand');
-            await check(page, `${pre}: default side`, pattern, dt, dw, 'at rest', 'default');
-            await logTransitions(page);
-            const label = await press(page);
-            if (pi === 0 || !reduced) {
-              const [rb, rd] = await playedOn(page, pattern, ['brand', 'default']);
-              ok(rb > 0 && rd > 0, `${at}: one ${label} plays both sides (${rb} and ${rd} transitions played)`);
-            }
-            await check(page, `${pre}: brand side`, pattern, bt, bw, `after ${label}`, 'brand');
-            await check(page, `${pre}: default side`, pattern, dt, dw, `after ${label}`, 'default');
-          }
+          await compareSides(mode, 'default', e, b.base, reduced);
         }
         await setSwitch(page, 'motion-stage-reduced-view', false);
-        await setSwitch(page, 'motion-stage-compare', false);
+        await chooseCompare(page, 'off');
+      }
+      if (b.moved) {
+        // BEFORE (#5484): the tempo moved on the page, in the brand's first mode.
+        const mode = modes[0]!;
+        await chooseMode(page, mode);
+        await hooks.click(page.locator(TEMPO_CHIPS[MOVED_TEMPO]!));
+        await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-checked') === 'true', TEMPO_CHIPS[MOVED_TEMPO]!, { timeout: 5000 });
+        const marksWas = marks;
+        await chooseCompare(page, 'before');
+        for (const reduced of [false, true]) {
+          await setSwitch(page, 'motion-stage-reduced-view', reduced);
+          await compareSides(mode, 'before', b.moved, e, reduced);
+        }
+        await setSwitch(page, 'motion-stage-reduced-view', false);
+        ok(marks > marksWas, `${b.label}: Compare Before marks the tracks a tempo change re-timed (${marks - marksWas})`);
+        await chooseCompare(page, 'off');
+        const pattern = 'dialog/enter';
+        const offMarks = async (at: string, base: Emitted): Promise<number> => {
+          await showPattern(page, b.moved!, pattern);
+          const w = async (x: Emitted) => { const m = new Map<string, Want>(); for (const t of x.patterns[pattern]!.tracks) m.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(x, t.preset, mode))); return m; };
+          return checkMarks(at, b.moved!.patterns[pattern]!.tracks, base.patterns[pattern]!.tracks, await w(b.moved!), await w(base), false, 'before');
+        };
+        ok(await offMarks(`${b.label} ${mode}: Compare off, after the edit: pattern '${pattern}'`, e) > 0, `${b.label} ${mode}: with Compare off, the timeline says what the edit changed`);
+        // A new visit starts from the brand as it is now.
+        await hooks.click(page.locator('[data-p3="tab-layout"]'));
+        await hooks.click(page.locator('[data-p3="tab-motion"]'));
+        await hooks.need(page, '[data-p3="motion-stage-block"]');
+        ok(await offMarks(`${b.label} ${mode}: Motion opened again: pattern '${pattern}'`, b.moved) === 0, `${b.label} ${mode}: Motion opened again marks nothing`);
       }
       // The fixture's motion edits differ from the default, so Compare marks some tracks; prism3 sets no motion lever.
       if (b.label === 'fixture') ok(marks > 0, `fixture: Compare marks the tracks its motion edits changed (${marks})`);

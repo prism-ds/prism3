@@ -14,10 +14,9 @@
  *
  * Arms, by name:
  *   · catalog/request: the page's request is answered with one `style-guide-catalog`, its tables and items literal
- *   · catalog/setup: Set up file has run only with both cell sets AND both token pages (owner decision P8)
- *     (mutation: `isSetUp` stops reading the pages → catalog/setup's "sets, no pages" arm fails). And each requirement
- *     alone, the others met: catalog/setup/swatches, catalog/setup/text-cells, catalog/setup/primitive-page (review of
- *     #2161: dropping any one of those three checks survived both suites before these arms).
+ *   · catalog/setup: Set up file has run only with both token pages (owner decision P8) and at least one set it builds after
+ *     them, a file from before #5826 having cell sets (mutations: the pages alone → catalog/setup; every cell set asked for →
+ *     catalog/setup/swatches, catalog/setup/text-cells). And with one page missing: catalog/setup/primitive-page (review of #2161).
  *   · catalog/error: a read that throws is answered with an empty catalog and the host's words, never silence
  *   · events/panel: a panel run posts its table list, then each table's move, all before its verdict
  *     (mutation: `onPlan` not wired in `main.ts` → events/panel fails)
@@ -36,6 +35,7 @@
  * 60 ms a call: each table is then past the budget and the run holds after it, as it would over a real file.
  */
 import { envelope, sendSnippet } from './agent-snippets';
+import { DocsHost } from './docs-shim';
 
 const J = JSON.stringify;
 let failed = 0;
@@ -52,17 +52,17 @@ const PRIM = '↳ Primitive tokens';
 const SEM = '↳ Semantic tokens';
 const SETS = [{ name: '_style-guide-swatches', type: 'COMPONENT_SET', children: [] }, { name: '_style-guide-text-cells', type: 'COMPONENT_SET', children: [] }];
 /** Which cell sets the file holds: both, one of the two, or none. */
-const file = { sets: true as boolean | 'swatch' | 'text', pages: [] as string[], throwOnRead: false, versions: [] as string[][] };
+const file = { sets: true as boolean | 'swatch' | 'text', pages: [] as string[], throwOnRead: false, versions: [] as string[][], live: null as DocsHost | null };
 const cellSets = (): unknown[] => (file.sets === true ? SETS : file.sets === 'swatch' ? [SETS[0]] : file.sets === 'text' ? [SETS[1]] : []);
 // The cell sets sit on the first page, so a page-by-page search (#3170, the catalog's read) finds what the root's does.
 const pageNode = (name: string, i: number) => ({ name, type: 'PAGE', children: [] as unknown[], appendChild: () => undefined, findAllWithCriteria: () => (i === 0 ? cellSets() : []) });
 const root = {
   name: 'style guide page test file',
   type: 'DOCUMENT',
-  get children() { return file.pages.map((n, i) => pageNode(n, i)); },
+  get children() { return file.live?.pages ?? file.pages.map((n, i) => pageNode(n, i)); },
   getSharedPluginData: () => '',
   setSharedPluginData: () => undefined,
-  findAllWithCriteria: cellSets,
+  findAllWithCriteria: (c: { types: string[] }) => (file.live ? file.live.api.root.findAllWithCriteria(c) : cellSets()),
 };
 const cols = [
   { id: 'C:ramp', name: 'ramp', modes: [{ modeId: 'r:0', name: 'Value' }], defaultModeId: 'r:0' },
@@ -78,6 +78,9 @@ const vars = [
 ];
 const styles = [{ id: 'S:1', name: 'body/md', description: '', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16, lineHeight: { unit: 'PIXELS', value: 24 }, letterSpacing: { unit: 'PIXELS', value: 0 }, paragraphSpacing: 0, textDecoration: 'NONE', boundVariables: {} }];
 
+/** The file a run draws in (#4488): the parts' page and `pages`, each a page that holds what is drawn on it. */
+const drawnIn = (...pages: string[]): void => { file.live = new DocsHost(cols as never, vars as never, styles as never); for (const n of ['Cover', '↳ File Components', ...pages]) file.live.page(n); };
+
 const posted: any[] = [];
 const host: Record<string, unknown> = {
   showUI: () => undefined,
@@ -89,8 +92,8 @@ const host: Record<string, unknown> = {
   loadAllPagesAsync: async () => { if (file.throwOnRead) throw new Error('the file could not be read'); },
   // The named version a style-guide run saves before its first table (#2828); recorded so a run can be checked against it.
   saveVersionHistoryAsync: async (title: string, description?: string) => { file.versions.push([title, description ?? '']); return { id: 'v' }; },
-  loadFontAsync: async () => undefined,
-  createFrame: () => ({}),
+  loadFontAsync: async (f: unknown) => { await file.live?.api.loadFontAsync(f); },
+  ...Object.fromEntries(['createFrame', 'createText', 'createComponent', 'combineAsVariants'].map((k) => [k, (...a: unknown[]) => file.live!.api[k](...a)])),
   variables: {
     getLocalVariableCollectionsAsync: async () => cols,
     getLocalVariablesAsync: async () => vars,
@@ -148,7 +151,7 @@ section('catalog — what the page is told before a run');
     { id: 'C:more', name: 'more', modes: ['Value'], items: [{ name: 'more/fade/50', table: 2, value: '#000000 · 50%' }, { name: 'more/opacity/50', table: 3, value: '50%' }, { name: 'more/breakpoint/md', table: -1, value: '768px' }] },
     { id: 'text-styles', name: 'Text styles', modes: [], textStyles: true, items: [{ name: 'body/md', table: 4, value: '' }] },
   ]), `catalog/request: each collection's variables with their table (-1 for the later-phase breakpoint) and default-mode value, then the text styles (${JSON.stringify(c?.collections?.map((x: any) => x.items))})`);
-  ok(c?.setUp === true && JSON.stringify(c?.notes) === JSON.stringify(['No saved brand in this file, so the contrast column reads "—". Run Update file with Theme ticked to save one.', 'Not drawn until a later phase: 1 breakpoint variable']),
+  ok(c?.setUp === true && JSON.stringify(c?.notes) === JSON.stringify(['No saved brand in this file, so contrast reads "—". Run Update file with Theme ticked to save one.', 'Not drawn until a later phase: 1 breakpoint variable']),
     `catalog/request: set up, and the planner's notes for an unfiltered run (${JSON.stringify(c?.notes)})`);
 
   const setUpWith = async (sets: boolean | 'swatch' | 'text', pages: string[]): Promise<unknown> => {
@@ -163,14 +166,15 @@ section('catalog — what the page is told before a run');
   const pagesOnly = await setUpWith(false, ['Cover', PRIM, SEM]);
   const all = await setUpWith(true, ['Cover', SEM, PRIM]);
   ok(none === false && setsOnly === false && onePage === false && pagesOnly === false && all === true,
-    `catalog/setup: set up only with both cell sets and both token pages — none ${none}, sets, no pages ${setsOnly}, one page ${onePage}, pages, no sets ${pagesOnly}, both ${all}`);
+    `catalog/setup: set up with both token pages and something setup builds after them (#5826) — none ${none}, sets, no pages ${setsOnly}, one page ${onePage}, pages, no sets ${pagesOnly}, both ${all}`);
   // Each requirement on its own (review of #2161): every other one met, this one missing.
+  // #5826: one cell set of the two is as set up as both: the first run builds whichever it lacks.
   const noText = await setUpWith('swatch', ['Cover', PRIM, SEM]);
-  ok(noText === false, `catalog/setup/text-cells: both pages and the swatch set, but no text-cell set, is not set up (${noText})`);
+  ok(noText === true, `catalog/setup/text-cells: both pages and no text-cell set is set up (${noText})`);
   const noSwatch = await setUpWith('text', ['Cover', PRIM, SEM]);
-  ok(noSwatch === false, `catalog/setup/swatches: both pages and the text-cell set, but no swatch set, is not set up (${noSwatch})`);
+  ok(noSwatch === true, `catalog/setup/swatches: both pages and no swatch set is set up (${noSwatch})`);
   const noPrim = await setUpWith(true, ['Cover', SEM]);
-  ok(noPrim === false, `catalog/setup/primitive-page: both cell sets and Semantic tokens, but no Primitive tokens page, is not set up (${noPrim})`);
+  ok(noPrim === false, `catalog/setup/primitive-page: Semantic tokens, but no Primitive tokens page, is not set up (${noPrim})`);
 
   file.throwOnRead = true;
   posted.length = 0;
@@ -184,20 +188,26 @@ section('catalog — what the page is told before a run');
 /* ── the panel's run, table by table ─────────────────────────────────────────────────────────────────── */
 section('events — a panel run says which table it is on, and how each went');
 {
-  // Both cell sets, no token pages: every table is a named skip, so each one's move is `failed` with the reason.
-  file.sets = true; file.pages = ['Cover'];
-  posted.length = 0;
-  await toMain({ type: 'style-guide', options: {} });
-  await release();
-  const seq = posted.filter((m) => m.type === 'style-guide-tables' || m.type === 'style-guide-table' || m.type === 'style-guide-result')
-    .map((m) => (m.type === 'style-guide-tables' ? `tables:${m.tables.map((t: any) => `${t.title}@${t.page}`).join('|')}` : m.type === 'style-guide-table' ? `${m.index}:${m.status}${m.reason ? `(${m.reason})` : ''}` : 'result'));
+  // The parts' page and Primitive tokens, no Semantic tokens: three tables are drawn, and two are named skips.
+  drawnIn(PRIM);
+  const moves = async (): Promise<string[]> => {
+    posted.length = 0;
+    await toMain({ type: 'style-guide', options: {} });
+    await release();
+    return posted.filter((m) => m.type === 'style-guide-tables' || m.type === 'style-guide-table' || m.type === 'style-guide-result')
+      .map((m) => (m.type === 'style-guide-tables' ? `tables:${m.tables.map((t: any) => `${t.title}@${t.page}`).join('|')}` : m.type === 'style-guide-table' ? `${m.index}:${m.status}${m.reason ? `(${m.reason})` : ''}` : 'result'));
+  };
+  const seq = await moves();
   const noPrim = 'this file has no Primitive tokens page, and Set up file adds it';
   const noSem = 'this file has no Semantic tokens page, and Set up file adds it';
-  ok(JSON.stringify(seq) === JSON.stringify([
-    'tables:Ramp@Primitive tokens|Alt@Semantic tokens|More@Primitive tokens|Opacity@Primitive tokens|Text styles@Semantic tokens',
-    '0:drawing', `0:failed(${noPrim})`, '1:drawing', `1:failed(${noSem})`, '2:drawing', `2:failed(${noPrim})`, '3:drawing', `3:failed(${noPrim})`, '4:drawing', `4:failed(${noSem})`,
-    'result',
-  ]), `events/panel: the table list, then each table drawing and then failed with its reason, all before the one verdict (${JSON.stringify(seq)})`);
+  const LIST = 'tables:Ramp@Primitive tokens|Alt@Semantic tokens|More@Primitive tokens|Opacity@Primitive tokens|Text styles@Semantic tokens';
+  ok(J(seq) === J([LIST, '0:drawing', '0:done', '1:drawing', `1:failed(${noSem})`, '2:drawing', '2:done', '3:drawing', '3:done', '4:drawing', `4:failed(${noSem})`, 'result']),
+    `events/panel: the table list, then each table drawing and then drawn or failed with its reason, all before the one verdict (${J(seq)})`);
+  // Neither token page: nothing is drawn, no part is built for it, and each table says which page it lacks (#4488).
+  drawnIn();
+  const none = await moves();
+  ok(J(none) === J([LIST, `0:failed(${noPrim})`, `1:failed(${noSem})`, `2:failed(${noPrim})`, `3:failed(${noPrim})`, `4:failed(${noSem})`, 'result']) && file.live!.pages.every((p) => !p.children.length),
+    `events/no pages: each table fails for the page it goes on, and nothing is added to the file (${J(none)})`);
 
   // Any other sink is not the panel's: no list, no moves; the verdict as before.
   const sunk: any[] = [];
@@ -211,7 +221,7 @@ section('events — a panel run says which table it is on, and how each went');
 /* ── cancel ──────────────────────────────────────────────────────────────────────────────────────────── */
 section('cancel — stop after the table being drawn (owner decision P7)');
 {
-  file.sets = true; file.pages = ['Cover'];
+  drawnIn(PRIM, SEM);
   posted.length = 0;
   // #4476: the run hands the thread back only once `PACE_MS` (50 ms) of work has run since it last did, and this shim's
   // tables cost nothing. So the clock steps 60 ms a call for the run, and every table is past the budget, as a real one is.
@@ -227,7 +237,7 @@ section('cancel — stop after the table being drawn (owner decision P7)');
   Date.now = realNow;
   const after = ofType('style-guide-table').map((m) => `${m.index}:${m.status}`);
   const res = ofType('style-guide-result');
-  ok(JSON.stringify(after) === JSON.stringify(['0:drawing', '0:failed', '1:drawing', '1:failed']) && res.length === 1
+  ok(JSON.stringify(after) === JSON.stringify(['0:drawing', '0:done', '1:drawing', '1:done']) && res.length === 1
     && JSON.stringify(res[0].stopped) === JSON.stringify({ done: 2, total: 5 }) && /Stopped after table 2 of 5\. The tables already drawn stay/.test(res[0].summary),
     `cancel: sent while the run is between tables 2 and 3, it stops there: two tables reached, the verdict says "Stopped after table 2 of 5" (before ${JSON.stringify(before)}; after ${JSON.stringify(after)}; ${JSON.stringify(res[0]?.stopped)})`);
 
@@ -250,7 +260,7 @@ section('agent stop — a person stops an agent\'s style guide from the Updates 
   // after it stopped, so the result says a person stopped it. Expected values are literals (docs/34). (mutations, each
   // failing by name: the case no longer setting `styleGuideStop` for a style guide → `#5147 agent-stop/style-guide`;
   // `if (!panel && result.stopped) agentStop.took();` dropped → the same arm)
-  file.sets = true; file.pages = ['Cover'];
+  drawnIn(PRIM, SEM);
   // The mailbox lives in the root's shared plugin data: a store for this section only.
   const store = new Map<string, string>();
   const was = { get: root.getSharedPluginData, set: root.setSharedPluginData };

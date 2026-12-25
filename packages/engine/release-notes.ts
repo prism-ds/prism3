@@ -37,11 +37,21 @@
  *             not move with it. A token with a deprecation keeps its MAJOR (docs/30 "Deprecations").
  *   new       a name is added. Nothing that already resolves changes.
  *   fix       a value moves under a name that stays: a prop's default, or a set that builds differently
- *             (its surface digest moved) with no name added or removed on it.
+ *             (its surface digest moved) with no name added or removed on it, or any set that builds
+ *             differently and has a reader summary.
  *
  * `brandDependent` tokens are left out, as docs/30 leaves them out of the contract: they exist for some
  * brand inputs only. The change notes are not classified; each change they describe that a reader can
  * observe is already an item above them, read from the records, so the notes add the reasoning only.
+ *
+ * ── READER SUMMARIES (#2875, owner decision Q479.4 B) ────────────────────────────────────────────────
+ *
+ * "Builds differently" names no change, so a change note may end with a `Reader summary:` block: one line per
+ * set, or per group of sets, in the reader's terms (`changes/README.md`). A set that builds differently and has a
+ * line gets a `set-summary` item with that sentence, in place of the generated `set-rebuilt` one, and beside any
+ * named change it also carries. Lines from several notes join, in note order. A line for a set that did not move
+ * since the last version, or that is new in this one, is not an item: the records still decide what changed, and
+ * the summary only says it better.
  *
  * ── WHAT THE GATE CHECKS ─────────────────────────────────────────────────────────────────────────────
  *
@@ -227,7 +237,25 @@ const follow = (start: string, step: (n: string) => string | undefined): string 
   return at;
 };
 
-const figmaItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
+// ---- the reader summaries (#2875) ----------------------------------------------------------------
+const READER_MARKER = 'Reader summary:';
+/** The sentences a note's `Reader summary:` block gives each set. Throws on a line it cannot read, so the fold refuses
+ *  rather than dropping it. `reader-summary-audit.ts` restates the format for the gates and never calls this. */
+export const readerSummary = (n: ReleaseNote): Map<string, string> => {
+  const lines = n.prose.split('\n').map((l) => l.trimEnd());
+  const at = lines.indexOf(READER_MARKER);
+  const out = new Map<string, string>();
+  if (at < 0) return out;
+  for (const l of lines.slice(at + 1)) {
+    if (!l) continue;
+    const m = /^- ((?:`[a-z0-9_-]+`(?:, )?)+): (.+)$/.exec(l);
+    if (!m) throw new Error(`${n.slug}: \`${l.slice(0, 70)}\` is not a reader line (packages/engine/changes/README.md)`);
+    for (const id of m[1].matchAll(/`([^`]+)`/g)) out.set(id[1], m[2]);
+  }
+  return out;
+};
+
+const figmaItems = (b: Snapshot, h: Snapshot, summaries: ReadonlyMap<string, string>): ReleaseItem[] => {
   const out: ReleaseItem[] = [];
   for (const [id, a] of Object.entries(h.axes)) {
     if (b.axes[id]) continue;
@@ -271,7 +299,10 @@ const figmaItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
     if (JSON.stringify(b.surface[key] ?? null) !== JSON.stringify(h.surface[key] ?? null)) moved.add(id);
   }
   for (const id of [...moved].sort()) {
-    if (named.has(id) || !b.axes[id] || !h.axes[id]) continue;
+    if (!b.axes[id] || !h.axes[id]) continue;
+    const said = summaries.get(id);
+    if (said) { out.push({ class: 'fix', area: 'figma', kind: 'set-summary', component: id, text: `${code(id)}: ${said}` }); continue; }
+    if (named.has(id)) continue;
     const m0 = b.axes[id].members, m1 = h.axes[id].members;
     out.push({ class: 'fix', area: 'figma', kind: 'set-rebuilt', component: id, text: `${code(id)} builds differently${m0 !== m1 ? `, ${m0} → ${m1} variants` : ''}.` });
   }
@@ -332,22 +363,36 @@ const byOrder = (a: ReleaseItem, b: ReleaseItem): number =>
   || localeFreeCompare(a.component ?? a.token ?? '', b.component ?? b.token ?? '')
   || localeFreeCompare(a.text, b.text);
 
-export const diffSnapshots = (b: Snapshot, h: Snapshot): ReleaseItem[] =>
-  [...figmaItems(b, h), ...codeItems(b, h), ...tokenItems(b, h)].sort(byOrder);
+export const diffSnapshots = (b: Snapshot, h: Snapshot, summaries: ReadonlyMap<string, string> = new Map()): ReleaseItem[] =>
+  [...figmaItems(b, h, summaries), ...codeItems(b, h), ...tokenItems(b, h)].sort(byOrder);
 
 // ---- a release -----------------------------------------------------------------------------------
 
 export const buildRelease = async (o: { version: string; from: string; base: string; head: string | null; notes: ReleaseNote[]; date: string }): Promise<Release> => {
-  const items = diffSnapshots(await snapshotAt(o.base), await snapshotAt(o.head));
+  const notes = [...o.notes].sort((a, b) => localeFreeCompare(a.slug, b.slug));
+  const summaries = new Map<string, string>();
+  for (const n of notes) for (const [id, s] of readerSummary(n)) summaries.set(id, summaries.has(id) ? `${summaries.get(id)} ${s}` : s);
+  const items = diffSnapshots(await snapshotAt(o.base), await snapshotAt(o.head), summaries);
   const counts = { breaking: 0, new: 0, fix: 0 };
   for (const i of items) counts[i.class]++;
-  return { note: RELEASE_NOTE, version: o.version, from: o.from, date: o.date, base: o.base, counts, items, notes: [...o.notes].sort((a, b) => localeFreeCompare(a.slug, b.slug)) };
+  return { note: RELEASE_NOTE, version: o.version, from: o.from, date: o.date, base: o.base, counts, items, notes };
 };
 
 const CLASS_HEADING: Record<ReleaseClass, string> = { breaking: 'Breaking changes', new: 'New', fix: 'Fixes' };
 const AREA_HEADING: Record<ReleaseArea, string> = { figma: 'Figma', code: 'Code', tokens: 'Tokens' };
 /** A list longer than this goes into a collapsed block, so a large token change doesn't bury the rest. */
 const FOLD_OVER = 12;
+
+/** The reader summaries as the page lists them: sets that share a sentence share a line, fewest sets first, because a
+ *  sentence about many sets is mostly housekeeping (a renamed variable) and one about a few is what a reader came for. */
+const summaryLines = (items: readonly ReleaseItem[]): string[] => {
+  const by = new Map<string, string[]>();
+  for (const i of items) {
+    const name = code(i.component!), said = i.text.slice(name.length + 2);
+    by.set(said, [...(by.get(said) ?? []), name]);
+  }
+  return [...by].sort((a, b) => a[1].length - b[1].length).map(([said, names]) => `- ${names.join(', ')}: ${said}`);
+};
 
 export const releaseMarkdown = (r: Release): string => {
   const c = r.counts;
@@ -372,10 +417,13 @@ export const releaseMarkdown = (r: Release): string => {
       const here = mine.filter((i) => i.area === area);
       if (!here.length) continue;
       L.push('', `### ${AREA_HEADING[area]}`, '');
-      const lines = here.map((i) => `- ${i.text}`);
+      const summed = summaryLines(here.filter((i) => i.kind === 'set-summary'));
+      const lines = here.filter((i) => i.kind !== 'set-summary').map((i) => `- ${i.text}`);
       // Said once for the list rather than on every line: what a designer does about a set that builds differently.
       if (cls === 'fix' && area === 'figma') L.push('Update brings a set already in a file up to date.', '');
-      if (lines.length > FOLD_OVER) L.push('<details>', `<summary>${here.length} items</summary>`, '', ...lines, '', '</details>');
+      // The summaries stay open above the rest: a list long enough to collapse would hide the lines worth reading.
+      if (summed.length) L.push(...summed, ...(lines.length > FOLD_OVER ? [''] : []));
+      if (lines.length > FOLD_OVER) L.push('<details>', `<summary>${lines.length} items</summary>`, '', ...lines, '', '</details>');
       else L.push(...lines);
     }
   }
@@ -447,7 +495,7 @@ export const rewriteIndex = (): string[] => {
 
 // ---- the change notes ----------------------------------------------------------------------------
 
-const NOTE_RE = /^---\nengine:[ \t]*(\S+)[ \t]*\n---\n([\s\S]*)$/;
+const NOTE_RE = /^---\nengine:[ \t]*(\S+)[ \t]*\n(?:(?:token|component)-contract:[^\n]*\n)*---\n([\s\S]*)$/;
 const parseNote = (path: string, src: string, version: string): ReleaseNote | null => {
   const m = NOTE_RE.exec(src.replace(/\r\n/g, '\n'));
   return m ? { slug: path.slice(path.lastIndexOf('/') + 1, -'.md'.length), level: m[1], prose: m[2].trim().replace(/\{\{ENGINE_VERSION\}\}/g, version) } : null;
@@ -489,10 +537,15 @@ if (isMain) {
   const fail = (msg: string): never => { console.error(`✗ release-notes: ${msg}`); process.exit(1); };
   try {
     if (process.argv.includes('--pending')) {
+      // The oldest commit of a shallow clone reads as the one that set the version, so the page would quietly start there.
+      if (git('rev-parse', '--is-shallow-repository').out.trim() !== 'false') fail('this clone is shallow, so the last fold is not in it; `git fetch --unshallow`, then run this again');
       const current = versionAt(null) ?? fail('cannot read ENGINE_VERSION');
       const base = foldCommits().get(current) ?? fail(`no commit (merges excluded) sets ENGINE_VERSION to ${current}`);
       const r = await buildRelease({ version: 'the next version', from: current, base, head: null, notes: pendingNotes('the next version'), date: new Date().toISOString().slice(0, 10) });
       process.stdout.write(releaseMarkdown(r));
+      // On stderr, so the page on stdout stays the page.
+      const generic = r.items.filter((i) => i.kind === 'set-rebuilt').map((i) => i.component!);
+      if (generic.length) console.error(`\n${plural(generic.length, 'set')} will read only "builds differently": ${generic.join(', ')}.\nIf a person using the library would notice the change, add a \`${READER_MARKER}\` line in your change note (packages/engine/changes/README.md).`);
     } else if (arg('--version')) {
       const r = await releaseFromHistory(arg('--version')!);
       console.log(`wrote ${writeRelease(r).join(', ')} — ${r.counts.breaking} breaking, ${r.counts.new} new, ${r.counts.fix} fix(es), ${r.notes.length} change note(s)`);

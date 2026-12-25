@@ -234,7 +234,7 @@ import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
 import { pairPromptText, agentLinkWord, agentLinkStatusText } from './src/agent-link-ui';
-import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult, readCodeFile, waitedFor, overwriteRefusal, ELICIT_TIMEOUT_MS } from '../../tools/figma-bridge/server';
+import { bridgeTransport, createDecoder, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult, readCodeFile, waitedFor, overwriteRefusal, ELICIT_TIMEOUT_MS } from '../../tools/figma-bridge/server';
 import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/harness';
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, contextExpected } from './agent-read-fixture';
@@ -379,8 +379,8 @@ const frame = (op: number, payload: Buffer, fin = true, unmasked = false): Buffe
  *  Q3147.2 A revised). Written here, not imported from the server, so the origin arms compare two independent things. */
 const IFRAME_ORIGIN = 'null';
 /** `origin` is the header the client sends; `null` sends none. */
-const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) => {
-  const sock: Socket = connect(port, '127.0.0.1');
+const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT, allowHalfOpen = false) => {
+  const sock: Socket = connect({ port, host: '127.0.0.1', allowHalfOpen });
   await new Promise((r) => sock.once('connect', r));
   const key = randomBytes(16).toString('base64');
   const originLine = origin === null ? '' : `Origin: ${origin}\r\n`;
@@ -441,9 +441,42 @@ const state = (on = true): AgentLinkState => ({
 /** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
  *  from `AGENT_COMMANDS` or `main.ts` (docs/34 shape 1). A release build answers the stable ones and `scan-facts` (#2075
  *  S2, Q-SA11 A); a dev build adds `run-code` before it. Moving a command means editing this list, which is the point. */
-const STABLE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
-  'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
+const STABLE_COMMANDS = [
+  'activity',
+  'add-queue',
+  'adopt-members',
+  'annotate',
+  'apply-theme',
+  'audit-frames',
+  'build-components',
+  'capture-baseline',
+  'component-keys',
+  'context',
+  'docs-select',
+  'draw-specs',
+  'file-setup',
+  'inspect',
+  'panels-add',
+  'panels-clean',
+  'prune',
+  'readback',
+  'rename-layers',
+  'restyle-text',
+  'set-layout',
+  'set-override',
+  'set-properties',
+  'set-text',
+  'size-usage',
+  'snapshot',
+  'status',
+  'stop-run',
+  'style-guide',
+  'style-guide-select',
+  'swap-instances',
+  'update-components',
+  'update-file',
+  'updates-off',
+];
 const RELEASE_COMMANDS = [...STABLE_COMMANDS, 'scan-facts'];
 const DEV_BUILD_COMMANDS = [...STABLE_COMMANDS, 'run-code', 'scan-facts'];
 
@@ -856,6 +889,88 @@ section('pairing — the secret file, a wrong code, and no eviction by an unpair
   ok(await untilAsync(async () => (await call('figma_status')).value?.connected === false), 'pair/no-evict: closed');
 }
 
+/* ── malformed input ────────────────────────────────────────────────────────────────────────────────── */
+section('malformed — any message is answered, a socket error is handled, and a refused connection is dropped');
+{
+  // JSON that parses to anything but an object, and text that is not JSON. Each connection is refused as unpaired.
+  // Mutation: `m = JSON.parse(text)` with no object check → `malformed/unpaired: null`.
+  const BAD = ['null', '7', 'true', '"text"', '[]', '[null]', '{}', '{"type":null}', '{"type":"pair"}', '{"type":"hello","proof":{}}', '', 'not json'];
+  for (const text of BAD) {
+    const c = await openClient();
+    await c.nonce();
+    c.sock.write(frame(0x1, Buffer.from(text)));
+    const want = text === '{"type":"pair"}' ? 4403 : 4401;
+    ok(await until(() => c.closeCode() === want) && child.exitCode === null, `malformed/unpaired: ${text || '(empty)'} is refused with ${want} and the bridge stays up (close ${c.closeCode()}, exit ${child.exitCode})`);
+    c.sock.destroy();
+  }
+  ok((await call('figma_status')).value?.connected === false, 'malformed/unpaired: and the bridge still answers figma_status');
+
+  // The same from a paired connection: logged, never fatal, and the connection stays.
+  const p = await openClient();
+  await p.hello();
+  await until(() => p.texts().some((m) => m.type === 'welcome'));
+  for (const text of [...BAD, '{"type":"state","state":7}', '{"type":"hello","held":7}', '{"type":"result","result":null}', '{"type":"progress","id":"x","progress":7}', '{"type":"log","id":7,"line":7}']) p.sock.write(frame(0x1, Buffer.from(text)));
+  const st = await call('figma_status');
+  ok(child.exitCode === null && st.value?.connected === true && !p.closed(), `malformed/paired: the paired connection stays through ${BAD.length + 5} malformed messages (connected ${st.value?.connected}, exit ${child.exitCode})`);
+  // Paired, a message far over the unpaired limit is read.
+  p.sock.write(frame(0x1, Buffer.from(JSON.stringify({ type: 'log', id: 'big', line: `end-of-line${'x'.repeat(300_000)}` }))));
+  ok(await untilAsync(async () => JSON.stringify((await call('figma_logs')).value ?? null).includes('end-of-line')), 'malformed/paired: a 300 KB message from a paired connection is read');
+  p.sock.destroy();
+  await untilAsync(async () => (await call('figma_status')).value?.connected === false);
+}
+{
+  // A connection reset while it is refused. Mutation: drop the `error` handler that `onUpgrade` adds first → `socket-error/refused`.
+  // The reset races the server's write, so it is made many times.
+  for (const origin of ['https://example.com', 'null']) for (let i = 0; i < 60 && child.exitCode === null; i++) {
+    const s = connect(PORT, '127.0.0.1');
+    s.on('error', () => undefined);
+    if (!(await until(() => !s.connecting || s.destroyed, 2000)) || s.destroyed) break;
+    s.write(`GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nOrigin: ${origin}\r\nSec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+    if (i % 3) await sleep(i % 3);
+    s.resetAndDestroy();
+  }
+  await sleep(200);
+  ok(child.exitCode === null, `socket-error/refused: 120 connections reset during the handshake leave the bridge up (exit ${child.exitCode})`);
+}
+{
+  // After a protocol error the connection is dropped even when the client ignores the close and keeps sending.
+  // Mutation: drop the `setTimeout(… destroy …)` in `finish` → `dropped/after-error`.
+  // `allowHalfOpen`: this client does not end its side when the bridge ends its own.
+  const c = await openClient(IFRAME_ORIGIN, PORT, true);
+  await c.nonce();
+  c.sock.write(frame(0x1, Buffer.from('{}'), true, true));
+  const keep = setInterval(() => { if (!c.closed()) c.sock.write(Buffer.alloc(1024)); }, 50);
+  const dropped = await until(() => c.closed(), 5000);
+  clearInterval(keep);
+  ok(c.closeCode() === 1002 && dropped, `dropped/after-error: a client that keeps sending after a protocol error is closed with 1002, then dropped (close ${c.closeCode()}, dropped ${dropped})`);
+  c.sock.destroy();
+  // Before pairing, a message over the limit is refused from its header, whole or in fragments. The sizes are written
+  // here: 16 KB is let through to the pairing check, one byte more is not. Mutation: `limit` always MAX_MESSAGE → `limit/unpaired`.
+  const over = await openClient();
+  await over.nonce();
+  over.sock.write(frame(0x1, Buffer.alloc(16 * 1024 + 1, 0x20)).subarray(0, 8));
+  ok(await until(() => over.closeCode() === 1009), `limit/unpaired: a message declared one byte over 16 KB is closed with 1009 before its payload is sent (close ${over.closeCode()})`);
+  over.sock.destroy();
+  const parts = await openClient();
+  await parts.nonce();
+  parts.sock.write(Buffer.concat([frame(0x1, Buffer.alloc(9000, 0x20), false), frame(0x0, Buffer.alloc(9000, 0x20), false)]));
+  ok(await until(() => parts.closeCode() === 1009), `limit/unpaired: two fragments that pass 16 KB together are closed with 1009 (close ${parts.closeCode()})`);
+  parts.sock.destroy();
+  const at = await openClient();
+  await at.nonce();
+  at.sock.write(frame(0x1, Buffer.alloc(16 * 1024, 0x20)));
+  ok(await until(() => at.closeCode() === 4401), `limit/unpaired: a message of exactly 16 KB reaches the pairing check (close ${at.closeCode()})`);
+  at.sock.destroy();
+}
+{
+  // The decoder holds nothing once it has reported an error or a close. Mutation: `stop` left out of `fail` → `decoder/ended`.
+  const seen: string[] = [];
+  const decode = createDecoder({ message: (t) => seen.push(`message ${t}`), ping: () => seen.push('ping'), close: () => seen.push('close'), error: (code) => seen.push(`error ${code}`) });
+  decode(Buffer.concat([frame(0x1, Buffer.from('a')), frame(0x3, Buffer.from('b')), frame(0x1, Buffer.from('c'))]));
+  decode(frame(0x1, Buffer.from('d')));
+  ok(JSON.stringify(seen) === '["message a","error 1002"]', `decoder/ended: nothing is read after a protocol error (${JSON.stringify(seen)})`);
+}
+
 /* ── the hand-rolled client ─────────────────────────────────────────────────────────────────────────── */
 section('handshake + framing (hand-rolled client)');
 const c1 = await openClient();
@@ -1213,6 +1328,33 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     `save/error-code (#4753): a 500-character error code comes back cut to 64 characters (got ${typeof longBack === 'string' ? longBack.length : typeof longBack})`);
 }
 
+section('stop-run — an agent\'s Stop is sent while its run is out (#4994)');
+{
+  // The stand-in plugin is sent the Stop before the run it is about has answered. (mutation: the bridge queuing `stop-run`
+  // behind the command in flight → `stop/sent`)
+  const c = await openClient();
+  await c.hello();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'stop/fixture: the plugin is connected');
+  const sentTo = (cmd: string): any => c.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd).at(-1)?.command;
+  const env = (command: any, rest: object) => ({ type: 'result', result: { v: 1, id: command.id, cmd: command.cmd, startedAt: 'x', finishedAt: 'x', engineVersion: 'x', transport: 'bridge', ...rest } });
+  const run = callLater('figma_run', { cmd: 'update-file', args: {}, timeoutMs: 15000 });
+  ok(await until(() => !!sentTo('update-file')), 'stop/fixture: a run is out');
+  const id = sentTo('update-file')?.id;
+  const listed = (await call('figma_status')).value?.running;
+  const stopped = callLater('figma_run', { cmd: 'stop-run', args: { id }, timeoutMs: 5000 });
+  const reached = await until(() => !!sentTo('stop-run'));
+  ok(reached && sentTo('stop-run')?.args?.id === id && JSON.stringify(listed) === JSON.stringify([id]),
+    `#4994 stop/sent: stop-run reaches the plugin while the run is out, naming the id figma_status lists (${JSON.stringify({ reached, listed, args: sentTo('stop-run')?.args })})`);
+  const say = (m: unknown) => c.sock.write(frame(0x1, Buffer.from(JSON.stringify(m))));
+  if (reached) say(env(sentTo('stop-run'), { ok: true, result: { verdict: null, data: { stopRun: { id, stopping: true } }, logs: [] } }));
+  say(env({ id, cmd: 'update-file' }, { ok: false, stopped: { by: 'agent', at: '2026-12-24T00:00:00.000Z' }, result: { verdict: null, data: {}, logs: [] } }));
+  const [s, r] = [await stopped(), await run()];
+  ok(s.value?.result?.data?.stopRun?.stopping === true && r.value?.id === id && r.value?.stopped?.by === 'agent',
+    `#4994 stop/answers: each call gets its own answer, and the run's says an agent stopped it (${JSON.stringify({ stop: s.value?.result?.data, run: r.value?.stopped })})`);
+  c.sock.destroy();
+  await untilAsync(async () => (await call('figma_status')).value?.connected === false);
+}
+
 section('reconnect — a newer plugin connection replaces the older one');
 {
   // The same file reconnecting (the plugin reloaded, the link toggled) must not leave two sockets that both
@@ -1383,6 +1525,19 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
     'e2e/routes: build-components reached ACTIONS.buildComponents and returned its verdict');
   const unk = await call('figma_run', { cmd: 'paint-it-blue', timeoutMs: 8000 });
   ok((unk.value as AgentResult).error?.code === 'unknown-command', 'e2e: an unknown command comes back as a failed result, not silence');
+  // #6012: a key figma_run doesn't take is refused here, before anything is sent. It was dropped, so a `def` beside `args`
+  // built Button. EXPECTED: the words typed here, and no result envelope. MUTATION: `prepareRun` not calling
+  // `runCallRefusal` → `e2e/stray-key` fails by name.
+  for (const [what, call6012, says] of [
+    ['def beside args', { cmd: 'build-components', def: 'dialog' }, /^build-components did not run: def was sent beside args\. Put it inside, as args: \{ def: … \}\.$/],
+    ['a wrong name beside args', { cmd: 'build-components', component: 'dialog' }, /component was sent beside args\. Put it inside, as args: \{ def: … \}/],
+    ['its own key mistyped', { cmd: 'status', timeout: 5 }, /^figma_run takes no timeout, so nothing ran\. Did you mean timeoutMs\?/],
+    ['a key nothing takes', { cmd: 'status', color: 'red' }, /^figma_run takes no color, so nothing ran\. It takes cmd, args, timeoutMs, saveTo, overwrite, codeFile; a command's own arguments go inside args\.$/],
+    ['timeoutMs as text', { cmd: 'status', timeoutMs: '5' }, /^figma_run takes timeoutMs: a number/],
+  ] as Array<[string, Record<string, unknown>, RegExp]>) {
+    const x = await call('figma_run', call6012);
+    ok(x.isError && says.test(String(x.value?.error)) && x.value?.cmd === undefined, `#6012 e2e/stray-key (${what}): refused by name, and nothing is sent (${JSON.stringify(x.value).slice(0, 220)})`);
+  }
 
   // #4656 review, should-fix 3: A LONG APPLY THEME OVER THE AGENT LINK IS NOT CUT OFF. The bridge times out a run it hears
   // nothing from for the call's timeoutMs plus its grace (here 300 + GRACE_MS), so an agent's Apply Theme reports its
@@ -1726,6 +1881,63 @@ section('held — two paired instances, one bridge (#3297)');
     next.sock.destroy();
     await untilAsync(async () => (await call('figma_status')).value?.connected === false);
     polite.sock.destroy(); forged.sock.destroy();
+  }
+  // #6011: A SECOND FILE WAITS WHILE A COMMAND RUNS IN THE FIRST. Two plugin sessions by hand, named apart as two files
+  // are. The first is sent a command; the second's link goes on. EXPECTED, typed here: the second is closed with 4409 and
+  // sent nothing, the first keeps its socket, and the call gets the one answer the first file gives, naming that file.
+  // MUTATIONS: `mustWait` answering false → `second-file/waits` and `second-file/one-answer`; its `plugin !== null` half
+  // dropped → `second-file/same-file-window`; its `!sameFile` half dropped → `second-file/dropped`; the grace's same-file
+  // exception dropped → `second-file/reloaded`; the bridge not filling in the name → `second-file/one-answer`.
+  {
+    const as = (session: string, fileName: string) => ({ state: { ...state(), session, fileName } });
+    const enter = async (session: string, fileName: string, extra: Record<string, unknown> = {}) => { const c = await openClient(); await c.hello({ ...as(session, fileName), ...extra }); return c; };
+    type Client = Awaited<ReturnType<typeof openClient>>;
+    const isIn = (c: Client) => until(() => c.texts().some((m) => m.type === 'welcome'));
+    const kept = (c: Client) => until(() => c.closeCode() === 4409);
+    const sent = (c: Client) => c.texts().filter((m) => m.type === 'command');
+    const answer = (c: Client) => { const m = sent(c).pop().command; c.sendJson({ type: 'result', result: { v: 1, id: m.id, cmd: m.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } }); };
+    const gone = async (...cs: Client[]) => { for (const c of cs) c.sock.destroy(); await untilAsync(async () => (await call('figma_status')).value?.connected === false); };
+
+    const a = await enter('sA', 'File A');
+    await isIn(a);
+    const run = callLater('figma_run', { cmd: 'build-components', timeoutMs: 15000 });
+    await until(() => sent(a).length === 1);
+    const b = await enter('sB', 'File B');
+    ok(await kept(b) && !a.closed() && a.closeCode() === null && !b.texts().some((m) => m.type === 'welcome'),
+      `#6011 second-file/waits: with a command running in File A, File B's link is closed with 4409 and File A keeps the bridge (B ${b.closeCode()}, A ${a.closeCode()})`);
+    const twin = await enter('sA2', 'File A');
+    ok(await kept(twin) && a.closeCode() === null, `#6011 second-file/same-file-window: a second window on File A waits too (${twin.closeCode()})`);
+    answer(a);
+    const r = await run();
+    ok(!r.isError && r.value?.ok === true && r.value?.fileName === 'File A' && sent(b).length === 0 && replyCount.get(run.rpcId) === 1,
+      `#6011 second-file/one-answer: the call gets File A's answer, once, and it names File A (${JSON.stringify({ ok: r.value?.ok, fileName: r.value?.fileName, error: r.value?.error })})`);
+    const lines = ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? []).map((e: { line: string }) => e.line);
+    ok(lines.includes('the agent link is on in a second file (File B): it waits, because a command is running in File A'), '#6011 second-file/logged: figma_logs says which file waits, and for which');
+
+    // The run is over: a file that has not waited yet takes the bridge, as before, and its results name it.
+    const c = await enter('sB', 'File B');
+    ok(await isIn(c) && await until(() => a.closeCode() === 4409), '#6011 second-file/idle: with nothing running, the newest file takes the bridge, as before');
+    // Its socket drops mid-run. Another file waits through the grace; the same session coming back is let in with its run.
+    const drop = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(c).length === 1);
+    const id: string = sent(c)[0].command.id;
+    await gone(c);
+    const other = await enter('sA', 'File A', { yield: true });
+    ok(await kept(other), `#6011 second-file/dropped: while File B is away mid-run, File A waits (${other.closeCode()})`);
+    const back = await enter('sB', 'File B', { held: [id] });
+    const held = await isIn(back);
+    back.sendJson({ type: 'result', result: { v: 1, id, cmd: 'file-setup', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } });
+    const d = await drop();
+    ok(held && d.value?.ok === true && d.value?.fileName === 'File B', `#6011 second-file/returned: File B comes back with its run, and the answer names File B (${JSON.stringify(d.value).slice(0, 160)})`);
+    // The plugin reloaded in the same file, with a new session: its command is gone, so it is let in and the run fails.
+    const lost = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(back).length === 1);
+    await gone(back);
+    const reloaded = await enter('sB2', 'File B');
+    const l = await lost();
+    ok(await isIn(reloaded) && l.isError && /the plugin was reloaded/.test(l.value?.error) && l.value?.fileName === 'File B',
+      `#6011 second-file/reloaded: the plugin reloaded in the same file is let in, and the lost run says so and names the file (${JSON.stringify(l.value)})`);
+    await gone(reloaded, a, b, twin, other);
   }
   const connects = async () => ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? [])
     .filter((e: { line: string }) => e.line === 'plugin connected').length;
@@ -2147,12 +2359,12 @@ section('elicitation — the person is asked before update-components overwrites
     for (const m of p.texts()) {
       if (m.type !== 'command' || answered.has(m.command.id)) continue;
       answered.add(m.command.id);
-      const data = m.command.cmd === 'prune'
+      const data = m.command.cmd === 'panels-clean' ? { panelsClean: { previewHash: `h-clean-${m.command.args?.of ?? 'panels'}` } } : m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
           : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : m.command.args?.input?.named ? UF_NAMED_CHECK : UF_CHECK)
             : m.command.args?.input?.aliased ? ALIAS_CHECK : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : m.command.args?.input?.gated ? UR_GATED : m.command.args?.input?.onlyGated ? UR_ONLY_GATED : CHECK;
-      p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
+      p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: m.command.cmd === 'panels-clean' ? { type: 'panels-clean-result', ...(m.command.args?.of ? { of: m.command.args.of } : {}), ok: true, applied: m.command.args?.confirm === true, removable: 3 } : null, data, logs: [] } } });
     }
   }, 20);
   const confirms = (cmd = 'update-components') => p.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd && m.command.args?.confirm === true).length;
@@ -2398,6 +2610,20 @@ section('elicitation — the person is asked before update-components overwrites
   const pTask = await confirm(PRUNE, { action: 'decline' }, true, 'prune');
   ok(pTask.question.length === 1 && pTask.r.result?.task === undefined && pTask.isError && !pTask.reached,
     `prune/task: a task-augmented prune is asked about first, and a decline makes no task (${JSON.stringify(pTask.r.result).slice(0, 160)})`);
+  // #4994: a panels-clean confirm asks too, for each kind it removes, by the count whose hash it echoes. (mutations: not asked
+  // → `clean/ask`, `clean/decline`, `clean/no-count`; another count read for this one → `clean/no-count`)
+  await confirm({ of: 'specs' }, null, false, 'panels-clean');
+  const cOther = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
+  ok(cOther.question[0]?.params?.message === "Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written." && !cOther.reached,
+    `#4994 clean/no-count: a confirm whose count this bridge did not run is still asked about, and another count's number is not used (${JSON.stringify(cOther.question[0]?.params?.message)})`);
+  const cCount = await confirm({ of: 'tables' }, null, false, 'panels-clean');
+  const cDeclined = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
+  ok(cCount.question.length === 0 && cDeclined.question.length === 1 && cDeclined.question[0]?.params?.message === 'Remove style-guide tables from this Figma file?\npanels-clean will remove 3 style-guide tables nobody has edited. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `#4994 clean/ask: a count is not asked about; its confirm sends one question, with the number (${JSON.stringify(cDeclined.question[0]?.params?.message)})`);
+  ok(cDeclined.isError && !cDeclined.reached && cDeclined.value?.error === "The person declined, so panels-clean wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `#4994 clean/decline: a decline sends the plugin nothing (${JSON.stringify(cDeclined.value)})`);
+  const cAccepted = await confirm({ confirm: true, previewHash: 'h-clean-panels' }, { action: 'accept', content: {} }, false, 'panels-clean');
+  ok(cAccepted.reached && !cAccepted.isError && /^Remove usage sheets from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
   // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
   // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {
@@ -2406,6 +2632,12 @@ section('elicitation — the person is asked before update-components overwrites
     ok(old.question.length === 0 && old.reached && !old.isError,
       `prune/old-revision: at ${asked}, a client that declares elicitation is sent the prune confirm unasked, as before (${old.question.length} asked; ${old.reached ? 'sent' : 'not sent'})`);
   }
+  // #4994: where nobody can be asked, the tables' confirm is refused by the bridge; the other two go, as before.
+  await session('2025-11-25', {});
+  const cant = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, null, false, 'panels-clean');
+  const cantSpecs = await confirm({ of: 'specs', confirm: true, previewHash: 'h-clean-specs' }, null, false, 'panels-clean');
+  ok(cant.isError && !cant.reached && /^panels-clean removes style-guide tables only when the person can be asked first/.test(cant.value?.error ?? '') && cantSpecs.reached && !cantSpecs.isError,
+    `#4994 clean/can't ask: a client that can't show a question never removes tables (${JSON.stringify(cant.value)})`);
   await session('2025-11-25', { elicitation: { form: {} } });
 
   // #4678: a cancelled figma_run drops its open question. The client cancels while the question is up, then answers it with
@@ -2497,6 +2729,28 @@ section('elicitation — the person is asked before update-components overwrites
   ok(m8 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-name-null: a null name (a host that threw) still asks the overwrite question, about "this Figma file" (${JSON.stringify(m8?.split('\n')[0])})`);
   p.sendJson({ type: 'state', state: state() });
 
+  // #4994 (the review of #6307): the file changes hands while the question is open. The yes was for the first file, so neither
+  // file is sent anything, whichever confirm it is: a duplicate of a file gives the same hash. Each asks, then another plugin
+  // connects, then the person accepts. (mutation: the bridge not checking the window (`start`'s `only`) → `another file`)
+  for (const [cmd, args] of [['panels-clean', { of: 'tables', confirm: true, previewHash: 'h-clean-tables' }], ['prune', PRUNE], ['update-components', OVERWRITE]] as const) {
+    const first = await openClient(); await first.hello({ state: { ...state(), fileName: 'File A', session: `a-${cmd}` } });
+    await untilAsync(async () => (await call('figma_status')).value?.plugin?.fileName === 'File A');
+    answerServer = () => null;
+    const before = asks().length, id = ++rpcId;
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'figma_run', arguments: { cmd, args } } }) + '\n');
+    const up = await until(() => asks().length > before, 5000);
+    const q = asks()[before];
+    const second = await openClient(); await second.hello({ state: { ...state(), fileName: 'File B', session: `b-${cmd}` } });
+    await untilAsync(async () => (await call('figma_status')).value?.plugin?.fileName === 'File B');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: q?.id, result: { action: 'accept', content: {} } }) + '\n');
+    const got = await until(() => second.texts().some((m) => m.type === 'command' && m.command.cmd === cmd) || first.texts().some((m) => m.type === 'command' && m.command.cmd === cmd), 1200);
+    await until(() => replies.has(id), 5000);
+    const said = replies.get(id)?.result?.structuredContent?.error;
+    ok(up && /File A/.test(q?.params?.message ?? '') && !got && said === `The person was asked about the Figma file "File A", and the Figma file "File B" is connected now, so ${cmd} wasn't sent and nothing was written. Run its check again in the file they mean.`,
+      `#4994 another file (${cmd}): a yes for File A is not sent to File B (${JSON.stringify({ up, got, said })})`);
+    first.sock.destroy(); second.sock.destroy();
+    await untilAsync(async () => (await call('figma_status')).value?.connected === false);
+  }
   clearInterval(responder);
   p.sock.destroy();
   await session('2025-11-25', { tasks: {} });
@@ -2988,6 +3242,23 @@ section('server-proof — the relay hears only a server that proves the secret')
   say(s4, { type: 'paired', token: 'e'.repeat(64), proof: 'x' });
   ok(!posted('agent-bridge-paired').length && r.connected(), 'server-proof/unsolicited-paired: and once welcomed, a paired is ignored too');
   r.fromMain({ type: 'agent-link-state', state: state(false) });
+
+  // #6156 M15: a command is heard only on a proven connection. One sent after the challenge with no welcome at all, on a
+  // socket that is still open, and one sent after a welcome with a wrong proof. BY-NAME MUTATION: `if (!connected) return` deleted.
+  told.length = 0;
+  const unproven = relayOf();
+  unproven.fromMain({ type: 'agent-bridge-token', token: TOKEN });
+  unproven.fromMain({ type: 'agent-link-state', state: state() });
+  const u1 = socks[socks.length - 1];
+  const prune = (id: string) => ({ type: 'command', command: { v: 1, id, cmd: 'prune', args: { confirm: true }, issuedAt: '2026-12-23T00:00:00Z' } });
+  say(u1, { type: 'challenge', v: 1, nonce: '56'.repeat(32) });
+  say(u1, prune('no-welcome'));
+  const stillOpen = !u1.closed;
+  say(u1, { type: 'welcome', proof: proveWelcome('0'.repeat(64)) });
+  say(u1, prune('wrong-proof'));
+  ok(stillOpen && u1.closed && posted('agent-command').length === 0,
+    `#6156 server-proof/unproven-command: a command before the welcome, or after one with a wrong proof, never reaches the plugin (posted: ${posted('agent-command').map((m) => m.command.id).join(', ') || 'none'})`);
+  unproven.fromMain({ type: 'agent-link-state', state: state(false) });
 
   // A code pending: the paired must prove THAT code. A wrong proof is an impostor; the right one is kept.
   told.length = 0;

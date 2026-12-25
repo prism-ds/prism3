@@ -363,6 +363,8 @@ const CENSUS_PATH = join(repo, 'packages/engine/schema/paint-census.json');
  * asserting something untrue about the def it names.
  */
 const PROVENANCE_EXCEPTIONS: Record<string, string> = {
+  // Image (#5483, owner decision 10 A): `loading` is a load status, not a color family.
+  'image|loading.fill': 'while it loads, the frame takes the fill of the Skeleton nested in it, so the shape\'s rounded corners show no notch (#5483); the token tier has no `loading` family',
   'title|label':
     "The key is the PART's name (`label`, the slot the text draws in), not a coordinate: Title's one ink is keyed `{slot}` and paints both ramps alike, `text.primary` on the default surface (#2456). The ramp's value `label` is the same word, and it names a type family (`type.label.*`), never a color family.",
   // Link (#4981 D3): the interactive tone is the link color, which has no `interactive` segment.
@@ -374,6 +376,9 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
   'link|interactive.icon.hover': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
   'link|interactive.icon.pressed': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
   'link|interactive.icon.focus-visible': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
+  // Flush icon button (#5629): the round edge is decorative and one color at both tones (owner Q305.1 A).
+  'flush-icon-button|neutral.round.border': 'the round edge is the decorative `color.border.secondary` at every tone (#2457, owner Q305.1 A): the glyph and the wash carry the tone, and the token tier has no toned border.secondary',
+  'flush-icon-button|primary.round.border': 'the round edge is the decorative `color.border.secondary` at every tone (#2457, owner Q305.1 A): the glyph and the wash carry the tone, and the token tier has no toned border.secondary',
   // Menu.Item (#4007): `default` is the neutral family, and the highlight is the neutral wash on both intents.
   'menu-item|default.overlay.hover': 'the highlight is the neutral wash on both intents (#4007, OD-M6 A): a destructive action highlights as every other item does, and its ink alone carries the intent',
   'menu-item|default.overlay.pressed': 'the highlight is the neutral wash on both intents (#4007, OD-M6 A): a destructive action highlights as every other item does, and its ink alone carries the intent',
@@ -625,6 +630,22 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
     'status `error` maps to the `danger` border role — the indeterminate pressed coordinate, so the error edge persists through the interaction states',
   'checkbox-control|error.indeterminate.border.focus-visible':
     'status `error` maps to the `danger` border role — the indeterminate focus-visible coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.rest':
+    'status `error` maps to the `danger` border role — the unchecked rest coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.hover':
+    'status `error` maps to the `danger` border role — the unchecked hover coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.pressed':
+    'status `error` maps to the `danger` border role — the unchecked pressed coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.unchecked.border.focus-visible':
+    'status `error` maps to the `danger` border role — the unchecked focus-visible coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.rest':
+    'status `error` maps to the `danger` border role — the checked rest coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.hover':
+    'status `error` maps to the `danger` border role — the checked hover coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.pressed':
+    'status `error` maps to the `danger` border role — the checked pressed coordinate, so the error edge persists through the interaction states',
+  'choice-tile|error.checked.border.focus-visible':
+    'status `error` maps to the `danger` border role — the checked focus-visible coordinate, so the error edge persists through the interaction states',
   'radio-control|error.unchecked.border.rest':
     'status `error` maps to the `danger` border role — the unchecked rest coordinate, so the error edge persists through the interaction states',
   'radio-control|error.unchecked.border.hover':
@@ -818,8 +839,6 @@ const NON_FAMILY_AXES: Record<string, string> = {
     "filled, outline and text are render strategies, not color families: all three paint from the ONE interactive family — filled paints it as `.fill`/`.on-fill`, outline as `.border`/`.text`/`.overlay`, text as `.overlay`/`.text`. The appearance is expressed by WHICH slot a key binds, never by an appearance segment in the token, so arm 1's premise (an axis value's paint comes from that value's family) has nothing to be true of here. Newly VISIBLE to arm 1 only since #1223: while `intent` was an axis the paint keys led with `{intent}` and appearance sat in the non-lead position the rule never reads; #1223 made intent the component identity, so `{appearance}` now leads and the same non-family shape as `selection` is exposed. The slot-crossing hole this names is the #916 question, shared with `selection`. CONTINGENT, NOT STRUCTURAL, and this is the difference from `selection` (#1227): `color.checked.*` cannot exist, but `color.text.*` is a live top-level family (`color.text.primary`, bound by ~7 defs), so the value `text` DOES name a family — just not the one appearance=text paints from. What keeps that from being swallowed is the family tripwire in `provenanceFailures`, not this reason.",
   header:
     "both, label, value and none name which parts Slider draws above its track (#5441, owner decision of 2026-12-16), not color families: every value paints the label from `color.text.primary` and the value text from its own role, whichever of them it draws. The value `label` matches the `label` paint key by its PART name, not by a family, so arm 1's premise has nothing to be true of here. STRUCTURAL, like `selection`: the tier emits no `color.both.*`, `color.label.*`, `color.value.*` or `color.none.*`, and the family tripwire still fails any binding that reaches one.",
-  shape:
-    "flush and round are two geometries of one control, not color families (#2457, owner Q287 A): both paint from the ONE neutral interactive family (`color.interactive.neutral.icon.*` for the glyph, `.overlay.*` for round's wash) plus round's decorative edge, `color.border.secondary`. The shape is expressed by WHICH slots a key binds (flush binds the glyph only; round adds `border` and `overlay`), never by a shape segment in the token, so arm 1's premise has nothing to be true of here, as for `appearance`. STRUCTURAL, like `selection`: the tier emits no `color.flush.*` or `color.round.*`, and the family tripwire still fails any binding that reaches one.",
 };
 
 type Tally = { members: number; assignments: number; sha256: string };
@@ -1449,6 +1468,7 @@ const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
       'slider/container/field/control/track/bar | fill | disabled.on-fill',
       '_slider-thumb/frame/pressHalo/hoverHalo/disc | fill | disabled.on-fill',
       'switch-control/track/thumb | fill | disabled.on-fill',
+      'radio-control/control/dot | fill | disabled.on-fill',
     ],
   },
   {

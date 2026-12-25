@@ -19,16 +19,18 @@
  * every alias resolves and every mode contrast contract holds. Run:
  *   npx tsx packages/engine/emit-dtcg.ts
  */
-import { writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFiles, scriptWebFiles, isScriptFile } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
+import { nearest } from './nearest';
+import { overrideNameErrors } from './override-names';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
 import { iconSuccessor } from './icon-set';
@@ -99,21 +101,29 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
   }
   // #4146 (owner decisions A): the reduced-motion overlay, applied by a media query rather than a theme, so its suffix
   // is `.media.` and no theme-mode reader picks it up. Each duration and preset duration re-pointed at its reduced twin.
-  writeFileSync(fileIn(`${theme.id}.reduced-motion.media.tokens.json`), JSON.stringify(buildReducedMotionMedia(projected.base), null, 2) + '\n');
   // #4152: each fluid type style at its phone size, also applied by a media query. A mode has its own file only while its
   // phone values differ from the base's, so one an earlier run left in this folder is cleared.
-  const mobile = mobileMediaFiles(built.tree, theme.id);
+  const media = mediaOverlayFiles(built.tree, projected.base, theme.id);
   for (const { mode } of projected.overlays) {
     const name = `${theme.id}.mobile.${mode}.media.tokens.json`;
-    if (!mobile.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
+    if (!media.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
   }
-  for (const f of mobile) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
+  // #5510: the CSS build's twins of these files for a brand with `scripts`, and any script file an earlier run left here.
+  const scripts = scriptWebFiles(built.tree, theme.id), written = new Set([...media, ...scripts].map((f) => f.name));
+  for (const name of readdirSync(dir)) if (isScriptFile(name, theme.id) && !written.has(name)) rmSync(fileIn(name), { force: true });
+  for (const f of scripts) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
+  for (const f of media) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   // #4155 (owner decision B): the WEB flavor of the base, which only the web build reads. Each typeface carries its
   // fallback stack as the DTCG array; the base above stays single-family for every other platform.
   writeFileSync(fileIn(`${theme.id}.web.base.tokens.json`), JSON.stringify(buildWebBase(built.tree), null, 2) + '\n');
   // The CSS-only source (#3510): custom-typed leaves whose value is already CSS (the springs' `linear()` curves),
   // which the conforming projection omits. Only the shippable token CSS build reads it; see `buildCssOnly`.
   writeFileSync(fileIn(`${theme.id}.css-only.json`), JSON.stringify(buildCssOnly(built.tree), null, 2) + '\n');
+  // #4472: what the CSS build needs to write `data-brand` rules, only in a file with an added brand. One left from when
+  // this folder's brand had one is cleared, or the build would go on writing rules for it.
+  const brands = brandFiles(built.tree, theme.id);
+  if (!brands.length) for (const name of [`${theme.id}.brands.json`, `${theme.id}.brand-scope.json`]) rmSync(fileIn(name), { force: true });
+  for (const f of brands) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   return built;
 };
 
@@ -213,19 +223,6 @@ const typeFits = (data: unknown, schema: any, defs: any): boolean => {
   if (t === 'number' || t === 'integer') return typeof data === 'number';
   if (t === 'null') return data === null;
   return typeof data === t;
-};
-/** Levenshtein distance, for "did you mean" on an unknown key. */
-const editDistance = (a: string, b: string): number => {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
-};
-const nearest = (k: string, known: string[]): string | undefined => {
-  let best: string | undefined, bestD = Infinity;
-  for (const c of known) { const dd = editDistance(k.toLowerCase(), c.toLowerCase()); if (dd < bestD) { bestD = dd; best = c; } }
-  return best !== undefined && bestD <= (k.length < 5 ? 1 : 2) ? best : undefined;
 };
 // `sp` is the schema path of `schema` in `theme-schema.json` (#5330), so a field can say what it alone takes.
 const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string[] => {
@@ -336,7 +333,11 @@ export const contractReportRow = (roleKey: string, r: { path: string; ratio: num
 };
 const brandSchema = JSON.parse(readFileSync(resolve(here, './schema/theme-schema.json'), 'utf8'));
 /** Validate a parsed BrandInput against the canonical theme-schema.json contract. */
-export const validateBrandInput = (input: unknown): string[] => validate(input, brandSchema, brandSchema.$defs ?? {});
+export const validateBrandInput = (input: unknown): string[] => {
+  const errors = validate(input, brandSchema, brandSchema.$defs ?? {});
+  // Which colors a brand has depends on its settings, so the names under `overrides` are held here, not by the schema (#6376).
+  return errors.length ? errors : overrideNameErrors(input as BrandInput);
+};
 /** One schema node's refusals for `data`, read against the brand schema's `$defs`: how `test.ts` reaches a nested
  *  `pattern` without building a whole brand around it (#4200). */
 export const validateSchemaNode = (data: unknown, schema: unknown, path = 'the value', schemaPath = ''): string[] => validate(data, schema, brandSchema.$defs ?? {}, path, schemaPath);
@@ -389,7 +390,7 @@ if (isMain) {
       const fl = theme.typography.composites.filter((c) => c.sizeMinPx !== c.sizePx);
       console.log(`  fluid: ${theme.typography.fluid ? `${fl.length} composites ${theme.typography.minViewport}–${theme.typography.maxViewport}px (e.g. ${fl.slice(0, 3).map((c) => `${c.path} ${c.sizeMinPx}→${c.sizePx}`).join(', ')})` : 'OFF (static)'}`);
     }
-    console.log(`  shadow: ${theme.shadow.steps.length}-step ramp + inset, ${theme.shadow.steps[0].light.length}-layer, softness ${theme.shadow.softness}, tint(hue ${theme.shadow.tint.hue}, amount ${theme.shadow.tint.amount}) — mode-aware (lift-primary, reduced dark); elevation = foreground tier + shadow (no colour group)`);
+    console.log(`  shadow: ${theme.shadow.steps.length}-step ramp + inset, ${theme.shadow.steps[0].light.length}-layer, softness ${theme.shadow.softness}, tint(hue ${theme.shadow.tint.hue}, amount ${theme.shadow.tint.amount}) — mode-aware (black, 2.5x light's alpha in dark); elevation = foreground tier + shadow (no colour group)`);
     console.log(`  layout: ${theme.layout.breakpoints.length} breakpoints (${theme.layout.breakpoints.map((b) => `${b.name}=${b.px}`).join(' ')}); grid cols ${theme.layout.grid.map((g) => g.columns).join('/')}, gutter ${theme.layout.grid.map((g) => g.gutterPx).join('/')} + margin ${theme.layout.grid.map((g) => g.marginPx).join('/')} (spacing aliases); container max ${theme.layout.containerMax}/narrow ${theme.layout.containerNarrow}`);
     console.log(`  gradient: ${theme.gradient.gradients.length ? theme.gradient.gradients.map((g) => `${g.name}(${g.kind}${g.kind === 'linear' ? ` ${g.angle}°` : ''}, ${g.stops.length} stops, ${g.interpolation}, worst-on-white ${g.worstOnWhite}:1)`).join(' · ') : 'none (opt-in axis)'}`);
     console.log(`  aliases: ${stats.resolved}/${stats.aliases} resolve | mode contracts: ${stats.modePass}/${stats.modeChecks} pass`);

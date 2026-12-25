@@ -2677,9 +2677,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/brand in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -2762,9 +2762,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/default in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -2779,9 +2779,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/hover in light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -2796,9 +2796,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/visited in light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -2813,9 +2813,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/focused in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -2830,9 +2830,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/pressed in light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -2983,9 +2983,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/border/focus in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3051,9 +3051,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/brand in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3136,9 +3136,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/default in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3153,9 +3153,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/hover in light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3170,9 +3170,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/visited in light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -3187,9 +3187,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/focused in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3204,9 +3204,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/pressed in light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3323,9 +3323,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/text/rest in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3340,9 +3340,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/text/hover in light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3357,9 +3357,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/text/pressed in light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3374,9 +3374,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/icon/rest in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3391,9 +3391,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/icon/hover in light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3408,9 +3408,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/icon/pressed in light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3425,9 +3425,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/border/rest in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3442,9 +3442,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/border/hover in light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3459,9 +3459,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/border/pressed in light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3476,9 +3476,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/indicator/rest in light",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3493,9 +3493,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/indicator/hover in light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -3510,9 +3510,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/indicator/pressed in light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -4564,9 +4564,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/brand in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -4734,9 +4734,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/link/default in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -4751,9 +4751,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/link/hover in dark",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -4785,9 +4785,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/link/focused in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -4802,9 +4802,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/link/pressed in dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -4955,9 +4955,9 @@
       "scopes": [],
       "description": "Each brand's value for color/border/focus in dark",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5040,9 +5040,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/brand in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5210,9 +5210,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/link/default in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5227,9 +5227,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/link/hover in dark",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5261,9 +5261,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/link/focused in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5278,9 +5278,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/link/pressed in dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -5312,14 +5312,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/hover in dark",
       "value": {
-        "r": 0.3176470696926117,
-        "g": 0.5686274766921997,
-        "b": 0.9764705896377563,
+        "r": 0,
+        "g": 0.3764705955982208,
+        "b": 0.886274516582489,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/350"
+        "name": "pds3/core/palette/primary/550"
       },
       "hiddenFromPublishing": true
     },
@@ -5329,14 +5329,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/pressed in dark",
       "value": {
-        "r": 0.5176470875740051,
-        "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "r": 0,
+        "g": 0.3294117748737335,
+        "b": 0.7843137383460999,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/250"
+        "name": "pds3/core/palette/primary/600"
       },
       "hiddenFromPublishing": true
     },
@@ -5397,9 +5397,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/text/rest in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5414,9 +5414,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/text/hover in dark",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5431,9 +5431,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/text/pressed in dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -5448,9 +5448,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/icon/rest in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5465,9 +5465,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/icon/hover in dark",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5482,9 +5482,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/icon/pressed in dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -5499,9 +5499,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/border/rest in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5516,9 +5516,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/border/hover in dark",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5533,9 +5533,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/border/pressed in dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -5550,9 +5550,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/indicator/rest in dark",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5567,9 +5567,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/indicator/hover in dark",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5584,9 +5584,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/indicator/pressed in dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -5618,14 +5618,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/hover in dark",
       "value": {
-        "r": 0.8784313797950745,
-        "g": 0.4117647111415863,
-        "b": 0.3686274588108063,
+        "r": 0.7098039388656616,
+        "g": 0.2549019753932953,
+        "b": 0.22745098173618317,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/400"
+        "name": "pds3/core/palette/danger/550"
       },
       "hiddenFromPublishing": true
     },
@@ -5635,14 +5635,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/pressed in dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/600"
       },
       "hiddenFromPublishing": true
     },
@@ -6757,9 +6757,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/foreground/brand-subtle in dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -7522,14 +7522,14 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/on-fill in dark",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "r": 0.2980392277240753,
+        "g": 0.5686274766921997,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/core/palette/primary/350"
       },
       "hiddenFromPublishing": true
     },
@@ -10973,9 +10973,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/foreground/brand in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11194,9 +11194,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/brand in hc-light",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -11279,9 +11279,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/default in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11296,9 +11296,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/hover in hc-light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11330,9 +11330,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/focused in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11347,9 +11347,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/text/link/pressed in hc-light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -11500,9 +11500,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/border/focus in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11568,9 +11568,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/brand in hc-light",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -11653,9 +11653,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/default in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11670,9 +11670,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/hover in hc-light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11704,9 +11704,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/focused in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11721,9 +11721,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/icon/link/pressed in hc-light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -11840,9 +11840,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/text/rest in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11857,9 +11857,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/text/hover in hc-light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11874,9 +11874,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/text/pressed in hc-light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -11891,9 +11891,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/icon/rest in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11908,9 +11908,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/icon/hover in hc-light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11925,9 +11925,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/icon/pressed in hc-light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -11942,9 +11942,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/border/rest in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11959,9 +11959,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/border/hover in hc-light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -11976,9 +11976,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/border/pressed in hc-light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -11993,9 +11993,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/indicator/rest in hc-light",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -12010,9 +12010,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/indicator/hover in hc-light",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -12027,9 +12027,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/interactive/primary/indicator/pressed in hc-light",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -12928,14 +12928,14 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/raised in hc-dark",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 0.12941177189350128,
+        "g": 0.13333334028720856,
+        "b": 0.13725490868091583,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/neutral/850"
       },
       "hiddenFromPublishing": true
     },
@@ -12945,9 +12945,9 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/brand in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -12962,14 +12962,14 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/success in hc-dark",
       "value": {
-        "r": 0.42352941632270813,
-        "g": 0.7333333492279053,
-        "b": 0.43529412150382996,
+        "r": 0.4627451002597809,
+        "g": 0.7882353067398071,
+        "b": 0.47843137383461,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/300"
+        "name": "pds3/core/palette/success/250"
       },
       "hiddenFromPublishing": true
     },
@@ -12979,14 +12979,14 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/warning in hc-dark",
       "value": {
-        "r": 0.8588235378265381,
-        "g": 0.6000000238418579,
-        "b": 0.16862745583057404,
+        "r": 0.9215686321258545,
+        "g": 0.6509804129600525,
+        "b": 0.20392157137393951,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/300"
+        "name": "pds3/core/palette/warning/250"
       },
       "hiddenFromPublishing": true
     },
@@ -12996,14 +12996,14 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/danger in hc-dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13013,14 +13013,14 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/info in hc-dark",
       "value": {
-        "r": 0.40784314274787903,
-        "g": 0.6823529601097107,
-        "b": 0.9058823585510254,
+        "r": 0.5176470875740051,
+        "g": 0.729411780834198,
+        "b": 0.9098039269447327,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/300"
+        "name": "pds3/core/palette/info/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13031,13 +13031,13 @@
       "description": "Each brand's value for color/foreground/brand-subtle in hc-dark",
       "value": {
         "r": 0,
-        "g": 0.0784313753247261,
-        "b": 0.239215686917305,
+        "g": 0.11764705926179886,
+        "b": 0.32156863808631897,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/900"
+        "name": "pds3/core/palette/primary/850"
       },
       "hiddenFromPublishing": true
     },
@@ -13048,13 +13048,13 @@
       "description": "Each brand's value for color/foreground/success-subtle in hc-dark",
       "value": {
         "r": 0,
-        "g": 0.11764705926179886,
-        "b": 0.0117647061124444,
+        "g": 0.16470588743686676,
+        "b": 0.019607843831181526,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/900"
+        "name": "pds3/core/palette/success/850"
       },
       "hiddenFromPublishing": true
     },
@@ -13064,14 +13064,14 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/warning-subtle in hc-dark",
       "value": {
-        "r": 0.13725490868091583,
-        "g": 0.0784313753247261,
+        "r": 0.1882352977991104,
+        "g": 0.11372549086809158,
         "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/900"
+        "name": "pds3/core/palette/warning/850"
       },
       "hiddenFromPublishing": true
     },
@@ -13081,14 +13081,14 @@
       "scopes": [],
       "description": "Each brand's value for color/foreground/danger-subtle in hc-dark",
       "value": {
-        "r": 0.2078431397676468,
-        "g": 0,
-        "b": 0.003921568859368563,
+        "r": 0.27450981736183167,
+        "g": 0.019607843831181526,
+        "b": 0.0235294122248888,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/900"
+        "name": "pds3/core/palette/danger/850"
       },
       "hiddenFromPublishing": true
     },
@@ -13099,13 +13099,13 @@
       "description": "Each brand's value for color/foreground/info-subtle in hc-dark",
       "value": {
         "r": 0,
-        "g": 0.09803921729326248,
-        "b": 0.1764705926179886,
+        "g": 0.13725490868091583,
+        "b": 0.239215686917305,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/900"
+        "name": "pds3/core/palette/info/850"
       },
       "hiddenFromPublishing": true
     },
@@ -13132,14 +13132,14 @@
       "scopes": [],
       "description": "Each brand's value for color/text/secondary in hc-dark",
       "value": {
-        "r": 0.6509804129600525,
-        "g": 0.6549019813537598,
-        "b": 0.6627451181411743,
+        "r": 0.7019608020782471,
+        "g": 0.7058823704719543,
+        "b": 0.7098039388656616,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/300"
+        "name": "pds3/core/palette/neutral/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13149,14 +13149,14 @@
       "scopes": [],
       "description": "Each brand's value for color/text/tertiary in hc-dark",
       "value": {
-        "r": 0.501960813999176,
-        "g": 0.5098039507865906,
-        "b": 0.5176470875740051,
+        "r": 0.5529412031173706,
+        "g": 0.5568627715110779,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/core/palette/neutral/400"
       },
       "hiddenFromPublishing": true
     },
@@ -13166,9 +13166,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/brand in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13183,14 +13183,14 @@
       "scopes": [],
       "description": "Each brand's value for color/text/success in hc-dark",
       "value": {
-        "r": 0.42352941632270813,
-        "g": 0.7333333492279053,
-        "b": 0.43529412150382996,
+        "r": 0.4627451002597809,
+        "g": 0.7882353067398071,
+        "b": 0.47843137383461,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/300"
+        "name": "pds3/core/palette/success/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13200,14 +13200,14 @@
       "scopes": [],
       "description": "Each brand's value for color/text/warning in hc-dark",
       "value": {
-        "r": 0.8588235378265381,
-        "g": 0.6000000238418579,
-        "b": 0.16862745583057404,
+        "r": 0.9215686321258545,
+        "g": 0.6509804129600525,
+        "b": 0.20392157137393951,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/300"
+        "name": "pds3/core/palette/warning/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13217,14 +13217,14 @@
       "scopes": [],
       "description": "Each brand's value for color/text/danger in hc-dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13234,14 +13234,14 @@
       "scopes": [],
       "description": "Each brand's value for color/text/info in hc-dark",
       "value": {
-        "r": 0.40784314274787903,
-        "g": 0.6823529601097107,
-        "b": 0.9058823585510254,
+        "r": 0.5176470875740051,
+        "g": 0.729411780834198,
+        "b": 0.9098039269447327,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/300"
+        "name": "pds3/core/palette/info/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13336,9 +13336,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/link/default in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13353,9 +13353,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/link/hover in hc-dark",
       "value": {
-        "r": 0.7019608020782471,
+        "r": 0.686274528503418,
         "g": 0.8039215803146362,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -13387,9 +13387,9 @@
       "scopes": [],
       "description": "Each brand's value for color/text/link/focused in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13472,14 +13472,14 @@
       "scopes": [],
       "description": "Each brand's value for color/border/brand in hc-dark",
       "value": {
-        "r": 0.007843137718737125,
-        "g": 0.4274509847164154,
-        "b": 0.9882352948188782,
+        "r": 0.2980392277240753,
+        "g": 0.5686274766921997,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/500"
+        "name": "pds3/core/palette/primary/350"
       },
       "hiddenFromPublishing": true
     },
@@ -13489,14 +13489,14 @@
       "scopes": [],
       "description": "Each brand's value for color/border/success in hc-dark",
       "value": {
-        "r": 0.3019607961177826,
-        "g": 0.5686274766921997,
-        "b": 0.3176470696926117,
+        "r": 0.34117648005485535,
+        "g": 0.6235294342041016,
+        "b": 0.35686275362968445,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/450"
+        "name": "pds3/core/palette/success/400"
       },
       "hiddenFromPublishing": true
     },
@@ -13506,14 +13506,14 @@
       "scopes": [],
       "description": "Each brand's value for color/border/warning in hc-dark",
       "value": {
-        "r": 0.6823529601097107,
-        "g": 0.4627451002597809,
-        "b": 0.05098039284348488,
+        "r": 0.7411764860153198,
+        "g": 0.5098039507865906,
+        "b": 0.0941176488995552,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/450"
+        "name": "pds3/core/palette/warning/400"
       },
       "hiddenFromPublishing": true
     },
@@ -13523,14 +13523,14 @@
       "scopes": [],
       "description": "Each brand's value for color/border/danger in hc-dark",
       "value": {
-        "r": 0.8509804010391235,
-        "g": 0.3333333432674408,
-        "b": 0.2980392277240753,
+        "r": 0.8784313797950745,
+        "g": 0.4117647111415863,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/450"
+        "name": "pds3/core/palette/danger/400"
       },
       "hiddenFromPublishing": true
     },
@@ -13540,14 +13540,14 @@
       "scopes": [],
       "description": "Each brand's value for color/border/info in hc-dark",
       "value": {
-        "r": 0.22745098173618317,
-        "g": 0.529411792755127,
-        "b": 0.7647058963775635,
+        "r": 0.25882354378700256,
+        "g": 0.5803921818733215,
+        "b": 0.8274509906768799,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/450"
+        "name": "pds3/core/palette/info/400"
       },
       "hiddenFromPublishing": true
     },
@@ -13557,9 +13557,9 @@
       "scopes": [],
       "description": "Each brand's value for color/border/focus in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13608,14 +13608,14 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/secondary in hc-dark",
       "value": {
-        "r": 0.6509804129600525,
-        "g": 0.6549019813537598,
-        "b": 0.6627451181411743,
+        "r": 0.7019608020782471,
+        "g": 0.7058823704719543,
+        "b": 0.7098039388656616,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/300"
+        "name": "pds3/core/palette/neutral/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13625,14 +13625,14 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/tertiary in hc-dark",
       "value": {
-        "r": 0.501960813999176,
-        "g": 0.5098039507865906,
-        "b": 0.5176470875740051,
+        "r": 0.5529412031173706,
+        "g": 0.5568627715110779,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/core/palette/neutral/400"
       },
       "hiddenFromPublishing": true
     },
@@ -13642,9 +13642,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/brand in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13659,14 +13659,14 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/success in hc-dark",
       "value": {
-        "r": 0.42352941632270813,
-        "g": 0.7333333492279053,
-        "b": 0.43529412150382996,
+        "r": 0.4627451002597809,
+        "g": 0.7882353067398071,
+        "b": 0.47843137383461,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/success/300"
+        "name": "pds3/core/palette/success/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13676,14 +13676,14 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/warning in hc-dark",
       "value": {
-        "r": 0.8588235378265381,
-        "g": 0.6000000238418579,
-        "b": 0.16862745583057404,
+        "r": 0.9215686321258545,
+        "g": 0.6509804129600525,
+        "b": 0.20392157137393951,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/warning/300"
+        "name": "pds3/core/palette/warning/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13693,14 +13693,14 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/danger in hc-dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13710,14 +13710,14 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/info in hc-dark",
       "value": {
-        "r": 0.40784314274787903,
-        "g": 0.6823529601097107,
-        "b": 0.9058823585510254,
+        "r": 0.5176470875740051,
+        "g": 0.729411780834198,
+        "b": 0.9098039269447327,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/info/300"
+        "name": "pds3/core/palette/info/250"
       },
       "hiddenFromPublishing": true
     },
@@ -13812,9 +13812,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/link/default in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13829,9 +13829,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/link/hover in hc-dark",
       "value": {
-        "r": 0.7019608020782471,
+        "r": 0.686274528503418,
         "g": 0.8039215803146362,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -13863,9 +13863,9 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/link/focused in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13897,9 +13897,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/rest in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13914,9 +13914,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/hover in hc-dark",
       "value": {
-        "r": 0.7019608020782471,
+        "r": 0.686274528503418,
         "g": 0.8039215803146362,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -13948,9 +13948,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/focused in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13965,9 +13965,9 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/selected in hc-dark",
       "value": {
-        "r": 0.5176470875740051,
+        "r": 0.4941176474094391,
         "g": 0.6901960968971252,
-        "b": 0.9686274528503418,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -13999,14 +13999,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/text/rest in hc-dark",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "r": 0.4941176474094391,
+        "g": 0.6901960968971252,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/core/palette/primary/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14016,14 +14016,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/text/hover in hc-dark",
       "value": {
-        "r": 0.6117647290229797,
-        "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "r": 0.686274528503418,
+        "g": 0.8039215803146362,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/core/palette/primary/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14033,14 +14033,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/text/pressed in hc-dark",
       "value": {
-        "r": 0.7882353067398071,
-        "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "r": 0.8745098114013672,
+        "g": 0.9137254953384399,
+        "b": 0.9764705896377563,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/core/palette/primary/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14050,14 +14050,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/icon/rest in hc-dark",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "r": 0.4941176474094391,
+        "g": 0.6901960968971252,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/core/palette/primary/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14067,14 +14067,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/icon/hover in hc-dark",
       "value": {
-        "r": 0.6117647290229797,
-        "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "r": 0.686274528503418,
+        "g": 0.8039215803146362,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/core/palette/primary/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14084,14 +14084,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/icon/pressed in hc-dark",
       "value": {
-        "r": 0.7882353067398071,
-        "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "r": 0.8745098114013672,
+        "g": 0.9137254953384399,
+        "b": 0.9764705896377563,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/core/palette/primary/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14101,14 +14101,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/border/rest in hc-dark",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "r": 0.4941176474094391,
+        "g": 0.6901960968971252,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/core/palette/primary/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14118,14 +14118,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/border/hover in hc-dark",
       "value": {
-        "r": 0.6117647290229797,
-        "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "r": 0.686274528503418,
+        "g": 0.8039215803146362,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/core/palette/primary/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14135,14 +14135,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/border/pressed in hc-dark",
       "value": {
-        "r": 0.7882353067398071,
-        "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "r": 0.8745098114013672,
+        "g": 0.9137254953384399,
+        "b": 0.9764705896377563,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/core/palette/primary/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14152,14 +14152,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/indicator/rest in hc-dark",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "r": 0.4941176474094391,
+        "g": 0.6901960968971252,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/300"
+        "name": "pds3/core/palette/primary/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14169,14 +14169,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/indicator/hover in hc-dark",
       "value": {
-        "r": 0.6117647290229797,
-        "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "r": 0.686274528503418,
+        "g": 0.8039215803146362,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/200"
+        "name": "pds3/core/palette/primary/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14186,14 +14186,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/indicator/pressed in hc-dark",
       "value": {
-        "r": 0.7882353067398071,
-        "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "r": 0.8745098114013672,
+        "g": 0.9137254953384399,
+        "b": 0.9764705896377563,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/primary/100"
+        "name": "pds3/core/palette/primary/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14203,14 +14203,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/rest in hc-dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14220,14 +14220,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/hover in hc-dark",
       "value": {
-        "r": 0.9254902005195618,
-        "g": 0.7058823704719543,
-        "b": 0.6745098233222961,
+        "r": 0.9333333373069763,
+        "g": 0.772549033164978,
+        "b": 0.7490196228027344,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/200"
+        "name": "pds3/core/palette/danger/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14237,14 +14237,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/pressed in hc-dark",
       "value": {
-        "r": 0.9490196108818054,
-        "g": 0.8352941274642944,
-        "b": 0.8235294222831726,
+        "r": 0.9647058844566345,
+        "g": 0.9019607901573181,
+        "b": 0.8901960849761963,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/100"
+        "name": "pds3/core/palette/danger/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14254,14 +14254,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/focused in hc-dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14271,14 +14271,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/selected in hc-dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14305,14 +14305,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/text/rest in hc-dark",
       "value": {
-        "r": 0.8901960849761963,
-        "g": 0.4901960790157318,
-        "b": 0.4470588266849518,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/350"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14322,14 +14322,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/text/hover in hc-dark",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.6352941393852234,
-        "b": 0.6000000238418579,
+        "r": 0.9333333373069763,
+        "g": 0.772549033164978,
+        "b": 0.7490196228027344,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/250"
+        "name": "pds3/core/palette/danger/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14339,14 +14339,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/text/pressed in hc-dark",
       "value": {
-        "r": 0.9333333373069763,
-        "g": 0.772549033164978,
-        "b": 0.7490196228027344,
+        "r": 0.9647058844566345,
+        "g": 0.9019607901573181,
+        "b": 0.8901960849761963,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/150"
+        "name": "pds3/core/palette/danger/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14356,14 +14356,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/icon/rest in hc-dark",
       "value": {
-        "r": 0.8901960849761963,
-        "g": 0.4901960790157318,
-        "b": 0.4470588266849518,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/350"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14373,14 +14373,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/icon/hover in hc-dark",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.6352941393852234,
-        "b": 0.6000000238418579,
+        "r": 0.9333333373069763,
+        "g": 0.772549033164978,
+        "b": 0.7490196228027344,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/250"
+        "name": "pds3/core/palette/danger/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14390,14 +14390,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/icon/pressed in hc-dark",
       "value": {
-        "r": 0.9333333373069763,
-        "g": 0.772549033164978,
-        "b": 0.7490196228027344,
+        "r": 0.9647058844566345,
+        "g": 0.9019607901573181,
+        "b": 0.8901960849761963,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/150"
+        "name": "pds3/core/palette/danger/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14407,14 +14407,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/border/rest in hc-dark",
       "value": {
-        "r": 0.8901960849761963,
-        "g": 0.4901960790157318,
-        "b": 0.4470588266849518,
+        "r": 0.9137254953384399,
+        "g": 0.6352941393852234,
+        "b": 0.6000000238418579,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/350"
+        "name": "pds3/core/palette/danger/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14424,14 +14424,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/border/hover in hc-dark",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.6352941393852234,
-        "b": 0.6000000238418579,
+        "r": 0.9333333373069763,
+        "g": 0.772549033164978,
+        "b": 0.7490196228027344,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/250"
+        "name": "pds3/core/palette/danger/150"
       },
       "hiddenFromPublishing": true
     },
@@ -14441,14 +14441,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/border/pressed in hc-dark",
       "value": {
-        "r": 0.9333333373069763,
-        "g": 0.772549033164978,
-        "b": 0.7490196228027344,
+        "r": 0.9647058844566345,
+        "g": 0.9019607901573181,
+        "b": 0.8901960849761963,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/150"
+        "name": "pds3/core/palette/danger/050"
       },
       "hiddenFromPublishing": true
     },
@@ -14457,23 +14457,6 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/indicator/rest in hc-dark",
-      "value": {
-        "r": 0.8901960849761963,
-        "g": 0.4901960790157318,
-        "b": 0.4470588266849518,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/350"
-      },
-      "hiddenFromPublishing": true
-    },
-    {
-      "name": "pds3/brand/hc-dark/color/interactive/destructive/indicator/hover",
-      "resolvedType": "COLOR",
-      "scopes": [],
-      "description": "Each brand's value for color/interactive/destructive/indicator/hover in hc-dark",
       "value": {
         "r": 0.9137254953384399,
         "g": 0.6352941393852234,
@@ -14487,10 +14470,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-dark/color/interactive/destructive/indicator/pressed",
+      "name": "pds3/brand/hc-dark/color/interactive/destructive/indicator/hover",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/interactive/destructive/indicator/pressed in hc-dark",
+      "description": "Each brand's value for color/interactive/destructive/indicator/hover in hc-dark",
       "value": {
         "r": 0.9333333373069763,
         "g": 0.772549033164978,
@@ -14504,19 +14487,36 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/hc-dark/color/interactive/destructive/indicator/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/destructive/indicator/pressed in hc-dark",
+      "value": {
+        "r": 0.9647058844566345,
+        "g": 0.9019607901573181,
+        "b": 0.8901960849761963,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/danger/050"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/hc-dark/color/interactive/neutral/fill/rest",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/interactive/neutral/fill/rest in hc-dark",
       "value": {
-        "r": 0.12941177189350128,
-        "g": 0.13333334028720856,
-        "b": 0.13725490868091583,
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/core/palette/neutral/800"
       },
       "hiddenFromPublishing": true
     },
@@ -14526,14 +14526,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/neutral/fill/hover in hc-dark",
       "value": {
-        "r": 0.21568627655506134,
-        "g": 0.21960784494876862,
-        "b": 0.22745098173618317,
+        "r": 0.25882354378700256,
+        "g": 0.26274511218070984,
+        "b": 0.27450981736183167,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/core/palette/neutral/700"
       },
       "hiddenFromPublishing": true
     },
@@ -14543,14 +14543,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/neutral/fill/pressed in hc-dark",
       "value": {
-        "r": 0.30588236451148987,
-        "g": 0.3137255012989044,
-        "b": 0.32156863808631897,
+        "r": 0.3529411852359772,
+        "g": 0.3607843220233917,
+        "b": 0.37254902720451355,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/650"
+        "name": "pds3/core/palette/neutral/600"
       },
       "hiddenFromPublishing": true
     },
@@ -14560,14 +14560,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/neutral/fill/focused in hc-dark",
       "value": {
-        "r": 0.12941177189350128,
-        "g": 0.13333334028720856,
-        "b": 0.13725490868091583,
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/core/palette/neutral/800"
       },
       "hiddenFromPublishing": true
     },
@@ -14577,14 +14577,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/neutral/fill/selected in hc-dark",
       "value": {
-        "r": 0.12941177189350128,
-        "g": 0.13333334028720856,
-        "b": 0.13725490868091583,
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/850"
+        "name": "pds3/core/palette/neutral/800"
       },
       "hiddenFromPublishing": true
     },
@@ -14815,14 +14815,14 @@
       "scopes": [],
       "description": "Each brand's value for color/disabled/fill in hc-dark",
       "value": {
-        "r": 0.21568627655506134,
-        "g": 0.21960784494876862,
-        "b": 0.22745098173618317,
+        "r": 0.25882354378700256,
+        "g": 0.26274511218070984,
+        "b": 0.27450981736183167,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/750"
+        "name": "pds3/core/palette/neutral/700"
       },
       "hiddenFromPublishing": true
     },
@@ -14832,14 +14832,14 @@
       "scopes": [],
       "description": "Each brand's value for color/disabled/on-fill in hc-dark",
       "value": {
-        "r": 0.6509804129600525,
-        "g": 0.6549019813537598,
-        "b": 0.6627451181411743,
+        "r": 0.7019608020782471,
+        "g": 0.7058823704719543,
+        "b": 0.7098039388656616,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/300"
+        "name": "pds3/core/palette/neutral/250"
       },
       "hiddenFromPublishing": true
     },
@@ -14849,14 +14849,14 @@
       "scopes": [],
       "description": "Each brand's value for color/disabled/text in hc-dark",
       "value": {
-        "r": 0.501960813999176,
-        "g": 0.5098039507865906,
-        "b": 0.5176470875740051,
+        "r": 0.5529412031173706,
+        "g": 0.5568627715110779,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/core/palette/neutral/400"
       },
       "hiddenFromPublishing": true
     },
@@ -14866,14 +14866,14 @@
       "scopes": [],
       "description": "Each brand's value for color/disabled/icon in hc-dark",
       "value": {
-        "r": 0.501960813999176,
-        "g": 0.5098039507865906,
-        "b": 0.5176470875740051,
+        "r": 0.5529412031173706,
+        "g": 0.5568627715110779,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/core/palette/neutral/400"
       },
       "hiddenFromPublishing": true
     },
@@ -14883,14 +14883,14 @@
       "scopes": [],
       "description": "Each brand's value for color/disabled/border in hc-dark",
       "value": {
-        "r": 0.501960813999176,
-        "g": 0.5098039507865906,
-        "b": 0.5176470875740051,
+        "r": 0.5529412031173706,
+        "g": 0.5568627715110779,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/450"
+        "name": "pds3/core/palette/neutral/400"
       },
       "hiddenFromPublishing": true
     },
@@ -15087,14 +15087,14 @@
       "scopes": [],
       "description": "Each brand's value for color/field/border/rest in hc-dark",
       "value": {
-        "r": 0.45490196347236633,
-        "g": 0.4627451002597809,
-        "b": 0.47058823704719543,
+        "r": 0.5529412031173706,
+        "g": 0.5568627715110779,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/500"
+        "name": "pds3/core/palette/neutral/400"
       },
       "hiddenFromPublishing": true
     },
@@ -15104,14 +15104,14 @@
       "scopes": [],
       "description": "Each brand's value for color/field/border/hover in hc-dark",
       "value": {
-        "r": 0.6509804129600525,
-        "g": 0.6549019813537598,
-        "b": 0.6627451181411743,
+        "r": 0.8078431487083435,
+        "g": 0.8078431487083435,
+        "b": 0.8117647171020508,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/300"
+        "name": "pds3/core/palette/neutral/150"
       },
       "hiddenFromPublishing": true
     },
@@ -15121,14 +15121,14 @@
       "scopes": [],
       "description": "Each brand's value for color/field/placeholder in hc-dark",
       "value": {
-        "r": 0.6509804129600525,
-        "g": 0.6549019813537598,
-        "b": 0.6627451181411743,
+        "r": 0.7019608020782471,
+        "g": 0.7058823704719543,
+        "b": 0.7098039388656616,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/300"
+        "name": "pds3/core/palette/neutral/250"
       },
       "hiddenFromPublishing": true
     },
@@ -15155,14 +15155,14 @@
       "scopes": [],
       "description": "Each brand's value for color/track/fill in hc-dark",
       "value": {
-        "r": 0.3529411852359772,
-        "g": 0.3607843220233917,
-        "b": 0.37254902720451355,
+        "r": 0.45490196347236633,
+        "g": 0.4627451002597809,
+        "b": 0.47058823704719543,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/600"
+        "name": "pds3/core/palette/neutral/500"
       },
       "hiddenFromPublishing": true
     },
@@ -15359,9 +15359,9 @@
       "scopes": [],
       "description": "Each brand's value for color/inverse/foreground/brand-subtle in hc-dark",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -17540,10 +17540,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-dark/xs effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.0313725508749485
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.250980406999588
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17563,10 +17563,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-dark/xs effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.019607843831181526
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.14901961386203766
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17586,10 +17586,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-dark/sm effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.03921568766236305
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.250980406999588
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17609,10 +17609,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-dark/sm effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.0313725508749485
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.18039216101169586
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17632,10 +17632,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-dark/md effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.05882352963089943
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3019607961177826
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17655,10 +17655,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-dark/md effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.03921568766236305
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17678,10 +17678,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-dark/lg effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.07058823853731155
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3019607961177826
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17701,10 +17701,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-dark/lg effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.05098039284348488
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17724,10 +17724,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-dark/xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.09019608050584793
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3490196168422699
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17747,10 +17747,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-dark/xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.07058823853731155
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.250980406999588
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17770,10 +17770,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-dark/2xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.10980392247438431
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3490196168422699
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17793,10 +17793,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-dark/2xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.09019608050584793
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3019607961177826
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17816,10 +17816,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-dark/inset effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.3019607961177826
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17839,10 +17839,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-hc-dark/xs effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.0313725508749485
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.250980406999588
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17862,10 +17862,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-hc-dark/xs effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.019607843831181526
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.14901961386203766
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17885,10 +17885,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-hc-dark/sm effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.03921568766236305
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.250980406999588
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17908,10 +17908,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-hc-dark/sm effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.0313725508749485
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.18039216101169586
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17931,10 +17931,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-hc-dark/md effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.05882352963089943
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3019607961177826
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17954,10 +17954,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-hc-dark/md effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.03921568766236305
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -17977,10 +17977,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-hc-dark/lg effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.07058823853731155
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3019607961177826
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -18000,10 +18000,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-hc-dark/lg effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.05098039284348488
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -18023,10 +18023,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-hc-dark/xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.09019608050584793
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3490196168422699
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -18046,10 +18046,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-hc-dark/xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.07058823853731155
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.250980406999588
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -18069,10 +18069,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-hc-dark/2xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.10980392247438431
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3490196168422699
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -18092,10 +18092,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 2 of the shadow-hc-dark/2xl effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.09019608050584793
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.3019607961177826
       },
       "alias": null,
       "hiddenFromPublishing": true
@@ -18115,10 +18115,10 @@
       "scopes": [],
       "description": "Each brand's color for layer 1 of the shadow-hc-dark/inset effect style",
       "value": {
-        "r": 0.0470588244497776,
-        "g": 0.0784313753247261,
-        "b": 0.125490203499794,
-        "a": 0.3019607961177826
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
       },
       "alias": null,
       "hiddenFromPublishing": true

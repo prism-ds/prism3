@@ -5,7 +5,7 @@
         "primary": {
           "$type": "color",
           "$value": "{pds3.core.palette.neutral.900}",
-          "$description": "Page surface — the canvas / base"
+          "$description": "Page surface — the base page, behind everything placed on it"
         },
         "secondary": {
           "$type": "color",
@@ -37,7 +37,7 @@
         "raised": {
           "$type": "color",
           "$value": "{pds3.core.palette.neutral.850}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
         "brand-subtle": {
           "$type": "color",
@@ -295,13 +295,13 @@
           "fill": {
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.350}",
-              "$description": "primary interactive fill — hover, clears 3:1 on `background.secondary`"
+              "$value": "{pds3.core.palette.primary.550}",
+              "$description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.250}",
-              "$description": "primary interactive fill — pressed, clears 3:1 on `background.secondary`"
+              "$value": "{pds3.core.palette.primary.600}",
+              "$description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
             }
           },
           "text": {
@@ -377,13 +377,13 @@
           "fill": {
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.danger.400}",
-              "$description": "destructive interactive fill — hover, clears 3:1 on `background.secondary`"
+              "$value": "{pds3.core.palette.danger.550}",
+              "$description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.danger.300}",
-              "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`"
+              "$value": "{pds3.core.palette.danger.600}",
+              "$description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
             }
           },
           "text": {
@@ -678,7 +678,7 @@
           "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone"
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
           },
           "hover": {
             "$type": "color",
@@ -840,7 +840,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.700}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder"
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`"
           },
           "focus": {
             "$type": "color",
@@ -948,7 +948,7 @@
             },
             "on-fill": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.300}",
+              "$value": "{pds3.core.palette.primary.350}",
               "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
             },
             "text": {
@@ -1389,7 +1389,7 @@
             "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.neutral.450}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on"
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on"
             },
             "hover": {
               "$type": "color",
@@ -1418,12 +1418,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0c1420"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1446,12 +1446,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0196,
-              "hex": "#0c1420"
+              "alpha": 0.149,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1480,12 +1480,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0c1420"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1508,12 +1508,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0c1420"
+              "alpha": 0.1804,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1542,12 +1542,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0588,
-              "hex": "#0c1420"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1570,12 +1570,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0c1420"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1604,12 +1604,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0c1420"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1632,12 +1632,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.051,
-              "hex": "#0c1420"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1666,12 +1666,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0c1420"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1694,12 +1694,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0c1420"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1728,12 +1728,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.1098,
-              "hex": "#0c1420"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1756,12 +1756,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0c1420"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1790,12 +1790,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.302,
-              "hex": "#0c1420"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,

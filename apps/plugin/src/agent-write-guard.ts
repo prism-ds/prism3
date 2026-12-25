@@ -115,6 +115,8 @@ export const NEVER_CALLED: ReadonlySet<string> = new Set(['remove', 'resetOverri
 export class GuardBreach extends KnownThrow {}
 /** The host refused the write itself (a value it does not take). The guard passed it; nothing of it landed. */
 export class HostRefused extends Error {}
+/** The named version could not be saved. It ends the run, where a layer that can't be read ends only its own edit (#5920). */
+export class VersionUnsaved extends Error {}
 
 /** One write: a field assigned, or a method called with its arguments. */
 export type WriteOp = { set: string; value: unknown } | { call: string; args: unknown[] };
@@ -167,7 +169,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
   /** The named version, saved once: every caller awaits the one save (#5332), so a refused save refuses them all. */
   const saveOnce = (): Promise<void> => saving ??= (async () => {
     // Owner-approved wording (#5316, 2026-12-13).
-    try { const v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); saved = { title: v.title, id: v.id }; } catch (e) { throw new Error(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
+    try { const v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); saved = { title: v.title, id: v.id }; } catch (e) { throw new VersionUnsaved(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
   })();
   return {
     /** A listed layer, cleared for writing, or why it is refused. Reads only. */

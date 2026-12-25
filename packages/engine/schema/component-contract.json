@@ -1,6 +1,6 @@
 {
-  "componentContractVersion": "8.1.0",
-  "componentSchemaVersion": "1.10.0",
+  "componentContractVersion": "8.2.0",
+  "componentSchemaVersion": "1.11.0",
   "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots; for a component built as standalone components, each one's name; and any deprecated names that still resolve. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
   "schema": {
     "source": "packages/engine/schema/component-defs.schema.json",
@@ -403,6 +403,10 @@
       "#/$defs/settings/properties/fieldStyle",
       "#/$defs/settings/properties/fieldStyle enum∋\"outline\"",
       "#/$defs/settings/properties/fieldStyle enum∋\"underline\"",
+      "#/$defs/settings/properties/fillEdges",
+      "#/$defs/settings/properties/fillEdges type=\"object\"",
+      "#/$defs/settings/properties/fillEdges/additionalProperties enum∋\"hairline\"",
+      "#/$defs/settings/properties/fillEdges/additionalProperties enum∋\"thick\"",
       "#/$defs/settings/properties/icons",
       "#/$defs/settings/properties/icons additionalProperties=false",
       "#/$defs/settings/properties/icons type=\"object\"",
@@ -902,7 +906,7 @@
       "slots": []
     },
     "_breadcrumb-separator": {
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "status": "draft",
       "props": {
         "type": {
@@ -1304,7 +1308,7 @@
       "slots": []
     },
     "breadcrumb-item": {
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "status": "draft",
       "props": {
         "href": {
@@ -2030,6 +2034,9 @@
         "defaultValue": {
           "type": "string[]"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false
@@ -2178,6 +2185,180 @@
       },
       "slots": []
     },
+    "choice-tile": {
+      "name": "ChoiceTile",
+      "status": "draft",
+      "props": {
+        "description": {
+          "type": "node"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "icon": {
+          "type": "slot"
+        },
+        "label": {
+          "type": "node",
+          "required": true
+        },
+        "readOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        },
+        "validation": {
+          "type": "enum",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "states": [
+        "disabled",
+        "focus-visible",
+        "hover",
+        "pressed",
+        "read-only",
+        "rest"
+      ],
+      "variants": {
+        "indicator": [
+          "checkbox",
+          "radio"
+        ],
+        "selection": [
+          "checked",
+          "unchecked"
+        ],
+        "size": [
+          "large",
+          "medium",
+          "small"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "slots": [
+        "visual"
+      ]
+    },
+    "choice-tile-group": {
+      "name": "ChoiceTile.Group",
+      "status": "draft",
+      "props": {
+        "columns": {
+          "type": "enum",
+          "default": "3",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        "defaultValue": {
+          "type": "string | string[]"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "items": {
+          "type": "slot",
+          "required": true,
+          "anyOf": [
+            "choice-tile"
+          ],
+          "minItems": 1
+        },
+        "label": {
+          "type": "string | node",
+          "required": true
+        },
+        "name": {
+          "type": "string"
+        },
+        "onChange": {
+          "type": "(value: string | string[], event) => void"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "selectionMode": {
+          "type": "enum",
+          "default": "single",
+          "values": [
+            "multiple",
+            "single"
+          ]
+        },
+        "size": {
+          "type": "enum",
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        },
+        "validation": {
+          "type": "enum",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        "validationMessage": {
+          "type": "string | node"
+        },
+        "value": {
+          "type": "string | string[]"
+        }
+      },
+      "states": [],
+      "variants": {
+        "columns": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "selectionMode": [
+          "multiple",
+          "single"
+        ],
+        "size": [
+          "large",
+          "medium",
+          "small"
+        ],
+        "status": [
+          "default",
+          "error"
+        ]
+      },
+      "slots": []
+    },
     "code-input": {
       "name": "CodeInput",
       "status": "draft",
@@ -2195,6 +2376,10 @@
         },
         "helpText": {
           "type": "string | node"
+        },
+        "hideLabel": {
+          "type": "boolean",
+          "default": false
         },
         "id": {
           "type": "string"
@@ -2758,93 +2943,12 @@
             "inverse"
           ]
         },
-        "type": {
+        "tone": {
           "type": "enum",
-          "default": "button",
+          "default": "neutral",
           "values": [
-            "button",
-            "reset",
-            "submit"
-          ]
-        }
-      },
-      "states": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "inactive",
-        "pressed",
-        "rest"
-      ],
-      "variants": {
-        "shape": [
-          "flush",
-          "round"
-        ],
-        "size": [
-          "large",
-          "medium",
-          "small"
-        ],
-        "surface": [
-          "default",
-          "inverse"
-        ]
-      },
-      "slots": [
-        "icon"
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "name": "FlushIconButton.Destructive",
-      "status": "draft",
-      "props": {
-        "aria-label": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "aria-labelledby": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "disabled": {
-          "type": "boolean",
-          "default": false
-        },
-        "icon": {
-          "type": "slot",
-          "required": true
-        },
-        "isInactive": {
-          "type": "boolean",
-          "default": false
-        },
-        "onClick": {
-          "type": "function"
-        },
-        "shape": {
-          "type": "enum",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "large",
-            "medium",
-            "small"
-          ]
-        },
-        "surface": {
-          "type": "enum",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
+            "neutral",
+            "primary"
           ]
         },
         "type": {
@@ -2878,95 +2982,10 @@
         "surface": [
           "default",
           "inverse"
-        ]
-      },
-      "slots": [
-        "icon"
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "name": "FlushIconButton.Neutral",
-      "status": "draft",
-      "props": {
-        "aria-label": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "aria-labelledby": {
-          "type": "string",
-          "requiredOneOf": "name"
-        },
-        "disabled": {
-          "type": "boolean",
-          "default": false
-        },
-        "icon": {
-          "type": "slot",
-          "required": true
-        },
-        "isInactive": {
-          "type": "boolean",
-          "default": false
-        },
-        "onClick": {
-          "type": "function"
-        },
-        "shape": {
-          "type": "enum",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        "size": {
-          "type": "enum",
-          "default": "medium",
-          "values": [
-            "large",
-            "medium",
-            "small"
-          ]
-        },
-        "surface": {
-          "type": "enum",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
-          ]
-        },
-        "type": {
-          "type": "enum",
-          "default": "button",
-          "values": [
-            "button",
-            "reset",
-            "submit"
-          ]
-        }
-      },
-      "states": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "inactive",
-        "pressed",
-        "rest"
-      ],
-      "variants": {
-        "shape": [
-          "flush",
-          "round"
         ],
-        "size": [
-          "large",
-          "medium",
-          "small"
-        ],
-        "surface": [
-          "default",
-          "inverse"
+        "tone": [
+          "neutral",
+          "primary"
         ]
       },
       "slots": [
@@ -4814,6 +4833,7 @@
             "social/apple-mono",
             "social/discord",
             "social/discord-mono",
+            "social/discord-white",
             "social/dribbble",
             "social/dribbble-mono",
             "social/facebook",
@@ -4822,6 +4842,7 @@
             "social/figma-mono",
             "social/github",
             "social/github-mono",
+            "social/github-white",
             "social/google",
             "social/google-mono",
             "social/instagram",
@@ -4834,6 +4855,7 @@
             "social/messenger-mono",
             "social/pinterest",
             "social/pinterest-mono",
+            "social/pinterest-white",
             "social/reddit",
             "social/reddit-mono",
             "social/snapchat",
@@ -4846,6 +4868,7 @@
             "social/tumblr-mono",
             "social/twitch",
             "social/twitch-mono",
+            "social/twitch-white",
             "social/whatsapp",
             "social/whatsapp-mono",
             "social/x",
@@ -4915,6 +4938,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -4923,6 +4947,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -4935,6 +4960,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -4947,6 +4973,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",
@@ -5005,6 +5032,7 @@
         "provider-logo/social/apple-mono",
         "provider-logo/social/discord",
         "provider-logo/social/discord-mono",
+        "provider-logo/social/discord-white",
         "provider-logo/social/dribbble",
         "provider-logo/social/dribbble-mono",
         "provider-logo/social/facebook",
@@ -5013,6 +5041,7 @@
         "provider-logo/social/figma-mono",
         "provider-logo/social/github",
         "provider-logo/social/github-mono",
+        "provider-logo/social/github-white",
         "provider-logo/social/google",
         "provider-logo/social/google-mono",
         "provider-logo/social/instagram",
@@ -5025,6 +5054,7 @@
         "provider-logo/social/messenger-mono",
         "provider-logo/social/pinterest",
         "provider-logo/social/pinterest-mono",
+        "provider-logo/social/pinterest-white",
         "provider-logo/social/reddit",
         "provider-logo/social/reddit-mono",
         "provider-logo/social/snapchat",
@@ -5037,6 +5067,7 @@
         "provider-logo/social/tumblr-mono",
         "provider-logo/social/twitch",
         "provider-logo/social/twitch-mono",
+        "provider-logo/social/twitch-white",
         "provider-logo/social/whatsapp",
         "provider-logo/social/whatsapp-mono",
         "provider-logo/social/x",
@@ -5107,6 +5138,9 @@
       "props": {
         "defaultValue": {
           "type": "string"
+        },
+        "description": {
+          "type": "node"
         },
         "disabled": {
           "type": "boolean",
@@ -5264,7 +5298,7 @@
         },
         "hideLabel": {
           "type": "boolean",
-          "default": false
+          "default": true
         },
         "id": {
           "type": "string"
@@ -5505,6 +5539,10 @@
         },
         "helpText": {
           "type": "string | node"
+        },
+        "hideLabel": {
+          "type": "boolean",
+          "default": false
         },
         "id": {
           "type": "string"
@@ -5761,7 +5799,7 @@
         },
         "hideLabel": {
           "type": "boolean",
-          "default": false
+          "default": true
         },
         "label": {
           "type": "string | node",
@@ -7088,6 +7126,10 @@
       "name": "WalletButton",
       "status": "draft",
       "props": {
+        "fullWidth": {
+          "type": "boolean",
+          "default": false
+        },
         "provider": {
           "type": "enum",
           "required": true,

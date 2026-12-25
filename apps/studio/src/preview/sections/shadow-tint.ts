@@ -7,20 +7,21 @@
  *  broken (#305's report: "I cannot see the tint sliders changing the examples"). The base color changes a lot while the
  *  shadow changes a little, so it shows both.
  *
- *  A mode with its own tint re-derives its own color (`shadowByMode[mode].colorRgb`); every other mode paints the
- *  brand's. The page repaints from the store, so this is drawn fresh on every edit (the legacy page refreshed it by
+ *  A mode with its own tint re-derives its own color; a dark mode with none paints black, at 2.5 times light's strength
+ *  (#5792, `shadowColorIn`); every other mode paints the brand's. The page repaints from the store, so this is drawn fresh on every edit (the legacy page refreshed it by
  *  hand, because its sliders lived in a region that never re-rendered).
  *
  *  Stamps its root with the shared-section marker (`data-sg-section="shadow-tint"`, `kit.ts`'s header).
  *  WHAT IT IS HANDED. The resolved shadow axis, the mode in view and the block's copy. Nothing here reads the session. */
-import { hex, type Theme } from '@prism3/engine';
+import { hex, shadowColorIn, type Theme } from '@prism3/engine';
 import { el, hook, subHead } from './kit';
 
 export const shadowTintSection = (shadow: Theme['shadow'], mode: string,
-  copy: { title: string; full: string; painted: string; note: string }): HTMLElement => {
+  copy: { title: string; full: string; painted: string; note: string; paintedDark: string; noteDark: string }): HTMLElement => {
+  const dark = mode === 'dark' || shadow.shadowByMode?.[mode]?.appearance === 'dark';
   const wrap = hook(el('div', 'dm-block sh-tintblock'), 'depth-shadow-color');
   wrap.dataset.sgSection = 'shadow-tint';   // the shared-section marker (`kit.ts`'s header)
-  const base = hex(shadow.shadowByMode?.[mode]?.colorRgb ?? shadow.colorRgb);
+  const base = hex(shadowColorIn(shadow, mode));
   // The color goes on an INNER fill so the chip's checkerboard stays behind it: a background on the chip itself
   // would clobber the checkerboard, and the 12% swatch would read as an opaque gray.
   const swatch = (caption: string, fill: string, which: string): HTMLElement => {
@@ -34,9 +35,9 @@ export const shadowTintSection = (shadow: Theme['shadow'], mode: string,
     return cell;
   };
   const row = el('div', 'sh-tintout');
-  row.append(swatch(copy.full, base, 'full'), swatch(copy.painted, `${base}1f`, 'painted'));   // 1f: 12%, mid-steps
+  row.append(swatch(copy.full, base, 'full'), swatch(dark ? copy.paintedDark : copy.painted, `${base}${dark ? '4d' : '1f'}`, 'painted'));   // 1f: 12%, 4d: 30%, mid-steps
   const note = el('p', 'sh-tintnote');
-  note.append(el('b', undefined, `${base.toLowerCase()} `), document.createTextNode(copy.note));   // #4189: displayed hex is lowercase, as the emitted tokens are
+  note.append(el('b', undefined, `${base.toLowerCase()} `), document.createTextNode(dark ? copy.noteDark : copy.note));   // #4189: displayed hex is lowercase, as the emitted tokens are
   wrap.append(subHead(copy.title), row, note);
   return wrap;
 };

@@ -20,6 +20,27 @@ where the number goes; the fold fills it in.
   - **`major`** is refused while `ENGINE_VERSION` is below 1.0, by the gate and by the fold. Going to 1.0
     is the owner's decision.
   - The fold takes the highest class in the batch. A change that owes no bump carries no note.
+- **`token-contract` and `component-contract` — the class of a contract change** (#5976). Leave both out unless your PR
+  moves that contract. When it does, add the line under `engine:`
+
+  ```
+  ---
+  engine: minor
+  component-contract: additive
+  ---
+  ```
+
+  | class | when | the fold's bump |
+  |---|---|---|
+  | `breaking` | a name removed, renamed or retyped, a prop that becomes required, a token name given to another value | MAJOR |
+  | `additive` | a name added, a requirement loosened | MINOR |
+  | `fix` | a prop's default moves | PATCH |
+
+  The baseline is still yours to record: run `token-contract.ts --accept` or `component-contract.ts --accept`, which
+  prints the line to add. **Do not raise `CONTRACT_VERSION` or `COMPONENT_CONTRACT_VERSION`:** the fold does, once per
+  release, by the highest class in the batch. `lint-contract-version.ts` compares your class with what changed since the
+  base and fails, by name, one that is too low, one declared for nothing, and a number raised in a PR.
+  A new `DEPRECATIONS` or `REASSIGNED_PATHS` entry takes `since: '{{CONTRACT_VERSION}}'`, which the fold fills.
 - **Prose:** plain text, folded into `CHANGELOG.md` as written, and into the served release page's
   "In detail" section. So it is shipped prose: `lint-us-english.ts` and `lint-voice.ts` read every note here
   while its PR is open (Q181 A, #3574), because once folded it can no longer be edited. No `{{` other than the placeholder, and no line that opens with a version number or
@@ -32,7 +53,43 @@ Do not edit `ENGINE_VERSION` in `version.ts`, the changelog in `CHANGELOG.md`, o
 `out/`: `lint-emission-version.ts` fails a PR that is not a fold for editing the constant or its
 changelog. Run `regen.ts` as usual; your `out/` diff carries your real changes under the old stamp,
 and the fold restamps. That gate and `lint-component-surface.ts` accept an added note as
-the bump. `CONTRACT_VERSION` is not covered here: a PR still bumps it itself.
+the bump.
+
+## The reader summary
+
+The release notes are read by people who use the library. For a component set that changed with no name added or
+removed, they can only say that it "builds differently". If your change is one a person would notice, end your note
+with what they will see:
+
+```
+Reader summary:
+- `button`, `button-neutral`: Icons are 16, 18 and 20px at small, medium and large.
+- `textarea`: Side padding at large is 16px, down from 24px.
+```
+
+The sentence then takes the place of "builds differently" on the release page, in the file's About this library
+frame, in each set's "Last changed in" line and in the publish description.
+
+- **A line speaks for the whole version.** It takes the place of "builds differently" for everything that changed
+  on that set since the last version, not only your change. Before you write one, run `--pending` and read the other
+  notes that moved the set, and the sets it nests. Say all of what shows, or leave the set out.
+- **It is optional.** Leave it out for a change a reader would not notice. `lint-component-surface.ts` names the sets
+  your PR moved that have no line and prints a block to paste. That never fails the gate; on a PR it is also a
+  notice on the checks page.
+- **What to write:** the result, not the mechanism. Give the value and the size or state it applies to, and the old
+  value when the difference is the point. No token work, issue numbers or file names. If nothing looks different and a
+  name moved, say both: "The 16px icon size is now named `icon/size/2xs`. Nothing changes size."
+- **Format:** the marker on a line of its own, last in the note. Then one line per set, or per group of sets that
+  changed the same way, each on one line however long. Name a set as Figma does (the keys of
+  `schema/component-axes.json`). Start with a capital or a number, end with a period, 160 characters at most.
+  `lint-emission-version.ts` fails a block it can't read, and a set that doesn't exist, under NOTE SHAPE.
+- **When it shows:** for a set that existed at the last version and builds differently since. A new set is already
+  listed as new. When two notes have a line for one set, both show, in note order.
+- **To see it:** `npx tsx packages/engine/release-notes.ts --pending` prints the next version's page, then the sets
+  that still read "builds differently". It reads history, so it refuses a shallow clone.
+- **To add a line to a note that has merged,** put it in a note of your own.
+
+`lint-release-notes.ts` fails, under READER SUMMARY, if a folded line does not reach the release word for word.
 
 ## Rename stamps
 

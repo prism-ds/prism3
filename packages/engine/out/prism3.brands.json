@@ -1,0 +1,20 @@
+[
+  {
+    "name": "prism3",
+    "modes": {
+      "light": "light",
+      "dark": "dark",
+      "hc-light": "hc-light",
+      "hc-dark": "hc-dark"
+    }
+  },
+  {
+    "name": "brand-b",
+    "modes": {
+      "light": "brand-b-light",
+      "dark": "brand-b-dark",
+      "hc-light": "brand-b-hc-light",
+      "hc-dark": "brand-b-hc-dark"
+    }
+  }
+]

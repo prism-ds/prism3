@@ -1,6 +1,6 @@
 # List
 
-> Short UI items after a bullet, number or icon. For running text, use a native text list. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> Short UI items after a bullet, number or icon. For running text, use a native text list.
 
 - **ID:** `list`
 - **Category:** data
@@ -95,6 +95,8 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Set each item's number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item's value for you
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -108,6 +110,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

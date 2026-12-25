@@ -37,14 +37,14 @@ Shown on the default member: placement `top`.
 
 Use a Tooltip to name an icon-only control or to add a short description to a control, shown on hover and keyboard focus. Touch has no hover, so the tooltip never holds the only copy of what it says. Anything interactive, or content that opens on a press, is a Popover; a status after an action is a Toast; help under a field is a field message.
 
-**In RTL.** The start and end glyphs flip to point the other way.
+**In RTL.** The layout mirrors: the start edge is on the right. The start and end glyphs flip to point the other way.
 
 ### Do
 
 - Use label mode when an icon-only control has a tooltip
 - Keep it to a few words of plain text
 - Keep the words the same as the control's accessible name
-- Use `aria-disabled="true"` on an unavailable control that has a tooltip
+- Use `aria-disabled="true"` on an inactive control that has a tooltip
 
 ### Don't
 
@@ -56,11 +56,11 @@ Use a Tooltip to name an icon-only control or to add a short description to a co
 
 ## Accessibility
 
-- **Keyboard:** Tab to the control shows the tooltip at once. Escape hides it and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.
+- **Keyboard:** Tab to the control shows the tooltip at once. Escape hides it, closes nothing else and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.
 - **Focus:** Focus stays on the control. The tooltip never takes focus and holds nothing focusable.
 - **Screen readers:** `role="tooltip"`. It never takes focus. By default the control it belongs to points at it with `aria-describedby`; on an icon-only control the control points at it with `aria-labelledby` instead, and the tooltip is its name.
 
-  role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled="true", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text.
+  role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action. The text is translatable; start and end swap sides in right-to-left text.
 
 ### WCAG
 
@@ -84,6 +84,14 @@ Short and plain: the name of the action or one fact about it. No punctuation at 
 
 - **Labels:** A few words in sentence case, with no period: "Add to favorites", "Copy link". On an icon-only control, name the action as a verb, never the icon's shape ("Close", not "X").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Instead, consider:** `field-message`, `popover`
@@ -94,6 +102,12 @@ Short and plain: the name of the action or one fact about it. No punctuation at 
   - a tooltip on a natively disabled control
 
 ## Building it in code
+
+- Keep the tooltip beside its control in the page and show it in the top layer (`popover="manual"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name
+- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough
+- Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
+- Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 
 ### Props
 
@@ -115,6 +129,8 @@ Short and plain: the name of the action or one fact about it. No punctuation at 
 ## Specs
 
 Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

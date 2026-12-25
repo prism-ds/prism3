@@ -31,7 +31,8 @@
  *                    call 1). Structural, so no wording can slip past it: every fact a note held is now a
  *                    field, or was dropped.
  *   GRADIENT-CLEARS  Each gradient's `a11y.clears.<ink>` is TRUE exactly when that ink's worst contrast
- *                    over the gradient clears `a11y.floor`, recomputed HERE from the sampled stops — and
+ *                    over the gradient clears `a11y.floor`, recomputed HERE from the brand's own stops and the
+ *                    sampled ones (#6099: a stop between two samples was never measured) — and
  *                    the floor is the WCAG 1.4.3 body-text 4.5, typed here. This is #2422's arm: the note it
  *                    replaces tested min(white, black), so it said "neither clears" whenever either side
  *                    failed, while white measured 5.36:1. Read in every DTCG tree that carries the token and
@@ -72,8 +73,8 @@
  * engine-specific leak, the defaulted-hue ramp's "engine-generated", is pinned as a phrase instead.
  *
  * Stated limits: a tool not on the list is not seen; a FACT about one surface, written without the tool's
- * name, is not seen either. The contrast recompute uses the emitted sampled stops, the same samples the
- * engine measured, so it proves the verdict matches the measurement, not that five samples are enough.
+ * name, is not seen either. The contrast recompute reads the brand's stops and the emitted sampled ones, not
+ * the blend between them, so a verdict that turns on a point in the blend is the engine's own.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -141,6 +142,17 @@ const worstOver = (stops: [number, number, number][]) => ({
   white: Math.min(...stops.map(([r, g, b]) => ratio(relLum(r, g, b), 1))),
   black: Math.min(...stops.map(([r, g, b]) => ratio(relLum(r, g, b), 0))),
 });
+/** The brand's own stop colors, each alias followed to the color it names in the same file. Only the full tree carries both
+ *  `$extensions` and the ramps, and it is the only one with a gradient to check. */
+const authoredStops = (tree: any, node: any, where: string): [number, number, number][] =>
+  (Array.isArray(node.$value) ? node.$value : []).flatMap((s: any) => {
+    const v = String(s?.color).replace(/[{}]/g, '').split('.').reduce((o: any, k: string) => o?.[k], tree)?.$value;
+    if (typeof v === 'string' && /^#[0-9a-f]{6}/i.test(v)) return [hexRgb(v)];
+    const m = /^rgb\((\d+), ?(\d+), ?(\d+)\)$/.exec(String(v));
+    if (m) return [[+m[1] / 255, +m[2] / 255, +m[3] / 255] as [number, number, number]];
+    fail(`GRADIENT-CLEARS ${where}: the stop ${JSON.stringify(s?.color)} names no color in this file`);
+    return [];
+  });
 const checkClears = (where: string, a11y: any, worst: { white: number; black: number }) => {
   if (!a11y || typeof a11y !== 'object') { fail(`GRADIENT-CLEARS ${where}: no a11y block`); return; }
   if (a11y.floor !== BODY_TEXT_FLOOR) fail(`GRADIENT-CLEARS ${where}: a11y.floor is ${JSON.stringify(a11y.floor)}, not the body-text ${BODY_TEXT_FLOOR}`);
@@ -183,7 +195,7 @@ for (const b of brands) {
         counts.gradients += kind === 'tokens' ? 1 : 0;
         const sampled = p3.figma?.sampledStops;
         if (!Array.isArray(sampled) || sampled.length === 0) fail(`GRADIENT-CLEARS ${file} ${path}: no sampled stops to measure`);
-        else checkClears(`${file} ${path}`, p3.a11y, worstOver(sampled.map((s: any) => hexRgb(String(s.hex)))));
+        else checkClears(`${file} ${path}`, p3.a11y, worstOver([...sampled.map((s: any) => hexRgb(String(s.hex))), ...authoredStops(tree, node, `${file} ${path}`)]));
       }
     };
     walk(tree, '', false);
@@ -228,8 +240,8 @@ for (const b of brands) {
     counts.figmaGradients++;
     const where = `figma/${b}/gradient-styles.json ${s.name}`;
     if (s.a11y && 'note' in s.a11y) fail(`NOTE-KEY ${where}: a11y.note — a free-text note`);
-    const stops = (s.sampledStops ?? []).map((x: any) => [x.color.r, x.color.g, x.color.b] as [number, number, number]);
-    if (stops.length === 0) fail(`GRADIENT-CLEARS ${where}: no sampled stops to measure`);
+    const stops = [...(s.stops ?? []), ...(s.sampledStops ?? [])].map((x: any) => [x.color.r, x.color.g, x.color.b] as [number, number, number]);
+    if (!s.stops?.length || !s.sampledStops?.length) fail(`GRADIENT-CLEARS ${where}: no stops, or no sampled stops, to measure`);
     else checkClears(where, s.a11y, worstOver(stops));
   }
 }

@@ -16,7 +16,8 @@
 import { leverManifest, type Lever } from '@prism3/engine';
 import { leverHook } from '../levers/controls';
 import { glyph, h, hook, switchEl } from '../shell/dom';
-import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits } from '../state/store';
+import { leverInUse } from '../state/lever-in-use';
+import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits, wentBack } from '../state/store';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { afterFrame } from './next-task';
 import { floatingTip } from './floating-tip';
@@ -247,6 +248,15 @@ export const stateLine = (text: string, kind: 'hint' | 'warn' = 'hint'): HTMLEle
   p.append(h('span', undefined, text));
   return p;
 };
+/** #6062: under a control whose value a personality word set, the word, in the Auto line's form. DRAFT wording. */
+export const PERSONALITY_SOURCE = (word: string): string => `Auto · set by the personality word “${word}”`;
+/** Where lever `key`'s value comes from while a personality word sets it; null once the brand sets it. */
+export const personalityLine = (key: string): HTMLElement | null => {
+  const { word } = leverInUse(key);
+  return word ? hook(stateLine(PERSONALITY_SOURCE(word)), 'personality-source') : null;
+};
+/** That line in the block's own state line. */
+export const sayPersonality = (b: LeverBlock, key: string): void => b.setState(personalityLine(key));
 export const subLine = (text: string): HTMLElement => h('p', 'p3-sub', text);
 
 /** #5479 (owner, 2026-12-16): a fill row's swatch paint. A value with no fill (`null`: a transparent field fill, the
@@ -295,7 +305,9 @@ export const JUMP_TO = 'Jump to:';
 /** The label, drawn first in a page's jump links. */
 export const jumpLabel = (): HTMLElement => hook(h('span', 'p3-jump-label', JUMP_TO), 'jump-label');
 
-const focused = (n: Element): boolean => document.activeElement === n;
+/** Whether a repaint leaves `n`'s value alone: it has focus, so a caret or a drag is in it. Not once the engine refused the
+ *  edit made in it (#6053): the brand went back, and the field shows what the brand holds. */
+export const holds = (n: Element): boolean => document.activeElement === n && !wentBack;
 
 /** Commit a text field on `change`, and only there (#2487 A1, A2). The browser already fires `change` on Enter, so a
  *  second Enter listener committed twice, and the second commit, from the field the first one's redraw had replaced,
@@ -314,7 +326,7 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
  * A drag's writes, once per frame (#2487 B1). An `input` that fires on every pointer move ran the page's whole edit, a
  * full re-resolve and a `localStorage` write, per tick. `perFrame` hands `run` the latest value once per animation
  * frame, and holds the store's persist from the first `input` until the control is released, so a drag stores once.
- * The release (`change`, `pointerup`, `pointercancel`, `blur`, or `QUIET_MS` with no `input`) runs a value still waiting first. The control's own
+ * The release (`change`, `keyup`, `pointerup`, `pointercancel`, `blur`, the page closing, or `QUIET_MS` with no `input`) runs a value still waiting first. The control's own
  * readout (`aria-valuetext`) stays the caller's to write at once.
  * While a pointer is pressed on the control, `QUIET_MS` does not release it (#2641): a drag that pauses, or one frame
  * that runs long under load, released the hold mid-gesture, and the pointer's release then wrote a second time. The
@@ -322,6 +334,8 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
  */
 /** How long a held control may sit with no `input` before its value is stored anyway (not while a pointer is pressed). */
 const QUIET_MS = 400;
+/** The keys that step a range input. */
+const STEP_KEY = /^(?:Arrow(?:Left|Right|Up|Down)|Page(?:Up|Down)|Home|End)$/;
 export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => void) => {
   // The pending write's cancel. #4465: it runs on the task after the frame, not in the frame callback, because the
   // write can scroll: under reduced motion its preview reveal is one instant scroll, made in the edit. A script scroll
@@ -332,8 +346,21 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
   let quiet = 0;
   let pressed = false;
   const flush = (): void => { if (pending) { pending(); pending = null; run(next); } };
-  const release = (): void => { pressed = false; clearTimeout(quiet); flush(); if (held) { held = false; releasePersist(); } };
-  for (const t of ['change', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
+  // A held arrow key fires `input` and `change` on every repeat (#6131), so while one repeats a `change` is not the release:
+  // the value waits for its frame, as a drag's does, and letting go of the key (or leaving the control) stores the last one.
+  // The first press is not a repeat: its `change` is the release, so one tap is written in the edit itself however long the
+  // key stays down (#6295). When it waited too, a frame drawn before the key came up moved a tap's reveal into that frame.
+  let keyed = false;
+  const release = (): void => {
+    pressed = keyed = false;
+    clearTimeout(quiet);
+    window.removeEventListener('pagehide', release);
+    flush();
+    if (held) { held = false; releasePersist(); }
+  };
+  el.addEventListener('keydown', (e) => { if (STEP_KEY.test(e.key)) keyed = e.repeat; });
+  el.addEventListener('change', () => { if (!keyed) release(); });
+  for (const t of ['keyup', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
   el.addEventListener('pointerdown', () => { pressed = true; });
   return (v) => {
     next = v;
@@ -342,6 +369,8 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
       holdPersist();
       // A control a repaint replaced mid-drag gets no release of its own; the pointer's, anywhere, is the drag's end.
       for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, release, { once: true, capture: true });
+      // The page can close before the key or the pointer is let go: what is on screen is stored on the way out.
+      window.addEventListener('pagehide', release);
     }
     if (!pending) pending = afterFrame(() => { pending = null; run(next); if (!el.isConnected) release(); });
     // And a value set with no release at all (an `input` and nothing after it) is stored once things go quiet.
@@ -384,6 +413,10 @@ export const filterLevers = (root: HTMLElement, items: readonly { readonly el: H
  * `again()` is the element with the same `data-p3` hook at the same index, else the first with that hook; a page may
  * hand `again` its own pick among those (`same`), and the first is still the fallback. Undefined when focus was not
  * in `root` or nothing with that hook was drawn.
+ *
+ * A row's Remove (`<x>-remove`) goes with its row, so its focus stays in that row's own list (#6327): the Remove now in its
+ * place, else the last one left, else the list's Add (`<x>-add`, drawn after the list's rows). A page can hold several such
+ * lists (one per palette), and a Remove in another list is never the answer: the next Enter would delete from it.
  */
 export const keepFocus = (root: HTMLElement): {
   readonly had: HTMLElement | null; readonly key: string | null;
@@ -392,14 +425,36 @@ export const keepFocus = (root: HTMLElement): {
   const had = document.activeElement as HTMLElement | null;
   const key = had && root.contains(had) ? had.getAttribute('data-p3') : null;
   const index = key ? [...root.querySelectorAll(`[data-p3="${key}"]`)].indexOf(had!) : -1;
+  const addKey = key?.endsWith('-remove') ? key.replace(/remove$/, 'add') : null;
+  /** Each list's Removes, in page order, and the Add that ends it. */
+  const lists = (): { readonly removes: HTMLElement[]; readonly add: HTMLElement }[] => {
+    let removes: HTMLElement[] = [];
+    return [...root.querySelectorAll<HTMLElement>(`[data-p3="${key}"], [data-p3="${addKey}"]`)].flatMap((n) => {
+      if (n.getAttribute('data-p3') === key) { removes.push(n); return []; }
+      const list = { removes, add: n };
+      removes = [];
+      return [list];
+    });
+  };
+  const at = addKey ? lists().findIndex((l) => l.removes.includes(had!)) : -1;
+  const row = at < 0 ? -1 : lists()[at].removes.indexOf(had!);
   return {
     had, key,
     again: (pick) => {
       if (!key) return undefined;
+      const list = at < 0 ? undefined : lists()[at];
+      // Interactive's Add is named on the box around its button, and a box takes no focus (#6372).
+      if (list) return list.removes[row] ?? list.removes[list.removes.length - 1] ?? list.add.querySelector<HTMLElement>('button') ?? list.add;
       const same = [...root.querySelectorAll<HTMLElement>(`[data-p3="${key}"]`)];
       return (pick ? pick(same) : same[Math.max(0, index)]) ?? same[0];
     },
   };
+};
+/** Redraw `root`'s contents and put focus back on the control that had it (#6064), for a view whose own controls redraw it. */
+export const redrawKept = (root: HTMLElement, redraw: () => void): void => {
+  const { key, again } = keepFocus(root);
+  redraw();
+  if (key) again()?.focus({ preventScroll: true });
 };
 /** Write text only when it changed: a same-value write still replaces the text node and costs a layout. */
 export const setText = (n: Node, t: string): void => { if (n.textContent !== t) n.textContent = t; };
@@ -436,8 +491,8 @@ export const colorField = (id: string, label: string, role: string, onPick: (hex
     el, picker,
     set: (hx, m) => {
       cur = hx;
-      if (!focused(picker) && picker.value !== hx) picker.value = hx;
-      if (!focused(text) && text.value !== hx) text.value = hx;
+      if (!holds(picker) && picker.value !== hx) picker.value = hx;
+      if (!holds(text) && text.value !== hx) text.value = hx;
       setText(meta, m);
     },
   };
@@ -474,7 +529,7 @@ export const slider = (key: string, role: string, label: string, onInput: (v: nu
   return {
     el,
     set: (v) => {
-      if (!focused(el) && el.value !== String(v)) el.value = String(v);
+      if (!holds(el) && el.value !== String(v)) el.value = String(v);
       const t = sliderReadout(L, v);
       if (el.getAttribute('aria-valuetext') !== t) el.setAttribute('aria-valuetext', t);
     },
@@ -500,8 +555,10 @@ const stackWhenWrapped = (el: HTMLElement): void => {
 
 /** A choice of two to four, as concept v6's chips: a radio group of segment buttons, arrow keys between. */
 export const choice = <V extends string>(label: string, role: string, options: readonly { v: V; l: string }[], onPick: (v: V) => void): {
-  el: HTMLElement; set: (v: V) => void;
+  el: HTMLElement; set: (v: V, auto?: boolean) => void;
 } => {
+  /** #6062: the option shown is not the brand's own (a personality word set it), so choosing it stores it. */
+  let unset = false;
   const el = hook(h('div', 'p3-seg p3-choice'), role);
   el.setAttribute('role', 'radiogroup');
   el.setAttribute('aria-label', label);
@@ -512,7 +569,7 @@ export const choice = <V extends string>(label: string, role: string, options: r
     b.dataset.value = o.v;
     b.dataset.label = o.l;   // the bold width every option reserves (#3115)
     b.textContent = o.l;
-    b.onclick = () => { if (b.getAttribute('aria-checked') !== 'true') onPick(o.v); };
+    b.onclick = () => { if (unset || b.getAttribute('aria-checked') !== 'true') onPick(o.v); };
     return b;
   });
   el.append(...btns);
@@ -533,7 +590,7 @@ export const choice = <V extends string>(label: string, role: string, options: r
   stackWhenWrapped(el);
   return {
     el,
-    set: (v) => { for (const b of btns) { const on = b.dataset.value === v; if (b.getAttribute('aria-checked') !== String(on)) { b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } } },
+    set: (v, auto = false) => { unset = auto; for (const b of btns) { const on = b.dataset.value === v; if (b.getAttribute('aria-checked') !== String(on)) { b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } } },
   };
 };
 
@@ -610,7 +667,7 @@ export const textField = (id: string, role: string, opts: { label?: string; mono
   if (opts.describedBy) el.setAttribute('aria-describedby', opts.describedBy);
   if (opts.onInput) { const f = opts.onInput; el.addEventListener('input', () => f(el.value)); }
   if (opts.onCommit) { const f = opts.onCommit; onCommitted(el, (v) => f(v, el)); }
-  return { el, set: (v) => { if (!focused(el) && el.value !== v) el.value = v; } };
+  return { el, set: (v) => { if (!holds(el) && el.value !== v) el.value = v; } };
 };
 
 /** A check: a button with `role="checkbox"`, a box that shows the check glyph when on, its name and a note

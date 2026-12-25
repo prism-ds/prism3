@@ -19,20 +19,24 @@
  * volatile region (ramps or preview), so knob focus is never lost; a failed brand
  * combination is caught and surfaced with the last-good render preserved.
  */
-import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, subNode, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { packaged, type NamedText } from './zip';
-import { refusalLine } from './error-bar-line';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
+import { exportState, forgetFailed, runExport } from './state/export-run';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
-import type { PruneHold } from '../../plugin/src/messages';
+import type { PruneHold, SetResult } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
-import { emToPercentLabel } from './em-percent';
+import { afterFrame } from './ui/next-task';
+import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
-import { setStartAdding, startHostMessage, type StartLend } from './shell/start-area';
+import { caret } from './preview/sections/kit';
+import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
+import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
+import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
@@ -40,14 +44,14 @@ import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
 import { withEarlier } from './state/collisions';
-import { migratedLine, migrateStoredInput } from './state/legacy-input';
+import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
-import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
+import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
+import { brandFor, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
 import { keeps } from '../../plugin/src/output-choice';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
-import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
+import type { BarActions, BarView, ExportRow, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
 // The error line's one Layout fix (owner Q189 A, #2146). The write stays in the Layout domain: `main.ts` makes none.
 import { firstBreakpointFix } from './domains/layout';
@@ -55,7 +59,7 @@ import { firstBreakpointFix } from './domains/layout';
 // every file, with the error naming its line (owner decision S7).
 import { HOME_COPY, libraryTitle, type HomeView } from './shell/home';
 import {
-  BLANK_BRAND, guardText, storedInput,
+  BLANK_BRAND, guardText, unreadGuardText, storedInput,
 } from './state/start-input';
 // The Style guide's shared color sections and the helpers they draw with (UI redesign S4a, owner decision Q5):
 // Color › Surfaces & fills draws the same five sections from the same modules.
@@ -76,19 +80,22 @@ import { displayNameOf, entryOf } from './state/component-groups';
 // The brand's Control shape, for the Style guide's radius sample (UI redesign S7, owner decision D18 B).
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
-import { stillOffered, type UndoLoad } from './state/undo-load';
+import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
+import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
+import { lineOf, message, type Message } from './state/messages';
 import { canReset, savedFrom } from './state/reset-brand';
+import { createKeptBook, offersOf, openable, type KeptWork, type Offer } from './state/kept-work';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
 import {
-  needsOverwriteConfirm, isUnrecoverable, editCount, isDirty,
+  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty, provenanceOf,
   type Origin,
 } from './provenance';
 import {
-  ARTIFACTS, METADATA_OPTION, FORMAT_OPTION, FORMAT_DESC, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview, filesCap,
-  type ArtifactId, type SettingsState, type ExportSource, type ExportFormat,
+  ARTIFACTS, METADATA_OPTION, exportGroups, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview, filesCap,
+  type ArtifactId, type SettingsState, type ExportSource,
 } from './export-settings';
 // The BrandInput session — the working input, the resolved theme, the last-good rule, the viewed mode
 // and page — lives in a DOM-free module so a Node test can import it (#896). Its `let`s are live
@@ -98,6 +105,7 @@ import {
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords, putInput,
   type Mode,
+  bringModeNames, earlierModeNames, modesPosted,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
 
@@ -135,20 +143,29 @@ const syncErrorBar = (): void => {
   // theme but the boot demo (#1989). So it says whose brand failed, and why the two writes are off.
   // #4222 (owner A): an engine refusal is written for whoever edits the design.md, so the line is the strip's own frame
   // and the refusal sits behind Details; the host's own words for an unreadable blob stay on the line.
-  if (restoreFailure) globalErr.show(RESTORE_BAR[restoreFailure.kind](restoreFailure.reason), null, restoreFailure.kind === 'unreadable' ? null : restoreFailure.reason);
+  // #5484: every message is the list's (`state/messages.ts`); here only which one shows, and what its buttons do.
+  const fix = firstBreakpointFix(lastError);
+  // The file's brand is the plugin's alone, and so are its messages.
+  if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason]));
+  // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
+  else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
-  else if (lastError) globalErr.show(refusalLine(lastError),
-    firstBreakpointFix(lastError));
+  else if (lastError) globalErr.show(fix ? message('first-breakpoint-refused', [lastError], fix) : message('change-refused', [lastError]));
+  // #6060: the last write was not kept (site data blocked, or no space left).
+  // Q5976.4.5: the plugin's own: this computer isn't keeping the unsaved work, or not all of it.
+  else if (PRISM3_HOST === 'figma' && keptNow !== 'all' && unsavedWork()) globalErr.show(keptNow === 'none' ? message('work-not-kept', [], firstRun() ? undefined : exportDesignMd) : message('review-not-kept', []));
+  else if (saving?.state() === 'off') globalErr.show(message('not-saving', [], exportDesignMd));
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
-  else if (heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteText(pendingLoad), [
-    { label: 'Replace brand', run: barActions.replace, hook: 'overwrite-replace' },
-    { label: 'Cancel', run: barActions.cancelReplace, hook: 'overwrite-cancel' },
-  ]);
+  else if (PRISM3_HOST === 'figma' && heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteConfirm(pendingLoad));
   // #3697 R9: the file's brand, held because it arrived after the designer acted, with the action that loads it.
-  else if (heldRestore) globalErr.show(LATE_RESTORE.line, { label: LATE_RESTORE.action, run: takeHeldRestore });
+  else if (PRISM3_HOST === 'figma' && heldRestore) globalErr.show(message('file-brand-held', [], takeHeldRestore));
   // #4206: a stored brand migrated at load says what changed, until it is closed, a brand loads, or a Theme write lands.
-  else if (migratedNote) globalErr.show(migratedNote, { label: 'Close', run: closeMigratedNote, hook: 'restore-migrated-close' });
+  else if (migratedNote) globalErr.show(migratedNote);
+  // Q5976.4.5: work an earlier session kept for this file, offered once the file has said what it holds.
+  else if (PRISM3_HOST === 'figma' && book.discarded()) globalErr.show(message('kept-work-discarded', [book.discarded()!], () => { book.undoDiscard(); offersMoved(); }, () => { book.closeDiscarded(); offersMoved(); }));
+  else if (PRISM3_HOST === 'figma' && offerNow()) showOffer(offerNow()!);
+  else if (PRISM3_HOST === 'figma' && notRead) globalErr.show(message('kept-work-unread', [], () => { notRead = false; syncErrorBar(); }));
   else globalErr.show(null);
   syncChromeHeight();   // the bar lives in the chrome; showing it moves everything sticky below
 };
@@ -211,14 +228,14 @@ type Stem<T extends string> = T extends `${infer A}-${string}` ? A : T;
  *  stylesheet rather than trusting this comment (the #544 lesson, kept). Keep this list at two. */
 const UTILITIES = ['mono', 'faint'] as const;
 /** State and modifier classes — the other half of the shared vocabulary. Every one of these owns NO
- *  top-level rule of its own; each appears only in a compound (`.select.sm`, `.panchor.dia`), which
+ *  top-level rule of its own; each appears only in a compound (`.tpw-mark.yes`), which
  *  is what makes them safe to wear alongside any scope: a compound cannot fire without its anchor.
  *  `installStyles` enforces exactly that, so this list cannot silently grow a name that carries a
  *  declaration. Adding a name here whose rule keys on it alone fails at boot. */
 const STATES = [
-  'active', 'authored', 'bad', 'cap', 'cs-nudge', 'cur', 'dark', 'derived', 'dia', 'disabled',
-  'fill', 'fixed', 'inline', 'is-anchor', 'mtbl-spec', 'no', 'none', 'note', 'ok',
-  'on', 'open', 'pin', 'primary', 'r', 'ro', 'set', 'sg-inv', 'sg-l', 'sg-r', 'sg-t', 'show-hex',
+  'active', 'authored', 'bad', 'cap', 'cs-nudge', 'cur', 'dark', 'derived', 'disabled',
+  'fill', 'fixed', 'inline', 'mtbl-spec', 'no', 'none', 'note', 'ok',
+  'on', 'open', 'pin', 'primary', 'set', 'sg-inv', 'sg-l', 'sg-r', 'sg-t', 'show-hex',
   'slider', 'sm', 'stuck', 'unbound', 'unknown', 'warn', 'yes', 'zero',
 ] as const;
 type Utility = (typeof UTILITIES)[number];
@@ -386,36 +403,48 @@ const hostFonts = (): HostFonts => host;
  *  it has. Start offers "From this Figma file" only on a file that holds none. A file this panel applied a theme to holds
  *  one from then on. */
 let fileThemed: boolean | null = null;
+/** The scope control's host (#5563), for Start and Remap. */
+const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) };
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
-  scan: () => commit.scanFile(),
+  scan: (scope) => commit.scanFile(scope),
+  stopScan: () => commit.stopScan(),
+  scope: scopeLend,
   openTheme: () => setPage(pageOfTab('brand')),
   // "Use these" (Q-SR11 A): the confirmed draft as the working brand, with Undo load, as any load is; it opens Theme.
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
-  guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
-    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
+  // #6160: a file brand that never loaded is asked about first, whatever stands on screen in its place.
+  guardFor: (c, adding) => (PRISM3_HOST === 'figma' && restoreFailure && restoreFailure.kind !== 'unresolved' ? unreadGuardText(originLabel(c.origin, 'arriving'))
+    : replaceAsks(brandState, provenance, lastApplied, adding)
+    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
+  open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
-  load: (c) => {
+  load: (c, adding) => {
     // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
     const first = firstRun();
     home = null;
-    loadReplacing(c.input, c.origin);
+    loadReplacing(c.input, c.origin, adding);
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
     // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
   },
 });
+/** #5083: the file's last read asked for. The host can answer two in either order, and each measures against the brand it was
+ *  asked with, so an answer to an earlier one is passed over: the last one asked is the one the panel shows. */
+let setsSeq = 0;
+const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(theme), ++setsSeq);
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
+  if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
-  const migrated = mg?.notes.length ? migratedLine(mg.notes) : null;
+  const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes], () => closeMigratedNote()) : null;
   const m: typeof raw = mg && migrated && raw.kind === 'restore-input' ? { ...raw, input: mg.input } : raw;
   const prev = host;
   host = reduce(prev, m);
@@ -425,18 +454,27 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
-  if (m.kind === 'restore-input' || m.kind === 'restore-input-library' || m.kind === 'restore-input-error') fileThemed = true;
-  else if (m.kind === 'restore-input-empty') fileThemed = false;
+  if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'remap-progress' || m.kind === 'remap-saved' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
+  // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
+  if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
+  else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
   else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
   if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
+  // Q5976.4.5: the work kept on this computer for this file, and whether the last keep was kept.
+  if (PRISM3_HOST === 'figma' && m.kind === 'kept-edits') { keptRead = m; notRead = !m.ok; }
+  if (PRISM3_HOST === 'figma' && m.kind === 'edits-kept') { keptNow = m.kept; syncErrorBar(); }
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
   if (m.kind === 'refused' && !m.agent && AGENT_OP[m.cmd] === 'components') runRefused(m.message);
   // #3170 part 2: the status strip hears the run, and the read after open, before the step can end.
   if (PRISM3_HOST === 'figma') stripHears(m);
+  // #6419: the run's first version is the one that brings back everything it changed.
+  if (m.kind === 'version-saved' && updateRun && activityRun && !activityRun.version) activityRun = { ...activityRun, version: m.title };
   // #2909: Update file's run moves to its next step on the verdict of the one out, before this message's topics fire.
   if (PRISM3_HOST === 'figma') advanceUpdate(m, prev);
   // #3081 Q810 A: a write's verdict, or a fresh read of the file's sets, may change what Update file would change.
@@ -445,11 +483,11 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
   // the brand its Theme tick picked when asked, and its checklist redraws in place from that answer.
-  if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') commit.requestFileSets(panelBrand(updatesOffTheme));
+  if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') askFileSets(updatesOffTheme);
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
-  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; barChanged(); } applyPosted = null; }
+  if (m.kind === 'apply-result') { modesLanded?.(m.modes ?? null); modesLanded = null; if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
@@ -522,14 +560,15 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     clearOrigin();
     build();
   } else if (effect === 'readFile' && provenance === bootProvenance) { home = { kind: 'reading' }; build(); }
+  if (PRISM3_HOST === 'figma' && keptRead && bootRestoreSeen && !keepReady) { keepReady = true; book.hear(offersOf(keptRead.sets), keptRead.session); offersMoved(); }
   for (const t of topicsFor(m, prev, host)) invalidate(t);
 };
 
 // `palSection` lives in `preview/sections/kit.ts` (UI redesign S4a), shared with the Style guide's sections.
 
-// A labeled control column (Source / Hue / Chroma / Anchor). `right` aligns it to the row's end.
-const pfield = (label: string, control: HTMLElement, right = false): HTMLElement => {
-  const f = el('div', 'pfield' + (right ? ' r' : ''));
+// A labeled control column.
+const pfield = (label: string, control: HTMLElement): HTMLElement => {
+  const f = el('div', 'pfield');
   f.append(el('span', 'pfk', label), control);
   return f;
 };
@@ -569,7 +608,10 @@ const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | str
   for (const c of cols) thead.append(el('th', 'mcol', c));
   table.append(thead);
   for (const r of rows) {
-    const tr = el('tr'); tr.append(el('td', 'pair mono', r.name));
+    // The name may break after a dot, where the narrow panel lets it wrap (`styles.css`, #5484).
+    const name = el('td', 'pair mono');
+    r.name.split(/(?<=\.)/).forEach((part, i) => { if (i) name.append(el('wbr')); name.append(part); });
+    const tr = el('tr'); tr.append(name);
     if (r.name === target) { hook(tr, 'token-row-target'); tr.tabIndex = -1; tr.classList.add('tok-target'); }
     for (const c of r.cells) { const td = el('td', 'mcol'); if (typeof c === 'string') td.textContent = c; else td.append(c); tr.append(td); }
     table.append(tr);
@@ -587,51 +629,6 @@ const collectLeaves = (node: TreeNode, prefix: string, out: TokLeaf[]): void => 
   if (node.$type !== undefined) { out.push({ path: prefix, node }); return; }
   for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) collectLeaves(v, prefix ? `${prefix}.${k}` : k, out);
 };
-/** A color leaf's hex for a mode: the base `$value` (base mode) or the `modes.<m>.$value` override,
- *  dereferenced to its palette primitive (whose `$extensions.prism3.hex` is colour-format-independent). */
-const hexOfNode = (tree: TreeNode, node: TreeNode): string | undefined => {
-  // A leaf's hex: its own `$extensions.prism3.hex` if present (primitives carry it, format-independent);
-  // else if its `$value` is an `{alias}`, follow it to the primitive that does. `#…` / `rgb(…)` fall back.
-  const own = node?.$extensions?.prism3?.hex;
-  if (own) return own;
-  const v = node?.$value;
-  if (typeof v === 'string' && /^\{.+\}$/.test(v)) return hexOfNode(tree, deref(tree, subNode(tree, v)));
-  if (typeof v === 'string' && (v.startsWith('#') || v.startsWith('rgb'))) return v;
-  return undefined;
-};
-const colorHexAt = (tree: TreeNode, node: TreeNode, mode: Mode, baseMode: Mode): string | undefined => {
-  const ov = node.$extensions?.prism3?.modes?.[mode];
-  // A primitive (raw hex, no per-mode overrides) reads the same across every column; a role uses its base
-  // `$value` for the base mode and the `modes.<m>.$value` alias otherwise.
-  if (mode === baseMode || !node.$extensions?.prism3?.modes) return hexOfNode(tree, node);
-  return ov?.$value ? hexOfNode(tree, deref(tree, subNode(tree, ov.$value))) : hexOfNode(tree, node);
-};
-/** A typography composite → family · weight · size · line-height · tracking (primary face only). */
-/** `value` defaults to the node's own `$value`, but a caller that has resolved a PER-MODE snapshot
- *  passes it instead — a composite's mode override is a full `$value` (`{ ...value, ...parts }`), so it
- *  carries all five aliases and reads exactly the same way. Without this seam the read-out was pinned
- *  to light for every mode. */
-/** `onTarget` re-reads each aliased ROLE at a mode. The `value` seam above covers a composite that
- *  carries its own per-mode override; this covers the case where the composite is identical in every
- *  mode and the variance is one hop down, which is where ALL per-mode typography actually lands
- *  (`modeLevers.<mode>.{families,weights,lineHeights,letterSpacings}` mark `font.weight-role.strong`,
- *  never `type.display.sm.strong`). Without it the mode columns render, and render the SAME numbers —
- *  worse than one column, because two identical columns assert the modes agree when they do not. */
-const typeComposite = (tree: TreeNode, node: TreeNode, value?: unknown, onTarget?: (n: TreeNode) => TreeNode): string => {
-  const v = (value ?? node.$value ?? {}) as any;
-  const t = (alias: unknown): TreeNode => { const n = subNode(tree, alias); return n && onTarget ? onTarget(n) : n; };
-  const parts: string[] = [];
-  if (v.fontFamily) parts.push(familyOf(tree, t(v.fontFamily)).split(',')[0].trim());
-  if (v.fontWeight) parts.push(String(numOf(tree, t(v.fontWeight))));
-  if (v.fontSize) parts.push(`${Math.round(remPxOf(tree, t(v.fontSize)))}px`);
-  if (v.lineHeight) parts.push(`${numOf(tree, t(v.lineHeight))} lh`);
-  if (v.letterSpacing) { const ls = deref(tree, t(v.letterSpacing)); const em = ls?.$extensions?.prism3?.em; if (em != null) parts.push(`${em}em · ${emToPercentLabel(em)}`); }
-  return parts.join(' · ');
-};
-/** A shadow layer array → a compact CSS box-shadow string (for a monospace cell). `inset` leads, as in `resolve-preview.ts`'s `cssBoxShadow` (#3603). */
-const shadowCss = (layers: unknown): string => Array.isArray(layers)
-  ? layers.map((l: any) => `${l.inset ? 'inset ' : ''}${l.offsetX} ${l.offsetY} ${l.blur} ${l.spread ?? '0'} ${l.color}`).join(', ')
-  : '';
 // ── Preview → Token list, split on the primitive/semantic tier line (#267 pattern) ──────────────
 // Typography carried this split first (#272, via `.pvseg`); this generalises it. Two defects forced
 // it, and each is invisible until the tiers are apart: PRIMITIVES HAVE NO MODES, so the four mode
@@ -645,7 +642,6 @@ let tokShow: 'both' | 'alias' | 'value' = 'both';
 let tokPath: 'full' | 'short' = 'full';
 let tokCat = '';
 
-const TOK_ALIAS = /^\{.+\}$/;
 /** Tier by SHAPE, not a hardcoded category list — a token added later lands in the right tab on its
  *  own. One carve-out: a typography COMPOSITE holds an object of aliases rather than an alias string,
  *  so the shape rule alone would file it as primitive. Doc 26 puts the full type ramp under
@@ -671,66 +667,31 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
   const modeLabels = modes.map((m) => MODE_LABEL[m] ?? m);
   const rootRe = new RegExp('^' + root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.');
 
-  /** The `$value` a node presents IN A MODE — the per-mode snapshot where there is one, else the base.
-   *  Extracted because three readers had already open-coded these two lines and a fourth (`compositeParts`)
-   *  and a fifth (the typography branch of `valueText`) had NOT, which is the whole defect: a per-mode
-   *  composite re-point rendered four identical mode columns on the one page built to show divergence.
-   *  One accessor means the next reader cannot forget. */
-  const valueAt = (node: TreeNode, m: Mode): unknown => {
-    const ov = node.$extensions?.prism3?.modes?.[m];
-    if (m === baseMode || !ov) return node.$value;
-    // Two override shapes exist in the emitted tree. 453 of them (every colour) are
-    // `{ $value, aliasOf, … }`; shadow's 7 are the RAW layer array. Reading only `ov.$value` made
-    // every dark shadow render as an em-dash in the one view whose job is the exhaustive dump — the
-    // table said "no dark value" for a family that has one, on all 7 rows.
-    //
-    // Tolerant here rather than corrected at the source ON PURPOSE: the raw-array shape is load
-    // bearing — `resolve-preview.ts` and `emit-figma-styles.ts` both read it with `Array.isArray`,
-    // and it is a published artifact shape. Unifying the convention is the right fix and is a
-    // decision about the emitted contract, not something to change as a side effect of a UI review.
-    return (ov as { $value?: unknown }).$value ?? ov;
-  };
   /** What a leaf points at in a mode — root-relative — or undefined when it carries a value itself. */
   const aliasAt = (node: TreeNode, m: Mode): string | undefined => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return typeof v === 'string' && TOK_ALIAS.test(v) ? v.replace(/[{}]/g, '').replace(rootRe, '') : undefined;
   };
   /** The node a leaf points at in ONE hop — undefined when it carries a value itself. Deliberately
    *  NOT `deref`, which follows the chain all the way to the terminal primitive: the chain marker
    *  exists to say "this points at another semantic", and a fully-resolved node can never be one. */
   const hopAt = (node: TreeNode, m: Mode): TreeNode | undefined => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return (typeof v === 'string' && TOK_ALIAS.test(v)) ? subNode(tree, v) : undefined;
   };
-  /** …and the fully resolved node, which is what the value read-out wants. */
-  const targetAt = (node: TreeNode, m: Mode): TreeNode => deref(tree, hopAt(node, m) ?? node);
   /** A typography COMPOSITE has no single alias: its `$value` is FIVE aliases at once (family, size,
    *  weight, leading, tracking). Returned in composite order so the cell can stack them; `[]` for
    *  everything else, which is what keeps the normal single-alias path untouched. */
   const compositeParts = (node: TreeNode, m: Mode): Array<{ label: string; path: string }> => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return node.$type !== 'typography' || !v || typeof v !== 'object' ? []
       : Object.entries(v as Record<string, unknown>)
         .filter(([, x]) => typeof x === 'string' && TOK_ALIAS.test(x as string))
         .map(([k, x]) => ({ label: COMPOSITE_PART[k] ?? k, path: String(x).replace(/[{}]/g, '').replace(rootRe, '') }));
   };
 
-  /** The resolved value as text, by `$type` — the payload for a primitive, the second line for a semantic. */
-  const valueText = (node: TreeNode, m: Mode): string => {
-    // A role carrying a per-mode override is read AT `m`: shallow-merge the override over the node so
-    // the downstream deref/numOf see this mode's `$value`. Base mode and un-overridden roles fall
-    // through untouched, which is why every current brand renders byte-identically.
-    if (node.$type === 'typography') return typeComposite(tree, node, valueAt(node, m), (n) => {
-      const ov = n.$extensions?.prism3?.modes?.[m];
-      return m === baseMode || !ov || typeof ov !== 'object' ? n : { ...n, ...(ov as object) };
-    });
-    if (node.$type === 'shadow') return shadowCss(valueAt(node, m)) || '—';
-    const n = targetAt(node, m);
-    const px = n?.$extensions?.prism3?.px;
-    if (px != null) return `${px}px`;
-    const val = n?.$value;
-    return typeof val === 'number' ? String(val) : String(val ?? '—');
-  };
+  /** The resolved value as text (`state/token-value.ts`, #6063) — the payload for a primitive, the second line for a semantic. */
+  const valueText = (node: TreeNode, m: Mode): string => tokenText(tree, node, m, baseMode);
 
   /** One cell. `both` is the two-line form (alias over value); the Show control collapses it. */
   const tokCell = (node: TreeNode, m: Mode, canShort: boolean): HTMLElement => {
@@ -766,40 +727,24 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     }
     if (wantValue) {
       const v = el('span', 'tok-val');
-      const hx = node.$type === 'color' ? colorHexAt(tree, node, m, baseMode) : undefined;
-      if (hx) v.append((() => { const s = el('span', 'tok-sw'); s.style.background = hx; return s; })());
-      const txt = node.$type === 'color' ? (hx ?? '—') : valueText(node, m);
+      const txt = valueText(node, m);
+      if (node.$type === 'color' && txt !== '—') v.append((() => { const s = el('span', 'tok-sw'); s.style.background = txt; return s; })());
       const t = el('span', 'mono tok-hexv', txt);
-      if (node.$type === 'shadow' || node.$type === 'typography') t.title = txt;
+      if (['shadow', 'typography', 'gradient', 'transition'].includes(node.$type)) t.title = txt;
       v.append(t);
       wrap.append(v);
     }
     return wrap;
   };
 
-  /** Does what this leaf NAMES resolve differently per mode, even though the leaf carries one value?
-   *
-   *  A `type.*` composite always aliases the same five roles — `font.family.display`,
-   *  `font.weight-role.strong` and friends — so it never carries `modes` itself. Per-mode typography
-   *  is real (`modeLevers.<mode>.{families,weights,lineHeights,letterSpacings}`) but it lands on the
-   *  ROLE, not on the composite: measured, `weights:{strong:600}` puts `modes` on
-   *  `font.weight-role.strong` and on nothing else. That is the architecture working — "a mode
-   *  re-points a semantic at a different primitive, it never redefines one" — but reading only the
-   *  leaf made the Type section claim "mode-invariant, one value" and render ONE column whose
-   *  resolved specimen line (`Clash Display · 700 · 56px · 1.5 lh`) was silently true for the base
-   *  mode alone.
-   *
-   *  ONE hop, deliberately, matching `hopAt`: the question is whether what this token names differs
-   *  per mode, and a re-point lands exactly one hop away. Following the chain to the terminal
-   *  primitive would answer a different question and light up nearly everything. */
-  const refsVaryByMode = (node: TreeNode): boolean =>
-    modes.some((m) => {
-      if (hopAt(node, m)?.$extensions?.prism3?.modes) return true;
-      const v = valueAt(node, m);
-      return node.$type === 'typography' && !!v && typeof v === 'object'
-        && Object.values(v as Record<string, unknown>).some((x) =>
-          typeof x === 'string' && TOK_ALIAS.test(x) && subNode(tree, x)?.$extensions?.prism3?.modes);
-    });
+  /** Does this leaf's value move by mode though the leaf itself carries one? A `type.*` composite names the same five roles
+   *  in every mode and a preset's transition the same easing, while a mode re-points the role or the easing underneath. The
+   *  values themselves are compared, however far down the change is (#6063): a single Value column over a value that moves
+   *  would print Light's for every mode. */
+  const refsVaryByMode = (node: TreeNode): boolean => {
+    const at = valueText(node, baseMode);
+    return modes.some((m) => valueText(node, m) !== at);
+  };
 
   // Categories for the ACTIVE tier, in the generator's own order.
   // `modeSource` separates the two ways a section earns per-mode columns, because they are not the
@@ -835,17 +780,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
   }
 
   // ---- controls: a header ABOVE the content (doc 26), every field labeled via `pfield`. ----
-  // #466 — tok-seg is the L3 (nested) modifier of the shared view segment
-  const seg = el('div', mix('pvseg', 'tok-seg'));
-  for (const [k, label] of [['primitive', 'Primitives'], ['semantic', 'Semantics']] as Array<[TokTier, string]>) {
-    const b = hook(el('button', 'pvseg-b' + (tokTier === k ? ' on' : ''), label), `token-tier-${k}`) as HTMLButtonElement;
-    // #2492: the selected tier is said, not only drawn (`.on`).
-    b.setAttribute('aria-pressed', String(tokTier === k));
-    b.onclick = () => { if (tokTier !== k) { tokTier = k; tokCat = ''; repaint(); } };
-    seg.append(b);
-  }
-  host.append(seg);
-
+  // Primitives and Semantics are the page's tabs, in its title row (Q5484.4 A, `shell/frame.ts` `mountTokens`).
   const bar = el('div', 'tok-ctrls');
   if (tokTier === 'semantic') {
     // #3938 (Q-BK1 A): the chrome's shared select (lever-kit `selectField`, `.p3-select`), not the legacy `.select`,
@@ -874,12 +809,13 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     const canShort = s.ns.length === 1;
     const cols = s.hasModes ? modeLabels : ['Value'];
     // The primitive blurb used to assert "one value, no modes" unconditionally — true of 9 of the 10
-    // primitive categories and FALSE of shadow, whose 7 leaves each carry a reduced dark variant and
+    // primitive categories and FALSE of shadow, whose 7 leaves each carry a dark variant and
     // which renders per-mode columns directly beneath that sentence. It now reads `hasModes`, like
     // the semantic blurb below it already did.
     const sec = palSection(s.cat.charAt(0).toUpperCase() + s.cat.slice(1),
       tokTier === 'primitive'
-        ? (s.hasModes
+        ? (s.modeSource === 'ref' ? `${s.leaves.length} primitives. A mode can change what some of them point at, so each mode has its own column.`
+          : s.hasModes
           ? `${s.leaves.length} primitives, each with a per-mode variant — the exception to the rule below: a value that is genuinely different per mode, not a re-pointed alias.`
           : `${s.leaves.length} primitives — one value, no modes. The ramps are shared; a mode re-points a semantic at a different primitive, it never redefines one.`)
         // Three cases, not two. 'ref' is the one the old copy got wrong: a `type.*` composite does NOT
@@ -887,9 +823,13 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
         // own target" would be a fresh inaccuracy in place of the old one. What varies is underneath it.
         : `${s.leaves.length} semantics — ${s.modeSource === 'own' ? 'each mode aliases its own target'
           : s.modeSource === 'ref' ? 'one alias set; what those aliases resolve to varies per mode'
-          : 'mode-invariant, one value'}.`);
+          : 'mode-invariant, one value'}.`, 2);
     const rows = s.leaves.map((l) => ({ name: l.path, cells: (s.hasModes ? modes : [baseMode]).map((m) => tokCell(l.node, m, canShort)) }));
     const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols, targetRow)); sec.append(scroll);
+    // #6337: each table is named by its group's title, so a list of the page's tables tells them apart.
+    const title = sec.querySelector('.psec-t')!;
+    title.id = `p3-tokens-${s.cat}`;
+    scroll.firstElementChild!.setAttribute('aria-labelledby', title.id);
     // Short paths are only honest when ONE namespace covers the table. `size.*` aliases both
     // `dimension.*` and `space.*`, so a single shared-prefix note there would be a lie.
     if (tokTier === 'semantic' && tokPath === 'short' && s.ns.length) {
@@ -950,7 +890,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   // would otherwise be an invisible swatch.
   const sw = el('span', 'sg-surfsw');
   sw.style.background = paint(cur, surf.key);
-  row.append(sw, sel);
+  row.append(sw, caret(sel));
   // The resolved path uses the same token pill as every other path on the page, underneath rather
   // than trailing the control — it describes the selection, so it reads as a caption to it.
   stack.append(row, sgPill(surf.key));
@@ -1013,6 +953,8 @@ let sgGroundCaps = 0;
 let app: HTMLElement;
 export const mountApp = (root: HTMLElement): void => { app = root; };
 /** The new frame (S1.2), mounted by the first `build()` and kept; the start window opens in its layer (S12). */
+/** The message cards (#5484), while the shell is up. */
+export const messageCardsNow = (): Frame['cards'] | null => frame?.cards ?? null;
 let frame: Frame | null = null;   // top of the WORKSPACE — the mode bar sits with what it scopes (#432)
 let chromeHost: HTMLElement;      // the sticky header, measured into --chrome-h
 
@@ -1170,6 +1112,7 @@ const mountView = (view: RootView): void => {
       frame = mountFrame(app, {
         host: commit.isFigma ? 'figma' : 'web',
         tokens: renderPreviewTokens,
+        tokenTier: { read: () => tokTier, pick: (t) => { tokTier = t; tokCat = ''; } },
         // #3011 (Q121 A): the drawer is the plugin's alone; the studio runs no write, so it lends none.
         activity: PRISM3_HOST === 'figma' ? { read: activityReading, closeDetail: closeOpenDetail, again: activityAgain, showSet: activityShowSet,
           // #3326: a cause names its set by def id; the drawer shows the set's name.
@@ -1186,6 +1129,10 @@ const mountView = (view: RootView): void => {
         report: reportLend,
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
+        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids),
+          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(), readSaved: () => commit.readSaved(),
+          // The Updates rail shows a run while this page doesn't, so it is told as the page comes and goes.
+          shown: () => { if (host.remapState === 'pending') queueMicrotask(() => invalidate('host:run')); } } : null,
         start: startLend(),
         status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
@@ -1206,8 +1153,9 @@ const mountView = (view: RootView): void => {
         logo: () => el('span', 'logo'),
         // S13.1: the top bar's brand menu, Export and the plugin's dialogs, drawn by the shell over this file's state.
         bar: { read: barRead, exportView, act: barActions },
-        // #2879: a home's start button opens the start window over it.
-        startBrand: () => { home = null; setPage('start'); build(); },
+        // #2879: the home's button opens Start in its place (Q5345.7 A). The button goes with the home, so focus moves to
+        // Start's tile, which names the page now open.
+        startBrand: () => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); },
       });
     }
     chromeHost = frame.head;
@@ -1272,11 +1220,8 @@ let exportMenuOpen = false;
 // — but deliberately NOT into `persist-local`: they describe an output, not the brand, and #721's
 // dirty check compares the brand against its baseline. Putting an export preference in that object
 // would make choosing "compact" read as an unsaved brand edit.
-let exportArtifact: ArtifactId = 'dtcg';
 let exportSettings: SettingsState = defaultSettings();
 // #2552: "Include build metadata", internal use, OFF by default — and not persisted, for the reason above.
-let exportFormat: ExportFormat = FORMAT_OPTION.def;   // the lane after #2997: design tokens, or a web theme
-const themeOn = (): 'shadcn' | 'tailwind' | null => (exportArtifact === FORMAT_OPTION.artifact && exportFormat !== 'dtcg' ? exportFormat : null);
 let exportMetadata = false;   // METADATA_OPTION.def is 'off' by type; test-export-settings holds the two together
 // The only source that exists (#584 unbuilt). Not derived from PRISM3_HOST — see `export-settings.ts`.
 const exportSource: ExportSource = 'generated';
@@ -1293,6 +1238,12 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
+/** #5979: the restore failure the kept brand was under, put back with it. Without it, undoing back to a file brand that
+ *  did not open would turn the writes on over the demo's theme (`restoreFailure`). */
+let undoFailure: typeof restoreFailure = null;
+/** #5979: the offer a load over the brand on screen would keep standing: that brand is an untouched example or blank,
+ *  nobody's work, so the way back stays the brand before it, on the add page too. */
+const standingUndo = (): UndoLoad | null => (undoLoad && !replaceAsks(brandState, provenance, lastApplied) ? undoLoad : null);
 /** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
 let undoBy: 'load' | 'reset' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
@@ -1304,6 +1255,7 @@ let resetAsked = false;
  *  (the web, or no brand this build takes) means the last load. */
 let lastApplied: BrandInput | null = null;
 let applyPosted: BrandInput | null = null;
+let modesLanded: ReturnType<typeof modesPosted> | null = null;   // #5828: what came of the modes that post named
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1312,6 +1264,11 @@ let loading = false;
 // load, and re-renders the legacy frame (the P2 pattern: one permanent subscription whose painter asks
 // whether its surface is live). The tab row subscribes separately, for its own selection.
 subscribe('page', () => { if (frame && !loading && !firstRun()) build(); });
+
+// #5913: a failed download's line goes with what it was about, the brand as it was or the page once left (`export-run.ts`).
+let onExport = false;
+subscribe('page', () => { if (onExport) forgetFailed(); onExport = page === 'export'; });
+subscribe('brand', () => forgetFailed());
 
 // AN EDIT ON A MOVED PAGE REPAINTS THE LEGACY CHROME THROUGH THE STORE (UI redesign S2). A moved page's
 // controls call `rebuild()` and nothing else; the `brand` topic repaints its levers, its preview and the
@@ -1354,6 +1311,7 @@ const replaceWorking = (put: () => void): void => {
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
+  if (PRISM3_HOST === 'figma') { book.replaced(); undoAside = null; }
   resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
@@ -1365,13 +1323,119 @@ const replaceWorking = (put: () => void): void => {
 };
 
 /** A load the designer chose (an example, a design.md, a start-window path) that may replace unsaved edits (#1037). The
- *  brand it replaces is kept for Undo load when it had edits to lose; the guard asked first in that case. */
-const loadReplacing = (input: BrandInput, origin: Origin): void => {
-  const keep = stashForLoad(shownName(brandState));
+ *  brand it replaces is kept for Undo load when it was somebody's work; the guard asked first in that case (`replaceAsks`). */
+const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void => {
+  const stands = standingUndo();
+  const failed = stands ? undoFailure : restoreFailure;
+  const keep = stands ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'load';
   barChanged();
+};
+
+/** Whether this browser is keeping the brand (`saving.ts`), lent by the web's entry; null in the plugin, whose brand is
+ *  written to the file. */
+let saving: Saver | null = null;
+export const lendSaving = (s: Saver): void => { saving = s; };
+export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); };
+/** #6055, both answers leave a way back: Undo load holds the brand that was not picked, and one this tab can't open is
+ *  downloaded before it is replaced. The offer already standing can be this tab's own unsaved work: opening the newer
+ *  brand again keeps it on offer while nobody has edited the brand on screen since, and an offer that has to make way is
+ *  downloaded first, unless it holds the other tab's brand. */
+let openedOver: UndoLoad | null = null;   // the offer made by opening the newer brand: this tab's work
+let theirs: UndoLoad | null = null;       // the offer made by keeping this one: the other tab's brand
+const spareOffer = (next: UndoLoad | null): void => { if (undoLoad && undoLoad !== next && undoLoad !== theirs) download(...briefFile(undoLoad.input)); };
+const openOtherTabs = (): void => {
+  const s = saving!.takeOther();
+  // A brand this tab can't open: a reload says why, on the saved-brand notice, and the leave prompt guards the work here.
+  if (s.kind !== 'brand') { spareOffer(null); location.reload(); return; }
+  const mine = standingUndo() ?? (undoLoad === openedOver ? undoLoad : null) ?? (firstRun() ? null : stashForLoad(shownName(brandState), true));
+  spareOffer(mine);
+  home = null;
+  replaceWorking(() => restoreInput(s.input, provenanceOf(s.origin, s.baseline), s.input));
+  undoLoad = openedOver = mine;
+  undoBy = 'load';
+  barChanged();
+};
+const keepThisTabs = (): void => {
+  const s = saving!.takeOther();
+  if (s.kind === 'refused' || s.kind === 'unreadable') download(...savedFile(s));
+  saving!.keepMine(lastGoodInput, provenance);
+  if (s.kind !== 'brand') return;
+  spareOffer(null);
+  undoLoad = theirs = { input: s.input, provenance: provenanceOf(s.origin, s.baseline), lastGood: s.input, name: shownName(s.input) };
+  undoBy = 'load';
+  barChanged();
+};
+
+/** WORK NOT IN THE FILE YET, KEPT ON THIS COMPUTER (Q5976.4.5, owner decision A, 2026-12-23; plugin only). Figma's close
+ *  can't wait or ask, so the unsaved work is sent to be kept as the person works (`keepWork`), and what an earlier session
+ *  kept is offered in the strip, never applied by itself. The main thread holds it (`apps/plugin/src/kept-edits.ts`). */
+let keptRead: { file: string; session: string; sets: readonly unknown[] } | null = null;
+/** Set once the kept work and the file's own brand have both been heard, and what is offered is known. */
+let keepReady = false;
+let notRead = false;
+let keptNow: 'all' | 'no-review' | 'none' = 'all';
+/** What has become of each offer (`state/kept-work.ts`), and the ones the Update file out is writing. */
+const book = PRISM3_HOST === 'figma' ? createKeptBook() : null!;   // the web build carries none of it
+let applyFrom: string[] = [];
+/** This session's own work that a Bring back took off the screen, while Undo load holds it. */
+let undoAside: string | null = null;
+const offerNow = (): Offer | undefined => (keepReady ? book.next(lastApplied, brandState) : undefined);
+
+/** The brand's unsaved work (somebody's, and not what the file holds) and Start's, or null. */
+const unsavedWork = (): KeptWork | null => {
+  const brand = !firstRun() && !restoreFailure && replaceAsks(brandState, provenance, lastApplied) && !isSaved(lastGoodInput, lastApplied);
+  const start = startWork();
+  return brand || start ? { v: 1, at: Date.now(), file: keptRead?.file ?? '',
+    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied, ...(earlierModeNames() ? { modesWere: earlierModeNames() } : {}) } } : {}), ...(start ? { start } : {}) } : null;
+};
+let keepTimer: ReturnType<typeof setTimeout> | null = null;
+let keptText: string | null = null;   // what was last sent; the first keep of a session is always sent
+/** Send it, at most every 300 ms, with the last change always sent: a drag moves the brand on every frame. */
+const keepWork = (): void => {
+  if (!keepReady || keepTimer) return;
+  keepTimer = setTimeout(() => {
+    keepTimer = null;
+    const now = unsavedWork();
+    const text = JSON.stringify(book.state(now && { ...now, at: 0 }));
+    if (text === keptText) return;
+    keptText = text;
+    const { own, gone } = book.state(now);
+    commit.keepEdits(own, gone);
+  }, 300);
+};
+const offersMoved = (): void => { syncErrorBar(); keepWork(); };
+const showOffer = (o: Offer): void => {
+  const drop = (): void => { if (o.sure) book.discard(o); else book.later(o); offersMoved(); };
+  const opens = o.brand ? openable(o.brand, lastApplied) : null;
+  if (o.brand && !opens) {
+    const text = briefFile(o.brand.input);
+    globalErr?.show(message('kept-work-cant-open', [o], () => { download(...text); }, drop));
+    return;
+  }
+  globalErr?.show(message('kept-work', [o, lastApplied, keptRead!.file], () => {
+    const here = unsavedWork(), hereFrom = book.from();
+    if (opens) {
+      // The brand on screen, edited or the file's own, goes to Undo load, as any load leaves it. Edits made this session are
+      // kept as well, since Undo load ends with the next edit.
+      const mine = standingUndo() ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied));
+      home = null;
+      replaceWorking(() => { restoreInput(opens.input, opens.provenance, opens.input); bringModeNames(o.brand!.modesWere); });
+      undoLoad = mine;
+      undoBy = 'load';
+      if (here?.brand) undoAside = book.aside({ v: 1, at: here.at, file: here.file, from: hereFrom, brand: here.brand });
+    }
+    // Start holding work of its own keeps it, and what was kept for Start is offered at the next opening.
+    if (o.start && !putStart(o.start)) {
+      if (!opens) { book.later(o); offersMoved(); return; }
+      if (JSON.stringify(here?.start) !== JSON.stringify(o.start)) book.aside({ v: 1, at: o.at, file: o.file, start: o.start });
+    } else if (o.start && !opens) setPage('start');
+    book.opened(o);
+    barChanged(); offersMoved();
+  }, drop));
 };
 
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
@@ -1386,9 +1450,11 @@ const resetBrand = (): void => {
 /** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
 const resetWith = (saved: BrandInput | null): void => {
   const name = shownName(brandState);
+  const failed = restoreFailure;
   let keep: UndoLoad | null = null;
   replaceWorking(() => { keep = resetToSaved(saved, name); });
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'reset';
   lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
   // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
@@ -1402,7 +1468,15 @@ const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
+  const failed = undoFailure, set = undoAside;
+  if (PRISM3_HOST === 'figma' && set) book.back(set);
+  // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
+  // is on offer in its turn, whichever way the person goes.
+  const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
+  // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
+  if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
@@ -1422,11 +1496,15 @@ let leaving: LeaveGuard | null = null;
  *  `provenance` is not set until `initSession` runs. The guard is made on the first call, not at load, so this module
  *  still imports with no `window` (#896, #5013). */
 export const syncLeaving = (): void => {
-  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance));
+  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance) || startHoldsWork()
+    // #6055: while this tab isn't saving, a brand with no edits can be lost too: an import, or a file's own.
+    || (!!saving && saving.state() !== 'on' && replaceAsks(brandState, provenance)));
 };
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);
+if (PRISM3_HOST === 'figma') { for (const t of ['brand', 'identity', 'origin', 'bar'] as const) subscribe(t, keepWork); watchStart(keepWork); }
+watchStart(syncLeaving);   // #6061: a scan's review with choices in it, and a pasted brief, ask before leaving too
 
 /** #4469: Export manifest's download. DRAFT, for owner approval. It names no brand and no file: the manifest holds this
  *  file's ids, and the name stays free of a file's or a client's name wherever the copy goes. */
@@ -1467,16 +1545,16 @@ const briefSlug = (): string => { const b = briefInput(); return String(b?.id ||
 /** Export the brief as design.md — round-trips straight back into Import. */
 const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
 
-/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base plus one overlay per mode, with no
+/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
  *
  *  The SAME `exportDtcg` the preview renders — one function, so the files the user gets cannot differ from the
  *  sample they were shown. With every setting at its default the output is byte-identical to the engine's
- *  committed base + overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
+ *  committed base, overlay and media overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
  *  written: it keeps every mode but the default inside `$extensions`, so it is internal (`export-settings.ts`).
  *
- *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303); a light-only brand's
- *  single base file stays a plain file. */
+ *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303). A light-only
+ *  brand's set is three files, its base and the two media overlays (#5790), so it is a ZIP too. */
 const exportTokens = (): void => {
   ensureThemeFresh();                   // #1196 — re-resolve if the namespace drifted since the last rebuild, so the tree's root and its refs agree
   const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
@@ -1488,8 +1566,8 @@ const exportTokens = (): void => {
  *  exporter the host provides (`state/component-specs-export.ts`): the plugin's at once, the web's from its chunk,
  *  loaded on this click (#3429). Off the last-good input, like the tokens, so a failing edit cannot reach it, and that
  *  input and the slug are read at the click, so an edit made while the chunk loads does not change what downloads.
- *  One ZIP, as the token set (three files since #1325). A chunk that fails to load downloads nothing and is
- *  logged; the dialog has no words for it yet (#3429, held for the owner). */
+ *  One ZIP, as the token set (three files since #1325). It is the one slow export, so it starts after a frame has drawn
+ *  the button busy: in the plugin the files are made in one go, which would hold that frame back. */
 /** The shadcn/ui or Tailwind theme for the brand on screen (the lane after #2997): `web-themes.ts`, the projector regen
  *  writes `out/shadcn/**` and `out/tailwind/**` with, over the same consumer set the token download writes
  *  (`buildOverlaySet`, no metadata). So a committed brand downloads exactly its committed files, which
@@ -1504,7 +1582,11 @@ const exportWebTheme = (which: 'shadcn' | 'tailwind'): void => {
   downloadSet(webThemeFilesOf(which), slug(), which);
 };
 
-const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoodInput, slug(), (files, name) => downloadSet(files, name, 'component-specs'));
+const exportComponentSpecs = async (): Promise<boolean> => {
+  const input = lastGoodInput, name = slug();
+  await new Promise<void>((drawn) => { afterFrame(drawn); });
+  return downloadComponentSpecs(input, name, (files, n) => downloadSet(files, n, 'component-specs'));
+};
 
 // design.md import (#160): the check, the file reader and the picker's types live in `state/start-input.ts` (S12), so
 // the brand menu's paste and the start window's paste are held by one check.
@@ -1518,13 +1600,14 @@ const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoo
  * replaced an hour of edits with no prompt (#1033; #1034 asks for the same treatment on its own
  * button). Nothing here is new mechanism: this is the four lines `stageImport` already had, with the
  * origin passed in instead of written on the spot, so there is ONE place that decides whether a
- * replacement needs confirming rather than one per writer.
+ * replacement needs confirming rather than one per writer. Since #5979 it asks `replaceAsks`, which adds a brand that is
+ * somebody's work without unsaved edits, such as the file's own.
  *
  * Reads `brandState`, the LIVE state, not `lastGoodInput` — an edit that currently fails to resolve is
  * still an edit the user would be upset to lose.
  */
 const stageLoad = (input: BrandInput, origin: Origin): void => {
-  if (!needsOverwriteConfirm(brandState, provenance)) { loadBrand(input, origin); return; }
+  if (!replaceAsks(brandState, provenance, lastApplied)) { (origin.kind === 'file' ? loadBrand : loadReplacing)(input, origin); return; }
   pendingLoad = { input, origin }; barChanged();
 };
 
@@ -1563,10 +1646,11 @@ const originLabel = (o: Origin, where: 'arriving' | 'atRisk'): string => {
 
 /** The overwrite confirm's sentence (#160/#722, generalized by #1033). The bar draws it (`shell/bar.ts`, S13.1)
  *  beneath the examples or in place of the import box; one sentence for all three writers that stage a load.
- *  Reaching here MEANS there are edits to lose (`stageLoad` loads straight through when there are not), so the
- *  sentence can name what they are edits *to* instead of asserting they exist (#722). */
-const overwriteText = (pending: { input: BrandInput; origin: Origin }): string =>
-  `Replace the current brand with ${originLabel(pending.origin, 'arriving')}? Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`;
+ *  With edits to lose, the sentence names what they are edits *to* (#722). With none (#5979, DRAFT), the brand is still
+ *  somebody's work, and the sentence says how to get it back; the file's own brand arriving offers no Undo load (#1037). */
+const overwriteConfirm = (pending: { input: BrandInput; origin: Origin }): Message =>
+  message('replace-brand', [originLabel(pending.origin, 'arriving'), isDirty(brandState, provenance) ? originLabel(provenance.origin, 'atRisk') : null,
+    pending.origin.kind === 'file' ? null : shownName(brandState)], () => barActions.replace(), () => barActions.cancelReplace());
 
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
@@ -1574,7 +1658,7 @@ const barChanged = (): void => {
   invalidate('bar');
   // #3697 Q-R9.1 A: a `file` load waiting on the confirm is drawn by the error strip, not the bar, so a change to the
   // pending load (staged, cancelled, or dropped as a menu closes) repaints the strip too.
-  if (heldRestore) syncErrorBar();
+  if (heldRestore || (PRISM3_HOST === 'figma' && keepReady)) syncErrorBar();
 };
 
 /** An added brand's swatch: its primary palette's color, else the file's own primary. The palette's name is the engine's
@@ -1586,6 +1670,7 @@ const brandSwatch = (slug: string, mode: string): string =>
 const barRead = (): BarView => ({
   // #2915: the display name the Brand name field edits, else the id as written.
   brand: { name: shownName(brandState), hex: hex(oklchToRgb(brandState.primary)) },
+  none: firstRun(),
   menuOpen: brandMenuOpen,
   // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
   brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
@@ -1593,82 +1678,61 @@ const barRead = (): BarView => ({
     hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(brandState.primary)),
     desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
   }]),
-  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: overwriteText(pendingLoad) } : null,
+  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: lineOf(overwriteConfirm(pendingLoad)) } : null,
   // #2909: Export is an area, so its content shows for as long as the area is open, whatever else (the brand menu, a
   // download) closes. The one mechanism that holds it open (#2995, nit 4).
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  undo: undoLoad ? { hint: undoHint(undoLoad), by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 
-/** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
- *  tsx (`test-export-settings.ts`). Two levels, artifact then settings: that is what let `design.md` have no settings
- *  as a legible answer. The preview is the REAL `projectDtcg` (through `exportPreview`) over a six-token sample of the base file, never a second renderer. */
-const exportView = (): ExportView => {
-  const artifact = ARTIFACTS.find((a) => a.id === exportArtifact)!;
-  // `visibleSettings` filters the ONE list by artifact and source (#720). Never a per-source list.
-  const settings = visibleSettings(exportArtifact, exportSource);
-  const right: ExportBlock[] = [];
-  const themeFmt = themeOn();
-  if (themeFmt) {
-    const names = webThemeFilesOf(themeFmt).map((f) => f.name);
-    right.push({ kind: 'cap', text: filesCap(names.length) });
-    right.push({ kind: 'files', text: names.join('\n') });
-    if (restoreFailure) right.push({ kind: 'note', text: THEME_NONE, hook: 'export-restore-note' });
-  } else if (exportArtifact === 'dtcg') {
-    ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
-    const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
-    const files = exportFileNames(tree, slug(), exportSettings, exportMetadata);
-    right.push({ kind: 'cap', text: filesCap(files.length) });   // #4190 V5 A: the system's voice
-    // Every name, up to a point, then a count; `title` keeps the full list one hover away.
-    right.push({ kind: 'files', text: files.length <= 4 ? files.join('\n') : `${files.slice(0, 3).join('\n')}\n+${files.length - 3} more`, title: files.join('\n') });
-    if (restoreFailure) right.push({ kind: 'note', text: TOKENS_NONE, hook: 'export-restore-note' });
-    right.push({ kind: 'cap', text: 'A few tokens, shaped by these settings' });
-    // One block PER FILE, with the name above it when there are several, never the texts concatenated.
-    const prev = exportPreview(tree, slug(), exportSettings, exportMetadata);
-    right.push({ kind: 'previews', files: prev.map((f) => ({ name: prev.length > 1 ? f.name : null, text: f.text })) });
-  } else if (exportArtifact === 'component-specs') {
-    const names = componentSpecsFileNames(slug());
-    if (names) {
-      right.push({ kind: 'cap', text: filesCap(names.length) });
-      right.push({ kind: 'files', text: names.join('\n') });
-    } else right.push({ kind: 'note', text: SPECS_WEB_OFF });
-    if (restoreFailure) right.push({ kind: 'note', text: SPECS_NONE, hook: 'export-restore-note' });
-  } else {
-    if (briefInput()) {
-      right.push({ kind: 'cap', text: '1 file' });
-      right.push({ kind: 'files', text: `${briefSlug()}.design.md` });
-    }
-    right.push({ kind: 'note', text: 'The few inputs this brand is generated from: colors, type and key settings. The engine derives everything else.' });
-    // #1994: say whose brand this is when it is not the one on screen, or why there is none to export.
-    if (restoreFailure) right.push({ kind: 'note', text: restoreFailure.brand ? BRIEF_IS_FAILED : BRIEF_NONE, hook: 'export-restore-note' });
-  }
-  // Owner (#2007): after a failed restore the tokens on hand are the DEMO's, so that download is off too.
-  const off = exportArtifact === 'design-md' && !briefInput() ? BRIEF_NONE : themeFmt && restoreFailure ? THEME_NONE : exportArtifact === 'dtcg' && restoreFailure ? TOKENS_NONE
-    : exportArtifact === 'component-specs' && !componentSpecsFileNames(slug()) ? SPECS_WEB_OFF
-    : exportArtifact === 'component-specs' && restoreFailure ? SPECS_NONE : null;
+/** The token files' options, the list of what they write, and a sample. The preview is the REAL `projectDtcg` (through
+ *  `exportPreview`) over a six-token sample of the base file, never a second renderer. */
+const tokenOptions = (): NonNullable<ExportRow['options']> => {
+  ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
+  const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
+  const files = exportFileNames(tree, slug(), exportSettings, exportMetadata);
   return {
-    artifacts: ARTIFACTS.map((a) => ({ id: a.id, label: a.label, on: a.id === exportArtifact })),
-    desc: themeFmt ? FORMAT_DESC[themeFmt] : artifact.desc,
     settings: [
-      // The format first (the lane after #2997): with a theme chosen, the token files' shape settings do not apply.
-      ...(exportArtifact === FORMAT_OPTION.artifact ? [{ key: FORMAT_OPTION.key, label: FORMAT_OPTION.label, desc: FORMAT_OPTION.desc,
-        options: FORMAT_OPTION.options.map((o) => ({ value: o.value, label: o.label, on: o.value === exportFormat })) }] : []),
-      ...(themeFmt ? [] : settings).map((s) => ({ key: s.key, label: s.label, desc: s.desc,
+      // `visibleSettings` filters the ONE list by artifact and source (#720). Never a per-source list.
+      ...visibleSettings('dtcg', exportSource).map((s) => ({ key: s.key, label: s.label, desc: s.desc,
         options: s.options.map((o) => ({ value: o.value, label: o.label, on: exportSettings[s.key] === o.value })) })),
       // #2552: the metadata option rides the settings list's controls, but it is not a shape setting (see its def).
-      ...(exportArtifact === METADATA_OPTION.artifact && !themeFmt ? [{ key: METADATA_OPTION.key, label: METADATA_OPTION.label, desc: METADATA_OPTION.desc,
-        options: METADATA_OPTION.options.map((o) => ({ value: o.value, label: o.label, on: (o.value === 'on') === exportMetadata })) }] : []),
+      { key: METADATA_OPTION.key, label: METADATA_OPTION.label, desc: METADATA_OPTION.desc,
+        options: METADATA_OPTION.options.map((o) => ({ value: o.value, label: o.label, on: (o.value === 'on') === exportMetadata })) },
     ],
-    // Said out loud rather than left as an empty area: silence reads as a loading state or a bug.
-    none: settings.length ? null : exportArtifact === 'component-specs' ? SPECS_NO_SETTINGS : 'Nothing to set — the brief is written one way.',
-    right,
-    // #3553 Q-UI8 A: the word alone; the bar draws the vendored download icon before it.
-    go: { text: exportArtifact === 'design-md' ? 'Download brief' : exportArtifact === 'component-specs' ? 'Download component specs' : (themeFmt && WEB_THEME_GO[themeFmt]) || 'Download tokens', off },
+    cap: filesCap(files.length),   // #4190 V5 A: the system's voice
+    files,
+    sampleCap: 'A few tokens, shaped by these settings',
+    sample: exportPreview(tree, slug(), exportSettings, exportMetadata).map((f) => ({ name: f.name, text: f.text })),
   };
 };
+
+/** One row of the Export page. */
+const exportRow = (id: ArtifactId, name: string, desc: string): ExportRow => {
+  const off = id === 'design-md' ? !briefInput() : !!restoreFailure || (id === 'component-specs' && !componentSpecsFileNames(slug()));
+  // The rows for a brand that can't be exported list nothing: the files on hand would be the demo's (#2007).
+  let options: ExportRow['options'] = null, broken = false;
+  // #6059: the list makes the files, so a brand the engine takes but can't write would throw while the page is drawn.
+  if (id === 'dtcg' && !off) try { options = tokenOptions(); } catch { broken = true; }
+  const zip = (kind: string, n: number): string => `${slug()}.${kind}.zip · ${n} files`;
+  const file = off || broken ? null : id === 'shadcn' ? zip('shadcn', 2) : id === 'tailwind' ? `${slug()}.tailwind.theme.css`
+    : id === 'dtcg' ? zip('tokens', options!.files.length) : id === 'design-md' ? `${briefSlug()}.design.md` : zip('component-specs', componentSpecsFileNames(slug())!.length);
+  const note = id === 'design-md' ? (restoreFailure ? { text: restoreFailure.brand ? BRIEF_IS_FAILED : BRIEF_NONE, hook: 'export-restore-note' } : null)
+    : restoreFailure ? null   // said once, over the cards
+    : (id === 'shadcn' || id === 'tailwind') && !(rp.modes as readonly string[]).includes('dark') ? { text: THEME_LIGHT_ONLY, hook: 'export-light-only-note' }   // #5978
+    : id === 'component-specs' && off ? { text: SPECS_WEB_OFF, hook: 'export-specs-note' } : null;
+  return { id, name, desc, file, note, options, off, busy: exportState(id) === 'busy', failed: !off && (broken || exportState(id) === 'failed') };
+};
+
+/** The Export page's content, from `export-settings.ts`, which is pure and tested under tsx (`test-export-settings.ts`):
+ *  a card for each group, a row and one press for each download (#5484 Q-EX1 A). */
+const exportView = (): ExportView => ({
+  note: restoreFailure ? FILES_NONE : null,
+  groups: exportGroups(commit.isFigma ? 'plugin' : 'web').map((g) => ({ ...g, rows: ARTIFACTS.filter((a) => a.group === g.id).map((a) => exportRow(a.id, a.label, a.desc)) })),
+});
 
 /** What the bar's controls run: each is the body the old control ran, ending in `barChanged()`. */
 const barActions: BarActions = {
@@ -1698,18 +1762,18 @@ const barActions: BarActions = {
   reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
-  artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },
   setting: (key, value) => {
-    if (key === FORMAT_OPTION.key) exportFormat = value as ExportFormat;
-    else if (key === METADATA_OPTION.key) exportMetadata = value === 'on';
+    forgetFailed('dtcg');
+    if (key === METADATA_OPTION.key) exportMetadata = value === 'on';
     else exportSettings = { ...exportSettings, [key]: value };
     barChanged();
   },
-  download: () => {
-    // The Export area stays drawn (`exportOpen` in `barRead`, #2909).
-    exportMenuOpen = false; barChanged();
-    if (exportArtifact === 'design-md') exportDesignMd(); else if (exportArtifact === 'component-specs') void exportComponentSpecs();
-    else if (themeOn()) exportWebTheme(themeOn()!); else exportTokens();
+  download: (id) => {
+    const make: Readonly<Record<ArtifactId, () => void | Promise<boolean>>> = {
+      shadcn: () => exportWebTheme('shadcn'), tailwind: () => exportWebTheme('tailwind'), dtcg: exportTokens,
+      'design-md': exportDesignMd, 'component-specs': exportComponentSpecs,
+    };
+    void runExport(id, make[id as ArtifactId], barChanged);
   },
 };
 
@@ -1751,7 +1815,7 @@ const closeOpenDetail = (): void => { if (host.openDetail === null) return; setH
 
 /** The static pending texts, one per write that has one: the page rows' pills and the Activity drawer's
  *  phase line read the same words. */
-const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing the style guide…', specs: 'Drawing specs…' } as const;
+const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing style guides…', specs: 'Drawing specs…', remap: 'Changing layers…' } as const;
 /** The style guide's live pending text (#1778), for the Activity drawer: the table being drawn, counted from 1. Before
  *  the first reading, and from a host build older than this one, the pre-#1778 string. The reading is the panel's own
  *  run's, or else an agent's (owner decision Q19 b): one text for both. */
@@ -1840,7 +1904,11 @@ const pruneShort = (v: { ok: boolean; applied: boolean; count: number }): string
 let activityRun: { readonly n: number; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
   readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null;
   /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
-  readonly took?: string | null } | null = null;
+  readonly took?: string | null;
+  /** #5866: the toast's words for it, whether the person stopped it, and whether it left something to look at. */
+  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
+  /** #6419: how each set the update reached went, and the title of the first version the run saved, its way back. */
+  readonly results?: readonly SetResult[]; readonly version?: string } | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
 const OP_OF_STEP: Readonly<Record<StepKey, OpKey>> = { setup: 'filesetup', theme: 'apply', update: 'components', sets: 'components', guides: 'styleguide', specs: 'specs', cover: 'components' };
@@ -1848,7 +1916,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null,
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results),
     steps: r.steps.map((step, i) => {
       const title = STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -1897,7 +1965,7 @@ const activityReading = (): ActivityReading => {
         opReading('styleguide', host.styleGuideState === 'pending', verdictOf(host.styleGuideState), () => ({ phase: styleGuidePendingText(), progress: null, strip: host.styleGuideState === 'pending' ? host.styleGuideProgress : agentReading('styleguide') }))),
       prune: opReading('prune', !!host.pruneBusy,
         pv ? { state: pv.ok ? 'ok' : 'bad', ref: pv, verdict: pruneShort(pv), summary: pv.summary }
-          : pp ? { state: 'ok', ref: pp, verdict: pruneShort({ ok: true, applied: false, count: pp.count }), summary: pp.summary } : null,
+          : pp ? { state: 'ok', quiet: true, ref: pp, verdict: pruneShort({ ok: true, applied: false, count: pp.count }), summary: pp.summary } : null,
         fixed(host.pruneBusy === 'delete' ? 'Removing…' : host.pruneBusy === 'preview' ? 'Checking…' : null)),
       readback: opReading('readback', false, readbackOf(), fixed(null)),
       // #2830 Q713 A: Documentation › Specs' Draw specs has a row of its own, like Style guides: "Drawing specs…" while
@@ -1907,10 +1975,12 @@ const activityReading = (): ActivityReading => {
       override: opReading('override', false, verdictOf(host.overrideState), fixed(null)),
       // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits". Only an agent runs them, as Color override.
       layeredits: opReading('layeredits', false, verdictOf(host.layerEditsState), fixed(null)),
+      // #5563: the panel's Remap run.
+      remap: opReading('remap', host.remapState === 'pending', ((v) => v && { ...v, ...(typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && remapShowing() ? { quiet: true as const } : {}) })(verdictOf(host.remapState)), () => ({ phase: PENDING_TEXT.remap, progress: host.remapProgress })),
     },
     detail: host.openDetail,
     refused: host.refused,
-    update: runReading(),
+    update: PRISM3_HOST === 'figma' ? runReading() : null,   // only the plugin runs an update; the web build drops its words here
   };
 };
 
@@ -1983,19 +2053,13 @@ let bootRestoreSeen = false;
 /** #3697 R9: the file's brand, held because the boot read arrived after the designer had acted; null when none is held. */
 let heldRestore: BrandInput | null = null;
 /** #4206: the migration note for the held brand, shown once it loads; and the note for the brand on screen. */
-let heldMigrated: string | null = null;
-let migratedNote: string | null = null;
+let heldMigrated: Message | null = null;
+let migratedNote: Message | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
 /** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
-export const showMigratedNote = (line: string): void => { migratedNote = line; syncErrorBar(); };
+export const showMigratedNote = (notes: readonly string[], saved: boolean): void => { migratedNote = message('saved-brand-updated', [notes, saved], closeMigratedNote); syncErrorBar(); };
 /** #3697 R9: the designer has acted — chosen a brand (the sibling guards' identity test) or edited the placeholder. */
 const userActed = (): boolean => provenance !== bootProvenance || isDirty(brandState, bootProvenance);
-/** #3697 R9: the strip's offer while a late restore is held. OWNER DECISION: copy — a DRAFT to `docs/voice-standard.md`,
- *  a placeholder until approved. So is drawing it in the error strip, which is the strip that already carries an action. */
-export const LATE_RESTORE = {
-  line: 'This file holds a saved brand. Your choice came first, so it stays on screen.',
-  action: 'Load the file\'s brand',
-} as const;
 /** #3697 R9, Q-R9.1 A: the offer taken. It goes through `stageLoad`, the one place that decides whether a replacement
  *  needs confirming (#1033): with unsaved edits it stages the load and the strip shows the replace confirm in the offer's
  *  place (`syncErrorBar`); with none it loads straight away. The held brand stays held until it loads, so a Cancel puts
@@ -2021,22 +2085,11 @@ const failedBrandOf = (input: unknown): BrandInput | null => {
 };
 const BRIEF_IS_FAILED = "This is the file's saved brand, which didn't open, not the demo brand on screen.";
 const BRIEF_NONE = "Nothing to export: this file's saved brand couldn't be read.";
-const TOKENS_NONE = "Off after a failed restore: these tokens would be the demo brand's, not this file's.";
-/** #3425 (DRAFT wording for the owner, Q3425.1); "component contracts" since #1325 (Q-CC1 A, DRAFT). */
-const SPECS_NONE = "Off after a failed restore: these component specs would be the demo brand's, not this file's.";
-const SPECS_NO_SETTINGS = "Nothing to set — the component specs follow this brand's component settings.";
-// The web themes' two notes (DRAFT wording for the owner), in the specs' pattern.
-/** The web themes' download buttons (DRAFT wording for the owner). */
-const WEB_THEME_GO: Readonly<Record<'shadcn' | 'tailwind', string>> = { shadcn: 'Download shadcn/ui theme', tailwind: 'Download Tailwind theme' };
-const THEME_NONE = "Off after a failed restore: this theme would be the demo brand's, not this file's.";
+/** Over the cards after a failed restore (DRAFT): the approved line for each file, said once for the rows it turns off. */
+const FILES_NONE = "Off after a failed restore: these files would be the demo brand's, not this file's.";
+/** #5978, DRAFT: a brand with Dark off exports a theme with light alone. */
+const THEME_LIGHT_ONLY = 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.';
 const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from the component definitions, which the web Studio leaves out.';   // a fallback no host reaches since #3429: the plugin provides the exporter, the web a loader
-/** The error bar after a failed restore, by kind (owner, 2026-10-02). Every kind says "until a brand loads": the
- *  owner's words (#4222, 2026-11-19), though a rebuild that resolves also ends `unresolved`. */
-const RESTORE_BAR: Record<RestoreFailure['kind'], (reason: string) => string> = {
-  unresolved: () => "This file's saved brand didn't resolve. Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.",
-  rejected: () => "This file's saved brand didn't resolve. Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.",
-  unreadable: (r) => `This file's saved brand couldn't be read: ${r} Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.`,
-};
 /** The tooltip on every write that is off after a failed restore: one wording for every kind (owner). */
 const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.";
 
@@ -2044,7 +2097,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), undefined, earlierModeNames()); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2054,7 +2107,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all, earlierModeNames()); modesLanded = modesPosted();
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
@@ -2223,7 +2276,7 @@ const panelsClean = (confirm: boolean, hold?: readonly string[], specs = false):
   const slot = specs ? 'specsClean' : 'panelsClean';
   if (!commit.isFigma || host[slot].busy) return;
   if (confirm && (updateRun || restoreFailure)) return;
-  setHost({ [slot]: { ...host[slot], busy: confirm ? 'remove' : 'count' } });
+  setHost({ [slot]: { ...host[slot], busy: confirm ? 'remove' : 'count', verdict: null, unread: null } });
   invalidate('host:update');
   commit.postPanelsClean(confirm, hold, specs);
 };
@@ -2262,7 +2315,7 @@ const panelBrand = (theme: boolean): BrandInput | undefined => brandFor(theme, p
 const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.includes('theme');
 const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover);
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes);
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
@@ -2280,11 +2333,14 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #4859 (option C, replacing Q3170.6 A): the strip draws no result line. The run's words, tone and elapsed time go to
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
-    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length }) : null;
+    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results) }) : null;
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
-      activityRun = { ...activityRun, done: true, kind: line?.tone ?? worst, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null };
+      const kind = line?.tone ?? worst, stopped = !!line?.stopped;
+      const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
+      activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
+        say: line && (stopped || (kind === 'ok' && !look)) ? line.say : null };
     }
     // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
     // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
@@ -2303,7 +2359,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #3129 Q3129.2 A, Q3129.3 A: the run ends with a queue write of no ids, which clears the keys of the sets the file
     // now holds and of the defs the engine no longer builds. A set the run built has had its key cleared already.
     commit.postAddQueue([], false);
-    commit.requestFileSets(panelBrand(runTheme(steps)));
+    askFileSets(runTheme(steps));
     commit.requestHandEdits();
     updateChanged();
     return;
@@ -2344,18 +2400,21 @@ const startStep = (): void => {
 const keepGuides = (drawn: readonly string[]): void => {
   const d = host.docSettings, c = host.styleGuideCatalog;
   const rec = d && c && !c.error ? recordAfter(c.catalog, readSaved(d.styleGuide), drawn) : null;
-  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec });
+  // #5817: `guidesDrawn`: the file keeps its own style-guide settings, less these tables from its queue.
+  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec, guidesDrawn: drawn });
 };
 const STEP_OF_OP: Partial<Record<OpKey, StepKey>> = { filesetup: 'setup', apply: 'theme', components: 'sets', styleguide: 'guides', specs: 'specs' };
 const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void => {
   const step = updateRun ? stepOf(updateRun) : null;
   if (!step) return;
-  if (step === 'setup' && m.kind === 'file-setup-result') { endStep(m.ok, m.headline, false, true); return; }
+  if (step === 'setup' && m.kind === 'file-setup-result') { endStep(m.ok, m.headline, m.completed === true, true); return; }
   // #4876: a run that drew every spec, some with a note, did all it was asked (`completed`).
   if (step === 'specs' && m.kind === 'component-update-result') { endStep(m.ok, m.headline, m.completed, true); return; }
   if (step === 'theme' && m.kind === 'apply-result') { endStep(m.ok, m.headline, false, true); return; }
   if ((step === 'update' || step === 'cover') && updatePhase === 'recheck' && m.kind === 'update-check') {
     const u = inPlaceOf(step)!;
+    // #6014: Stop pressed while the sets were checked again. The host's own words for a Stop before the first write.
+    if (updateRun!.stopping) { updatePhase = null; endStep(false, '⚠ stopped before writing: nothing updated'); return; }
     // #3421: a set reviewed as blocked only by Theme's variables and styles reads otherwise now that Theme wrote them.
     const same = !m.error && recheckHolds(u.defs, updateReviewed, m.sets);
     if (!same) { updatePhase = null; endStep(false, m.error ?? UPDATE_MOVED); return; }
@@ -2364,7 +2423,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
   // as past a To add step with problems (#3308). A set that stopped or was refused, or a stop asked for, still ends it.
-  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null); return; }
+  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null); return; }
   // The build queue posts its sets one after another (`runAfterResult`); the step ends with the queue.
   // #3308: a queue that built every set, some with problems, did all it was asked: the run goes on (`warn`). A set that
   // failed, or a stop that left sets unbuilt, still ends it.
@@ -2375,6 +2434,8 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
     guidesWait = false;
+    // #6065: a read that failed lists no tables, so the step would draw none and end as done. The tables stay due.
+    if (m.error) { endStep(false, `Couldn’t read the style guides: ${m.error}`, false, true); return; }
     // #4762: the queued tables the file lacks and the stale ones, read against the file's catalog as it is now, with
     // Documentation's saved options (Q2909.23 A).
     const rec = readSaved(host.docSettings?.styleGuide);
@@ -2422,11 +2483,17 @@ const recountDue = (): void => {
   dueTimer = setTimeout(() => {
     dueTimer = null;
     if (!liveShown()) return;
-    commit.requestDue(posted(), ++dueSeq);
+    commit.requestDue(posted(), ++dueSeq, earlierModeNames());
   }, DUE_DEBOUNCE_MS);
 };
-subscribe('brand', recountDue);
-subscribe('identity', recountDue);
+/** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before
+ *  that change, so nothing may say the file is up to date from it (`counting`). A recount asked for any other reason leaves
+ *  the held answer true, so it is not one of these. */
+let dueCovers = 0;
+const brandMoved = (): void => { dueCovers = dueSeq + 1; recountDue(); };
+const counting = (): boolean => commit.isFigma && liveShown() && (host.liveDue?.seq ?? 0) < dueCovers;
+subscribe('brand', brandMoved);
+subscribe('identity', brandMoved);
 // ---- the status strip (#3170 part 2, Q3170.1–6 A) -----------------------------------------------------------
 // What the strip says is `state/status-strip.ts`; here are the readings it is fed. The read after open, a page at a time
 // (cleared by the scan's `finish` reading, #5190: after the hand-edit pass, and after a failed read); and Update file's run, from its start to its end (#4859: no result line
@@ -2525,6 +2592,7 @@ const ownWriteView = (): AgentRunView | null => {
   if (!commit.isFigma || updateRun || host.agentWrite) return null;
   const view = (k: OpKey, more: Partial<AgentRunView> = {}): AgentRunView => ({ id: `own:${k}`, title: OP_TITLE[k], own: true, progress: null, item: null, clock: soloClock(`own:${k}`), stopsAfter: null, ...more });
   if (host.specsState === 'pending') return view('specs');
+  if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
   if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
   if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
   if (host.componentState !== 'pending') return null;
@@ -2532,26 +2600,34 @@ const ownWriteView = (): AgentRunView | null => {
   return view('components', { progress: many ? { done: many.results.length, total: many.ids.length } : host.componentProgress, item: run && currentOf(run) ? setName(currentOf(run)!) : null, stopsAfter: many ? 'set' : null });
 };
 /** #5823: how long the write out now has run, by its id: kept here, not in the drawer, so a drawer drawn mid-run says it. */
-let soloAt: { readonly id: string; readonly at: number } | null = null;
+let soloAt: { readonly id: string; readonly at: number; heard?: number; key?: string } | null = null;
 const soloClock = (id: string): string => {
   if (soloAt?.id !== id) soloAt = { id, at: Date.now() };
   return elapsed(Date.now() - soloAt.at);
+};
+/** #5621: with how long ago it last moved: since its count or the set it is on last changed. One that counts nothing never
+ *  says so, since nothing here could tell that it had stopped. */
+const movedView = (v: AgentRunView | null): AgentRunView | null => {
+  if (!v || !soloAt || !v.progress) return v;
+  const key = `${v.progress.done}/${v.progress.total} ${v.item ?? ''}`;
+  if (soloAt.key !== key) { soloAt.key = key; soloAt.heard = Date.now(); }
+  return { ...v, moved: lastMoved(Date.now() - soloAt.heard!) };
 };
 /** #5823: the write out now beside Update file's run, an agent's or a person's; with neither, the clock starts over. */
 const soloViews = (): { agent: AgentRunView | null; own: AgentRunView | null } => {
   const agent = agentWriteView();
   const own = agent ? null : ownWriteView();
   if (!agent && !own) soloAt = null;
-  return { agent, own };
+  return { agent: movedView(agent), own: movedView(own) };
 };
 /** #2956: whether Theme was ticked when Update file last turned a set's updates off or back on: the read that follows
  *  measures against the brand that tick picks, as the checklist's own reads do. */
 let updatesOffTheme = false;
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
-    retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
+    retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, updatesOffError: host.updatesOffError,
@@ -2567,17 +2643,17 @@ const updateFileLend: UpdateFileLend = {
     } } : null,
     ...soloViews(),
   }),
-  stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else commit.postAgentStop(id); },
+  stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else if (id === 'own:remap') commit.stopRemap(); else commit.postAgentStop(id); },
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm, hold, specs) => panelsClean(confirm, hold, specs),
   queueSets,
-  check: (theme) => commit.requestFileSets(panelBrand(theme)),
+  check: askFileSets,
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
   run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure) return;
     updateStopped = null;
     updateReviewed = update?.checked ?? [];
-    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}) } : null, holdCover);
+    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
     writesMoved();
@@ -2748,6 +2824,17 @@ export const installStyles = (css: string): void => {
  *  the corner, so the dragged size is the pointer position plus this — the same small offset
  *  Figma's own resize sample uses. */
 const GRIP_INSET = 5;
+/** How far a held pointer moves before it is a drag and not a press. */
+const GRIP_SLOP = 4;
+/** What one arrow key press adds or takes away. */
+const GRIP_KEY_STEP = 40;
+/** #6333 (Q-AX2 A, owner decision 2026-12-24): what a press on the grip steps through. DRAFT sizes: the narrow layout,
+ *  the widest window that shows one pane, and the size the plugin opens at (`DEFAULT_SIZE`, `apps/plugin/src/main.ts`). */
+const WINDOW_SIZES = [
+  { name: 'Small', width: 380, height: 640 },
+  { name: 'Medium', width: 820, height: 720 },
+  { name: 'Large', width: 1280, height: 900 },
+] as const;
 
 /** Mount the plugin window's resize grip (#144). Attached to `body`, not `#app`, because `#app` is
  *  re-rendered wholesale on every state change and the grip must outlive that. Pointer capture is
@@ -2758,32 +2845,79 @@ const GRIP_INSET = 5;
  *  #4859 (the owner's decision on the issue): its mark is a chrome glyph in the chrome's glyph ink, where a legacy
  *  two-border corner read as a cropped icon; since #4879 (the owner's Q2) the conventional two diagonal lines (`gripGlyph`). */
 export const mountResizeGrip = (): void => {
-  const grip = el('div', 'p3-resize-grip');
+  const grip = el('button', 'p3-resize-grip');
+  grip.setAttribute('type', 'button');
   grip.dataset.p3 = 'resize-grip';
-  grip.title = 'Drag to resize the plugin window';
+  grip.setAttribute('aria-label', 'Resize the plugin window');
+  grip.title = 'Drag, press or use the arrow keys to resize the plugin window';
   grip.append(gripGlyph());
-  let dragging = false;
+  // The new size, said once the window has it: nothing else tells someone who can't see it move.
+  const said = el('div', 'p3-sr p3-live');
+  said.dataset.p3 = 'resize-said';
+  said.setAttribute('role', 'status');
+  let timer = 0;
+  const say = (name = ''): void => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { said.textContent = `${name && `${name}, `}${innerWidth} by ${innerHeight}`; }, 300);
+  };
+  let from: [number, number] | null = null;   // where a held pointer went down
+  let dragged = false;
+  let step: number | null = null;   // the last size pressed for, until a drag or a key picks another
   const sizeFrom = (e: PointerEvent): [number, number] => [e.clientX + GRIP_INSET, e.clientY + GRIP_INSET];
   grip.addEventListener('pointerdown', (e) => {
-    dragging = true;
+    from = [e.clientX, e.clientY];
+    dragged = false;
     grip.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
   grip.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!from) return;
+    if (!dragged && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < GRIP_SLOP) return;
+    dragged = true;
+    step = null;
     const [w, h] = sizeFrom(e);
     commit.requestResize(w, h, false);
   });
   // Pointer-up AND pointer-cancel both end the drag: cancel fires if the browser takes the
-  // gesture back, and without it `dragging` would stay true and the next hover would resize.
+  // gesture back, and without it `from` would stay set and the next hover would resize.
   const end = (e: PointerEvent): void => {
-    if (!dragging) return;
-    dragging = false;
+    if (!from) return;
+    from = null;
     if (grip.hasPointerCapture(e.pointerId)) grip.releasePointerCapture(e.pointerId);
+    if (!dragged) return;   // a press, which `click` answers
     const [w, h] = sizeFrom(e);
     commit.requestResize(w, h, true);   // commit → the host persists this size
   };
   grip.addEventListener('pointerup', end);
   grip.addEventListener('pointercancel', end);
+  // #6333 (Q-AX2 A): a press steps to the next size up, then round to small. The step is remembered, not read back from the
+  // window, because Figma stops the window at the screen: on a small one, large would otherwise be asked for forever.
+  grip.addEventListener('click', (e) => {
+    if (dragged && e.detail > 0) return;   // the click that ends a drag; Enter and Space carry no detail
+    const wider = WINDOW_SIZES.findIndex((x) => x.width > innerWidth);
+    step = step === null ? Math.max(0, wider) : (step + 1) % WINDOW_SIZES.length;
+    const { name, width, height } = WINDOW_SIZES[step];
+    commit.requestResize(width, height, true);
+    say(name);
+  });
+  // The arrow keys move the corner, as a drag does. A held key resizes as it repeats and is kept once, as it lifts.
+  let keyed: [number, number] | null = null;
+  const keep = (): void => {
+    if (!keyed) return;
+    commit.requestResize(...keyed, true);
+    keyed = null;
+    say();
+  };
+  grip.addEventListener('keydown', (e) => {
+    const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (!by || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    step = null;
+    keyed = [innerWidth + by[0] * GRIP_KEY_STEP, innerHeight + by[1] * GRIP_KEY_STEP];
+    commit.requestResize(...keyed, false);
+  });
+  grip.addEventListener('keyup', (e) => { if (e.key.startsWith('Arrow')) keep(); });
+  grip.addEventListener('blur', keep);
+  document.body.append(said);
   document.body.append(grip);
 };

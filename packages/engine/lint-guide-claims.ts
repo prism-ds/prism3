@@ -103,9 +103,17 @@
  *             must have been read by this arm. At least one guide makes the claim, so the arm cannot pass by having
  *             nothing to check, and a SELF-CHECK plants each wording, a floor and an approximation, each of which
  *             must fail by name, and the right count and a usage ("one component set"), which must pass.
+ *   DRAWER (#5980)  A guide names the Updates drawer as it is drawn. The Queue became cards with checkboxes (#5880) and
+ *             five guides kept the drawer before it, green, because the old names were still strings in `UPDATE_COPY`.
+ *             Two halves. RETIRED: names the drawer drew once, each beside what it draws now, authored here from the
+ *             issue and never read from the app, so neither a string left behind nor the run receipt, which still groups
+ *             by three of them, can vouch for one; bold or plain, one in a guide fails. UNREAD: an `UPDATE_COPY` string
+ *             nothing in the source trees reads is drawn nowhere, so it does not satisfy LABEL. A SELF-CHECK runs each
+ *             retired name, and the drawer's present words, through the same function.
  *   COMMANDS (#3555 G11)  The agent-link guide's "What an agent can do" table has a row for every command in
  *             `AGENT_COMMANDS`, read as text from `apps/plugin/src/agent-protocol.ts`. CITE checks the rows that exist;
- *             this checks the ones that are missing (`panels-clean` shipped with none).
+ *             this checks the ones that are missing (`panels-clean` shipped with none). `scan-facts` ships in every build
+ *             outside that list, so its row is asked for by its own name (#5980).
  *   AREA (#3669, owner Q203 A)  A guide, or a string the app draws, names a rail area as the rail draws it. Q-UI9 A
  *             renamed the Documentation area "Docs" on the rail, and running prose kept sending readers to
  *             "Documentation": LABEL holds only **bold** spans, and a fingerprint holds a block, not the word in it. The
@@ -266,6 +274,7 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap((e) => {
 });
 
 const lits: Lit[] = [];
+const sources: string[] = [];
 const perTree = new Map<string, number>();
 for (const tree of SOURCE_TREES) {
   const abs = join(ROOT, tree);
@@ -275,11 +284,27 @@ for (const tree of SOURCE_TREES) {
   for (const f of files) {
     const src = readFileSync(f, 'utf8');
     const rel = relative(ROOT, f);
+    sources.push(src);
     if (f.endsWith('.html')) scanHtml(src, rel, lits); else scanScript(src, rel, lits);
   }
   perTree.set(tree, lits.length - before);
 }
 for (const tree of SOURCE_TREES) if (!perTree.get(tree)) fail('SCOPE', `${tree} yielded no string literals: was it moved? The label arm reads it.`);
+
+// DRAWER, UNREAD (#5980) — the Updates drawer's strings that no source file reads. They are drawn nowhere, so their
+// literals leave the pool LABEL matches. Keys are read as text at the object's top level, and a read as `UPDATE_COPY.<key>`,
+// the only way the trees read one.
+const COPY_FILE = 'apps/studio/src/state/update-file.ts';
+const copyLines = readFileSync(join(ROOT, COPY_FILE), 'utf8').split('\n');
+const copyFrom = copyLines.findIndex((l) => l.startsWith('export const UPDATE_COPY = {'));
+const copyTo = copyLines.findIndex((l, k) => k > copyFrom && l.startsWith('}'));
+const copyReads = new Set(sources.flatMap((s) => [...s.matchAll(/\bUPDATE_COPY\.(\w+)/g)].map((m) => m[1])));
+const copyKeys = copyFrom < 0 ? [] : copyLines.slice(copyFrom + 1, copyTo).flatMap((l, k) => { const m = /^  (\w+):/.exec(l); return m ? [{ key: m[1], line: copyFrom + 2 + k }] : []; });
+if (copyKeys.length < 50) fail('DRAWER', `read ${copyKeys.length} UPDATE_COPY strings from ${COPY_FILE}, so this arm checked almost nothing`);
+const unread = copyKeys.filter((c) => !copyReads.has(c.key));
+const unreadLines = unread.map((c) => [c.line, (copyKeys.find((d) => d.line > c.line)?.line ?? copyTo + 1) - 1] as const);
+const unreadLits = new Set(lits.filter((l) => l.file === COPY_FILE && unreadLines.some(([a, b]) => l.line >= a && l.line <= b)));
+if (unreadLits.size) lits.splice(0, lits.length, ...lits.filter((l) => !unreadLits.has(l)));
 
 // ── MATCHING A LABEL ────────────────────────────────────────────────────────────────────────────────
 
@@ -886,7 +911,26 @@ const commands = commandsLit ? [...commandsLit[1].matchAll(/'([a-z-]+)'/g)].map(
 const linkGuide = guideFiles.includes('agent-link.md') ? readFileSync(join(guideDir, 'agent-link.md'), 'utf8') : '';
 const rows = new Set([...linkGuide.matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]));
 if (commands.length < 10) fail('COMMANDS', `read ${commands.length} commands from AGENT_COMMANDS in apps/plugin/src/agent-protocol.ts, so this arm checked almost nothing`);
+if (!rows.has('scan-facts')) fail('COMMANDS', 'docs/public/guides/agent-link.md: "What an agent can do" has no row for `scan-facts`, which ships in every build (SCAN_FACTS in apps/plugin/src/agent-protocol.ts)');
 for (const c of commands) if (!rows.has(c)) fail('COMMANDS', `docs/public/guides/agent-link.md: "What an agent can do" has no row for \`${c}\`, which AGENT_COMMANDS lists`);
+
+// DRAWER, RETIRED (#5980) — names the Updates drawer no longer draws, each with what it draws now. Authored from the issue.
+const RETIRED: readonly { readonly was: RegExp; readonly planted: string; readonly now: string }[] = [
+  { was: /Components · (?:added|out of date)/, planted: 'listed under **Components · added**', now: 'one group, "Components", where an added set reads "Added"' },
+  { was: /Docs · added/, planted: 'under **Docs · added**', now: 'the group "Docs"' },
+  { was: /Not in this update/, planted: 'waits under **Not in this update**', now: 'an unchecked row in its own group' },
+  { was: /\bits (?:\*\*)?Add\b/, planted: 'left out, with its Add', now: 'a checkbox on the row' },
+  { was: /✕/, planted: 'Remove it with its ✕', now: 'a checkbox on the row, and "Remove from queue" in its ⋯ menu' },
+  { was: /\*\*Remove\*\* in the Updates/, planted: "a row's **Remove** in the Updates drawer", now: '"Remove from queue", in the row\'s ⋯ menu' },
+  { was: /\bActivity\b/, planted: 'what Activity shows', now: 'the "History" tab' },
+];
+const retiredIn = (prose: string): string[] => RETIRED.flatMap((t) => { const m = t.was.exec(prose); return m ? [`names "${m[0].replace(/\*/g, '')}", which the Updates drawer no longer draws. It draws ${t.now}.`] : []; });
+for (const t of RETIRED) if (retiredIn(t.planted).length !== 1) fail('SELF-CHECK', `DRAWER: the retired name in "${t.planted}" was not named once, so the arm would pass a guide that uses it`);
+const DRAWN = 'Uncheck **Theme**, then **Components**, each marked "Added", and **Docs**. **Remove from queue** is in the ⋯ menu; **History** lists the run.';
+if (retiredIn(DRAWN).length) fail('SELF-CHECK', `DRAWER: the drawer's present words fail: ${retiredIn(DRAWN).join('; ')}`);
+for (const g of guideFiles) readFileSync(join(guideDir, g), 'utf8').split('\n').forEach((raw, k) => {
+  for (const f of retiredIn(raw.replace(/<!--[\s\S]*?-->/g, ' '))) fail('DRAWER', `${GUIDES}/${g}:${k + 1}: ${f}`);
+});
 
 // AREA (#3669, owner Q203 A) — an area is named as the rail draws it. The ORACLE is `RAIL_AREAS` as written in the
 // studio source, read as text; the SUBJECTS are the guides' prose and the source trees' string literals.
@@ -928,12 +972,13 @@ for (const doc of READER_DOCS) {
 
 // LLMS (#4537) — `docs/public/llms.txt` is the index an agent reads first, so it links everything the docs offer: every
 // page `docs/public/index.html` links, and every data file under `docs/public/reference/`. ORACLES: the page's own hrefs
-// and git's file list. SUBJECT: llms.txt's links. A guide's `.html` address is its `.md` file, and a folder is its index.
+// and git's file list. SUBJECT: llms.txt's links. A drawn page's `.html`
+// address (a guide, a release note, a report) is its `.md` file, and a folder is its index.
 const llmsText = readFileSync(join(ROOT, 'docs/public/llms.txt'), 'utf8');
 const llmsLinks = new Set([...llmsText.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]));
 const indexPages = [...new Set([...readFileSync(join(ROOT, 'docs/public/index.html'), 'utf8').matchAll(/href="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]))]
   .filter((h) => !/^[a-z]+:/i.test(h) && !/\.css$/.test(h) && h !== './' && h !== 'llms.txt')
-  .map((h) => (h.endsWith('/') ? `${h}index.html` : h.replace(/^(guides\/.+)\.html$/, '$1.md')));
+  .map((h) => (h.endsWith('/') ? `${h}index.html` : h.replace(/^((?:guides|releases|reports)\/.+)\.html$/, '$1.md')));
 const referenceFiles = [...tracked].filter((f) => f.startsWith('docs/public/reference/')).map((f) => f.slice('docs/public/'.length));
 if (indexPages.length < 10 || referenceFiles.length < 2) fail('LLMS', `read ${indexPages.length} page link(s) from docs/public/index.html and ${referenceFiles.length} reference file(s), expected 10 and 2 or more, so this arm checked almost nothing`);
 for (const p of indexPages) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/index.html links ${p}, and docs/public/llms.txt does not. An agent starts there and never finds the page: add it.`);
@@ -951,10 +996,11 @@ const ufShell = readFileSync(join(ROOT, 'apps/studio/src/shell/update-file.ts'),
 const ufState = readFileSync(join(ROOT, 'apps/studio/src/state/update-file.ts'), 'utf8');
 // #4992 S1: the Updates drawer's Queue draws its groups with `group('update-group-…' | 'update-item-…', UPDATE_COPY.<key>)`,
 // and Components · out of date's insets with `inset(…)` as before; both are read, in source order.
-const groupKeys = [...new Set([...ufShell.matchAll(/(?:inset|group)\('update-(?:group|item)-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)\)/g)].map((m) => m[1]))];
+// #5867: a group's count may follow its title, so a comma ends the key too.
+const groupKeys = [...new Set([...ufShell.matchAll(/(?:inset|group)\('update-(?:group|item)-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)[,)]/g)].map((m) => m[1]))];
 const groupTitle = (k: string): string | null => new RegExp(`^\\s+${k}: '([^']+)',`, 'm').exec(ufState)?.[1] ?? null;
 const ufGuide = guideFiles.includes('update-a-file-safely.md') ? readFileSync(join(guideDir, 'update-a-file-safely.md'), 'utf8') : '';
-if (groupKeys.length < 5) fail('GROUPS', `read ${groupKeys.length} groups from apps/studio/src/shell/update-file.ts, so this arm checked almost nothing`);
+if (groupKeys.length < 6) fail('GROUPS', `read ${groupKeys.length} groups from apps/studio/src/shell/update-file.ts, so this arm checked almost nothing`);
 if (!ufGuide) fail('GROUPS', `${GUIDES}/update-a-file-safely.md was not read`);
 for (const k of groupKeys) {
   const t = groupTitle(k);
@@ -1092,4 +1138,4 @@ if (fails.length) {
   console.error(`❌ ${TAG}: ${fails.length} failure${fails.length === 1 ? '' : 's'}\n${fails.map((f) => `  ✗ ${f}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}), each written by regen, ${COUNT_FIXTURES.length} COUNT fixtures; ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${indexPages.length} docs pages and ${referenceFiles.length} reference files, each linked from llms.txt (#4537); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831).`);
+console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}), each written by regen, ${COUNT_FIXTURES.length} COUNT fixtures; ${commands.length} agent-link commands (and scan-facts), each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${indexPages.length} docs pages and ${referenceFiles.length} reference files, each linked from llms.txt (#4537); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831); ${RETIRED.length} retired drawer names in no guide, and ${unread.length} UPDATE_COPY strings nothing reads left out of the labels (#5980).`);
