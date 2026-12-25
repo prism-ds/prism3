@@ -35612,9 +35612,10 @@ console.log(`\n#5484 — every Color and Type row: no doubled word, no shared ti
 // `out/prism3.tokens.json`, under its root; the pages show the Prism3 example brand. Every row that opens is opened, and
 // every ⓘ pressed. States a default page doesn't draw are reached by their own controls: icons unpaired, Solid hover
 // fill (with Text button hover on each setting), advanced Type, and a second mode (Dark).
-// MUTATIONS → by name: a Solid fill row titled from its group's key → `says the heading over it`; `pickerName` adding the kind after the first word again → `no name repeats a word`; the surface
-// rows named by their label alone → `no two rows open under one title`; `core.` dropped from a Type token → `every name
-// Copy gives`; the note's width left at what it opened with → `the note holds its Copy`.
+// MUTATIONS → by name: `pickerName` adding the kind after the first word again → `no name repeats a word`; a Solid fill
+// row titled from its group's key → `says the heading over it`; the surface rows named by their label alone → `says which
+// it is`; that and the foreground kind both dropped → `no two rows open under one title`; `core.` dropped from a Type token,
+// or a size row's Copy naming its group → `every name Copy gives`; the note's two width rules dropped → `the note holds`.
 // Solid hover fill emits roles the committed brand (a tinted wash) has none of, so that state is read against the CLI's own
 // emission of the same brief with `opaque-fill`, written to a folder of its own.
 const EMITTED = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
@@ -35638,8 +35639,8 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   try {
     const pane = page.locator('[data-p3="levers-pane"]');
     const PICKS = '[data-p3="levers-pane"] .p3-pick[aria-expanded]:not(:disabled)';
-    const bad = { doubled: new Set(), shared: new Set(), unreal: new Set(), note: new Set(), noName: new Set(), heading: new Set() };
-    const counts = { opened: 0, notes: 0, names: 0 };
+    const bad = { doubled: new Set(), shared: new Set(), unreal: new Set(), note: new Set(), noName: new Set(), heading: new Set(), kind: new Set() };
+    const counts = { opened: 0, notes: 0, names: 0, kinds: 0 };
     const sweep = async (state, from = EMITTED) => {
       step = state;
       const titles = new Map();
@@ -35663,6 +35664,9 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
         await hooks.click(page.locator(PICKS).nth(i));
         if (!got?.title) { bad.noName.add(`${state}: ${got?.row ?? i}`); continue; }
         counts.opened++;
+        // A background row and a foreground row share their labels, so each title says which it is. Expected by the row's id.
+        const kind = /^p3-surf-(?!floor)/.test(got.row) ? 'background' : /^p3-pick-(inverse-)?foreground-(primary|secondary|tertiary)$/.test(got.row) ? 'foreground' : null;
+        if (kind) { counts.kinds++; if (!got.title.toLowerCase().includes(kind)) bad.kind.add(`${state}: "${got.title}" (${got.row}) does not say ${kind}`); }
         // An Interactive picker names the heading over its row, as it reads on screen.
         if (!got.title.toLowerCase().includes(got.heading.toLowerCase())) bad.heading.add(`${state}: "${got.title}" under "${got.heading}"`);
         for (const t of [got.title, got.spoken]) if (t && DOUBLED.test(t)) bad.doubled.add(`${state}: "${t}"`);
@@ -35705,6 +35709,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(bad.doubled.size === 0, `${where}: #5484 no name repeats a word side by side (${[...bad.doubled].slice(0, 8).join(' | ') || 'none'})`);
     ok(bad.shared.size === 0, `${where}: #5484 no two rows open under one title (${[...bad.shared].slice(0, 8).join(' | ') || 'none'})`);
     ok(bad.heading.size === 0, `${where}: #5484 an open row says the heading over it (${[...bad.heading].slice(0, 6).join(' | ') || 'all do'})`);
+    ok(counts.kinds >= 12 && bad.kind.size === 0, `${where}: #5484 a background or foreground title says which it is (${counts.kinds} read; ${[...bad.kind].slice(0, 6).join(' | ') || 'all do'})`);
     ok(bad.unreal.size === 0, `${where}: #5484 every name Copy gives is a token the engine emits (${bad.unreal.size}: ${[...bad.unreal].slice(0, 30).join(', ') || 'all real'})`);
     ok(bad.note.size === 0, `${where}: #5484 the note holds its Copy and its close (${[...bad.note].slice(0, 6).join(' | ') || 'all do'})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
