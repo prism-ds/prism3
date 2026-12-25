@@ -859,7 +859,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const worst: Kind = all.some((x) => x.tone === 'bad') ? 'bad' : all.some((x) => x.tone === 'warn' || x.tone === 'skip') ? 'warn' : 'ok';
     const u = end?.reading;
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null, edits: u?.edits ?? 0, version: u?.version ?? null,
-      done: all.filter((x) => x.tone !== 'skip').length, total: all.length, seen: false,
+      done: all.filter((x) => x.tone === 'ok' || x.tone === 'warn').length, total: all.length, seen: false,
       // A stopped run that also left something to look at is said twice: by the toast, and by the button.
       toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped };
   };
