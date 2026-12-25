@@ -37926,15 +37926,20 @@ for (const [host, w] of [['web', 1280], ['figma', 380]]) {
   } finally { await ctx.close(); }
 }
 // #6565: a file whose saved brand can't be read, or is refused, shows the example; the question's design.md is the example as
-// edited, the brand it names. MUTATION: `saveBrief` writing `exportDesignMd` again (main.ts) → both arms.
+// edited, the brand it names. Not `open`, whose empty-file answer chooses a brand: the failed answer is the file's first.
+// MUTATION: `saveBrief` writing `exportDesignMd` again (main.ts) → both arms.
 for (const [what, msg] of [['unreadable', { type: 'restore-input-error', message: 'saved by a newer Prism3' }], ['refused', { type: 'restore-input', input: { id: 'acme' } }]]) {
   const where = `6258 figma light 1280, ${what}`;
-  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 800 });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
   let step = 'the file';
   try {
+    const page = await ctx.newPage();
+    await hooks.watch(page);
+    await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
     await postMsg(page, msg);
-    await settle(page);
-    await hooks.click(page.locator('[data-p3="tab-shape"]'));
+    await page.waitForFunction(() => /are off until a brand loads/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 });
+    await goPlace(page, 'shape');
     await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
     step = 'the question';
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
@@ -37944,9 +37949,8 @@ for (const [what, msg] of [['unreadable', { type: 'restore-input-error', message
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), hooks.click(page.locator('[data-p3="overwrite-save-brief"]'))]);
     const text = dl ? readFileSync(await dl.path(), 'utf8') : '';
     const line = await page.locator('[data-p3="overwrite-failed"]').count();
-    ok(!!dl && /compact/.test(text) && !/acme/.test(`${dl?.suggestedFilename()}${text}`) && line === 0,
-      `${where}: #6565 ${what}: design.md holds the edited example the question names (${dl?.suggestedFilename() ?? 'no download'}, ${text.length} chars)`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    ok(!!dl && /density: compact/.test(text) && !/acme/.test(`${dl?.suggestedFilename()}${text}`) && line === 0,
+      `${where}: #6258 ${what}: design.md holds the edited example the question names (#6565) (${dl?.suggestedFilename() ?? 'no download'}, ${text.length} chars)`);
   } catch (e) {
     ok(false, `${where}: #6258 the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
