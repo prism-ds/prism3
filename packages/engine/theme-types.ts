@@ -590,6 +590,9 @@ export type Theme = {
   /** The hero and brand palettes with no hue (`HUELESS_HERO_C`), where the brand set no action palette or step. A mode whose
    *  action color is one takes the strong end of gray. */
   huelessPalettes?: string[];
+  /** Set where the engine places danger, not the brand (`dangerPlaced`): Delete then keeps a distance from the main button
+   *  (`modes.ts`, `apartFrom`; #5976, owner Q-R10.5 B). */
+  dangerApart?: true;
   // Optional per-state link override (#1510) — pin how many rungs each engaged link state steps from the
   // resting link, floor-clamped; unset states keep the perceptual walk (#1486). See `LinkStateRungs`.
   linkStateRungs?: LinkStateRungs;
@@ -624,7 +627,7 @@ export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 // in #956: **a ground is not a value.** Setting one has to re-derive everything measured against it,
 // and only this layer runs early enough. `resolve()` feeds it to the same `bgLadder`/`fgLadder` pair
 // `base` uses, so one number moves `inverse.background.*`, `inverse.foreground.*` and every one of
-// the ~60 roles gated on the band together, each re-measured against where the band actually landed.
+// the roles gated on the band together, each re-measured against where the band actually landed.
 //
 // The override post-pass structurally cannot do this: it runs after all derivation and rewrites a
 // single role. Routed through it, an inverse band of `neutral 300` left 53 of 53 gated roles claiming

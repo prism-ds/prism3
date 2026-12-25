@@ -1274,10 +1274,10 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     const inks = [{ ink: 'white', worst: g.worstOnWhite }, { ink: 'black', worst: g.worstOnBlack }];
     const holds = inks.filter((x) => x.worst >= 4.5), drops = inks.filter((x) => x.worst < 4.5);
     const avoid = !drops.length
-      ? `White and black text both clear 4.5:1 at every sampled point (${r2(g.worstOnWhite)}:1 and ${r2(g.worstOnBlack)}:1 at worst); add a scrim for any other ink.`
+      ? `White and black text both clear 4.5:1 everywhere on the gradient (${r2(g.worstOnWhite)}:1 and ${r2(g.worstOnBlack)}:1 at worst); add a scrim for any other ink.`
       : holds.length
-        ? `Do not set ${drops[0].ink} body text directly on it — it drops to ${r2(drops[0].worst)}:1 at the worst sampled point, below 4.5:1. ${cap(holds[0].ink)} text clears ${r2(holds[0].worst)}:1 at every sampled point; use ${holds[0].ink} ink, or a scrim or solid container for ${drops[0].ink}.`
-        : `Do not set body text directly on it — white text drops to ${r2(g.worstOnWhite)}:1 and black text to ${r2(g.worstOnBlack)}:1 at the worst sampled point, below 4.5:1. Use a scrim or a solid container.`;
+        ? `Do not set ${drops[0].ink} body text directly on it — it drops to ${r2(drops[0].worst)}:1 at its worst point, below 4.5:1. ${cap(holds[0].ink)} text clears ${r2(holds[0].worst)}:1 everywhere on the gradient; use ${holds[0].ink} ink, or a scrim or solid container for ${drops[0].ink}.`
+        : `Do not set body text directly on it — white text drops to ${r2(g.worstOnWhite)}:1 and black text to ${r2(g.worstOnBlack)}:1 at its worst point, below 4.5:1. Use a scrim or a solid container.`;
     gradient[`gradient.${g.name}`] = {
       $description: nodeAt(`gradient.${g.name}`)?.$description ?? `Brand gradient — ${g.kind}${g.kind === 'linear' ? ` ${g.angle}°` : ` ${g.shape}`}, ${g.stops.length} stops.`,
       // AI/B-2: how the gradient materializes in Figma is host detail; it lives in the token's own

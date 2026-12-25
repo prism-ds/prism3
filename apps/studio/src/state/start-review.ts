@@ -79,6 +79,10 @@ export const START_COPY = {
   refused: (why: string): string => `The engine refused this draft: ${why}`,
   scanFailed: (why: string): string => (why ? `The scan stopped: ${why}` : 'The scan stopped'),
   notAReport: (why: string): string => `This file is not a scan Prism3 can read: ${why}`,
+  // #4869, DRAFT for the owner: the web fetches the review as a file of its own. It could not be had; and it came from a newer
+  // Studio than the page that is open.
+  reviewMissing: 'The review didn’t load. Check your connection, then open the scan again.',
+  reviewOutdated: 'The review didn’t load. Reload the page, then open the scan again.',
   scanAgain: 'Scan again',
   startOver: 'Start over',
   // #6061: DRAFT for the owner.
