@@ -39,7 +39,7 @@ import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEF
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
-import { inRedTerritory, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
+import { dangerCopiesPrimary, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
 import { autoPlaceStep, generateRamp, type Step } from './ramp';
 import { SHADOW_TINT_DEFAULT } from './theme-shadow';
 
@@ -160,7 +160,7 @@ const FIELD_FATE = {
   surfaces: 'mode', overrides: 'mode', modeAnchors: 'mode', modeLevers: 'dropped', modePalettes: 'dropped',
   status: 'mode', disabledStrategy: 'dropped', disabledMin: 'dropped', iconContrast: 'dropped',
   outlineInteraction: 'dropped', outlineHoverFill: 'dropped', outlineWash: 'dropped', neutralEmphasis: 'dropped',
-  raisedSurface: 'dropped', scrimStrength: 'dropped', rampStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
+  raisedSurface: 'dropped', scrimStrength: 'dropped', rampStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped', exactBrandColor: 'dropped',
   glassRoles: 'dropped', radioDot: 'dropped', strictInteractiveContrast: 'dropped', accentPalette: 'dropped',
   interactivePalettes: 'dropped', actionAnchorStep: 'dropped', destructiveAnchorStep: 'dropped', linkStateRungs: 'dropped',
   motionPersonality: 'mode', typography: 'mode', shadow: 'mode', layout: 'dropped', gradients: 'dropped',
@@ -187,7 +187,7 @@ const MOTION_FATE = {
 export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   root: 'prism', disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text', outlineInteraction: 'overlay-neutral',
   neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', rampStrength: 'held', secondaryTextGround: 'floor',
-  interactiveGround: 'floor', interactiveBorder: 'bold', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
+  interactiveGround: 'floor', interactiveBorder: 'bold', exactBrandColor: false, radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
   currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
   buttonMinWidthMultiplier: 2.25, buttonLabelWeight: 'emphasis', buttonTextHover: 'text', buttonBorderWeight: 'hairline', statusSubtleInks: false,
@@ -238,11 +238,12 @@ const keysOf = <T extends object>(a: T, b: T): (keyof T)[] => [...new Set([...Ob
 /** The palette a role draws from, as the engine resolves it (`theme-brand.ts`). */
 const actionOf = (b: BrandInput): string => b.roleColors?.action ?? b.actionPalette ?? 'primary';
 const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const satisfies Role[];
-/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger, else the
+/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger
+ *  where it sets Delete's step (`dangerCopiesPrimary`), else the
  *  engine's defaults (`theme-brand.ts`). */
 const statusSteps = (b: BrandInput, k: (typeof STATUS_ROLES)[number]): Step[] => {
   const s = b.status?.[k];
-  if (!s && k === 'danger' && inRedTerritory(b.primary.h, b.primary.c))
+  if (k === 'danger' && dangerCopiesPrimary(b))
     return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, hold: holdsStrength(b), ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
   const { h, chroma } = s ?? STATUS_DEFAULTS[k];
   return statusRamp(h, chroma);

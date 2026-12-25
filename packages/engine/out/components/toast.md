@@ -26,7 +26,7 @@ Shown on the default member: intent `neutral`.
 5. **Message** — The message. It wraps onto a second line rather than truncating.
 6. **Controls** — The action and the close button, at the end edge.
 7. **Action** (optional) — The action: a Button, text, small, on the inverse surface, reading "Action" until a designer names it. Off by default.
-8. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, small, showing the close glyph and named "Dismiss". On by default.
+8. **Close** (optional) — The close button: a neutral FlushIconButton, flush, small, showing the close glyph and named "Dismiss". On by default.
 
 ## Styles
 
@@ -99,7 +99,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `button`, `flush-icon-button-neutral`
+- **Built from:** `button`, `flush-icon-button`
 - **Instead, consider:** `dialog`, `field-message`, `banner`
 - **Replaces:**
   - an `alert()` after a save
@@ -189,7 +189,7 @@ Keyed by `intent`.
 ### Nesting and properties
 
 - `container/controls/action` nests `button` at `appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false`
-- `container/controls/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=inverse, state=rest`
+- `container/controls/close` nests `flush-icon-button` at `shape=flush, size=small, surface=inverse, tone=neutral, state=rest`
 - `container/content/glyphCell/successGlyph` nests `icon/status-success-solid`
 
 | Property | Type | Default |

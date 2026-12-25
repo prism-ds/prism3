@@ -95,7 +95,7 @@ const toCss = (v: unknown, type: string | undefined, leaves: Map<string, Leaf>, 
   if (typeof val === 'object' && !Array.isArray(val) && typeof (val as { value?: unknown }).value === 'number' && typeof (val as { unit?: unknown }).unit === 'string')
     return `${(val as { value: number }).value}${(val as { unit: string }).unit}`;
   if (typeof val === 'string') return type === 'fontFamily' ? val.split(',').map((f) => (/\s/.test(f.trim()) ? `"${f.trim()}"` : f.trim())).join(', ') : val;
-  if (Array.isArray(val) && type === 'fontFamily') return val.map((f) => `"${f}"`).join(', ');
+  if (Array.isArray(val) && type === 'fontFamily') return val.map((f) => (/\s/.test(f) ? `"${f}"` : f)).join(', '); // a quoted generic (`"serif"`) is a font by that name
   if (type === 'typography' && typeof val === 'object') {
     const t = val as Record<string, unknown>;
     const f = (k: string, ty?: string) => toCss(t[k], ty, leaves, root, depth + 1) ?? '';
@@ -448,7 +448,8 @@ export const browser = () => {
 };
 export const closeBrowser = async () => { if (browserP) { const b = await browserP; browserP = null; await b.close(); } };
 
-const oracleCss = (vars: Record<string, string>) => `:root{${Object.entries(vars).map(([k, v]) => `--${k}:${v};`).join('')}}`;
+/** The mode's values, with nothing in motion: a color read mid-transition is one nobody sees settle (#5703). */
+const oracleCss = (vars: Record<string, string>) => `:root{${Object.entries(vars).map(([k, v]) => `--${k}:${v};`).join('')}}*,*::before,*::after{transition:none!important;animation:none!important}`;
 
 export const scoreRun = async (html: string, report: string, o: Oracle): Promise<RunScore> => {
   const b = await browser();

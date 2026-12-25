@@ -78,7 +78,8 @@ End every build with a short ledger under four headings: **Used**, **Composed**,
 reviewer reads it to tell a faithful build from one that filled gaps, without reading the code first.
 
 - **Used:** each Prism3 component you placed, by its catalog `id`, and each token role you bound, by
-  name (`text.primary`, `interactive.primary.fill.rest`).
+  name (`text.primary`, `interactive.primary.fill.rest`). Add each size you wrote as a number because a component states it
+  and no token holds it, with that component's `id` (`rules.md`, rule 2).
 - **Composed:** each piece you built from Prism3 components and token roles because no single component
   is that piece, such as a settings row from `text.primary`, `text.secondary` and a `switch-row`. This is the
   plain layout or surface "Say what you can't build" allows. A substitute for a missing component is not

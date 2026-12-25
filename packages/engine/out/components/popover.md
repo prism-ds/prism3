@@ -23,7 +23,7 @@ Shown on the default member: placement `bottom`.
 2. **Header** (optional) — The header: the title, then the close button at the end edge. Shown by default.
 3. **Title box** — Holds the title, filling the header beside the close button.
 4. **Title** (optional) — The title: the popover's accessible name when it is shown. It wraps rather than truncating.
-5. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, small, labeled "Close", always showing the close icon. Shown by default.
+5. **Close** (optional) — The close button: a neutral FlushIconButton, flush, small, labeled "Close", always showing the close icon. Shown by default.
 6. **Body** — The body: a slot that holds whatever the popover needs, and the only part that scrolls.
 7. **Placeholder** — Placeholder content. Replace it with the text or components the popover holds.
 8. **Footer** (optional) — The footer: a Button group, inline, at the end edge. Off by default.
@@ -99,7 +99,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `flush-icon-button-neutral`, `button-group`
+- **Built from:** `flush-icon-button`, `button-group`
 - **Instead, consider:** `dialog`, `tooltip`, `menu`
 - **Often used with:** `button`, `button-neutral`, `icon-button`, `icon-button-neutral`, `link`, `text-field`, `select`, `checkbox-group`
 - **Replaces:**
@@ -184,7 +184,7 @@ Keyed by `placement`.
 
 ### Nesting and properties
 
-- `panel/header/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
+- `panel/header/close` nests `flush-icon-button` at `shape=flush, size=small, surface=default, tone=neutral, state=rest`
 - `panel/body` is a slot
 - `panel/footer` nests `button-group` at `layout=inline`
 

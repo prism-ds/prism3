@@ -10,7 +10,7 @@
  * 'selection' kept with nothing selected → `default/nothing selected …`; the frame count read from the listed frames →
  * `says/a page counts every frame …`.
  */
-import { SCOPE_COPY, SCOPE_READS, scopeDetail, scopeOf, type ScanScope } from './src/state/scan-scope';
+import { SCOPE_COPY, SCOPE_READS, canScan, scopeDetail, scopeOf, type ScanScope } from './src/state/scan-scope';
 
 let failed = 0;
 let executed = 0;
@@ -26,6 +26,9 @@ eq(scopeOf(null, at(1, true, 'Cart')), 'selection', '#5563 default/something sel
 eq(scopeOf(null, at(0, false, null)), 'page', '#5563 default/nothing selected: This page, never Whole file');
 eq(scopeOf('selection', at(0, false, null)), 'page', '#5563 default/Selection was picked and the selection went: This page');
 eq([scopeOf('page', at(1, true, 'Cart')), scopeOf('file', at(1, true, 'Cart'))], ['page', 'file'], '#5563 default/a picked page or file stands while the selection moves');
+// Q-FR2 A: Start offers the scan only when there is something to read.
+eq([canScan(null), canScan(at(0, false, null, { pages: 1, frameCount: 0 }))], [null, false], '#5484 offered/not known before the host answers, and not in an empty file');
+eq([canScan(at(0, false, null, { pages: 1 })), canScan(at(1, false, 'Icon', { pages: 1, frameCount: 0 })), canScan(at(0, false, null, { pages: 2, frameCount: 0 }))], [true, true, true], '#5484 offered/with a frame, a loose layer selected, or another page that may hold some');
 eq(scopeOf(null, null), 'selection', '#5563 default/before the host answers: Selection, which reads the page when nothing is selected');
 eq(SCOPE_READS, { selection: { from: 'selection' }, page: { from: 'current-page' }, file: { from: 'whole-file' } }, '#5563 reads/each choice asks for its own scope');
 eq(scopeDetail('selection', at(1, true, 'Checkout / Cart')), 'Checkout / Cart · 1 frame', '#5563 says/one frame, by name');
