@@ -34350,9 +34350,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const at3 = await under('[data-p3="start-blank"]');
     ok(near(at3), `#5484 ${where}: Start blank's question opens under its button, in view (${JSON.stringify(at3)})`);
     await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), { name: 'uploaded.design.md', mimeType: 'text/markdown', buffer: Buffer.from('---\nname: Uploaded\nid: uploaded\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n') });
-    await page.waitForFunction(() => document.querySelector('[data-p3="start-guard"]')?.getBoundingClientRect().top > document.querySelector('[data-p3="start-upload"]').getBoundingClientRect().top, null, WAIT).catch(() => {});
+    // The file is read before its question is drawn, and Start blank's question, still up, is below Upload too: 103px at 380,
+    // and 69 at 1280, which `near` would take. So Upload's own is the one that ends above Start blank.
+    const mine = await page.waitForFunction(() => { const r = (k) => document.querySelector(`[data-p3="${k}"]`)?.getBoundingClientRect(), g = r('start-guard'), up = r('start-upload'), blank = r('start-blank'); return !!g && g.top >= up.bottom && g.bottom <= blank.top; }, null, WAIT).then(() => true, () => false);
     const at5 = await under('[data-p3="start-upload"]');
-    ok(near(at5), `#5484 ${where}: Upload's question opens under its button, in view (${JSON.stringify(at5)})`);
+    ok(mine && near(at5), `#5484 ${where}: Upload's question opens under its button, in view (${JSON.stringify([mine, at5])})`);
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
     // S5 (owner): Discard wears Prism3's destructive button, its fill and label read from the emission. MUTATION: the
