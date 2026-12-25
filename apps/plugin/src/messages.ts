@@ -51,7 +51,10 @@ export type UiToMain =
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
     collisions?: Record<string, 'skip' | 'rename'>;
     /** #6009: the person's "Replace it" for the brand the last refusal's `brandMoved` was about, and for no later one. */
-    replace?: true }
+    replace?: true;
+    /** #5828: for each custom mode renamed or added in the panel, the names its Figma mode can have, newest first, so Theme
+     *  renames that one (`resolveModes`): none for a mode added since. Absent when every mode has its own. Never stored. */
+    modesWere?: Readonly<Record<string, readonly string[]>> }
   /** Materialise a COMPONENT SET into this file (#483) — the component tier's own action.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, NOT a flag on it, and that is the decision rather than a
@@ -235,7 +238,7 @@ export type UiToMain =
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. `unsaved` (#6009): whether
    *  `input` holds edits since the last save or load, as Reset reads it (`canReset`), so an agent's Theme never lands on them. */
-  | { type: 'due-request'; input?: BrandInput; seq: number; unsaved?: boolean }
+  | { type: 'due-request'; input?: BrandInput; seq: number; unsaved?: boolean; /** #5828: as `apply-theme` carries it. */ modesWere?: Readonly<Record<string, readonly string[]>> }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -346,7 +349,13 @@ export type PruneGroups = {
   pages?: string[];
   /** #6010: what is stale and stays because layers use it, one sentence each. Never a row: nothing here is removed. */
   kept?: string[];
+  /** #6140, #6415 (Q-HE7 A): the rows that start unticked, by the row's key (`style=<kind>/<name>`, `col=<collection>`,
+   *  `mode=<collection>/<mode>`), each with why. */
+  why?: Record<string, PruneWhy>;
 };
+/** Why a stale item may be a person's, or in use where Prism3 can't see. `edited`: renamed, or a copy (`of`: what it was copied
+ *  from). `published`: other files may use it. `unchecked`: nothing says Prism3 made it. */
+export type PruneWhy = { w: 'edited' | 'published' | 'unchecked'; of?: string };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
  *  name), a collection (its stale variables, or the stranded collection whole: `collections` names both), a mode of a
@@ -359,6 +368,8 @@ export type PruneHold = {
   furniture?: string[];
   /** #5392: an empty former page, by full page name. */
   pages?: string[];
+  /** #6140: the rows with a `why` that a person ticked, by key. The host keeps every other one, whoever confirms. */
+  also?: string[];
 };
 
 /** #5556 — see `update-check`'s `sizes`. */
@@ -539,6 +550,9 @@ export type MainToUi =
     /** #1909: a refused apply's collisions, one per conflict, so the panel can ask Skip or Rename for each. The panel's
      *  refusal only; absent on a clean apply and on an agent's result. `key` is what a choice is posted back under. */
     collisions?: { key: string; kind: string; name: string; detail: string }[];
+    /** #5828: `written` once the file holds the brand, `part` when the write stopped after it began, so a renamed mode may
+     *  already have its new name. Absent for a refusal, which writes nothing, and on an agent's result. */
+    modes?: 'written' | 'part';
     /** #1909, the review of #3518: with `collisions`, the choices this apply already used, when a choice (a Rename onto a
      *  name someone else holds) made the collisions listed. The panel posts them back with the new choices, so it never
      *  asks the earlier list again. Absent when the apply used none. */
@@ -620,7 +634,7 @@ export type MainToUi =
     lines: string[];
     /** The cleanup offer (Q412 A, #2816): tables the generator no longer draws that the run left in place, by node id
      *  and name. The page offers them for removal and removes nothing until the designer confirms. Absent when none. */
-    retired?: { id: string; name: string }[] }
+    retired?: { id: string; name: string; /** #6140: from before Prism3 kept a print of it, so it can't be checked. */ unrecorded?: true }[] }
   /** The answer to `style-guide-cleanup` (Q412 A): the tables removed, by node id, and the sentence that says so. */
   | { type: 'style-guide-cleanup-result'; ok: boolean; removed: string[]; summary: string }
   /** The answer to `style-guide-catalog-request` (S11.2). `error` is set, and the catalog empty, when the file could

@@ -25,7 +25,8 @@
  *   · the `restore-input` after an agent's write dropped → `#6009 agent/panel is sent the brand`;
  *   · the brand marked known when it is sent, not when the panel takes it → `#6009 load/not taken`, `#6009 agent/not taken`;
  *   · an answer to any number counted, not only the last brand sent → `#6009 load/late answer`;
- *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`.
+ *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`;
+ *   · the stop before the first write answered as a run that failed part-way → `#6009 #5828 moved during the version/modes`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -121,6 +122,7 @@ ok(r2?.ok === false && hueIn(held()) === 30,
   `#6009 replace/moved again: Replace covers the brand the panel was told about, not one written since (${r2?.ok}, hue ${hueIn(held())})`);
 const r3 = await send({ type: 'apply-theme', input: mine, replace: true }, 'apply-result');
 ok(r3?.ok === true && hueIn(held()) === 195 && versions === 1, `#6009 replace/written: Replace then writes the panel's brand, after one saved version (${r3?.ok}, hue ${hueIn(held())}, ${versions} versions)`);
+ok(!('modes' in r1) && r3?.modes === 'written', `#6009 #5828 modes/said: a stopped write says nothing of the modes it named, and Replace says they are written (${r1?.modes}, ${r3?.modes})`);
 
 /* ── the panel's own writes, and an imported brand ── */
 console.log('\nthe panel\'s own work is not stopped');
@@ -164,6 +166,7 @@ onVersion = () => teammate(withHue(40));
 const r8 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
 ok(r8?.ok === false && !!r8?.brandMoved && hueIn(held()) === 40,
   `#6009 moved during the version/stopped: a brand written while the version saved is not written over (${r8?.ok}, hue ${hueIn(held())})`);
+ok(!('modes' in r8), `#6009 #5828 moved during the version/modes: no mode was renamed, so none is said to be, even in part (${r8?.modes})`);
 
 /* ── a brand this build can't read ── */
 const good = file.root.getSharedPluginData(NS, 'brandInput');
