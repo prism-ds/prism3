@@ -36172,6 +36172,34 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
 }
 } // 6350
 
+if (runs('6352')) {
+console.log(`\n#6352 — a new file's own first read is no new result\n${'='.repeat(78)}`);
+// The plugin opened in an empty file: `restore-input-empty`, then the clean read it makes by itself. EXPECTED is typed here.
+// MUTATION → the first arm, by name: the clean read-back counted again (the `continue` dropped in `shell/activity.ts`).
+// MUTATION → the failed-read arm, by name: every read-back left out (`n.state !== 'bad'` dropped).
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6352 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  try {
+    const read = async () => { await settle(page); return page.evaluate(() => ({ name: document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label'), text: document.querySelector('[data-p3="update-file"]')?.textContent,
+      tab: document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-label') ?? null, mark: (document.querySelector('[data-p3="update-tab-history"]')?.children.length ?? 0) > 0 })); };
+    const seed = (m) => postMsg(page, { type: 'seed-info', ok: true, present: false, summary: 'No Prism3 theme in this file. The settings start from defaults.', failed: 0, ...m });
+    await seed();
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-tab-history"]', WAIT);
+    const clean = await read();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6352-${w}-${theme}.png`) });
+    ok(!/new/.test(clean.name ?? '') && clean.tab === null && !clean.mark, `${where}: with nothing run, neither Updates nor History is marked as holding a new result (${JSON.stringify(clean)})`);
+    await seed({ ok: false, present: true, summary: 'The theme in this file could not be read.', failed: 3 });
+    const bad = await read();
+    ok(/a new (failure|warning)/.test(bad.tab ?? '') && bad.mark, `${where}: a read that failed still marks History (${JSON.stringify(bad)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6352
+
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
 // The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words and what the panel may post.
