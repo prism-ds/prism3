@@ -2942,7 +2942,7 @@ for (const place of SEARCH_PLACES) {
     for (const q of RAISED_QUERIES) {
       const r = await shows(q, ['lever-raised-surface']);
       const status = await page.evaluate(() => document.querySelector('[data-p3="search-status"]')?.textContent ?? '');
-      ok(r['lever-raised-surface'] && /^\d+ settings? match/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
+      ok(r['lever-raised-surface'] && /\b[1-9]\d* settings?\b/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
     }
   }
   await hooks.fill(page.locator('[data-p3="search-input"]'), '');

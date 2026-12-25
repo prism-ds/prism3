@@ -4,4 +4,4 @@
 
 **Why / what a diff cannot show.** The page reported one number, its rows and its settings added together, and a family of two sets was one row, so the number was wrong as well as the word. The page now reports the two apart. When both match, the line leaves "match" out: at 760 the full sentence squeezed the field until the word typed in it was cut. The shared settings card still counts once however many of its settings match, as before.
 
-Studio's web page grows by 59 bytes gzipped.
+Studio's web page grows by 148 bytes gzipped.
