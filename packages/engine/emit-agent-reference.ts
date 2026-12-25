@@ -74,11 +74,11 @@ const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The BrandInput schema is 40 KB inlined; the reference points at it instead, by the path a reader can open.
  *  `theme_brand.brand` is the one place it appears, and the wire does not carry the file as it stands: `mcp.ts`
- *  sends `compactSchema(theme-schema)`: each top-level field's description and every description beneath a
- *  required field cut to its one-line summary, the descriptions beneath an optional field dropped, and every
- *  other keyword unchanged. The description says so, in one sentence, because `compactSchema` runs over this
- *  object too and keeps only a description's first sentence. */
-const BRAND_SCHEMA_REF = { $ref: 'packages/engine/schema/theme-schema.json', description: 'A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: one-line summaries for each top-level field and beneath the required ones, the rest of the prose left to list_levers describe, every other keyword unchanged.' };
+ *  sends `compactSchema(theme-schema)`: the required fields with one-line summaries, an optional field with its
+ *  type, values and default, and an optional field that has parts of its own with its type alone. The description
+ *  says so, in one sentence, because `compactSchema` runs over this object too and keeps only a description's
+ *  first sentence. */
+const BRAND_SCHEMA_REF = { $ref: 'packages/engine/schema/theme-schema.json', description: 'A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: the required fields with one-line summaries, an optional field with its type, values and default, and an optional field with parts of its own with its type alone, and list_levers describe returns any field in full.' };
 
 type Tool = { name: string; title?: string; description: string; execution?: unknown; inputSchema: unknown; outputSchema?: unknown };
 const mcpTool = (file: string, t: Tool) => ({

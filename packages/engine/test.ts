@@ -20995,9 +20995,11 @@ arm: {
   // costs at least 91 characters before its summary. The owner chose to scale again (Q-BL4 A, 2026-12-24): an optional
   // top-level field now carries no description inline, which took the list from 54,880 to 48,770. A new optional
   // setting costs its structure alone, about 60 to 120 characters, so the room is for some 50 more.
+  // #6404 (2026-12-24): an optional field with parts of its own now gives its type only, which took the list from 48,758 to
+  // 25,848. The alarm came down with it, from 55,000, so the room can't fill up again unseen: a new setting costs about 60
+  // to 120 characters, so it leaves some 40 more.
   const listChars = JSON.stringify(tools).length;
-  ok(listChars <= 55_000,
-    `MCP: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling (${listChars.toLocaleString()} chars; fails above 55,000)`);
+  ok(listChars <= 30_000, `MCP: tools/list is at most 30,000 characters (${listChars.toLocaleString()})`);
 
   // #1760: the compacted inline schema. Walked against the FILE, in parallel, by this test's own walker
   // (not mcp.ts's compaction): every keyword except `description` must match exactly, and every
@@ -21009,6 +21011,10 @@ arm: {
   // read from mcp.ts: the schema's own, every top-level field's own, everything beneath a REQUIRED field,
   // and everything in a `$defs` entry a required field reaches through `$ref`. Every other description
   // must be absent from the inline copy, and must come back, word for word, from `list_levers describe`.
+  //
+  // #6404: an optional field with parts of its own (it names an object, or a `$defs` shape, anywhere) carries its type
+  // and nothing else, and a `$defs` entry no required field reaches is gone. Which fields those are is read here from the
+  // file's own text, not from mcp.ts, and `describe` must return each one exactly as the file has it.
   {
     const inline = tools.find((t) => t.name === 'theme_brand')?.inputSchema?.properties?.brand;
     const fileRequired = new Set<string>((brandSchema as any).required ?? []);
@@ -21030,6 +21036,7 @@ arm: {
       `MCP: the required fields reach exactly the colorAnchor, hexColor and oklch $defs entries, whose prose stays inline with them (got: ${[...reachedDefs].sort().join(',') || 'none'})`);
     const DATA = new Set(['default', 'enum', 'const', 'examples']);
     const drift: string[] = [], notPrefix: string[] = [], tooLong: string[] = [], midSentence: string[] = [];
+    const nested = Object.entries<any>((brandSchema as any).properties).filter(([name, f]) => !fileRequired.has(name) && /"(\$ref|properties)":|"type":"object"/.test(JSON.stringify(f))).map(([name]) => name);
     const notDropped: string[] = [];
     const dropped: { path: string[]; text: string }[] = [];
     // `keep`: may this node's description stay? `segs`: the JSON path from the schema root.
@@ -21069,8 +21076,10 @@ arm: {
             // and an optional one keeps no prose at all (#6203, owner Q-BL4 A, 2026-12-24); a $defs entry keeps its
             // prose if a required field reaches it.
             const am = a[k] ?? {};
-            if (Object.keys(am).sort().join(',') !== Object.keys(b[k]).sort().join(',')) drift.push(`${path}/${k} (keys)`);
-            for (const name of Object.keys(b[k])) {
+            const wanted = Object.keys(b[k]).filter((name) => k === 'properties' || reachedDefs.has(name));
+            if (Object.keys(am).sort().join(',') !== wanted.sort().join(',')) drift.push(`${path}/${k} (keys)`);
+            for (const name of wanted) {
+              if (k === 'properties' && nested.includes(name)) continue; // its type only, checked below
               const fieldKeep = k === 'properties' ? fileRequired.has(name) : reachedDefs.has(name);
               const fa = am[name], fb = b[k][name];
               walk(fa, fb, `${path}/${k}/${name}`, [k, name], fieldKeep);
@@ -21089,10 +21098,20 @@ arm: {
       const everyField = callTool('list_levers', { describe: Object.keys((brandSchema as any).properties) }, brandSchema);
       const got = everyField.isError ? {} : (everyField.structuredContent as any)?.described ?? {};
       const lost = dropped.filter(({ path, text }) => path.reduce((o: any, seg) => (o == null ? o : o[seg]), got) !== text).map(({ path }) => path.join('/'));
-      ok(dropped.length >= 100 && lost.length === 0,
+      // MUTATION: `isNested` made to answer false → the first arm names every nested field. `describe` cut to a type → the second.
+      const inlineParts = nested.filter((name) => Object.keys(inline?.properties?.[name] ?? {}).join(',') !== 'type');
+      ok(nested.length >= 20 && inlineParts.length === 0, `#6404 an optional field with parts of its own carries its type and nothing else in tools/list (${nested.length} fields; more than a type: ${inlineParts.slice(0, 5).join(', ') || 'none'})`);
+      const notWhole = nested.filter((name) => !isDeepStrictEqual(got.properties?.[name], (brandSchema as any).properties[name]));
+      ok(notWhole.length === 0, `#6404 list_levers describe returns each of those fields as the schema file has it (not whole: ${notWhole.slice(0, 5).join(', ') || 'none'})`);
+      ok(JSON.stringify([inline?.properties?.typography, inline?.properties?.gradients, inline?.properties?.customModes]) === '[{"type":"object"},{"type":["array","boolean"]},{"type":"array"}]',
+        `#6404 the types are the file's: typography an object, gradients a list or a boolean, customModes a list (got ${JSON.stringify([inline?.properties?.typography, inline?.properties?.gradients, inline?.properties?.customModes])})`);
+      // The full schema still judges a call: a wrong value two levels down in a nested field is refused by its path.
+      const deep = callTool('theme_brand', { brand: { id: 'x', primary: { l: 0.5, c: 0.1, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, motionPersonality: { tempo: 'zippy' } } }, brandSchema);
+      ok(deep.isError === true && /motionPersonality\.tempo/.test(deep.content?.[0]?.text ?? ''), `#6404 a wrong value inside a nested field is still refused by its path (got ${String(deep.content?.[0]?.text).slice(0, 120)})`);
+      ok(dropped.length >= 30 && lost.length === 0,
         `MCP: every description tools/list drops comes back word for word from list_levers describe, at its own path (${dropped.length} dropped; not returned: ${lost.slice(0, 5).join(', ') || 'none'})`);
     }
-    ok(drift.length === 0, `MCP: the inline brand schema matches the file in every keyword but description — types, enums, ranges, defaults, $defs, $ref, $id (drift: ${drift.slice(0, 5).join(', ') || 'none'})`);
+    ok(drift.length === 0, `MCP: outside the nested optional fields, the inline brand schema matches the file in every keyword but description — types, enums, ranges, defaults, $defs, $ref, $id (drift: ${drift.slice(0, 5).join(', ') || 'none'})`);
     ok(notPrefix.length === 0, `MCP: every inline schema description is a non-empty prefix of the file's full text (not: ${notPrefix.slice(0, 5).join(', ') || 'none'})`);
     ok(midSentence.length === 0, `MCP: every inline schema summary is the full text or ends at a "." the full text follows with whitespace — never cut mid-word (cut: ${midSentence.slice(0, 5).join(', ') || 'none'})`);
     ok(tooLong.length === 0, `MCP: every inline schema description summary is at most 200 chars — split a longer first sentence (over: ${tooLong.join(', ') || 'none'})`);
