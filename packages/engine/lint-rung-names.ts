@@ -233,8 +233,6 @@ const ICON_OFFSET_DEFS: Record<string, string> = {
   // The flush icon button (#2457): its box IS the glyph, 20/20/24 (owner Q283.13 A, on #2427), so its medium
   // default is `sm`.
   'flush-icon-button': 'icon.size.*',
-  'flush-icon-button-destructive': 'icon.size.*',
-  'flush-icon-button-neutral': 'icon.size.*',
   // The Card number field's payment tile (#2343 PR 4): 20/20/24 at small, medium and large, the height #2429 §2 set and
   // the owner took with its 16 recommendations (Q-B10 A, 2026-10-26), so the tile never stands taller than the value
   // line. The medium default is `sm`; the field's own control and type families stay at `md`.
@@ -421,8 +419,6 @@ const correctionsUsed = new Set<string>();
  */
 const RUNG_REPEATS: Record<string, { families: string[]; why: string }> = {
   'flush-icon-button': { families: ['icon.size.*'], why: 'Q283.13 A, "glyphs 20/20/24": small and medium on icon.size.sm' },
-  'flush-icon-button-destructive': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
-  'flush-icon-button-neutral': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
   link: { families: ['icon.size.*'], why: 'Q297.2 and D-A5 A: a 16px icon with 12, 14 and 16px text and 20px with 18px, so three sizes share icon.size.2xs and none takes the 18px step (#4017)' },
   'card-number-field': { families: ['icon.size.*:mark-height'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
   'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large take the fields\' corner (radius.md since #5483), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
@@ -562,8 +558,6 @@ const DEFAULT_FIRST: Record<string, string> = {
   'toggle-button': Q1B,
   'toggle-icon-button': Q1B,
   'flush-icon-button': Q1B,
-  'flush-icon-button-destructive': Q1B,
-  'flush-icon-button-neutral': Q1B,
   'checkbox-control': Q1B,
   'checkbox-row': Q1B,
   'checkbox-group': Q1B,
@@ -657,7 +651,7 @@ const MUST_COVER = [
   'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button',
   'icon-button', 'icon-button-destructive', 'icon-button-neutral',
   'toggle-button', 'toggle-icon-button',
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral',
+  'flush-icon-button',
   'field-label', 'text-field', 'textarea', 'select', 'tag', 'tag-group', 'counter', 'slider', '_slider-thumb',
   'badge',
   'tab-item', 'tabs',

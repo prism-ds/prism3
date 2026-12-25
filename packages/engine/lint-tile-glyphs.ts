@@ -48,7 +48,7 @@
  * drawing, recorded in `DRAWS` with the reason in `READINGS`, and decided by the owner (Q5198.11 A, 2026-12-14), so a later change is a one-line edit:
  *   · the same component under the registry's id: `tab-item` (drawn as Tab), `_accordion-indicator`,
  *     `_breadcrumb-separator`;
- *   · a tone sibling, which a monochrome tile cannot show: Button, Icon button and Flush icon button, Destructive and
+ *   · a tone sibling, which a monochrome tile cannot show: Button and Icon button, Destructive and
  *     Neutral;
  *   · a part or variant in its host's file: `toggle-icon-button`, `segmented-control-segment`, `pagination-item`,
  *     `code-input-cell`, `_slider-thumb`, `menu-item`, `menu-group`.
@@ -186,8 +186,6 @@ const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>
   'button-neutral': ['button', 'a tone sibling: a monochrome tile cannot show the tone'],
   'icon-button-destructive': ['icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
   'icon-button-neutral': ['icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
-  'flush-icon-button-destructive': ['flush-icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
-  'flush-icon-button-neutral': ['flush-icon-button', 'a tone sibling: a monochrome tile cannot show the tone'],
   'toggle-icon-button': ['toggle-button', 'a variant in its file, with no drawing of its own'],
   'segmented-control-segment': ['segmented-control', 'a part in its host\'s file, with no drawing of its own'],
   'pagination-item': ['pagination', 'a part in its host\'s file, with no drawing of its own'],

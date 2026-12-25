@@ -40,6 +40,8 @@ export type RemapLend = {
   readonly showLayers: (ids: readonly string[]) => void;
   readonly startRun: (run: { name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[] }) => void;
   readonly stopRun: () => void;
+  /** This page has come on screen, or left it. */
+  readonly shown: () => void;
 };
 
 type At = { pages: number; page: number; layers: number };
@@ -489,6 +491,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const to = moved ? undefined : (key === undefined ? same[0] : same.find((n) => n.dataset.key === key) ?? [...page.querySelectorAll<HTMLElement>('[data-p3="remap-pick"]')].find((n) => n.dataset.key === key));
     (to ?? into.querySelector<HTMLElement>(`[data-p3="${s.phase === 'scanning' || s.phase === 'applying' ? 'remap-stop' : 'remap-title'}"]`))?.focus({ preventScroll: !!to });
   };
-  cl.push(() => { draw = null; say = null; sayRun = null; readThemed = null; short.removeEventListener('change', says); wide.removeEventListener('change', resized); for (const c of rowCleanups) c(); control.destroy(); });
+  cl.push(() => { draw = null; say = null; sayRun = null; readThemed = null; short.removeEventListener('change', says); wide.removeEventListener('change', resized); for (const c of rowCleanups) c(); control.destroy(); lend.shown(); });
   draw();
+  lend.shown();
 };

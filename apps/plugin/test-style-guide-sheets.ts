@@ -107,18 +107,20 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
 // -- 1. what is drawn -----------------------------------------------------------------------------------------------------
 {
   const f = file(), r = await run(f), at = (n: Any): number[] => [n.x, n.y, n.width];
-  eq(f.sem.children.map((n: Any) => n.name), ['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color'], '1: three sheets');
-  eq(f.sem.children.map(at), [[0, 0, 2200], [2400, 0, 2200], [4800, 0, 2200]], '1: side by side, 200 apart, 2200 wide');
+  const inOrder = [...f.sem.children].sort((a: Any, b: Any) => a.x - b.x);
+  eq(inOrder.map((n: Any) => n.name), ['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays'], '1: four color sheets, Overlays after Inverse color (#2964)');
+  eq(inOrder.map(at), [[0, 0, 2200], [2400, 0, 2200], [4800, 0, 2200], [7200, 0, 2200]], '1: side by side, 200 apart, 2200 wide');
   ok(f.sem.children.every((n: Any) => painted(f, n.fills) === 'hds/color/background/primary'), '1: on the brand\'s own page color');
   eq(r.misses, [], '1: nothing is missed');
   const color = f.sem.children[0], header = color.children[0];
   eq(words(header).slice(0, 5), ['Harbor / Style guides /', 'Color', 'Harbor', 'Color', 'The color roles that surfaces, text, icons and borders use. Each swatch is bound to its variable, so a new brand repaints it.'], '1: the header says the brand, the path and what the sheet shows');
-  const tabs = [1, 2, 3, 4].map((i) => named(header, `Tab ${i}`));
+  const tabs = [1, 2, 3, 4, 5].map((i) => named(header, `Tab ${i}`));
   eq(tabs.map((t) => t.visible && [t.children[1].characters, t.children[0].visible, painted(f, t.children[1].fills)]),
-    [['Color', true, 'hds/color/text/primary'], ['Interactive color', false, 'hds/color/text/secondary'], ['Inverse color', false, 'hds/color/text/secondary'], false], '1: a tab for each sheet there is, its own marked');
+    [['Color', true, 'hds/color/text/primary'], ['Interactive color', false, 'hds/color/text/secondary'], ['Inverse color', false, 'hds/color/text/secondary'], ['Overlays', false, 'hds/color/text/secondary'], false], '1: a tab for each sheet there is, its own marked');
   eq(words(named(color, 'Text')).filter((_, i) => i % 2 === 0), ['How to read it', 'Names', 'Other modes'], '1: the narrow text column');
   const sections = named(color, 'Sections').children;
-  eq(sections.map((s: Any) => s.name.replace('Style guide — ', '')), ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Disabled', 'Scrim', 'Glass', 'Veil', 'Field', 'Track'], '1: a section per family, in the file\'s order');
+  eq(sections.map((s: Any) => s.name.replace('Style guide — ', '')), ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Disabled', 'Glass', 'Field', 'Track'], '1: a section per family, in the file\'s order');
+  eq(named(named(f.sem, 'Style guide — Overlays'), 'Sections').children.map((s: Any) => s.name), ['Style guide — Scrim', 'Style guide — Veil'], '1: Scrim and Veil are a sheet of their own (#2964)');
   const [heading, head, ...rows] = sections[2].children[0].children;
   eq(words(heading), ['Text', 'color/text/… · 18 roles'], '1: a section says its path once');
   eq(words(head), ['', 'Light', 'Dark'], '1: over Light and Dark');
@@ -184,7 +186,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const before = print(f.sem);
   const r = await run(f);
   ok(print(f.sem) === before, '3: a rerun of an unchanged file draws the same sheets');
-  ok(r.tables.every((t) => t.status === 'updated') && !r.swapped && f.sem.children.length === 3 && f.fc.children.length === 5, '3: in place, with no second sheet or part');
+  ok(r.tables.every((t) => t.status === 'updated') && !r.swapped && f.sem.children.length === 4 && f.fc.children.length === 5, '3: in place, with no second sheet or part');
   eq(await due(f), [], '3: and nothing is due after it');
   const text = named(f.sem, 'Style guide — Text'), heading = (): Any => text.children[0].children[0];
   setWord(heading(), 'Title', 'Ink');

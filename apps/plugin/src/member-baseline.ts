@@ -198,6 +198,23 @@ export const builtByPrism3 = (members: readonly OwnershipRead[]): ((m: Ownership
   return (m) => !!m.stamp && STAMP_SHAPE.test(m.stamp) && !(!!m.recordId && !!m.id && m.recordId !== m.id && ids.has(m.recordId));
 };
 
+/**
+ * THE NAME AN EARLIER BUILD LEFT A DEF WITH NO AXES UNDER (#6201). Such a def (Scrim) builds one component named by its id
+ * alone, but the executor formed that name by reading back the empty one it had written, and Figma answers an empty name
+ * with the type's own, `Component`. So a file built before the fix holds `scrim/Component`.
+ */
+export const earlierLoneName = (id: string): string => `${id}/Component`;
+
+/** The component Prism3 built under that earlier name, or undefined. Prism3's by stamp and record (`builtByPrism3`), never
+ *  by name: a designer's own `scrim/Component` is theirs. Each rebuild added another, so the first in the file is the one
+ *  taken and the rest stay as they are. */
+export const earlierLone = <T extends { id?: unknown; name?: unknown }>(comps: readonly T[], id: string, stampKey: string): T | undefined => {
+  const named = comps.filter((c) => String(c.name ?? '') === earlierLoneName(id));
+  const reads: OwnershipRead[] = named.map((c) => ({ id: c.id === undefined ? undefined : String(c.id), stamp: (c as DataNode).getSharedPluginData?.(NS, stampKey) ?? '', recordId: readBaseline(c as never)?.id }));
+  const ours = builtByPrism3(reads);
+  return named.find((_, i) => ours(reads[i]));
+};
+
 /** The node fields the snapshot copies: everything the hash reads and everything `diffAnatomy` reads. A field missing
  *  here reads ∅ to the update's dry run and verify, whatever the file holds (#3388: the dialog body's `overflowDirection`,
  *  VERTICAL in the file, reported unverified on every member). `roundtrip/snapshot reads as live` holds the list to the

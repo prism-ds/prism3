@@ -454,6 +454,13 @@ export const FIELDS: Record<string, FieldCheck> = {
     check: (p, n) => (n.textAutoResize === p ? null : str(n.textAutoResize)),
   },
 
+  // ── right-to-left text (#5510) ─────────────────────────────────────────────────────────────────────
+  // Carried only by a right-to-left set's plan, so no left-to-right node reaches this. The host echoes it verbatim.
+  textAlignHorizontal: {
+    show: (p) => `textAlignHorizontal ${String(p)}`,
+    check: (p, n) => (n.textAlignHorizontal === p ? null : str(n.textAlignHorizontal)),
+  },
+
   // ── reserved lines (textarea's `rows`) ────────────────────────────────────────────────────────────
   // The plan carries a LINE COUNT; the executor writes `minHeight` = count × the node's own line height. The
   // host echoes neither the count nor the product's derivation, so this re-derives the expected floor from
@@ -602,13 +609,24 @@ export const FIELDS: Record<string, FieldCheck> = {
   // plain properties the host echoes, so both are read: a glyph left in the flow reads `AUTO`, and one lifted
   // without its `MAX`/`MAX` constraints stays where it was pasted when the instance is resized. Its x/y are
   // geometry against the parent's live size, gated in `apps/plugin/test-write-components.ts`.
+  // A right-to-left set's grip is in the LEFT corner (`cornerEdge`, #5510), so the predicate reads the plan's edge.
   cornerInset: {
-    show: () => 'ABSOLUTE, constraints MAX/MAX',
-    check: (_p, n) => {
+    show: () => 'ABSOLUTE, constraints MAX/MAX (MIN/MAX in the left corner)',
+    check: (_p, n, _ports, _isRoot, plan) => {
       const c = n.constraints as { horizontal?: unknown; vertical?: unknown } | undefined;
-      return n.layoutPositioning === 'ABSOLUTE' && c?.horizontal === 'MAX' && c?.vertical === 'MAX'
+      return n.layoutPositioning === 'ABSOLUTE' && c?.horizontal === (plan?.cornerEdge ?? 'MAX') && c?.vertical === 'MAX'
         ? null
         : `${str(n.layoutPositioning)}, constraints ${str(c)}`;
+    },
+  },
+  // WHICH CORNER (#5510): the constraint above says where the child goes when its box is resized, not where it is now. So
+  // this reads where it sits: its middle is in the left half of its parent. The exact inset is geometry, as above.
+  cornerEdge: {
+    show: () => 'in the left corner',
+    check: (_p, n) => {
+      const pw = (n.parent as { width?: unknown } | null | undefined)?.width;
+      if (typeof pw !== 'number' || typeof n.x !== 'number' || typeof n.width !== 'number') return `no parent width / x / width to find the corner by`;
+      return n.x + n.width / 2 < pw / 2 ? null : `x ${n.x} in a box ${pw}px wide`;
     },
   },
   // THE FOOT PIN (#2872, Link's current-page bar): out of the flow AND anchored across the bottom edge. Both halves are

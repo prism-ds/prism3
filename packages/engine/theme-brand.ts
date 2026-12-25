@@ -1377,6 +1377,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   notes.push(`strict interactive contrast: ${strictInteractiveContrast ? 'on — text on inverse primary and destructive fills is the neutral extreme, clearing AA in every state.' : 'off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.'}`);
 
   // Subtle inks (#5185 slice B, owner 2026-12-08): opt-in, off by default.
+  if (input.exactBrandColor) notes.push(`exact brand color: on — a light button keeps a bright brand color as entered, with a dark label and an edge at 3:1. A color that already reaches 3:1 as entered, and a step you set yourself, are unchanged.`);
   const statusSubtleInks = input.statusSubtleInks ?? false;
   notes.push(`subtle inks: ${statusSubtleInks ? 'on — the muted status and brand text and icon colors are emitted, at 3:1 on the page.' : 'off (default) — no muted status or brand text and icon colors are emitted.'}`);
 
@@ -1402,6 +1403,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(input.scrimStrength ? { scrimStrength: input.scrimStrength } : {}),
     ...(input.secondaryTextGround ? { secondaryTextGround: input.secondaryTextGround } : {}),
     ...(input.interactiveGround ? { interactiveGround: input.interactiveGround } : {}),
+    ...(input.exactBrandColor ? { exactBrandColor: true as const } : {}),
     ...(input.interactiveBorder ? { interactiveBorder: input.interactiveBorder } : {}),
     ...(glassRoles ? { glassRoles } : {}),
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
