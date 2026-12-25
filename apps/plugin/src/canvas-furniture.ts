@@ -52,6 +52,7 @@ import type { BackdropVariables } from './furniture-templates';
 import { NS } from './persist-figma';
 import { SET_GAP, STAMP_KEY, placeNewSet, pageBox, reachOf } from './write-components';
 import { builtByPrism3, earlierLone, readBaseline } from './member-baseline';
+import { readUpdatesOff } from './updates-off';
 import { LABEL_COLUMN_KEY, labelColumns, readLabelColumn } from './label-columns';
 import { DOC_BLOCK_SET } from './doc-block';
 import { panelItems, templateItems, type PanelOutcome } from './doc-panel';
@@ -812,6 +813,8 @@ export const prism3Built = (n: XNode): boolean => {
 export const isRtlNode = (n: XNode): boolean =>
   ((n.type === 'COMPONENT_SET' || n.type === 'COMPONENT') && isRtlName(n.name ?? '') && prism3Built(n)) || isRtlName(readTag(n)?.def ?? '')
   || n.getSharedPluginData?.(FURNITURE_NS, HEADER_FOR_KEY) === RTL_HEADER;
+/** Whether the block may move to make room: not while one of its sets has its updates off, which holds it still (#2956). */
+export const rtlMoves = (kids: readonly unknown[]): boolean => !(kids as readonly XNode[]).some((k) => k.type === 'COMPONENT_SET' && readUpdatesOff(k) && isRtlNode(k));
 
 /** The outcome of a set with no canvas furniture (Popover, Menu): nothing drawn, so its usage panel has one to fold into
  *  (`withPanel`), on an update (#4928) and on a build (#4953). */

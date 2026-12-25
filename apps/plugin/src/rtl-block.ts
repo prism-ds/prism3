@@ -4,8 +4,7 @@
  * block and keeps it clear of what is above it.
  */
 import { SET_GAP, pageBox } from './write-components';
-import { readUpdatesOff } from './updates-off';
-import { isRtlName, isRtlNode, RTL_HEADER, seatNewSet, type XNode } from './canvas-furniture';
+import { isRtlName, isRtlNode, RTL_HEADER, rtlMoves, seatNewSet, type XNode } from './canvas-furniture';
 import { ensureHeaderOver, headerFor, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
 
 /** The header's words (owner decision Q-RC9 A, 2026-12-24). */
@@ -56,8 +55,6 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, room 
   return dy;
 };
 
-/** Whether the block may move to make room: not while one of its sets has its updates off, which holds it still (#2956). */
-export const rtlMoves = (kids: readonly unknown[]): boolean => !(kids as readonly XNode[]).some((k) => k.type === 'COMPONENT_SET' && readUpdatesOff(k) && isRtlNode(k));
 /** AFTER AN UPDATE HAS DRAWN: a set that grew, or its new usage panel, can reach the block below it. The block makes room, as
  *  the sets beside a panel do (#6414). Returns the names of the sets it moved. */
 export const settleRtlAfterUpdate = (page: { readonly children: readonly unknown[] }): string[] =>
