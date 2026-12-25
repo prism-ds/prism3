@@ -9,7 +9,7 @@
  * variable unread. See `apps/studio/chrome/esbuild-plugin.mjs`.
  *
  * Classes here take the `p3-` scope, which `styles.css` does not use. State is read from ARIA attributes
- * and from the frame's `data-w` (width tier), `data-bar-fit` (the bar's fit step, #2214; at the narrow tier only `trim`, #2262) and `data-layout`
+ * and from the frame's `data-w` (width tier), `data-bar-fit` (`trim` while the bar's brand name is cut, #2214) and `data-layout`
  * (panes or page; the legacy layout went in H12, #2289), never from a shared state class.
  *
  * WHAT THIS STYLES: the frame (`src/shell/frame.ts`), meaning the top bar, the tab row with Color's
@@ -620,6 +620,8 @@
    narrow card the pill shrank below its longest segment and broke inside it, per character. The wrap wraps, so the
    badge goes above the pill where the two do not fit side by side. */
 .p3-legacy-card .sg-pills .tpill-wrap { flex-wrap: wrap; }
+/* #6416: the chip under "View style guide on" sits on the pane, not on the brand's card (#6209), so it takes the panel's colors. */
+.sg-surfstack > .tpill { background: transparent; border-color: var(--p3-line-1); color: var(--p3-text-2); }
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
@@ -636,11 +638,8 @@
   gap: var(--p3-space-075); padding: var(--p3-space-025) var(--p3-space-150);
 }
 .p3-frame[data-w="narrow"] .p3-bar-main { flex-wrap: wrap; gap: var(--p3-space-075); }
-/* Narrow keeps the logo and drops the name; the mark's accessible name still says it. */
-/* The narrow tier's rules for the tile labels, the product name and the two rows also serve the wide bar's fit steps
-   (#2214, BL1 A+B): `frame.ts` (`fitBar`) sets `data-bar-fit` when the full bar would not fit on one row. `glyphs`
-   drops the labels, `logo` the name too, `rows` takes the two rows as well, and `trim` (Q83 A) also cuts the brand
-   switcher's name short, below. The narrow tier takes `trim` too (#2262), when its own first row would not fit. */
+/* `frame.ts` (`fitBar`) sets `data-bar-fit="trim"` when the bar would not fit on one row (#2214, #2262), and the brand
+   switcher's name is cut short, below (Q83 A). */
 .p3-frame[data-w="narrow"] :is(.p3-btn, .p3-brand) { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
 .p3-frame[data-w="narrow"] .p3-brand { padding: 0 var(--p3-space-100); }
 /* #4808 (owner decision 2026-12-03): at the narrow tier the switcher drops the brand's swatch, so its whole name fits
@@ -815,7 +814,9 @@
    bottom-right corner over everything. #4859: its mark is a chrome glyph in the chrome's glyph ink, where the legacy
    stylesheet drew two borders of a square that read as a cropped icon. The box is the glyph's own size, the target #144
    drew. `touch-action: none` so pointer capture owns the gesture instead of the page scrolling. */
-.p3-resize-grip { position: fixed; right: 0; bottom: 0; z-index: 60; width: var(--p3-icon-xs); height: var(--p3-icon-xs); cursor: nwse-resize; touch-action: none; color: var(--p3-icon-2); }
+.p3-resize-grip { position: fixed; right: 0; bottom: 0; z-index: 60; width: var(--p3-icon-xs); height: var(--p3-icon-xs); cursor: nwse-resize; touch-action: none; color: var(--p3-icon-2);
+  padding: 0; border: 0; background: transparent; }
+.p3-resize-grip:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: calc(-1 * var(--p3-focus-width)); }
 
 /* The Figma menu (S1.4, plugin only). At 380 it spans the top row, under it, like the Agent popover. */
 
@@ -1141,6 +1142,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-tier { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-300); min-width: 0; }
 /* #3129 R1: the caption's line, the hairline under it, holds the caption and, right-aligned, its Select all and
    Deselect all; R2 draws the shared settings' tier the same way. */
+/* Q-FR3 A: the starter set, over the list while the file holds no component. */
+.p3-cp-starter { margin-bottom: var(--p3-space-200); }
+.p3-cp-starter > .p3-btn { margin-top: var(--p3-space-075); }
 .p3-cp-tier-head {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--p3-space-100);
   padding-bottom: var(--p3-space-050); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
@@ -2380,7 +2384,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-grouphead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-100); }
 .p3-upd-addrow { display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs); padding-left: var(--p3-space-100); }
 .p3-upd-where { flex: none; font-size: var(--p3-fs-12); }
-.p3-upd-addall { justify-self: start; margin-left: var(--p3-space-300); }
+.p3-upd-offers { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 /* #3137 Q3137.5 A: the Usage panels group's names past six, under a ghost disclosure whose chevron turns as Components'
    folds do; the list under it is hidden while it is closed. */
 .p3-btn.p3-upd-disclose { justify-self: start; margin-left: var(--p3-space-300); min-height: var(--p3-ctl-h-xs); max-width: 100%; justify-content: flex-start; }
@@ -2408,6 +2412,64 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-btn.p3-upd-btn .p3-upd-result > .p3-ico { color: var(--p3-ok-icon); }
 .p3-btn.p3-upd-btn .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
 .p3-btn.p3-upd-btn .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
+/* ── the message cards (#5484, "Messages, round three"; `message-cards.ts`) ────────────────────────────────────────────
+   A white card at the page's bottom right, over the page and under the Updates drawer and every dialog. `.p3-cards` is only the
+   room they may take: under the top bar, beside the rail, above the bar a page keeps at its own foot (`anchor()`, or a fixed
+   step up where a browser has none), and clear of the plugin's resize grip. It draws nothing and takes no pointer. The dock
+   in it is as tall as what it holds, so a card is never stretched, and scrolls past half the window. */
+.p3-review-foot, .p3-export-page > .p3-bardlg-foot, .p3-cp-bar, .p3-sg-actbar { anchor-name: --p3-foot; }
+.p3-cards {
+  position: fixed; z-index: 34; right: 0; bottom: 0; left: var(--p3-rail-w); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; pointer-events: none;
+  position-anchor: --p3-foot; bottom: anchor(--p3-foot top, 0%);
+  font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-cozy); color: var(--p3-text);
+}
+.p3-cards[hidden] { display: none; }
+/* Beside the run's rail while it stands at the right edge (#5823). */
+.p3-frame:has(> .p3-upd-layer > .p3-upd-rail) > .p3-cards { right: var(--p3-rail-w); }
+.p3-cards-dock {
+  box-sizing: border-box; display: flex; flex-direction: column; gap: var(--p3-space-100); width: calc(var(--p3-l-col) * 5 + 2 * var(--p3-space-200)); max-width: 100%;
+  min-height: 0; max-height: min(100dvh - 2 * var(--p3-bar-h), max(50dvh, var(--p3-dlg-unit) * 2.5 + 2 * var(--p3-space-200))); padding: var(--p3-space-200); overflow: hidden auto;
+}
+.p3-cards[data-grip] > .p3-cards-dock { padding-bottom: var(--p3-space-300); }
+/* Room at the end of the page under a card, so a control it lies on can always be scrolled out from under it. */
+.p3-frame:has(> .p3-cards:not([hidden])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page)), .p3-preview-body, .p3-levers, .p3-review-scroll)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame:has(> .p3-cards:not([hidden])) .p3-sg-actbar { margin-top: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-cards-dock > * { flex: none; pointer-events: auto; }
+.p3-msgcard {
+  position: relative; box-sizing: border-box; display: grid; grid-template-columns: var(--p3-icon-sm) minmax(0, 1fr); column-gap: var(--p3-space-150); align-items: start; padding: var(--p3-space-200); padding-left: calc(var(--p3-space-200) + var(--p3-space-050));
+  border: var(--p3-bw-hairline) solid var(--p3-line-1); border-left: 0; border-radius: 0 var(--p3-radius-xl) var(--p3-radius-xl) 0; background: var(--p3-card-bg);
+}
+.p3-msgcard, .p3-btn.p3-cards-more { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
+/* The bar is a box of its own, not the left edge: an edge meets the hairlines on a slant, and its ends are straight. */
+.p3-msgcard::before { content: ""; position: absolute; inset: calc(-1 * var(--p3-bw-hairline)) auto calc(-1 * var(--p3-bw-hairline)) 0; width: var(--p3-space-050); }
+.p3-msgcard > .p3-ico { width: var(--p3-icon-sm); height: var(--p3-icon-sm); }
+.p3-msgcard[data-level="danger"]::before { background: var(--p3-bad-bar); }
+.p3-msgcard[data-level="warning"]::before { background: var(--p3-warn-bar); }
+.p3-msgcard[data-level="info"]::before { background: var(--p3-info-bar); }
+.p3-msgcard[data-level="success"]::before { background: var(--p3-ok-bar); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="danger"] > .p3-ico { color: var(--p3-bad-icon); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="warning"] > .p3-ico { color: var(--p3-warn-icon); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="info"] > .p3-ico { color: var(--p3-info-icon); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="success"] > .p3-ico { color: var(--p3-ok-icon); }
+.p3-msgcard-text { min-width: 0; }
+.p3-msgcard-says, .p3-msgcard-body { margin: 0; overflow-wrap: anywhere; }
+.p3-msgcard-says { font-weight: var(--p3-fw-strong); }
+.p3-msgcard-body { margin-top: var(--p3-space-050); }
+.p3-msgcard-detail { margin-top: var(--p3-space-100); color: var(--p3-text-2); }
+.p3-msgcard-detail > summary { width: fit-content; cursor: pointer; text-decoration: underline; text-underline-offset: var(--p3-space-025); }
+.p3-msgcard-detail > summary:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-msgcard-pre {
+  margin: var(--p3-space-100) 0; padding: var(--p3-space-100); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-md); background: var(--p3-bg-page); color: var(--p3-text);
+  font-family: var(--p3-font-mono); font-size: var(--p3-fs-11); line-height: var(--p3-lh-cozy); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+/* The action, then Dismiss as a text button right after it (Q-MS16 A): small, and on a second row when they don't fit. */
+.p3-msgcard-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
+.p3-btn.p3-msgcard-btn { min-height: var(--p3-ctl-h-xs); max-width: 100%; padding: 0 calc(var(--p3-space-100) + var(--p3-space-025)); border-color: var(--p3-edge); font-size: var(--p3-fs-12); }
+.p3-btn.p3-msgcard-btn.p3-btn-ghost { padding-inline: var(--p3-space-100); border-color: transparent; }
+/* Alone, its word starts where the sentence does. */
+.p3-btn.p3-msgcard-btn.p3-btn-ghost:only-child { margin-inline-start: calc(-1 * var(--p3-space-100)); }
+.p3-btn.p3-msgcard-btn:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+.p3-btn.p3-cards-more { align-self: flex-end; gap: var(--p3-space-075); padding: 0 var(--p3-space-150); border-color: var(--p3-line-1); border-radius: var(--p3-radius-pill); background: var(--p3-card-bg); font-size: var(--p3-fs-12); }
 /* #5866 (Q5866.10 A): the panel's toast, at the foot of the page or just above the page's own foot (`toast.ts`), clear of the left rail, over the page and the Updates drawer and under a
    dialog. No shadow (T5): the inverse ground lifts it off the page. */
 .p3-toast {
@@ -2646,7 +2708,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }
 /* #4992 S3 (boards B3, B11): Collapse sits beside Stop in the foot, at its own width. The run's right rail, the left
-   rail's width and ground, mirrored on the right edge: Expand at the top, the ring with its count, the row running now and
+   rail's width and ground, mirrored on the right edge: Expand at the top, the ring over its count, the row running now and
    the clock written down the rail, Stop at the foot. The frame gives up only the rail's width, at every window width:
    the rail never lies over the page. The ring's arc starts at the top and fills clockwise. */
 .p3-upd-rail {
@@ -2661,11 +2723,14 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]):has(> .p3-upd-layer > .p3-upd-rail) { right: var(--p3-rail-w); }
 .p3-btn.p3-btn-icon.p3-upd-railbtn { flex: none; min-width: var(--p3-rail-tile); min-height: var(--p3-rail-tile); }
 .p3-btn.p3-upd-railstop { margin-top: auto; }
-.p3-upd-ring { position: relative; flex: none; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); }
-.p3-upd-ring > svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
+/* #6425 (the owner's fix): the count sits under the ring, in the rail's own text style, within the rail's width. Digits that
+   don't fit on one line break after the slash. */
+.p3-upd-ring { flex: none; display: grid; justify-items: center; gap: var(--p3-space-050); width: 100%; }
+.p3-upd-ring > svg { display: block; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
 .p3-upd-ringtrack { stroke: var(--p3-line-1); }
 .p3-upd-ringfill { stroke: var(--p3-tool-accent); }
-.p3-upd-ringcount { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--p3-fs-10); font-weight: var(--p3-fw-emphasis); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p3-upd-ringcount { max-width: 100%; line-height: var(--p3-lh-compact); text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.p3-upd-ringcount:empty { display: none; }
 .p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
 /* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
@@ -2812,6 +2877,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
   /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
   .p3-toast, .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
+  .p3-msgcard, .p3-btn.p3-cards-more { border-color: CanvasText; }
+  .p3-msgcard[data-level]::before { background: CanvasText; forced-color-adjust: none; }
+  .p3-msgcard > .p3-ico { color: CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
   /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
      is a hairline under the full-width arc, so the two differ by weight as well as color. */

@@ -180,7 +180,7 @@ const openPage = async (width = 1280, height = 820, record = RECORD) => {
       const m = e.data && e.data.pluginMessage;
       if (m && /^(style-guide|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|panels-clean)/.test(m.type)) window.__sent.push(m);
       if (!m || m.type !== 'doc-settings-save') return;
-      const { guidesDrawn, ...sent } = m.settings, was = window.__file, own = was.styleGuide, sg = sent.styleGuide;
+      const { guidesDrawn, guidesOver, ...sent } = m.settings, was = window.__file, own = was.styleGuide, sg = sent.styleGuide;
       const styleGuide = guidesDrawn ? { ...sg, ...own, added: ((own ?? sg).added ?? []).filter((k) => !guidesDrawn.includes(k)) } : sg ? { ...own, ...sg, ...(own?.opt && sg.opt ? { opt: { ...own.opt, ...sg.opt } } : {}) } : own;
       window.__file = { ...was, ...sent, cover: sent.cover ?? was.cover, styleGuide };
     });
@@ -678,22 +678,25 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
   // #5198 slice 4 (the q5-cleanup board): each table is its own row in the "Style-guide tables" group, named, with the
-  // board's second line and Retired; the one Remove takes the checked ones.
-  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
+  // board's second line. #6140: a run removes the ones nobody changed, so these start unchecked, marked Edited, and Remove
+  // takes the ones a person checks.
+  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-group-tables"] .p3-upd-qrow'));
   const offer = await page.evaluate(() => ({ group: document.querySelector('[data-p3="clean-group-tables"]') ? 'listed' : null,
-    names: [...document.querySelectorAll('[data-p3="clean-row-tables"]')].map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('[data-p3="clean-row-word"]')?.textContent ?? null]),
+    names: [...document.querySelectorAll('[data-p3="clean-group-tables"] .p3-upd-qrow')].map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('[data-p3="clean-row-why"]')?.textContent ?? null, n.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null]),
     label: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
   let st = await read(page);
-  ok(offer.group === 'listed' && JSON.stringify(offer.names) === JSON.stringify([['Style guide — Inverse', 'Retired'], ['Style guide — Legacy', 'Retired']]) && sentOf(st, 'style-guide-cleanup').length === 0,
-    `Q668 A, Q412 A, #5198 s4: Clean up lists each retired table as its own row, Retired, and removes nothing (${JSON.stringify(offer)})`);
+  ok(offer.group === 'listed' && JSON.stringify(offer.names) === JSON.stringify([['Style guide — Inverse', 'Edited', 'false'], ['Style guide — Legacy', 'Edited', 'false']]) && sentOf(st, 'style-guide-cleanup').length === 0,
+    `Q668 A, Q412 A, #5198 s4: Clean up lists each retired table as its own row, unchecked and marked Edited (#6140), and removes nothing (${JSON.stringify(offer)})`);
+  for (const name of ['Style guide — Inverse', 'Style guide — Legacy']) await hooks.click(page.locator(`[data-p3="clean-pick"][aria-label="${name}"]`));
+  const label = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null);
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
   st = await read(page);
-  ok(offer.label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
-    `Q412 A: "${offer.label}" asks the main thread to remove exactly the listed tables, by id (${JSON.stringify(sentOf(st, 'style-guide-cleanup')[0])})`);
+  ok(offer.label === 'Remove 0 items' && label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
+    `Q412 A: "${label}" asks the main thread to remove exactly the tables checked, by id (${JSON.stringify(sentOf(st, 'style-guide-cleanup')[0])})`);
   await post(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['12:34', '12:99'], summary: '2 tables removed: Style guide — Inverse, Style guide — Legacy' });
-  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-row-tables"]'));
-  ok(await page.locator('[data-p3="clean-row-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
+  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-group-tables"]'));
+  ok(await page.locator('[data-p3="clean-group-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
@@ -1003,6 +1006,29 @@ console.log('\nthe file\'s choice: None, All tables, Chosen tables (#5410, #5411
   await until(page, 'the Style guides row back', () => !!document.querySelector('[data-p3="update-row-guides"]'));
   ok(canon(await kept()) === canon({ choice: 'chosen', list: LIST, added: [] }) && await row() === '1 table' && (await choice()).tree,
     `#5413 panel: back on Chosen, the table that is gone is listed to be drawn again (${await row()}, ${JSON.stringify(await kept())})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // #5948: this panel opened knowing Primary chosen; another panel has added Text since. The add says what this one knew, the
+  // answer brings Text, and Text is ticked here, so the next add keeps it. The answer is typed, as `saveDocSettings` lays it.
+  // (mutations: `guidesOver` not sent → `#5948 panel: an add`; the news not ticked → `#5948 panel: the next add`)
+  const KNEW = { ...SAVED, tables: [ALL_KEYS[1]], choice: 'chosen', list: [ALL_KEYS[1]], added: [] };
+  const { page, errors } = await openPage(1280, 820, { panels: true, cover: true, styleGuide: KNEW });
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await treeDrawn(page);
+  const add = async (n) => { await hooks.click(page.locator('[data-p3="sg-add"]')); await posted(page, 'doc-settings-save', n); return lastSave(await read(page)); };
+  const first = await add(1);
+  ok(canon(first?.guidesOver) === canon({ added: [], list: [ALL_KEYS[1]] }) && canon(first?.styleGuide) === canon({ choice: 'chosen', added: [ALL_KEYS[1]], list: [ALL_KEYS[1]] }),
+    `#5948 panel: an add sends its tables, and the queue and list this panel knew (${JSON.stringify(first)})`);
+  const both = [ALL_KEYS[3], ALL_KEYS[1]];
+  const answer = { ...KNEW, tables: both, added: both, list: both };
+  await page.evaluate((g) => { window.__file = { ...window.__file, styleGuide: g }; }, answer);
+  await post(page, { type: 'doc-settings', settings: await page.evaluate(() => window.__file) });
+  await until(page, 'both tables counted', () => (document.querySelector('[data-p3="sg-add"]')?.textContent ?? '').startsWith('Add 2 tables'));
+  const second = await add(2);
+  ok(canon(second?.styleGuide?.added?.slice().sort()) === canon(both.slice().sort()) && canon(second?.styleGuide?.list?.slice().sort()) === canon(both.slice().sort()) && sentOf(await read(page), 'doc-settings-save').length === 2,
+    `#5948 panel: the next add keeps the table another panel added, and hearing of it saves nothing (${JSON.stringify(second?.styleGuide)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

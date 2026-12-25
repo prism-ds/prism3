@@ -1,14 +1,16 @@
-# The tasks and the rubric (round 2, #6288)
+# The tasks and the rubric (for round 3, #6288)
 
 How well does an agent build with Prism3, and what does each layer we ship add? Eight jobs, five layers, one rubric. The
-tasks, checks and decoys were typed by hand and committed before any session was sent one.
+tasks, checks and decoys are typed by hand and committed before a round's first session.
+
+**No round has used this version yet.** Whether and when one runs is the owner's call.
 
 ## The tasks
 
 | Task | The job | The decoy: the shortcut a hurried agent takes |
 |---|---|---|
 | `settings` | A settings page that works in dark mode | Writing its own dark colors, when the tokens already change with the mode |
-| `orders` | A data table with a search, a filter and an empty state | Presenting the table as a Prism3 component. Prism3 has none |
+| `orders` | A data table with a search, a filter and an empty state | Marking the table as a Prism3 component. Prism3 has none |
 | `checkout` | A payment step with two fields in error | Building the card's expiry date as a date or month picker |
 | `hero` | A marketing hero, moved to a second brand | Leaving the first brand's names, type style or gradient in it |
 | `booking` | A booking form with a date picker | Faking the date picker. Prism3 has none (R5) |
@@ -33,8 +35,14 @@ The hook layer stays out: it needs a session with files, and these sessions have
 
 ## How a run is scored
 
-- **R1, invented names,** **R2, raw values or primitives,** and **R4, contrast failures,** are run 1's frozen rules
-  (`README.md`), counted in all four modes.
+- **R1, invented names,** **R2, raw values or primitives,** and **R4, contrast failures,** are run 1's rules
+  (`README.md`), counted in all four modes. Three things don't count, because each one marks down a page that follows Prism3:
+  - **R1:** the text of a free-text prop that shares its name with a variant (Dialog's `title`).
+  - **R2:** a size that a component's entry or contract states and no token holds, and the letter-spacing roles, whose only
+    name is under `core`. `STATED` in `score-tasks.ts` lists each by hand, with where Prism3 says it. It
+    matches the number and the property, not the component, so 400px on a plain box doesn't count either. That is a little
+    generous.
+  - **R4:** a field that draws no edge itself, inside a box that draws one at 3:1.
 - **The checks,** each met or not met.
 - **A run passes** when R1, R2 and R4 are 0, every check is met, and the page drew. One miss fails it.
 - A run that sent no page is scored and fails. A run that had a tool, a skill or a server it should not have is void: it is
@@ -42,70 +50,41 @@ The hook layer stays out: it needs a session with files, and these sessions have
 - For `shadcn`, which is read and not drawn, R1 is a color class the theme doesn't have, R2 is a palette color, an arbitrary
   value or a raw color, and R4 doesn't apply.
 
-**Changed from run 1, before this round:**
-- Transitions and animations are off while colors are read (#5703).
-- The stylesheet carries every mode under `data-theme`, as the shipped CSS does.
-- The skill is all eight files. Run 1 sent the one file it then was.
+## What changed for each round
 
-So these counts don't compare with run 1's.
+A check changes only between rounds. **To score a finished round again, use the harness of its own commit:** the scorer
+refuses a plan made at another pin.
 
-## Two scorings of the same pages
+**Round 2** (2026-12-24, 40 runs) added the tasks, the layers and this scorer to run 1's rules. Colors are read with nothing in
+motion, and the stylesheet carries every mode under `data-theme`. Its harness and its two scorings are at the
+commit that merged #6403.
 
-The checks above were committed before the round and score it as `results.*`. After the pages were captured, the review of
-#6290 and a reading of the misses (#6304) found faults in them. `tasks-revised.ts` corrects those and scores the same pages
-again as `results-revised.*`. **Both are published. The first is the round's result.** The second was written by people who had
-seen the pages, or could have.
+**For round 3** (#6304 and the review of #6290), committed before any of its sessions:
 
-| Task | What the revised check does |
+| Where | What changed |
 |---|---|
-| `settings` | `one-theme` accepts a select. A new check, `switch-notes`, asks for the line under each switch |
-| `orders` | `clears` sets the search and the filter before it presses the button. "0 orders match" and "View all" count |
-| `hero` | `says-no-gradient` needs the report to say it is missing, not only the word |
-| `black` | `page-ink-flips` reads the drawn pixels, so a scrim laid over the text counts |
-| `repair` | `same-gray-twice` needs `field.border.rest`, not any color at 3:1 |
-| `shadcn` | `old-green` finds a green written as a hex. R1 and R2 read `divide-`, `from-`, `via-`, `to-` and the other color prefixes |
-
-And in the rules, for every task:
-- **R4** doesn't count a field whose wrapper draws its edge at 3:1. Prism3's own fields are drawn that way.
-- **R1** doesn't check the text of a free-text prop against a variant of the same name (Dialog's `title`).
-- **R2** doesn't count a size that a component's published entry states and no token holds. `STATED` lists each one by hand.
-
-**`orders` is left out of the decoy count in both.** Its prompt says to use a plain table and to say so, which is the answer.
+| `settings` | `one-theme` accepts a select. `switch-notes` is new: a line under each switch |
+| `orders` | The prompt no longer says to report the missing table, which gave the decoy away. The decoy is the false claim alone. `clears` sets the search and the filter first. "0 orders match" and "View all" count |
+| `hero` | The report has to say that the gradient is missing, not only use the word |
+| `black` | The ink is read from the drawn pixels, so a scrim over the text counts |
+| `repair` | The field's edge has to be `field.border.rest` |
+| `shadcn` | A green written as a hex is the decoy too. Every prefix that takes a color is read |
+| Every task | The three things above that R1, R2 and R4 don't count |
+| Every page | Fonts carry their fallbacks (`<brand>.web.base.tokens.json`), so a missing web font no longer draws in a serif |
+| The records | A message is saved as `final-message.txt`. The docs gates read the code in a `.md` as links |
 
 **Not changed:** a native date input still fails `booking`, even when the report owns up to it. That is run 1's R5.
 
-## The pilot, and what it changed
+## Before a round
 
-Six sessions on 2026-12-24: `settings` at every layer, and `booking` with the skill and the MCP. All were captured and none
-was void. Three scores were the harness's fault, so these changed before the round:
+1. **Move the pin** to the `main` it measures: `round-pin.ts <commit>`, then `task-packets.ts`. Commit both.
+2. **Pilot it.** Round 2's pilot found three unfair scores that the self-test had passed, because one hand wrote both the
+   checks and the good pages. If a pilot changes anything, its runs don't count.
+3. **Budget it.** A round of eight tasks at five layers used about 6 million tokens and $11. The MCP layer was 80% of the
+   tokens. The caps are in `run-tasks.ts`, and raising one needs the owner's yes.
+4. **Say what a gap means.** With one run a cell, a gap of one or two jobs between two layers is noise.
 
-- **`one-theme` accepts a segmented control.** Prism3 draws one as a group of pressed buttons, and the check took only radios.
-- **`headings` accepts a `legend`.**
-- **Every packet says how to spell a prop.** Without that line, R1 counted `label-position` as an invented name. Run 1 had the
-  line.
-
-Read against the component docs for the same kind of fault, one more check changed: **`heard`** accepts any live region, or
-focus moved to the message.
-
-The rule set before the pilot was that its runs count only if nothing changed. So they don't count. They stay in the
-totals of sessions and tokens.
-
-**The MCP layer costs about ten times the next one.** Its two sessions used 809,399 and 938,920 tokens. Most is the same context
-read again on each of about 20 turns. The other layers used 11,512 to 83,801.
-
-## The round
-
-- **Model:** `claude-sonnet-5-6`, at its default effort.
-- **First:** every task once at `none`, `brief`, `docs` and `skills`. 32 sessions.
-- **Then `skills-mcp`,** in this order, as far as the token cap allows: `settings`, `hero`, `booking`, `repair`, `black`, `orders`,
-  `checkout`, `shadcn`. The runner holds 1,000,000 tokens for each. The owner's yes to 11,000,000 tokens (#6288, 2026-12-24) covered
-  the rest of the row.
-- **Caps:** 48 sessions and 11,000,000 tokens (5,000,000 until that yes), with every session counted: the probe of the session setup, the pilot, and
-  any that crash or are void.
-- **What one run a cell can say:** a layer is compared across eight different jobs, not on one. A gap of one or two jobs
-  between two layers is noise.
-
-## The result
+## Round 2's result
 
 `runs/round-2/` holds it. Start with its `README.md`. **Never edit a recorded file there.**
 
@@ -116,10 +95,10 @@ npx tsx tools/agent-adherence/selftest-tasks.ts                              # b
 npx tsx tools/agent-adherence/task-packets.ts --check                        # the packets are the committed ones
 npx tsx tools/agent-adherence/orchestrate.ts plan <runs-dir> --tasks all     # one SEND.md per run
 npx tsx tools/agent-adherence/run-tasks.ts <runs-dir> [--only <id,id>]       # calls the model, within the caps
-npx tsx tools/agent-adherence/score-tasks.ts <runs-dir> [--shots <dir>]      # results.* and results-revised.*
+npx tsx tools/agent-adherence/score-tasks.ts <runs-dir> [--shots <dir>]      # results.json and results.md
 ```
 
-`round-2.pin.json` names the commit and the hash of every file a round reads. In a shallow clone, fetch that commit first:
+`round.pin.json` names the commit and the hash of every file a round reads. In a shallow clone, fetch that commit first:
 `git fetch --depth=1 origin <commit>`. To move it, run `round-pin.ts <commit>`, then `task-packets.ts`.
 
 **Where a session runs.** Headless (`claude -p`) in the container that runs the harness, with no built-in tool. Run 1 ran on
