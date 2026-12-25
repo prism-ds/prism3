@@ -81,3 +81,9 @@ placed instance looks.
 - **Declined:** a flush option on the icon buttons, as the text buttons' `inset` axis gives them.
 - **Mistake:** adding `inset` to an icon button to line its glyph up with content. Nest a flush icon button instead; the component that needs the flush icon owns its edge.
 - **Settled by:** Q143 on #2350
+
+### flush-icon-button-tone
+
+- **Must:** the flush icon button is one component with a `tone` axis, `neutral` first, then `primary`. A def that nests it names the tone, and it is `neutral`.
+- **Mistake:** a sibling component per color, as Button and Icon button have, or a nest whose `variant` leaves `tone` out: a coordinate short of an axis matches no member, so nothing is nested.
+- **Settled by:** docs/28 §5.7.39

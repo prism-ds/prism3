@@ -136,6 +136,9 @@ const COLOR_SCOPES: Record<string, string[]> = {
 const INTERACTIVE_SLOT_SCOPES: Record<string, string[]> = {
   fill: ['FRAME_FILL', 'SHAPE_FILL'],
   'on-fill': ['FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL'],
+  'fill-edge': ['STROKE_COLOR'],   // a filled button's edge under the exact brand color (#5976)
+  'selected-fill': ['FRAME_FILL', 'SHAPE_FILL'],
+  'on-selected-fill': ['FRAME_FILL', 'SHAPE_FILL'],
   text: ['TEXT_FILL'],
   border: ['STROKE_COLOR'],
   // The selection mark (#3346) is a shape painted either way: a bar, thumb or disc fills, a ring or outline strokes.

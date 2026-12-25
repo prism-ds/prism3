@@ -251,8 +251,8 @@ ok(authoredOn.includes('hds/color/interactive/seaside/fill/rest') && authoredOn.
   const cases: readonly [site: string, posted: string, reported: string][] = [
     ['component build', `component build failed: TypeError: ${SECRET} — 2 nodes had already reached the file; they are parked in the frame 'Q3 launch' on this page`, 'component build failed: TypeError'],
     ['canvas labels', `No labels for button: Figma refused the write (Error: ${SECRET})`, 'No labels for button: Figma refused the write (Error)'],
-    ['usage panel', `No usage panel for button: Figma refused the write (TypeError: ${SECRET})`, 'No usage panel for button: Figma refused the write (TypeError)'],
-    ['spec panel', `No spec panel for button: Figma refused the write (Error: ${SECRET})`, 'No spec panel for button: Figma refused the write (Error)'],
+    ['usage panel', `No usage sheet for button: Figma refused the write (TypeError: ${SECRET})`, 'No usage sheet for button: Figma refused the write (TypeError)'],
+    ['spec panel', `No specs sheet for button: Figma refused the write (Error: ${SECRET})`, 'No specs sheet for button: Figma refused the write (Error)'],
     ['cover', `Cover: not drawn, Figma refused the write (Error: ${SECRET}).`, 'Cover: not drawn, Figma refused the write (Error)'],
     ['engine plan', `button: can't be checked. the engine could not plan it (Error: ${SECRET}).`, 'button: can\'t be checked. the engine could not plan it (Error)'],
     ['version save', `Sets not moved to their pages: the named version could not be saved (Error: ${SECRET}).`, 'Sets not moved to their pages: the named version could not be saved (Error)'],

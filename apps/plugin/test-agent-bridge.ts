@@ -2623,7 +2623,7 @@ section('elicitation — the person is asked before update-components overwrites
   ok(cDeclined.isError && !cDeclined.reached && cDeclined.value?.error === "The person declined, so panels-clean wasn't sent and nothing was written. Don't send it again unless they ask.",
     `#4994 clean/decline: a decline sends the plugin nothing (${JSON.stringify(cDeclined.value)})`);
   const cAccepted = await confirm({ confirm: true, previewHash: 'h-clean-panels' }, { action: 'accept', content: {} }, false, 'panels-clean');
-  ok(cAccepted.reached && !cAccepted.isError && /^Remove usage panels from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
+  ok(cAccepted.reached && !cAccepted.isError && /^Remove usage sheets from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
   // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
   // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {

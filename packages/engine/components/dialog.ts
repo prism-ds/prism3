@@ -41,7 +41,7 @@
  *
  * ── PARTS ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
- * A header (the title, an optional description, and the close button: FlushIconButton.Neutral, flush, medium, always
+ * A header (the title, an optional description, and the close button: FlushIconButton (neutral), flush, medium, always
  * the `close` glyph with no swap of its own, owner 2026-10-16 on #2609 and Q385 A on #2806), an optional
  * divider above and below the body (the Divider, nested), the body (a native Figma slot, as the accordion's panel is,
  * #2417), and a footer that nests a Button group (owner decision Q363, #2661), whose slot holds the buttons. The title
@@ -236,18 +236,18 @@ export const dialog: ComponentDef = {
       },
       close: {
         kind: 'nest',
-        // FlushIconButton.Neutral, not IconButton.Neutral (Q385 A, settling Q377 A): a file built without the IconButton
+        // FlushIconButton (neutral), not IconButton.Neutral (Q385 A, settling Q377 A): a file built without the IconButton
         // sets still builds Dialog. The shape is flush, not round (owner QA, 2026-10-19): the bare glyph with no edge and
         // no fill, glyph ink alone moving at hover and press, and the 44×44 hit area drawn in code. Round, the first
         // build's shape, drew a circle and an edge around the X.
-        nests: 'flush-icon-button-neutral',
+        nests: 'flush-icon-button',
         optional: true,
-        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'medium', surface: 'default', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'medium', surface: 'default', tone: 'neutral', state: 'rest' } },
         // Always the X (owner decision, 2026-10-16, #2609): the nested button's own `swap icon` is set to `close` on every
         // member (#2645), and Dialog exposes no swap of its own. A product that wants another X changes the icon set's
         // `close` glyph, or edits the component.
         overrides: { swaps: { icon: 'close' } },
-        note: 'The close button: a FlushIconButton.Neutral, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.',
+        note: 'The close button: a neutral FlushIconButton, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.',
       },
       headerDivider: {
         kind: 'nest',
@@ -556,13 +556,13 @@ export const dialog: ComponentDef = {
     primaryPurpose: 'Interrupt the page for a short task or a decision the user must make before going on.',
     whenToUse: 'A confirmation, a short form or a choice that needs the page behind it for context, and that the user must finish or dismiss before going on.',
     avoidWhen: 'The message is passing and needs no answer (a toast or a banner), the content belongs beside a control (a popover or a menu), the task is long or has many steps (a page of its own), or the content can sit in the page (an accordion).',
-    commonPartners: ['button', 'button-neutral', 'button-destructive', 'flush-icon-button-neutral', 'divider', 'text-field', 'select', 'checkbox-group', 'radio-group'],
+    commonPartners: ['button', 'button-neutral', 'button-destructive', 'flush-icon-button', 'divider', 'text-field', 'select', 'checkbox-group', 'radio-group'],
     triggerKeywords: ['dialog', 'modal', 'bottom sheet', 'full-screen dialog', 'side sheet', 'drawer', 'confirmation', 'alert dialog', 'popup'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['flush-icon-button-neutral', 'divider', 'button-group'],
+    composesWith: ['flush-icon-button', 'divider', 'button-group'],
     alternativeTo: ['accordion', 'toast', 'banner', 'popover'],
     replacesPatterns: ['a div overlay with a z-index and a hand-written focus trap', 'a backdrop built from a veil'],
     supersededBy: [],
@@ -593,7 +593,7 @@ export const dialog: ComponentDef = {
       'Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.',
       'Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.',
       'Owner decision (2026-10-16, #2609): the close button is always the X. It shows the close icon on every member, and Dialog has no icon swap property; a product that needs another X changes the close glyph in its icon set or edits the component.',
-      'Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a FlushIconButton.Neutral, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.',
+      'Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a neutral FlushIconButton, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.',
       'Owner QA (2026-10-19): the close button takes the flush shape, not round. The X is the bare glyph with no edge or fill, and its 44×44px hit area is drawn in code.',
       'Owner decision Q363 (2026-10-16, #2661): the footer is a nested Button group whose native slot holds the buttons, replacing two fixed nested Buttons per layout. Cancel reads "Cancel" and Save "Save"; Cancel is Button.Neutral when the file has it and the primary Button otherwise (Q363.8 as amended, Q386), and since Q418 that is the Dialog\'s own preference on its nest of the group, which on its own keeps the primary outline Button; the `actions` prop is a slot of one to three Button elements (Q363.10 A).',
       'Owner decision Q483 A (2026-10-20, #2877), amending Q303.1: a side placement, as a value of `placement` and not a new component, for a sign-in or filter panel that slides in from the edge. Q488 A: it is `end`, the writing direction\'s end edge. Q489 A: one width, 480px, and no size, so 18 members. Q490 A: every corner square. Q491 A: reduced motion stays instant at every placement, and the contract no longer calls it a fade. Q492 A: the existing footers (an equal-width footer is #2880). Q493 A: the aliases side-sheet and drawer. Still a modal dialog with the scrim behind it.',

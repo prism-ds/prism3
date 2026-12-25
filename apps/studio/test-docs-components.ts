@@ -52,7 +52,8 @@ const engine = JSON.parse(readFileSync(join(OUT, 'components/components.ai.json'
 const ids = Object.values(engine).map((c) => String(c.id));
 const pages = componentPages() as { path: string; markdown: string; component: Json }[];
 
-ok(ids.length >= 76, `the engine registers ${ids.length} components (floor 76)`);
+// The floor is 74 since #5629: the two flush icon button components it removed were among the 76.
+ok(ids.length >= 74, `the engine registers ${ids.length} components (floor 74)`);
 const want = ids.filter((id) => !BUILDING_BLOCKS.includes(id));
 const got = pages.map((p) => String(p.component.id));
 ok(JSON.stringify(got) === JSON.stringify(want), 'every registered component but the building blocks has a page, in the engine\'s order',
