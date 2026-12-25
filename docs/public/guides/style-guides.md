@@ -2,16 +2,16 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to Documentation and Update file for #3264). -->
 
-Style guides are tables, one for each group of tokens in the file, drawn from the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. A rerun updates each table in place. <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_INTRO = '"#dff07d61 --> <!-- src: apps/studio/src/shell/style-guides.ts@"const KIND_LABEL: Record"#1c1d3984 -->
+Style guides are sheets that show the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. Each group of tokens is a table, drawn as a section of its sheet. A rerun updates each one in place. <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_INTRO = '"#dff07d61 --> <!-- src: apps/studio/src/shell/style-guides.ts@"const KIND_LABEL: Record"#1c1d3984 -->
 They are in the Figma plugin only. You choose what to draw in the **Docs** area, and **Update file** draws it. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," --> <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" -->
 
-Because the tables read the file rather than Studio, they show what the file holds right now, including anything you changed by hand. <!-- src: apps/plugin/src/style-guide.ts@"/**\n * THE STYLE-GUIDE GENERATOR (#259, phases 1–2: COLOR; DIMENSION, FONT VARIABLES, TEXT STYLES) — a table per token".."import { contrast, composite"#0c86094b -->
+Because the tables read the file rather than Studio, they show what the file holds right now, including anything you edited by hand. <!-- src: apps/plugin/src/style-guide.ts@"/**\n * THE STYLE-GUIDE GENERATOR (#259, phases 1–2: COLOR; DIMENSION, FONT VARIABLES, TEXT STYLES) — a table per token".."import { contrast, composite"#03df865a -->
 
 ## Before you draw
 
-The tables need the pages that [setup](file-setup.md) adds. The first run that draws a table also builds the cell components the tables are made from. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up." <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_NOT_SET_UP" -->
+The tables need the pages that [setup](file-setup.md) adds. The first run that draws a table also builds the parts the sheets are made from. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up." <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_NOT_SET_UP" -->
 
-Write the theme first if you want the color tables to show contrast. The contrast column reads the brand saved in the file; without one, it reads "—". <!-- src: apps/plugin/src/style-guide.ts@"*   4. For COLOR, a ".."*      description prose"#f7e88ee8 -->
+Write the theme first if you want the color sheets to show contrast. They read it from the brand saved in the file; without one, each contrast reads "—". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine"#606ddd46 -->
 
 ## Choose what to draw
 
@@ -33,41 +33,58 @@ To choose tables:
 ## Draw the tables
 
 1. Choose **Updates** in the top bar.
-2. Make sure **Style guides** is checked, under **Docs**: "Drawn with the settings in Docs. A rerun updates each table in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables you added that Update file hasn't drawn since, a table the file keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
+2. Make sure **Style guides** is checked, under **Docs**: "Drawn with the settings in Docs. A rerun updates each one in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables you added that Update file hasn't drawn since, a table the file keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
 3. Choose **Update file** at the drawer's foot.
    A table it draws leaves the Queue, and the file goes on keeping it. <!-- src: apps/studio/src/state/style-guides.ts@"export const addedAfter"#012123d6 -->
 
 The drawer's receipt says "Style guides drawn" when the run ends, and History lists each table. If the run went wrong, History's **Update again** opens the Updates drawer again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 
+![The Style guides tab in Docs, with What to draw on the left and Options on the right.](img/style-guides-light.png)
+
+## What you get
+
+Each sheet is 2200px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#a9f0eef3 -->
+
+| Page | Sheets |
+|---|---|
+| `↳ Primitive tokens` | Palettes, Dimensions, Fonts |
+| `↳ Semantic tokens` | Color, Interactive color, Inverse color, Overlays, Modes, Type, Space and size, Shape and depth, Motion |
+| `↳ Grids & layouts` | Grids and layouts |
+
+- The color sheets have a row for each role: its short name, then its value in Light and in Dark, with a swatch, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" --> Overlays holds the scrim and veil.
+- Modes shows every color role in every mode, such as high contrast. With more than one brand, the roles that change with the brand come first, with each brand's modes side by side. A file with Light and Dark alone, and one brand, doesn't need this sheet and doesn't get it. <!-- src: apps/plugin/src/style-guide.ts@"const planModes = (".."return [];"#6bb779e8 -->
+- Palettes shows each palette as a line of swatches in the order of its steps.
+- Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#f3a113cb -->
+- Space and size draws bars at four times their size, so small steps can be told apart. A long set of steps is drawn at a smaller scale, and its first line says so.
+- Shape and depth, Motion, and Grids and layouts show each corner, line, shadow, animation and grid on a stage, with its name and value under it.
+
+Samples are bound to the brand's variables and styles, so a new brand repaints the sheets without a rerun. A rerun refreshes the values.
+
+Words you change stay. A title or a text you retype on a sheet is kept by every rerun. Rows are drawn again each time.
+
+If your file has tables drawn by an earlier version, nothing changes until you run **Update file**, which lists them as ready to draw again. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," --> The run draws the sheets where the tables were and removes each table nobody changed. A table someone edited, moved or renamed rows in is kept whole in a frame called "Earlier docs", at the bottom of the page. <!-- src: packages/engine/style-guide-groups.ts@"title: 'Earlier docs'" --> The Updates drawer's **Clean up** tab then offers to remove it. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> If the run stops partway, the tables it didn't reach stay, and the next one finishes.
+
 ## Options
 
 | Option | What it does |
 |---|---|
-| **Table header** | **Dark** or **Light**: the header row's fill. |
-| **Aliases** | Shows the variable each value aliases, as a chip beside it. |
-| **Description** | Adds each variable's description to its row. |
-| **Token names** | **Full path** prints each variable's whole name. **Short** drops the part the table's title already names. |
-| **Name cell** | Adds a name you can edit to each row, such as "Text Primary". A rerun keeps your edits. |
-| **REM** | Shows each length in REM too, in its own cell, at a 16px base. |
+| **Aliases** | On a color sheet, names the palette step each value comes from. |
+| **REM** | Shows each length in REM beside its pixels, at a 16px base. |
 | **Color value** | **Hex**, **RGB-A**, **HSL** or **HSB**. |
 | **Color sample** | How each swatch is drawn: from each token's role, as a generic sample, or as text, border, icon or transparency. |
-| **Dimension display** | **Filled bar** or **Bracket**, drawn at the value. |
-| **Font sample** | What each font variable's sample shows: family, size, weight, letter spacing or line height. |
-| **Paragraph spacing**, **Text decoration** | Extra columns for text styles. |
 
 <!-- src: apps/studio/src/shell/style-guides.ts@"body.append(grp('sg-group-all".."lever('Text decoration"#2d85d92a -->
+The other options in the panel were for the earlier tables. The sheets don't use them.
 Options appear only for the kinds you picked. <!-- src: apps/studio/src/state/style-guides.ts@"/** The kinds a selection".."export const hasLengths"#865e16a3 -->
 
 ## Where the tables go
 
 Primitive collections, such as the palette ramps, go on `↳ Primitive tokens`. Semantic ones, such as color roles, space and radius, go on `↳ Semantic tokens`. Grid styles go on `↳ Grids & layouts`. If the page is missing, the table is skipped and the result says so, and the plugin never creates the page itself. <!-- src: apps/plugin/src/style-guide.ts@"export const PRIMITIVE_PAGE".."export const GRIDS_PAGE" --> <!-- src: apps/plugin/src/file-taxonomy.ts@"{ page: 'Primitive tokens', defs".."{ page: 'Grids & layouts" -->
 
-Each mode gets its own column, side by side, and each swatch stays bound to its variable, so it updates with the file. <!-- src: apps/plugin/src/style-guide.ts@"*   2. MODES SIDE BY".."*      the value text"#2befb111 -->
-
 ## Running it again
 
-A rerun finds each table it drew before and updates it in place, reporting tokens added, removed and changed. <!-- src: apps/plugin/src/style-guide.ts@"*   5. RERUN updates".."*      added, removed"#f5fe555c -->
-A table whose group is gone is deleted only if the plugin drew it and nobody has changed it since. A table someone edited, moved or copied is left in place and reported. <!-- src: apps/plugin/src/style-guide.ts@"*   6. A SUPERSEDED ".."*      it and nothing"#bc3b7afd -->
+A rerun finds each table it drew before and updates it in place, reporting tokens added, removed and changed. <!-- src: apps/plugin/src/style-guide.ts@"*   4. RERUN updates".."*      added, removed"#b3321de3 -->
+A table whose group is gone is deleted only if the plugin drew it and nobody has changed it since. A table someone edited, moved or copied is left in place and reported. <!-- src: apps/plugin/src/style-guide.ts@"*   5. A SUPERSEDED ".."*      it and nothing"#6e73227e -->
 A run limited to chosen tables never deletes another table. <!-- src: tools/figma-mcp/README.md@"is reported in `result.verdict.summary`".."table as stale; run "#f8c24fdb -->
 
-Tables for groups Prism3 no longer draws are offered for removal in the Updates drawer's **Clean up** tab. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> See [Update a Figma file](update-a-file-safely.md#remove-what-the-brand-no-longer-uses). When Docs keeps no style guides, so is every table nobody has changed. A table someone edited, moved or copied, or one with a Name column they changed, stays. So does a table with a Name column that an older version drew, since Prism3 can’t tell. <!-- src: apps/plugin/src/style-guide.ts@"export const untouchedTables".."return out;"#01e0aa70 -->
+Tables for groups Prism3 no longer draws are offered for removal in the Updates drawer's **Clean up** tab. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> See [Update a Figma file](update-a-file-safely.md#remove-what-the-brand-no-longer-uses). When Docs keeps no style guides, so is every table nobody has changed. A table someone edited, moved or copied stays. <!-- src: apps/plugin/src/style-guide.ts@"export const untouchedTables".."return out;"#01e0aa70 -->

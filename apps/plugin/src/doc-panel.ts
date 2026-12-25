@@ -79,12 +79,13 @@ import { fontLoader, tailFinder } from './host-lookups';
 import { LABEL_INK } from './furniture-templates';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
+import { readUpdatesOff } from './updates-off';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
 import { readSpecTag, nameCopies, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
-import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
+import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, specimenShows, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
 export const DOC_PANEL_NS = 'prism3';
@@ -1133,12 +1134,22 @@ const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>,
  *  further right (`drawDocPanel`), so it never keeps the usage panel out. */
 const ownSpecPanel = (c: PNode, set: PNode): boolean => { const t = readSpecTag(c); return t?.state === 'live' && t.set === String(set.id ?? '\u0000'); };
 /** Whether Update makes room past these blockers: each one is, or belongs to, a Prism3 set in the set's row and right of
- *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`). The dry run reads the moves themselves. */
-const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => hits.every((h) => {
+ *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`). The dry run reads the moves themselves.
+ *  A set whose updates are off holds the page still (#2956), so then no run makes room (#6414). */
+const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => !kids.some((k) => k.type === 'COMPONENT_SET' && readUpdatesOff(k) && prism3Set(k)) && hits.every((h) => {
   const o = ownerSet(h, kids);
   return !!o && o !== set && prism3Set(o) && (o.x ?? 0) > (set.x ?? 0)
     && (o.y ?? 0) < (set.y ?? 0) + (set.height ?? 0) && (o.y ?? 0) + (o.height ?? 0) > (set.y ?? 0);
 });
+/** #6414: the nodes a first draw of `set`'s usage panel would have to be cleared of, before a draw has recorded them
+ *  (`docPanelBlockers`): none while its place is free at the panel's width and the set's height. The panel can be taller
+ *  than the set and its height isn't known yet, so once the place is taken everything below it in that column counts too. */
+export const panelSpotBlockers = (set: PNode): PNode[] => {
+  const kids = ((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[];
+  const own = new Set<PNode>([set, ...kids.filter((k) => readPanelTag(k)?.set === String(set.id ?? ''))]);
+  const at = { ...panelSpot(set), width: panelWidthFor(set) };
+  return blockersAt(kids, { ...at, height: set.height ?? 0 }, own, set).length ? blockersAt(kids, { ...at, height: 1e6 }, own, set) : [];
+};
 type Blocked = Record<string, { h: number; w?: number; plan: string }>;
 const readBlocked = (parent: PanelParent): Blocked => {
   try { return JSON.parse(parent.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BLOCKED) || '{}') as Blocked; } catch { return {}; }
@@ -1386,7 +1397,7 @@ export const panelReachFor = (set: PNode): number => PANEL_GAP + panelWidthFor(s
 export const hasPanel = (set: PNode): boolean =>
   (((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[]).some((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? ''); });
 /** How a run names a panel it did not draw (#5898): the set's own panel, when it still has one, stays as it was. DRAFT. */
-export const notDrawn = (set: PNode, defId: string): string => (hasPanel(set) ? `The usage panel for ${defId} stays as it was` : `No usage panel for ${defId}`);
+export const notDrawn = (set: PNode, defId: string): string => (hasPanel(set) ? `The usage sheet for ${defId} stays as it was` : `No usage sheet for ${defId}`);
 
 /**
  * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821, #5898). Figma puts each layer a plugin creates on the current page until
@@ -1419,7 +1430,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
   const parent = set.parent as PanelParent | null | undefined;
-  if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage panel for ${def.id}: the set has no parent to place it on`); return out; }
+  if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage sheet for ${def.id}: the set has no parent to place it on`); return out; }
   const blocks = findDocBlock(api);
   if (!blocks) { out.missing = [DOC_BLOCK_SET]; return out; }
   // #5250: the template's label offset worked out again from the brand's type as it is now, before any block is drawn.
@@ -1584,7 +1595,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
    *  takes its main's own floor, as every instance does.
    *
    *  NO WIDTH IS WRITTEN TO THE SPECIMEN. It is a layer inside its `_Doc-block` instance, and Figma silently drops a width
-   *  written to one (`resize`, `minWidth`: the live run of 0.205.0, `style-guide-cells.ts`), while it keeps a sizing mode
+   *  written to one (`resize`, `minWidth`: the live run of 0.205.0, docs/45 §6), while it keeps a sizing mode
    *  and a padding. #3211 and #3318 set FIXED, `resize` and `minWidth`: only the FIXED held, so in the template each
    *  specimen froze at the width it hugged (Dialog 62px with no floor, Accordion at its 120px floor, its title wrapped and
    *  "components" broken across lines; owner review, 2026-11-13). So the specimen FILLs its stage, and the stage's
@@ -1640,7 +1651,11 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   };
   const showSpecimen = async (i: PNode, m: PNode | undefined, mode?: string, caption?: string): Promise<void> => {
     const key = propKey(i, SPECIMEN);
-    if (key && m?.id) { i.setProperties?.({ [key]: String(m.id) }); sizeSpecimen(i, m); }
+    if (key && m?.id) {
+      i.setProperties?.({ [key]: String(m.id) });
+      sizeSpecimen(i, m);
+      if (!await specimenShows(i, String(m.id))) out.misses.push(`An example for ${def.id} still shows another component`);   // #4900. DRAFT
+    }
     else out.misses.push(`No specimen for ${def.id}: ${key ? 'the set has no member' : `${DOC_BLOCK_SET} has no ${SPECIMEN} property`}`);
     if (mode) {
       const pm = pin.get(mode);
@@ -1997,8 +2012,8 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
     delete out.marked;
     const hit = hits[0];
     out.skipped.push(updateMakesRoom(set, hits, kids)
-      ? `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Run Update file to make room, then the panel is drawn`
-      : `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Move it, then build again or run Update file`);
+      ? `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the sheet goes. Run Update file to make room, then the sheet is drawn`
+      : `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the sheet goes. Move it, then build again or run Update file`);
     return out;
   }
   writeBlocked(parent, String(set.id ?? ''), null);
@@ -2043,7 +2058,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
     for (const k of kept) if (overlaps(box(panel), box(k)) || specs.some((sp) => overlaps(box(sp), box(k)))) below(k);
     // Last: until it is written the panel reads as due (`docPanelDue`), so the next update clears what is still under it.
     panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.hash);
-  } catch { out.skipped.push(`The new usage panel for ${def.id} is drawn, but Figma refused the last step. Run Update file again`); }
+  } catch { out.skipped.push(`The new usage sheet for ${def.id} is drawn, but Figma refused the last step. Run Update file again`); }
   out.misses = [...new Set(out.misses)];
   return out;
 };
@@ -2072,7 +2087,7 @@ export const templateItems = (outcomes: readonly (PanelOutcome | undefined)[]): 
 export const panelItems = (o: PanelOutcome | undefined): string[] => {
   if (!o) return [];
   const parts = [...o.skipped, ...(o.grounds ?? [])];
-  for (const k of o.kept) parts.push(`The usage panel for ${o.def} was edited by hand, so it is kept as "${k}" below the new one. Move the change into the component's definition to keep it in the panel`);
-  if (o.drawn && o.misses.length) parts.push(`Parts of the usage panel for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
+  for (const k of o.kept) parts.push(`The usage sheet for ${o.def} was edited by hand, so it is kept as "${k}" below the new one. Move the change into the component's definition to keep it in the sheet`);
+  if (o.drawn && o.misses.length) parts.push(`Parts of the usage sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;
 };

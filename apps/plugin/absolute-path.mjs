@@ -22,6 +22,16 @@ const BASE64_DATA_URI = /data:[A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9.+=-
 export const withoutBase64Payloads = (text) => text.replace(BASE64_DATA_URI, ' ');
 
 /**
+ * Whether `needle` is in `text` as a path. One of a single segment (`/root`, a cloud container's home) is also what a
+ * minifier makes of `z / root` (#4457), so it counts only where it can start and end a path: not right after a name, a
+ * number or a closing bracket, which makes the slash a division, and not as the start of a longer name (`/rootX`).
+ */
+const holdsPath = (text, needle) => {
+  if (!/^\/[^/]+$/.test(needle)) return text.includes(needle);
+  return new RegExp(`(?<![\\w$)\\]])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$-])`).test(text);
+};
+
+/**
  * Every absolute-path occurrence in `text`, as `label: match` strings. `needles` are `[label, exact string]` pairs
  * (the building tree, the builder's home directory); an empty needle is skipped.
  */
@@ -29,7 +39,7 @@ export const findAbsolutePaths = (text, needles) => {
   const scanned = withoutBase64Payloads(text);
   const found = [];
   for (const [label, needle] of needles) {
-    if (needle && scanned.includes(needle)) found.push(`${label}: ${needle}`);
+    if (needle && holdsPath(scanned, needle)) found.push(`${label}: ${needle}`);
   }
   for (const { label, re } of ABSOLUTE_SHAPES) {
     for (const m of scanned.matchAll(re)) found.push(`${label}: ${m[0]}`);

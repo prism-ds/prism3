@@ -19,9 +19,12 @@
  *   · the build's own words not tried → `older/new default`;
  *   · the instance's whole hash not tried → `older/overrides moved`;
  *   · an update not storing the links it adds (`update-apply.ts`'s `refsRelinked` line) → `updated/stored`; a build's
- *     (`main.ts`) is `#5984/recorded` in `test-build-completed.ts`.
+ *     (`main.ts`) is `#5984/recorded` in `test-build-completed.ts`;
+ *   · the typed-words test in the executor's wire loop dropped → `typed/kept`, `typed/others`, `typed/again`, `typed/keep`, `typed/right to left`; without
+ *     the plan's own caption in it → `typed/planned words`; without the property's default → `typed/default words`;
+ *   · `applyUpdate`'s `if (p.lateLinks)` line dropped → `late/stored`, `late/dropped link`.
  */
-import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
+import { figmaAnatomySet, componentDefs, rtlSets, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { causeSink, handEditsOf, previewUpdate, recordLateLinks, type UpdateTarget } from './src/update-plan';
@@ -131,6 +134,70 @@ console.log('Links added after a member was recorded (#5984)');
   icon.componentPropertyReferences = links; list([]);
   const f = await o.check();
   ok(readBaseline(m)?.own?.[PATHS[0]] !== undefined && !f.paths.length, `older/overrides moved: an icon whose link took over a field it listed as overridden is not edited (${f.paths.join('; ') || 'none'})`);
+}
+
+/* ── #6146: words typed on a label that is still missing its link are the person's, until they choose Prism3's. ── */
+{
+  const LABEL = `${LATE[0]} › ${PATHS[2]}`;
+  const typed = async (text: string) => {
+    const w = await world('tab-item', tabs, LATE);
+    const m = w.members.find((x) => x.name === LATE[0])!, words = at(m, PATHS[2]);
+    words.characters = text;
+    w.clock.t += 25 * 60_000;
+    const again = await w.build();
+    // What `main.ts` does after a build that added links.
+    if (again.refsRelinked) await recordLateLinks('tab-item', w.set, tabs);
+    return { ...w, m, words, again };
+  };
+  const w = await typed('My tab');
+  const c = await w.check(), other = at(w.members.find((x) => x.name === LATE[1])!, PATHS[2]);
+  ok(w.words.characters === 'My tab' && c.paths.join() === LABEL && c.status === 1, `typed/kept #6146: a second build keeps words typed on an unlinked label, and the check names them ("${String(w.words.characters)}"; ${c.paths.join('; ') || 'none named'})`);
+  ok(!!other.componentPropertyReferences?.characters && w.again.refsRelinked === 14 && !w.again.refsUnset, `typed/others #6146: every other missing link is added, on that tab and on the two nobody typed on (${w.again.refsRelinked} of 15)`);
+  await w.build();
+  ok(w.words.characters === 'My tab' && (await w.check()).paths.join() === LABEL, `typed/again #6146: a third build keeps them too ("${String(w.words.characters)}")`);
+  for (const handEdits of ['keep', 'overwrite'] as const) {
+    const u = await typed('My tab');
+    const res = await applyUpdate(u.host, u.api, [u.target], previewHashOf(await previewUpdate(u.host, [u.target])), { yieldTo: u.yieldTo, choices: { handEdits } });
+    const after = await u.check(), link = at(u.m, PATHS[2]).componentPropertyReferences?.characters;
+    if (handEdits === 'keep') ok(u.words.characters === 'My tab' && !link && after.paths.join() === LABEL, `typed/keep #6146: Update file with Keep leaves the words, and still names them ("${String(u.words.characters)}"; ${res.outcomes[0]?.stopped ?? 'finished'})`);
+    else ok(at(u.m, PATHS[2]).characters === 'Tab' && !!link && !after.paths.length, `typed/overwrite #6146: choosing Prism3's puts its word and its link back ("${String(at(u.m, PATHS[2]).characters)}"; ${after.paths.join('; ') || 'none named'})`);
+  }
+  // Prism3's own words aren't somebody's, whichever of the two the label reads: what this build plans, or the property's default.
+  const d = await world('tab-item', tabs, LATE), D = d.set as unknown as { componentPropertyDefinitions: Record<string, unknown>; editComponentProperty(k: string, e: { defaultValue: string }): void };
+  D.editComponentProperty(Object.keys(D.componentPropertyDefinitions).find((k) => k.startsWith('label#'))!, { defaultValue: 'Overview' });
+  const [plan, live] = [0, 1].map((i) => at(d.members.find((x) => x.name === LATE[i])!, PATHS[2]));
+  live.characters = 'Overview';
+  d.clock.t += 25 * 60_000;
+  await d.build();
+  ok(plan.characters !== 'My tab' && !!plan.componentPropertyReferences?.characters, 'typed/planned words #6146: a label reading what Prism3 plans gets its link, though the property\'s default has changed');
+  ok(!!live.componentPropertyReferences?.characters, 'typed/default words #6146: a label reading the property\'s own default gets its link');
+}
+{
+  // A right-to-left set is planned with the left-to-right set's words, so Arabic on an unlinked label is always somebody's.
+  const rtl = (rtlSets(['checkbox-row'], componentDefs, { swapTarget: SWAP_TARGET }) as { name: string; plans: AnatomyPlan[] }[]).find((x) => x.name === 'rtl/checkbox-row')!.plans;
+  const names = rtl.map(planComponentName), w = await world('rtl/checkbox-row', rtl, names);
+  const label = (n: string): Layer => { const find = (l: Layer): Layer | undefined => (l.name === 'label' && l.type === 'TEXT' ? l : (l.children ?? []).map(find).find(Boolean)); return find(w.members.find((m) => m.name === n)!)!; };
+  const unlinked = names.filter((n) => !label(n).componentPropertyReferences?.characters).length;
+  label(names[0]).characters = 'تذكرني';
+  w.clock.t += 25 * 60_000;
+  await w.build();
+  const linkedNow = names.filter((n) => label(n).componentPropertyReferences?.characters);
+  ok(unlinked === 6 && label(names[0]).characters === 'تذكرني' && linkedNow.join('; ') === names.slice(1).join('; '), `typed/right to left #6146: Arabic typed on an unlinked label of a right-to-left set stays, and the other five are linked (${unlinked} unlinked, then "${String(label(names[0]).characters)}", ${linkedNow.length} linked)`);
+}
+
+/* ── #6146's second test: an update stores the late links of an older file while its plan still makes them, so a later plan can drop one. ── */
+{
+  // The plan as it moves next: the count without its link, which an older record can then no longer be proven by.
+  const dropped = tabs.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: P): void => { if (n.name === 'count') { delete (n as { visibleProp?: string }).visibleProp; delete (n as { propertyRef?: unknown }).propertyRef; } (n.children as P[]).forEach(walk); }; walk(q.root); return q; });
+  const w = await tabWorld();
+  w.older();
+  // One other tab to write, so the update has work. The three late ones are current, so it writes nothing on them.
+  const one = w.members[0];
+  one.setSharedPluginData('prism3', 'memberStamp', one.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, `|${'0'.repeat(16)}|`));
+  const res = await applyUpdate(w.host, w.api, [w.target], previewHashOf(await previewUpdate(w.host, [w.target])), { yieldTo: w.yieldTo });
+  ok(!w.late.includes(one) && res.outcomes[0].updated.join() === one.name && (await Promise.all(w.late.map(recorded))).every(Boolean), `late/stored #6146: an update of another tab stores the links an older build added on these three (${res.outcomes[0].updated.join('; ')})`);
+  const c = await w.check({ def: 'tab-item', plans: dropped });
+  ok(!c.paths.length && c.status === 0, `late/dropped link #6146: a later plan that drops one of those links reads no tab as edited by hand (${c.paths.join('; ') || 'none'})`);
 }
 
 /* ── A real edit on those same paths is still seen, on a member recorded late and on one recorded whole. ── */

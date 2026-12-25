@@ -157,7 +157,7 @@ const holdsCell = (h: DocHolds): string =>
   : code(h.kind);
 /** The "Length" cell: the budget, or a dash. */
 const lengthCell = (h: DocHolds): string =>
-  h.budget ? `${h.budget.target} ${h.budget.unit === 'chars' ? 'characters' : h.budget.unit}${h.budget.max !== undefined ? `, at most ${h.budget.max}` : ''}` : '—';
+  h.budget ? `${h.budget.target} ${(h.budget.unit === 'chars' ? 'characters' : h.budget.unit).replace(/s$/, h.budget.target === 1 ? '' : 's')}${h.budget.max !== undefined ? `, at most ${h.budget.max}` : ''}` : '—';
 
 /** The Styles table's Description cell (#4529): the axis's own prop's description, or the props that set it. */
 const axisNote = (a: DocAxis): string =>

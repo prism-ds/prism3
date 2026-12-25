@@ -16,7 +16,7 @@ export { CORE_COLLECTION, UNSCOPED_TYPES, buildFigmaColor } from './emit-figma-c
 export { ANIMATION_STYLE_SEPARATOR, ANIMATION_STYLE_SWITCHES, FORMER_ANIMATION_STYLE_SEPARATOR, STATE_PATTERNS, animationGuideOnlyRows, animationReducedWords, animationStyleName, buildAnimationStylesPlan, formerAnimationStyleName, presetVariable } from './figma-animation-styles';
 export type { AnimationEntryKind, AnimationEntryRow, AnimationStyleRow, AnimationStylesPlan } from './figma-animation-styles';
 export type { FigmaEasing } from './emit-figma-color';
-export { buildFigmaTextStyles, darkHasOwnType, SCRIPT_COLLECTION } from './emit-figma-font';
+export { buildFigmaScript, buildFigmaTextStyles, darkHasOwnType, SCRIPT_COLLECTION } from './emit-figma-font';
 export type { FigmaEffect } from './emit-figma-styles';
 export { verifyFloatReadback, verifyMotionReadback, verifyReadback, verifyStylesReadback, verifyTypographyReadback } from './read-back';
 export { treeBuilds, withSharedTree } from './tree';
