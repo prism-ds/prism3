@@ -60,6 +60,7 @@ import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
+import { settleRtlAfterUpdate } from './rtl-block';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
 import { withDocBlock } from './doc-block';
@@ -1507,6 +1508,13 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
       return true;
     } catch { return false; }
   }, snug);
+  // #5510: then the right-to-left sets below, where a set this run drew now reaches them. Something was written, so the
+  // version is saved.
+  const pages = new Set(res.version ? (await liveSets(host, targets, preview, res, opts)).map((l) => l.set.parent as { children: readonly unknown[] } | null) : []);
+  for (const p of pages) for (const name of p ? settleRtlAfterUpdate(p) : []) {
+    const o = res.outcomes.find((x) => x.set === name);
+    if (o) { o.setMoved = true; delete o.asPreviewed; } else res.rode = [...new Set([...(res.rode ?? []), name])];
+  }
 };
 
 /** The sets a run changed, for the publish description: any member write, a merge included (#4091 review nit). */

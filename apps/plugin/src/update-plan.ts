@@ -1558,7 +1558,9 @@ export type UpdateHost = {
   /** `children` and `insertChild` are the document's pages, for the page order (#2568). A host without them (a test's
    *  shim) has no page order to check. */
   root: { findAllWithCriteria(c: { types: string[] }): readonly unknown[]; readonly children?: readonly PageLike[]; insertChild?(index: number, child: PageLike): void };
-  variables: { getLocalVariablesAsync(): Promise<readonly { id: string; name: string }[]> };
+  variables: { getLocalVariablesAsync(): Promise<readonly { id: string; name: string }[]>;
+    /** Read only for a target with a script mode (#5510). */
+    getLocalVariableCollectionsAsync?(): Promise<readonly { name: string; modes: readonly { name: string }[] }[]> };
   getLocalTextStylesAsync(): Promise<readonly { id: string; name: string; fontName?: { family: string; style: string } }[]>;
   getLocalEffectStylesAsync(): Promise<readonly { id: string; name: string }[]>;
   /** The dry run loads every font a set's text needs, so a font that will not load blocks the set there (#2601). */
@@ -2072,6 +2074,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const told = (preview: SetPreview | null): void => progress?.({ done: i + 1, total, next: order[i + 1]?.t.def ?? null, set: { def: t.def, preview } });
     if (spot.kind === 'missing') { out.missing.push(t.def); told(null); continue; }
     if (spot.kind === 'refused') { out.refused.push({ def: t.def, reason: spot.reason }); told(null); continue; }
+    // #5510: a right-to-left name can be a person's own set, which gains no variant and no script mode.
+    if (t.scriptMode && !t.single && !setBuiltByPrism3(spot.set)) { out.refused.push({ def: t.def, reason: notPrism3s(spot.name) }); told(null); continue; }
     const v = await viewOf(spot, breathe, ports.drawVars, kept) as Extract<Viewed, { kind: 'found' }>;
     // #2956: the mark read off the live set every check, never from a kept view (#3313): turning updates off or back on
     // writes plugin data only, which a kept view need not see.
@@ -2102,7 +2106,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // (`prebuildDependencies`); an update does not build other components.
     // #3313's names, read once, plus what an unblocked target earlier in this run adds (#3343): no host read per set.
     const had = preview.blockers.length;
-    const lacks = await fileBlockers(host, t.plans, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have);
+    const lacks = await fileBlockers(host, t, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have);
     preview.blockers.push(...lacks.lines);
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
@@ -2110,7 +2114,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // A NESTED OR SWAPPED COMPONENT A THEME-BLOCKED TARGET ADDS: the set lacks only what Theme writes, once that target
     // has run after Theme. Its blockers stay the file's as it is now (the hash, and the reasons with Theme unticked).
     else if (!had && lacks.lines.length > lacks.theme && addedAfterTheme.size) {
-      const after = await fileBlockers(host, t.plans, v.set, new Set([...have, ...addedThisRun, ...addedAfterTheme]));
+      const after = await fileBlockers(host, t, v.set, new Set([...have, ...addedThisRun, ...addedAfterTheme]));
       if (after.theme === after.lines.length) preview.themeBlocked = true;
     }
     if (!preview.blockers.length) for (const n of providedNames(t, v.name)) addedThisRun.add(n);
@@ -2345,6 +2349,14 @@ const absentNests = (have: ReadonlySet<string>, plans: readonly AnatomyPlan[]): 
   return [...want].filter((w) => !have.has(w)).sort();
 };
 
+/** Whether the file has a script mode, which Apply Theme writes with the script's type (#5510). */
+export const hasScriptMode = async (host: Pick<UpdateHost, 'variables'>, at: ScriptModeRef): Promise<boolean> =>
+  ((await host.variables.getLocalVariableCollectionsAsync?.()) ?? []).some((c) => c.name === at.collection && c.modes.some((m) => m.name === at.mode));
+/** The owner's words (Q-RC11 A, 2026-12-24) for a right-to-left set in a file Theme has written no Arabic type to. */
+export const WAITS_FOR_THEME = 'Waits for Theme: this file has no Arabic type yet';
+/** Why a right-to-left set is left alone (review of #6521): Prism3 built no variant of it, so it is somebody's own. DRAFT. */
+export const notPrism3s = (name: string): string => `The set named ${name} isn't one Prism3 built, so it was left as it is. Rename it to have Prism3 build its own`;
+
 /**
  * WHAT THE FILE LACKS FOR A SET'S PLANS (#2601), each a blocker. These were the apply's preflight alone, so a confirmed
  * apply could refuse a set its dry run had listed with no blocker. Now the dry run makes every check, and the apply
@@ -2364,10 +2376,12 @@ const firstFewSets = (xs: readonly string[]): string => {
   const sets = [...new Set(xs.map(setNameOf))];
   return `${sets.slice(0, 3).flatMap((s) => xs.filter((x) => setNameOf(x) === s)).join(', ')}${sets.length > 3 ? `, and ${sets.length - 3} more` : ''}`;
 };
-const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>): Promise<{ lines: string[]; theme: number }> => {
+const fileBlockers = async (host: UpdateHost, { plans, scriptMode }: Pick<UpdateTarget, 'plans' | 'scriptMode'>, set: LiveSet, have: ReadonlySet<string>): Promise<{ lines: string[]; theme: number }> => {
   const out: string[] = [];
   // #3421: how many of `out` are a variable or a text or effect style the plans name: what Apply Theme writes.
   let theme = 0;
+  // #5510: measured in Latin, its reserved lines would stay wrong, so an update waits as a build does.
+  if (scriptMode && !await hasScriptMode(host, scriptMode)) { theme++; out.push(WAITS_FOR_THEME); }
   const absent = absentNests(have, plans);
   if (absent.length) out.push(`Not in this file: ${absent.join(', ')}. Build ${[...new Set(absent.map(setNameOf))].join(', ')} first, then run Update file again`);
   const roots = plans.map((x) => x.root);

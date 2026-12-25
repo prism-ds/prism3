@@ -74,7 +74,7 @@ import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-he
 import { headerOver, seatLoose } from './rtl-block';
 import { catalogFor as setsFor, type Catalog } from './catalog';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
-import { isRtlName, withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
+import { isRtlName, prism3Built, withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
 import type { DocBlockFix, FurnitureApi, FurnitureOutcome, FurnitureParent, FurnitureTag, XNode } from './canvas-furniture';
 import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
@@ -86,7 +86,7 @@ import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPane
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
-import { type AnatomyPlan, componentDescription, standaloneComponentDescription, RTL_CHOICES, type ScriptModeRef, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { type AnatomyPlan, componentDescription, standaloneComponentDescription, RTL_CHOICES, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
@@ -125,7 +125,7 @@ import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, 
 import { breakingOf, type CheckProgress } from './update-plan';
 import { isRetired, retireNames } from './icon-retire';
 import { sizesLeftOut, sizesOfferOf } from './size-removal';
-import { locateSets, previewUpdate, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks } from './update-plan';
+import { locateSets, previewUpdate, sentOf, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks, hasScriptMode, notPrism3s, WAITS_FOR_THEME } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
@@ -1097,10 +1097,6 @@ const setsOf = (input: BrandInput | null): Catalog => {
 /** Whether a catalog has a component right to left, for its usage panel's line (Q-RC10 A). */
 const hasRtl = (cat: Catalog) => (id: string): boolean => !!cat.find(`rtl/${id}`);
 const unknownSet = (id: string, cat: Catalog): string => `no component def with id '${id}' — this build knows ${cat.defs.map((d) => d.id).join(', ')}`;
-/** The owner's words (Q-RC11 A, 2026-12-24) for a right-to-left set in a file Theme has written no Arabic type to. */
-const WAITS_FOR_THEME = 'Waits for Theme: this file has no Arabic type yet.';
-const hasMode = async (at: ScriptModeRef): Promise<boolean> =>
-  (await figma.variables.getLocalVariableCollectionsAsync()).some((c) => c.name === at.collection && c.modes.some((m) => m.name === at.mode));
 /** The right-to-left sets the file holds that this brand doesn't list (owner decision L8 A): kept as they are, and never
  *  updated. Named with the sets whose updates are off. */
 const unlistedIn = (present: readonly string[], cat: Catalog): Record<string, 'list'> =>
@@ -1159,10 +1155,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // A RIGHT-TO-LEFT SET WAITS FOR THEME (#5510, owner decision Q-RC11 A): it is measured in the file's own Arabic type, so
     // a file with none yet gets no set rather than one measured wrong. Nothing is written, and a queued set stays queued.
     const script = cat.scriptMode(def.id);
-    if (script && !await hasMode(script)) {
-      postVerdict({ type: 'component-result', ok: false, completed: false, headline: `✗ ${def.name} not built`, summary: WAITS_FOR_THEME, lines: [WAITS_FOR_THEME], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [WAITS_FOR_THEME])] }, sink);
-      return;
-    }
+    const notBuilt = (why: string): void => postVerdict({ type: 'component-result', ok: false, completed: false, headline: `✗ ${def.name} not built`, summary: `${why}.`, lines: [`${why}.`], causes: [cause('bad', def.id, CAUSE_WHAT.failed, [`${why}.`])] }, sink);
+    if (script && !await hasScriptMode(figma, script)) return notBuilt(WAITS_FOR_THEME);
     // `controlShape` (#1163) and weight availability (#1605) are BRAND levers, so they enter in the catalog — where the
     // plugin knows the brand — by materializing the def BEFORE projection, which is what keeps
     // `figmaAnatomySet` itself brand-agnostic (`materializeForBrand`, `brand-def.ts`). Both come from the SAME
@@ -1352,6 +1346,12 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // over Add all each build waited once for every page of the file. A first load takes longer than the pace, so it still
     // hands back.
     await loadPagesYielding(undefined, hand);
+    // A PERSON'S OWN SET UNDER A RIGHT-TO-LEFT NAME (review of #6521) is left alone: the build would add its variants to it
+    // and switch it to Arabic. Theirs when Prism3 built none of its variants.
+    if (script) {
+      const named = (figma.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as unknown as readonly XNode[]).filter((n) => n.name === def.id);
+      if (named.length && !named.some(prism3Built)) return notBuilt(notPrism3s(def.id));
+    }
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
     await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: cat.defs, project });
@@ -1639,11 +1639,12 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     // offered to add beside the one the file holds, and a set nesting it was blocked for want of it.
     const holds = (d: (typeof componentDefs)[number], id: string): boolean => names.has(id) || (!!d.figmaProperties?.emitAsComponents && [...names].some((n) => n.startsWith(`${id}/`)));
     const ids = componentDefs.filter((d) => d.figmaProperties && [d.id, ...formerDefIds(d.id)].some((id) => holds(d, id))).map((d) => d.id);
-    // #5510: and the right-to-left sets, by name, whichever brand built them: the brand asked about says later which are its.
-    for (const n of names) {
+    // #5510: and the right-to-left sets Prism3 built, whichever brand they were for: the brand asked about says later which
+    // are its. One a person made under such a name is theirs, and no update is offered for it.
+    found.names.forEach((n, i) => {
       const id = setNameOf(n);
-      if (isRtlName(n) && !ids.includes(id) && (n === id) !== !!componentDefs.find((d) => d.id === sourceIdOf(id))?.figmaProperties?.emitAsComponents) ids.push(id);
-    }
+      if (isRtlName(n) && !ids.includes(id) && (n === id) === (found.kinds[i] === 'COMPONENT_SET') && prism3Built(found.nodes[i] as unknown as XNode)) ids.push(id);
+    });
     // #3137 Q3137.3 A: with every page loaded, the panels census, one search, kept beside the sets so a recount reads
     // both with no page load, whichever way Documentation's switch is turned meanwhile.
     const { paneled, any } = panelCensus(found, frames);

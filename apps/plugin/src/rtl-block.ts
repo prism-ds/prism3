@@ -4,6 +4,7 @@
  * block and keeps it clear of what is above it.
  */
 import { SET_GAP, pageBox } from './write-components';
+import { readUpdatesOff } from './updates-off';
 import { isRtlName, isRtlNode, RTL_HEADER, seatNewSet, type XNode } from './canvas-furniture';
 import { ensureHeaderOver, headerFor, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
 
@@ -40,15 +41,24 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, room 
   const shown = (page.children as readonly XNode[]).filter((n) => n.visible !== false);
   const block = shown.filter(isRtlNode), box = (n: XNode) => pageBox(n as Parameters<typeof pageBox>[0]);
   const rest = shown.filter((n) => !block.includes(n)).map(box), mine = block.map(box);
+  // From the block's own top, which is its header's.
+  const top = Math.min(...mine.map((b) => b.y));
   let dy = 0;
   for (let hit = true; hit;) {
     hit = false;
     for (const b of mine) for (const r of rest) {
       const over = r.y + r.height + (room ? SET_GAP : 0) - (b.y + dy);
-      if (over > 0 && r.y < b.y + dy + b.height && (room || (r.x < b.x + b.width && r.x + r.width > b.x))) { dy += r.y + r.height + SET_GAP - (b.y + dy); hit = true; }
+      if (over > 0 && r.y < b.y + dy + b.height && (room || (r.x < b.x + b.width && r.x + r.width > b.x))) { dy = r.y + r.height + SET_GAP - top; hit = true; }
     }
   }
   // Every node of the block, a hidden one too: it moves as one.
   if (dy) for (const n of (page.children as readonly XNode[]).filter(isRtlNode)) n.y = (n.y ?? 0) + dy;
   return dy;
 };
+
+/** Whether the block may move to make room: not while one of its sets has its updates off, which holds it still (#2956). */
+export const rtlMoves = (kids: readonly unknown[]): boolean => !(kids as readonly XNode[]).some((k) => k.type === 'COMPONENT_SET' && readUpdatesOff(k) && isRtlNode(k));
+/** AFTER AN UPDATE HAS DRAWN: a set that grew, or its new usage panel, can reach the block below it. The block makes room, as
+ *  the sets beside a panel do (#6414). Returns the names of the sets it moved. */
+export const settleRtlAfterUpdate = (page: { readonly children: readonly unknown[] }): string[] =>
+  rtlMoves(page.children) && settleRtl(page) ? (page.children as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && isRtlNode(n)).map((n) => String(n.name)) : [];

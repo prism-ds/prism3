@@ -189,8 +189,9 @@ export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readon
   /** #3421 (Q39 A): its last update kept hand edits over changes the plan makes: how many members, and each change. */
   | { readonly state: 'kept'; readonly held: { readonly members: number; readonly changes: readonly string[] } }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: MovedView }
-  /** #2956 (owner decisions 2026-11-17): its updates are off, turned off by the update itself (`auto`) or the designer. */
-  | { readonly state: 'off'; readonly by: 'auto' | 'designer' };
+  /** #2956 (owner decisions 2026-11-17): its updates are off, turned off by the update itself (`auto`) or the designer.
+   *  `list` (#5510): a right-to-left set the brand no longer lists. */
+  | { readonly state: 'off'; readonly by: 'auto' | 'designer' | 'list' };
 /** What an engine update moved in a set's plans (#3082 Q811 A, `Moved` in `as-built-ledger.ts`), for its reason line. */
 export type MovedView = {
   readonly parts: readonly { readonly part: string; readonly facets: readonly FacetView[] }[];
@@ -594,7 +595,7 @@ const dueOf = (x: unknown): Record<string, SetDueView> => {
     if (!d || typeof d !== 'object') continue;
     if (d.state === 'current' || d.state === 'unrecorded') out[id] = { state: d.state };
     // #2956: an Updates off entry that names nobody who turned it off is left out, as any other malformed entry.
-    else if (d.state === 'off') { const by = (d as { by?: unknown }).by; if (by === 'auto' || by === 'designer') out[id] = { state: 'off', by }; }
+    else if (d.state === 'off') { const by = (d as { by?: unknown }).by; if (by === 'auto' || by === 'designer' || by === 'list') out[id] = { state: 'off', by }; }
     else if (d.state === 'kept') {
       const k = (d as { held?: { members?: unknown; changes?: unknown } }).held;
       const members = count(k?.members);

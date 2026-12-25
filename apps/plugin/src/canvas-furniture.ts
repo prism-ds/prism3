@@ -802,9 +802,15 @@ export const seatNewSet = (set: XNode, defId: string, panelReach = 0): number =>
 export const isRtlName = (name: string): boolean => { const id = setNameOf(name), from = sourceIdOf(id); return from !== id && componentDefs.some((d) => d.id === from); };
 /** The value of the header tag (`HEADER_FOR_KEY`) on the header over a page's right-to-left sets. */
 export const RTL_HEADER = 'rtl';
-/** A right-to-left set on a page, or what Prism3 drew for one: its canvas labels, or the header over them. */
+/** Whether Prism3 built a component, or any variant of a set: by stamp and record (`builtByPrism3`), never by name. */
+export const prism3Built = (n: XNode): boolean => {
+  const reads = (n.type === 'COMPONENT_SET' ? n.children ?? [] : [n]).map((m) => ({ id: m.id, stamp: m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(m)?.id }));
+  return reads.some(builtByPrism3(reads));
+};
+/** A right-to-left set Prism3 built on a page, or what it drew for one: its canvas labels, or the header over them. A
+ *  person's own set of the same name is theirs (review of #6521), so nothing here moves it. */
 export const isRtlNode = (n: XNode): boolean =>
-  ((n.type === 'COMPONENT_SET' || n.type === 'COMPONENT') && isRtlName(n.name ?? '')) || isRtlName(readTag(n)?.def ?? '')
+  ((n.type === 'COMPONENT_SET' || n.type === 'COMPONENT') && isRtlName(n.name ?? '') && prism3Built(n)) || isRtlName(readTag(n)?.def ?? '')
   || n.getSharedPluginData?.(FURNITURE_NS, HEADER_FOR_KEY) === RTL_HEADER;
 
 /** The outcome of a set with no canvas furniture (Popover, Menu): nothing drawn, so its usage panel has one to fold into

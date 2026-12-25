@@ -82,7 +82,8 @@ import { NS } from './persist-figma';
 import { readUpdatesOff } from './updates-off';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
-import { readTag } from './canvas-furniture';
+import { isRtlNode, readTag } from './canvas-furniture';
+import { rtlMoves } from './rtl-block';
 import { readSpecTag, nameCopies, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, specimenShows, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
@@ -1130,9 +1131,10 @@ const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 
  *  this draw replaces or moves aside) and `set`'s own furniture (#2902). Its labels and backdrop are Prism3's, drawn to
  *  fit the set and redrawn with it, so they never keep its panel out. Only by the furniture tag: an untagged
  *  `inverse-bg` is the designer's (Q172.5) and still blocks, as does another set's furniture, which stands for that set.
- *  Shared by the draw and the dry run, so the two cannot disagree. */
+ *  Shared by the draw and the dry run, so the two cannot disagree. Nor do the page's right-to-left sets (#5510): their
+ *  block goes below what is drawn (`settleRtl`), unless one with its updates off holds it still (`rtlMoves`). */
 const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>, set: PNode): PNode[] =>
-  kids.filter((c) => !skip.has(c) && !c.removed && readTag(c as never)?.set !== String(set.id ?? '\u0000') && !ownSpecPanel(c, set) && overlaps(spot, boxOf(c)));
+  kids.filter((c) => !skip.has(c) && !(isRtlNode(c as never) && rtlMoves(kids)) && !c.removed && readTag(c as never)?.set !== String(set.id ?? '\u0000') && !ownSpecPanel(c, set) && overlaps(spot, boxOf(c)));
 /** The set's live spec panel (#2830): it sits right of the usage panel and moves right when the usage panel is drawn
  *  further right (`drawDocPanel`), so it never keeps the usage panel out. */
 const ownSpecPanel = (c: PNode, set: PNode): boolean => { const t = readSpecTag(c); return t?.state === 'live' && t.set === String(set.id ?? '\u0000'); };

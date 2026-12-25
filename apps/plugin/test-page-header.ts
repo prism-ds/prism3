@@ -368,6 +368,9 @@ console.log('7. the header over a page\'s right-to-left sets');
     { name: 'checkbox-row', x: 40, y: 0, width: 900, height: 600 },
     { name: 'rtl/checkbox-row', x: 40, y: 700, width: 500, height: 200 }, { name: 'rtl/checkbox-group', x: 700, y: 700, width: 1800, height: 200 },
   ]);
+  // Prism3's, by the mark on a variant. An unmarked set under such a name is a person's (review of #6521), so it's page content.
+  const marked = (n: ShimNode): void => { (n as { getSharedPluginData?: unknown }).getSharedPluginData = (_ns: string, k: string) => (k === 'memberStamp' ? '1.0.0|0123456789abcdef|99' : ''); };
+  for (const n of page.children) { const v = { type: 'COMPONENT', name: 'size=small' } as ShimNode; marked(v); if (String(n.name).startsWith('rtl/')) n.children = [v]; }
   // A set with no header of its own falls back on the page's, so the arms below name it.
   const own = headerOver('checkbox-row', page.name, componentDefs)!, rtl = headerOver('rtl/checkbox-row', page.name, componentDefs) ?? own;
   ok(own.key !== rtl.key && rtl.key === headerOver('rtl/checkbox-group', page.name, componentDefs)?.key, '7: one header for all of them, apart from the page\'s');
@@ -381,9 +384,11 @@ console.log('7. the header over a page\'s right-to-left sets');
   for (const n of page.children) if (n === h2 || String(n.name).startsWith('rtl/')) { n.x = (n.x ?? 0) + 3000; n.y = (n.y ?? 0) - 760; }
   // A mirrored icon added to a page that has its icons: the executor puts it right of them all.
   const icons = makePage('↳ Icons & assets', [{ name: 'icon/close', x: 40, y: 0, width: 24, height: 24 }, { name: '_rtl/icon/resize-grip', x: 900, y: 0, width: 24, height: 24 }]);
-  for (const n of icons.children) { (n as { type: string }).type = 'COMPONENT'; (n as { parent: unknown }).parent = icons; }
+  for (const n of icons.children) { (n as { type: string }).type = 'COMPONENT'; (n as { parent: unknown }).parent = icons; marked(n as ShimNode); }
   seatLoose(icons, '_rtl/icon', ['_rtl/icon/resize-grip']);
   ok(icons.children[1]!.x === 40 && icons.children[1]!.y === 184 && icons.children[0]!.y === 0, `7: a mirrored icon goes under the icons, at their left edge (${icons.children[1]!.x}, ${icons.children[1]!.y})`);
+  const theirs = makePage('↳ Select', [{ name: 'select', x: 40, y: 0, width: 900, height: 600 }, { name: 'rtl/select', x: 40, y: 300, width: 500, height: 200 }]);
+  ok(settleRtl(theirs) === 0 && theirs.children[1]!.y === 300, `7: a person's own set under a right-to-left name isn't moved (${theirs.children[1]!.y})`);
   ok(settleRtl(page) === 0 && h2!.y === 0, '7: beside the other sets, where a designer put it, the block stays');
 }
 

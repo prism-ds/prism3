@@ -11,7 +11,9 @@
  * Mutations, each failing by name: the script mode's check dropped → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
  * `settleRtl` never moving → `B below` and `C`; `seatLoose` returning at once → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
- * registry only → `D`; an unlisted set not named → `E`.
+ * registry only → `D`; an unlisted set not named → `E`;
+ * the build's own-set check dropped, `readPresent` or `isRtlNode` reading the name alone, the update's check dropped → `G`; the update's
+ * script mode unread → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
  */
 import { makeShim, type Node } from './component-shim';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
@@ -40,11 +42,13 @@ let root: any;
 type ShimPage = { readonly parent: unknown; findAllWithCriteria(c: Criteria): Node[]; id: string; name: string; type: 'PAGE'; isPageDivider: boolean; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
 const pages: ShimPage[] = [];
 let pageSeq = 0;
+/** Text has no height in this host, so a usage panel has none: section I gives it the one it has in Figma. */
+let panelHeight = 0;
 const leave = (c: Node): void => { const kids = (c.parent as { children?: Node[] } | null | undefined)?.children; const i = kids ? kids.indexOf(c) : -1; if (kids && i >= 0) kids.splice(i, 1); };
 const mkPage = (divider: boolean): ShimPage => {
   const p: ShimPage = {
     id: `PAGE:${++pageSeq}`, name: divider ? '---' : '', type: 'PAGE', isPageDivider: divider, children: [],
-    appendChild(c) { leave(c); this.children.push(c); c.parent = this as unknown as Node; },
+    appendChild(c) { if (panelHeight && / usage$/.test(String(c.name))) Object.defineProperty(c, 'height', { configurable: true, enumerable: true, value: panelHeight }); leave(c); this.children.push(c); c.parent = this as unknown as Node; },
     insertChild(at, c) { leave(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
     findOne(pred) { return this.children.find(pred) ?? null; },
     // A page's own search and its parent, as Figma's (`test-update-renamed-main.ts`): without them an update can't find the set's page.
@@ -217,6 +221,74 @@ console.log('\nF. the usage panel that names a set');
   await run();
   const after = await due();
   ok((after as any)?.state === 'current', `F and current once updated (${JSON.stringify(after)})`);
+}
+
+/* ── what a person has under these names, and what an update waits for ── */
+const drop = (n: Node | undefined): void => { if (n) leave(n); };
+const check = (defs: readonly string[]): Promise<any> => send({ type: 'update-check-request', defs }, ['update-check']);
+const update = async (defs: readonly string[]): Promise<any> => send({ type: 'update-sets', defs, previewHash: (await check(defs))?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+
+console.log('\nG. a person\'s own set, with a right-to-left name and the same properties');
+{
+  persistInput(root as never, brand);
+  // Theirs: one variant of the real set's shape and name, none of Prism3's marks, where they put it.
+  const real = setOf('rtl/textarea')! as any, page = pageNamed('Textarea');
+  const one = shim.createComponent();
+  one.name = real.children[0].name;
+  const theirs = shim.combineAsVariants([one], page) as any;
+  theirs.name = 'rtl/textarea'; theirs.x = 40; theirs.y = 300; theirs.description = 'Ours';
+  drop(real);
+  for (const n of [...page.children]) if (inBlock(n) && n !== theirs) drop(n);
+  const look = (): string => JSON.stringify([theirs.children.map((c: any) => c.name), theirs.x, theirs.y, theirs.description, theirs.explicitVariableModes ?? {}, Object.keys(theirs.componentPropertyDefinitions ?? {})]);
+  const was = look(), sets = page.children.length;
+  const r = await build('rtl/textarea');
+  ok(r?.ok === false && r.completed === false && /isn't one Prism3 built/.test(String(r.summary)), `G a build leaves it alone and says why (${said(r)})`);
+  ok(look() === was && page.children.length === sets, `G it gains no variant and isn't switched to Arabic (${look()})`);
+  const f = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(!f?.present?.includes('rtl/textarea') && !f?.due?.['rtl/textarea'] && f?.present?.includes('rtl/text-field'), `G no update offers it, and Prism3's own are still read (${JSON.stringify(f?.due?.['rtl/textarea'])})`);
+  const c = await check(['rtl/textarea']);
+  ok(c?.sets?.length === 0 && c?.refused?.[0]?.def === 'rtl/textarea', `G an update asked for by name refuses it (${JSON.stringify(c?.refused)})`);
+  await update(['rtl/textarea']);
+  drop(setOf('textarea'));
+  ok(clean(await build('textarea')) && look() === was, `G a component built on its page neither moves it nor writes to it (${look()})`);
+  drop(theirs);
+}
+
+console.log('\nH. an update in a file with no Arabic type');
+{
+  ok(clean(await build('rtl/textarea')), 'H fixture: the set is Prism3\'s again');
+  const at = (await shim.variables.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'script'), modes = at.modes, set = setOf('rtl/textarea') as any;
+  // Both sets are due: a variant of each is gone.
+  for (const id of ['rtl/textarea', 'textarea']) (setOf(id) as any).children.pop();
+  const [n, l] = [set.children.length, (setOf('textarea') as any).children.length];
+  at.modes = modes.filter((m: any) => m.name !== 'arabic');
+  const c = await check(['rtl/textarea', 'textarea']), of = (id: string): any => c?.sets?.find((x: any) => x.def === id);
+  ok(of('rtl/textarea')?.blocked === true && of('rtl/textarea').themeBlocked === true && JSON.stringify(of('rtl/textarea').reasons) === '["Waits for Theme: this file has no Arabic type yet"]' && of('textarea')?.blocked === false,
+    `H the set waits for Theme, and the other doesn't (${JSON.stringify([of('rtl/textarea')?.reasons, of('textarea')?.reasons])})`);
+  await update(['rtl/textarea', 'textarea']);
+  ok(set.children.length === n && (setOf('textarea') as any).children.length === l + 1, `H the rest of the update runs (${set.children.length} of ${n + 1}, ${(setOf('textarea') as any).children.length} of ${l + 1})`);
+  at.modes = modes;
+  await update(['rtl/textarea']);
+  ok(set.children.length === n + 1, `H and the set is updated once the type is there (${set.children.length})`);
+}
+
+console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-left sets');
+{
+  panelHeight = 2000;
+  const page = pageNamed('Checkbox'), panelOf = (): Node | undefined => page.children.find((n) => /"state":"live"/.test(data(n, 'docPanel')));
+  drop(panelOf());
+  const top = (): number => edge(page.children.filter(inBlock), 'top');
+  const was = top();
+  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', 'designer');
+  await update(['checkbox-row']);
+  ok(!panelOf() && top() === was, `I a set with its updates off holds the block still, and no panel lies on it (${top()})`);
+  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', '');
+  const u = await update(['checkbox-row']);
+  ok(!!panelOf() && top() >= Number(panelOf()!.y) + 2000 + 160, `I an update draws the panel, and the block goes below it (${panelOf() ? 'drawn' : 'none'}, ${was} to ${top()})`);
+  ok((u?.lines ?? []).includes('rtl/checkbox-row: the set moved to its place on the page.'), `I and says it moved (${JSON.stringify(u?.lines?.slice(0, 3))})`);
+  drop(panelOf()); drop(setOf('checkbox-row')); drop(setOf('checkbox-group'));
+  const b = await build('checkbox-row');
+  ok(!!panelOf() && !/No usage panel/.test(JSON.stringify(b?.lines)) && top() >= edge(page.children.filter((n) => !inBlock(n)), 'bottom') + 160, `I a build over the sets draws its panel too (${panelOf() ? 'drawn' : 'none'}, ${top()})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
