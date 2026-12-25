@@ -24,34 +24,41 @@
  *      mode with `setExplicitVariableModeForCollection`, so the swatch stays BOUND to the variable and live;
  *      the value text is static and refreshed on regenerate.
  *   3. Each table opens with a `_Section-header` Size=Medium instance: a title and a one-line description.
- *   4. For COLOR, a measured contrast ratio per mode against the role's contracted ground, marked against
+ *   4. For a semantic COLOR, a measured contrast ratio per mode against the role's contracted ground, marked against
  *      the floor the engine contracts for it — both read from `modes.ts`'s resolved contract, never from
- *      description prose. No contracted ground reads "—".
+ *      description prose.
  *   5. RERUN updates in place — a table is found by its plugin data, never duplicated — and reports tokens
  *      added, removed and changed.
  *   6. A SUPERSEDED table (its group gone, or now drawn as narrower tables) is deleted when the generator made
  *      it and nothing has changed since it last wrote it; one a designer touched is left in place and reported.
+ *
+ * THE SEMANTIC COLORS ARE SHEETS (#4488, owner decision 2026-12-22): their tables are planned here like any other and drawn
+ * as sections by `style-guide-sheet.ts`, on Light and Dark alone. Every other table is drawn below, in a grid of cells.
  *
  * TWO DEFECTS OF THE OWNER'S EARLIER PLUGIN, FIXED HERE: every specimen was drawn on white, so inverse text
  * and white `on-*` icons were invisible — here each specimen sits on its intended ground, the same variable
  * the contrast column measures against; and rows sorted as text (10, 11, 112, 12) — here primitive steps sort
  * numerically.
  */
-import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { contrast, composite, type RGB } from '@prism3/engine';
+import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, BRAND_COLLECTION, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
 import { LABEL_SET } from './furniture-templates';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
 import { CELL_SETS, findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
 import type { CellNode } from './style-guide-cells';
+import type { DocsPartsResult, PartDef } from './docs-parts';
+import { headerPart, pinRows, rowPart, sectionPart, textPart } from './docs-parts';
+import { LOOK_KEY, SHEETS, SHEET_GAP, asWritten, contrastLine, isSheet, isSheetLook, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
 import { realYield } from './write-components';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
 
 // ── The catalog: what the plan reads ───────────────────────────────────────────────────────────────
 export interface SgMode { modeId: string; name: string }
-export interface SgCollection { id: string; name: string; modes: readonly SgMode[]; defaultModeId?: string }
+/** `internal`: the brand layer of a file with an added brand (#5904), which no guide draws. Its values stay readable. */
+export interface SgCollection { id: string; name: string; modes: readonly SgMode[]; defaultModeId?: string; internal?: true }
 export interface SgVariable {
   id: string;
   name: string;
@@ -155,10 +162,6 @@ export interface SgContrast {
   ratio: number;
   min: number;
   pass: boolean;
-  /** The ground's token path, as the table displays it. */
-  ground: string;
-  /** For a translucent wash: the ink measured on the composite. */
-  ink?: string;
 }
 
 export interface SgCell {
@@ -175,6 +178,9 @@ export interface SgCell {
   groundId: string | null;
   /** The measured contrast, or null where the role has no contracted ground. */
   contrast: SgContrast | null;
+  /** On a sheet: the step the value comes from, at the end of its aliases, and its contrast line. */
+  from?: string;
+  note?: string;
   /** Phase 2: the resolved number in this mode (a dimension's px, a font size or weight), which sizes a spacing
    *  bar and picks the font a weight binds; null for a string or an unresolved value. */
   num?: number | null;
@@ -249,6 +255,8 @@ export interface SgTable {
   modes: readonly SgMode[];
   columns: string[];
   rows: SgRow[];
+  /** A semantic color table's path below its root, `color/text`: what a sheet's section says once for its rows. */
+  path?: string;
   /** The group a fresh file draws it in (#2801), from the engine's table (`style-guide-groups.ts`), or null for a type
    *  with no group: it stands alone. Set by `planStyleGuide` once every table is planned. */
   group?: string | null;
@@ -357,14 +365,6 @@ export const formatColor = (c: RGBA, format: ValueFormat): string => {
  *  "4.50" beside a 4.5 floor. Re-exported under the name this module's readers import. */
 export { formatRatio } from '@prism3/engine';
 
-/** The contrast cell's words — the ratio, the floor and the verdict, then the ground on a second line. */
-export const contrastText = (c: SgContrast | null): string => {
-  if (!c) return '—';
-  const verdict = c.pass ? `clears the ${c.min}:1 floor` : `below the ${c.min}:1 floor`;
-  const where = c.ink ? `${c.ink} over this wash on ${c.ground}` : `on ${c.ground}`;
-  return `${formatRatio(c.ratio)} — ${verdict}\n${where}`;
-};
-
 interface Index {
   byId: Map<string, SgVariable>;
   collections: Map<string, SgCollection>;
@@ -391,6 +391,18 @@ const resolveColor = (ix: Index, v: SgVariable, modeId: string): RGBA | null => 
     cur = target;
   }
   return null;
+};
+
+/** The variable at the end of a value's aliases, followed as `resolveColor` follows them; null for a literal. */
+const lastAlias = (ix: Index, v: SgVariable, modeId: string): SgVariable | null => {
+  let cur = v, mode: string | undefined = modeId;
+  for (let hop = 0; hop < 16; hop++) {
+    const target: SgVariable | undefined = mode ? ix.byId.get(aliasId(cur.valuesByMode[mode]) ?? '') : undefined;
+    if (!target) return cur === v ? null : cur;
+    if (target.variableCollectionId !== cur.variableCollectionId) mode = defaultMode(ix.collections.get(target.variableCollectionId));
+    cur = target;
+  }
+  return cur;
 };
 
 /** A variable's role key in the contract — the LONGEST dotted suffix of its name that the contract names, so
@@ -438,11 +450,12 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   const contractByMode = new Map((contract ?? []).map((m) => [m.mode.toLowerCase(), m.roles]));
   const roleKeys = new Set<string>();
   for (const m of contract ?? []) for (const k of Object.keys(m.roles)) roleKeys.add(k);
-  if (!contract && wantColor) notes.push('No saved brand in this file, so the contrast column reads "—". Run Update file with Theme ticked to save one.');
+  if (!contract && wantColor) notes.push('No saved brand in this file, so contrast reads "—". Run Update file with Theme ticked to save one.');
   // Every variable some other variable aliases, in any mode — the fact a primitive table's header states.
   const referenced = new Set<string>();
   for (const v of catalog.variables) for (const val of Object.values(v.valuesByMode)) { const a = aliasId(val); if (a) referenced.add(a); }
 
+  catalog = drawable(catalog);
   const tables: SgTable[] = [];
   for (const col of wantColor ? catalog.collections : []) {
     if (wantCollections && !wantCollections.includes(col.name.toLowerCase())) continue;
@@ -496,11 +509,13 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
         : groupsInRoot(root) === 1 ? `${sentence(col.name)}${multiRoot ? ` — ${root}` : ''}`
         : `${sentence(col.name)} — ${multiRoot ? `${root} base` : 'base'}`;
 
+      // A SHEET SHOWS LIGHT AND DARK (#4488): a semantic family is a section of one.
+      const modes = primitive ? col.modes : sheetModes(col.modes);
       const rows: SgRow[] = members.map((v) => {
         const segs = v.name.split('/');
         const key = roleKeyOf(v.name, roleKeys);
         const tailSegs = key ? key.split('.') : segs.slice(prefix.length);
-        const cells: SgCell[] = col.modes.map((m) => {
+        const cells: SgCell[] = modes.map((m) => {
           const value = resolveColor(ix, v, m.modeId);
           const first = aliasId(v.valuesByMode[m.modeId]);
           const aliasVar = first ? ix.byId.get(first) : undefined;
@@ -516,21 +531,21 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
               if (gv) {
                 const g255 = to255(gv);
                 let ratio: number;
-                let ink: string | undefined;
                 if (role.model === 'ink-on-composite' && role.legibleFor) {
                   const inkVar = groundVar(catalog, col, role.legibleFor, roleKeys, v.name);
                   const iv = inkVar ? resolveColor(ix, inkVar, groundModeFor(ix, col, inkVar, m.modeId)) : null;
                   ratio = iv ? contrast(to255(iv), composite(g255, to255(value), alphaOf(value))) : NaN;
-                  ink = inkVar ? tokenPath(inkVar, col, prefixOf(inkVar.name)) : role.legibleFor;
                 } else {
                   const fg = alphaOf(value) < 1 ? composite(g255, to255(value), alphaOf(value)) : to255(value);
                   ratio = contrast(fg, g255);
                 }
-                if (Number.isFinite(ratio)) c = { ratio, min: role.min, pass: ratio >= role.min, ground: tokenPath(ground, col, prefixOf(ground.name)), ...(ink ? { ink } : {}) };
+                if (Number.isFinite(ratio)) c = { ratio, min: role.min, pass: ratio >= role.min };
               }
             }
           }
+          const step = !primitive && options.aliases !== false ? lastAlias(ix, v, m.modeId) : null;
           return {
+            ...(primitive ? {} : { from: step ? stepOf(step.name) : '', note: contrastLine(c, contractByMode.has(m.name.toLowerCase())) }),
             modeId: m.modeId,
             modeName: m.name,
             value: value ? formatColor(value, format) : '—',
@@ -554,15 +569,12 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
         };
       });
 
-      // The header states only what the plan checked: how many of the palette's steps a role references, and
-      // how many of the roles carry a measured contrast.
-      const n = members.length;
-      const k = primitive ? members.filter((v) => referenced.has(v.id)).length : rows.filter((r) => r.cells.some((c) => c.contrast)).length;
-      const description = primitive
-        ? `${n} primitive color${n === 1 ? '' : 's'} in ${col.name}${k === 0 ? '' : k === n ? ', each referenced by a semantic role' : `, ${k} referenced by a semantic role`}`
-        : `${n} ${(g && family) || col.name} role${n === 1 ? '' : 's'} in ${col.name}, per mode${k === 0 ? '' : k === n ? ', each measured against the ground it is contracted for' : `, ${k} measured against the ground they are contracted for`}`;
+      // The header states only what the plan checked: how many of the palette's steps a role references. A sheet's section
+      // says its path and its count instead (`style-guide-sheet.ts`).
+      const n = members.length, k = primitive ? members.filter((v) => referenced.has(v.id)).length : 0;
+      const description = primitive ? `${n} primitive color${n === 1 ? '' : 's'} in ${col.name}${k === 0 ? '' : k === n ? ', each referenced by a semantic role' : `, ${k} referenced by a semantic role`}` : '';
 
-      const perMode = col.modes.flatMap((m) => (primitive ? [m.name, 'Value'] : [m.name, 'Value', 'Contrast']));
+      const perMode = primitive ? modes.flatMap((m) => [m.name, 'Value']) : modes.map((m) => m.name);
       tables.push({
         // Keyed by the collection's ID and the group's FULL path, so neither a renamed collection nor a sibling
         // group that shortens the shared prefix moves the key and duplicates the table.
@@ -573,9 +585,10 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
         collectionId: col.id,
         title,
         description,
-        modes: col.modes,
-        columns: ['Token', ...perMode, ...(options.description === false ? [] : ['Description'])],
+        modes,
+        columns: ['Token', ...perMode, ...(!primitive || options.description === false ? [] : ['Description'])],
         rows,
+        ...(primitive ? {} : { path: path.split('/').slice(multiRoot || prefix.length < 2 ? 0 : 1).join('/') }),
       });
     }
   }
@@ -604,26 +617,17 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
     if (col) t.title = `${t.title} (${col.name})`;
   }
   // THE TITLE CELL (owner decision 15, 2026-09-29): a leading Name column on every table type, when asked for.
-  if (options.titleCell) for (const t of tables) t.columns.unshift('Name');
+  if (options.titleCell) for (const t of tables) if (t.path === undefined) t.columns.unshift('Name');
   // THE GROUP A FRESH FILE DRAWS IT IN (#2801, Q378 decision 1): by type and tier, never by family name. A semantic
   // dimension table whose every row is a radius is Borders' (the kind is read from scopes and names, `varKind`); an
   // inverse color family is Inverse colors' (owner decision, 2026-10-19).
-  for (const t of tables) t.group = styleGuideGroupOf({ type: t.type, tier: t.kind, allRadius: t.rows.length > 0 && t.rows.every((r) => r.specimen?.kind === 'radius'), inverse: isInverseKey(t.key), container: t.type === 'dimension' && t.page === GRIDS_PAGE });
+  for (const t of tables) t.group = styleGuideGroupOf({ type: t.type, tier: t.kind, allRadius: t.rows.length > 0 && t.rows.every((r) => r.specimen?.kind === 'radius'), inverse: isInverseKey(t.key), interactive: pathSegs(t.key).includes('interactive'), container: t.type === 'dimension' && t.page === GRIDS_PAGE });
   return narrow(tables, notes, options.tables);
 };
 
-/** A color table's inverse family: an `inverse` segment in its path. Its counterpart is the same path without it. */
+/** A color table's inverse family: an `inverse` segment in its path. */
 const pathSegs = (key: string): string[] => key.split('|').slice(2).join('|').split('/');
 const isInverseKey = (key: string): boolean => key.startsWith('color|') && pathSegs(key).includes('inverse');
-const counterpartKey = (key: string): string | null => {
-  if (!key.startsWith('color|')) return null;
-  const [type, col] = key.split('|');
-  const segs = pathSegs(key);
-  const i = segs.indexOf('inverse');
-  const mate = i >= 0 ? [...segs.slice(0, i), ...segs.slice(i + 1)] : segs.length > 1 ? [...segs.slice(0, -1), 'inverse', segs[segs.length - 1]] : null;
-  return mate && mate.length ? `${type}|${col}|${mate.join('/')}` : null;
-};
-
 // ── Phase 2: dimension, font variables and text styles (#259) ─────────────────────────────────────────
 /** What a FLOAT or STRING variable documents. The dimension kinds (`spacing`, `size`, `radius`, `scale`) draw in one
  *  `dimension` table per collection; each font kind draws its own table; the rest wait for phase 3. */
@@ -778,6 +782,21 @@ const latinOf = (catalog: SgCatalog): SgCatalog => {
       return to ? [[field, { id: to }]] : [];
     })) })),
   };
+};
+
+/**
+ * THE BRAND LAYER IS NEVER DRAWN (#5904). In a file with an added brand, a `brand` collection hidden from publishing carries
+ * each brand's values to the real tokens, which alias it. So it stays in the catalog, where a value is read through it, and
+ * leaves what a table or the page lists. Named, not "every hidden collection": `core`, the palettes and raw sizes, is hidden
+ * too, and it is drawn. A `brand` collection holding anything published is a designer's own.
+ */
+const isBrandLayer = (c: { id: string; name: string }, vs: readonly { variableCollectionId: string; hiddenFromPublishing?: boolean }[]): boolean => {
+  const own = c.name === BRAND_COLLECTION ? vs.filter((v) => v.variableCollectionId === c.id) : [];
+  return own.length > 0 && own.every((v) => v.hiddenFromPublishing === true);
+};
+const drawable = (catalog: SgCatalog): SgCatalog => {
+  const hidden = new Set(catalog.collections.filter((c) => c.internal).map((c) => c.id));
+  return hidden.size ? { ...catalog, collections: catalog.collections.filter((c) => !hidden.has(c.id)), variables: catalog.variables.filter((v) => !hidden.has(v.variableCollectionId)) } : catalog;
 };
 
 /** A variable's literal in a mode, following aliases the way `resolveColor` does: a number, a string, or null. */
@@ -1532,16 +1551,10 @@ const hasVisiblePaint = (paints: unknown): boolean =>
  *  below a table's common prefix: the Inverse table's prefix is `<root>/color/inverse` itself, so `inverse/text/primary`
  *  read there as `text/primary` and drew on the white page ground, where `#F7F7F7` cannot be seen (the owner's report). */
 export const isInverse = (name: string): boolean => /(^|\/)inverse(\/|$)/.test(name);
-/** A sample the swatch draws AS ITS COLOR, filling its cell (#2331): a fill, translucent or not. Text, border and icon
- *  samples are marks drawn on a ground instead. */
-export const isFillSample = (display: SwatchType): boolean => display === 'default' || display === 'transparency';
 
 /** The mode a ground resolves in: this mode when it shares the collection, its own default otherwise. */
 const groundModeFor = (ix: Index, col: SgCollection, v: SgVariable, modeId: string): string =>
   v.variableCollectionId === col.id ? modeId : (defaultMode(ix.collections.get(v.variableCollectionId)) ?? modeId);
-
-const tokenPath = (v: SgVariable, col: SgCollection, prefix: readonly string[]): string =>
-  v.variableCollectionId === col.id ? v.name.split('/').slice(prefix.length).join('/') : v.name;
 
 // ── The rerun report ───────────────────────────────────────────────────────────────────────────────
 /** What a table held when it was last written: variable ID → its name and, per mode ID, the raw value. Keyed by
@@ -1619,7 +1632,7 @@ export interface SgPage {
   readonly type?: string;
   readonly children: readonly unknown[];
   appendChild(child: unknown): void;
-  findAllWithCriteria?(criteria: { types: ('FRAME')[] }): readonly unknown[];
+  findAllWithCriteria?(criteria: { types: ('FRAME')[]; sharedPluginData?: { namespace: string; keys: string[] } }): readonly unknown[];
 }
 
 export interface StyleGuideApi {
@@ -1690,14 +1703,16 @@ export interface StyleGuideResult {
    *  this run could not find. */
   unmatched: string[];
   /** The groups (#2801): drawn this run, hand-made ones adopted this run (by title), and empty ones removed.
-   *  `rearranged` (owner decision, 2026-10-19): the groups whose inverse guides this run moved out into Inverse colors,
-   *  by name. */
-  groups?: { drawn: string[]; adopted: string[]; removed: string[]; rearranged: string[] };
+   */
+  groups?: { drawn: string[]; adopted: string[]; removed: string[] };
+  /** #4488: the tables of the look before the sheets that this run replaced: how many were removed, and the ones a designer
+   *  had changed, by name, kept in Earlier docs. */
+  swapped?: { removed: number; kept: string[] };
   /** THE CLEANUP OFFER (Q412 A, #2816): the superseded tables this run left in place that the designer may remove,
    *  each by node id and name. Never removed by the run: the panel lists them and `removeRetiredTables` removes the
    *  ones the designer confirms. Only `edited`, `moved`, `copied` and `unrecorded` are offered; a table kept by the
    *  run's own guards (`no-collection`, `nothing-drawn`) or one the host refused to remove is not. */
-  retired?: { id: string; name: string }[];
+  retired?: { id: string; name: string; unrecorded?: true }[];
   /** #3171: the tables this run moved to the page they are drawn on now (`relocateTables`), before it drew. */
   relocated?: TableMove[];
   /** Set when `StyleGuideRun.stop` ended the run early (S11.2, owner decision P7): `done` of `total` tables were
@@ -1706,7 +1721,9 @@ export interface StyleGuideResult {
 }
 
 /** A progress reading (#1778): `done` of `total` tables drawn, the last one's title and what it cost. */
-export interface StyleGuideProgress { done: number; total: number; title: string; tableMs: number }
+export interface StyleGuideProgress { done: number; total: number; title: string; tableMs: number;
+  /** Where a sheet's section spent its time, in ms by step (#4488): for the console's line. */
+  spent?: Readonly<Record<string, number>> }
 
 /** How the executor shares the host's thread (#1778) — never part of `StyleGuideOptions`, which crosses the
  *  bridge: these are the caller's, the way `ComponentApplyOptions` carries the component writer's. */
@@ -1729,12 +1746,17 @@ export interface StyleGuideRun {
   /** #5826: builds the cell sets the file lacks, once the version is saved: Set up file builds none, so the first run that
    *  draws a table does. Called only while a set is missing and a table has its page. */
   buildCells?: () => Promise<void>;
+  /** #4488: finds the shared Docs parts a sheet is drawn from, building the ones the file lacks, once the version is saved.
+   *  Null where the file has no page for them. */
+  parts?: (want: readonly PartDef[]) => Promise<DocsPartsResult | null>;
+  /** The saved brand's name, for a sheet's header. */
+  brand?: string;
 }
 
 /** Why a skipped table was not drawn, in the summary's words (`styleGuideSummary`), for the page's table list. The page is
  *  named as the list names it, without the taxonomy's "↳" (review of #2171). */
 const SKIP_REASON = (t: { page: string }, reason: 'no-page' | 'no-cells'): string => reason === 'no-cells'
-  ? 'this file has no File Components page for the style-guide cells, and Set up file adds it'
+  ? 'this file has no File Components page for the parts style guides are drawn from, and Set up file adds it'
   : `this file has no ${t.page.replace(/^↳\s*/, '')} page, and Set up file adds it`;
 
 /**
@@ -1755,14 +1777,14 @@ export const CELLS_PER_YIELD = 28;
 export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?: () => Promise<readonly unknown[]>,
   styles: { effect?: () => Promise<readonly unknown[]>; paint?: () => Promise<readonly unknown[]>; grid?: () => Promise<readonly unknown[]>; animation?: () => Promise<readonly unknown[]> } = {}): Promise<{ catalog: SgCatalog; collectionById: Map<string, unknown>; variableById: Map<string, unknown> }> => {
   const cols = (await vars.getLocalVariableCollectionsAsync()) as readonly (SgCollection & { id: string })[];
-  const vs = (await vars.getLocalVariablesAsync()) as readonly SgVariable[];
+  const vs = (await vars.getLocalVariablesAsync()) as readonly (SgVariable & { hiddenFromPublishing?: boolean })[];
   const ts = (textStyles ? await textStyles() : []) as readonly SgTextStyle[];
   const es = (styles.effect ? await styles.effect() : []) as readonly SgEffectStyle[];
   const ps = (styles.paint ? await styles.paint() : []) as readonly SgPaintStyle[];
   const gs = (styles.grid ? await styles.grid() : []) as readonly SgGridStyle[];
   const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { styleId?: string; name: string; props?: Readonly<Record<string, unknown>> }[]; getSharedPluginData?(ns: string, key: string): string }[];
   const catalog: SgCatalog = {
-    collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId })),
+    collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId, ...(isBrandLayer(c, vs) ? { internal: true as const } : {}) })),
     variables: vs.map((v) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, valuesByMode: v.valuesByMode, scopes: v.scopes ? [...v.scopes] : undefined })),
     textStyles: ts.map((t) => ({
       id: t.id, name: t.name, description: t.description, fontName: { family: t.fontName?.family, style: t.fontName?.style }, fontSize: t.fontSize,
@@ -1789,6 +1811,11 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
   };
   return { catalog: latinOf(catalog), collectionById: new Map(cols.map((c) => [c.id, c])), variableById: new Map(vs.map((v) => [v.id, v])) };
 };
+
+/** The file's catalog, with every kind of style this host has a read for. */
+const catalogOf = (api: StyleGuideApi): ReturnType<typeof readCatalog> => readCatalog(api.variables, api.getLocalTextStylesAsync?.bind(api), {
+  effect: api.getLocalEffectStylesAsync?.bind(api), paint: api.getLocalPaintStylesAsync?.bind(api), grid: api.getLocalGridStylesAsync?.bind(api), animation: api.getLocalCustomAnimationStylesAsync?.bind(api),
+});
 
 const fontKeyOf = (f: { family: string; style: string }): string => `${f.family} ${f.style}`;
 const PLACEHOLDER_PAINT = { type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0, g: 0, b: 0 } };
@@ -1882,9 +1909,14 @@ const NAME_PRINT_KEY = 'prism3-style-guide-name-print';
  * as it did, since nothing recorded the old font. A table carries the second form from its next draw.
  */
 const TABLE_PRINT_V2 = '2:';
-const tablePrint = async (wrap: SgNode): Promise<string> => `${TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true })}`;
+/** A sheet's section (#4488): the second form, with each instance read as itself (`fingerprintOf`'s `instances`). */
+const SECTION_PRINT = '3:';
+const tablePrint = async (wrap: SgNode): Promise<string> => {
+  const instances = isSheetLook(wrap);
+  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances })}`;
+};
 const tablePrintMatches = async (wrap: SgNode, print: string): Promise<boolean> =>
-  !!print && (print.startsWith(TABLE_PRINT_V2) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
+  !!print && (print.startsWith(TABLE_PRINT_V2) || print.startsWith(SECTION_PRINT) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
 /** `<page id>|<frame id>`: where the generator wrote the table, and the frame it wrote. Plugin data travels with a
  *  duplicate and the id does not, so the frame id tells the generator's own frame from a designer's copy of it; the
  *  page id tells a table left on its page from one moved to another page at the same x and y. */
@@ -1894,6 +1926,11 @@ export const NAME_CELL_KEY = 'prism3-style-guide-name';
 /** On a table: `{ <row ID>: { auto, text } }`, the generated default and the text shown, per row, the last time the
  *  title column was drawn. A cell whose text is not its `auto` is a designer's edit, and survives the rerun. */
 const NAMES_KEY = 'prism3-style-guide-names';
+/** #4488: on a table of the look before the sheets that a designer changed by hand, kept in Earlier docs: the key it was
+ *  drawn under. It no longer carries `TABLE_KEY`, so no run takes it for the table. */
+const EARLIER_KEY = 'prism3-style-guide-earlier';
+/** A group frame's layer name. A sheet's is in the one form #4318 settles on; Earlier docs is only its title. */
+const groupName = (id: string, title: string): string => (id === 'earlier' ? title : `${id in SHEETS ? 'Style guide' : 'Style guides'} — ${title}`);
 /** #4154: every mark a table's or a group's own frame may carry. */
 const MARK_KEYS = [TABLE_KEY, ROWS_KEY, GROUP_KEY, GROUP_TITLE_KEY, GROUP_MARK_KEY, GROUP_AT_KEY, IN_GROUP_KEY, TITLE_KEY, DESC_KEY, AT_KEY, PRINT_KEY, NAME_PRINT_KEY, MARK_KEY, NAMES_KEY] as const;
 /** #4154: the marks on a layer inside one: its header, its grid, its name cells. They are read at any depth (a designer may
@@ -2176,6 +2213,29 @@ const tracksOf = (v: unknown): string => (Array.isArray(v)
 const measuredFrom = (n: SgNode): string =>
   [...MEASURED_FROM.map((k) => stable(read(n, k))), tracksOf(read(n, 'gridColumnSizes')), tracksOf(read(n, 'gridRowSizes'))].join('|');
 
+/** AN INSTANCE READ AS ITSELF (#4488, #6119): its name, whether it shows, its width, its component properties (its variant and
+ *  its words), each layer in it that differs from its component, with the fields Figma lists and the paints they hold, and each
+ *  layer's pinned modes and variables, which Figma's list leaves out (`NodeChangeProperty` names neither). A
+ *  sheet's row is one instance of about twenty layers, so reading every field of each cost 1,430 reads a row against 26 to draw
+ *  it. Null where the host lists no overrides, and the layers are read one by one as before. */
+const instanceKey = (n: SgNode): string | null => {
+  const list = (n as { overrides?: unknown }).overrides as readonly { id: string; overriddenFields: readonly string[] }[] | undefined;
+  if (!Array.isArray(list)) return null;
+  const of = new Map(list.map((o) => [String(o.id), [...o.overriddenFields].sort()])), own = of.get(String(n.id)) ?? [];
+  const inner = [...of].filter(([id]) => id !== String(n.id));
+  const painted = new Set(inner.filter(([, f]) => f.some((k) => /^(fills|strokes)$/.test(k))).map(([id]) => id));
+  const paints = new Map<string, string>(), unlisted = (k: SgNode): string => `${stable(read(k, 'explicitVariableModes'))}/${stable(read(k, 'boundVariables'))}`, pins = [unlisted(n)];
+  const walk = (k: SgNode): void => {
+    pins.push(unlisted(k));
+    if (painted.size) { const id = String(k.id); if (painted.has(id)) paints.set(id, `${paintsKey(k.fills)}/${paintsKey(k.strokes)}`); }
+    for (const c of (k.children ?? []) as SgNode[]) walk(c);
+  };
+  for (const c of (n.children ?? []) as SgNode[]) walk(c);
+  return [n.type, n.name, n.visible === false ? 'hidden' : '', Math.round(n.width ?? 0), stable(read(n, 'componentProperties')), own.join(','), pins.join(';'),
+    ...(own.some((k) => /^(fills|strokes)$/.test(k)) ? [paintsKey(n.fills), paintsKey(n.strokes)] : []),
+    ...inner.map(([id, f]) => `${id}:${f.join(',')}:${paints.get(id) ?? ''}`).sort()].join('\u241f');
+};
+
 /**
  * THE FINGERPRINT of a table: what a designer would change, read off the frame. Every node in it, in order (its
  * children and their order), each with its type, name, visibility, size, text, fills and strokes (a bound paint by
@@ -2194,17 +2254,21 @@ const measuredFrom = (n: SgNode): string =>
  * with `bindings`, the overrides a styled text lists over its style (`overrideKey`); a table's print asks for it.
  * `measured` (#4482, review B1 of #4568) leaves out each size the host measures from a font (`fontMeasure`) and reads
  * what it is measured from instead (`measuredFrom`); a table's print asks for it, a usage panel's does not.
+ * `instances` (#4488) reads each instance as itself (`instanceKey`), not layer by layer; a sheet's section asks for it.
  */
-export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean } = {}): Promise<string> => {
+export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean } = {}): Promise<string> => {
   const parts: string[] = [];
   // A TITLE CELL IS NOT AN EDIT (owner decision 15): a designer renames rows there, so a table with a title column
   // leaves the title column out (its cells and its "Name" header, which fills the column), and with it the widths that follow the title column's width: the table's own, its
   // grid's and its header's (all hug or fill to the grid). A table without a title column reads exactly as before,
   // so a fingerprint recorded before the title cell still matches.
-  const titled = !!wrap.findOne?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY));
+  // A sheet's section has no title column, so it isn't searched for one.
+  const titled = !opts.instances && !!wrap.findOne?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY));
   const fromFont = opts.measured ? fontMeasure() : null;
   const walk = async (n: SgNode, depth: number, inHeader = false): Promise<void> => {
     if (titled && readRecord(n, NAME_CELL_KEY)) return;
+    const whole = opts.instances && n.type === 'INSTANCE' ? instanceKey(n) : null;
+    if (whole !== null) { parts.push(`${depth}\u241f${whole}`); return; }
     const part = readRecord(n, PART_KEY);
     const header = inHeader || part === 'header';
     const axes = { w: !!fromFont?.(n, 'w'), h: !!fromFont?.(n, 'h') };
@@ -2246,12 +2310,6 @@ interface Box { x: number; y: number; w: number; h: number }
 const boxOf = (n: SgNode): Box => ({ x: num(n.x), y: num(n.y), w: num(n.width), h: num(n.height) });
 const overlapsX = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w;
 const intersects = (a: Box, b: Box): boolean => overlapsX(a, b) && a.y < b.y + b.h && b.y < a.y + a.h;
-/** A node's left edge from its page's: the sum of its own x and each frame's above it. */
-const pageX = (n: SgNode): number => {
-  let x = 0;
-  for (let q: SgNode | null | undefined = n; q && q.type !== 'PAGE'; q = q.parent as SgNode | null | undefined) x += num(q.x);
-  return x;
-};
 /**
  * A POSITION IS WRITTEN ONLY WHEN THE HOST CAN TAKE IT (#5136). The host refuses an `x` or `y` that is not a finite number
  * ("in set_y: Property "y" failed validation: Expected number, received NaN"), and the refusal ended the whole style-guide
@@ -2271,11 +2329,6 @@ export const placeAt = (n: SgNode, x: number, y: number, unplaced: string[]): bo
 /** The run's miss for the layers `placeAt` left where they were, by name (#5136): approved by the owner, 2026-12-07; an unnamed layer is "a layer". */
 export const unplacedMiss = (names: readonly string[]): string | null =>
   names.length ? `Could not place ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}, so ${names.length === 1 ? 'it stays where it was' : 'they stay where they were'}` : null;
-/** A grid's track sizes written whole, or, on a host that refuses the array, one track at a time. */
-const setSizes = (grid: SgNode, key: 'gridColumnSizes' | 'gridRowSizes', sizes: { type: string; value?: number }[]): void => {
-  try { grid[key] = sizes; }
-  catch { for (const [i, sz] of (grid[key] ?? []).entries()) { sz.type = sizes[i]?.type ?? sz.type; if (sizes[i]?.value !== undefined) sz.value = sizes[i].value; } }
-};
 /**
  * NEVER CLIPPED (owner decision, 2026-10-19; live: a hand-made Semantic colors frame FIXED at 15160 wide, clipping its
  * content, clipped the right column of a 15676-wide grid). A frame fits what it holds: an auto layout its padding and
@@ -2400,13 +2453,16 @@ const markedOwn = (n: SgNode, key: string): boolean => { const mark = readRecord
 /** #4762: the rows each table Prism3 drew last wrote (`ROWS_KEY`), by table key, from the pages named in `names`. A frame
  *  counts only where its mark names its own id (`markedOwn`); the first one found for a key wins. A record that does not
  *  parse reads as no rows, so the table reads as one a run would redraw. */
-export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>): Map<string, RowsSnapshot> => {
+export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>, sheets: ReadonlySet<string> = new Set()): Map<string, RowsSnapshot> => {
   const out = new Map<string, RowsSnapshot>();
   for (const p of pages) {
     if (!names.has(p.name)) continue;
     for (const f of framesIn(p)) {
       const key = readRecord(f, TABLE_KEY);
-      if (!key || out.has(key) || !markedOwn(f, MARK_KEY)) continue;
+      if (!key || !markedOwn(f, MARK_KEY)) continue;
+      // #4488: a table of the look before the sheets reads as no rows, so it is due, whatever stands beside it.
+      if (sheets.has(key) && !isSheetLook(f)) { out.set(key, {}); continue; }
+      if (out.has(key)) continue;
       let rows: RowsSnapshot = {};
       try { const v: unknown = JSON.parse(readRecord(f, ROWS_KEY) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) rows = v as RowsSnapshot; } catch { /* unreadable: no rows */ }
       out.set(key, rows);
@@ -2416,6 +2472,8 @@ export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>
 };
 /** `n` sits directly on page `p`. */
 const onPage = sitsOn;
+/** Not a designer's copy, whose mark names this page and another frame (#5413); a frame with no mark is a new one. */
+const isMine = (n: SgNode, p: SgPage): boolean => { const [on, id] = readRecord(n, MARK_KEY).split('|'); return !id || on !== String(p.id) || id === String(n.id); };
 /** The page-level frame `n` sits in (itself when it is on the page), or null when it is on no page. */
 const topOf = (n: SgNode, p: SgPage): SgNode | null => {
   let cur: SgNode = n;
@@ -2429,12 +2487,18 @@ const topOf = (n: SgNode, p: SgPage): SgNode | null => {
 };
 /** A group Prism3 drew, and not a designer's copy of it. */
 const isOurGroup = (n: SgNode): boolean => n.type === 'FRAME' && !!readRecord(n, GROUP_KEY) && markedOwn(n, GROUP_MARK_KEY);
-const guidesGridOf = (g: SgNode): SgNode | null => (((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
-/** A group Prism3 drew that holds no guide, and nothing a designer put there. */
+/** A group's own layers; a sheet's body gives its column and its sections. */
+const layersOf = (g: SgNode): SgNode[] => ((g.children ?? []) as SgNode[]).flatMap((c) => (readRecord(c, PART_KEY) === 'body' ? (c.children ?? []) as SgNode[] : [c]));
+const guidesGridOf = (g: SgNode): SgNode | null => (layersOf(g).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
+/** A group Prism3 drew that holds no guide, and nothing a designer put or typed there: a sheet's own header and narrow
+ *  column count only while they read as Prism3 wrote them. */
 const emptyGroup = (g: SgNode): boolean => {
   const grid = guidesGridOf(g);
-  return !g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY))
-    && ((g.children ?? []) as SgNode[]).every((n) => readRecord(n, PART_KEY) === 'group-header' || (n === grid && !(grid.children ?? []).length));
+  const ours = (n: SgNode): boolean => {
+    const part = readRecord(n, PART_KEY);
+    return part === 'group-header' ? asWritten(n) : part === 'column' && ((n.children ?? []) as SgNode[]).every((k) => readRecord(k, PART_KEY) === 'text' && asWritten(k));
+  };
+  return !g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY)) && layersOf(g).every((n) => ours(n) || (n === grid && !(grid.children ?? []).length));
 };
 /** Where the generator last put `n`, or null with no record. */
 const recordOf = (n: SgNode): { x: number; y: number } | null => {
@@ -2571,18 +2635,18 @@ export const relocateTables = async (api: { root: { readonly children: readonly 
   return { moved, unplaced };
 };
 
+/** How far a row of loose tables pushes the rows below it: its tallest table now, less its tallest before. A row this run
+ *  started pushes nothing (#2327): each row under it was placed against its finished height. */
+export const rowGrowth = (row: readonly { now: number; was: number; created: boolean }[]): number =>
+  row.every((t) => t.created) ? 0 : Math.max(...row.map((t) => t.now)) - Math.max(...row.map((t) => t.was));
+
 /** Run the plan into the file. Never throws for a missing optional piece; the host throwing is the caller's.
  *  Yields to the host after every table and every `CELLS_PER_YIELD` cells within one (#1778): a full run held
  *  Figma and the panel for its whole ~4.7 minutes before it did. */
 export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | null, options: StyleGuideOptions = {}, run: StyleGuideRun = {}): Promise<StyleGuideResult> => {
   const yieldTo = run.yieldTo ?? realYield;
   await api.loadAllPagesAsync();
-  const { catalog, collectionById, variableById } = await readCatalog(api.variables, api.getLocalTextStylesAsync ? () => api.getLocalTextStylesAsync!() : undefined, {
-    effect: api.getLocalEffectStylesAsync ? () => api.getLocalEffectStylesAsync!() : undefined,
-    paint: api.getLocalPaintStylesAsync ? () => api.getLocalPaintStylesAsync!() : undefined,
-    grid: api.getLocalGridStylesAsync ? () => api.getLocalGridStylesAsync!() : undefined,
-    animation: api.getLocalCustomAnimationStylesAsync ? () => api.getLocalCustomAnimationStylesAsync!() : undefined,
-  });
+  const { catalog, collectionById, variableById } = await catalogOf(api);
   const plan = planStyleGuide(catalog, contract, options);
   const misses: string[] = [];
   const out: TableOutcome[] = [];
@@ -2590,16 +2654,28 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
 
   let sets = findCellSets(api.root);
   let saved = false;
+  const save = async (): Promise<void> => { if (!saved) await run.beforeWrite?.(plan.tables.length); saved = true; };
   const pageNames = new Set(api.root.children.map((p) => p.name));
-  if (run.buildCells && CELL_SETS.some((s) => !sets[s]) && plan.tables.some((t) => pageNames.has(t.page))) {
-    await run.beforeWrite?.(plan.tables.length);
-    saved = true;
+  const tabled = plan.tables.filter((t) => !isSheet(t)), sheeted = plan.tables.filter(isSheet);
+  if (run.buildCells && CELL_SETS.some((s) => !sets[s]) && tabled.some((t) => pageNames.has(t.page))) {
+    await save();
     await run.buildCells();
     sets = findCellSets(api.root);
   }
   const swatches = sets[SWATCH_SET] as SgNode | undefined;
   const textCells = sets[TEXT_CELL_SET] as SgNode | undefined;
-  if (!swatches || !textCells) {
+  const celled = !!swatches && !!textCells;
+  let parts: DocsPartsResult | null = null;
+  if (run.parts && sheeted.some((t) => pageNames.has(t.page))) {
+    await save();
+    parts = await run.parts([headerPart, sectionPart, rowPart, textPart]);
+    const lacks = parts?.misses ?? [];
+    if (lacks.length) misses.push(`The Docs parts are drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}`);
+  }
+  const rowsPart = parts?.parts.row as SgNode | undefined;
+  /** Whether the file has what a table is drawn from: the cell sets, or, for a sheet's section, the Docs parts. */
+  const ready = (t: SgTable): boolean => (isSheet(t) ? !!rowsPart : celled);
+  if (plan.tables.length && !plan.tables.some(ready)) {
     run.onPlan?.(plan.tables);
     plan.tables.forEach((t, index) => { skip(t, 'no-cells'); run.onTable?.({ index, status: 'failed', reason: SKIP_REASON(t, 'no-cells') }); });
     return { tables: out, stale: [], replaced: [], deleted: [], kept: [], unbound: 0, notes: plan.notes, misses, unmatched: plan.unmatched };
@@ -2607,7 +2683,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // A swatch set Set up file built before its squares stretched is brought up to date (#2268), so a member a designer
   // places at any size grows its square with it. A table's fill swatch no longer shows the square (#2336: the instance
   // paints the color edge to edge), so this is the set's repair, not the table's. A set the owner made is never changed.
-  if (plan.tables.length && !saved) await run.beforeWrite?.(plan.tables.length);
+  if (plan.tables.length) await save();
   // A TABLE ON A FORMER PAGE MOVES FIRST (#3171, Q3171.7 A), once the version is saved, so the run finds it on its page and
   // updates it there, never drawing a second.
   /** The layers this run could not place (#5136, `placeAt`), named once in its misses. */
@@ -2615,7 +2691,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const relocation = plan.tables.length ? await relocateTables(api) : null;
   const relocated = relocation?.moved ?? [];
   if (relocation) unplaced.push(...relocation.unplaced);
-  if (plan.tables.some((t) => t.kind === 'primitive')) stretchSwatches(swatches);
+  if (swatches && plan.tables.some((t) => t.kind === 'primitive')) stretchSwatches(swatches);
   const allSets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly SgNode[];
   const headerSet = allSets.find((n) => n.name === SECTION_HEADER_SET) ?? allSets.find((n) => isTemplateSet(n.name, SECTION_HEADER_SET));
   const headerVariant = headerSet?.children?.find((c) => c.name === HEADER_VARIANT) as SgNode | undefined;
@@ -2623,7 +2699,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   if (!spacingSet && plan.tables.some((t) => t.rows.some((r) => r.specimen?.kind === 'spacing'))) misses.push(`no ${SPACING_CELL_SET} set — dimension rows have no specimen; it needs the File Components page, which Set up file adds`);
   const styleById = new Map((catalog.textStyles ?? []).map((st) => [st.id, st]));
   const effectById = new Map((catalog.effectStyles ?? []).map((st) => [st.id, st]));
-  if (!headerSet) misses.push(`no ${SECTION_HEADER_SET} set — tables have no header; Set up file adds it`);
+  if (!tabled.length) { /* a sheet has its own header */ }
+  else if (!headerSet) misses.push(`no ${SECTION_HEADER_SET} set — tables have no header; Set up file adds it`);
   else if (!headerVariant) misses.push(`${SECTION_HEADER_SET} has no ${HEADER_VARIANT} variant — tables have no header`);
 
   // Fonts, loaded once each on first need; a miss leaves that text at its placeholder and is named.
@@ -2720,7 +2797,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const made: SgNode[] = [];
   const keep = (n: SgNode): SgNode => { made.push(n); return n; };
   const textCell = async (type: 'default' | 'header' | 'value alias', color: string, text: string, alias?: string | null): Promise<SgNode | null> => {
-    const v = variantOf(textCells, { type, color, textalign: 'left', padding: 'default' }, `type=${type}, color=${color}`);
+    const v = variantOf(textCells!, { type, color, textalign: 'left', padding: 'default' }, `type=${type}, color=${color}`);
     if (!v?.createInstance) return null;
     const inst = keep(v.createInstance() as SgNode);
     const texts = textNodes(inst);
@@ -2731,15 +2808,6 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     return inst;
   };
 
-  // THE SPECIMEN DEPENDS ON THE ROLE (owner decision 13, 2026-09-29, #259). The swatch member is the one the row's
-  // display names (`autoDisplay`, or the Display override): letters for a text role, an outlined shape for a border,
-  // the glyph for an icon, the checkerboard for a translucent value, the filled square otherwise. Its paint (the
-  // stroke, for a border) is bound to the token, it pins the column's mode, and it keeps its component's size,
-  // FIXED on both axes: it never stretches with the column.
-  //   • A SEMANTIC row draws it on a GROUND: a frame bound to the ground variable the contrast column measures
-  //     against (or plain white where the role has none), pinned to the same mode. The ground is the grid cell and
-  //     FILLs its track, so the ground reaches the cell's edges.
-  //   • A PRIMITIVE (palette) row has no ground: nothing is measured against one, so the swatch is the cell itself.
   const unboundIn = new Map<string, number>();
   // PHASE-2 MISSES, each by what it is and WHERE: the table and the token, per specimen (a mode-varying row counts
   // once a mode). Every one counts as unbound, so the run is not a pass (the live finding on
@@ -2760,21 +2828,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (!node?.setBoundVariable || !variable) return false;
     try { node.setBoundVariable(field, variable); return true; } catch { return false; }
   };
-  const swatchOf = (row: SgRow, cell: SgCell, collection: unknown): { inst: SgNode; w: number; h: number } | null => {
-    const v = variantOf(swatches, { type: row.display }, `type=${row.display}`);
-    if (!v?.createInstance) return null;
-    const inst = keep(v.createInstance() as SgNode);
-    const target = bindTarget(inst, row.display);
-    const variable = variableById.get(row.variableId);
-    if (target && variable) {
-      const paint = api.variables.setBoundVariableForPaint(PLACEHOLDER_PAINT, 'color', variable);
-      if (row.display === 'border') target.strokes = [paint];
-      else target.fills = [paint];
-    } else unboundIn.set(String(v.name), (unboundIn.get(String(v.name)) ?? 0) + 1);
-    inst.setExplicitVariableModeForCollection?.(collection, cell.modeId);
-    return { inst, w: num(v.width), h: num(v.height) };
-  };
-  /** FIXED at the member's own size — set once the swatch is in its parent, which the host requires. */
+  /** FIXED at the member's own size — set once the member is in its parent, which the host requires. */
   const keepSize = ({ inst, w, h }: { inst: SgNode; w: number; h: number }): void => {
     sizing(inst, 'FIXED');
     try { inst.layoutSizingVertical = 'FIXED'; } catch { /* a host that refuses it leaves the instance as created */ }
@@ -2794,7 +2848,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
    *  (the last paint is on top, so a translucent color reads over white, never over the canvas), and the member's own
    *  layers are hidden: a layer inside an instance grows only by its constraints, so its square kept an 8px inset. */
   const fillSwatch = (into: SgNode, row: SgRow, cell: SgCell, collection: unknown, r: number, c: number): void => {
-    const v = variantOf(swatches, { type: row.display }, `type=${row.display}`);
+    const v = variantOf(swatches!, { type: row.display }, `type=${row.display}`);
     if (!v?.createInstance) return;
     const inst = keep(v.createInstance() as SgNode);
     const variable = variableById.get(row.variableId);
@@ -2806,35 +2860,20 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     fillCell(inst);
     ruleBelow(inst);
   };
-  /** WHERE A MARK IS DRAWN (#2331): a text, border or icon sample sits on a ground. An INVERSE token's sits on the
-   *  collection's inverse background, found by path; every other sits on the ground its role is contracted against, and
-   *  never on an inverse one (the page ground instead). The contrast column still measures what it measured. */
+  /** WHERE A MARK IS DRAWN (#2331, #4488): a text, border or icon sample sits on the ground its role is contracted against, so
+   *  the ratio beside it is the one seen. An INVERSE role with no inverse ground of its own sits on the collection's
+   *  inverse background, found by path; any other never sits on an inverse one (the page ground instead). */
   const groundFor = (row: SgRow, cell: SgCell, collectionId: string): unknown => {
     const col = catalog.collections.find((c) => c.id === collectionId);
     const byPath = (want: string[]): unknown => {
       const hit = col ? fallbackGround(catalog, col, want, NO_ROLES, row.name) : null;
       return hit ? variableById.get(hit.id) : undefined;
     };
-    if (isInverse(row.name)) return byPath(['inverse', 'background', 'primary']);
     const own = cell.groundId ? catalog.variables.find((v) => v.id === cell.groundId) : undefined;
-    if (own && !isInverse(own.name)) return variableById.get(own.id);
-    return byPath(['background', 'primary']);
+    const inverse = isInverse(row.name);
+    if (own && isInverse(own.name) === inverse) return variableById.get(own.id);
+    return byPath([...(inverse ? ['inverse'] : []), 'background', 'primary']);
   };
-  const specimen = (row: SgRow, cell: SgCell, collection: unknown, collectionId: string): SgNode => {
-    const ground = keep(api.createFrame());
-    ground.name = 'Ground';
-    ground.layoutMode = 'HORIZONTAL';
-    ground.primaryAxisSizingMode = 'AUTO';
-    ground.counterAxisSizingMode = 'AUTO';
-    ground.paddingTop = 12; ground.paddingBottom = 12; ground.paddingLeft = 16; ground.paddingRight = 16;
-    const groundVariable = groundFor(row, cell, collectionId);
-    ground.fills = groundVariable ? [api.variables.setBoundVariableForPaint(PLACEHOLDER_PAINT, 'color', groundVariable)] : WHITE;
-    ground.setExplicitVariableModeForCollection?.(collection, cell.modeId);
-    const sw = swatchOf(row, cell, collection);
-    if (sw) { ground.appendChild?.(sw.inst); keepSize(sw); }
-    return ground;
-  };
-
   // Pages and existing tables.
   const pages = new Map(api.root.children.map((p) => [p.name, p]));
   const framesOn = (p: SgPage): SgNode[] =>
@@ -2922,13 +2961,15 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   interface Home { id: string; frame: SgNode; container: SgNode; ours: boolean }
   const homes = new Map<string, Home>();
   /** A new group, drawn below the page's content (measured before the frame exists, #2269); a full run re-stacks it. */
+  const belowPage = (p: SgPage): { x: number; y: number } => {
+    const shown = (p.children as readonly SgNode[]).filter((n) => n.visible !== false);
+    return shown.length ? { x: Math.min(...shown.map((n) => num(n.x))), y: Math.max(...shown.map((n) => num(n.y) + num(n.height))) + GROUP_GAP } : { x: 0, y: 0 };
+  };
   const drawGroup = async (p: SgPage, id: string): Promise<Home> => {
     await facesOf(groupHeaderVariant);
-    const g = styleGuideGroup(id)!;
-    const shown = (p.children as readonly SgNode[]).filter((n) => n.visible !== false);
-    const at = shown.length ? { x: Math.min(...shown.map((n) => num(n.x))), y: Math.max(...shown.map((n) => num(n.y) + num(n.height))) + GROUP_GAP } : { x: 0, y: 0 };
+    const g = styleGuideGroup(id)!, at = belowPage(p);
     const f = keep(api.createFrame());
-    f.name = `Style guides — ${g.title}`;
+    f.name = groupName(id, g.title);
     f.layoutMode = 'VERTICAL';
     f.primaryAxisSizingMode = 'AUTO';
     f.counterAxisSizingMode = 'AUTO';
@@ -2984,16 +3025,13 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (own) home = { id, frame: own, container: guidesGridOf(own) ?? own, ours: true };
     else {
       // ADOPTION: the page-level frame holding the most guides whose group is this one, the first on a tie. Never
-      // another group Prism3 drew, and, for a group drawn under another (Inverse colors), never a frame that holds the
-      // other's guides too: that is the one frame of both rows an earlier build made, which this run splits (below).
-      const under = styleGuideGroup(id)?.under;
-      const holdsUnder = (top: SgNode): boolean => !!under && !!top.findOne?.((n) => groupByKey.get(readRecord(n as SgNode, TABLE_KEY)) === under);
+      // another group Prism3 drew.
       const tally = new Map<SgNode, { n: number; container: SgNode }>();
       for (const f of framesOn(p)) {
         const key = readRecord(f, TABLE_KEY);
         if (!key || groupByKey.get(key) !== id) continue;
         const top = topOf(f, p);
-        if (!top || top === f || (isOurGroup(top) && readRecord(top, GROUP_KEY) !== id) || holdsUnder(top)) continue;
+        if (!top || top === f || (isOurGroup(top) && readRecord(top, GROUP_KEY) !== id)) continue;
         const was = tally.get(top);
         tally.set(top, { n: (was?.n ?? 0) + 1, container: was?.container ?? (f.parent as SgNode) });
       }
@@ -3010,15 +3048,13 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   function adopted(home: Home): void {
     if (!home.ours && !groupsAdopted.includes(String(home.frame.name))) groupsAdopted.push(String(home.frame.name));
   }
-  /** Put a guide that is in no group into its home: at the end of its first row, or, in a group drawn under another
-   *  (Inverse colors), in the column its counterpart holds in that group's grid (`mateCol`). A hand-made group that is no
+  /** Put a guide that is in no group into its home: at the end of its first row. A hand-made group that is no
    *  grid takes it as its layout allows: appended to an auto layout, or placed GUIDE_GAP right of its rightmost guide. */
-  const placeGuide = (wrap: SgNode, key: string, home: Home, mateCol?: number): void => {
+  const placeGuide = (wrap: SgNode, key: string, home: Home): void => {
     const c = home.container;
     const kids = ((c.children ?? []) as SgNode[]).filter((k) => k !== wrap);
     if (c.layoutMode === 'GRID') {
-      const taken = (col: number): boolean => kids.some((k) => gridRowOf(k) === 0 && gridColOf(k) === col);
-      const col = mateCol !== undefined && !taken(mateCol) ? mateCol : kids.length ? Math.max(...kids.map(gridColOf)) + 1 : 0;
+      const col = kids.length ? Math.max(...kids.map(gridColOf)) + 1 : 0;
       setTracks(c, Math.max(num(c.gridRowCount), 1), Math.max(num(c.gridColumnCount), col + 1));
       c.appendChildAt?.(wrap, 0, col);
     } else if (AUTO_LAYOUT.has(String(c.layoutMode))) c.appendChild?.(wrap);
@@ -3033,19 +3069,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     try { wrap.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout it hugs by its own sizing modes */ }
     writeRecord(wrap, IN_GROUP_KEY, String(home.frame.id));
   };
-  /** The column a guide of group `id` takes in the grid of the group it is drawn under: its counterpart's there. */
-  const mateColOf = async (p: SgPage, id: string, key: string): Promise<number | undefined> => {
-    const under = styleGuideGroup(id)?.under;
-    const anchor = under ? await homeOf(p, under, false) : null;
-    if (!anchor || anchor.container.layoutMode !== 'GRID') return undefined;
-    const mate = ((anchor.container.children ?? []) as SgNode[]).find((k) => readRecord(k, TABLE_KEY) === counterpartKey(key));
-    return mate ? gridColOf(mate) : undefined;
-  };
-  /** Put a guide into group `id` on `p`, its home found or drawn, in its counterpart's column where it has one. */
-  const joinGroup = async (wrap: SgNode, key: string, p: SgPage, id: string): Promise<void> => {
-    const home = await homeOf(p, id);
-    placeGuide(wrap, key, home, await mateColOf(p, id, key));
-  };
+  /** Put a guide into group `id` on `p`, its home found or drawn. */
+  const joinGroup = async (wrap: SgNode, key: string, p: SgPage, id: string): Promise<void> => placeGuide(wrap, key, await homeOf(p, id));
 
   /** The title cells' texts in a grid, by the variable each row is for. */
   const titlesIn = (g: SgNode): [string, SgNode][] => ((g.findAll?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY)) ?? []) as SgNode[])
@@ -3062,8 +3087,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (mine.some((n) => !n.removed && readRecord(n, PART_KEY) === 'filling' && typedIn(n).length)) return;
     const all = (n: SgNode): boolean => ids.has(n.id) && (n.type === 'INSTANCE' || ((n.children ?? []) as SgNode[]).every(all));
     for (const n of mine) {
+      const group = newGroups.has(n) && !n.removed ? readRecord(n, GROUP_KEY) : '';
       try { if (n.removed || !all(n)) continue; n.remove?.(); } catch { continue; }
-      for (const [k, h] of homes) if (h.frame === n) { homes.delete(k); newGroups.delete(n); groupsDrawn.splice(groupsDrawn.indexOf(styleGuideGroup(h.id)!.title), 1); }
+      if (group) { newGroups.delete(n); groupsDrawn.splice(groupsDrawn.indexOf(styleGuideGroup(group)!.title), 1); }
+      for (const [k, h] of homes) if (h.frame === n) homes.delete(k);
     }
   };
 
@@ -3071,15 +3098,108 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const drawnOn = new Set<SgPage>();
   /** Every table this run drew, and how much wider it is than before (0 for a new one). */
   const drawn: { frame: SgNode; page: SgPage; created: boolean; delta: number; height0: number }[] = [];
+  /** The frames carrying a mark, found by Figma itself: a sheet holds thousands of layers, and each read here costs a call. */
+  const markedOn = (p: SgPage, key: string): SgNode[] => ((p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [key] } }) ?? framesOn(p)) as readonly SgNode[]).filter((n) => !!readRecord(n, key));
+  // ── SHEETS (#4488) ─────────────────────────────────────────────────────────────────────────────────────
+  // A sheet is its group's frame, and each of its tables a section in it, both marked `LOOK_KEY`. The section carries the
+  // same marks a table does, so a rerun, a drag out of the sheet, a hand edit and Clean up read it the same way.
+  const swapped = { removed: 0, kept: [] as string[] };
+  /** The tables of the look before the sheets on `p` that a run draws as `key` now. */
+  const earlierOf = (p: SgPage, key: string): SgNode[] => markedOn(p, TABLE_KEY).filter((n) => readRecord(n, TABLE_KEY) === key && !isSheetLook(n) && markedOwn(n, MARK_KEY));
+  const colorPaints = new Map<string, unknown>();
+  const colorPaint = (id: string): unknown => {
+    if (!colorPaints.has(id)) { const v = variableById.get(id); colorPaints.set(id, v && api.variables.setBoundVariableForPaint(PLACEHOLDER_PAINT, 'color', v)); }
+    return colorPaints.get(id);
+  };
+  const pageColor = byTail(catalog.variables, 'color/background/primary');
+  const spent: Record<string, number> = {};
+  const during = async <T>(step: string, f: () => Promise<T>): Promise<T> => { const at = Date.now(); try { return await f(); } finally { spent[step] = (spent[step] ?? 0) + Date.now() - at; } };
+  const sheet = sheetWriter({
+    createFrame: () => keep(api.createFrame()), made: keep, whole: () => { made.length = 0; }, parts: parts?.parts ?? {}, ensureFont, paint: colorPaint,
+    groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
+    page: pageColor ? [colorPaint(pageColor.id)] : WHITE,
+    record: (n, part) => writeRecord(n, PART_KEY, part), part: (n) => readRecord(n, PART_KEY),
+    yieldTo: async () => { await yieldTo(); }, miss: (m) => { if (!misses.includes(m)) misses.push(m); },
+    spent,
+    unbound: (member) => { unboundIn.set(member, (unboundIn.get(member) ?? 0) + 1); },
+  });
+  /** The sheets on a page, in the order they sit side by side. */
+  const rankOf = (g: SgNode): number => STYLE_GUIDE_GROUPS.findIndex((x) => x.id === readRecord(g, GROUP_KEY));
+  const sheetsOn = (p: SgPage): SgNode[] => (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && isSheetLook(n)).sort((a, b) => rankOf(a) - rankOf(b));
+  /** The modes a sheet draws, where its file has more: what its "Other modes" text names. */
+  const shownIn = (group: string): readonly SgMode[] | null => sheeted.find((x) => x.group === group && (catalog.collections.find((c) => c.id === x.collectionId)?.modes.length ?? 0) > x.modes.length)?.modes ?? null;
+  const sheetFor = async (p: SgPage, t: SgTable): Promise<SgNode> => {
+    const had = sheetsOn(p).find((n) => readRecord(n, GROUP_KEY) === t.group);
+    if (had) return had;
+    const at = belowPage(p);
+    const { frame: f } = await sheet.build(shownIn(t.group!));
+    const title = styleGuideGroup(t.group!)!.title;
+    f.name = groupName(t.group!, title);
+    writeRecord(f, GROUP_KEY, t.group!);
+    writeRecord(f, GROUP_TITLE_KEY, title);
+    writeRecord(f, LOOK_KEY, 'sheet');
+    p.appendChild(f);
+    if (placeAt(f, at.x, at.y, unplaced)) writeRecord(f, GROUP_AT_KEY, `${at.x},${at.y}`);
+    writeRecord(f, GROUP_MARK_KEY, `${String(p.id)}|${String(f.id)}`);
+    groupsDrawn.push(title);
+    newGroups.add(f);
+    return f;
+  };
+  /** A table of the earlier look, now that its section is drawn: removed while it is as Prism3 left it, else moved into
+   *  Earlier docs with every edit in it (Q4488.6 A). */
+  const retireEarlier = async (f: SgNode, p: SgPage): Promise<void> => {
+    const name = String(f.name);
+    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p) === 'unedited') { f.remove(); swapped.removed++; return; }
+    writeRecord(f, EARLIER_KEY, readRecord(f, TABLE_KEY));
+    writeRecord(f, TABLE_KEY, '');
+    placeGuide(f, '', await homeOf(p, 'earlier'));
+    swapped.kept.push(name);
+  };
+  const order = new Map(fullPlan.tables.map((t, i) => [t.key, i]));
+  const drawSection = async (t: SgTable, page: SgPage): Promise<void> => {
+    let wrap = markedOn(page, TABLE_KEY).find((n) => readRecord(n, TABLE_KEY) === t.key && isSheetLook(n) && isMine(n, page)) ?? null;
+    const created = !wrap, before = wrap ? num(wrap.height) : 0;
+    if (!wrap) {
+      const f = await sheetFor(page, t), sections = guidesGridOf(f);
+      wrap = sheet.wrapOf();
+      wrap.name = `Style guide — ${t.title}`;
+      writeRecord(wrap, TABLE_KEY, t.key);
+      writeRecord(wrap, LOOK_KEY, 'sheet');
+      writeRecord(wrap, IN_GROUP_KEY, String(f.id));
+      // In the plan's order, before the first section that comes after it.
+      const kids = (sections?.children ?? []) as SgNode[], at = kids.findIndex((k) => (order.get(readRecord(k, TABLE_KEY)) ?? -1) > (order.get(t.key) ?? 0));
+      if (at >= 0 && sections?.insertChild) sections.insertChild(at, wrap); else sections?.appendChild?.(wrap);
+    } else {
+      const top = topOf(wrap, page), wrote = readRecord(wrap, TITLE_KEY);
+      if (top && top !== wrap) writeRecord(wrap, IN_GROUP_KEY, String(top.id));
+      if (wrote && wrap.name === `Style guide — ${wrote}`) wrap.name = `Style guide — ${t.title}`;
+    }
+    await sheet.section(wrap, t);
+    writeRecord(wrap, TITLE_KEY, t.title);
+    const after = snapshotOf(t);
+    const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
+    writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
+    writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
+    writeRecord(wrap, PRINT_KEY, await during('record', () => tablePrint(wrap!)));
+    await during('old table', async () => { for (const f of earlierOf(page, t.key)) await retireEarlier(f, page); });
+    out.push({ key: t.key, title: t.title, page: t.page, rows: t.rows.length, ...(created ? { status: 'created' } : { status: 'updated', diff: diffRows(was, after) }) });
+    drawnOn.add(page);
+    drawn.push({ frame: wrap, page, created, delta: 0, height0: before });
+  };
+  if (rowsPart) {
+    const pins = new Map(sheeted.map((t) => [t.collectionId, { collection: collectionById.get(t.collectionId) as { id: string }, modes: t.modes.map((m) => m.modeId) }]));
+    pinRows(rowsPart as unknown as Parameters<typeof pinRows>[0], [...pins.values()]);
+  }
   const drawTable = async (t: SgTable): Promise<void> => {
     const page = pages.get(t.page);
     if (!page) { skip(t, 'no-page'); return; }
+    if (!ready(t)) { skip(t, 'no-cells'); return; }
+    if (isSheet(t)) return drawSection(t, page);
     const collection = collectionById.get(t.collectionId);
 
     // #5413: a designer's copy of a table is never the table, or bringing a deleted one back would draw over the copy. Its
     // mark names this page and another frame; one pasted from another file names that file's page, and is updated as before.
-    const mine = (n: SgNode): boolean => { const [on, id] = readRecord(n, MARK_KEY).split('|'); return !id || on !== String(page.id) || id === String(n.id); };
-    let wrap = framesOn(page).find((n) => readRecord(n, TABLE_KEY) === t.key && mine(n)) ?? null;
+    let wrap = framesOn(page).find((n) => readRecord(n, TABLE_KEY) === t.key && isMine(n, page)) ?? null;
     const created = !wrap;
     if (wrap) {
       // WHERE IT IS DECIDES ITS GROUP (#2801, decision 3). In a group: it stays, and the run records which. Loose with
@@ -3103,7 +3223,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       wrap.counterAxisSizingMode = 'AUTO';
       wrap.itemSpacing = 40;
       writeRecord(wrap, TABLE_KEY, t.key);
-      if (home) placeGuide(wrap, t.key, home, await mateColOf(page, t.group!, t.key));
+      if (home) placeGuide(wrap, t.key, home);
       else if (at) {
         page.appendChild(wrap);
         if (placeAt(wrap, at.x, at.y, unplaced)) writeRecord(wrap, AT_KEY, `${at.x},${at.y}`);
@@ -3268,7 +3388,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         return box;
       };
       if (spec.kind === 'radius' || spec.kind === 'stroke') {
-        const v = variantOf(swatches, { type: 'radius' }, 'type=radius');
+        const v = variantOf(swatches!, { type: 'radius' }, 'type=radius');
         if (!v?.createInstance) { missAt(noLayer, 'type=radius', where); return; }
         const inst = keep(v.createInstance() as SgNode);
         pin(inst);
@@ -3301,7 +3421,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         // AN OPACITY IS DRAWN AS A TRANSLUCENT COLOR IS (#2353, Q159 A): the transparency member fills its cell edge to
         // edge, its own layers hidden (`fillSwatch`), painted `OPACITY_INK`, its layer opacity bound to the variable. It
         // sits in a white, ruled cell of its own, so the opacity fades the sample over white and never the row line.
-        const v = variantOf(swatches, { type: 'transparency' }, 'type=transparency');
+        const v = variantOf(swatches!, { type: 'transparency' }, 'type=transparency');
         if (!v?.createInstance) { missAt(noLayer, 'type=transparency', where); return; }
         const inst = keep(v.createInstance() as SgNode);
         for (const k of (inst.children ?? []) as SgNode[]) k.visible = false;
@@ -3352,7 +3472,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         // card alone. A Figma with no Motion keeps the card, and the miss is named. The card is the style guide's own
         // furniture, never the brand's (#4865, owner 2026-12-03): the cell's secondary gray with the table's 1px row
         // line as its border, inside, so it shows on the white cell and its motion can be seen without selecting it.
-        const v = variantOf(swatches, { type: 'default' }, 'type=default');
+        const v = variantOf(swatches!, { type: 'default' }, 'type=default');
         if (!v?.createInstance) { missAt(noLayer, 'type=default', where); return; }
         const inst = keep(v.createInstance() as SgNode);
         for (const k of (inst.children ?? []) as SgNode[]) k.visible = false;
@@ -3382,7 +3502,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         //     overflows it instead of pushing the card;
         //   • gradient: the member fills its cell edge to edge, as a color's fill swatch does (#2268, #2331), its fill
         //     the style.
-        const v = variantOf(swatches, { type: 'default' }, 'type=default');
+        const v = variantOf(swatches!, { type: 'default' }, 'type=default');
         if (!v?.createInstance) { missAt(noLayer, 'type=default', where); return; }
         const inst = keep(v.createInstance() as SgNode);
         for (const k of (inst.children ?? []) as SgNode[]) k.visible = false;
@@ -3484,13 +3604,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         }
         for (const x of row.extra ?? []) place(await textCell((x.always || options.aliases !== false) && x.alias ? 'value alias' : 'default', 'white', x.value, x.alias), r + 1, c++);
       } else for (const cell of row.cells) {
-        // A palette step, or a semantic FILL (inverse fills included): the swatch fills its cell (#2268, #2331). A text,
-        // border or icon role: its mark on its ground, the inverse background for an inverse token (#2331).
-        if (t.kind === 'primitive' || isFillSample(row.display)) fillSwatch(grid, row, cell, collection, r + 1, c++);
-        else place(specimen(row, cell, collection, t.collectionId), r + 1, c++, true);
-        const chip = options.aliases !== false && cell.alias;
-        place(await textCell(chip ? 'value alias' : 'default', 'white', cell.value, cell.alias), r + 1, c++);
-        if (t.kind === 'semantic') place(await textCell('default', 'white', contrastText(cell.contrast)), r + 1, c++);
+        // A palette step: the swatch fills its cell (#2268). A semantic color is on a sheet (#4488).
+        fillSwatch(grid, row, cell, collection, r + 1, c++);
+        place(await textCell('default', 'white', cell.value), r + 1, c++);
       }
       if (options.description !== false) place(await textCell('default', 'white', row.description || '—'), r + 1, c++);
       if ((r + 1) % rowsPerYield === 0) await yieldTo();
@@ -3576,7 +3692,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       out.push({ key: t.key, title: t.title, page: t.page, status: 'failed', reason });
       run.onTable?.({ index: i, status: 'failed', reason });
     }
-    run.onProgress?.({ done: i + 1, total: plan.tables.length, title: t.title, tableMs: Date.now() - started });
+    run.onProgress?.({ done: i + 1, total: plan.tables.length, title: t.title, tableMs: Date.now() - started, ...(isSheet(t) ? { spent: { ...spent } } : {}) });
+    for (const k of Object.keys(spent)) delete spent[k];
     await yieldTo();
     if (i + 1 < plan.tables.length && run.stop?.()) { stopped = { done: i + 1, total: plan.tables.length }; break; }
   }
@@ -3598,7 +3715,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const replaced: string[] = [];
   const deleted: string[] = [];
   const kept: { name: string; reason: KeepReason }[] = [];
-  const retired: { id: string; name: string }[] = [];
+  const retired: { id: string; name: string; unrecorded?: true }[] = [];
   const freed = new Map<SgPage, { x: number; y: number }[]>();
   // Deleted only when every check passes, in this order. The run's own guards first: the table's collection is
   // still in this file, and this run drew something — a file whose variables moved to a library reads an empty
@@ -3650,9 +3767,12 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     } else {
       const reason: KeepReason = v === 'unedited' ? 'not-removable' : v;
       kept.push({ name: String(f.name), reason });
-      if (OFFERED.has(reason) && f.id !== undefined) retired.push({ id: String(f.id), name: String(f.name) });
+      if (OFFERED.has(reason) && f.id !== undefined) retired.push({ id: String(f.id), name: String(f.name), ...(reason === 'unrecorded' ? { unrecorded: true as const } : {}) });
     }
   }
+
+  // EARLIER DOCS IS OFFERED ON EVERY RUN (Q4488.6 A), the tables an earlier run put there too.
+  for (const p of api.root.children) for (const f of markedOn(p, EARLIER_KEY)) if (f.id !== undefined) retired.push({ id: String(f.id), name: String(f.name) });
 
   // A FILTERED run that draws a table for the first time, where the same collection still holds a table the
   // generator no longer draws — a group renamed, drawn under its new title — says the old table stays: it judges
@@ -3668,80 +3788,30 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (left.length) notes.push(`${left.join(', ')} ${left.length === 1 ? 'stays' : 'stay'} in place: Prism3 no longer draws ${left.length === 1 ? 'it' : 'them'}, and a run filtered to named tables deletes nothing. The next run without a Tables filter decides whether to delete ${left.length === 1 ? 'it' : 'them'}`);
   }
 
-  // INVERSE COLORS IS ITS OWN GROUP (owner decision, 2026-10-19, superseding the second row of #2801 and Q412 A of
-  // #2816). Where an earlier build put the inverse guides inside the frame of the default ones, this run moves them out
-  // into Inverse colors, drawn below that frame, each in its default counterpart's column; the frame keeps its title,
-  // its place and its other content. Two shapes an earlier build left:
-  //   • a grid of guides it drew or made (`guides`), the inverse guides in its second row (#2801 in a group Prism3 drew,
-  //     Q412 A in one a designer made): they move out, and the grid closes to the one row, its columns kept in order;
-  //   • a hand-made group holding default and inverse guides side by side in one row, or loose (the file #2816 met):
-  //     its defaults go into a one-row HUG grid that takes the place the first guide held, in the order the designer
-  //     left them, the designer's own spacing between them, and the inverse guides move out. The same grid is made when
-  //     the inverse guides joined Inverse colors this run, so they have columns to sit under. Done ONCE: a group whose
-  //     guides already sit in a grid is the designer's to arrange.
-  // A guide dragged out of the group is not in it, and is left where it was put. A stopped run writes nothing after the
-  // stop. The frame is fitted to its content and what it would run over is moved clear (both below).
-  const groupsRearranged: string[] = [];
-  const inverseGroup = STYLE_GUIDE_GROUPS.find((g) => !!g.under);
-  if (!stopped && inverseGroup) for (const p of drawnOn) {
-    const keyOf = (k: SgNode): string => readRecord(k, TABLE_KEY);
-    const containers = new Map<SgNode, SgNode>();
-    for (const f of framesOn(p)) {
-      if (!keyOf(f) || groupByKey.get(keyOf(f)) !== inverseGroup.id) continue;
-      const top = topOf(f, p);
-      const c = f.parent as SgNode | null | undefined;
-      if (!top || top === f || readRecord(top, GROUP_KEY) === inverseGroup.id || !c || containers.has(c)) continue;
-      if (c.layoutMode === 'GRID' && (readRecord(c, PART_KEY) !== 'guides' || gridRowOf(f) < 1)) continue;
-      containers.set(c, top);
+  // THE GROUP THE SHEETS REPLACED (#4488). Once its last table is out, the group Prism3 drew for them goes, and the sheets
+  // take its place on the page; until then (a stopped or a filtered run) it closes over the tables that left it. A frame a designer made around the old tables is theirs, and stays.
+  if (sheeted.length) for (const p of drawnOn) {
+    for (const g of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && readRecord(n, GROUP_KEY) in SHEETS && !isSheetLook(n))) {
+      const grid = guidesGridOf(g);
+      if (!emptyGroup(g)) { if (grid?.layoutMode === 'GRID') closeGrid(grid); continue; }
+      const lead = sheetsOn(p)[0];
+      if (lead && groupAt(g) && newGroups.has(lead) && num(g.y) < num(lead.y) && placeAt(lead, num(g.x), num(g.y), unplaced)) writeRecord(lead, GROUP_AT_KEY, `${num(g.x)},${num(g.y)}`);
+      g.remove?.();
+      groupsBefore.delete(g);
     }
-    // A hand-made Semantic colors that is one row or loose, where the inverse guides are in Inverse colors already (they
-    // joined it this run): its defaults go into the one-row grid too, so the inverse guides have columns to sit under.
-    const underHome = await homeOf(p, inverseGroup.under!, false);
-    if (underHome && !underHome.ours && underHome.container.layoutMode !== 'GRID' && onPage(underHome.frame, p)
-      && framesOn(p).some((f) => groupByKey.get(keyOf(f)) === inverseGroup.id && readRecord(topOf(f, p) ?? {}, GROUP_KEY) === inverseGroup.id)) {
-      if (!containers.has(underHome.container)) containers.set(underHome.container, underHome.frame);
-    }
-    for (const [c, top] of containers) {
-      const guides = ((c.children ?? []) as SgNode[]).filter((k) => !!keyOf(k));
-      const inverse = guides.filter((k) => groupByKey.get(keyOf(k)) === inverseGroup.id && (c.layoutMode !== 'GRID' || gridRowOf(k) >= 1));
-      const defaults = guides.filter((k) => !inverse.includes(k));
-      if (!defaults.some((k) => groupByKey.get(keyOf(k)) === inverseGroup.under)) continue;
-      let grid = c;
-      if (c.layoutMode !== 'GRID') {
-        const auto = AUTO_LAYOUT.has(String(c.layoutMode));
-        // In an auto layout the children's order is the row's; on a free frame, left to right.
-        if (!auto) defaults.sort((a, b) => num(a.x) - num(b.x) || num(a.y) - num(b.y));
-        const at = { x: Math.min(...guides.map((k) => num(k.x))), y: Math.min(...guides.map((k) => num(k.y))) };
-        const index = ((c.children ?? []) as SgNode[]).indexOf(guides[0]);
-        const gap = auto && num(c.itemSpacing) > 0 ? num(c.itemSpacing) : GUIDE_GAP;
-        grid = api.createFrame();
-        grid.name = 'Guides';
-        grid.fills = [];
-        writeRecord(grid, PART_KEY, 'guides');
-        grid.layoutMode = 'GRID';
-        setTracks(grid, 1, Math.max(1, defaults.length));
-        grid.gridRowGap = gap;
-        grid.gridColumnGap = gap;
-        if (auto && c.insertChild) c.insertChild(index, grid);
-        else { c.appendChild?.(grid); placeAt(grid, at.x, at.y, unplaced); }
-        for (const [i, k] of defaults.entries()) {
-          grid.appendChildAt?.(k, 0, i);
-          sizing(k, 'HUG');
-          try { k.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout it hugs by its own sizing modes */ }
-          writeRecord(k, IN_GROUP_KEY, String(top.id));
-        }
-        sizing(grid, 'HUG');
-        try { grid.layoutSizingVertical = 'HUG'; } catch { /* a host that refuses it leaves the grid as created */ }
-      }
-      // The defaults' frame is the home the inverse guides are aligned to from now on.
-      const home = await homeOf(p, inverseGroup.under!, false);
-      if (home && home.frame === top) home.container = grid;
-      else homes.set(`${p.name}\u241f${inverseGroup.under}`, { id: inverseGroup.under!, frame: top, container: grid, ours: isOurGroup(top) });
-      for (const k of inverse) await joinGroup(k, keyOf(k), p, inverseGroup.id);
-      if (grid === c) closeGrid(grid);
-      if (inverse.length && !groupsRearranged.includes(String(top.name))) groupsRearranged.push(String(top.name));
-    }
+    // Every sheet's header names the sheets that are there.
+    const row = sheetsOn(p), titles = row.map((g) => styleGuideGroup(readRecord(g, GROUP_KEY))!.title);
+    for (const [i, g] of row.entries()) await sheet.head(g, titles[i], readRecord(g, GROUP_KEY), run.brand ?? '', titles, shownIn(readRecord(g, GROUP_KEY)));
   }
+  /** The sheets side by side, right of the first: each new one, and each still where Prism3 put it. */
+  const layRow = (p: SgPage): void => {
+    const [lead, ...rest] = sheetsOn(p);
+    let x = lead ? num(lead.x) + num(lead.width) + SHEET_GAP : 0;
+    for (const g of rest) {
+      if ((newGroups.has(g) || groupAt(g)) && placeAt(g, x, num(lead.y), unplaced)) writeRecord(g, GROUP_AT_KEY, `${x},${num(lead.y)}`);
+      x += num(g.width) + SHEET_GAP;
+    }
+  };
 
   // GROUPS AFTER A FULL RUN (#2801). A partial run (filtered or stopped) removes no group and closes no gap.
   //   • AN EMPTY GROUP IS REMOVED: one Prism3 drew that holds no guide and nothing a designer added, only its own title
@@ -3780,12 +3850,12 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // designer retitled keeps its title, its frame name likewise. Every run, partial or not.
   for (const p of pagesWithGroups) for (const g of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
     const def = styleGuideGroup(readRecord(g, GROUP_KEY));
-    if (!def) continue;
+    if (!def || isSheetLook(g)) continue;
     paintGroup(g);
     const wrote = readRecord(g, GROUP_TITLE_KEY);
     const head = ((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'group-header');
     const title = head ? byName(head, 'Title') : null;
-    if (wrote && g.name === `Style guides — ${wrote}`) g.name = `Style guides — ${def.title}`;
+    if (wrote && g.name === groupName(def.id, wrote)) g.name = groupName(def.id, def.title);
     if (title && wrote && title.characters === wrote) await writeText(title, def.title);
     if (title?.characters === def.title) writeRecord(g, GROUP_TITLE_KEY, def.title);
   }
@@ -3807,62 +3877,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
-  // INVERSE COLORS LINES UP UNDER SEMANTIC COLORS (owner decision, 2026-10-19), on every run: each inverse guide in the
-  // column its default counterpart holds above, one with no default past the last of them, in the order they stood. The
-  // two grids share their gap and each shared column's width, the wider of the two guides in it, so every inverse guide
-  // starts where its default does and a default with no inverse leaves its cell empty. Its left edge is the grid's
-  // above. A group Prism3 drew under another that a designer moved is left where they put it.
-  /** Followers: each group Prism3 drew that is drawn under another, with that other's home, where both are found. */
-  const followers = new Map<SgNode, Home>();
-  /** Where what a frame runs over starts, when not at its own top: a group placed under another pushes everything
-   *  below the other's bottom edge, the gap between them included. */
-  const pushFrom = new Map<SgNode, number>();
-  /** The groups `placeUnder` put in place this run: they follow their anchor, and nothing else ever moves them. */
-  const placed = new Set<SgNode>();
-  const pageOf = (n: SgNode): SgPage => [...pages.values()].find((p) => onPage(n, p))!;
   /** The pages this run lays out: every page with groups on a full run, only the pages it drew on otherwise (#1778). */
   const laidOut = (p: SgPage): boolean => !partial || drawnOn.has(p);
-  /** Group `u` directly below `anchor`'s frame, GROUP_GAP down, its grid's left edge on the anchor's grid's. */
-  const placeUnder = (u: SgNode, anchor: Home): void => {
-    const g = guidesGridOf(u);
-    const top = anchor.frame;
-    if (placeAt(u, g && anchor.container !== top ? num(u.x) + pageX(anchor.container) - pageX(g) : num(top.x), num(top.y) + num(top.height) + GROUP_GAP, unplaced))
-      writeRecord(u, GROUP_AT_KEY, `${num(u.x)},${num(u.y)}`);
-    pushFrom.set(u, num(top.y) + num(top.height));
-    placed.add(u);
-  };
-  for (const p of pagesWithGroups) for (const u of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
-    const def = styleGuideGroup(readRecord(u, GROUP_KEY));
-    const anchor = def?.under ? await homeOf(p, def.under, false) : null;
-    if (!anchor || !onPage(anchor.frame, p)) continue;
-    followers.set(u, anchor);
-    const a = anchor.container, g = guidesGridOf(u);
-    // A filtered run touches no page it did not draw on (#1778).
-    if (!laidOut(p) || !g || a.layoutMode !== 'GRID' || g.layoutMode !== 'GRID') continue;
-    const kids = ((g.children ?? []) as SgNode[]).filter((k) => !!readRecord(k, TABLE_KEY)).sort((x, y) => gridColOf(x) - gridColOf(y));
-    const above = (a.children ?? []) as SgNode[];
-    const n0 = Math.max(1, num(a.gridColumnCount));
-    const target = new Map<SgNode, number>();
-    const used = new Set<number>();
-    for (const k of kids) {
-      const mate = above.find((d) => readRecord(d, TABLE_KEY) === counterpartKey(readRecord(k, TABLE_KEY)));
-      if (mate && !used.has(gridColOf(mate))) { target.set(k, gridColOf(mate)); used.add(gridColOf(mate)); }
-    }
-    let past = n0;
-    for (const k of kids) if (!target.has(k)) target.set(k, past++);
-    if (kids.some((k) => gridColOf(k) !== target.get(k) || gridRowOf(k) !== 0) || num(g.gridColumnCount) !== past) {
-      // Through free columns past every target, so no move lands on a cell another guide still holds.
-      setTracks(g, 1, past + kids.length);
-      for (const [i, k] of kids.entries()) moveCell(k, 0, past + i);
-      for (const k of kids) moveCell(k, 0, target.get(k)!);
-      setTracks(g, 1, past);
-    }
-    g.gridColumnGap = num(a.gridColumnGap);
-    const widest = (grid: SgNode, c: number): number => Math.max(0, ...((grid.children ?? []) as SgNode[]).filter((k) => gridColOf(k) === c && k.visible !== false).map((k) => num(k.width)));
-    const shared = Array.from({ length: n0 }, (_, c) => Math.max(widest(a, c), widest(g, c)));
-    setSizes(a, 'gridColumnSizes', shared.map((value) => ({ type: 'FIXED', value })));
-    setSizes(g, 'gridColumnSizes', Array.from({ length: past }, (_, c) => (c < n0 ? { type: 'FIXED', value: shared[c] } : { type: 'HUG' })));
-  }
 
   // NEVER CLIPPED (owner decision, 2026-10-19): a frame that holds a guide fits its content, on every page this run drew
   // on. One that hugs already does; one a designer fixed grows to fit it on that axis, and is never made smaller — but for
@@ -3882,20 +3898,16 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
 
   if (!partial) for (const p of pagesWithGroups) {
     const freedGroups = freedGroupsOn.get(p) ?? [];
-    const rank = (g: SgNode): number => STYLE_GUIDE_GROUPS.findIndex((x) => x.id === readRecord(g, GROUP_KEY));
-    const stack = (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && groupAt(n) && !followers.has(n)).sort((a, b) => rank(a) - rank(b));
+    // The sheets take one place down the stack, side by side.
+    const beside = sheetsOn(p).slice(1);
+    const stack = (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && groupAt(n) && !beside.includes(n)).sort((a, b) => rankOf(a) - rankOf(b));
     if (!stack.length) continue;
     const o = origins.get(p) ?? { x: Math.min(...stack.map((g) => num(g.x))), y: Math.min(...stack.map((g) => num(g.y))) };
     const x = Math.min(o.x, ...freedGroups.map((f) => f.x));
     let y = Math.min(o.y, ...freedGroups.map((f) => f.y));
     for (const g of stack) {
       if (placeAt(g, x, y, unplaced)) writeRecord(g, GROUP_AT_KEY, `${x},${y}`);
-      y += num(g.height) + GROUP_GAP;
-      // The group drawn under this one takes the next place down the stack.
-      for (const [u, anchor] of followers) if (anchor.frame === g && groupAt(u)) {
-        placeUnder(u, anchor);
-        y += num(u.height) + GROUP_GAP;
-      }
+      y += Math.max(num(g.height), ...(isSheetLook(g) ? beside.filter(groupAt).map((n) => num(n.height)) : [])) + GROUP_GAP;
     }
     looseFrom.set(p, { x, y });
   }
@@ -3917,9 +3929,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
-  // A group drawn under another goes directly below it, GROUP_GAP down, its grid's left edge on the other's: where it is
-  // drawn first, and on every run while it is where Prism3 left it.
-  for (const [u, anchor] of followers) if ((groupAt(u) || newGroups.has(u)) && laidOut(pageOf(u))) placeUnder(u, anchor);
+  for (const p of drawnOn) layRow(p);
 
   // ROWS BY CATEGORY (owner decision 16, 2026-09-29: "horizontal … a new category of tokens … ideally starts on a
   // new 'row'"). The generator's own tables on each page it drew on are re-flowed into one row per category
@@ -3959,10 +3969,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // Per row a drawn table sits in: its change in height, the tallest before against the tallest now.
     const rowDrops: { y: number; drop: number }[] = [];
     for (const d of mine) {
-      const row = ours.filter((n) => inRowOf(d.frame, n));
       // A table this run created was not there before: height 0.
-      const was = (n: SgNode): number => mine.find((m) => m.frame === n)?.height0 ?? num(n.height);
-      const drop = Math.max(...row.map((n) => num(n.height))) - Math.max(...row.map(was));
+      const drop = rowGrowth(ours.filter((n) => inRowOf(d.frame, n)).map((n) => { const m = mine.find((x) => x.frame === n); return { now: num(n.height), was: m?.height0 ?? num(n.height), created: !!m?.created }; }));
       const y = y0.get(d.frame) ?? 0;
       if (!near(drop, 0) && !rowDrops.some((r) => near(r.y, y))) rowDrops.push({ y, drop });
     }
@@ -4012,12 +4020,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   //     wide to stop clipping was pushed down, dragging Inverse colors off "directly below", and the next run moved
   //     things again): a frame that sat clear of it to its right before the run, its top above the frame's bottom edge
   //     then. It moves right, with everything to its right in the rows they span, so it keeps the gap it had.
-  //   • BELOW: any other, its top at or under the changed frame's own top, or, for a group placed under another, under
-  //     the other's bottom edge. It moves down, with everything below it in the columns they span, all by the same
+  //   • BELOW: any other, its top at or under the changed frame's own top. It moves down, with everything below it in the columns they span, all by the same
   //     distance, so their order and the gaps between them are kept. The distance restores the gap the first of them
   //     had below the frame before the run, or GROUP_GAP for a frame that was not there.
-  // A group `placeUnder` put in place is never pushed: it follows its anchor, and is placed under it again when the
-  // anchor moves. Nothing moves up or left, a frame above is never moved, and a frame that changed nothing pushes
+  // Nothing moves up or left, a frame above is never moved, and a frame that changed nothing pushes
   // nothing. A moved frame Prism3 placed keeps its record, so it is still where Prism3 left it.
   for (const p of [...new Set([...drawnOn, ...pagesWithGroups])].filter(laidOut)) {
     const sibs = (p.children as readonly SgNode[]).filter((n) => n.visible !== false);
@@ -4035,23 +4041,21 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (table) writeRecord(n, AT_KEY, `${num(n.x)},${num(n.y)}`);
     };
     const queue = sibs.filter((n) => holdsGuides(n) && changed(n));
-    /** A frame moved: what it pushes is looked at again, and the groups placed under it follow it. */
+    /** A frame moved: what it pushes is looked at again. */
     const moved = (n: SgNode): void => {
       if (!queue.includes(n)) queue.push(n);
-      for (const [u, anchor] of followers) if (anchor.frame === n && placed.has(u)) { placeUnder(u, anchor); if (!queue.includes(u)) queue.push(u); }
     };
     const overlapsY = (a: Box, b: Box): boolean => a.y < b.y + b.h && b.y < a.y + a.h;
     for (let guard = 0; queue.length && guard < 512; guard++) {
       queue.sort((a, b) => num(a.y) - num(b.y));
       const f = queue.shift()!;
       const fb = boxOf(f), fb0 = boxesBefore.get(f);
-      const line = pushFrom.get(f) ?? fb.y;
-      const pushable = (n: SgNode): boolean => n !== f && !placed.has(n);
+      const pushable = (n: SgNode): boolean => n !== f;
       const hits = sibs.filter((n) => pushable(n) && intersects(fb, boxOf(n)));
       // Beside: clear of the frame, to its right, before the run (where the frame was then, or where it is, if new).
       const was = fb0 ?? fb;
       const beside = hits.filter((n) => { const b = boxesBefore.get(n); return !!b && b.x >= was.x + was.w && b.y < was.y + was.h; });
-      const below = hits.filter((n) => !beside.includes(n) && num(n.y) >= line);
+      const below = hits.filter((n) => !beside.includes(n) && num(n.y) >= fb.y);
       if (below.length) {
         const gapOf = (n: SgNode): number => { const b = boxesBefore.get(n); return fb0 && b && b.y >= fb0.y + fb0.h ? b.y - (fb0.y + fb0.h) : GROUP_GAP; };
         const dy = Math.max(...below.map((n) => fb.y + fb.h + gapOf(n) - num(n.y)));
@@ -4104,7 +4108,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   for (const [what, ws] of noSet) { const n = ws.length; misses.push(`${n} ${what} spacing specimen${plural(n, ' is', 's are')} not drawn: this file has no ${SPACING_CELL_SET} set. It needs the File Components page, which Set up file adds (${placesOf(ws)})`); }
   for (const [what, ws] of noLayer) { const n = ws.length; misses.push(`${n} ${what} specimen${plural(n, ' is', 's are')} not bound: the member has no layer this build can size or bind (a Bar, a first frame, or a layer named *-example), so ${plural(n, 'it shows', 'they show')} the cell component's own value (${placesOf(ws)})`); }
   return { tables: out, stale, replaced, deleted, kept, unbound, notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
-    groups: { drawn: groupsDrawn, adopted: groupsAdopted, removed: groupsRemoved, rearranged: groupsRearranged }, retired, ...(stopped ? { stopped } : {}) };
+    groups: { drawn: groupsDrawn, adopted: groupsAdopted, removed: groupsRemoved}, retired, ...(swapped.removed || swapped.kept.length ? { swapped } : {}), ...(stopped ? { stopped } : {}) };
 };
 
 /**
@@ -4118,12 +4122,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
  */
 export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], none = false): Promise<{ removed: string[]; left: string[] }> => {
   await api.loadAllPagesAsync();
-  const { catalog } = await readCatalog(api.variables, api.getLocalTextStylesAsync ? () => api.getLocalTextStylesAsync!() : undefined, {
-    effect: api.getLocalEffectStylesAsync ? () => api.getLocalEffectStylesAsync!() : undefined,
-    paint: api.getLocalPaintStylesAsync ? () => api.getLocalPaintStylesAsync!() : undefined,
-    grid: api.getLocalGridStylesAsync ? () => api.getLocalGridStylesAsync!() : undefined,
-    animation: api.getLocalCustomAnimationStylesAsync ? () => api.getLocalCustomAnimationStylesAsync!() : undefined,
-  });
+  const { catalog } = await catalogOf(api);
   const plan = planStyleGuide(catalog, contract, {});
   const planned = new Set(plan.tables.map((t) => t.key));
   const collectionIds = collectionIdsOf(catalog);
@@ -4139,7 +4138,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
       const k = readRecord(f, TABLE_KEY);
-      if (!k || !f.remove || !(free.has(id) || (!planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))) continue;
+      if (!f.remove || !(readRecord(f, EARLIER_KEY) || free.has(id) || (k && !planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))) continue;
       const name = String(f.name);
       const top = topOf(f, p);
       if (top && top !== f && isOurGroup(top)) from.add(top);
@@ -4155,7 +4154,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       const wrote = readRecord(g, GROUP_TITLE_KEY);
       const texts = (((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'group-header')?.findAll?.((t) => t.type === 'TEXT') ?? []) as SgNode[];
       const title = texts.find((t) => String(t.name).toLowerCase() === 'title');
-      if (emptyGroup(g)) { if (g.name === `Style guides — ${wrote}` && (!title || title.characters === wrote)) g.remove?.(); }
+      if (emptyGroup(g)) { if (g.name === groupName(readRecord(g, GROUP_KEY), wrote) && (!title || title.characters === wrote)) g.remove?.(); }
       else if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
   }
@@ -4207,9 +4206,9 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
     parts.push(`${tables(upd.length)} updated in place — ${changes.length ? changes.join('; ') : 'no token changes'}`);
   }
   const noCells = skipped.filter((t) => t.reason === 'no-cells');
-  if (noCells.length) parts.push(`${tables(noCells.length)} skipped — this file has no File Components page for the style-guide cells, and Set up file adds it`);
+  if (noCells.length) parts.push(`${tables(noCells.length)} skipped — ${SKIP_REASON(noCells[0], 'no-cells')}`);
   const noPage = [...new Set(skipped.filter((t) => t.reason === 'no-page').map((t) => t.page))];
-  for (const p of noPage) parts.push(`${tables(skipped.filter((t) => t.page === p).length)} skipped — this file has no ${p.replace(/^↳\s*/, '')} page, and Set up file adds it`);
+  for (const p of noPage) parts.push(`${tables(skipped.filter((t) => t.page === p).length)} skipped — ${SKIP_REASON({ page: p }, 'no-page')}`);
   // Superseded tables: the deleted ones by name, since a deletion names its scope; the kept ones grouped by the
   // reason each was kept; a table from before the fingerprint apart, with what to do about it. Wording proposed,
   // owner to confirm (docs/45 §8).
@@ -4219,11 +4218,11 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
   // The groups (#2801): what this run drew, took over and removed, by title.
   const groupsOf = (n: number): string => `${n} group${n === 1 ? '' : 's'}`;
   if (r.groups?.drawn.length) parts.push(`${groupsOf(r.groups.drawn.length)} drawn: ${list(r.groups.drawn)}`);
-  // A group whose inverse guides this run moved out (owner decision, 2026-10-19) is said once, not also as kept as drawn.
-  const rearranged = r.groups?.rearranged ?? [];
-  const adopted = (r.groups?.adopted ?? []).filter((g) => !rearranged.includes(g));
+  const adopted = r.groups?.adopted ?? [];
   if (adopted.length) parts.push(`${groupsOf(adopted.length)} you made ${adopted.length === 1 ? 'is' : 'are'} kept as drawn, with new guides added: ${list(adopted)}`);
-  if (rearranged.length) parts.push(`${groupsOf(rearranged.length)} now ${rearranged.length === 1 ? 'has its' : 'have their'} inverse guides in Inverse colors, a group of their own below, ${rearranged.length === 1 ? 'its' : 'their'} title and place kept: ${list(rearranged)}`);
+  // #4488: what became of the tables the sheets replaced. DRAFT.
+  if (r.swapped?.removed) parts.push(`${tables(r.swapped.removed)} in the earlier look replaced`);
+  if (r.swapped?.kept.length) parts.push(`${tables(r.swapped.kept.length)} you changed by hand ${r.swapped.kept.length === 1 ? 'is' : 'are'} kept in Earlier docs, at the bottom of the page: ${list(r.swapped.kept)}`);
   if (r.groups?.removed.length) parts.push(`${groupsOf(r.groups.removed.length)} removed, empty: ${list(r.groups.removed)}`);
   const REASON: Record<Exclude<KeepReason, 'unrecorded'>, string> = {
     edited: 'edited', moved: 'moved', copied: 'a copy', 'no-collection': 'its collection is not in this file',
@@ -4295,7 +4294,7 @@ const LENGTH_KINDS: ReadonlySet<VarKind> = new Set<VarKind>(['spacing', 'size', 
  */
 export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean, pages: readonly SgPage[] | null = null): StyleGuideCatalog => {
   const plan = planStyleGuide(catalog, contract, {});
-  const drawn = pages ? drawnRowsIn(pages, new Set([...plan.tables.map((t) => t.page), ...Object.values(TABLE_PAGE)])) : null;
+  const drawn = pages ? drawnRowsIn(pages, new Set([...plan.tables.map((t) => t.page), ...Object.values(TABLE_PAGE)]), new Set(plan.tables.filter(isSheet).map((t) => t.key))) : null;
   const drawnOf = (t: SgTable): { drawn?: 'current' | 'changed' } => {
     const was = drawn?.get(t.key);
     if (!was) return {};
@@ -4326,7 +4325,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     const kind = varKind(v);
     return kind === 'fontWeight' ? trimNum(lit, 0) : kind === 'opacity' ? formatOpacity(lit) : kind && LENGTH_KINDS.has(kind) ? formatPx(lit) : trimNum(lit, 2);
   };
-  const collections: StyleGuideCatalogCollection[] = catalog.collections.map((col) => ({
+  const collections: StyleGuideCatalogCollection[] = drawable(catalog).collections.map((col) => ({
     id: col.id,
     name: col.name,
     modes: col.modes.map((m) => m.name),

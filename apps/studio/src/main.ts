@@ -33,6 +33,7 @@ import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
+import { caret } from './preview/sections/kit';
 import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
@@ -104,6 +105,7 @@ import {
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords, putInput,
   type Mode,
+  bringModeNames, earlierModeNames, modesPosted,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
 
@@ -483,7 +485,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
-  if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
+  if (m.kind === 'apply-result') { modesLanded?.(m.modes ?? null); modesLanded = null; if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
     heldRestore = null;
@@ -604,7 +606,10 @@ const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | str
   for (const c of cols) thead.append(el('th', 'mcol', c));
   table.append(thead);
   for (const r of rows) {
-    const tr = el('tr'); tr.append(el('td', 'pair mono', r.name));
+    // The name may break after a dot, where the narrow panel lets it wrap (`styles.css`, #5484).
+    const name = el('td', 'pair mono');
+    r.name.split(/(?<=\.)/).forEach((part, i) => { if (i) name.append(el('wbr')); name.append(part); });
+    const tr = el('tr'); tr.append(name);
     if (r.name === target) { hook(tr, 'token-row-target'); tr.tabIndex = -1; tr.classList.add('tok-target'); }
     for (const c of r.cells) { const td = el('td', 'mcol'); if (typeof c === 'string') td.textContent = c; else td.append(c); tr.append(td); }
     table.append(tr);
@@ -883,7 +888,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   // would otherwise be an invisible swatch.
   const sw = el('span', 'sg-surfsw');
   sw.style.background = paint(cur, surf.key);
-  row.append(sw, sel);
+  row.append(sw, caret(sel));
   // The resolved path uses the same token pill as every other path on the page, underneath rather
   // than trailing the control — it describes the selection, so it reads as a caption to it.
   stack.append(row, sgPill(surf.key));
@@ -1251,6 +1256,7 @@ let resetAsked = false;
  *  (the web, or no brand this build takes) means the last load. */
 let lastApplied: BrandInput | null = null;
 let applyPosted: BrandInput | null = null;
+let modesLanded: ReturnType<typeof modesPosted> | null = null;   // #5828: what came of the modes that post named
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1385,7 +1391,7 @@ const unsavedWork = (): KeptWork | null => {
   const brand = !firstRun() && !restoreFailure && replaceAsks(brandState, provenance, lastApplied) && !isSaved(lastGoodInput, lastApplied);
   const start = startWork();
   return brand || start ? { v: 1, at: Date.now(), file: keptRead?.file ?? '',
-    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied } } : {}), ...(start ? { start } : {}) } : null;
+    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied, ...(earlierModeNames() ? { modesWere: earlierModeNames() } : {}) } } : {}), ...(start ? { start } : {}) } : null;
 };
 let keepTimer: ReturnType<typeof setTimeout> | null = null;
 let keptText: string | null = null;   // what was last sent; the first keep of a session is always sent
@@ -1418,7 +1424,7 @@ const showOffer = (o: Offer): void => {
       // kept as well, since Undo load ends with the next edit.
       const mine = standingUndo() ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied));
       home = null;
-      replaceWorking(() => restoreInput(opens.input, opens.provenance, opens.input));
+      replaceWorking(() => { restoreInput(opens.input, opens.provenance, opens.input); bringModeNames(o.brand!.modesWere); });
       undoLoad = mine;
       undoBy = 'load';
       if (here?.brand) undoAside = book.aside({ v: 1, at: here.at, file: here.file, from: hereFrom, brand: here.brand });
@@ -2125,7 +2131,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), undefined, earlierModeNames()); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2135,7 +2141,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all, earlierModeNames()); modesLanded = modesPosted();
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
@@ -2511,7 +2517,7 @@ const recountDue = (): void => {
   dueTimer = setTimeout(() => {
     dueTimer = null;
     if (!liveShown()) return;
-    commit.requestDue(posted(), ++dueSeq);
+    commit.requestDue(posted(), ++dueSeq, earlierModeNames());
   }, DUE_DEBOUNCE_MS);
 };
 /** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before

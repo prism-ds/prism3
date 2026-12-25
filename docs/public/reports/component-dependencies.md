@@ -17,21 +17,22 @@ Generated from the component definitions and the emission by `packages/engine/em
 | breadcrumb-item | breadcrumbs | breadcrumbs |
 | button | banner, button-group, password-field, toast | banner, button-group, dialog, password-field, popover, toast |
 | button-group | dialog, popover | dialog, popover |
-| checkbox-control | checkbox-row | checkbox-group, checkbox-row |
+| checkbox-control | checkbox-row, choice-tile | checkbox-group, checkbox-row, choice-tile, choice-tile-group |
 | checkbox-row | checkbox-group | checkbox-group |
+| choice-tile | choice-tile-group | choice-tile-group |
 | code-input-cell | code-input | code-input |
 | divider | accordion, dialog | accordion, dialog |
-| field-label | card-number-field, checkbox-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea | card-number-field, checkbox-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea |
-| field-message | card-number-field, checkbox-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea | card-number-field, checkbox-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea |
+| field-label | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea |
+| field-message | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea |
 | flush-icon-button-neutral | banner, breadcrumb-item, counter, dialog, popover, toast | banner, breadcrumb-item, breadcrumbs, counter, dialog, popover, toast |
-| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, counter, dialog, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
+| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, choice-tile, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
 | link | banner, breadcrumb-item, breadcrumbs, step-item | banner, breadcrumb-item, breadcrumbs, step-item, steps |
 | list-item | list | list |
 | menu-item | menu, menu-group | menu, menu-group |
 | nav-item | page-nav | page-nav |
 | pagination-item | pagination | pagination |
 | provider-logo | sign-in-button, wallet-button | sign-in-button, wallet-button |
-| radio-control | radio-row | radio-group, radio-row |
+| radio-control | choice-tile, radio-row | choice-tile, choice-tile-group, radio-group, radio-row |
 | radio-row | radio-group | radio-group |
 | segmented-control-segment | segmented-control | segmented-control |
 | skeleton | image | image |
@@ -65,6 +66,8 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | checkbox-control | 1 | focus-ring | focus-ring |
 | checkbox-group | 3 | checkbox-row, field-label, field-message | checkbox-control, checkbox-row, field-label, field-message, focus-ring |
 | checkbox-row | 2 | checkbox-control | checkbox-control, focus-ring |
+| choice-tile | 2 | checkbox-control, focus-ring, radio-control | checkbox-control, focus-ring, radio-control |
+| choice-tile-group | 3 | choice-tile, field-label, field-message | checkbox-control, choice-tile, field-label, field-message, focus-ring, radio-control |
 | code-input | 1 | code-input-cell, field-label, field-message | code-input-cell, field-label, field-message |
 | code-input-cell | 0 | — | — |
 | counter | 2 | field-label, field-message, flush-icon-button-neutral, focus-ring | field-label, field-message, flush-icon-button-neutral, focus-ring |
@@ -169,6 +172,18 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | checkbox-group | row2 | nest | checkbox-row | nest-fixed | size=medium, status=default | size, status | — |
 | checkbox-group | row3 | nest | checkbox-row | nest-fixed | size=medium, status=default | size, status | — |
 | checkbox-row | control | nest | checkbox-control | nest-exposed | selection=unchecked, state=rest, status=default | size, status | selection, state |
+| choice-tile | checkboxControl | nest | checkbox-control | nest-fixed | selection=unchecked, size=medium, status=default, state=rest | selection, size, status | — |
+| choice-tile | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
+| choice-tile | radioControl | nest | radio-control | nest-fixed | selection=unchecked, size=medium, status=default, state=rest | selection, size, status | — |
+| choice-tile-group | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=bold, state=rest | size | emphasis, weight |
+| choice-tile-group | message | nest | field-message | nest-fixed | status=error | status | — |
+| choice-tile-group | stackedTile1 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | stackedTile2 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | stackedTile3 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile1 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile2 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile3 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile4 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
 | code-input | cell1 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |
 | code-input | cell2 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |
 | code-input | cell3 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |
