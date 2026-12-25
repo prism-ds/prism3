@@ -22,12 +22,13 @@
  */
 import { COMPONENT_RENAMES, formerDefIds, type ComponentRename } from '@prism3/engine';
 import { planSetProperties, type AnatomyPlan } from '@prism3/engine/components';
+import { UPDATING_KEY } from './member-baseline';
+import { bareName as bare, linkCounts, twinsOn, type LinkNode } from './own-links';
 import { NS } from './persist-figma';
 
 export const MADE_KEY = 'madeProperties';
 type Defs = Record<string, { type?: string }>;
 type Host = { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void; componentPropertyDefinitions?: unknown };
-const bare = (key: string): string => key.replace(/#[^#]*$/, '');
 const idOf = (key: string): string => key.slice(bare(key).length);
 const OWN = 'set:';
 const ownEntry = (set: unknown): string => `${OWN}${String((set as { id?: unknown }).id ?? '')}`;
@@ -55,19 +56,47 @@ export const propertyKeys = (set: unknown): string[] => {
   try { const d = ((set as Host).componentPropertyDefinitions ?? {}) as Defs; return Object.keys(d).filter((k) => d[k].type !== 'VARIANT'); } catch { return []; }
 };
 
+/** #5930: the plan's properties the set holds two or more of, each sorted into Prism3's and somebody's (`twinsOn`). Read off the
+ *  live set. Never throws. */
+export const twinsOf = (set: unknown, plans: readonly AnatomyPlan[], made: readonly string[] | null): ReturnType<typeof twinsOn> => {
+  try {
+    const members = ((set as { children?: readonly LinkNode[] }).children ?? []).map((c) => ({ name: String(c.name ?? ''), root: c }));
+    return twinsOn(members, ((set as Host).componentPropertyDefinitions ?? {}) as Defs, planSetProperties(plans as AnatomyPlan[]), plans, made,
+      () => !((set as { children?: readonly Host[] }).children ?? []).some((c) => !!c.getSharedPluginData?.(NS, UPDATING_KEY)));
+  } catch { return new Map(); }
+};
+
+/** #5930: Prism3's own second slot properties, which the write about to run merges and deletes. Asked before it: after it no layer
+ *  uses one, and one whose delete Figma refused then reads as a designer's. */
+export const leftoverSlots = (set: unknown, plans: readonly AnatomyPlan[], made: readonly string[] | null): string[] => [...twinsOf(set, plans, made).values()].flatMap((t) => t.leftover);
+
+/** Of the second slot properties on the set after a write, the ones still Prism3's: a `leftover` from before it, and one it
+ *  made. */
+export const slotsLeft = (set: unknown, plans: readonly AnatomyPlan[], before: readonly string[], leftover: readonly string[]): string[] => {
+  try {
+    const twins = twinsOf(set, plans, null);
+    if (!twins.size) return [];   // nothing doubled: no layer is read
+    const defs = ((set as Host).componentPropertyDefinitions ?? {}) as Defs, used = linkCounts(((set as { children?: readonly LinkNode[] }).children ?? []));
+    return [...twins.values()].flatMap((t) => [...t.leftover, ...t.theirs.filter((k) => !used.has(k))]).filter((k) => leftover.includes(k) || (defs[k]?.type === 'SLOT' && !before.includes(k)));
+  } catch { return []; }
+};
+
 /**
  * Record what Prism3 made, after it wrote the set: each property in the record already, and of the ones the plan has,
  * each one the write renamed (a rename keeps the id), each one that wasn't there `before` it, and, on a set with no
- * record, each one. A property already there and not in the
+ * record, each one, but of two of one name only Prism3's (#5930), with any second slot of its own that is still there
+ * (`slotsLeft`), so the next write can delete it. A property already there and not in the
  * record is someone's own under a name the plan now wants, so it isn't claimed. Never throws: with no record, an update
  * keeps what it can't place.
  */
-export const recordMade = (set: unknown, plans: readonly AnatomyPlan[], before: readonly string[]): void => {
+export const recordMade = (set: unknown, plans: readonly AnatomyPlan[], before: readonly string[], leftover: readonly string[] = []): void => {
   try {
     const was = readMade(set), had = new Set(before), ids = new Set(was?.map(idOf));
     // A slot property has its layer's name until the build renames it, which a stop can come before (#5577).
     const wanted = new Set(planSetProperties(plans as AnatomyPlan[]).flatMap((p) => (p.type === 'SLOT' && p.layer ? [p.name, p.layer] : [p.name])));
-    const now = propertyKeys(set).filter((k) => (was?.includes(k) ?? false) || (wanted.has(bare(k)) && (!was || !had.has(k) || ids.has(idOf(k)))));
+    const left = slotsLeft(set, plans, before, leftover);
+    const theirs = was ? [] : [...twinsOf(set, plans, null).values()].flatMap((t) => t.theirs);
+    const now = propertyKeys(set).filter((k) => left.includes(k) || !theirs.includes(k) && ((was?.includes(k) ?? false) || (wanted.has(bare(k)) && (!was || !had.has(k) || ids.has(idOf(k))))));
     // One of Prism3's that someone renamed stays in the record under its own name, so the next check can still say so.
     const held = new Set(now.map(idOf)), here = new Set(propertyKeys(set).map(idOf));
     now.push(...(was ?? []).filter((k) => here.has(idOf(k)) && !held.has(idOf(k))));

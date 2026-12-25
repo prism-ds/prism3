@@ -47,6 +47,7 @@ import { componentDefs, componentDescription, standaloneComponentDescription, ic
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
+import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
@@ -1207,7 +1208,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #5895: Prism3's own by its record, or, with no record, by the ledger. `twins`: a name two properties have, not both
     // Prism3's. The recorded one is the plan's.
     const ours = new Set<string>(), recordedAs = new Set<string>(), renamedFrom = new Map<string, string>(), twins: string[] = [];
-    for (const [k, d] of Object.entries(host.definitions)) {
+    // #5930: which of two is Prism3's, by the record, then by the set's own layers. Prism3's is read first, so its default is
+    // the one compared.
+    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
+    const sorted = twinsOn(host.members.map((m) => ({ name: m.name, root: m.snap })), host.definitions, wanted, plans, host.made, () => !slotIsOurs);
+    const own = new Set([...sorted.values()].map((t) => t.own));
+    for (const [k, d] of Object.entries(host.definitions).sort(([a], [b]) => Number(own.has(b)) - Number(own.has(a)))) {
       if (d.type === 'VARIANT') continue;
       const name = k.replace(/#[^#]*$/, '');
       // A recorded slot back under its layer's name is still the plan's (#5577): a build stopped before the rename.
@@ -1223,19 +1229,24 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // and it merges a second slot property under a slot's name, or its layer's, into the plan's and deletes it (#5577). On a
     // set with a record the other one is known to be someone's own, so the set is refused with its name. A slot can also be
     // what a build that didn't finish left, made for a layer and not merged yet: with no record, or with a member still
-    // marked in progress, the merge goes on and is named.
-    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
+    // marked in progress, the merge goes on and is named. #5930: only of one Prism3's own slot layers point at, as the build
+    // does. Any other is kept, and named so.
+    const slots = [...sorted].flatMap(([name, t]) => (wanted.some((w) => w.name === name && w.type === 'SLOT') ? [t] : []));
+    if (slotIsOurs) {
+      mergedSlots.push(...new Set(slots.flatMap((t) => t.leftover).map(bareName)));
+      keptProperties.push(...new Set(slots.flatMap((t) => t.theirs).map(bareName)));
+    }
     for (const name of new Set(twins)) {
       const w = wanted.find((x) => x.name === name);
       if (!w) keptProperties.push(name);
-      else if (w.type === 'SLOT' && slotIsOurs) mergedSlots.push(name);
+      else if (w.type === 'SLOT' && slotIsOurs) continue;
       else if (host.made) blockers.push(twinBlocker(name));
       else keptProperties.push(name);
     }
     for (const [name, h] of have) {
       const slot = h.type === 'SLOT' && !ours.has(name) ? asSlot(name) : undefined;
       if (slot === undefined) continue;
-      if (!slotIsOurs) blockers.push(twinBlocker(name)); else if (have.has(slot)) mergedSlots.push(name);
+      if (!slotIsOurs) blockers.push(twinBlocker(name));
     }
     // A PROPERTY RENAMED IN THE LEDGER (#2759): the set's property under its old name, where the plan wants the new
     // name and the set has none, is renamed in place, so every instance keeps the value a designer gave it. Its old
