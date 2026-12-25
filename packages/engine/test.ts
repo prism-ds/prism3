@@ -51842,6 +51842,7 @@ arm: {
     'flush-icon-button': ONE,
     'sign-in-button': { mark: 'never' },
     'text-field': BOTH, 'password-field': LEAD, 'search-field': { leadingVisual: 'never' },
+    'number-input': { ...LEAD, value: 'never' },   // #2606: the digits stay left to right
     'card-number-field': { ...LEAD, value: 'never', cardMark: 'never' },   // #5510: the digits and the tile's artwork are never turned around
     select: { ...LEAD, chevronGlyph: 'never' }, tag: LEAD, textarea: { gripGlyph: 'mirrors' },
     'field-message': { errorGlyph: 'never', warningGlyph: 'never', successGlyph: 'never' },
