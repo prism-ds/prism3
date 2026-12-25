@@ -14,6 +14,8 @@
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
  * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
+ * the build refusing only when no set of the name is Prism3's (`!named.some(prism3Built)`) → `G2` both rows; refusing whenever there is one
+ * (`named.length`) → `G2 a rebuild`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
  */
 import { makeShim, type Node } from './component-shim';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
@@ -72,7 +74,7 @@ const shim = makeShim({
   vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.values(BLOCK_COLORS)])],
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((x) => x.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true, scriptModes: script }) as Record<string, any>;
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true, liveSets: true, scriptModes: script }) as Record<string, any>;
 root = shim.root as Record<string, any>;
 const pluginData = new Map<string, string>(), sharedData = new Map<string, string>(), posted: any[] = [];
 Object.defineProperty(root, 'children', { get: () => pages });
@@ -230,18 +232,23 @@ const drop = (n: Node | undefined): void => { if (n) leave(n); };
 const check = (defs: readonly string[]): Promise<any> => send({ type: 'update-check-request', defs }, ['update-check']);
 const update = async (defs: readonly string[]): Promise<any> => send({ type: 'update-sets', defs, previewHash: (await check(defs))?.previewHash, handEdits: 'keep' }, ['component-update-result']);
 
-console.log('\nG. a person\'s own set, with a right-to-left name and the same properties');
-{
-  persistInput(root as never, brand);
-  // Theirs: one variant of the real set's shape and name, none of Prism3's marks, where they put it.
-  const real = setOf('rtl/textarea')! as any, page = pageNamed('Textarea');
+/** Theirs: one variant of the real set's shape and name, none of Prism3's marks, where they put it. */
+const ownSet = (real: any, page: ShimPage): any => {
   const one = shim.createComponent();
   one.name = real.children[0].name;
   const theirs = shim.combineAsVariants([one], page) as any;
   theirs.name = 'rtl/textarea'; theirs.x = 40; theirs.y = 300; theirs.description = 'Ours';
+  return theirs;
+};
+const lookOf = (s: any): string => JSON.stringify([s.children.map((c: any) => c.name), s.x, s.y, s.description, s.explicitVariableModes ?? {}, Object.keys(s.componentPropertyDefinitions ?? {})]);
+
+console.log('\nG. a person\'s own set, with a right-to-left name and the same properties');
+{
+  persistInput(root as never, brand);
+  const real = setOf('rtl/textarea')! as any, page = pageNamed('Textarea'), theirs = ownSet(real, page);
   drop(real);
   for (const n of [...page.children]) if (inBlock(n) && n !== theirs) drop(n);
-  const look = (): string => JSON.stringify([theirs.children.map((c: any) => c.name), theirs.x, theirs.y, theirs.description, theirs.explicitVariableModes ?? {}, Object.keys(theirs.componentPropertyDefinitions ?? {})]);
+  const look = (): string => lookOf(theirs);
   const was = look(), sets = page.children.length;
   const r = await build('rtl/textarea');
   ok(r?.ok === false && r.completed === false && /isn't one Prism3 built/.test(String(r.summary)), `G a build leaves it alone and says why (${said(r)})`);
@@ -254,6 +261,28 @@ console.log('\nG. a person\'s own set, with a right-to-left name and the same pr
   drop(setOf('textarea'));
   ok(clean(await build('textarea')) && look() === was, `G a component built on its page neither moves it nor writes to it (${look()})`);
   drop(theirs);
+}
+
+console.log('\nG2. a person\'s own set in a file that holds Prism3\'s set of that name too (review of #6534)');
+{
+  ok(clean(await build('rtl/textarea')), 'G2 fixture: the set is Prism3\'s again');
+  const page = pageNamed('Textarea'), real = setOf('rtl/textarea') as any, kept = lookOf(real);
+  const again = await build('rtl/textarea');
+  ok(clean(again) && /already built/.test(String(again.headline)) && setOf('rtl/textarea') === real && lookOf(real) === kept && page.children.filter((n) => n.name === 'rtl/textarea').length === 1, `G2 a rebuild of Prism3's own set reads "already built" and changes nothing (${said(again)})`);
+  const row = async (what: string, at: (theirs: any) => void): Promise<void> => {
+    const theirs = ownSet(real, page);
+    at(theirs);
+    const was = lookOf(theirs), nodes = pages.reduce((n, p) => n + p.children.length, 0);
+    const r = await build('rtl/textarea');
+    ok(r?.ok === false && r.completed === false && /isn't one Prism3 built.*Rename it/.test(String(r.summary)), `G2 ${what}: a build is refused, and says what to do (${said(r)})`);
+    ok(lookOf(theirs) === was && lookOf(real) === kept && pages.reduce((n, p) => n + p.children.length, 0) === nodes, `G2 ${what}: neither set is written to (${lookOf(theirs)})`);
+    drop(theirs);
+    page.appendChild(real);
+  };
+  await row('theirs on the page, Prism3\'s moved to another', () => first.appendChild(real));
+  await row('both on the page, theirs behind', (theirs) => page.insertChild(0, theirs));
+  await row('both on the page, theirs in front', () => undefined);
+  ok(clean(await build('rtl/textarea')) && lookOf(real) === kept, 'G2 with theirs gone, the build goes ahead again');
 }
 
 console.log('\nH. an update in a file with no Arabic type');
@@ -297,6 +326,23 @@ console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-lef
   const field = pageNamed('Text field'), only = field.children.every((n) => n.type !== 'COMPONENT_SET' || RTL.test(String(n.name)));
   const b = await build('text-field'), at = field.children.filter(inBlock), over = field.children.filter((n) => !inBlock(n));
   ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage sheet/.test(String(b?.lines?.join())) && edge(at, 'top') >= edge(over, 'bottom') + 160, `I a build over a right-to-left set draws its panel too, and the block goes below it (${only}, ${edge(at, 'top')} under ${edge(over, 'bottom')})`);
+}
+
+console.log('\nJ. a person\'s backdrop behind the right-to-left row');
+{
+  const page = pageNamed('Text field'), row = page.children.filter(inBlock), back = shim.createFrame() as any;
+  const x = Math.min(...row.map((n) => Number(n.x))), y = edge(row, 'top');
+  back.name = 'Our backdrop';
+  page.insertChild(0, back);
+  back.x = x - 80; back.y = y - 80;
+  back.resize(4000, edge(row, 'bottom') - y + 160);
+  const at = (): string => JSON.stringify([edge(page.children.filter(inBlock), 'top'), back.x, back.y]), was = at();
+  const b = await build('text-field');
+  ok(clean(b) && at() === was, `J a build leaves the row on it (${was}, ${at()})`);
+  const set = setOf('text-field') as any, n = set.children.length;
+  set.children.pop();
+  const u = await update(['text-field']);
+  ok(set.children.length === n && at() === was, `J an update that writes the set above does too (${was}, ${at()}, ${said(u)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

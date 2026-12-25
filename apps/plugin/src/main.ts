@@ -71,7 +71,7 @@ import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, style
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
-import { headerOver, seatLoose } from './rtl-block';
+import { headerOver, seatLoose, stoodOver, type Stood } from './rtl-block';
 import { catalogFor as setsFor, type Catalog } from './catalog';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
 import { isRtlName, prism3Built, withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
@@ -1189,9 +1189,11 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     const headers: PageHeaderOutcome[] = [];
     // THE CANVAS FURNITURE (#2406, #2188), one entry per piloted set this run built, dependencies included.
     const furniture: FurnitureOutcome[] = [];
+    // #5510: what lay over each page's right-to-left row before this run wrote there, which the row isn't moved off.
+    const stood = new Map<string, Stood>();
     const placeHeader = async (page: HeaderPage, defId: string): Promise<void> => {
       // The page's header, or a block's own on a shared page (#3172).
-      const header = headerOver(defId, page.name, componentDefs);
+      const header = headerOver(defId, page.name, componentDefs, stood.get(page.name));
       if (!header) return;
       // CAUGHT HERE, never rethrown: the set is already built, and a header is labeling, not the build.
       try { headers.push(await header.label(figma, page)); }
@@ -1244,6 +1246,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         // lands on the set they just built rather than watching an empty current page.
         await figma.setCurrentPageAsync(page as unknown as PageNode);
         targetPage = page as unknown as CompPageTarget;
+        if (!stood.has(page.name)) stood.set(page.name, stoodOver(page as unknown as HeaderPage));
         // This def's earlier labels and backdrop come off FIRST, so the build's placement of a new set never measures
         // furniture left behind by a set someone deleted. Redrawn below once the set has landed.
         if (hasFurniture(target.id) || leadsPanel(target.id)) {
@@ -1347,10 +1350,11 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // hands back.
     await loadPagesYielding(undefined, hand);
     // A PERSON'S OWN SET UNDER A RIGHT-TO-LEFT NAME (review of #6521) is left alone: the build would add its variants to it
-    // and switch it to Arabic. Theirs when Prism3 built none of its variants.
+    // and switch it to Arabic. Theirs when Prism3 built none of its variants. One is enough to refuse, whatever else has
+    // the name: the executor builds into the first set of it on the page, which can be theirs (review of #6534).
     if (script) {
       const named = (figma.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as unknown as readonly XNode[]).filter((n) => n.name === def.id);
-      if (named.length && !named.some(prism3Built)) return notBuilt(notPrism3s(def.id));
+      if (named.some((n) => !prism3Built(n))) return notBuilt(notPrism3s(def.id));
     }
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.

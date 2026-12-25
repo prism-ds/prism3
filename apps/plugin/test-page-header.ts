@@ -43,7 +43,7 @@
  */
 import { ensurePageHeader, pageHeaderCopy, pageHeaderNote, displayName, HEADER_GAP, SECTION_HEADER_SET } from './src/page-header';
 import type { HNode, HeaderPage, PageHeaderApi, HeaderCopy } from './src/page-header';
-import { headerOver, seatLoose, settleRtl } from './src/rtl-block';
+import { headerOver, seatLoose, settleRtl, stoodOver } from './src/rtl-block';
 import { componentDefs } from '@prism3/engine/components';
 import { placeNewSet, SET_GAP, PAGE_HEADER_NAME, PAGE_HEADER_GAP } from './src/write-components';
 
@@ -360,7 +360,8 @@ console.log('6. a file whose header set is named _section-header');
 
 // ── 7. The right-to-left sets under a header of their own (#5510) ──
 // The words are the owner's (Q-RC9 A). Mutations: the block's header tagged like the page's, or its sets measured into the
-// page's header → `7: the page's own`; `settleRtl` returning at once → `7: the block`; a placed block moved anyway → `7: beside`.
+// page's header → `7: the page's own`; `settleRtl` returning at once → `7: the block`; a placed block moved anyway → `7: beside`;
+// `stood` ignored → `7: a person's backdrop`; read by id alone → `7: once it grows`; holding every node, not only those over the row → the same.
 console.log('7. the header over a page\'s right-to-left sets');
 {
   const { api } = makeApi([makeHeaderSet()]);
@@ -389,6 +390,22 @@ console.log('7. the header over a page\'s right-to-left sets');
   ok(icons.children[1]!.x === 40 && icons.children[1]!.y === 184 && icons.children[0]!.y === 0, `7: a mirrored icon goes under the icons, at their left edge (${icons.children[1]!.x}, ${icons.children[1]!.y})`);
   const theirs = makePage('↳ Select', [{ name: 'select', x: 40, y: 0, width: 900, height: 600 }, { name: 'rtl/select', x: 40, y: 300, width: 500, height: 200 }]);
   ok(settleRtl(theirs) === 0 && theirs.children[1]!.y === 300, `7: a person's own set under a right-to-left name isn't moved (${theirs.children[1]!.y})`);
+  // A person's frame behind the row: it holds nothing up until something the run drew does.
+  const held = makePage('↳ Select', [{ name: 'Our backdrop', x: 0, y: 700, width: 2000, height: 500 }, { name: 'select', x: 40, y: 0, width: 900, height: 600 }, { name: 'rtl/select', x: 40, y: 760, width: 500, height: 200 }]);
+  held.children.forEach((n, i) => { (n as { id?: string }).id = `held:${i}`; });
+  const v = { type: 'COMPONENT', name: 'size=small' } as ShimNode, [back, above, below] = held.children as ShimNode[];
+  marked(v); below!.children = [v];
+  const stood = stoodOver(held);
+  ok([...stood.keys()].join() === 'held:0' && settleRtl(held, false, stood) === 0 && below!.y === 760, `7: a person's backdrop doesn't move the row off it (${below!.y})`);
+  (above as { height: number }).height = 800;
+  ok(settleRtl(held, false, stood) === 200 && below!.y === 960 && back!.y === 700, `7: a set that grew into the row moves it 160 clear of the set, not of the backdrop (${below!.y})`);
+  // The set reaches the row before a run, and then grows in it; a note of theirs lies where the row would land.
+  (above as { height: number }).height = 1000;
+  held.children.push({ ...back!, id: 'held:3', name: 'Our note', y: 1300, height: 100 } as ShimNode);
+  const reached = stoodOver(held);
+  ok(settleRtl(held, false, reached) === 0, '7: a set that already reached the row, and has not changed, leaves it there');
+  (above as { height: number }).height = 1100;
+  ok(settleRtl(held, false, reached) === 600 && below!.y === 1560, `7: once it grows the row moves, and clears a person's note under it too (${below!.y})`);
   ok(settleRtl(page) === 0 && h2!.y === 0, '7: beside the other sets, where a designer put it, the block stays');
 }
 

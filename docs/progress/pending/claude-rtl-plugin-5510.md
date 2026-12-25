@@ -42,3 +42,11 @@ messages must take every value the plugin sends (#1915), which brought the `list
 **Three of the new checks passed over nothing at first.** Breaking the code on purpose showed it: a panel was blocked by a
 set beside it and not by the block, a build found the block already moved, and no test read a right-to-left set's entry in
 the executor's reach. Each now fails by name.
+
+**A person's set beside Prism3's of the same name** (review of #6534). The build went on if any set of the name was Prism3's,
+and the executor builds into the first one on the page, which could be the person's. Now one set of the name that isn't
+Prism3's refuses the build, wherever either sits: the person renames theirs and builds again. The test host's whole-file search
+returned stand-ins with no marks, so every set read as a person's there; it now returns the sets themselves (`liveSets`).
+
+**The row stays on a person's backdrop.** It moved off anything it overlapped. A run now reads what lies over the row before it
+writes, and the row moves only for what is new, moved or resized since.
