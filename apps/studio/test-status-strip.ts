@@ -133,7 +133,7 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(late.tone === 'ok' && late.what === '12 sets updated', `verdict/stop too late: a Stop that came after the last set reads as the run done (${J(late)})`);
   ok(J(drawn(two)) === J({ tone: 'ok', what: 'File updated', n: '1:15', sub: 'Theme applied, Style guides drawn. Details in History.' }), `verdict/steps: "File updated", each step said (${J(two)})`);
   // #5866 (Q5866.10 A): what a toast says, typed here. A stop is known as a stop, whatever its tone.
-  // (mutation: `stopped: true` → `false` in the stop's verdict → this arm; the count dropped from `toastDone` → this arm)
+  // (mutation: `stopped: true` → `false` in the stop's verdict → this arm; the count dropped from `run-finished` → this arm)
   ok(J([late, two, v, theme, f].map((x) => [x.say, x.stopped])) === J([['File updated · 12 sets · 0:01', false], ['File updated · 1:15', false],
     ['Stopped after Tag, as you asked · 3 of 12 updated', true], ['Stopped after Theme, as you asked · 0:14', true], ['', false]]), `verdict/toast: the toast's words, and a stop told from the rest (${J([late, two, v, theme, f].map((x) => [x.say, x.stopped]))})`);
   // #3308: the owner's first run, once the sets step's problems no longer stop it: every step ran, and the line is a

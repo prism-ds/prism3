@@ -68,11 +68,11 @@ export const agentStartLine = (cmd: string): string => `Agent running ${words(cm
 export const agentDoneNotice = (
   announced: { readonly id: string; readonly cmd: string } | null,
   last: { readonly id: string; readonly ok: boolean; readonly headline?: string | null } | null | undefined,
-): { readonly message: string; readonly timeout: number } | null => {
+): string | null => {
   if (!announced || !last || last.id !== announced.id) return null;
   const h = String(last.headline ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
   const head = last.ok ? `Agent finished ${words(announced.cmd)}` : `Agent's ${words(announced.cmd)} did not finish`;
-  return { message: h ? `${head} — ${h}` : `${head}.`, timeout: AGENT_DONE_MS };
+  return h ? `${head} — ${h}` : `${head}.`;
 };
 
 /** The busy mark's state: the announced run the panel was told started, until the link publishes its result. Starts on

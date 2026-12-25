@@ -127,6 +127,12 @@
  *      unstyled; a rerun keeps a designer's fill or stroke byte-identical; a bare Prism3 group from before the fix is
  *      painted; an adopted hand-made group never is; a missing role leaves groups bare and is named.
  *
+ * THE SEMANTIC COLORS ARE SHEETS SINCE #4488: `test-style-guide-sheets.ts` holds what they draw, what a row costs and how a
+ * file's earlier tables move over. Here they are checked where a table's mechanics meet them (3, 5, 6, 9, 13–15, 31, 37), and
+ * the mechanics of a drawn grid are checked on the palettes. The arms of Semantic colors' and Inverse colors' tables
+ * (2's and 5's contrast column and specimen by role, 10's, 37's, 38's and 39's column alignment, #2801 to #2827) went with that
+ * drawing, so the mutations below that name them are history.
+ *
  * INDEPENDENCE (docs/34): expected values are literals written here. The ratios (19.42, 14.75, 21) and the
  * failing 3.27 (neutral/400 on white, computed by hand from the WCAG formula), 6.44 (foreground.brand on
  * neutral/050) and 15.42 (text.primary over the 10% hover wash on background.primary; 19.42 on the bare ground) are the engine's own contract figures floored to two places, transcribed from a probe of
@@ -329,9 +335,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { ensureStyleGuideCells } from './src/style-guide-cells';
+import { ensureDocsParts, type DocsPartsApi, type DocsPartsPage } from './src/docs-parts';
 import type { CellsApi } from './src/style-guide-cells';
 import { STYLE_GUIDE_GROUPS, styleGuideGroupOf } from '@prism3/engine/figma';
-import { planStyleGuide, runStyleGuide, removeRetiredTables, untouchedTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
+import { planStyleGuide, runStyleGuide as runAsGiven, removeRetiredTables, untouchedTables, fingerprintOf, styleGuideSummary, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
 import { createRunGuard, busyMessage } from './src/run-guard';
 import type { StyleGuideApi, SgNode, SgCatalog, SgCollection, SgVariable, SgTable, TableOutcome, StyleGuideResult, StyleGuideRun, StyleGuideOptions, StyleGuideProgress } from './src/style-guide';
 import { parseDesignMd, brandTheme, resolveAllModes } from '@prism3/engine';
@@ -803,21 +810,35 @@ class N {
   }
   setProperties(p: Record<string, unknown>): void {
     for (const [k, v] of Object.entries(p)) if (this.componentProperties?.[k]) this.componentProperties[k].value = v;
+    // #4488: a layer that refers to a property takes its value, as the Docs parts' words do.
+    for (const n of this.findAll((x) => !!x.componentPropertyReferences)) {
+      const ref = n.componentPropertyReferences as { characters?: string; visible?: string };
+      if (ref.characters && ref.characters in p) n.characters = String(p[ref.characters]);
+      if (ref.visible && ref.visible in p) n.visible = p[ref.visible] as boolean;
+    }
+  }
+  /** #4488: a property added to a component or a set, which every instance made after it lists. */
+  addComponentProperty(name: string, type: string, value: unknown): string {
+    const id = `${name}#${nextId++}:0`;
+    this.componentProperties = { ...this.componentProperties, [id]: { type, value } };
+    return id;
   }
   createInstance(): N {
     const clone = (n: N): N => {
       const c = new N(n === this ? 'INSTANCE' : n.type);
       for (const k of ['name', 'w', 'lsh', 'h', 'layoutSizingVertical', 'x', 'y', 'fills', 'strokes', 'characters', 'fontName', 'segments', 'visible', 'layoutMode',
         'paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'itemSpacing', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'textAutoResize', 'textTruncation',
-        'layoutPositioning', 'constraints', '_anchor', 'clipsContent', 'cornerRadius', 'topLeftRadius']) (c as Record<string, unknown>)[k] = (n as Record<string, unknown>)[k];
+        'layoutPositioning', 'constraints', '_anchor', 'clipsContent', 'cornerRadius', 'topLeftRadius', 'componentPropertyReferences', 'textStyleId']) (c as Record<string, unknown>)[k] = (n as Record<string, unknown>)[k];
       // An instance's layer never hugs narrower than its main's width (live QA of 0.210.0).
       if (n !== this) c._floor = n.width;
+      if (n !== this) c.explicitVariableModes = { ...n.explicitVariableModes };
       for (const k of n.children) c.appendChild(clone(k));
       return c;
     };
     const inst = clone(this);
     inst.mainComponent = this;
-    if (this.parent?.componentProperties) inst.componentProperties = JSON.parse(JSON.stringify(this.parent.componentProperties));
+    const props = this.parent?.componentProperties ?? this.componentProperties;
+    if (props) inst.componentProperties = JSON.parse(JSON.stringify(props));
     return inst;
   }
 }
@@ -1061,7 +1082,6 @@ const makeShim = (pages: N[], cols: ShimCol[], vars: ShimVar[], styles: ShimStyl
       for (const n of nodes) set.appendChild(n);
       parent.appendChild(set);
       set.w = 400; set.height = 400;
-      (set as unknown as { addComponentProperty: () => string }).addComponentProperty = () => 'Description#9:0';
       return set;
     },
     variables: {
@@ -1121,21 +1141,6 @@ const { 'brand-b-light': _bbOverrides, 'brand-b-dark': _bbOverridesDark, ...over
 const input = { ...input1, ...(input1.surfaces ? { surfaces: surfaces1 as typeof input1.surfaces } : {}), ...(input1.overrides ? { overrides: overrides1 as typeof input1.overrides } : {}), brandColors: (input1.brandColors ?? []).filter((c) => !c.name.startsWith('brand-b-')) };
 const contract = resolveAllModes(brandTheme(input));
 
-/** The owner-cell Text table's width (section 2): its fourteen HUG tracks, 2,891px by the shim's own metric, with no
- *  gap between them since #2336 (the row lines are drawn; they were 2px gaps). 2,828 before the Token column printed
- *  the full path (#2372): `pds3/color/text/` is 16 characters, 16 × 7 = 112px more. 2,940 before #5185 slice B made the
- *  subtle inks opt-in: the description column lost 35px (its longest line 90 → 85 characters, × 7) and the Token column
- *  14px (its longest name `pds3/color/text/warning-subtle`, 30 characters, → `pds3/color/text/link/default`, 28). */
-const TEXT_OWNER_W = 2891;
-/** The first three semantic tables' x in a row (decision 16): Background at the row's start, then each 160px after the
- *  one before it, whose widths the shim measures as 2,489 (Background) and 3,301 (Foreground): fourteen tracks each,
- *  with no gap between them since #2336 (2,361 and 3,173 with the thirteen 2px gaps, short names). The full path in the
- *  Token column (#2372) adds `pds3/color/background/` and `pds3/color/foreground/`, 22 characters each: 22 × 7 = 154px
- *  on 2,335 and 3,147. */
-const XS_THREE = ['Background 0', `Foreground ${2489 + 160}`, `Text ${2489 + 160 + 3301 + 160}`];
-/** A 120-character description widens the Text table's description column from 627 (its longest, tertiary's 85
- *  characters since #5185 slice B: 595 + 16 + 16) to 872 (840 + 16 + 16): 245px. */
-const WIDEN_TEXT = 245;
 /** A 150-character description widens Primary — refds's description column from 550 (its longest, 74 characters:
  *  518 + 16 + 16) to 1,082 (1,050 + 16 + 16): 532px. */
 const WIDEN_PRIMARY = 532;
@@ -1254,6 +1259,12 @@ const phase2Variables = (): { cols: ShimCol[]; vars: ShimVar[]; styles: ShimStyl
   return { cols, vars, styles };
 };
 
+/** A run as the plugin makes one: the parts a color sheet is drawn from (#4488) are found or built on File Components. A run
+ *  that names its own `parts` keeps them. */
+const runStyleGuide: typeof runAsGiven = (api, contract, options, run) => runAsGiven(api, contract, options, {
+  parts: async (want) => { const p = api.root.children.find((x) => x.name === FC); return p ? ensureDocsParts(api as unknown as DocsPartsApi, p as unknown as DocsPartsPage, want) : null; }, ...run,
+});
+
 /** Phase 2's file, drawn from: the pages, the header set and the cell sets Set up file builds. */
 const phase2File = async (): Promise<Shim & { fc: N; prim: N; sem: N }> => {
   const fc = page(FC), prim = page(PRIM), sem = page(SEM);
@@ -1286,6 +1297,8 @@ const pageOverlaps = (p: N): string[] => {
 };
 /** A group Prism3 drew (#2801), by its title. */
 const groupFrame = (p: N, title: string): N | undefined => p.children.find((n) => n.name === `Style guides — ${title}`);
+/** A sheet (#4488), by its title. */
+const sheetFrame = (p: N, title: string): N | undefined => p.children.find((n) => n.name === `Style guide — ${title}`);
 /** A group's guides grid, and a guide's cell in it as `row,col`. */
 const guidesOf = (g: N | undefined): N | undefined => g?.children.find((c) => c.pluginData['prism3-style-guide-part'] === 'guides');
 const cellOf = (guide: N | undefined): string => (guide ? `${guide.gridRow},${guide.gridCol}` : 'none');
@@ -1298,6 +1311,13 @@ const gridOf = (wrap: N | undefined): N => {
   ok(false, `gridOf: ${wrap ? `"${wrap.name}" has no Table grid` : 'a table the check expected is not drawn'}`);
   return new N('FRAME');
 };
+/** A sheet's section (#4488): its blocks' rows, each an instance named by its token; and a row's words but its swatch letters. */
+const rowsIn = (wrap: N | undefined): N[] => (wrap?.children ?? []).flatMap((b) => b.children.filter((k) => k.type === 'INSTANCE' && k.name.includes('/')));
+const wordsOf = (row: N | undefined): string[] => (row?.findAll((k) => k.type === 'TEXT' && k.name !== 'Mark') ?? []).map((k) => String(k.characters));
+/** The first swatch of the row whose token ends in `token`: its mark, and the ground it stands on. */
+const markOf = (wrap: N | undefined, token: string): { mark?: N; ground?: N } => { const mark = rowsIn(wrap).find((k) => k.name.endsWith(`/${token}`))?.findOne((k) => k.name === 'Mark') ?? undefined; return { mark, ground: mark?.parent ?? undefined }; };
+/** What a table holds, whichever way it is drawn: its grid, or its section's first block. */
+const bodyOf = (wrap: N | undefined): N | undefined => wrap?.children.find((c) => c.pluginData['prism3-style-guide-part'] === 'table');
 const cellAt = (grid: N, r: number, c: number): N | undefined => grid.children.find((k) => k.gridRow === r && k.gridCol === c);
 const textIn = (n: N | undefined): string => (n?.findAll((k) => k.type === 'TEXT') ?? []).map((t) => t.characters).join(' | ');
 /** A row, found by its Token cell: the text exactly, or else the ONE full path (#2372) that ends in it — a step or a role
@@ -1407,41 +1427,32 @@ const main = async (): Promise<void> => {
     // The header set sits beside them, its Size=Medium at the owner's 2,517px.
     sgc.appendChild(headerSet());
     const { cols, vars } = prism3Variables();
-    const sem = page(SEM);
-    const s2 = makeShim([fc, sgc, sem], cols, vars);
-    const run = await draw(s2.api, contract, { collections: ['color'] });
-    const text = tableFrame(sem, 'Text');
+    const prim = page(PRIM);
+    const s2 = makeShim([fc, sgc, prim], cols, vars);
+    const run = await draw(s2.api, contract, { collections: ['core'] });
+    const text = tableFrame(prim, 'Neutral');
     ok(!!text, '2: tables draw from adopted sets');
     const g = text ? gridOf(text) : undefined;
-    const r1 = g ? rowOf(g, 'primary') : -1;
-    const sw = g ? cellAt(g, r1, 1)?.children[0] : undefined;
-    ok(sw?.mainComponent?.name === 'type=Text', '2: the adopted type=Text swatch is used for a text role');
-    ok(boundId(sw?.findOne((k) => k.name === 'Aa')?.fills) === vars.find((v) => v.name === 'pds3/color/text/primary')!.id, '2: the owner-named node is bound');
-    ok(run.misses.includes('_style-guide-text-cells has no type=value alias, color=white variant'), '2: a variant the adopted set lacks is reported by name');
-    // The owner's type=default carries its fill on the component itself, with no layers inside (live: 368 misses).
-    const bgT = tableFrame(sem, 'Background');
-    const bgG = bgT ? gridOf(bgT) : undefined;
-    // A fill is the swatch itself, filling its cell (#2331), so the cell IS the owner's layerless instance.
-    const bgSw = bgG ? cellAt(bgG, rowOf(bgG, 'primary'), 1) : undefined;
-    ok(bgSw?.mainComponent?.name === 'type=Default' && boundId(bgSw?.fills) === vars.find((v) => v.name === 'pds3/color/background/primary')!.id, "2: a type=default swatch with no layers binds the instance's own fill");
-    ok(run.unbound === 0 && styleGuideSummary(run).headline === '✓ style guide: 20 tables', '2: nothing unbound — headline "✓ style guide: 20 tables"');
+    ok(run.misses.some((m) => m.startsWith('_Style-Guide-Swatches has no type=transparency variant')), `2: a variant the adopted set lacks is reported by name (${run.misses.join('; ')})`);
+    // The owner's type=default carries its fill on the component itself, with no layers inside (live: 368 misses). A fill is
+    // the swatch itself, filling its cell (#2331), so the cell IS the owner's layerless instance.
+    const bgSw = g ? cellAt(g, rowOf(g, '050'), 1) : undefined;
+    ok(bgSw?.mainComponent?.name === 'type=Default' && boundId(bgSw?.fills) === vars.find((v) => v.name === 'pds3/core/palette/neutral/050')!.id, "2: a type=default swatch with no layers binds the instance's own fill");
+    ok(run.unbound === 0 && styleGuideSummary(run).headline === '✓ style guide: 10 tables', `2: nothing unbound — headline "✓ style guide: 10 tables" (${styleGuideSummary(run).headline})`);
     // The owner's cells are a fixed 120px and clip; drawn, each hugs its words and no column cuts one off.
     const off = g ? clipped(g) : ['no grid'];
     ok(off.length === 0, `2: no text in the owner's cells is wider than its column (${off.slice(0, 3).join('; ')})`);
-    ok(!!g && trackW(g, 1) === 99, `2: the owner's swatch column is the wider of the 80px specimen and its "light" header, 35 + 24 + 40 = 99 (got ${g ? trackW(g, 1) : '?'})`);
-    // THE OWNER'S GRID MODEL (owner decision, 2026-09-29): the description never wraps. Its text hugs its words on one
-    // line, and its column is the longest line — tertiary's 85 characters, 595px, since #5185 slice B made the subtle
-    // inks (success-subtle's 90 characters before) opt-in — plus the owner's 24 + 40.
-    const descCol = g ? g.gridColumnCount - 1 : -1;
-    const ownCell = g ? cellAt(g, rowOf(g, 'tertiary'), descCol) : undefined;
-    const ownDesc = ownCell?.findOne((k) => k.type === 'TEXT');
-    ok(!!g && trackW(g, descCol) === 659 && ownDesc?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(ownDesc) === 1 && ownCell?.width === 659,
-      `2: the owner's description column is its longest line, 595 + 24 + 40 = 659, the text on one line (got ${g ? trackW(g, descCol) : '?'}, ${ownDesc?.textAutoResize}, ${ownDesc ? linesOf(ownDesc) : '?'} lines)`);
-    // THE HEADER SPANS ITS TABLE (owner decision, 2026-09-29): the table is as wide as its grid, and so is its header,
-    // not the header component's 2,517px. 2,854 is the owner-cell Text table's fourteen tracks and thirteen 2px gaps.
+    ok(!!g && trackW(g, 1) === 113, `2: the owner's swatch column is the wider of the 80px floor and its "Default" header, 49 + 24 + 40 = 113 (got ${g ? trackW(g, 1) : '?'})`);
+    // THE OWNER'S GRID MODEL (owner decision, 2026-09-29): the description never wraps. Its text hugs its words on one line,
+    // and its column is the longest line plus the owner's 24 + 40.
+    const longest = Math.max(...vars.filter((v) => v.name.startsWith('pds3/core/palette/neutral/')).map((v) => v.description.length)) * CHAR_W + 64;
+    const ownCell = g ? cellAt(g, 1, 3) : undefined, ownDesc = ownCell?.findOne((k) => k.type === 'TEXT');
+    ok(!!g && trackW(g, 3) === longest && ownDesc?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(ownDesc) === 1 && ownCell?.width === longest,
+      `2: the owner's description column is its longest line plus 24 + 40, the text on one line (got ${g ? trackW(g, 3) : '?'}, want ${longest})`);
+    // THE HEADER SPANS ITS TABLE (owner decision, 2026-09-29): as wide as its grid, not the header component's 2,517px.
     const hdr = text?.children.find((c) => c.pluginData['prism3-style-guide-part'] === 'header');
-    ok(!!g && !!hdr && g.width === TEXT_OWNER_W && text!.width === TEXT_OWNER_W && hdr.width === TEXT_OWNER_W,
-      `2: the table and its header are as wide as its grid, ${TEXT_OWNER_W}px, not the header component's 2,517 (table ${text?.width}, grid ${g?.width}, header ${hdr?.width})`);
+    ok(!!g && !!hdr && g.width < 2517 && text!.width === g.width && hdr.width === g.width,
+      `2: the table and its header are as wide as its grid, not the header component's 2,517 (table ${text?.width}, grid ${g?.width}, header ${hdr?.width})`);
   }
 
   console.log('3. the plan');
@@ -1458,24 +1469,26 @@ const main = async (): Promise<void> => {
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
     ok(sem.reduce((n, t) => n + t.rows.length, 0) === 273 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (273 + 164; #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
-    ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
+    ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'dark']), '3: a semantic table shows Light and Dark, and no description (#4488)');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
     const tp = text.rows.find((r) => r.token === 'primary')!;
-    ok(JSON.stringify(tp.cells.map((c) => contrastText(c.contrast).split('\n')[0])) === JSON.stringify(['19.42:1 — clears the 7:1 floor', '14.75:1 — clears the 7:1 floor', '21.00:1 — clears the 15:1 floor', '21.00:1 — clears the 15:1 floor']), '3: text.primary on background.primary: 19.42, 14.75, 21, 21');
-    ok(tp.cells.every((c) => c.contrast?.ground === 'background/primary'), '3: text.primary measures against background/primary');
+    const groundName = (c: { groundId: string | null }): string | undefined => vars.find((v) => v.id === c.groundId)?.name;
+    ok(JSON.stringify(tp.cells.map((c) => c.note)) === JSON.stringify(['19.42:1, needs 7', '14.75:1, needs 7']), `3: text.primary on background.primary: 19.42 and 14.75 (${tp.cells.map((c) => c.note).join(' | ')})`);
+    ok(tp.cells.every((c) => groundName(c) === 'pds3/color/background/primary'), '3: text.primary stands on background/primary');
+    ok(tp.cells[0].from === 'neutral/950', `3: and its step reads by its palette, neutral/950 (${tp.cells[0].from})`);
     ok(tp.cells[0].value === '#0D0D0E' && tp.cells[0].alias === 'pds3/core/palette/neutral/950', '3: text.primary light is #0D0D0E, an alias of neutral/950');
     ok(tp.display === 'text', '3: a text role draws the text swatch');
     const bg = byTitle('semantic', 'Background')!.rows.find((r) => r.token === 'primary')!;
     ok(bg.cells.every((c) => c.contrast === null), '3: background.primary has no contracted ground — its contrast reads "—"');
-    ok(contrastText(null) === '—', '3: no contract reads "—"');
+    ok(bg.cells.every((c) => c.note === 'No contrast rule'), '3: and says it has no contrast rule');
     const scrim = byTitle('semantic', 'Scrim')!.rows[0];
     ok(scrim.cells[0].value === '#000000 · 40%' && scrim.display === 'transparency', '3: a translucent role prints its alpha and draws the checkerboard');
     const iconOnBrand = byTitle('semantic', 'Icon')!.rows.find((r) => r.token === 'on-brand')!;
     // 4.55 on #026DFD since #5185 slice E (7.82 on #1E1EFF).
-    ok(contrastText(iconOnBrand.cells[0].contrast) === '4.55:1 — clears the 4.5:1 floor\non foreground/brand', `3: icon.on-brand measures against foreground/brand (${JSON.stringify(contrastText(iconOnBrand.cells[0].contrast))})`);
+    ok(iconOnBrand.cells[0].note === '4.55:1, needs 4.5' && groundName(iconOnBrand.cells[0]) === 'pds3/color/foreground/brand', `3: icon.on-brand measures against foreground/brand (${iconOnBrand.cells[0].note})`);
     // A palette-step ground, in another collection: resolved in ITS default mode, not the column's (`groundModeFor`).
     const fgBrand = byTitle('semantic', 'Foreground')!.rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(fgBrand.cells[0].contrast) === '3.75:1 — clears the 3:1 floor\non pds3/core/palette/neutral/050', `3: foreground.brand on neutral/050, light: 3.75:1, 6.44 before #5185 slice E (${JSON.stringify(contrastText(fgBrand.cells[0].contrast))})`);
+    ok(fgBrand.cells[0].note === '3.75:1, needs 3' && groundName(fgBrand.cells[0]) === 'pds3/core/palette/neutral/050', `3: foreground.brand on neutral/050, light: 3.75:1, 6.44 before #5185 slice E (${fgBrand.cells[0].note})`);
     // An ink-on-wash role: the ink measured over the wash composited on the ground. The house brand emits no wash since
     // #4604 (Hover fill None), so this reads aurora's committed emission and contract, on the default wash.
     {
@@ -1483,10 +1496,10 @@ const main = async (): Promise<void> => {
       const aIn = parseDesignMd(readFileSync(join(here, '../../packages/engine/examples/aurora.design.md'), 'utf8')).input;
       const aPlan = planStyleGuide({ collections: av.cols, variables: av.vars }, resolveAllModes(brandTheme(aIn)));
       const hover = aPlan.tables.find((t) => t.kind === 'semantic' && t.title === 'Interactive')?.rows.find((r) => r.token === 'primary/overlay/hover');
-      ok(hover?.cells[0].contrast?.ink === 'text/primary' && hover.cells[0].contrast?.ground === 'background/primary' && contrastText(hover.cells[0].contrast).startsWith('15.42:1 — clears the 4.5:1 floor'), `3: text/primary over interactive.primary.overlay.hover on background.primary, aurora light: 15.42:1 (${hover ? contrastText(hover.cells[0].contrast) : 'no row'})`);
+      ok(hover?.cells[0].note === '15.42:1, needs 4.5', `3: text/primary over interactive.primary.overlay.hover on background.primary, aurora light: 15.42:1 (${hover?.cells[0].note ?? 'no row'})`);
     }
     const noBrand = planStyleGuide(catalog, null);
-    ok(noBrand.tables.every((t) => t.rows.every((r) => r.cells.every((c) => c.contrast === null))) && noBrand.notes.some((n) => n.startsWith('No saved brand')), '3: no saved brand — every contrast "—", said once');
+    ok(noBrand.tables.every((t) => t.rows.every((r) => r.cells.every((c) => c.contrast === null && (c.note ?? '—') === '—'))) && noBrand.notes.some((n) => n.startsWith('No saved brand')), '3: no saved brand — every contrast "—", said once');
     ok(planStyleGuide(catalog, contract, { types: ['motion'] }).tables.length === 0 && planStyleGuide(catalog, contract, { types: ['motion'] }).notes.includes('motion: not in this phase — this phase draws color, dimension, borderWidth, opacity, fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, typography, shadow, gradient, grid, animation'), '3: a later-phase type is named, not drawn');
     ok(planStyleGuide(catalog, contract, { valueFormat: 'rgba' }).tables.find((t) => t.title === 'Scrim')!.rows[0].cells[0].value === 'rgba(0, 0, 0, 0.4)', '3: rgba format');
     // Brand B's two ramps (#1729), left out of the four-mode file above, title as the Studio names the mode: "Brand B
@@ -1511,57 +1524,46 @@ const main = async (): Promise<void> => {
   {
     ok(tablesOn(f.sem).length === 20 && tablesOn(f.prim).length === 11, '5: 20 semantic and 11 primitive tables');
     ok(first.tables.every((t) => t.status === 'created'), '5: every table created on a first run');
-    const text = tableFrame(f.sem, 'Text')!;
+    const text = tableFrame(f.prim, 'Neutral')!;
     const header = text.children[0];
-    ok(header?.mainComponent?.name === 'Size=Medium' && header.findOne((k) => k.name === 'Title')?.characters === 'Text', '5: the table opens with a Size=Medium header titled "Text"');
+    ok(header?.mainComponent?.name === 'Size=Medium' && header.findOne((k) => k.name === 'Title')?.characters === 'Neutral', '5: a palette table opens with a Size=Medium header titled "Neutral"');
     ok(header?.componentProperties?.['Description#1:0']?.value === true, '5: the header shows its description');
     const g = gridOf(text);
-    ok(g.layoutMode === 'GRID' && g.gridColumnCount === 14 && g.gridRowCount === 19, '5: a 14 × 19 grid (18 text roles + the header row; 23 before #5185 slice B made the five subtle inks opt-in)');
+    ok(g.layoutMode === 'GRID' && g.gridColumnCount === 4 && g.gridRowCount === f.vars.filter((v) => v.name.startsWith('pds3/core/palette/neutral/')).length + 1, `5: a grid of four columns, a row a step and the header row (${g.gridColumnCount} × ${g.gridRowCount})`);
     // THE OWNER'S GRID MODEL (owner decision, 2026-09-29), in every table: HUG tracks both ways, every cell FILLs its
     // track on both axes, every text hugs its words on one line and nothing truncates.
-    const grids = [...tablesOn(f.sem), ...tablesOn(f.prim)].map(gridOf);
+    const grids = tablesOn(f.prim).map(gridOf);
     const notHug = grids.flatMap((x) => [...x.gridColumnSizes, ...x.gridRowSizes].filter((s) => s.type !== 'HUG').map((s) => `${x.parent?.name}: ${s.type}`));
-    ok(grids.length === 31 && notHug.length === 0, `5: every column and row track of every table is HUG (${notHug.slice(0, 3).join('; ')})`);
+    ok(grids.length === 11 && notHug.length === 0, `5: every column and row track of every table is HUG (${notHug.slice(0, 3).join('; ')})`);
     // A palette row's swatch sits in the grid itself (decision 13), so the text cells are the instances of any other set.
     const isSwatch = (k: N): boolean => k.mainComponent?.parent?.name === '_style-guide-swatches';
     const textCells = grids.flatMap((x) => x.children.filter((k) => k.type === 'INSTANCE' && !isSwatch(k)));
     const hugging = textCells.filter((k) => k.lsh !== 'FILL' || k.layoutSizingVertical !== 'FILL');
     ok(textCells.length > 0 && hugging.length === 0, `5: every text cell FILLs its track, both axes (${hugging.length} of ${textCells.length} do not)`);
-    const grounds = grids.flatMap((x) => x.children.filter((k) => k.name === 'Ground'));
-    ok(grounds.length > 0 && grounds.every((k) => k.lsh === 'FILL' && k.layoutSizingVertical === 'FILL'), '5: every specimen ground FILLs its track, both axes');
     // NO GAP BETWEEN TRACKS (owner, #2336 review, 2026-10-08; the 2px of 2026-09-29 were the row dividers, and showed the
-    // canvas through), and a mark at its component's fixed size inside a cell that FILLs its track. 48 is the built
-    // swatch member's size (48 × 48).
+    // canvas through).
     const offGap = grids.filter((x) => x.gridRowGap !== 0 || x.gridColumnGap !== 0);
     ok(offGap.length === 0, `5: no table's grid has a gap between its rows or its columns: the row lines are drawn (${offGap.slice(0, 3).map((x) => `${x.parent?.name}: ${x.gridRowGap}/${x.gridColumnGap}`).join('; ')})`);
-    const swatchesIn = grounds.flatMap((k) => k.children.filter((c) => c.type === 'INSTANCE'));
-    const stretched = swatchesIn.filter((x) => x.lsh !== 'FIXED' || x.layoutSizingVertical !== 'FIXED' || x.width !== 48 || x.height !== 48);
-    ok(swatchesIn.length === grounds.length && stretched.length === 0 && grounds.every((k) => k.width > 48),
-      `5: every swatch keeps its component's 48 × 48, FIXED on both axes, inside a cell that FILLs its wider track (${stretched.length} of ${swatchesIn.length} do not: ${stretched.slice(0, 2).map((x) => `${x.lsh}/${x.layoutSizingVertical} ${x.width}×${x.height}`).join('; ')})`);
     const texts = textCells.flatMap((k) => k.findAll((x) => x.type === 'TEXT'));
     const wrapped = texts.filter((x) => x.textAutoResize !== 'WIDTH_AND_HEIGHT' || x.textTruncation !== 'DISABLED' || linesOf(x) !== String(x.characters).split('\n').length);
     ok(texts.length > 0 && wrapped.length === 0, `5: every text hugs its words — WIDTH_AND_HEIGHT, never truncated, never wrapped (${wrapped.slice(0, 3).map((x) => x.characters).join('; ')})`);
-    ok(textIn(cellAt(g, 0, 1)) === 'light' && textIn(cellAt(g, 0, 13)) === 'Description', '5: header row names the columns');
+    ok(textIn(cellAt(g, 0, 1)) === 'Default' && textIn(cellAt(g, 0, 3)) === 'Description', '5: header row names the columns');
     ok(cellAt(g, 0, 0)?.mainComponent?.name === 'color=dark, textAlign=left, type=header, padding=default', '5: a dark header by default');
-    const r = rowOf(g, 'primary');
-    ok(r === 1, '5: text/primary is the first row, named "primary" in the Text table');
-    const specimens = [1, 4, 7, 10].map((c) => cellAt(g, r, c)!);
-    const colorId = 'VariableCollectionId:color';
-    ok(specimens.every((s, i) => s.children[0]?.explicitVariableModes[colorId] === `color:${i}`), "5: every text/primary swatch pins its column's mode");
-    ok(specimens.every((s, i) => s.explicitVariableModes[colorId] === `color:${i}`), "5: every text/primary ground pins its column's mode");
-    ok(specimens.every((s) => boundId(s.children[0]?.findOne((k) => k.name === 'Specimen')?.fills) === idOf('pds3/color/text/primary')), '5: every text/primary swatch is bound to text/primary');
-    ok(specimens.every((s) => s.children[0]?.mainComponent?.name === 'type=text'), '5: text/primary uses the text swatch');
-    ok(specimens.every((s) => boundId(s.fills) === idOf('pds3/color/background/primary')), '5: text/primary is drawn on background/primary');
-    ok(textIn(cellAt(g, r, 2)) === '#0D0D0E | ↗ | pds3/core/palette/neutral/950', '5: the value cell carries the value and the alias chip');
-    ok(textIn(cellAt(g, r, 3)) === '19.42:1 — clears the 7:1 floor\non background/primary', '5: the contrast cell reads the ratio, the floor and the ground');
-    ok(textIn(cellAt(g, r, 13)) === f.vars.find((v) => v.name === 'pds3/color/text/primary')!.description, '5: the description cell');
 
-    const inv = tableFrame(f.sem, 'Inverse text')!;
-    const ig = gridOf(inv);
-    const ir = rowOf(ig, 'primary');
-    ok(ir > 0 && [1, 4, 7, 10].every((c) => boundId(cellAt(ig, ir, c)?.fills) === idOf('pds3/color/inverse/background/primary')), '5: inverse/text/primary is drawn on inverse/background/primary');
-    const icon = gridOf(tableFrame(f.sem, 'Icon')!);
-    ok(boundId(cellAt(icon, rowOf(icon, 'on-brand'), 1)?.fills) === idOf('pds3/color/foreground/brand'), '5: icon/on-brand is drawn on foreground/brand');
+    // A SEMANTIC TABLE IS A SECTION OF A SHEET (#4488): a row an instance of the Docs row, its words and its two swatches.
+    const colorId = 'VariableCollectionId:color', secText = tableFrame(f.sem, 'Text');
+    ok(JSON.stringify(pageFrames(f.sem).map((n) => n.name)) === JSON.stringify(['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color']), `5: the semantic colors are three sheets (${pageFrames(f.sem).map((n) => n.name).join(', ')})`);
+    ok(rowsIn(secText).length === 18 && JSON.stringify(wordsOf(rowsIn(secText)[0])) === JSON.stringify(['primary', '#0D0D0E', 'neutral/950', '19.42:1, needs 7', '#E9E9E9', 'neutral/050', '14.75:1, needs 7']), `5: Text is 18 rows, each with its short name, its values and their contrast (${rowsIn(secText).length}: ${wordsOf(rowsIn(secText)[0]).join(' | ')})`);
+    const swatchesOf = (k: N | undefined): N[] => k?.findAll((x) => x.name === 'Mark') ?? [];
+    const marks = swatchesOf(rowsIn(secText)[0]);
+    ok(marks.length === 2 && marks.every((m, i) => m.parent!.explicitVariableModes[colorId] === `color:${i}`), "5: each text/primary swatch is pinned to its column's mode");
+    ok(marks.every((m) => m.type === 'TEXT' && m.characters === 'Aa' && boundId(m.fills) === idOf('pds3/color/text/primary') && boundId(m.parent!.fills) === idOf('pds3/color/background/primary')), '5: a text role draws letters bound to it, on background/primary');
+    const inv = markOf(tableFrame(f.sem, 'Inverse text'), 'primary');
+    ok(boundId(inv.ground?.fills) === idOf('pds3/color/inverse/background/primary'), '5: inverse/text/primary is drawn on inverse/background/primary');
+    ok(boundId(markOf(tableFrame(f.sem, 'Icon'), 'on-brand').ground?.fills) === idOf('pds3/color/foreground/brand'), '5: icon/on-brand is drawn on foreground/brand');
+    const line = markOf(tableFrame(f.sem, 'Border'), 'primary').mark;
+    ok(boundId(line?.strokes) === idOf('pds3/color/border/primary') && boundId(line?.fills) === undefined, '5: a border role binds the outline, not a fill');
+    ok(boundId(markOf(tableFrame(f.sem, 'Background'), 'secondary').mark?.fills) === idOf('pds3/color/background/secondary'), '5: a fill role fills its swatch');
     const neutral = gridOf(tableFrame(f.prim, 'Neutral')!);
     const nr = rowOf(neutral, '050');
     ok(boundId(cellAt(neutral, nr, 1)?.fills) === idOf('pds3/core/palette/neutral/050'), '5: a primitive swatch is bound to its step, on the instance itself (#2336)');
@@ -1587,49 +1589,16 @@ const main = async (): Promise<void> => {
     const tall = [pal?.height, cellAt(neutral, nr + 1, 1)?.height];
     vcell.paddingTop = Number(vcell.paddingTop) - 80;
     ok(JSON.stringify(tall) === JSON.stringify([124, 80]), `5: a taller row makes a taller swatch: 124px in a row made 124px tall, 80 in the next (${tall.join(', ')})`);
-    // A text role: letters, the type=text member, its "Aa" fill bound to the token, directly on its ground. No filled square.
-    const tcell = cellAt(g, r, 1)!;
-    const tsw = tcell.children[0];
-    const letters = tsw?.findOne((k) => k.name === 'Specimen');
-    const squares = tsw ? [tsw, ...tsw.findAll(() => true)].filter((k) => k.type !== 'TEXT' && Array.isArray(k.fills) && (k.fills as unknown[]).length > 0) : [];
-    ok(tcell.name === 'Ground' && boundId(tcell.fills) === idOf('pds3/color/background/primary') && tsw?.mainComponent?.name === 'type=text'
-      && letters?.type === 'TEXT' && letters.characters === 'Aa' && boundId(letters.fills) === idOf('pds3/color/text/primary') && squares.length === 0,
-      `5: a text.* row draws letters, the type=text member with its "Aa" fill bound to the token, on its ground, with no filled square (${tsw?.mainComponent?.name}, ${letters?.type} "${letters?.characters}", ${squares.length} filled shapes)`);
-    // A border role: the type=border member, its stroke bound to the token, on its ground.
-    const bcell = cellAt(gridOf(tableFrame(f.sem, 'Border')!), 1, 1)!;
-    const bsw = bcell.children[0];
-    const firstBorder = f.vars.filter((v) => v.name.startsWith('pds3/color/border/'))[0].name;
-    ok(bcell.name === 'Ground' && bsw?.mainComponent?.name === 'type=border' && boundId(bsw.findOne((k) => k.name === 'Specimen')?.strokes) === idOf(firstBorder)
-      && boundId(bsw.findOne((k) => k.name === 'Specimen')?.fills) === undefined,
-      `5: a border.* row draws the type=border member, its stroke bound to the token and not its fill, on its ground (${bsw?.mainComponent?.name})`);
-    // A fill role: the type=default swatch IS the cell, filling it, its own fill bound to the token, on no ground (#2331,
-    // #2336).
-    const bgG = gridOf(tableFrame(f.sem, 'Background')!);
-    const fsw = cellAt(bgG, rowOf(bgG, 'secondary'), 1)!;
-    ok(fsw.type === 'INSTANCE' && fsw.mainComponent?.name === 'type=default' && fsw.lsh === 'FILL' && fsw.layoutSizingVertical === 'FILL'
-      && boundId(fsw.fills) === idOf('pds3/color/background/secondary'),
-      `5: a fill row's swatch fills its cell, on no ground (#2331) (${fsw.type} ${fsw.name}, ${fsw.mainComponent?.name}, ${fsw.lsh}/${String(fsw.layoutSizingVertical)})`);
-    const border = gridOf(tableFrame(f.sem, 'Border')!);
-    const bs = cellAt(border, 1, 1)?.children[0];
-    ok(bs?.mainComponent?.name === 'type=border' && boundId(bs?.findOne((k) => k.name === 'Specimen')?.strokes) === idOf(f.vars.filter((v) => v.name.startsWith('pds3/color/border/'))[0].name), '5: a border role binds the stroke');
-    // A swatch column is the wider of the specimen (48 + 16 + 16) and its header (7px a character + 16 + 16):
-    // light 67 and dark 60 → 80; hc-light 88; hc-dark 81.
-    const sw = [1, 4, 7, 10].map((c) => trackW(g, c));
-    ok(JSON.stringify(sw) === JSON.stringify([80, 80, 88, 81]), `5: a swatch column is the wider of the specimen and its mode header: 80, 80, 88, 81 (got ${sw.join(', ')})`);
     const neutralT = tableFrame(f.prim, 'Neutral')!;
     const dflt = cellAt(gridOf(neutralT), 0, 1)?.findOne((k) => k.type === 'TEXT');
     ok(trackW(gridOf(neutralT), 1) === 81 && dflt?.characters === 'Default' && linesOf(dflt) === 1, `5: the "Default" header sits on one line in its 81px column (got ${trackW(gridOf(neutralT), 1)}, ${dflt ? linesOf(dflt) : '?'} lines)`);
-    const headers = [...tablesOn(f.sem), ...tablesOn(f.prim)].flatMap((w) => gridOf(w).children.filter((k) => k.gridRow === 0).flatMap((k) => k.findAll((x) => x.type === 'TEXT')));
+    const headers = tablesOn(f.prim).flatMap((w) => gridOf(w).children.filter((k) => k.gridRow === 0).flatMap((k) => k.findAll((x) => x.type === 'TEXT')));
     ok(headers.length > 0 && headers.every((x) => linesOf(x) === 1), `5: every header in every table sits on one line (${headers.filter((x) => linesOf(x) !== 1).map((x) => x.characters).slice(0, 3).join(', ')})`);
-    // Nothing wraps (owner decision, 2026-09-29): the description column is its longest line, tertiary's 85
-    // characters at 7px (success-subtle's 90 before #5185 slice B), plus the built cell's 16 + 16.
-    const long = cellAt(g, rowOf(g, 'tertiary'), 13);
-    const longText = long?.findOne((k) => k.type === 'TEXT');
-    ok(trackW(g, 13) === 627 && long?.width === 627 && longText?.textAutoResize === 'WIDTH_AND_HEIGHT' && linesOf(longText) === 1,
-      `5: the description column is its longest line, 595 + 16 + 16 = 627, on one line (got ${trackW(g, 13)}, ${long?.width}, ${longText?.textAutoResize})`);
-    const descs = g.children.filter((k) => k.gridCol === 13 && k.gridRow! > 0);
-    ok(descs.length === 18 && descs.every((k) => k.width === 627), '5: every description cell FILLs to the column, 627, the short ones included');
-    const off = [...tablesOn(f.sem), ...tablesOn(f.prim)].flatMap((w) => clipped(gridOf(w)).map((x) => `${w.name} ${x}`));
+    // Nothing wraps (owner decision, 2026-09-29): the description column is its longest line plus the built cell's 16 + 16.
+    const descW = Math.max(...f.vars.filter((v) => v.name.startsWith('pds3/core/palette/neutral/')).map((v) => v.description.length)) * CHAR_W + 32;
+    const descs = g.children.filter((k) => k.gridCol === 3 && k.gridRow! > 0);
+    ok(trackW(g, 3) === descW && descs.length === g.gridRowCount - 1 && descs.every((k) => k.width === descW && linesOf(k.findOne((x) => x.type === 'TEXT')!) === 1), `5: the description column is its longest line, on one line, and every cell FILLs to it (got ${trackW(g, 3)}, want ${descW})`);
+    const off = tablesOn(f.prim).flatMap((w) => clipped(gridOf(w)).map((x) => `${w.name} ${x}`));
     ok(off.length === 0, `5: no cell in any table is wider than its column (${off.slice(0, 3).join('; ')})`);
     ok(JSON.stringify(neutral.children.filter((k) => k.gridCol === 0 && k.gridRow! > 0).sort((a, b) => a.gridRow! - b.gridRow!).map(textIn).slice(0, 4)) === JSON.stringify(['pds3/core/palette/neutral/025', 'pds3/core/palette/neutral/050', 'pds3/core/palette/neutral/100', 'pds3/core/palette/neutral/150']),
       '5: a palette table leads with each step\'s full path, in ramp order: pds3/core/palette/neutral/025, 050, 100, 150 … (#2372)');
@@ -1711,12 +1680,12 @@ const main = async (): Promise<void> => {
     const again = await draw(f.api, contract);
     ok(tablesOn(f.sem).length === 19, '6: rerun: 19 tables on the semantic page — none duplicated, the emptied Scrim deleted');
     ok(tableFrame(f.sem, 'Text')?.id === wrapId, '6: the Text table is updated in place');
-    ok(tableFrame(f.sem, 'Text')!.children.filter((c) => c.name === 'Table').length === 1 && tableFrame(f.sem, 'Text')!.children.filter((c) => c.mainComponent).length === 1, '6: one grid and one header after the rerun');
+    ok(tableFrame(f.sem, 'Text')!.children.length === 1 && bodyOf(tableFrame(f.sem, 'Text'))!.children.filter((c) => c.pluginData['prism3-style-guide-part'] === 'header').length === 1, '6: one block and one heading after the rerun');
     const t = again.tables.find((x) => x.title === 'Text') as Extract<TableOutcome, { status: 'updated' }>;
     ok(t?.status === 'updated', '6: reported as updated');
     ok(JSON.stringify(t?.diff) === JSON.stringify({ added: ['pds3/color/text/quaternary'], removed: ['pds3/color/text/tertiary'], changed: ['pds3/color/text/primary'], renamed: [] }), '6: reports text/quaternary added, text/tertiary removed, text/primary changed');
-    const g = gridOf(tableFrame(f.sem, 'Text')!);
-    ok(textIn(cellAt(g, rowOf(g, 'primary'), 3)) === '3.27:1 — below the 7:1 floor\non background/primary', '6: the refreshed contrast names the ratio and the floor it misses');
+    const low = wordsOf(rowsIn(tableFrame(f.sem, 'Text')).find((k) => k.name === 'pds3/color/text/primary'));
+    ok(low[3] === '3.27:1, below 7', `6: the refreshed contrast names the ratio and the floor it misses (${low[3]})`);
     ok(JSON.stringify(again.stale) === JSON.stringify(['Style guide — Scrim']), '6: the emptied Scrim table is superseded: stale');
     ok(!tableFrame(f.sem, 'Scrim') && JSON.stringify(again.deleted) === JSON.stringify(['Style guide — Scrim']) && again.kept.length === 0, '6: an unedited stale table is deleted');
     const s = styleGuideSummary(again);
@@ -1838,7 +1807,7 @@ const main = async (): Promise<void> => {
     const r2 = await draw(bare.api, contract);
     ok(r2.tables.length === 31 && r2.tables.every((t) => t.status === 'skipped' && t.reason === 'no-cells'), '7: no cell sets — every table skipped');
     const s2 = styleGuideSummary(r2);
-    ok(!s2.ok && s2.headline === '✗ style guide skipped' && s2.summary.includes('this file has no File Components page for the style-guide cells, and Set up file adds it'), '7: with nowhere to build the cells, the verdict says what adds the page');
+    ok(!s2.ok && s2.headline === '✗ style guide skipped' && s2.summary.includes('this file has no File Components page for the parts style guides are drawn from, and Set up file adds it'), '7: with nowhere to build the cells, the verdict says what adds the page');
 
     // #5826: `buildCells` is asked once, after the version is saved and before any table, only while a cell set is missing and a
     // table has its page. (mutations: asked before `beforeWrite` → `order`; asked with no page to draw on → `no page`)
@@ -1869,12 +1838,9 @@ const main = async (): Promise<void> => {
   console.log('8. keys, headers, the rerun report and fonts');
   {
     ok(byTitle('primitive', 'Legacy')!.key === 'color|VariableCollectionId:legacy|legacy/ramp' && byTitle('semantic', 'Text')!.key === 'color|VariableCollectionId:color|pds3/color/text', '8: a table is keyed by collection ID and the group\'s full path');
-    ok(byTitle('semantic', 'Text')!.description === '18 text roles in color, per mode, each measured against the ground it is contracted for', '8: Text header: every role measured');
-    ok(byTitle('semantic', 'Scrim')!.description === '1 scrim role in color, per mode', '8: Scrim header: no role is measured, so it does not say so');
     ok(byTitle('primitive', 'Legacy')!.description === '4 primitive colors in legacy', '8: Legacy header: nothing references it, so it does not say so');
     ok(byTitle('primitive', 'Primary')!.description === '20 primitive colors in core, each referenced by a semantic role', '8: Primary header counts its referenced steps');
     ok(byTitle('primitive', 'Accent')!.description === '20 primitive colors in core', '8: Accent header: no role references it, so it does not say so');
-    ok(byTitle('semantic', 'Foreground')!.description === '14 foreground roles in color, per mode, 5 measured against the ground they are contracted for', '8: Foreground header counts its measured roles');
 
     const hc = { ...catalog, collections: catalog.collections.map((c) => c.name === 'color' ? { ...c, modes: [...c.modes, { modeId: 'color:9', name: 'L (HC)' }] } : c) };
     ok(planStyleGuide(hc, contract).notes.includes('The L (HC) mode in color matches no mode the brand contracts (light, dark, hc-light, hc-dark), so its contrast reads "—"'), '8: a file mode the engine does not contract is named');
@@ -1933,13 +1899,13 @@ const main = async (): Promise<void> => {
     ok(t9('Text — refds').key === 'color|VariableCollectionId:color|refds/color/text' && t9('Primary — refds').key === 'color|VariableCollectionId:core|refds/core/palette/primary', '9: keys stay collection ID + full path');
     ok(t9('Text — refds').rows[0].token === 'primary' && t9('Primary — refds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
     const refLegacyBrand = t9('Foreground — refds').rows.find((r) => r.token === 'brand')!;
-    ok(contrastText(refLegacyBrand.cells[0].contrast) === '3.75:1 — clears the 3:1 floor\non refds/core/palette/neutral/050', `9: an refds role measures against refds's own palette step (the house brand's values under a second root; 6.44 before #5185 slice E) (${JSON.stringify(contrastText(refLegacyBrand.cells[0].contrast))})`);
+    ok(refLegacyBrand.cells[0].note === '3.75:1, needs 3' && two.vars.find((v) => v.id === refLegacyBrand.cells[0].groundId)?.name === 'refds/core/palette/neutral/050', `9: an refds role measures against refds's own palette step (the house brand's values under a second root; 6.44 before #5185 slice E) (${refLegacyBrand.cells[0].note})`);
 
     const f9 = await fullFile(two);
     const id9 = (name: string): string => f9.vars.find((v) => v.name === name)!.id;
     const r9 = await draw(f9.api, contract);
     ok(tablesOn(f9.sem).length === 40 && tablesOn(f9.prim).length === 21, '9: 40 semantic and 21 primitive tables');
-    const ground = (root: string): string | undefined => { const g = gridOf(tableFrame(f9.sem, `Text — ${root}`)!); return boundId(cellAt(g, rowOf(g, 'primary'), 1)?.fills); };
+    const ground = (root: string): string | undefined => boundId(markOf(tableFrame(f9.sem, `Text — ${root}`), 'primary').ground?.fills);
     ok(ground('refds') === id9('refds/color/background/primary') && ground('pds3') === id9('pds3/color/background/primary'), "9: each root's text is drawn on its own root's background");
     ok(styleGuideSummary(r9).headline === '✓ style guide: 61 tables', `9: headline "✓ style guide: 61 tables" (got "${styleGuideSummary(r9).headline}")`);
 
@@ -1961,98 +1927,60 @@ const main = async (): Promise<void> => {
     ok(prim.name === 'Style guide — Primary — refds' && pTitle.characters === 'Primary — refds', `9: an earlier run's title is rewritten to name its root (${prim.name} / ${pTitle.characters})`);
     ok(nTitle.characters === 'Grays' && neu.name === 'Style guide — Neutral — refds', '9: a title the designer typed is kept');
 
-    // A swatch member with layers and no paint anywhere. A FILL swatch still binds: since #2336 the instance paints the
-    // color itself, edge to edge, so the 94 prism3 roles that draw the plain swatch (#3049 added foreground.raised, #3346 the 18 selection marks), in four modes, are 376 bound
-    // swatches. A MARK still needs a layer to paint: a text member with a group and no text binds nothing, and the
-    // verdict says how many: 61 text roles (a `text` segment first among text, icon and border, counted in the emitted
-    // color.light.json), in four modes, 244.
-    const fc = page(FC), sgc = page('Style Guide Components'), sem = page(SEM);
-    const sw = ownerSet('_style-guide-swatches', ['type=Default', 'type=Text'], true);
-    const def = sw.children[0]; def.fills = []; const grp = new N('GROUP'); grp.name = 'Group'; def.appendChild(grp);
-    const txt = sw.children[1]; for (const k of [...txt.children]) k.remove(); txt.fills = []; const tgrp = new N('GROUP'); tgrp.name = 'Group'; txt.appendChild(tgrp);
-    sgc.appendChild(sw); sgc.appendChild(ownerSet('_style-guide-text-cells', ['color=dark, textAlign=left, type=header, padding=default', 'color=white, textAlign=left, type=default, padding=default'], false));
-    const u = await draw(makeShim([fc, sgc, sem], prism3Variables().cols, prism3Variables().vars).api, contract, { collections: ['color'] });
-    const us = styleGuideSummary(u);
-    const plainBound = tablesOn(sem).flatMap((w) => gridOf(w).children.filter((k) => k.mainComponent?.name === 'type=Default' && boundId(k.fills) !== undefined));
-    // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file. 444 since #5185
-    // slice E: the solid-tint wash's 18 subtle fills, in four modes. 452 since #5185 slice C: the slider halo's 2
-    // variables add a plain swatch in each of the 4 modes. 456 since #5196: the control track's 1, in 4 modes.
-    // 464 since #5564: the caret and its inverse twin, in 4 modes.
-    ok(plainBound.length === 464, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 464)`);
-    // 204 since #5185 slice B: the ten text subtle inks, page and inverse, left the four modes' Text tables (244 − 40).
-    ok(u.unbound === 204 && !us.ok && us.headline === '⚠ 204 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
-    ok(us.summary.includes('204 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
+    // A swatch member with layers and no paint anywhere still binds: since #2336 the instance paints the color itself, edge
+    // to edge. A sheet's MARK needs its layer (#4488): with the row part's text mark deleted by hand, its text roles bind
+    // nothing, and the verdict says how many: the 18 text roles in two modes, 36.
+    const u9 = await fullFile();
+    const def = setsNamed(u9.pages, '_style-guide-swatches')[0].children.find((k) => k.name === 'type=default')!;
+    def.fills = []; for (const k of [...def.children]) k.remove(); const grp = new N('GROUP'); grp.name = 'Group'; def.appendChild(grp);
+    await draw(u9.api, contract, { tables: ['Text', 'Neutral'] });
+    const plain = gridOf(tableFrame(u9.prim, 'Neutral')).children.filter((k) => k.gridCol === 1 && k.gridRow! > 0);
+    ok(plain.length > 10 && plain.every((k) => boundId(k.fills) !== undefined), '9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336)');
+    for (const m of setsNamed(u9.pages, '_Docs-row')[0].children.find((k) => k.name === 'Type=text')!.findAll((k) => k.name === 'Mark')) m.remove();
+    const us = styleGuideSummary(await draw(u9.api, contract, { tables: ['Text'] }));
+    ok(!us.ok && us.headline === '⚠ 36 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
+    ok(us.summary.includes('36 swatches in Type=text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
 
     // Named values first in the file's order, then the numeric steps ascending.
     const named = { collections: cols, variables: [...vars, ...['white', 'black'].map((n, i) => ({ id: `VariableID:legacy:n${i}`, name: `legacy/ramp/${n}`, variableCollectionId: 'VariableCollectionId:legacy', resolvedType: 'COLOR', description: '', valuesByMode: { 'legacy:0': { r: 1, g: 1, b: 1, a: 1 } } }))] };
     ok(JSON.stringify(planStyleGuide(named, contract).tables.find((t) => t.title === 'Legacy')!.rows.map((r) => r.token)) === JSON.stringify(['white', 'black', '5', '50', '100', '900']), '9: named values lead, in file order, then steps ascending');
   }
 
-  console.log('10. groups on a rerun (#2801): Inverse colors its own group, column-aligned below; a widened guide, a guide dragged out, tables from before groups');
+  console.log('10. groups on a rerun (#2801): a widened guide, a guide dragged out, tables from before groups');
   {
     const r = await fullFile();
-    await draw(r.api, contract, { collections: ['color'] });
-    const sc = groupFrame(r.sem, 'Semantic colors')!;
-    const ic = groupFrame(r.sem, 'Inverse colors')!;
-    const at = (title: string): string => cellOf(tableFrame(r.sem, title));
-    // INVERSE COLORS IS ITS OWN GROUP (owner decision, 2026-10-19): the defaults in Semantic colors' one row, the inverse
-    // guides in their own titled frame, each in its default counterpart's column. Scrim, Glass, Veil and Track have no inverse, so their
-    // cells below stay empty; typed out here.
-    const want = { Background: '0,0', Foreground: '0,1', Text: '0,2', Border: '0,3', Icon: '0,4', Interactive: '0,5', Disabled: '0,6', Scrim: '0,7', Glass: '0,8', Veil: '0,9', Field: '0,10', Track: '0,11',
-      'Inverse background': '0,0', 'Inverse foreground': '0,1', 'Inverse text': '0,2', 'Inverse border': '0,3', 'Inverse icon': '0,4', 'Inverse interactive': '0,5', 'Inverse disabled': '0,6', 'Inverse field': '0,10' };
-    const got = Object.keys(want).map((t) => `${t} ${at(t)}`);
-    const inverseTitles = Object.keys(want).filter((t) => t.startsWith('Inverse '));
-    ok(!!sc && !!ic && pageFrames(r.sem).length === 2 && JSON.stringify(got) === JSON.stringify(Object.entries(want).map(([t, c]) => `${t} ${c}`))
-      && guidesOf(sc)!.gridRowCount === 1 && guidesOf(sc)!.gridColumnCount === 12 && guidesOf(ic)!.gridRowCount === 1
-      && Object.keys(want).every((t) => tableFrame(r.sem, t)!.parent === guidesOf(t.startsWith('Inverse ') ? ic : sc)),
-      `10: Semantic colors holds the defaults in one row, and Inverse colors, a group of its own, holds every inverse guide in its default's column (${got.filter((g, i) => g !== `${Object.keys(want)[i]} ${Object.values(want)[i]}`).join(', ') || 'as typed'})`);
-    ok(ic.children[0]?.findOne((k) => k.name === 'Title')?.characters === 'Inverse colors' && ic.layoutMode === 'VERTICAL',
-      `10: the inverse group is titled Inverse colors (${ic.children[0]?.findOne((k) => k.name === 'Title')?.characters})`);
-    // DIRECTLY BELOW, COLUMN BY COLUMN: read off the shim's layout model (an auto layout's children where it lays them,
-    // a grid's columns its tracks and gaps), never off the plugin's arithmetic.
-    const leftOf = (n: N): number => { let x = 0; for (let q: N | null = n; q && q.type !== 'PAGE'; q = q.parent) x += q.x; return x; };
-    const cellLeft = (k: N): number => { const g = k.parent!; let x = leftOf(g); for (let c = 0; c < k.gridCol!; c++) x += trackW(g, c) + Number(g.gridColumnGap ?? 0); return x; };
-    const misaligned = inverseTitles.filter((t) => cellLeft(tableFrame(r.sem, t)!) !== cellLeft(tableFrame(r.sem, t.replace('Inverse ', '').replace(/^./, (c) => c.toUpperCase()))!));
-    ok(ic.y === sc.y + sc.height + 320 && misaligned.length === 0,
-      `10: Inverse colors sits 320 below Semantic colors, each inverse guide starting where its default does (${ic.y} vs ${sc.y + sc.height + 320}; misaligned: ${misaligned.map((t) => `${t} ${cellLeft(tableFrame(r.sem, t)!)}`).join(', ') || 'none'})`);
-    // THE GROUP'S WIDTH, read off the guides: its padding, each column as wide as the widest guide in it, above or
-    // below (the two grids share their columns), 160 between.
-    const colW = (g: N): number[] => Array.from({ length: guidesOf(g)!.gridColumnCount }, (_, c) => Math.max(0, ...[sc, ic].flatMap((x) => guidesOf(x)!.children).filter((k) => k.gridCol === c && (c < guidesOf(sc)!.gridColumnCount || k.parent === guidesOf(g))).map((k) => k.width)));
-    const fromGuides = (g: N): number => 320 + colW(g).reduce((x, y) => x + y, 0) + 160 * (colW(g).length - 1);
-    ok(sc.width === fromGuides(sc) && ic.width === fromGuides(ic), `10: each group is as wide as its columns and gaps, read off the guides (${sc.width} vs ${fromGuides(sc)}; ${ic.width} vs ${fromGuides(ic)})`);
-    const text = tableFrame(r.sem, 'Text')!, border = tableFrame(r.sem, 'Border')!;
+    await draw(r.api, contract, { collections: ['core'] });
+    const sc = groupFrame(r.prim, 'Palettes')!;
+    const at = (title: string): string => cellOf(tableFrame(r.prim, title));
+    // THE GROUP'S WIDTH, read off the guides: its padding, each column as wide as its guide, 160 between.
+    const fromGuides = (g: N): number => 320 + guidesOf(g)!.children.reduce((x, k) => x + k.width, 0) + 160 * (guidesOf(g)!.children.length - 1);
+    const want = ['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha'];
+    ok(pageFrames(r.prim).length === 1 && want.every((t, i) => at(t) === `0,${i}`) && sc.width === fromGuides(sc), `10: Palettes holds its tables in one row, as wide as they are (${want.map((t) => `${t} ${at(t)}`).join(', ')}; ${sc.width} vs ${fromGuides(sc)})`);
+    const text = tableFrame(r.prim, 'Primary')!, border = tableFrame(r.prim, 'Accent')!;
     const textW = text.width;
-    const grow = (n: number, tag: string, description: string): void => { for (let i = 0; i < n; i++) r.vars.push({ id: `VariableID:color:${tag}${i}`, name: `pds3/color/text/${tag}-${i}`, variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description, valuesByMode: { 'color:0': { r: 0, g: 0, b: 0, a: 1 }, 'color:1': { r: 1, g: 1, b: 1, a: 1 }, 'color:2': { r: 0, g: 0, b: 0, a: 1 }, 'color:3': { r: 1, g: 1, b: 1, a: 1 } } }); };
-    // A DESIGNER DRAGS Border out of the group, 5,000px below both groups: it stays where they put it, every run (Q5 A).
-    // Below Inverse colors, not only Semantic colors: since #3346's 18 rows, 5,000px below Semantic colors lands inside
-    // the taller inverse group, which then moves the guide out of its way, and that is not what this arm drags.
-    r.sem.appendChild(border);
-    border.x = 400; border.y = ic.y + ic.height + 5000;
+    // A DESIGNER DRAGS Accent out of the group, 5,000px below it: it stays where they put it, every run (Q5 A).
+    r.prim.appendChild(border);
+    border.x = 400; border.y = sc.y + sc.height + 5000;
     const [bx, by] = [border.x, border.y];
-    // A new row whose description is 120 characters, 840px at the shim's 7px: the description column widens to
-    // 840 + 16 + 16 = 872, and so does the table, and its column, and the group with it.
-    grow(1, 'wide', 'W'.repeat(120));
-    await draw(r.api, contract, { collections: ['color'] });
-    ok(text.width - textW === WIDEN_TEXT && cellOf(text) === '0,2' && sc.width === fromGuides(sc), `10: a guide that widens by ${WIDEN_TEXT}px keeps its cell, and the group takes its new width (Text +${text.width - textW}, ${cellOf(text)}; group ${sc.width} vs ${fromGuides(sc)})`);
-    ok(border.parent === r.sem && border.x === bx && border.y === by && border.pluginData['prism3-style-guide-in-group'] === sc.id, '10: a guide a designer dragged out of its group stays where they put it, and is not put back');
-    // The grid closed over Border's empty cell, and Inverse colors follows: Inverse border, whose default is now out of the
-    // group, goes past the last column, and each other inverse guide keeps its default's.
-    ok(at('Scrim') === '0,6' && at('Field') === '0,9' && at('Track') === '0,10' && guidesOf(sc)!.gridColumnCount === 11 && at('Inverse field') === '0,9' && at('Inverse border') === '0,11',
-      `10: the grid closes over a guide dragged out, and Inverse colors follows its columns (Scrim ${at('Scrim')}, Inverse field ${at('Inverse field')}, Inverse border ${at('Inverse border')})`);
+    // A new row whose description is 150 characters widens the description column, and so the table, its column and the group.
+    r.vars.push({ id: 'VariableID:core:wide', name: 'pds3/core/palette/primary/999', variableCollectionId: 'VariableCollectionId:core', resolvedType: 'COLOR', description: 'W'.repeat(150), valuesByMode: { 'core:0': { r: 0, g: 0, b: 0, a: 1 } } });
+    await draw(r.api, contract, { collections: ['core'] });
+    ok(text.width > textW && cellOf(text) === '0,1' && sc.width === fromGuides(sc), `10: a guide that widens keeps its cell, and the group takes its new width (Primary +${text.width - textW}, ${cellOf(text)}; group ${sc.width} vs ${fromGuides(sc)})`);
+    ok(border.parent === r.prim && border.x === bx && border.y === by && border.pluginData['prism3-style-guide-in-group'] === sc.id, '10: a guide a designer dragged out of its group stays where they put it, and is not put back');
+    ok(at('Success') === '0,3' && at('White alpha') === '0,8' && guidesOf(sc)!.gridColumnCount === 9, `10: the grid closes over a guide dragged out (Success ${at('Success')}, White alpha ${at('White alpha')})`);
     // TABLES FROM BEFORE GROUPS: an earlier build drew every table loose on the page, in category rows, with no group
     // record. The next run puts each in its group, and the groups stack from where those rows started.
     const old = await fullFile();
     await draw(old.api, contract, { collections: ['color', 'core'] });
-    for (const p of [old.prim, old.sem]) {
+    for (const p of [old.prim]) {
       const guides = tablesOn(p);
       for (const [i, g] of guides.entries()) { p.appendChild(g); g.x = 1000 + i * 1200; g.y = 500; delete g.pluginData['prism3-style-guide-in-group']; }
       for (const g of pageFrames(p).filter((n) => !n.pluginData['prism3-style-guide'])) g.remove();
     }
     const mig = await draw(old.api, contract, { collections: ['color', 'core'] });
-    const semG = groupFrame(old.sem, 'Semantic colors'), primG = groupFrame(old.prim, 'Palettes'), invG = groupFrame(old.sem, 'Inverse colors');
-    ok(!!semG && !!primG && pageFrames(old.sem).length === 2 && pageFrames(old.prim).length === 1 && tablesOn(old.sem).every((g) => g.parent === guidesOf(/^Style guide — Inverse /.test(g.name) ? invG : semG))
-      && semG.x === 1000 && semG.y === 500 && primG.x === 1000 && primG.y === 500 && cellOf(tableFrame(old.sem, 'Inverse text')) === '0,2' && mig.tables.every((t) => t.status === 'updated'),
-      `10: tables an earlier build drew loose join their groups, updated in place, and the groups start where the rows did (${semG?.x},${semG?.y}; ${primG?.x},${primG?.y}; ${pageFrames(old.sem).length} frames on the page; Inverse text ${cellOf(tableFrame(old.sem, 'Inverse text'))}; ${mig.tables.filter((t) => t.status !== 'updated').map((t) => t.title).join(', ')}; ${tablesOn(old.sem).filter((g) => g.parent !== guidesOf(/^Style guide — Inverse /.test(g.name) ? invG : semG)).length} outside)`);
+    const primG = groupFrame(old.prim, 'Palettes');
+    ok(!!primG && pageFrames(old.prim).length === 1 && primG.x === 1000 && primG.y === 500 && tablesOn(old.prim).every((g) => g.parent === guidesOf(primG)) && mig.tables.every((t) => t.status === 'updated'),
+      `10: tables an earlier build drew loose join their group, updated in place, and the group starts where the row did (${primG?.x},${primG?.y}; ${pageFrames(old.prim).length} frames on the page)`);
 
     // A host that does not keep the grid's HUG tracks is named, not drawn silently wrong.
     const q = await fullFile();
@@ -2302,8 +2230,8 @@ const main = async (): Promise<void> => {
   console.log("12. the owner's grid model: a table dragged wider");
   {
     const rf = await fullFile();
-    await draw(rf.api, contract, { collections: ['color'] });
-    const t = tableFrame(rf.sem, 'Text')!;
+    await draw(rf.api, contract, { collections: ['core'] });
+    const t = tableFrame(rf.prim, 'Neutral')!;
     const g = gridOf(t);
     const hdr = t.children.find((c) => c.pluginData['prism3-style-guide-part'] === 'header')!;
     const w0 = g.width;
@@ -2328,6 +2256,7 @@ const main = async (): Promise<void> => {
     const AT = 'prism3-style-guide-at';
     const others = [...tablesOn(f13.prim), ...tablesOn(f13.sem)].filter((n) => n !== target);
     const targetGrid = gridOf(target).id;
+    const bodyId = (n: N): string | undefined => bodyOf(n)?.id;
     // THE DESIGNER'S HAND, before the filtered runs (#2801: guides sit in groups). On the primitive page, the page the
     // filter draws on: the fourth table, Accent, dragged out of its group onto the page, 600px below it; and Warning,
     // reordered by hand to the end of its group. On the semantic page, which the filter does not draw on, Text — refds
@@ -2344,7 +2273,7 @@ const main = async (): Promise<void> => {
     const textNb = tableFrame(f13.sem, 'Text — refds')!;
     f13.sem.appendChild(textNb);
     textNb.x = -5000; textNb.y = 0;
-    const snap = new Map(others.map((n) => [n, { page: n.parent, grid: gridOf(n).id, print: n.pluginData[PRINT], x: n.x, y: n.y, at: n.pluginData[AT], cell: cellOf(n) }]));
+    const snap = new Map(others.map((n) => [n, { page: n.parent, grid: bodyId(n), print: n.pluginData[PRINT], x: n.x, y: n.y, at: n.pluginData[AT], cell: cellOf(n) }]));
     const groupsAt = new Map([...pageFrames(f13.prim), ...pageFrames(f13.sem)].map((n) => [n, { x: n.x, y: n.y, w: n.width }]));
     const p500 = f13.vars.find((v) => v.name === 'refds/core/palette/primary/500')!;
     p500.valuesByMode['core:0'] = { r: 0.1, g: 0.2, b: 0.3, a: 1 };
@@ -2355,8 +2284,8 @@ const main = async (): Promise<void> => {
       '13: a filtered rerun updates its table in place: the same frame, a new grid, primary/500 reported changed');
     ok(r1.stale.length === 0 && r1.replaced.length === 0 && r1.deleted.length === 0 && r1.kept.length === 0,
       `13: the tables a filtered run skips are not stale, not replaced, not deleted and not reported (stale ${r1.stale.length}, deleted ${r1.deleted.length}, kept ${r1.kept.length})`);
-    const touched = [...snap].filter(([n, x]) => n.parent !== x.page || gridOf(n).id !== x.grid || n.pluginData[PRINT] !== x.print);
-    ok(tablesOn(f13.prim).length + tablesOn(f13.sem).length === 61 && touched.length === 0, `13: every other table is untouched: all 61 still drawn, each with its own grid and fingerprint (${touched.length} touched)`);
+    const touched = [...snap].filter(([n, x]) => n.parent !== x.page || bodyId(n) !== x.grid || n.pluginData[PRINT] !== x.print);
+    ok(tablesOn(f13.prim).length + tablesOn(f13.sem).length === 61 && touched.length === 0, `13: every other table is untouched: all 61 still drawn, each with its own rows and fingerprint (${touched.length} touched)`);
     // THE REVIEW'S PROBE (S1): a run that does not change its table's height moves nothing and records nothing: no
     // guide changes its cell, no frame on either page moves, and the guides a designer dragged out stay where they are.
     const movedAt = (m: typeof snap): N[] => [...m].filter(([n, x]) => n.x !== x.x || n.y !== x.y || cellOf(n) !== x.cell).map(([n]) => n);
@@ -2440,7 +2369,7 @@ const main = async (): Promise<void> => {
       perReading.set(reading, (perReading.get(reading) ?? 0) + 1);
       if (reading === INV) {
         const t = tableFrame(y.sem, 'Interactive');
-        rowsAt.push(t ? gridOf(t).children.filter((k) => k.gridCol === 0 && k.gridRow! > 0).length : 0);
+        rowsAt.push(rowsIn(t).length);
       }
       await fastYield();
     };
@@ -2455,7 +2384,7 @@ const main = async (): Promise<void> => {
     // subtle fill), 62 since #5185 slice E (the solid-tint wash's subtle fills), 64 since
     // #5185 slice C (the slider halo's 2): the last yield inside the table falls
     // after row 64, and the one after the table reads the next table.
-    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 64 && Math.max(...gaps) <= 10,
+    ok(rowsAt.length >= 8 && rowsAt[rowsAt.length - 1] === 64 && Math.max(...gaps) <= 10,
       `14: the 64-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
   }
 
@@ -2483,10 +2412,10 @@ const main = async (): Promise<void> => {
       `15: a run asked for while another is mid-yield is refused, in the guard's words (${JSON.stringify(second && (second.ran ? 'ran' : second.message))})`);
     const wraps = [...tablesOn(f15.prim), ...tablesOn(f15.sem)];
     const keys = new Set(wraps.map((w) => w.pluginData['prism3-style-guide']));
-    ok(wraps.length === 31 && keys.size === 31 && wraps.every((w) => w.children.filter((c) => c.name === 'Table').length === 1)
+    ok(wraps.length === 31 && keys.size === 31 && wraps.every((w) => w.parent?.type !== 'PAGE' && (w.name.endsWith('Interactive') || w.name.endsWith('Inverse interactive') || w.children.filter((c) => c.pluginData['prism3-style-guide-part'] === 'table').length === 1))
       && first.ran && first.value.tables.length === 31 && first.value.tables.every((t) => t.status === 'created')
-      && pageFrames(f15.prim).length === 1 && pageFrames(f15.sem).length === 2,
-      `15: exactly one set of tables results: 31, each key once, one group a page (Inverse colors with its own), each with one grid (${wraps.length} tables, ${keys.size} keys)`);
+      && pageFrames(f15.prim).length === 1 && pageFrames(f15.sem).length === 3,
+      `15: exactly one set of tables results: 31, each key once, the palettes in one group and the roles on three sheets, each with one set of rows (${wraps.length} tables, ${keys.size} keys)`);
     const third = await request(() => draw(f15.api, contract, { collections: ['legacy'] }));
     ok(third.ran && !guard.busy('style-guide'), '15: once that run reports, the next is let through');
   }
@@ -2741,7 +2670,7 @@ const main = async (): Promise<void> => {
 
   console.log('20. the title cell, on every table type (owner decision 15)');
   {
-    ok([...tablesOn(p2.sem), ...tablesOn(p2.prim), ...tablesOn(f.sem), ...tablesOn(f.prim)].every((w) => headerRow(w)[0] === 'Token'), '20: off by default: every table leads with Token, no Name column');
+    ok([...tablesOn(p2.sem), ...tablesOn(p2.prim), ...tablesOn(f.prim)].every((w) => headerRow(w)[0] === 'Token'), '20: off by default: every table leads with Token, no Name column');
     // THE DEFAULT: the path below the table's shared prefix, Title Case, size words upper-cased.
     ok(humanizeName(['text', 'primary']) === 'Text Primary' && humanizeName(['display', 'xl', 'emphasis']) === 'Display XL Emphasis'
       && humanizeName(['050'], 'space') === 'Space 050' && humanizeName(['xs', 'padding-x']) === 'XS Padding X' && humanizeName(['display', '2xl', 'strong']) === 'Display 2XL Strong',
@@ -2750,14 +2679,14 @@ const main = async (): Promise<void> => {
     const rowBy = (g: N, token: string): number => rowOf(g, token, 1);
     const nameOf = (w: N, token: string): string => { const g = gridOf(w); return textIn(cellAt(g, rowBy(g, token), 0)); };
     const c20 = await fullFile();
-    await draw(c20.api, contract, { titleCell: true, collections: ['color'] });
-    const text20 = tableFrame(c20.sem, 'Text')!;
-    const tn = cellAt(gridOf(text20), rowBy(gridOf(text20), 'primary'), 0);
-    ok(JSON.stringify(headerRow(text20).slice(0, 3)) === JSON.stringify(['Name', 'Token', 'light']) && textIn(tn) === 'Text Primary'
+    await draw(c20.api, contract, { titleCell: true });
+    const text20 = tableFrame(c20.prim, 'Neutral')!;
+    const tn = cellAt(gridOf(text20), rowBy(gridOf(text20), '050'), 0);
+    ok(JSON.stringify(headerRow(text20).slice(0, 3)) === JSON.stringify(['Name', 'Token', 'Default']) && textIn(tn) === 'Neutral 050'
       && tn?.mainComponent?.name === 'color=white, textAlign=left, type=default, padding=default' && tn.lsh === 'FILL' && tn.layoutSizingVertical === 'FILL'
       && tn.findOne((k) => k.type === 'TEXT')?.textAutoResize === 'WIDTH_AND_HEIGHT',
-      `20: on, a color table leads with Name: text/primary reads "Text Primary" in a default text cell that FILLs its track, on one line (${headerRow(text20).slice(0, 3).join(' · ')}; "${textIn(tn)}")`);
-    ok(nameOf(tableFrame(c20.sem, 'Inverse text')!, 'primary') === 'Inverse Text Primary', `20: an inverse role reads "Inverse Text Primary" (${nameOf(tableFrame(c20.sem, 'Inverse text')!, 'primary')})`);
+      `20: on, a palette table leads with Name: neutral/050 reads "Neutral 050" in a default text cell that FILLs its track, on one line (${headerRow(text20).slice(0, 3).join(' · ')}; "${textIn(tn)}")`);
+    ok(wordsOf(rowsIn(tableFrame(c20.sem, 'Text'))[0])[0] === 'primary' && !tableFrame(c20.sem, 'Text')!.findOne((k) => !!k.pluginData['prism3-style-guide-name']), '20: a sheet has no Name column: its rows are named already (#4488)');
     const t20 = await phase2File();
     // A HEADER WHOSE INSIDE FOLLOWS ITS WIDTH, as an auto-layout header component's does: its "Text" box FILLs it. A
     // wider title column then widens the header's inside too, which the fingerprint must leave out with the header
@@ -3498,33 +3427,28 @@ const main = async (): Promise<void> => {
     const idOf = (name: string): string | undefined => inv.vars.find((v) => v.name === name)?.id;
     const INV_GROUND = idOf('pds3/color/inverse/background/primary');
     const PAGE_GROUND = idOf('pds3/color/background/primary');
-    const sample = (title: string, token: string): N | undefined => { const g = gridOf(tableFrame(inv.sem, title)); const r = rowOf(g, token); return r < 0 ? undefined : cellAt(g, r, 1); };
-    const say = (n: N | undefined): string => (n ? `${n.type} ${n.name}${n.name === 'Ground' ? ` on ${JSON.stringify(boundId(n.fills) ?? null)}` : ''}` : 'no such row');
+    const sample = (title: string): { mark?: N; ground?: N } => markOf(tableFrame(inv.sem, title), 'primary');
+    const say = (x: { ground?: N }): string => (x.ground ? `on ${JSON.stringify(boundId(x.ground.fills) ?? null)}` : 'no such row');
     // The defect the owner reported: an inverse TEXT sample on white, where #F7F7F7 cannot be seen. Its path has an
     // `inverse` segment; the table's common prefix (`pds3/color/inverse`) does not count against that.
-    for (const token of ['text/primary', 'border/primary', 'icon/primary']) {
-      const c = sample(`Inverse ${token.split('/')[0]}`, 'primary');
-      ok(!!INV_GROUND && c?.name === 'Ground' && boundId(c.fills) === INV_GROUND,
-        `31: an inverse ${token.split('/')[0]} sample (inverse/${token}) sits on the inverse background (${say(c)}; want ${INV_GROUND})`);
+    for (const kind of ['text', 'border', 'icon']) {
+      const c = sample(`Inverse ${kind}`);
+      ok(!!INV_GROUND && boundId(c.ground?.fills) === INV_GROUND, `31: an inverse ${kind} sample (inverse/${kind}/primary) sits on the inverse background (${say(c)}; want ${INV_GROUND})`);
     }
     // THE OWNER'S FILE has no saved brand, so the run has no contract (the Ref Legacy copy, 2026-10-08): the ground then comes
     // from the path below the table's own prefix, `…/inverse`, which no longer says inverse. The detection reads the
     // whole name, so it still lands on the inverse background.
     const bare = await fullFile();
     await draw(bare.api, null, { tables: ['Inverse text'] });
-    const bareG = gridOf(tableFrame(bare.sem, 'Inverse text'));
-    const bareText = cellAt(bareG, rowOf(bareG, 'primary'), 1);
-    ok(bareText?.name === 'Ground' && boundId(bareText.fills) === bare.vars.find((v) => v.name === 'pds3/color/inverse/background/primary')?.id,
+    const bareText = markOf(tableFrame(bare.sem, 'Inverse text'), 'primary');
+    ok(boundId(bareText.ground?.fills) === bare.vars.find((v) => v.name === 'pds3/color/inverse/background/primary')?.id,
       `31: with no saved brand (no contract), an inverse text sample still sits on the inverse background, detected from its whole path (${say(bareText)})`);
-    // An inverse FILL is a swatch: it fills its cell and never sits on the inverse backdrop.
-    const fill = sample('Inverse background', 'primary');
-    ok(fill?.type === 'INSTANCE' && fill.lsh === 'FILL' && boundId(fill.fills) === INV_GROUND,
-      `31: an inverse fill (inverse/background/primary) fills its cell as its own swatch, on no backdrop (${say(fill)})`);
+    const fill = sample('Inverse background');
+    ok(boundId(fill.mark?.fills) === INV_GROUND && boundId(fill.ground?.fills) === PAGE_GROUND, `31: an inverse fill (inverse/background/primary) is its own swatch, on no backdrop (${say(fill)})`);
     // A non-inverse border (and text) sample is never on the inverse background: its page ground.
-    for (const [title, token] of [['Border', 'primary'], ['Text', 'primary']] as const) {
-      const c = sample(title, token);
-      ok(!!PAGE_GROUND && c?.name === 'Ground' && boundId(c.fills) === PAGE_GROUND && boundId(c.fills) !== INV_GROUND,
-        `31: a non-inverse ${title.toLowerCase()} sample (${title.toLowerCase()}/${token}) sits on the page ground, not the inverse one (${say(c)})`);
+    for (const title of ['Border', 'Text']) {
+      const c = sample(title);
+      ok(!!PAGE_GROUND && boundId(c.ground?.fills) === PAGE_GROUND && boundId(c.ground?.fills) !== INV_GROUND, `31: a non-inverse ${title.toLowerCase()} sample sits on the page ground, not the inverse one (${say(c)})`);
     }
   }
 
@@ -3536,7 +3460,8 @@ const main = async (): Promise<void> => {
     await draw(full.api, contract);
     const p2 = await phase2File();
     await draw(p2.api, contract);
-    const wraps = [...tablesOn(full.prim), ...tablesOn(full.sem), ...tablesOn(p2.prim), ...tablesOn(p2.sem)];
+    // The semantic colors are on sheets (#4488), whose chrome is the brand's own.
+    const wraps = [...tablesOn(full.prim), ...tablesOn(p2.prim), ...tablesOn(p2.sem)];
     type P = { type?: string; visible?: boolean; opacity?: number; color?: { r?: number; g?: number; b?: number; a?: number } };
     const paints = (ps: unknown): P[] => (Array.isArray(ps) ? ps as P[] : []);
     // A paint that hides the canvas: a visible solid, at full opacity and full alpha. Read off the drawn node.
@@ -3546,7 +3471,7 @@ const main = async (): Promise<void> => {
     const say = (k: N): string => `${k.parent?.parent?.name?.replace('Style guide — ', '')} r${k.gridRow} c${k.gridCol} ${k.type} ${k.mainComponent?.name ?? k.name}`;
     const cells = wraps.flatMap((w) => gridOf(w).children);
     const seeThrough = cells.filter((k) => !paints(k.fills).some(hides));
-    ok(wraps.length >= 20 && cells.length > 3000 && seeThrough.length === 0,
+    ok(wraps.length >= 20 && cells.length > 2000 && seeThrough.length === 0,
       `32: no cell in any table is transparent: each has a solid fill (${wraps.length} tables, ${cells.length} cells; ${seeThrough.length} see-through: ${seeThrough.slice(0, 3).map(say).join('; ')})`);
     const bodyText = cells.filter((k) => k.gridRow > 0 && k.mainComponent?.parent?.name === '_style-guide-text-cells');
     const offWhite = bodyText.filter((k) => !white(k.fills));
@@ -3574,14 +3499,13 @@ const main = async (): Promise<void> => {
     const primary = gridOf(tableFrame(full.prim, 'Primary'));
     const swCol = primary.children.filter((k) => k.gridCol === 1 && k.gridRow > 0);
     ok(swCol.length >= 20 && swCol.every(ruled), `32: the row lines span the swatch column, the one that broke them (${swCol.filter((k) => !ruled(k)).length} of ${swCol.length} unruled)`);
-    // A FILL SWATCH, palette and semantic alike: the color is the instance's own fill, over white, to the cell's edge,
+    // A FILL SWATCH: the color is the instance's own fill, over white, to the cell's edge,
     // its member's layers hidden, and no outline but the row line.
     const fills = cells.filter((k) => k.type === 'INSTANCE' && k.mainComponent?.parent?.name === '_style-guide-swatches' && k.mainComponent?.name !== 'type=radius');
-    const semFills = fills.filter((k) => tablesOn(full.sem).includes(k.parent!.parent!));
     const notToEdge = fills.filter((k) => k.lsh !== 'FILL' || k.layoutSizingVertical !== 'FILL' || !white(k.fills) || paints(k.fills).length !== 2 || boundId(k.fills) === undefined
       || k.children.some((c) => c.visible !== false) || !ruled(k));
-    ok(fills.length > 300 && semFills.length > 50 && notToEdge.length === 0,
-      `32: every fill swatch fills its cell to the edge, the color over white, no layer showing and no outline but the row line (${fills.length} swatches, ${semFills.length} semantic; ${notToEdge.length} not: ${notToEdge.slice(0, 2).map(say).join('; ')})`);
+    ok(fills.length > 150 && notToEdge.length === 0,
+      `32: every fill swatch fills its cell to the edge, the color over white, no layer showing and no outline but the row line (${fills.length} swatches; ${notToEdge.length} not: ${notToEdge.slice(0, 2).map(say).join('; ')})`);
   }
 
   console.log('33. the owner\'s QA of a real brand file (#2371): a mixed run never overlaps, no type-sets font-size table, font weight split, a family in a face it has');
@@ -3707,41 +3631,34 @@ const main = async (): Promise<void> => {
       `34: plan: absent or full, the Inverse text table's primary row prints pds3/color/inverse/text/primary (${tp({})})`);
     ok(tp({ tokenNames: 'short' }) === 'primary', `34: plan: short, it prints primary, the role inside its inverse family (#2801) (${tp({ tokenNames: 'short' })})`);
 
-    // DRAWN, DEFAULT: a long-path table (Inverse text) and a palette table.
+    // DRAWN, DEFAULT: a palette table. (A sheet's rows are always short, #4488.)
     const full = await fullFile();
     await draw(full.api, contract, { collections: ['color'] });
     await draw(full.api, contract, { collections: ['core'] });
-    const invFull = tokenCol(tableFrame(full.sem, 'Inverse text'));
-    ok(invFull.length > 0 && invFull.every((t) => t.startsWith('pds3/color/inverse/text/')) && invFull.includes('pds3/color/inverse/text/primary'),
-      `34: default: every Inverse text row prints its full path, as pds3/color/inverse/text/primary (${invFull.slice(0, 2).join(', ')})`);
     ok(JSON.stringify(tokenCol(tableFrame(full.prim, 'Neutral')).slice(0, 3)) === JSON.stringify(['pds3/core/palette/neutral/025', 'pds3/core/palette/neutral/050', 'pds3/core/palette/neutral/100']),
       `34: default: the Neutral palette prints pds3/core/palette/neutral/025, 050, 100 … (${tokenCol(tableFrame(full.prim, 'Neutral')).slice(0, 3).join(', ')})`);
     // NEVER CLIPPED: the Token track takes its longest path, by the shim's own metric (7px a character).
-    const invG = gridOf(tableFrame(full.sem, 'Inverse text'));
-    const longest = Math.max(...invFull.map((t) => t.length));
-    ok(clipped(invG).length === 0 && trackW(invG, 0) >= longest * CHAR_W,
-      `34: default: no Inverse text cell is wider than its column, and the Token track holds its longest path, ${longest} × ${CHAR_W}px (track ${trackW(invG, 0)}; ${clipped(invG).slice(0, 2).join('; ')})`);
+    const neuG = gridOf(tableFrame(full.prim, 'Neutral'));
+    const longest = Math.max(...tokenCol(tableFrame(full.prim, 'Neutral')).map((t) => t.length));
+    ok(clipped(neuG).length === 0 && trackW(neuG, 0) >= longest * CHAR_W,
+      `34: default: no Neutral cell is wider than its column, and the Token track holds its longest path, ${longest} × ${CHAR_W}px (track ${trackW(neuG, 0)}; ${clipped(neuG).slice(0, 2).join('; ')})`);
 
     // SWITCHING IS NOT A RENAME: the rerun report keys on variable ID and compares names and raw values, never the
     // printed Token cell, so a rerun in short mode updates every table with no change, and back again.
-    const toShort = await draw(full.api, contract, { collections: ['color'], tokenNames: 'short' });
+    const toShort = await draw(full.api, contract, { collections: ['color', 'core'], tokenNames: 'short' });
     const quiet = (r: StyleGuideResult): string[] => r.tables.flatMap((t) => (t.status !== 'updated' ? [`${t.title}: ${t.status}`]
       : [...t.diff.added, ...t.diff.removed, ...t.diff.changed, ...t.diff.renamed].map((x) => `${t.title}: ${x}`)));
-    ok(toShort.tables.length === 20 && quiet(toShort).length === 0, `34: switching to short names updates every table and reports no row added, removed, changed or renamed (${quiet(toShort).slice(0, 3).join('; ')})`);
+    ok(toShort.tables.length === 30 && quiet(toShort).length === 0, `34: switching to short names updates every table and reports no row added, removed, changed or renamed (${quiet(toShort).slice(0, 3).join('; ')})`);
 
     // DRAWN, SHORT: the names below each table's prefix, as before #2372.
     const short = await fullFile();
     await draw(short.api, contract, { collections: ['color'], tokenNames: 'short' });
     await draw(short.api, contract, { collections: ['core'], tokenNames: 'short' });
-    const invShort = tokenCol(tableFrame(short.sem, 'Inverse text'));
-    ok(invShort.includes('primary') && !invShort.some((t) => t.startsWith('pds3/') || t.startsWith('text/')),
-      `34: short: the Inverse text table prints primary, no root and no family (${invShort.slice(0, 2).join(', ')})`);
     ok(JSON.stringify(tokenCol(tableFrame(short.prim, 'Neutral')).slice(0, 4)) === JSON.stringify(['025', '050', '100', '150']),
       `34: short: a palette table leads with the step alone: 025, 050, 100, 150 … (${tokenCol(tableFrame(short.prim, 'Neutral')).slice(0, 4).join(', ')})`);
-    ok(tokenCol(tableFrame(short.sem, 'Text'))[0] === 'primary', `34: short: text/primary is named "primary" in the Text table (${tokenCol(tableFrame(short.sem, 'Text'))[0]})`);
-    const toFull = await draw(short.api, contract, { collections: ['color'] });
-    ok(toFull.tables.length === 20 && quiet(toFull).length === 0 && tokenCol(tableFrame(short.sem, 'Text'))[0] === 'pds3/color/text/primary',
-      `34: back to full paths: no row reported, and text/primary reads its full path again (${quiet(toFull).slice(0, 3).join('; ')})`);
+    const toFull = await draw(short.api, contract, { collections: ['color', 'core'] });
+    ok(toFull.tables.length === 30 && quiet(toFull).length === 0 && tokenCol(tableFrame(short.prim, 'Neutral'))[1] === 'pds3/core/palette/neutral/050',
+      `34: back to full paths: no row reported, and neutral/050 reads its full path again (${quiet(toFull).slice(0, 3).join('; ')})`);
 
     // PHASE 2 FOLLOWS THE SAME OPTION: a dimension and a text style.
     const p34 = await phase2File();
@@ -4327,10 +4244,11 @@ const main = async (): Promise<void> => {
       && styleGuideGroupOf({ type: 'borderWidth', tier: 'semantic' }) === 'borders' && styleGuideGroupOf({ type: 'fontSize', tier: 'primitive' }) === 'primitive-fonts'
       && styleGuideGroupOf({ type: 'fontWeight', tier: 'semantic' }) === 'semantic-fonts' && styleGuideGroupOf({ type: 'typography', tier: 'semantic' }) === 'semantic-fonts'
       && styleGuideGroupOf({ type: 'shadow', tier: 'semantic' }) === 'effect-styles' && styleGuideGroupOf({ type: 'gradient', tier: 'semantic' }) === 'gradient-styles'
-      && styleGuideGroupOf({ type: 'color', tier: 'semantic', inverse: true }) === 'inverse-colors' && styleGuideGroupOf({ type: 'later-type', tier: 'semantic' }) === null,
-      '37: the engine table groups by type and tier: palettes, dimensions, fonts; semantic colors, inverse colors, space & size, borders, fonts, effect styles, gradient styles (#3135); a later type stands alone');
-    ok(JSON.stringify(STYLE_GUIDE_GROUPS.map((g) => `${g.tier[0]}:${g.title}${g.under ? ` under ${g.under}` : ''}`)) === JSON.stringify(['p:Palettes', 'p:Dimensions', 'p:Fonts', 's:Semantic colors', 's:Inverse colors under semantic-colors', 's:Space & size', 's:Borders', 's:Fonts', 's:Effect styles', 's:Gradient styles', 'l:Grids', 'l:Containers']),
-      `37: twelve groups in the order they stack, titled as decided, Inverse colors under Semantic colors, Effect styles and Gradient styles last of the semantic ones (#3135), Grids above Containers in the layout tier (#3171) (${STYLE_GUIDE_GROUPS.map((g) => g.title).join(', ')})`);
+      && styleGuideGroupOf({ type: 'color', tier: 'semantic', inverse: true }) === 'inverse-colors' && styleGuideGroupOf({ type: 'color', tier: 'semantic', interactive: true }) === 'interactive-colors'
+      && styleGuideGroupOf({ type: 'color', tier: 'semantic', inverse: true, interactive: true }) === 'inverse-colors' && styleGuideGroupOf({ type: 'later-type', tier: 'semantic' }) === null,
+      '37: the engine table groups by type and tier: palettes, dimensions, fonts; color, interactive color, inverse color (#4488), space & size, borders, fonts, effect styles, gradient styles (#3135); a later type stands alone');
+    ok(JSON.stringify(STYLE_GUIDE_GROUPS.map((g) => `${g.tier[0]}:${g.title}`)) === JSON.stringify(['p:Palettes', 'p:Dimensions', 'p:Fonts', 's:Color', 's:Interactive color', 's:Inverse color', 's:Space & size', 's:Borders', 's:Fonts', 's:Effect styles', 's:Gradient styles', 'l:Grids', 'l:Containers', 's:Earlier docs']),
+      `37: fourteen groups in the order they stack, titled as decided: the three color sheets (#4488) first of the semantic ones, Effect styles and Gradient styles last (#3135), Grids above Containers in the layout tier (#3171), and Earlier docs below them all (${STYLE_GUIDE_GROUPS.map((g) => g.title).join(', ')})`);
     // Through the plan, on a file with another brand's families: an `accent` ramp under a foreign root, a semantic `link`
     // family, an icon-size collection and a border-width collection the prism3 emission does not have.
     const gf = await phase2File();
@@ -4355,7 +4273,7 @@ const main = async (): Promise<void> => {
     // (2) A FRESH FILE DRAWS EACH GROUP ONCE, the tier's groups on its page, in the table's order.
     await draw(gf.api, contract);
     const titlesOn = (p: N): string[] => pageFrames(p).sort((a, b) => a.y - b.y).map((n) => n.name.replace(/^Style guides? — /, ''));
-    ok(JSON.stringify(titlesOn(gf.prim)) === JSON.stringify(['Palettes', 'Dimensions', 'Fonts']) && JSON.stringify(titlesOn(gf.sem)) === JSON.stringify(['Semantic colors', 'Space & size', 'Borders', 'Fonts']),
+    ok(JSON.stringify(titlesOn(gf.prim)) === JSON.stringify(['Palettes', 'Dimensions', 'Fonts']) && JSON.stringify(titlesOn(gf.sem)) === JSON.stringify(['Color', 'Space & size', 'Borders', 'Fonts']),
       `37: a fresh file stacks each page's groups in the table's order (${titlesOn(gf.prim).join(', ')} | ${titlesOn(gf.sem).join(', ')})`);
     const inGroup = (p: N, title: string): string[] => guidesOf(groupFrame(p, title))!.children.slice().sort((a, b) => a.gridCol! - b.gridCol!).map((k) => k.name.replace('Style guide — ', ''));
     ok(JSON.stringify(inGroup(gf.sem, 'Borders')) === JSON.stringify(['Radius', 'Border width']) && JSON.stringify(inGroup(gf.sem, 'Space & size')) === JSON.stringify(['Space', 'Size', 'Icon size']),
@@ -4407,16 +4325,16 @@ const main = async (): Promise<void> => {
     ok(!groupFrame(gf.sem, 'Space & size') && space.removed && JSON.stringify(full.groups?.removed) === JSON.stringify(['Style guides — Space & size'])
       && styleGuideSummary(full).summary.includes('1 group removed, empty: Style guides — Space & size'),
       `37: a full run removes a group it drew once it holds nothing, and says so (${JSON.stringify(full.groups?.removed)})`);
-    ok(pageOverlaps(gf.sem).length === 0 && titlesOn(gf.sem).join(', ') === 'Semantic colors, Borders, Fonts' && groupFrame(gf.sem, 'Borders')!.y === groupFrame(gf.sem, 'Semantic colors')!.y + groupFrame(gf.sem, 'Semantic colors')!.height + 320,
+    ok(pageOverlaps(gf.sem).length === 0 && titlesOn(gf.sem).join(', ') === 'Color, Borders, Fonts' && groupFrame(gf.sem, 'Borders')!.y === sheetFrame(gf.sem, 'Color')!.y + sheetFrame(gf.sem, 'Color')!.height + 320,
       `37: the groups below close up over it, 320 apart (${titlesOn(gf.sem).join(', ')}; ${pageOverlaps(gf.sem).join('; ') || 'no overlap'})`);
 
     // (5) ADOPTION (Q378): a file whose designer grouped the guides by hand. Its "Color ramps" frame, a horizontal auto
     // layout of their own spacing, holds Primary and Neutral; the other guides are loose, drawn before groups. The first run
     // adopts it: no Palettes group is drawn, the loose palettes join it, and its title, position and layout are kept. A
-    // hand-made frame holding guides of two default groups ("Odds and ends": Text and Legacy) is one group, as it is.
+    // hand-made frame holding one of them ("Odds and ends": Legacy) keeps it.
     const ad = await fullFile();
     await draw(ad.api, contract);
-    for (const p of [ad.prim, ad.sem]) {
+    for (const p of [ad.prim]) {
       for (const g of tablesOn(p)) { p.appendChild(g); delete g.pluginData['prism3-style-guide-in-group']; }
       for (const g of pageFrames(p).filter((n) => !n.pluginData['prism3-style-guide'])) g.remove();
     }
@@ -4428,15 +4346,12 @@ const main = async (): Promise<void> => {
     };
     const ramps = hand(ad.prim, 'Color ramps', ['Primary', 'Neutral'], -9000);
     const odds = hand(ad.prim, 'Odds and ends', ['Legacy'], -20000);
-    const textOdd = tableFrame(ad.sem, 'Text')!;
-    odds.appendChild(textOdd);
     const ra = await draw(ad.api, contract);
     const rampNames = ramps.children.filter((k) => k.type === 'FRAME').map((k) => k.name.replace('Style guide — ', ''));
     ok(!groupFrame(ad.prim, 'Palettes') && JSON.stringify(rampNames) === JSON.stringify(['Primary', 'Neutral', 'Core — base', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha'])
       && ramps.x === -9000 && ramps.y === -4000 && ramps.name === 'Color ramps' && ramps.itemSpacing === 48 && ramps.paddingTop === 24 && ramps.children[0].characters === 'Color ramps',
       `37: a hand-made group is adopted: no Palettes drawn, the loose palettes join it at its end, its title, place and layout kept (${rampNames.join(', ')}; ${ramps.x},${ramps.y})`);
-    ok(textOdd.parent === odds && tableFrame(ad.prim, 'Legacy')!.parent === odds && tableFrame(ad.sem, 'Background')!.parent === guidesOf(groupFrame(ad.sem, 'Semantic colors')),
-      `37: a hand-made frame holding guides of two groups keeps both; a guide in no hand group goes to its default group, drawn when missing (Text in ${textOdd.parent?.name}; Background in ${tableFrame(ad.sem, 'Background')!.parent?.parent?.name})`);
+    ok(tableFrame(ad.prim, 'Legacy')!.parent === odds, `37: a guide a designer put in a frame of their own stays there (${tableFrame(ad.prim, 'Legacy')!.parent?.name})`);
     ok(JSON.stringify(ra.groups?.adopted) === JSON.stringify(['Color ramps']) && styleGuideSummary(ra).summary.includes('1 group you made is kept as drawn, with new guides added: Color ramps'),
       `37: the summary names the adopted group (${JSON.stringify(ra.groups?.adopted)})`);
     // Emptied by hand, title and all, a group Prism3 did not draw is never removed: it holds nothing, as an empty group
@@ -4445,24 +4360,6 @@ const main = async (): Promise<void> => {
     for (const k of [...ramps.children]) k.remove();
     await draw(ad.api, contract);
     ok(!ramps.removed && ramps.parent === ad.prim, '37: a hand-made group with no guides left is never removed');
-
-    // (6) A FAMILY WITH NO DEFAULT COUNTERPART sits past Semantic colors' last column in Inverse colors; one with no
-    // inverse leaves its cell below empty.
-    const iv = await fullFile();
-    const four = { 'color:0': { r: 0, g: 0, b: 1, a: 1 }, 'color:1': { r: 0, g: 0, b: 1, a: 1 }, 'color:2': { r: 0, g: 0, b: 1, a: 1 }, 'color:3': { r: 0, g: 0, b: 1, a: 1 } };
-    iv.vars.push({ id: 'VariableID:color:invlink', name: 'pds3/color/inverse/link/primary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: '', valuesByMode: four });
-    await draw(iv.api, contract, { collections: ['color'] });
-    const invGrid = (): N => guidesOf(groupFrame(iv.sem, 'Inverse colors'))!;
-    ok(cellOf(tableFrame(iv.sem, 'Inverse link')) === '0,12' && tableFrame(iv.sem, 'Inverse link')!.parent === invGrid() && cellOf(tableFrame(iv.sem, 'Scrim')) === '0,7' && !invGrid().children.some((k) => k.gridCol === 7),
-      `37: an inverse family with no default sits past Semantic colors' last column, and a default with no inverse leaves its cell below empty (Inverse link ${cellOf(tableFrame(iv.sem, 'Inverse link'))})`);
-    // A new default family drawn later joins the end, and its inverse counterpart, drawn after it, goes under it.
-    iv.vars.push({ id: 'VariableID:color:link', name: 'pds3/color/link/primary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: '', valuesByMode: four });
-    iv.vars.push({ id: 'VariableID:color:invglow', name: 'pds3/color/inverse/glow/primary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: '', valuesByMode: four });
-    iv.vars.push({ id: 'VariableID:color:glow', name: 'pds3/color/glow/primary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: '', valuesByMode: four });
-    await draw(iv.api, contract, { collections: ['color'] });
-    ok(cellOf(tableFrame(iv.sem, 'Link')) === '0,12' && cellOf(tableFrame(iv.sem, 'Inverse link')) === '0,12' && cellOf(tableFrame(iv.sem, 'Glow')) === '0,13' && cellOf(tableFrame(iv.sem, 'Inverse glow')) === '0,13'
-      && tableFrame(iv.sem, 'Inverse glow')!.parent === invGrid(),
-      `37: a new default joins the end, and its inverse moves under it; a new pair takes a new column, inverse under default (Link ${cellOf(tableFrame(iv.sem, 'Link'))}, Inverse link ${cellOf(tableFrame(iv.sem, 'Inverse link'))}, Glow ${cellOf(tableFrame(iv.sem, 'Glow'))}, Inverse glow ${cellOf(tableFrame(iv.sem, 'Inverse glow'))})`);
 
     // (7) THE EFFECT AND GRADIENT STYLES IN FRAMES OF THEIR OWN (#3135, superseding Q6 A for them): each guide sits in its
     // own group frame, the frame the other groups use, stacked last down the semantic page, left-aligned with the groups,
@@ -4493,111 +4390,10 @@ const main = async (): Promise<void> => {
       `37: with no Size=Large header, a group's title uses Size=Medium, and the run says so (${rmh.misses.filter((m) => m.includes('Size=')).join(' / ')})`);
   }
 
-  console.log('38. a group you made gives its inverse guides to Inverse colors (owner decision, 2026-10-19; Q412 A, #2816); a table Prism3 no longer draws is offered, removed only on confirm');
+  console.log('38. a table Prism3 no longer draws is offered, removed only on confirm (Q412 A, #2816)');
   {
     const KEY = 'prism3-style-guide';
     const keyOf = (k: N): string => k.pluginData[KEY] ?? '';
-    const isInv = (k: N): boolean => /\/inverse(\/|$)/.test(keyOf(k));
-    const guideName = (k: N | undefined): string => (k?.name ?? 'none').replace('Style guide — ', '');
-    /** A file whose designer made Semantic colors by hand, after an earlier build drew its guides loose: their own frame,
-     *  ONE horizontal auto-layout row with their own title and spacing, the default guides in an order of their own. */
-    const handMade = async (inverseInRow: boolean): Promise<{ f: Awaited<ReturnType<typeof fullFile>>; row: N; title: N; note: N; defaults: N[]; inverses: N[]; y: number }> => {
-      const f = await fullFile();
-      await draw(f.api, contract);
-      for (const g of tablesOn(f.sem)) { f.sem.appendChild(g); delete g.pluginData['prism3-style-guide-in-group']; }
-      for (const g of pageFrames(f.sem).filter((n) => !n.pluginData[KEY])) g.remove();
-      const colors = tablesOn(f.sem).filter((k) => keyOf(k).startsWith('color|'));
-      // The designer's order, not the plan's.
-      const defaults = colors.filter((k) => !isInv(k)).reverse();
-      const inverses = colors.filter(isInv);
-      const row = new N('FRAME'); row.name = 'Semantic colors'; row.layoutMode = 'HORIZONTAL'; row.primaryAxisSizingMode = 'AUTO'; row.counterAxisSizingMode = 'AUTO'; row.itemSpacing = 96; row.paddingTop = 24; row.x = -7000; row.y = -30000;
-      f.sem.appendChild(row);
-      const title = new N('TEXT'); title.name = 'Title'; title.characters = 'Semantic colors'; row.appendChild(title);
-      for (const g of defaults) row.appendChild(g);
-      // As #2810's first run left the owner's file: every inverse guide appended at the end of the row.
-      if (inverseInRow) for (const g of inverses) row.appendChild(g);
-      // A note of theirs after the guides: their content, which keeps its place after the new grid.
-      const note = new N('FRAME'); note.name = 'sticky note'; note.w = 300; note.h = 200; row.appendChild(note);
-      row.y = -30000;
-      // A group Prism3 drew 320 below the row, where it left it (a designer's note keeps it from being empty): the page's
-      // groups stack from it, so a row that grows taller runs into it unless it moves down with the row.
-      const below = new N('FRAME'); below.name = 'Style guides — Borders'; below.layoutMode = 'VERTICAL'; below.primaryAxisSizingMode = 'AUTO'; below.counterAxisSizingMode = 'AUTO';
-      f.sem.appendChild(below);
-      below.pluginData['prism3-style-guide-group'] = 'borders'; below.pluginData['prism3-style-guide-group-mark'] = `${String(f.sem.id)}|${String(below.id)}`;
-      const memo = new N('FRAME'); memo.name = 'sticky note'; memo.w = 300; memo.h = 200; below.appendChild(memo);
-      below.x = -7000; below.y = row.y + row.height + 320; below.pluginData['prism3-style-guide-group-at'] = `${below.x},${below.y}`;
-      return { f, row, title, note, defaults, inverses, y: row.y };
-    };
-    const gridIn = (row: N): N | undefined => row.children.find((c) => c.pluginData['prism3-style-guide-part'] === 'guides');
-    /** Each inverse guide's cell against its default's: `Inverse text 1,3 under Text 0,3`. */
-    const pairing = (defaults: N[], inverses: N[]): string[] => inverses.map((v) => {
-      const mate = defaults.find((d) => keyOf(d) === keyOf(v).replace('/inverse', ''));
-      return `${guideName(v)} ${cellOf(v)} ${mate ? `under ${guideName(mate)} ${cellOf(mate)}` : 'with no default'}`;
-    });
-    const invGridOf = (f: { sem: N }): N | undefined => guidesOf(groupFrame(f.sem, 'Inverse colors'));
-    /** Each inverse guide in Inverse colors, in its default's column (one with no default past the defaults' last). */
-    const paired = (defaults: N[], inverses: N[], grid: N | undefined, inv: N | undefined): boolean => !!inv && inverses.every((v) => {
-      const mate = defaults.find((d) => keyOf(d) === keyOf(v).replace('/inverse', ''));
-      return v.parent === inv && v.gridRow === 0 && (mate ? mate.parent === grid && v.gridCol === mate.gridCol : v.gridCol! >= defaults.length);
-    });
-
-    // (1) THE MEASURED RESULT OF #2810: the inverse guides at the end of the row. One of them a designer dragged out of the
-    // row before this run: it carries the record of the group it was in.
-    const a = await handMade(true);
-    const out = a.inverses[a.inverses.length - 1];
-    a.f.sem.appendChild(out); out.pluginData['prism3-style-guide-in-group'] = String(a.row.id); out.x = -7000; out.y = -90000;
-    const inRow = a.inverses.filter((v) => v !== out);
-    ok(a.defaults.length > 1 && inRow.length > 1 && a.row.width > 15000, `38: the precondition: one row, ${a.defaults.length} defaults then ${inRow.length} inverse guides, ${a.row.width}px wide`);
-    const r1 = await draw(a.f.api, contract);
-    const grid = gridIn(a.row);
-    ok(a.row.parent === a.f.sem && !a.row.removed && a.row.x === -7000 && a.row.y === a.y && a.row.name === 'Semantic colors' && a.row.layoutMode === 'HORIZONTAL'
-      && a.row.itemSpacing === 96 && a.row.paddingTop === 24 && a.row.children[0] === a.title && a.title.characters === 'Semantic colors' && a.row.children[1] === grid
-      && a.row.children[2] === a.note && a.row.children.length === 3,
-      `38: a group you made keeps its frame, title, place and layout; its defaults go into one grid where the first guide was (${a.row.children.map((c) => c.name).join(', ')}; ${a.row.x},${a.row.y})`);
-    ok(grid?.layoutMode === 'GRID' && grid.gridRowCount === 1 && grid.gridColumnGap === 96 && a.defaults.every((d, i) => d.parent === grid && d.gridRow === 0 && d.gridCol === i),
-      `38: the defaults are one row, in the designer's order, their own spacing kept (${a.defaults.map((d) => `${guideName(d)} ${cellOf(d)}`).join(', ')})`);
-    ok(paired(a.defaults, inRow, grid, invGridOf(a.f)), `38: each inverse guide moved out to Inverse colors, in its default's column, one with no default past the last (${pairing(a.defaults, inRow).join('; ')})`);
-    ok(out.parent === a.f.sem && out.x === -7000 && out.y === -90000, `38: a guide dragged out of the group by hand stays where it was put (${out.parent?.name})`);
-    const below = groupFrame(a.f.sem, 'Borders'), inv = groupFrame(a.f.sem, 'Inverse colors');
-    ok(!!below && !!inv && inv.y === a.row.y + a.row.height + 320 && pageOverlaps(a.f.sem).length === 0 && below.y === inv.y + inv.height + 320,
-      `38: Inverse colors goes 320 below the group, and the group that sat there moves down clear of it, 320 below (Inverse colors at ${inv?.y}, the row ends at ${a.row.y + a.row.height}; Borders at ${below?.y}; ${pageOverlaps(a.f.sem).join('; ') || 'no overlap'})`);
-    ok(JSON.stringify(r1.groups?.rearranged) === JSON.stringify(['Semantic colors'])
-      && styleGuideSummary(r1).summary.includes('1 group now has its inverse guides in Inverse colors, a group of their own below, its title and place kept: Semantic colors')
-      && !/kept as drawn, with new guides added: [^.]*Semantic colors/.test(styleGuideSummary(r1).summary),
-      `38: the summary says the group's inverse guides moved out, once (${JSON.stringify(r1.groups?.rearranged)})`);
-
-    // (2) A RERUN LEAVES THE DESIGNER'S ARRANGEMENT ALONE: the grid is made once; a default moved by hand to another cell
-    // stays there, no second grid is made, and its inverse guide follows it to its new column.
-    const moved = a.defaults[0];
-    // Without the grid (the split did not run) the hand move is skipped; the checks above already failed by name.
-    if (grid) {
-      grid.gridColumnCount = grid.gridColumnCount + 1; grid.gridColumnSizes = Array.from({ length: grid.gridColumnCount }, () => ({ type: 'HUG' }));
-      moved.setGridChildPosition(0, grid.gridColumnCount - 1);
-    }
-    const at = cellOf(moved);
-    const r2 = await draw(a.f.api, contract);
-    const movedInv = inRow.find((v) => keyOf(v).replace('/inverse', '') === keyOf(moved));
-    ok(gridIn(a.row) === grid && a.row.children.length === 3 && cellOf(moved) === at && moved.parent === grid && !r2.groups?.rearranged.length
-      && (!movedInv || cellOf(movedInv) === at),
-      `38: a rerun keeps a guide moved by hand where it was put, rearranges nothing, and its inverse follows it (${guideName(moved)} ${cellOf(moved)}, was ${at}; ${guideName(movedInv)} ${cellOf(movedInv)})`);
-
-    // (3) A NEW PAIR LATER: the default joins the adopted grid, its inverse goes under it in Inverse colors.
-    const four = { 'color:0': { r: 0, g: 0, b: 1, a: 1 }, 'color:1': { r: 0, g: 0, b: 1, a: 1 }, 'color:2': { r: 0, g: 0, b: 1, a: 1 }, 'color:3': { r: 0, g: 0, b: 1, a: 1 } };
-    a.f.vars.push({ id: 'VariableID:color:glow', name: 'pds3/color/glow/primary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: '', valuesByMode: four });
-    a.f.vars.push({ id: 'VariableID:color:invglow', name: 'pds3/color/inverse/glow/primary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: '', valuesByMode: four });
-    await draw(a.f.api, contract);
-    const glow = tableFrame(a.f.sem, 'Glow'), invGlow = tableFrame(a.f.sem, 'Inverse glow');
-    ok(glow?.parent === grid && invGlow?.parent === invGridOf(a.f) && glow.gridRow === 0 && invGlow.gridRow === 0 && invGlow.gridCol === glow.gridCol,
-      `38: a new pair: the default joins a group you made, its inverse goes under it in Inverse colors (Glow ${cellOf(glow)} in ${glow?.parent?.parent?.name}, Inverse glow ${cellOf(invGlow)} in ${invGlow?.parent?.parent?.name})`);
-
-    // (4) ADOPTED THIS RUN: the row holds the defaults only, and the inverse guides are loose, drawn before groups. They
-    // join Inverse colors, and the row's defaults go into one grid, so each inverse guide has its column, in the same run.
-    const b = await handMade(false);
-    await draw(b.f.api, contract);
-    const gb = gridIn(b.row);
-    ok(!!gb && b.defaults.every((d, i) => d.parent === gb && cellOf(d) === `0,${i}`) && paired(b.defaults, b.inverses, gb, invGridOf(b.f)) && b.row.children[0] === b.title,
-      `38: inverse guides that join Inverse colors this run go under their defaults in a group you made too (${pairing(b.defaults, b.inverses).slice(0, 3).join('; ')}…)`);
-
     // (5) THE CLEANUP OFFER: the owner's old single Inverse table, in their own "Inverse" frame, a copy of a table the
     // generator no longer draws (it now draws one per family). The run leaves it, says so, and lists it; it is removed
     // only when the designer confirms it, and only it.
@@ -4683,7 +4479,7 @@ const main = async (): Promise<void> => {
     const all = [...tablesOn(f.prim), ...tablesOn(f.sem)];
     const find = (t: string): N => all.find((w) => w.name === `Style guide — ${t}`)!;
     const inside = (n: N, pred: (c: N) => boolean): N => n.findOne((c: any) => pred(c)) as unknown as N;
-    const edited = find('Neutral'), dragged = find('Accent'), source = find('Success'), named = find('Text');
+    const edited = find('Neutral'), dragged = find('Accent'), source = find('Success'), named = find('Danger');
     const pages = f.api.root.children as unknown as Parameters<typeof untouchedTables>[0];
     const before = await untouchedTables(pages);
     ok(before.length === all.length && all.length === 31, `38b fixture: just drawn, all 31 tables are untouched (${before.length} of ${all.length})`);
@@ -4707,8 +4503,8 @@ const main = async (): Promise<void> => {
     const ids = [...all, copy].map((w) => String(w.id));
     const refused = await removeRetiredTables(f.api, contract, ids);
     ok(refused.removed.length === 0 && all.every((w) => !w.removed), '38b not None: with style guides kept, no table Prism3 draws is removed, whatever is asked');
-    const group = f.sem.children.find((n: any) => n.name === 'Style guides — Inverse colors') as unknown as N;
-    ok(!!group, '38b fixture: the inverse guides sit in their own group');
+    const group = f.sem.children.find((n: any) => n.name === 'Style guide — Inverse color') as unknown as N;
+    ok(!!group, '38b fixture: the inverse tables are a sheet of their own');
     group.name = 'Dark band';
     const done = await removeRetiredTables(f.api, contract, ids, true);
     const left = [...all, copy].filter((w) => !w.removed).map((w) => w.name).sort();
@@ -4734,141 +4530,77 @@ const main = async (): Promise<void> => {
     inside(nameHead, (c) => c.type === 'TEXT').characters = 'Purpose';
     const nameLook = inside(at3('Success'), (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; });
     nameLook.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
-    delete at3('Text').pluginData['prism3-style-guide-name-print'];
+    delete at3('Danger').pluginData['prism3-style-guide-name-print'];
     const free3 = (await untouchedTables(g3.api.root.children as unknown as Parameters<typeof untouchedTables>[0])).map((t) => t.name);
-    ok(free3.length === 28 && !['Neutral', 'Success', 'Text'].some((t) => free3.includes(`Style guide — ${t}`)),
+    ok(free3.length === 28 && !['Neutral', 'Success', 'Danger'].some((t) => free3.includes(`Style guide — ${t}`)),
       `38b name column: a retyped Name header, a restyled Name cell and a table with no print of that column are not offered (${free3.length} of 31)`);
     // A name typed before the Name cell was turned off lives in the record alone.
     const g2 = await fullFile();
     await draw(g2.api, contract, { titleCell: true });
-    const t2 = tablesOn(g2.sem).find((w) => w.name === 'Style guide — Text')!;
+    const t2 = tablesOn(g2.prim).find((w) => w.name === 'Style guide — Danger')!;
     (inside(inside(t2, (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; }), (c) => c.type === 'TEXT')).characters = 'Body copy ink';
     await draw(g2.api, contract, { titleCell: false });
     const free2 = await untouchedTables(g2.api.root.children as unknown as Parameters<typeof untouchedTables>[0]);
     ok(free2.length === 30 && !free2.some((t) => t.id === String(t2.id)), `38b names: with the Name cell turned off since, the table still holds the name, so it is not offered (${free2.length})`);
   }
 
-  console.log('39. the measured file (owner decision, 2026-10-19): inverse guides moved out of a group you made into Inverse colors below it; never clipped; never overlapping');
+  console.log('39. a frame you made around the guides (owner decision, 2026-10-19): never clipped; never overlapping');
   {
-    const KEY = 'prism3-style-guide';
-    const keyOf = (k: N): string => k.pluginData[KEY] ?? '';
     const measured = async () => {
       const f = await fullFile();
-      await draw(f.api, contract);
-      // AS #2818'S RUN LEFT THE OWNER'S PAGE: their own "Semantic colors" frame, a horizontal auto layout FIXED at a width
-      // narrower than what it holds, clipping, inset 161, holding a `Guides` grid of the defaults in row 1 and each inverse
-      // guide under its default in row 2. Their own "Borders" and "Fonts" frames sat just below its bottom edge before the
-      // inverse row was added, so the taller group now runs over both. Prism3's own groups are gone from the page.
-      const ours = groupFrame(f.sem, 'Semantic colors')!, oursInv = groupFrame(f.sem, 'Inverse colors')!;
-      const grid = guidesOf(ours)!;
-      const owner = new N('FRAME'); owner.name = 'Semantic colors'; owner.layoutMode = 'HORIZONTAL'; owner.primaryAxisSizingMode = 'FIXED'; owner.counterAxisSizingMode = 'AUTO';
+      await draw(f.api, contract, { collections: ['core'] });
+      // The owner's own frame around the guides: a horizontal auto layout FIXED at a width narrower than what it holds,
+      // clipping, inset 161. Their "Borders" and "Fonts" frames sit just below its bottom edge, and one of their own beside it.
+      const ours = groupFrame(f.prim, 'Palettes')!, grid = guidesOf(ours)!;
+      const owner = new N('FRAME'); owner.name = 'My palettes'; owner.layoutMode = 'HORIZONTAL'; owner.primaryAxisSizingMode = 'FIXED'; owner.counterAxisSizingMode = 'AUTO';
       owner.clipsContent = true; owner.paddingLeft = 161; owner.paddingRight = 161; owner.paddingTop = 161; owner.paddingBottom = 161; owner.itemSpacing = 0;
-      f.sem.appendChild(owner); owner.x = 0; owner.y = 0;
+      f.prim.appendChild(owner); owner.x = 0; owner.y = 0;
       owner.appendChild(grid);
-      const oneRowH = owner.height;
-      const inverses = guidesOf(oursInv)!.children.slice();
-      grid.gridRowCount = 2; grid.gridColumnSizes = grid.gridColumnSizes.map(() => ({ type: 'HUG' })); grid.gridRowSizes = [{ type: 'HUG' }, { type: 'HUG' }];
-      for (const v of inverses) {
-        const mate = grid.children.find((d) => d.gridRow === 0 && keyOf(d) === keyOf(v).replace('/inverse', ''));
-        grid.appendChildAt(v, 1, mate!.gridCol!);
-      }
+      ours.remove();
       owner.w = grid.width + 322 - 516;
-      ours.remove(); oursInv.remove();
-      const sibling = (name: string, y: number): N => {
-        const n = new N('FRAME'); n.name = name; n.w = 4000; n.h = 1500; f.sem.appendChild(n); n.x = 0; n.y = y; return n;
-      };
-      const borders = sibling('Borders', oneRowH + 200);
-      const fonts = sibling('Fonts', oneRowH + 200 + 1500 + 300);
-      // A retired legacy table in its own frame to the right: left alone (its removal waits on the owner's confirm).
-      const legacy = new N('FRAME'); legacy.name = 'Inverse'; legacy.w = 3000; legacy.h = 2000; f.sem.appendChild(legacy); legacy.x = owner.width + 2000; legacy.y = 0;
-      const clipped = (): number => (owner.x + owner.width - 161) - (owner.x + grid.x + grid.width);
-      return { f, owner, grid, inverses, borders, fonts, legacy, clipped, oneRowH };
+      const height = owner.height;
+      const sibling = (name: string, x: number, y: number): N => { const n = new N('FRAME'); n.name = name; n.w = 2000; n.h = 1500; f.prim.appendChild(n); n.x = x; n.y = y; return n; };
+      const clippedBy = (): number => owner.x + grid.x + grid.width - (owner.x + owner.width - 161);
+      const snap = (): string => pageFrames(f.prim).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
+      return { f, owner, grid, height, sibling, clippedBy, snap };
     };
-    const { f, owner, grid, inverses, borders, fonts, legacy, clipped } = await measured();
-    const want = inverses.length;
-    ok(want === 8 && grid.gridRowCount === 2 && clipped() < 0 && pageOverlaps(f.sem).some((o) => o.startsWith('Semantic colors')) && grid.parent === owner,
-      `39: the precondition: ${want} inverse guides in the second row of a grid in a frame you made, its right column clipped by ${-clipped()}px, the frame over Borders and Fonts`);
-    const [ox, oy, ow] = [owner.x, owner.y, owner.width];
-    const gapBF = fonts.y - (borders.y + borders.height);
-    const r = await draw(f.api, contract);
-    const inv = groupFrame(f.sem, 'Inverse colors');
-    // RULE 1: the inverse guides leave the owner's frame for Inverse colors, its own titled frame directly below it, each
-    // in its default's column; the owner's frame keeps its title, its name and its place, and its grid closes to one row.
-    const leftOf = (n: N): number => { let x = 0; for (let q: N | null = n; q && q.type !== 'PAGE'; q = q.parent) x += q.x; return x; };
-    const cellLeft = (k: N): number => { const g = k.parent!; let x = leftOf(g); for (let c = 0; c < k.gridCol!; c++) x += trackW(g, c) + Number(g.gridColumnGap ?? 0); return x; };
-    const offColumn = inverses.filter((v) => {
-      const mate = grid.children.find((d) => keyOf(d) === keyOf(v).replace('/inverse', ''));
-      return !mate || cellLeft(v) !== cellLeft(mate);
-    });
-    ok(!!inv && inverses.every((v) => v.parent === guidesOf(inv)) && grid.parent === owner && grid.gridRowCount === 1 && grid.children.every((d) => !/\/inverse/.test(keyOf(d)))
-      && inv.children[0]?.findOne((k) => k.name === 'Title')?.characters === 'Inverse colors' && owner.name === 'Semantic colors' && owner.x === ox && owner.y === oy
-      && inv.y === owner.y + owner.height + 320 && offColumn.length === 0 && JSON.stringify(r.groups?.rearranged) === JSON.stringify(['Semantic colors']),
-      `39: the inverse guides move out of the frame you made into Inverse colors, 320 below it, each under its default's column; your frame keeps its title and place (${inverses.filter((v) => v.parent !== guidesOf(inv)).length} left behind; Inverse colors at ${inv?.y}, want ${owner.y + owner.height + 320}; off column: ${offColumn.map((v) => v.name).join(', ') || 'none'})`);
-    // RULE 2: never clipped. The fixed frame grows to fit its grid and stays fixed; Inverse colors hugs its own.
-    const invClip = inv ? (inv.x + inv.width - 160) - (leftOf(guidesOf(inv)!) + guidesOf(inv)!.width) : -1;
-    ok(clipped() >= 0 && owner.width >= ow && owner.primaryAxisSizingMode === 'FIXED' && owner.counterAxisSizingMode === 'AUTO' && invClip >= 0,
-      `39: never clipped: a fixed frame you made grows to fit what it holds and stays fixed, and Inverse colors fits its grid (${owner.width} wide, room ${clipped()}px; Inverse colors room ${invClip}px)`);
-    // RULE 3: never overlap. Borders and Fonts move down clear of Inverse colors, in order, their gap kept; the legacy frame
-    // beside the group is not moved.
-    ok(pageOverlaps(f.sem).length === 0 && !!inv && borders.y === inv.y + inv.height + 320 && fonts.y - (borders.y + borders.height) === gapBF && legacy.x === ow + 2000 && legacy.y === 0,
-      `39: never overlapping: the frames below move down clear of Inverse colors, in order, their gap kept, and a frame beside is left (${pageOverlaps(f.sem).join('; ') || 'no overlap'}; Borders at ${borders.y}, Inverse colors ends at ${inv ? inv.y + inv.height : '?'}; legacy ${legacy.x},${legacy.y})`);
-    // A RERUN IS STABLE: nothing moves, nothing grows.
-    const snap = pageFrames(f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    const r2 = await draw(f.api, contract);
-    const again = pageFrames(f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    ok(again === snap && !r2.groups?.rearranged.length, `39: a rerun moves and resizes nothing (${again === snap ? 'same' : `${snap} → ${again}`})`);
-
-    // A FRAME BESIDE, WITHIN THE GROWTH (owner question on #2827, review of 4be045f4): a frame of the owner's 100px to the
-    // right of their fixed frame, at its top, which the frame's no-clip growth now reaches. It moves right by the growth,
-    // keeping its 100px gap; it is never pushed down, and it never drags Inverse colors off directly below.
+    // NEVER CLIPPED: the fixed frame grows to fit its grid and stays fixed. A FRAME BESIDE, WITHIN THE GROWTH (owner question
+    // on #2827, review of 4be045f4), 100px to its right: it moves right by the growth, keeping its gap, and is never pushed down.
     const m = await measured();
-    const note = new N('FRAME'); note.name = 'RightNote'; note.w = 2000; note.h = 800; m.f.sem.appendChild(note);
-    note.x = m.owner.x + m.owner.width + 100; note.y = 0;
-    m.legacy.x = note.x + note.width + 2000;
-    const [nw0, lx0] = [m.owner.width, m.legacy.x];
-    await draw(m.f.api, contract);
-    const mInv = groupFrame(m.f.sem, 'Inverse colors');
-    const grew = m.owner.width - nw0;
-    ok(grew > 0 && note.y === 0 && note.x === m.owner.x + m.owner.width + 100 && m.legacy.x === lx0 + grew && m.legacy.y === 0
-      && !!mInv && mInv.y === m.owner.y + m.owner.height + 320 && pageOverlaps(m.f.sem).length === 0,
-      `39: a frame beside that the growth reaches moves right by it, keeping its gap, and Inverse colors stays directly below (grew ${grew}; RightNote at ${note.x},${note.y}, want ${m.owner.x + m.owner.width + 100},0; Inverse colors at ${mInv?.y}, want ${m.owner.y + m.owner.height + 320}; ${pageOverlaps(m.f.sem).join('; ') || 'no overlap'})`);
-    const mSnap = pageFrames(m.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    await draw(m.f.api, contract);
-    const mAgain = pageFrames(m.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    ok(mAgain === mSnap, `39: with a frame beside, a rerun moves and resizes nothing (${mAgain === mSnap ? 'same' : `${mSnap} → ${mAgain}`})`);
-
-    // A FRAME BELOW, WITHIN A HEIGHT GROWTH: the owner's frame FIXED in height too, shorter than its one-row grid, with a
-    // caption of theirs 100 under it. The frame grows to fit and pushes the caption down; Inverse colors, placed under the
-    // frame, is never swept along with the caption, so it stays directly below and a rerun moves nothing.
-    const h = await measured();
-    const hh = h.oneRowH - 1000;
+    const note = m.sibling('RightNote', m.owner.width + 100, 0), w0 = m.owner.width;
+    ok(m.clippedBy() > 0, `39: the precondition: the right column is clipped by ${m.clippedBy()}px`);
+    await draw(m.f.api, contract, { collections: ['core'] });
+    ok(m.clippedBy() <= 0 && m.owner.width > w0 && m.owner.primaryAxisSizingMode === 'FIXED' && m.owner.counterAxisSizingMode === 'AUTO' && m.owner.x === 0 && m.owner.y === 0 && m.owner.name === 'My palettes',
+      `39: never clipped: a fixed frame you made grows to fit what it holds and stays fixed, its name and place kept (${w0} → ${m.owner.width} wide)`);
+    ok(note.y === 0 && note.x === m.owner.width + 100 && pageOverlaps(m.f.prim).length === 0, `39: a frame beside that the growth reaches moves right by it, keeping its gap (${note.x},${note.y}, want ${m.owner.width + 100},0)`);
+    const was = m.snap();
+    await draw(m.f.api, contract, { collections: ['core'] });
+    ok(m.snap() === was, `39: a rerun moves and resizes nothing (${m.snap() === was ? 'same' : `${was} → ${m.snap()}`})`);
+    // NEVER OVERLAPPING: the frame FIXED in height too, shorter than its grid, with two frames of theirs below it. It grows,
+    // and they move down clear of it, in order, their gap kept.
+    const h = await measured(), hh = h.height - 1000;
     h.owner.counterAxisSizingMode = 'FIXED'; h.owner.h = hh;
-    const cap = new N('FRAME'); cap.name = 'Caption'; cap.w = 2000; cap.h = 200; h.f.sem.appendChild(cap); cap.x = 0; cap.y = hh + 100;
-    await draw(h.f.api, contract);
-    const hInv = groupFrame(h.f.sem, 'Inverse colors');
-    ok(h.owner.height > hh && !!hInv && hInv.y === h.owner.y + h.owner.height + 320 && cap.y >= h.owner.y + h.owner.height && pageOverlaps(h.f.sem).length === 0,
-      `39: a frame below that a height growth reaches moves down, and Inverse colors stays directly below, never pushed with it (frame ${hh} → ${h.owner.height} tall; Caption at ${cap.y}; Inverse colors at ${hInv?.y}, want ${h.owner.y + h.owner.height + 320}; ${pageOverlaps(h.f.sem).join('; ') || 'no overlap'})`);
-    const hSnap = pageFrames(h.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    await draw(h.f.api, contract);
-    const hAgain = pageFrames(h.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    ok(hAgain === hSnap, `39: with a frame below the growth, a rerun moves and resizes nothing (${hAgain === hSnap ? 'same' : `${hSnap} → ${hAgain}`})`);
+    const cap = h.sibling('Caption', 0, hh + 100), fonts = h.sibling('Fonts', 0, hh + 100 + 1500 + 300);
+    await draw(h.f.api, contract, { collections: ['core'] });
+    ok(h.owner.height > hh && cap.y === h.owner.height + 100 && fonts.y === cap.y + 1800 && pageOverlaps(h.f.prim).length === 0,
+      `39: never overlapping: the frames below move down clear of a frame that grew, in order, their gaps kept (${hh} → ${h.owner.height} tall; Caption at ${cap.y}, Fonts at ${fonts.y}; ${pageOverlaps(h.f.prim).join('; ') || 'no overlap'})`);
   }
 
   console.log('40. a group you made that wraps (#2856): its width is its widest row, never the one-row sum; a frame the one-row sum widened is put back');
   {
-    // AS THE OWNER'S PAGE IS BUILT (#2856): their "Semantic colors" frame is a HORIZONTAL auto layout with wrap on, FIXED
+    // AS THE OWNER'S PAGE IS BUILT (#2856): their frame around the guides is a HORIZONTAL auto layout with wrap on, FIXED
     // wide, hugging its height, padding 240, 48 between items and 96 between rows. Their own `_section-header` sits on
     // the first row and the `Guides` grid wraps below it; the grid is wider than the frame's inside, so it clipped.
     const PAD = 240, GAP = 48, ROWGAP = 96;
     const wrapped = async (width: (headerW: number, gridW: number) => number, fixedHeight?: number) => {
       const f = await fullFile();
-      await draw(f.api, contract);
-      const ours = groupFrame(f.sem, 'Semantic colors')!;
+      await draw(f.api, contract, { collections: ['core'] });
+      const ours = groupFrame(f.prim, 'Palettes')!;
       const grid = guidesOf(ours)!;
-      const owner = new N('FRAME'); owner.name = 'Semantic colors'; owner.layoutMode = 'HORIZONTAL'; owner.layoutWrap = 'WRAP';
+      const owner = new N('FRAME'); owner.name = 'My palettes'; owner.layoutMode = 'HORIZONTAL'; owner.layoutWrap = 'WRAP';
       owner.primaryAxisSizingMode = 'FIXED'; owner.counterAxisSizingMode = 'AUTO'; owner.clipsContent = true;
       owner.paddingLeft = PAD; owner.paddingRight = PAD; owner.paddingTop = PAD; owner.paddingBottom = PAD; owner.itemSpacing = GAP; owner.counterAxisSpacing = ROWGAP;
-      f.sem.appendChild(owner); owner.x = 0; owner.y = 0;
+      f.prim.appendChild(owner); owner.x = 0; owner.y = 0;
       const header = new N('FRAME'); header.name = '_section-header'; header.w = grid.width - 838; header.h = 300;
       owner.appendChild(header); owner.appendChild(grid);
       ours.remove();
@@ -4887,33 +4619,33 @@ const main = async (): Promise<void> => {
     const aw0 = a.owner.width;
     ok(aw0 - 2 * PAD < a.grid.width && a.grid.x === PAD && a.header.x === PAD,
       `40: the precondition: the grid (${a.grid.width}) is wider than the frame's inside (${aw0 - 2 * PAD}) and wraps below the header`);
-    await draw(a.f.api, contract);
+    await draw(a.f.api, contract, { collections: ['core'] });
     const aWant = rule(a);
     ok(a.owner.width === aWant && a.owner.width < oneRow(a) && a.grid.x === PAD && a.header.x === PAD && a.owner.layoutWrap === 'WRAP' && a.owner.primaryAxisSizingMode === 'FIXED',
       `40: a wrapped frame you made grows to its widest row, the grid kept on its own row below the header (${a.owner.width} wide, want ${aWant}; the one-row sum would be ${oneRow(a)}; ${shape(a)})`);
     const aH = PAD + a.header.height + ROWGAP + a.grid.height + PAD;
-    ok(a.owner.height === aH && pageOverlaps(a.f.sem).length === 0,
-      `40: its height is its two rows, ${ROWGAP} apart, and nothing on the page overlaps (${a.owner.height} tall, want ${aH}; ${pageOverlaps(a.f.sem).join('; ') || 'no overlap'})`);
-    const aSnap = pageFrames(a.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    await draw(a.f.api, contract);
-    const aAgain = pageFrames(a.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
+    ok(a.owner.height === aH && pageOverlaps(a.f.prim).length === 0,
+      `40: its height is its two rows, ${ROWGAP} apart, and nothing on the page overlaps (${a.owner.height} tall, want ${aH}; ${pageOverlaps(a.f.prim).join('; ') || 'no overlap'})`);
+    const aSnap = pageFrames(a.f.prim).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
+    await draw(a.f.api, contract, { collections: ['core'] });
+    const aAgain = pageFrames(a.f.prim).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
     ok(aAgain === aSnap, `40: a wrapped frame: a rerun moves and resizes nothing (${aAgain === aSnap ? 'same' : `${aSnap} → ${aAgain}`})`);
 
     // 2. A frame #2827's run already widened to the one-row sum is put back to its widest row, the grid wrapping again.
     const b = await wrapped((hw, gw) => PAD + hw + GAP + gw + PAD);
     ok(b.grid.x === PAD + b.header.width + GAP, `40: the precondition: widened to the one-row sum, the grid sits beside the header (grid x ${b.grid.x})`);
-    await draw(b.f.api, contract);
+    await draw(b.f.api, contract, { collections: ['core'] });
     ok(b.owner.width === rule(b) && b.grid.x === PAD && b.owner.primaryAxisSizingMode === 'FIXED',
       `40: a wrapped frame the one-row sum widened is put back to its widest row, the grid below the header again (${b.owner.width} wide, want ${rule(b)}; ${shape(b)})`);
-    const bSnap = pageFrames(b.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
-    await draw(b.f.api, contract);
-    const bAgain = pageFrames(b.f.sem).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
+    const bSnap = pageFrames(b.f.prim).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
+    await draw(b.f.api, contract, { collections: ['core'] });
+    const bAgain = pageFrames(b.f.prim).map((n) => `${n.name} ${n.x},${n.y} ${n.width}×${n.height}`).join('; ');
     ok(bAgain === bSnap, `40: once put back, a rerun moves and resizes nothing (${bAgain === bSnap ? 'same' : `${bSnap} → ${bAgain}`})`);
 
     // 3. A width of the owner's own, wider than its rows need but not the one-row sum, is kept: never made smaller.
     const c = await wrapped((hw, gw) => PAD + hw + GAP + gw + PAD + 1000);
     const cw0 = c.owner.width;
-    await draw(c.f.api, contract);
+    await draw(c.f.api, contract, { collections: ['core'] });
     ok(c.owner.width === cw0, `40: a wrapped frame you made wider than its rows need is never made smaller (${cw0} → ${c.owner.width})`);
 
     // 4. A FIXED height shorter than the two rows clips the second: it grows to the rows' height (the only case the
@@ -4921,11 +4653,11 @@ const main = async (): Promise<void> => {
     const d = await wrapped((hw) => PAD + hw + 100 + PAD, 500);
     const dH = PAD + d.header.height + ROWGAP + d.grid.height + PAD;
     ok(d.owner.height === 500 && d.owner.height < dH, `40: the precondition: a fixed height (${d.owner.height}) shorter than the two rows (${dH})`);
-    await draw(d.f.api, contract);
+    await draw(d.f.api, contract, { collections: ['core'] });
     ok(d.owner.height === dH && d.owner.counterAxisSizingMode === 'FIXED',
       `40: a wrapped frame with a fixed height grows to its two rows, ${ROWGAP} apart, and stays fixed (${d.owner.height} tall, want ${dH})`);
     const e = await wrapped((hw) => PAD + hw + 100 + PAD, dH + 700);
-    await draw(e.f.api, contract);
+    await draw(e.f.api, contract, { collections: ['core'] });
     ok(e.owner.height === dH + 700, `40: a wrapped frame taller than its rows is never made shorter (${dH + 700} → ${e.owner.height})`);
   }
 
@@ -4958,8 +4690,8 @@ const main = async (): Promise<void> => {
     // (1) A FIRST RUN paints every group frame, on both pages.
     const first = await draw(pf.api, contract);
     const groups = groupsOf();
-    ok(JSON.stringify(groups.map((g) => g.name)) === JSON.stringify(['Style guides — Palettes', 'Style guides — Semantic colors', 'Style guides — Inverse colors', 'Style guides — Effect styles']) && groups.every(painted),
-      `42: a first run paints all 4 group frames (Palettes, Semantic colors, Inverse colors, Effect styles): fill bound to ${FILL_ROLE}, a 1px inside stroke bound to ${STROKE_ROLE}, radius 2 (not: ${groups.filter((g) => !painted(g)).map((g) => `${g.name} ${paintsOf(g)}`).join('; ') || 'none'})`);
+    ok(JSON.stringify(groups.map((g) => g.name)) === JSON.stringify(['Style guides — Palettes', 'Style guides — Effect styles']) && groups.every(painted),
+      `42: a first run paints both group frames (Palettes, Effect styles): fill bound to ${FILL_ROLE}, a 1px inside stroke bound to ${STROKE_ROLE}, radius 2 (not: ${groups.filter((g) => !painted(g)).map((g) => `${g.name} ${paintsOf(g)}`).join('; ') || 'none'})`);
     ok(!first.misses.some((m) => m.includes('Style guide groups')), `42: with both roles in the file, no note about group paints (${first.misses.join('; ')})`);
 
     // (2) THE GUIDE INSIDE A GROUP is not painted as one: the Effect styles guide, in its own group since #3135, stays
@@ -4969,22 +4701,22 @@ const main = async (): Promise<void> => {
       `42: the Effect styles guide inside its group stays unstyled (${paintsOf(eff)})`);
 
     // (3) A SECOND RUN keeps what it painted, and never touches a designer's paints: a fill alone, a stroke alone.
-    const [byFill, byStroke, kept] = [groupFrame(pf.prim, 'Palettes')!, groupFrame(pf.sem, 'Inverse colors')!, groupFrame(pf.sem, 'Semantic colors')!];
+    const [byFill, byStroke] = [groupFrame(pf.prim, 'Palettes')!, groupFrame(pf.sem, 'Effect styles')!];
     byFill.fills = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0.9, g: 0.1, b: 0.1 } }]; byFill.strokes = []; byFill.cornerRadius = 12;
     byStroke.fills = []; byStroke.strokes = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0.1, g: 0.1, b: 0.9 } }]; byStroke.strokeWeight = 4; byStroke.cornerRadius = 0;
-    const before = [byFill, byStroke, kept].map(paintsOf);
+    const before = [byFill, byStroke].map(paintsOf);
     await draw(pf.api, contract);
-    const after = [byFill, byStroke, kept].map(paintsOf);
-    ok(JSON.stringify(after) === JSON.stringify(before), `42: a second run leaves a designer's fill, a designer's stroke and its own paints byte-identical (${before.map((b, i) => (b === after[i] ? 'same' : `${b} → ${after[i]}`)).join(' | ')})`);
+    const after = [byFill, byStroke].map(paintsOf);
+    ok(JSON.stringify(after) === JSON.stringify(before), `42: a second run leaves a designer's fill and a designer's stroke byte-identical (${before.map((b, i) => (b === after[i] ? 'same' : `${b} → ${after[i]}`)).join(' | ')})`);
 
     // (4) A PRISM3 GROUP WITH NO PAINTS (every file drawn before #2953) is painted by the next run, a filtered one too.
-    const old = groupFrame(pf.sem, 'Semantic colors')!;
+    const old = groupFrame(pf.prim, 'Palettes')!;
     old.fills = []; old.strokes = []; old.cornerRadius = 0;
-    await draw(pf.api, contract, { collections: ['color'] });
+    await draw(pf.api, contract, { collections: ['core'] });
     ok(painted(old), `42: a run over a Prism3 group with no paints paints it (${paintsOf(old)})`);
 
     // (4b) A BARE PRISM3 GROUP WITH A DESIGNER'S RADIUS is painted, and its corner is left as the designer set it.
-    const rounded = groupFrame(pf.sem, 'Inverse colors')!;
+    const rounded = groupFrame(pf.sem, 'Effect styles')!;
     rounded.fills = []; rounded.strokes = []; rounded.cornerRadius = 8;
     await draw(pf.api, contract);
     ok(boundId(rounded.fills) === idOf(FILL_ROLE) && boundId(rounded.strokes) === idOf(STROKE_ROLE) && rounded.cornerRadius === 8,

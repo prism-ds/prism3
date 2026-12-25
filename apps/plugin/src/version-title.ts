@@ -27,6 +27,8 @@ export type VersionRun =
   | { run: 'specs'; sets: readonly NamedSet[] }
   /** Clean up's usage panels, or its specs. */
   | { run: 'panels'; specs: boolean; tables?: true }
+  /** #6421: the style-guide tables a person ticked in Clean up, edited ones among them. */
+  | { run: 'tables' }
   /** #5563: Remap's matches, onto the frame or page `name` says. */
   | { run: 'remap'; name: string; matches: number }
   /** #5316 (Q3147.12 A): an agent's node write. The title is the agent's own `version` arg, as sent. */
@@ -47,6 +49,7 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
   if (r.run === 'prune') return { title: `${MARKER} removed stale items`, description: `${engine} Variables, modes, collections and styles the brand no longer emits.` };
   // DRAFT for the owner (#5897): Draw specs, and Clean up's usage panels and specs. #4994: and an agent's removal of the style-guide tables.
   if (r.run === 'specs') return { title: `${MARKER} drew specs`, description: `${engine} Sets: ${r.sets.map((s) => s.set).join(', ')}.` };
+  if (r.run === 'tables') return { title: `${MARKER} removed style guides`, description: `${engine} The tables ticked in Clean up.` };
   if (r.run === 'panels') return { title: `${MARKER} removed ${r.tables ? 'style guides' : r.specs ? 'specs' : 'usage sheets'}`, description: `${engine} Only those nobody edited.` };
   // DRAFT for the owner (#5563): Remap.
   if (r.run === 'remap') return { title: `${MARKER} remapped ${r.name}`, description: `${engine} ${r.matches} ${r.matches === 1 ? 'match' : 'matches'}.` };
