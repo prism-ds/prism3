@@ -13,7 +13,7 @@ somebody set by hand included. Nothing is awaited in between, so #5890's watch f
 Textarea reports 27 false footprint misses.
 
 **How "no left-to-right set changes" is held.** The revision's reach entry is empty, so `lint-executor-reach` draws every
-left-to-right set with the old and the new executor and fails on any difference. For the paste, the 673 payloads of the whole
+left-to-right set with the old and the new executor and fails on any difference. For the paste, the 699 payloads of the whole
 catalog were hashed on `main` and on this branch and are the same bytes; `test-rtl-sets.ts` E keeps the new code out of them.
 
 **The stand-in** learned variable modes that move the type (`scriptModes`), an instance's bound size, and
