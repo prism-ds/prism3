@@ -49,7 +49,7 @@
  * the owner's A) does the same. See `fitBar`.
  */
 import { redrawKept } from '../ui/lever-kit';
-import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
+import { currentMode, firstRun, page, rp, searchHits, searchQuery, searchSets, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
 import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
@@ -1211,9 +1211,12 @@ const searchControl = (cleanups: (() => void)[]): HTMLElement => {
   });
   closeBtn.onclick = close;
   const paint = (): void => {
-    const n = searchHits;
+    // #6350, DRAFT where it says "set": Components counts the sets its list shows, and settings where one matched. Both
+    // together leave "match" out, so the line is no longer than it was and the field keeps its room.
+    const n = searchHits, sets = searchSets;
+    const found = ([[sets, 'set'], [n, 'setting']] as const).flatMap(([k, word]) => (k ? [`${k} ${word}${k === 1 ? '' : 's'}`] : []));
     status.textContent = !searchQuery.trim() || n === null ? ''
-      : n === 0 ? 'No setting on this page matches' : n === 1 ? '1 setting matches' : `${n} settings match`;
+      : found.length > 1 ? found.join(', ') : found[0] ? `${found[0]} match${n + (sets ?? 0) === 1 ? 'es' : ''}` : `No ${sets === null ? 'setting' : 'set'} on this page matches`;
   };
   cleanups.push(subscribe('search:hits', paint));
   // A query left from an earlier frame (the start screen and back) reopens with it, rather than filtering

@@ -2942,7 +2942,7 @@ for (const place of SEARCH_PLACES) {
     for (const q of RAISED_QUERIES) {
       const r = await shows(q, ['lever-raised-surface']);
       const status = await page.evaluate(() => document.querySelector('[data-p3="search-status"]')?.textContent ?? '');
-      ok(r['lever-raised-surface'] && /^\d+ settings? match/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
+      ok(r['lever-raised-surface'] && /\b[1-9]\d* settings?\b/.test(status), `#3093: on Components, searching "${q}" shows Dialog surface (${JSON.stringify({ ...r, status })})`);
     }
   }
   await hooks.fill(page.locator('[data-p3="search-input"]'), '');
@@ -35904,6 +35904,42 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
   } finally { await ctx.close(); }
 }
 } // 6118
+
+if (runs('6350')) {
+console.log(`\n#6350 — Components' search counts sets as sets\n${'='.repeat(78)}`);
+// EXPECTED is typed here, and its number is counted off the list on screen, never read from the page's own count.
+// MUTATION → every status arm, by name: `sets` not passed to `setSearchHits` (domains/components.ts).
+for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['figma', 'light', 1280], ['figma', 'dark', 760], ['figma', 'light', 380]]) {
+  const where = `6350 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, scale: SHOTS ? 2 : 1 });
+  try {
+    await goPlace(page, 'components');
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.need(page, '[data-p3="search-input"]');
+    const find = async (q) => {
+      await hooks.fill(page.locator('[data-p3="search-input"]'), q);
+      await settle(page);
+      return page.evaluate(() => ({ status: document.querySelector('[data-p3="search-status"]')?.textContent, whole: ((n) => n.scrollWidth <= n.clientWidth)(document.querySelector('[data-p3="search-input"]')), sets: [...document.querySelectorAll('[data-p3="components-list"] [data-set]')].filter((n) => n.checkVisibility()).map((n) => n.dataset.set),
+        levers: [...document.querySelectorAll('[data-p3="components-list"] .p3-lever')].filter((n) => n.checkVisibility()).map((n) => n.dataset.p3) }));
+    };
+    const nav = await find('breadcrumb');
+    ok(nav.sets.length > 1 && nav.sets.every((x) => x.includes('breadcrumb')) && !nav.levers.length && nav.status === `${nav.sets.length} sets match`, `${where}: searching "breadcrumb" counts the sets it lists, as sets (${JSON.stringify(nav)})`);
+    // "tab" is in one setting's words too, which shows the shared settings beside the two Tabs sets. The block counts once, as it did.
+    const tabs = await find('tab');
+    ok(JSON.stringify(tabs.sets) === '["tab-item","tabs"]' && tabs.levers.length > 0 && tabs.whole && tabs.status === '2 sets, 1 setting', `${where}: searching "tab" counts the two sets and the setting apart, and the field still shows the word (${JSON.stringify(tabs)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6350-${host}-${w}-${theme}.png`) });
+    const one = await find('avatar');
+    ok(one.status === '1 set matches', `${where}: one set reads "1 set matches" (${JSON.stringify(one)})`);
+    const both = await find('dialog surface');
+    ok(both.status === (both.sets.length ? `${both.sets.length} set${both.sets.length === 1 ? '' : 's'}, 1 setting` : '1 setting matches'), `${where}: a setting that matched is counted as a setting (${JSON.stringify(both)})`);
+    const none = await find('zqxj');
+    ok(none.status === 'No set on this page matches' && !none.sets.length, `${where}: with no match the line speaks of sets (${JSON.stringify(none)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6350
 
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
