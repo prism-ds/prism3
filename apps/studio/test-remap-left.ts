@@ -9,11 +9,13 @@
  * Mutations this fails by name (`state/remap-left.ts`): a list with no answer of its own kept → `kept/…`; a skip not kept → `back/…`; the
  * file's own saved matches filled in on the way back → `back/a value cleared …`; `lost` always 0 → `back/…`; an offer in the same place left
  * listed → `book/one for each frame …`; one of another file taken for this one's → `book/another file …`; `state` before the session is known →
- * `book/early …`; a discard that can't be undone → `book/discard …`; a malformed entry read → `book/what does not read …`.
+ * `book/early …`; a discard that can't be undone → `book/discard …`; a malformed entry read → `book/what does not read …`; a stopped scan's unread matches
+ * counted as lost → `stopped/what it did not reach …`; `unread` left out of `decidedOf` → `stopped/one answer …`; an answered row's old match kept beside
+ * the new one → `stopped/a row that turns up …`.
  */
 import { KEEP_DAYS } from '../plugin/src/kept-edits';
 import { REMAP_COPY, closeness, matchRows, rowNow, savedPicks, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './src/state/remap';
-import { createLeftBook, leftBack, leftOf, readAgain, type Left } from './src/state/remap-left';
+import { createLeftBook, decidedOf, leftBack, leftOf, readAgain, type Left, type Unread } from './src/state/remap-left';
 
 let failed = 0, executed = 0;
 const eq = (a: unknown, b: unknown, label: string): void => {
@@ -38,7 +40,7 @@ const include = { hidden: false, locked: false };
 const values = [val('frame', '#ffffff', [0, 1]), val('frame', '#f0f0f0', [2]), val('text', '#101010', [3])];
 const list = (vs = values, saved: SavedMatch[] = [], t = brand()) => { const scan = scanOf(vs); return { scan, t, rows: matchRows(scan, new Set(), t, include, saved) }; };
 const [white, near, ink] = list().rows as [MatchRow, MatchRow, MatchRow];
-const decided = (picks: Picks, auto = false, l = list(), off: ReadonlySet<'color'> = new Set()) => leftOf({ asked: { scope: 'selection', name: 'Cart' }, scan: l.scan, include, rows: l.rows, off, picks, auto }, 1000);
+const decided = (picks: Picks, auto = false, l = list(), off: ReadonlySet<'color'> = new Set(), unread: Unread = { matches: [], skips: [] }) => leftOf({ asked: { scope: 'selection', name: 'Cart' }, scan: l.scan, include, rows: l.rows, off, picks, auto, unread }, 1000);
 const used: Picks = new Map([[near.key, 'V:background/secondary'], [white.key, null]]);
 
 const left = decided(used, true)!;
@@ -59,6 +61,23 @@ const moved = { ...brand(), variables: brand().variables.map((v) => (v.id === 'V
 eq(come(list(values, [], moved)).slice(1), [1], '#5563 back/nor does a role that is now another color');
 const hand = decided(new Map([[ink.key, 'V:text/secondary']]))!;
 eq(come(list(values, fromFile), hand)[0], [['#ffffff', null, 'Same value'], ['#f0f0f0', null, 'Close · ΔE 0.4'], ['#101010', 'V:text/secondary', come(list(), hand).flat(2)[8]]], '#5563 back/a value cleared from what the file holds stays cleared, and a role chosen over it stands');
+
+// A STOPPED SCAN read the skipped white and nothing else.
+{
+  const l = list([values[0]!]), scan = { ...l.scan, partial: true }, got = leftBack(left, scan, new Set(), l.t, l.rows);
+  eq([got.lost, got.unread.matches.map((m) => m.value), got.unread.skips], [0, ['#f0f0f0', '#101010'], []], '#5563 stopped/what it did not reach is not called a match that no longer fits');
+  const first = list([values[2]!]), skip = leftBack(left, { ...first.scan, partial: true }, new Set(), first.t, first.rows);
+  eq([skip.lost, skip.unread.matches.map((m) => m.value), skip.unread.skips], [0, ['#f0f0f0'], [white.key]], '#5563 stopped/nor is a skip it did not reach let go');
+  const one = decided(new Map([[white.key, 'V:background/primary']]), false, l, new Set(), got.unread)!;
+  eq([one.count, one.matches.map((m) => [m.value, m.role]), one.skips], [3, [['#ffffff', 'b/color/background/primary'], ['#f0f0f0', 'b/color/background/secondary'], ['#101010', 'b/color/text/primary']], []], '#5563 stopped/one answer on the shorter list keeps every match it did not reach');
+  eq(decided(new Map(), false, l, new Set(), got.unread)?.count, 2, '#5563 stopped/and so does clearing that list');
+  eq(come(list(), { ...one, file: 'Shop' } as Left)[1], 0, '#5563 stopped/a whole scan after it has them all again');
+  eq(decided(used, false, list(), new Set(['color']), got.unread), null, '#5563 stopped/the count leaves out an unticked category there too');
+  const all = list();
+  eq(decidedOf({ rows: all.rows, picks: new Map([[near.key, null], [ink.key, 'V:text/secondary']]), auto: false, include, off: new Set(), unread: got.unread }).matches.map((m) => [m.value, m.role]), [['#101010', 'b/color/text/secondary']], '#5563 stopped/a row that turns up later goes by its own answer');
+  eq(decided(new Map(), true, { ...l, rows: [] }, new Set(), got.unread)?.matches.length, 2, '#5563 stopped/a run of the shorter list leaves them kept');
+  eq([1, 2].map(REMAP_COPY.unread), ["1 match wasn't reached before the scan stopped, so it's still kept.", "2 matches weren't reached before the scan stopped, so they're still kept."], '#5563 stopped/the page says they are kept');
+}
 
 eq(REMAP_COPY.leftHint.includes(` ${KEEP_DAYS} days`), true, '#5563 kept/the page says how many days, as the storage has it');
 const offer = (over: object = {}): object => ({ ...left, file: 'Shop', key: 's0.1', sure: true, ...over });

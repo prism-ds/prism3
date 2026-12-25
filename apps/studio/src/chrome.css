@@ -2314,7 +2314,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-remap-to { grid-area: 2 / 1 / auto / -1; }
 .p3-frame[data-w="narrow"] .p3-remap-finish > .p3-btn-primary { flex: 1 1 auto; }
 .p3-frame[data-w="narrow"] .p3-remap-says { display: none; }
-.p3-frame[data-w="narrow"] .p3-remap-changed + .p3-review-hint { display: none; }
+.p3-frame[data-w="narrow"] .p3-remap-changed ~ .p3-review-hint { display: none; }
 
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */

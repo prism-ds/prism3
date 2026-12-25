@@ -6,11 +6,13 @@
  *   · IT IS ONLY EVER OFFERED. Continue scans the same layers again first, since they may have changed, and then fills in what
  *     was matched. A match comes back under the rule a saved one does (`matchRows`): only where its role is still what it was.
  *     What doesn't fit is counted and said.
+ *   · WHAT A STOPPED SCAN DIDN'T REACH IS KEPT, and said as that: nothing shows that it no longer fits. An answer on the shorter list
+ *     keeps it too, and a run of that list leaves it here.
  *   · ONE FOR EACH FRAME. New matches on the same layers take the place of the ones left there before.
  *   · KEPT WHEN SOMEBODY DECIDED SOMETHING. A list that only shows what the file already holds is nothing to lose.
  *   · It goes when a run has changed a layer, when it is discarded, or after its days.
  */
-import { rowNow, keepOf, matchRows, tallyOf, type FoundKey, type Include, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './remap';
+import { groupCategory, rowNow, keepOf, matchRows, type FoundKey, type Include, type LayerScan, type MatchRow, type MatchTargets, type Picks, type SavedMatch } from './remap';
 import { SCOPES, type Scope } from './scan-scope';
 
 /** What a scan read, to read it again: the same layers, whatever is selected by then. */
@@ -22,19 +24,30 @@ export type Left = {
   readonly v: 1; readonly at: number; readonly file: string; readonly name: string; readonly scope: Scope; readonly read: ReadAgain;
   readonly include: Include; readonly off: readonly FoundKey[]; readonly auto: boolean; readonly matches: readonly SavedMatch[]; readonly skips: readonly string[]; readonly count: number;
 };
-type Decided = { readonly asked: { readonly scope: Scope; readonly name: string }; readonly scan: LayerScan; readonly include: Include; readonly rows: readonly MatchRow[]; readonly off: ReadonlySet<FoundKey>; readonly picks: Picks; readonly auto: boolean };
+/** Matches and skips a stopped scan read no layer for. */
+export type Unread = Pick<Left, 'matches' | 'skips'>;
+type Decided = { readonly asked: { readonly scope: Scope; readonly name: string }; readonly scan: LayerScan; readonly include: Include; readonly rows: readonly MatchRow[]; readonly off: ReadonlySet<FoundKey>; readonly picks: Picks; readonly auto: boolean; readonly unread: Unread };
+/** The row a match was made on (`MatchRow.key`). */
+const rowOf = (m: SavedMatch): string => `${m.group}|${JSON.stringify(m.value)}|${m.answer}`;
+
+/** What has been decided: the list's own, and what a stopped scan didn't reach, unless its row has turned up since and has an answer. */
+export const decidedOf = (s: Pick<Decided, 'rows' | 'picks' | 'auto' | 'include' | 'off' | 'unread'>): Pick<Left, 'matches' | 'skips' | 'include' | 'off' | 'auto'> => {
+  const matches = keepOf(s.rows, s.picks, s.auto), skips = s.rows.filter((r) => s.picks.get(r.key) === null).map((r) => r.key), has = new Set([...matches.map(rowOf), ...skips]);
+  return { matches: [...matches, ...s.unread.matches.filter((m) => !has.has(rowOf(m)))], skips: [...skips, ...s.unread.skips.filter((k) => !has.has(k))], include: s.include, off: [...s.off], auto: s.auto };
+};
 
 /** What to keep of a list, or null when it holds nothing that isn't in the file already. */
 export const leftOf = (s: Decided, at: number): Omit<Left, 'file'> | null => {
-  if (!s.auto && s.rows.every((r) => !s.picks.has(r.key) || s.picks.get(r.key) === r.saved)) return null;
-  const count = tallyOf(s.rows.filter((r) => !s.off.has(r.category)), s.picks, s.auto).matched.length;
+  if (!s.auto && !s.unread.matches.length && s.rows.every((r) => !s.picks.has(r.key) || s.picks.get(r.key) === r.saved)) return null;
+  const own = decidedOf(s);
+  const count = own.matches.filter((m) => !s.off.has(groupCategory(m.group))).length;
   if (!count) return null;
-  return { v: 1, at, name: s.asked.name, scope: s.asked.scope, read: readAgain(s.scan), include: s.include, off: [...s.off], auto: s.auto, count,
-    matches: keepOf(s.rows, s.picks, s.auto), skips: s.rows.filter((r) => s.picks.get(r.key) === null).map((r) => r.key) };
+  return { v: 1, at, name: s.asked.name, scope: s.asked.scope, read: readAgain(s.scan), count, ...own };
 };
 
-/** What was left, over a fresh scan's `rows`: each match that still fits and each skip, and how many matches don't. */
-export const leftBack = (left: Pick<Left, 'matches' | 'skips' | 'include'>, scan: LayerScan, own: ReadonlySet<string>, targets: MatchTargets | null, rows: readonly MatchRow[]): { picks: Picks; lost: number } => {
+/** What was left, over a fresh scan's `rows`: each match that still fits and each skip, how many matches don't, and, of a scan that was
+ *  stopped, the ones it read no layer for. */
+export const leftBack = (left: Pick<Left, 'matches' | 'skips' | 'include'>, scan: LayerScan, own: ReadonlySet<string>, targets: MatchTargets | null, rows: readonly MatchRow[]): { picks: Picks; lost: number; unread: Unread } => {
   const fits = new Map(matchRows(scan, own, targets, left.include, left.matches).map((r) => [r.key, r.saved]));
   const picks = new Map<string, string | null>();
   for (const r of rows) {
@@ -43,7 +56,9 @@ export const leftBack = (left: Pick<Left, 'matches' | 'skips' | 'include'>, scan
     else if (to && r.options.some((c) => c.id === to)) picks.set(r.key, to);
   }
   const got = new Set(rows.map((r) => [r, rowNow(r, picks, false).picked] as const).filter(([, c]) => c).map(([r, c]) => JSON.stringify([r.group, r.value, c!.name])));
-  return { picks, lost: left.matches.filter((m) => !got.has(JSON.stringify([m.group, m.value, m.role]))).length };
+  const missing = left.matches.filter((m) => !got.has(JSON.stringify([m.group, m.value, m.role]))), read = new Set(rows.map((r) => r.key));
+  const unread = scan.partial ? { matches: missing.filter((m) => !read.has(rowOf(m))), skips: left.skips.filter((k) => !read.has(k)) } : { matches: [], skips: [] };
+  return { picks, lost: missing.length - unread.matches.length, unread };
 };
 
 /** One entry as the page lists it. `from`: the file it was made in when that isn't surely this one, and whether that has this one's

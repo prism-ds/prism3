@@ -34113,9 +34113,35 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     const off1 = [(await kept())?.gone, await text('remap-undo-discard'), await page.evaluate(() => document.activeElement?.closest('[data-p3="remap-left-row"], [data-p3="page-head"]') !== null)];
     await hooks.click(page.locator('[data-p3="remap-undo-discard"]'));
     ok(JSON.stringify([...off1, (await kept())?.gone]) === JSON.stringify([['s0.2'], 'Undo', true, []]), `${where}: one put aside is let go at once, can be undone, and keeps focus in reach (${JSON.stringify(off1)})`);
+    // A SCAN STOPPED before it reached the 16px (the review of #6549). MUTATIONS (`shell/remap.ts`): `unread` always NONE → the stopped arm;
+    // what was kept dropped by a run of the shorter list → the shorter run arm.
+    step = 'a stopped scan';
+    await postMsg(page, { type: 'remap-left', file: 'Shop', session: 's1', sets: [entry('s0.3', 'Account', { at: Date.now(), read: { from: 'ids', ids: ['9:6'] } })] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="remap-left-row"]').length === 3, null, WAIT).catch(() => {});
+    const goOn = async () => { await hooks.click(page.locator('[data-p3="remap-continue"]').first()); await hooks.need(page, '[data-p3="remap-stop"]', WAIT); };
+    const cutScan = { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'ids', ids: ['9:6'] }, partial: true, coverage: { pages: 1, pagesRead: 1, layers: 1, open: 1, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'm1', place: 0 }], values: [row('color', 'text', '#111111', { kind: 'raw' }, [0])] } };
+    await goOn();
+    await postMsg(page, cutScan);
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    const cutSays = [await text('remap-lost'), await text('remap-unreached')];
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-stopped-${theme}-${w}.png`) });
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await kept();
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    if (await page.locator('[data-p3="remap-use"]').count()) await hooks.click(page.locator('[data-p3="remap-use"]').first());
+    const cutKept = (await kept())?.own;
+    ok(JSON.stringify(cutSays) === JSON.stringify([null, "2 matches weren't reached before the scan stopped, so they're still kept."]) && cutKept?.length === 1 && cutKept[0][2] === 3 && JSON.stringify(cutKept[0][3].map((x) => x[0]).sort()) === '["#111111",16,99]', `${where}: a stopped scan says which matches it didn't reach, and one answer keeps them (${JSON.stringify([cutSays, cutKept])})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    const cutRun = (await kept())?.own;
+    ok(cutRun?.length === 1 && JSON.stringify(cutRun[0][3].map((x) => x[0]).sort()) === '[16,99]', `${where}: and a run of the shorter list leaves them kept (${JSON.stringify(cutRun)})`);
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-discard"]').first());
     await scans();
-    await hooks.click(page.locator('[data-p3="remap-continue"]').first());
-    await hooks.need(page, '[data-p3="remap-stop"]', WAIT);
+    await kept();
+    await goOn();
     const again1 = await scans();
     ok(JSON.stringify(again1) === '[{"from":"ids","ids":["9:7"]}]', `${where}: Continue reads the same layers again, whatever is selected (${JSON.stringify(again1)})`);
     const sevens = (extra = []) => ({ type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'ids', ids: ['9:7'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 2, open: 2, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'm0', place: 0 }, { id: 'm1', place: 0 }],
@@ -34130,7 +34156,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.click(page.locator('[data-p3="remap-auto"]'));
     if (await page.locator('[data-p3="remap-use"]').count()) await hooks.click(page.locator('[data-p3="remap-use"]').first());
     const kept1 = await kept();
-    ok(kept1?.own.length === 1 && kept1.own[0][1] === LONG && kept1.own[0][2] === 2 && JSON.stringify(kept1.gone) === '["s0.1"]', `${where}: each match is kept as it is made, in place of what it went on from (${JSON.stringify(kept1)})`);
+    ok(kept1?.own.length === 1 && kept1.own[0][1] === LONG && kept1.own[0][2] === 2 && JSON.stringify(kept1.gone) === '["s0.3","s0.1"]', `${where}: each match is kept as it is made, in place of what it went on from (${JSON.stringify(kept1)})`);
     // The canvas moves on. The menu that is open stays, and Scan again keeps the matches.
     await hooks.click(page.locator('[data-p3="remap-pick"]').first());
     await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
@@ -34171,10 +34197,14 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.click(page.locator('[data-p3="remap-auto"]'));
     if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
     await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'layer-scan-changed' });
     await postMsg(page, { type: 'refused', code: 'busy', cmd: 'remap', agent: false, held: 'build-components', message: 'Build set is already running. Try again when it finishes.' });
     await hooks.need(page, '[data-p3="remap-not-run"]', WAIT);
     const why = await text('remap-not-run');
+    // A change heard during the run is said once: it is over the list on the way back. MUTATION: taken in the found state only → this arm.
+    const quiet = await text('remap-changed');
     await hooks.click(page.locator('[data-p3="remap-back"]'));
+    ok(await text('remap-changed') === 'Changed since the scan. Your matches stay.', `${where}: a change heard while a refused run was starting is said on the way back to the matches (${JSON.stringify([quiet, await text('remap-changed')])})`);
     ok(why === 'Build set is already running. Try again when it finishes.' && await text('remap-apply') === 'Apply 1 match', `${where}: a run refused while another write holds the file says why, and the matches are still there (${why})`);
     // Away from the page, the end of a run is said by the toast. MUTATION: `quiet` always set, or never (`main.ts`) → the two toast arms.
     await hooks.click(page.locator('[data-p3="remap-apply"]'));
