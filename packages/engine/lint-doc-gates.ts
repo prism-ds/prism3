@@ -718,6 +718,8 @@ export const DECISION_STEP = 'Decide the docs-only exemption (#3698 R4)';
 export const EXEMPTION_IF = "${{ steps.docs-only.outputs.docs_only != 'true' }}";
 export const EXEMPTION_OUTPUT = '${{ steps.docs-only.outputs.docs_only }}';
 export const DOCS_ONLY_SCRIPT = '.github/scripts/docs-only.sh';
+/** #6208: what the roll-up reads each job's result from. A typed-in `{"engine":{"result":"success"}}` passes over any failed job. */
+const AGGREGATOR_NEEDS = '${{ toJSON(needs) }}';
 const DECISION_ENV: Readonly<Record<string, string>> = {
   EVENT: '${{ github.event_name }}', BASE: '${{ github.event.pull_request.base.sha }}', HEAD: '${{ github.event.pull_request.head.sha }}',
 };
@@ -763,6 +765,7 @@ export const exemptionGaps = (tree: YamlValue, script: string): string[] => {
     } else {
       const agg = steps.find((st) => str(st.run) === `bash ${AGGREGATOR_SCRIPT}`);
       if (str((agg?.env as St | undefined)?.DOCS_ONLY) !== EXEMPTION_OUTPUT) problems.push(`\`${k}\` does not pass its own decision to \`${AGGREGATOR_SCRIPT}\` as \`DOCS_ONLY\``);
+      if (str((agg?.env as St | undefined)?.NEEDS) !== AGGREGATOR_NEEDS) problems.push(`\`${k}\` does not hand \`${AGGREGATOR_SCRIPT}\` every job's result as \`NEEDS: ${AGGREGATOR_NEEDS}\``);
       if (agg && steps.indexOf(agg) < at) problems.push(`\`${k}\` runs \`${AGGREGATOR_SCRIPT}\` before its own decision`);
       for (const st of steps) if (carries(st) && !AGGREGATOR_EXEMPT_STEPS.includes(nameOf(st))) problems.push(`\`${k}\` step "${nameOf(st)}" carries the docs-only \`if:\`, and only the steps that read the shards' records may`);
     }
@@ -848,6 +851,11 @@ const EVENT_IN_IF = /github\.event_name|github\.base_ref|github\.head_ref|github
  *  meet are `push-relies.sh`'s, tested by `test-push-relies.sh`. Empty when sound. */
 export const MAIN_PUSH_WORKFLOW = '.github/workflows/main-push.yml';
 export const PUSH_RELIES_SCRIPT = '.github/scripts/push-relies.sh';
+/** The keys `lookup` and `gates` may carry: the job's, its checkout's, its script step's, and that step's `env`. */
+const MAIN_PUSH_KEYS = {
+  lookup: [['runs-on', 'permissions', 'outputs', 'steps'], ['uses', 'with'], ['name', 'id', 'env', 'run'], ['GH_TOKEN']],
+  gates: [['needs', 'if', 'runs-on', 'steps'], ['uses'], ['name', 'env', 'run'], ['NEEDS']],
+} as const;
 export const mainPushGaps = (tree: YamlValue): string[] => {
   const problems: string[] = [];
   const want = (path: string[], value: unknown, why: string): void => {
@@ -871,7 +879,16 @@ export const mainPushGaps = (tree: YamlValue): string[] => {
     if (steps.length !== 2 || last?.run !== `bash ${PUSH_RELIES_SCRIPT} ${mode}` || 'if' in (last ?? {})) problems.push(`\`${job}\` does not check out and then run \`bash ${PUSH_RELIES_SCRIPT} ${mode}\``);
     if ((job === 'gates') && (last?.env as Record<string, YamlValue> | undefined)?.NEEDS !== '${{ toJSON(needs) }}') problems.push('`gates` does not hand the script both results as NEEDS');
     if (job === 'lookup' && last?.id !== 'lookup') problems.push('the lookup step is not `id: lookup`, so its output is empty');
-    for (const st of steps) if ('continue-on-error' in st) problems.push(`\`${job}\` carries \`continue-on-error\``);
+    // #6239: every key of the two jobs, their steps and each step's `env` is typed here, so one that turns a failure green
+    // (`continue-on-error`, on the job or a step) or points the script elsewhere (`PRISM3_API`, its test's stand-in) is named.
+    const [jobKeys, checkout, script, env] = MAIN_PUSH_KEYS[job as keyof typeof MAIN_PUSH_KEYS];
+    const only = (what: string, got: unknown, allowed: readonly string[]): void => {
+      for (const key of Object.keys((got ?? {}) as object)) if (!allowed.includes(key)) problems.push(`\`${job}\`${what} carries \`${key}\`, which is not one of ${allowed.join(', ')}`);
+    };
+    only('', jobs[job], jobKeys);
+    only("'s checkout", steps[0], checkout);
+    only("'s script step", last, script);
+    only("'s script step's env", last?.env, env);
   }
   return problems;
 };
@@ -1822,6 +1839,7 @@ ${IF}        run: npm run sample
 ${DECIDE}      - name: Every gate job succeeded
         env:
           DOCS_ONLY: ${EXEMPTION_OUTPUT}
+          NEEDS: ${AGGREGATOR_NEEDS}
         run: bash ${AGGREGATOR_SCRIPT}
       - name: ${AGGREGATOR_EXEMPT_STEPS[1]}
 ${IF}        run: npm run sample-shards
@@ -1840,6 +1858,8 @@ ${IF}        run: npm run sample-shards
   if (!named(W.replace('  web:\n', "  web:\n    if: ${{ failure() }}\n"), 'job `web` carries `if:')) selfFails.push('the exemption check misses a job that can be skipped whole');
   if (!named(W.replace(DECIDE, DECIDE.replace('pull_request.head.sha', 'pull_request.base.sha')), "`web`'s \"" + DECISION_STEP)) selfFails.push('the exemption check misses a decision made on the wrong SHAs');
   if (!named(W.replace(`          DOCS_ONLY: ${EXEMPTION_OUTPUT}\n`, '          OTHER: x\n'), '`gates` does not pass its own decision')) selfFails.push('the exemption check misses a `gates` job that takes the others at their word');
+  for (const [how, line] of [['typed in', `          NEEDS: '{"engine":{"result":"success"}}'\n`], ['dropped', '']] as const)
+    if (!named(W.replace(`          NEEDS: ${AGGREGATOR_NEEDS}\n`, line), "`gates` does not hand")) selfFails.push(`the exemption check misses a \`gates\` job whose NEEDS is ${how} (#6208)`);
   if (!named(W.replace('Every gate job succeeded\n', `Every gate job succeeded\n${IF}`), '`gates` step "Every gate job succeeded" carries')) selfFails.push('the exemption check misses a `gates` step that skips the roll-up itself');
   if (!named(W, 'no EXEMPT_JOBS', 'nothing\n')) selfFails.push('the exemption check reads a script with no EXEMPT_JOBS line as sound');
 }
@@ -1914,7 +1934,10 @@ jobs:
 // 6e1. THE PUSH TO `main` (#6147): the committed file is sound, and each edit that could let a push pass unrun is named.
 {
   const W = readFileSync(resolve(repo, MAIN_PUSH_WORKFLOW), 'utf8');
+  // An unsound file is reported by name further down; editing it again here can only crash on a key it already has.
+  const unsound = mainPushGaps(parseYamlSubset(W)).length > 0;
   const named = (from: string, to: string, text: string): void => {
+    if (unsound) return;
     const t = W.replace(from, to);
     if (t === W || !mainPushGaps(parseYamlSubset(t)).some((p) => p.includes(text))) selfFails.push(`the main-push check misses ${JSON.stringify(from)} made ${JSON.stringify(to)}`);
   };
@@ -1923,6 +1946,9 @@ jobs:
   named('!cancelled() && ', '', '`jobs.all` is');
   named('uses: ./.github/workflows/ci.yml', 'uses: ./.github/workflows/other.yml', '`jobs.all` is');
   named('if: ${{ always() }}', 'if: ${{ failure() }}', '`jobs.gates.if` is');
+  named('    if: ${{ always() }}\n', '    if: ${{ always() }}\n    continue-on-error: true\n', '`gates` carries `continue-on-error`');
+  named('    outputs:\n', '    continue-on-error: true\n    outputs:\n', '`lookup` carries `continue-on-error`');
+  named('          GH_TOKEN: ', '          PRISM3_API: http://localhost\n          GH_TOKEN: ', "`lookup`'s script step's env carries `PRISM3_API`");
   named('needs: [lookup, all]', 'needs: [lookup]', '`jobs.gates.needs` is');
   named('push-relies.sh decide', 'push-relies.sh lookup', '`gates` does not check out and then run');
   named('      actions: read', '      actions: write', '`jobs.lookup.permissions` is');

@@ -17,7 +17,7 @@ import type { ActionState, SgRunTable } from '../state/host-session';
 import type { StyleGuideCatalog, StyleGuideKind } from '../../../plugin/src/messages';
 import {
   treesOf, defaultOpen, boxOf, countsOf, summaryText, kindsOf, hasLengths, DEFAULT_OPTIONS,
-  keepSelection, savedOf, readSaved, selectionOf, drawnOf, withAdded, withChoice, addKindOf, changedOf, guidesChoiceOf, type GuidesChoice, type SavedStyleGuide, type SgNode, type PageOptions,
+  keepSelection, savedOf, readSaved, selectionOf, drawnOf, withAdded, withChoice, addKindOf, addOf, changedOf, guidesChoiceOf, type GuidesChoice, type SavedStyleGuide, type SgNode, type PageOptions,
 } from '../state/style-guides';
 import { glyph, h, hook, marked, switchEl, type P3Class } from './dom';
 
@@ -48,7 +48,7 @@ export type StyleGuidesLend = {
  *  as the host last said it, `undefined` until the host has answered. `sent` is what a save sends when it is not all of
  *  `rec`: the file keeps its own for the rest (#5817). */
 export type StyleGuidesPageLend = StyleGuidesLend & {
-  readonly settings: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again', sent?: unknown) => void };
+  readonly settings: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again', sent?: unknown, over?: unknown) => void };
 };
 
 // ── the approved words (P12, H4–H10) ──────────────────────────────────────────────────────────────
@@ -84,6 +84,8 @@ const S = {
   restored: false,
   /** #2909: the record last saved, as JSON, so a repaint that changes nothing saves nothing. */
   savedJson: '',
+  /** #5948: the tables the file keeps, as this page last knew them; null until it has. */
+  list: null as readonly string[] | null,
 };
 /** The run line (approved, P12, and #1784's): the table being drawn, counted from 1. */
 const runLine = (at: number, n: number): string => `Drawing table ${at} of ${n}…`;
@@ -122,7 +124,11 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesPageLend, n
   /** Keep the record `next` makes of it: the add's or a choice's, with the notice either shows (#4864). */
   const keep = (cat: StyleGuideCatalog, next: SavedStyleGuide, add: boolean): void => {
     S.savedJson = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
-    settings.save(next, addKindOf(cat, readSaved(settings.saved()), next, add), changedOf(readSaved(settings.saved()), next));
+    const was = readSaved(settings.saved()), kind = addKindOf(cat, was, next, add);
+    S.list = next.list ?? null;
+    if (!add) { settings.save(next, kind, changedOf(was, next)); return; }
+    const { sent, over } = addOf(was, next);
+    settings.save(next, kind, sent, over);
   };
   /** #5410: the file's choice as the page shows it; null until the host has said what the file holds. */
   const choiceNow = (cat: StyleGuideCatalog | null): GuidesChoice | null =>
@@ -146,6 +152,14 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesPageLend, n
   const paint = (): void => {
     refresh();
     const cat = adopt();
+    // #5948: a table the file keeps that this page had not heard of was added in another panel: it is ticked here too, or the
+    // next add would read it as one taken off.
+    const list = settings && cat && S.restored ? readSaved(settings.saved())?.list : undefined;
+    if (cat && list) {
+      const news = S.list ? list.filter((k) => !S.list!.includes(k)) : [];
+      S.list = list;
+      if (news.length) { cat.tables.forEach((t, i) => { if (news.includes(t.key)) S.sel.add(i); }); S.savedJson = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt)); }
+    }
     const r = lend.read();
     const inPage = document.activeElement instanceof HTMLElement && page.contains(document.activeElement);
     const f = inPage ? keyOf(document.activeElement as HTMLElement) : null;

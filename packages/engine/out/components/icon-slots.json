@@ -594,9 +594,8 @@
         "button-destructive",
         "button-neutral",
         "card-number-field",
+        "choice-tile",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -1002,7 +1001,7 @@
       "part": "close",
       "kind": "nested",
       "glyph": "close",
-      "nests": "flush-icon-button-neutral"
+      "nests": "flush-icon-button"
     },
     "banner.toneGlyph": {
       "component": "banner",
@@ -1029,7 +1028,7 @@
       },
       "kind": "nested",
       "glyph": "more-horizontal",
-      "nests": "flush-icon-button-neutral"
+      "nests": "flush-icon-button"
     },
     "breadcrumbs.backGlyph": {
       "component": "breadcrumbs",
@@ -1116,26 +1115,33 @@
       "kind": "drawn",
       "glyph": "minus"
     },
+    "choice-tile.visual": {
+      "component": "choice-tile",
+      "part": "visual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
     "counter.decrement": {
       "component": "counter",
       "part": "decrement",
       "kind": "nested",
       "glyph": "minus",
-      "nests": "flush-icon-button-neutral"
+      "nests": "flush-icon-button"
     },
     "counter.increment": {
       "component": "counter",
       "part": "increment",
       "kind": "nested",
       "glyph": "plus",
-      "nests": "flush-icon-button-neutral"
+      "nests": "flush-icon-button"
     },
     "dialog.close": {
       "component": "dialog",
       "part": "close",
       "kind": "nested",
       "glyph": "close",
-      "nests": "flush-icon-button-neutral"
+      "nests": "flush-icon-button"
     },
     "field-message.errorGlyph": {
       "component": "field-message",
@@ -1175,20 +1181,6 @@
     },
     "flush-icon-button.icon": {
       "component": "flush-icon-button",
-      "part": "icon",
-      "mirror": "per-glyph",
-      "kind": "slot",
-      "default": "placeholder"
-    },
-    "flush-icon-button-destructive.icon": {
-      "component": "flush-icon-button-destructive",
-      "part": "icon",
-      "mirror": "per-glyph",
-      "kind": "slot",
-      "default": "placeholder"
-    },
-    "flush-icon-button-neutral.icon": {
-      "component": "flush-icon-button-neutral",
       "part": "icon",
       "mirror": "per-glyph",
       "kind": "slot",
@@ -1260,6 +1252,7 @@
     "menu-item.leadingVisual": {
       "component": "menu-item",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1342,7 +1335,7 @@
       "part": "close",
       "kind": "nested",
       "glyph": "close",
-      "nests": "flush-icon-button-neutral"
+      "nests": "flush-icon-button"
     },
     "search-field.leadingVisual": {
       "component": "search-field",
@@ -1360,6 +1353,7 @@
     "segmented-control-segment.leadingVisual": {
       "component": "segmented-control-segment",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1404,6 +1398,7 @@
     "tab-item.leadingVisual": {
       "component": "tab-item",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1462,7 +1457,7 @@
       "part": "close",
       "kind": "nested",
       "glyph": "close",
-      "nests": "flush-icon-button-neutral"
+      "nests": "flush-icon-button"
     },
     "toast.successGlyph": {
       "component": "toast",

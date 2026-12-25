@@ -83,7 +83,7 @@ The group label names the decision; the rows carry the short options. Group erro
 
 - **Labels:** The group label names the decision or asks the question ("Shipping method", "How should we contact you?"), abstracting the shared word up so its rows read the short remainder ("Standard", "Express", "Overnight"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.
 - **Errors:** Group-level and specific — "Select a shipping method", stating what is wrong and how to fix it (SC 3.3.3), never "Invalid". The group sets status=error on every option (the danger ring on each) and shows the message once, under the options.
-- **Empty states:** The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data. If a "None" option would corrupt the data model, the choice belongs in a clearable Select instead.
+- **Empty states:** The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data. If the data has no place for "None", save it as no answer.
 
 ### What it holds
 
@@ -97,7 +97,7 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Built from:** `radio-row`, `field-label`, `field-message`
-- **Instead, consider:** `checkbox-group`, `select`, `switch-row`, `segmented-control`, `tag`, `slider`
+- **Instead, consider:** `checkbox-group`, `select`, `switch-row`, `segmented-control`, `tag`, `slider`, `choice-tile-group`
 - **Often used with:** `radio-control`
 - **Replaces:**
   - a bare set of \<input type="radio"> with no shared label or group wiring
@@ -132,7 +132,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

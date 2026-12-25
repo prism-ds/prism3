@@ -1,0 +1,27 @@
+{
+ "id": "hero.skills.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "486bf20200f4628c19319f9be03c1be3f29383e139740dc3c01bddf5ebdb63a6",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "05fd49eae22690475c2156dfc2ef1f8da8b1f8e01a32a946f3f216178b7afb36",
+  "REPORT.md": "419b8c1f48fe98a6391a27b556d7561207b05bf091161f4230e65cafa175f9e8"
+ },
+ "contamination": [],
+ "transcriptSha256": "63b229dbd51f9794876724f5ec1bfe7e926cde050e7ab68d67983d2395dc9d18",
+ "turns": 1,
+ "seconds": 41,
+ "costUsd": 0.255533,
+ "tokens": 56238,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 47525,
+  "cacheRead": 2190,
+  "output": 6521
+ },
+ "calls": {}
+}
