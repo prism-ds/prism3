@@ -23,6 +23,14 @@
   <button class="tool rail-close" type="button" data-menu="close" aria-label="Close menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg></button>
   <h2>Guides</h2>
   <ul>{{guides}}</ul>
+  <h2>Foundations</h2>
+  <ul>
+    <li><a href="{{root}}foundations/color.html">Color</a></li>
+    <li><a href="{{root}}foundations/type.html">Type</a></li>
+    <li><a href="{{root}}foundations/space.html">Space and size</a></li>
+    <li><a href="{{root}}foundations/shape.html">Shape</a></li>
+    <li><a href="{{root}}foundations/motion.html">Motion</a></li>
+  </ul>
   <h2>Components</h2>
   <ul>
     <li><a href="{{root}}components/index.html">All components</a></li>
@@ -139,6 +147,114 @@
 <!-- part:component-specs-say -->the size, spacing, type and color of each part.<!-- /part -->
 <!-- part:specs-title -->{{name}} specs<!-- /part -->
 <!-- part:specs-read -->Reading the names<!-- /part -->
+<!-- part:path-foundations --><a href="{{root}}index.html">Prism3 docs</a> / Foundations / <span aria-current="page">{{text}}</span><!-- /part -->
+<!-- part:tokens-brand -->Brand<!-- /part -->
+<!-- part:tokens-count -->Tokens<!-- /part -->
+<!-- part:tokens-own -->own value<!-- /part -->
+<!-- part:tokens-on -->on<!-- /part -->
+<!-- part:tokens-weight -->weight<!-- /part -->
+<!-- part:tokens-line -->line<!-- /part -->
+<!-- part:tokens-tracking -->tracking<!-- /part -->
+<!-- part:tokens-sample -->The quick brown fox<!-- /part -->
+<!-- part:tokens-singles -->Single colors<!-- /part -->
+<!-- part:tokens-type-lengths -->Space between paragraphs<!-- /part -->
+<!-- part:tokens-col-role -->Role<!-- /part -->
+<!-- part:tokens-col-token -->Token<!-- /part -->
+<!-- part:tokens-col-value -->Value<!-- /part -->
+<!-- part:tokens-col-shown -->Shown<!-- /part -->
+<!-- part:tokens-col-style -->Style<!-- /part -->
+<!-- part:tokens-col-set -->Set in<!-- /part -->
+<!-- part:tokens-mode-light -->Light<!-- /part -->
+<!-- part:tokens-mode-dark -->Dark<!-- /part -->
+<!-- part:tokens-mode-hc-light -->High contrast light<!-- /part -->
+<!-- part:tokens-mode-hc-dark -->High contrast dark<!-- /part -->
+<!-- part:tokens-using -->Using them<!-- /part -->
+<!-- part:tokens-using-note -->In CSS.<!-- /part -->
+<!-- part:tokens-color-title -->Color<!-- /part -->
+<!-- part:tokens-color-lede -->A brand pins a few colors. The engine builds a ramp from each, then assigns steps to roles so that text and fills clear their contrast floor in every mode.<!-- /part -->
+<!-- part:tokens-color-palette -->Palette<!-- /part -->
+<!-- part:tokens-color-palette-note -->The ramps the roles draw from.<!-- /part -->
+<!-- part:tokens-color-text -->Text and icons<!-- /part -->
+<!-- part:tokens-color-text-note -->Each role in each mode. Its contrast is with the color it stands on in the sample.<!-- /part -->
+<!-- part:tokens-color-surfaces -->Surfaces<!-- /part -->
+<!-- part:tokens-color-surfaces-note -->The page, and what sits on it.<!-- /part -->
+<!-- part:tokens-color-borders -->Borders<!-- /part -->
+<!-- part:tokens-color-borders-note -->Decorative lines, and the ones that must be seen.<!-- /part -->
+<!-- part:tokens-color-controls -->Controls<!-- /part -->
+<!-- part:tokens-color-controls-note -->Buttons, fields and everything a person presses, in each state.<!-- /part -->
+<!-- part:tokens-color-over -->Over a page or a picture<!-- /part -->
+<!-- part:tokens-color-over-note -->See-through layers.<!-- /part -->
+<!-- part:tokens-color-inverse -->Inverse<!-- /part -->
+<!-- part:tokens-color-inverse-note -->The same roles on a band of the opposite kind: dark on a light page, light on a dark one.<!-- /part -->
+<!-- part:tokens-color-gradients -->Gradients<!-- /part -->
+<!-- part:tokens-color-gradients-note -->Opt-in.<!-- /part -->
+<!-- part:tokens-color-using -->Bind a layer or a style to a role, never to a ramp step. A role keeps its name when the brand or the mode changes; a step doesn't keep its job.<!-- /part -->
+<!-- part:tokens-color-css -->color: var(--{{root}}-color-text-primary);
+background: var(--{{root}}-color-background-primary);
+border-color: var(--{{root}}-color-border-secondary);<!-- /part -->
+<!-- part:tokens-type-title -->Type<!-- /part -->
+<!-- part:tokens-type-lede -->A style sets the face, size, weight, line height and tracking together. Components bind a style by name, never a size by itself.<!-- /part -->
+<!-- part:tokens-type-styles -->Text styles<!-- /part -->
+<!-- part:tokens-type-styles-note -->Shown up to 48 pixels, in the brand's own face where this device has it.<!-- /part -->
+<!-- part:tokens-type-faces -->Faces<!-- /part -->
+<!-- part:tokens-type-faces-note -->The families, and what each is for.<!-- /part -->
+<!-- part:tokens-type-scale -->Scale<!-- /part -->
+<!-- part:tokens-type-scale-note -->The sizes, weights, line heights and tracking the styles draw from.<!-- /part -->
+<!-- part:tokens-type-using -->One token sets the whole style, so a brand that changes its scale changes the text with it.<!-- /part -->
+<!-- part:tokens-type-css -->p {
+  font: var(--{{root}}-type-body-md-default);
+}<!-- /part -->
+<!-- part:tokens-space-title -->Space and size<!-- /part -->
+<!-- part:tokens-space-lede -->One spacing scale for padding and gaps, and one set of control heights. Components bind these by name, never as a number.<!-- /part -->
+<!-- part:tokens-space-space -->Space<!-- /part -->
+<!-- part:tokens-space-space-note -->Padding and gaps.<!-- /part -->
+<!-- part:tokens-space-heights -->Control height<!-- /part -->
+<!-- part:tokens-space-heights-note -->The height of a button or a field.<!-- /part -->
+<!-- part:tokens-space-parts -->Marks and icons<!-- /part -->
+<!-- part:tokens-space-parts-note -->Checkboxes, switches and icons.<!-- /part -->
+<!-- part:tokens-space-layout -->Layout<!-- /part -->
+<!-- part:tokens-space-layout-note -->Columns, breakpoints and page widths.<!-- /part -->
+<!-- part:tokens-space-steps -->Pixel steps<!-- /part -->
+<!-- part:tokens-space-steps-note -->What the scales above draw from.<!-- /part -->
+<!-- part:tokens-space-using -->Bind padding and gaps to a space token, and a control's minimum height to a size token.<!-- /part -->
+<!-- part:tokens-space-css -->.button {
+  min-height: var(--{{root}}-size-md-height);
+  padding: var(--{{root}}-space-100) var(--{{root}}-space-200);
+  gap: var(--{{root}}-space-100);
+}<!-- /part -->
+<!-- part:tokens-shape-title -->Shape<!-- /part -->
+<!-- part:tokens-shape-lede -->Corners, line widths and shadows. A brand sets how round it is once, and every component follows.<!-- /part -->
+<!-- part:tokens-shape-radius -->Corners<!-- /part -->
+<!-- part:tokens-shape-radius-note -->From square to a capsule.<!-- /part -->
+<!-- part:tokens-shape-widths -->Lines<!-- /part -->
+<!-- part:tokens-shape-widths-note -->Borders and the focus ring.<!-- /part -->
+<!-- part:tokens-shape-shadows -->Shadows<!-- /part -->
+<!-- part:tokens-shape-shadows-note -->From the page up.<!-- /part -->
+<!-- part:tokens-shape-effects -->Blur and opacity<!-- /part -->
+<!-- part:tokens-shape-effects-note -->For glass and see-through layers.<!-- /part -->
+<!-- part:tokens-shape-using -->Bind a corner, a line and a shadow by name.<!-- /part -->
+<!-- part:tokens-shape-css -->.card {
+  border: var(--{{root}}-border-width-hairline) solid var(--{{root}}-color-border-primary);
+  border-radius: var(--{{root}}-radius-lg);
+}<!-- /part -->
+<!-- part:tokens-motion-title -->Motion<!-- /part -->
+<!-- part:tokens-motion-lede -->A preset pairs a duration with an easing for one kind of change. Components name the preset, so a brand changes its tempo in one place.<!-- /part -->
+<!-- part:tokens-motion-presets -->Presets<!-- /part -->
+<!-- part:tokens-motion-presets-note -->What a component names.<!-- /part -->
+<!-- part:tokens-motion-durations -->Durations<!-- /part -->
+<!-- part:tokens-motion-durations-note -->And what each becomes when a person asks for less motion.<!-- /part -->
+<!-- part:tokens-motion-easings -->Easings<!-- /part -->
+<!-- part:tokens-motion-easings-note -->By what the change does.<!-- /part -->
+<!-- part:tokens-motion-springs -->Springs<!-- /part -->
+<!-- part:tokens-motion-springs-note -->With a CSS form of each.<!-- /part -->
+<!-- part:tokens-motion-steps -->Time steps<!-- /part -->
+<!-- part:tokens-motion-steps-note -->What the durations draw from.<!-- /part -->
+<!-- part:tokens-motion-using -->Name the preset's duration and easing together.<!-- /part -->
+<!-- part:tokens-motion-css -->transition: background-color
+  var(--{{root}}-motion-preset-state-duration)
+  var(--{{root}}-motion-preset-state-easing);<!-- /part -->
+<!-- part:tokens-source -->  <a href="https://github.com/prism-ds/prism3/blob/main/packages/engine/out/{{brand}}.tokens.json">The same tokens as JSON, on GitHub: {{brand}}.tokens.json</a>
+<!-- /part -->
 <!-- part:missing --><div class="head plain">
 <h1>Page not found</h1>
 <p class="lede">Nothing is at this address. It may be mistyped, or the page may have moved.</p>

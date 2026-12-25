@@ -2731,9 +2731,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 // In the plugin a motion edit is not stored anywhere until Update file's Theme step posts `apply-theme` with the brand,
 // which the main thread writes as variables and animation styles and stores in the file (`persistInput`). So the
 // panel's own end of that path is the subject here: a preset slot picked on the levers, a brand curve added, and a
-// track override set from the stage's timeline, each through its own control, must all be in the brand the Theme step
-// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow and the stage sits behind
-// Preview. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
+// track override set under All details, each through its own control, must all be in the brand the Theme step
+// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
 //
 // Independence (docs/34): EXPECTED is the `motionPersonality` typed here: each edit's path and value, from the
 // approved writes (#4701, #4724: a track key written whole, a new curve a copy of `standard`, [0.2, 0, 0, 1]). ACTUAL is
@@ -2755,7 +2754,8 @@ for (const w of [1280, 380]) {
   if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
   else await hooks.click(page.locator('[data-p3="tab-motion"]'));
   await hooks.need(page, '[data-p3="motion-levers"]');
-  // A preset slot, from its picker.
+  // A preset slot, from its picker, under All details (#5484, Q-MO7 A).
+  await hooks.click(page.locator('[data-p3="motion-details"]'));
   await hooks.click(page.locator('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]'));
   await hooks.need(page, '[data-p3="value-picker"]');
   await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
@@ -2764,15 +2764,8 @@ for (const w of [1280, 380]) {
   await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'brisk');
   await hooks.click(page.locator('[data-p3="curve-add"]'));
   await hooks.need(page, '[data-p3="curve-row"]');
-  // A track override, from the stage's timeline: toast enter's transform slides 32px.
-  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="fade"]'));
-  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-  await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="fade"]');
-  // The pane draws chips until its width is measured, then a menu where it is narrow, so wait for that before choosing.
-  await hooks.need(page, '[data-p3="motion-preview"][data-fit]');
-  if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
-  else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
-  await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+  // A track override: toast enter's transform slides 32px, and the stage shows the toast.
+  await hooks.selectOption(page.locator('[data-p3="motion-track-pattern"]'), 'toast/enter');
   await hooks.need(page, '[data-p3="motion-track-distance"]');
   await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
   await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
@@ -2788,6 +2781,46 @@ for (const w of [1280, 380]) {
   const WANT = { presets: { surface: { duration: 'duration.slow' } }, curves: { brisk: [0.2, 0, 0, 1] }, patterns: { 'toast/enter': { 'toast.transform': { distance: 'space.400' } } } };
   ok(sent.length === 1 && JSON.stringify(sent[0]) === JSON.stringify(WANT),
     `${at}: Update file's Theme step posts the motion edits made in the panel: a preset slot, a brand curve and a track override — posted ${JSON.stringify(sent)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #5484: Motion's first view, in the panel: Speed, Feel and a tile's stepper are what Apply Theme writes ───────────────────
+//
+// The three controls a person meets first, each pressed once at the panel's default size and at its 380 floor, must all be in the
+// brand Update file's Theme step posts; the steps before them that only choose (a tile, All details and back) must not be.
+// Independence (docs/34): EXPECTED is the `motionPersonality` typed here: Snappy, the approved Lively set, and pop one step
+// longer than its default (fast → normal). ACTUAL is the message the bundle posts toward the main thread.
+// MUTATION: the stepper writing nothing, or Feel's set written without its spring → `#5484 <w>: Update file's Theme step posts …`.
+for (const w of [1280, 380]) {
+  const at = `#5484 ${w}`;
+  const { page, errors } = await openPanel();
+  await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
+  await page.evaluate(() => {
+    window.__applied = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage; if (m && m.type === 'apply-theme') window.__applied.push(JSON.parse(JSON.stringify(m.input))); });
+  });
+  const narrow = w === 380;
+  await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="rail-theme"]'));
+  if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
+  else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="motion-wall"]');
+  // Only choosing: a tile, then All details and back.
+  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
+  await hooks.click(page.locator('[data-p3="motion-details"]'));
+  await hooks.click(page.locator('[data-p3="motion-details-back"]'));
+  await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+  await hooks.click(page.locator('[data-p3="feel-lively"]'));
+  await hooks.click(page.locator('[data-p3="preset-longer-own"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="preset-tweak-reset"]'), null, { timeout: 5000 }).catch(() => {});
+  await openUpdate(page);
+  await tickTheme(page);
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__applied.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const sent = await page.evaluate(() => window.__applied.map((i) => { const m = i.motionPersonality ?? {}; return { tempo: m.tempo ?? null, easingRoles: m.easingRoles ?? null, move: m.presets?.move ?? null, pop: m.presets?.pop ?? null, others: Object.keys(m.presets ?? {}).length }; }));
+  const WANT = [{ tempo: 'snappy', easingRoles: { default: 'expressive' }, move: { easing: 'spring.bouncy' }, pop: { duration: 'duration.normal' }, others: 2 }];
+  ok(JSON.stringify(sent) === JSON.stringify(WANT), `${at}: Update file's Theme step posts Speed, Feel and the stepper's step, and nothing for a tile chosen — posted ${JSON.stringify(sent)}`);
   ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
