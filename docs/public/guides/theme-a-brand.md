@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the rail's areas and Update file for #3264). -->
 
-Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#036e337a --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
+Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#2eab50d5 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
 Everything in this guide works in both places. Writing the brand to a Figma file is covered in [Write the theme to a Figma file](apply-a-theme.md).
 
 ## Start a brand
@@ -50,7 +50,7 @@ On **Palettes**, your colors are pinned as anchors on their ramps and never shif
 
 ## Add Arabic type
 
-Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files don't hold Arabic text styles yet. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
+Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->

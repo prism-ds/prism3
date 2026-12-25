@@ -25,7 +25,7 @@ import { componentSpecsFileNames, downloadComponentSpecs } from './state/compone
 import { exportState, forgetFailed, runExport } from './state/export-run';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
-import type { PruneHold } from '../../plugin/src/messages';
+import type { PruneHold, SetResult } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
 import { afterFrame } from './ui/next-task';
@@ -33,6 +33,7 @@ import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
+import { caret } from './preview/sections/kit';
 import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
@@ -47,7 +48,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
+import { brandFor, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
 import { keeps } from '../../plugin/src/output-choice';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
 import type { BarActions, BarView, ExportRow, ExportView } from './shell/bar';
@@ -472,6 +473,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'refused' && !m.agent && AGENT_OP[m.cmd] === 'components') runRefused(m.message);
   // #3170 part 2: the status strip hears the run, and the read after open, before the step can end.
   if (PRISM3_HOST === 'figma') stripHears(m);
+  // #6419: the run's first version is the one that brings back everything it changed.
+  if (m.kind === 'version-saved' && updateRun && activityRun && !activityRun.version) activityRun = { ...activityRun, version: m.title };
   // #2909: Update file's run moves to its next step on the verdict of the one out, before this message's topics fire.
   if (PRISM3_HOST === 'figma') advanceUpdate(m, prev);
   // #3081 Q810 A: a write's verdict, or a fresh read of the file's sets, may change what Update file would change.
@@ -605,7 +608,10 @@ const tokenTableEl = (rows: Array<{ name: string; cells: Array<HTMLElement | str
   for (const c of cols) thead.append(el('th', 'mcol', c));
   table.append(thead);
   for (const r of rows) {
-    const tr = el('tr'); tr.append(el('td', 'pair mono', r.name));
+    // The name may break after a dot, where the narrow panel lets it wrap (`styles.css`, #5484).
+    const name = el('td', 'pair mono');
+    r.name.split(/(?<=\.)/).forEach((part, i) => { if (i) name.append(el('wbr')); name.append(part); });
+    const tr = el('tr'); tr.append(name);
     if (r.name === target) { hook(tr, 'token-row-target'); tr.tabIndex = -1; tr.classList.add('tok-target'); }
     for (const c of r.cells) { const td = el('td', 'mcol'); if (typeof c === 'string') td.textContent = c; else td.append(c); tr.append(td); }
     table.append(tr);
@@ -884,7 +890,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   // would otherwise be an invisible swatch.
   const sw = el('span', 'sg-surfsw');
   sw.style.background = paint(cur, surf.key);
-  row.append(sw, sel);
+  row.append(sw, caret(sel));
   // The resolved path uses the same token pill as every other path on the page, underneath rather
   // than trailing the control — it describes the selection, so it reads as a caption to it.
   stack.append(row, sgPill(surf.key));
@@ -1893,7 +1899,9 @@ let activityRun: { readonly n: number; readonly steps: readonly StepKey[]; reado
   /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
   readonly took?: string | null;
   /** #5866: the toast's words for it, whether the person stopped it, and whether it left something to look at. */
-  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean } | null = null;
+  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
+  /** #6419: how each set the update reached went, and the title of the first version the run saved, its way back. */
+  readonly results?: readonly SetResult[]; readonly version?: string } | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
 const OP_OF_STEP: Readonly<Record<StepKey, OpKey>> = { setup: 'filesetup', theme: 'apply', update: 'components', sets: 'components', guides: 'styleguide', specs: 'specs', cover: 'components' };
@@ -1901,7 +1909,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look,
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results),
     steps: r.steps.map((step, i) => {
       const title = STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -2318,7 +2326,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #4859 (option C, replacing Q3170.6 A): the strip draws no result line. The run's words, tone and elapsed time go to
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
-    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length }) : null;
+    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results) }) : null;
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
@@ -2408,7 +2416,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
   // as past a To add step with problems (#3308). A set that stopped or was refused, or a stop asked for, still ends it.
-  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (m.look && activityRun) activityRun = { ...activityRun, look: true }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null); return; }
+  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null); return; }
   // The build queue posts its sets one after another (`runAfterResult`); the step ends with the queue.
   // #3308: a queue that built every set, some with problems, did all it was asked: the run goes on (`warn`). A set that
   // failed, or a stop that left sets unbuilt, still ends it.
