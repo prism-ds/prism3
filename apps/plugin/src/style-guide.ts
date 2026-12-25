@@ -2974,7 +2974,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   };
   // The text styles come first on Type, before the roles they are made of, and the grids before the container widths.
   const order = new Map(fullPlan.tables.map((t, i) => [t.key, t.type === 'typography' || t.type === 'grid' ? -1 : i]));
-  const drawSection = async (t: SgTable, page: SgPage, around: { next: readonly SgTable[]; refused: readonly SgTable[]; now: boolean }): Promise<boolean> => {
+  const drawSection = async (t: SgTable, page: SgPage, around: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean }): Promise<boolean> => {
     let wrap = markedOn(page, TABLE_KEY).find((n) => readRecord(n, TABLE_KEY) === t.key && isSheetLook(n) && isMine(n, page)) ?? null;
     const created = !wrap;
     if (!wrap) {
@@ -2999,6 +2999,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
     writeRecord(wrap, PRINT_KEY, await during('record', () => tablePrint(wrap!)));
+    // A section whose old rows waited for this one is whole now.
+    for (const w of sheet.settled) { sheet.settled.delete(w); writeRecord(w, PRINT_KEY, await tablePrint(w)); }
     await during('old table', async () => { for (const f of earlierOf(page, t.key)) await retireEarlier(f, page); });
     out.push({ key: t.key, title: t.title, page: t.page, rows: t.rows.length, ...(created ? { status: 'created' } : { status: 'updated', diff: diffRows(was, after) }) });
     drawnOn.add(page);
@@ -3036,13 +3038,16 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   /** The tables in the order they are drawn. One goes to the end, once, where a row with a note has moved to a later one (#6524):
    *  the old row keeps the note until the new one has it. */
   const queue = plan.tables.map((_, i) => i), putOff = new Set<number>(), refused: SgTable[] = [];
+  /** The tables a filtered run leaves alone that the file has drawn. */
+  const mine = new Set(plan.tables.map((t) => t.key)), others = fullPlan.tables.filter((t) => !mine.has(t.key));
+  const outside = others.filter((t) => { const p = pages.get(t.page); return !!p && markedOn(p, TABLE_KEY).some((n) => readRecord(n, TABLE_KEY) === t.key && isSheetLook(n)); });
   for (let done = 0; queue.length;) {
     const i = queue.shift()!, t = plan.tables[i];
     const started = Date.now();
     run.onTable?.({ index: i, status: 'drawing' });
     try {
       const next = queue.map((k) => plan.tables[k]).filter((x) => pages.has(x.page) && ready(x));
-      if (!await drawTable(t, { next, refused, now: putOff.has(i) })) { putOff.add(i); queue.push(i); continue; }
+      if (!await drawTable(t, { next, refused, outside, now: putOff.has(i) })) { putOff.add(i); queue.push(i); continue; }
       const o = out[out.length - 1];
       run.onTable?.(o?.key === t.key && o.status === 'skipped' ? { index: i, status: 'failed', reason: SKIP_REASON(t, o.reason) } : { index: i, status: 'done' });
     } catch (e) {
@@ -3351,7 +3356,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
-  const notKept = sheet.left();
+  const notKept = sheet.notKept;
   // #5136: each layer a position could not be worked out for, by name, once.
   const notPlaced = unplacedMiss(unplaced);
   if (notPlaced) misses.push(notPlaced);

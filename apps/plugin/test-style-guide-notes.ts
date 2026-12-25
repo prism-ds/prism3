@@ -18,7 +18,8 @@
  * the PR.
  */
 import { readFileSync } from 'node:fs';
-import { wholeFile, type DocsHost } from './docs-shim';
+import { brandTheme, parseDesignMd } from '@prism3/engine';
+import { arabicFiles, wholeFile, type DocsHost } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
 import { planStyleGuide, readCatalog, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
@@ -156,6 +157,59 @@ for (const moved of [false, true]) {
   eq([linksOf(named(example(), 'Caption')), notesIn(f).length, lines(r)], [[['md', 'https://example.com']], 5, []], 'kept/a link on a shape\'s caption, and nothing twice');
 }
 
+// -- layers a block's record doesn't name -----------------------------------------------------------------------------------
+{
+  // A row somebody duplicated, with a note on the copy, and one on a layer that is nobody's row.
+  const f = file(/color\/text\//);
+  await run(f, TEXT);
+  const old = row(section(f, 'Text'), 'text/secondary'), copy = old.mainComponent.createInstance(), box = f.host.api.createFrame();
+  copy.name = old.name; copy.annotations = [{ label: 'On the copy' }]; old.parent.insertChild(5, copy);
+  box.name = 'My box'; box.annotations = [{ label: 'On my box' }]; old.parent.appendChild(box);
+  const r = await run(f, TEXT);
+  eq([noteOf(row(section(f, 'Text'), 'text/secondary')), notesIn(f).length], [[{ label: 'On the copy' }], 1], 'kept/a note on a duplicated row goes to the row it is a copy of');
+  eq(lines(r), ['The note “On my box” on My box couldn’t be kept: Prism3 can’t tell which row it was on'], 'gone/a note on a layer that shows no token is named');
+}
+{
+  // A sheet whose layers all have new ids, as on a duplicated page: the record names none of them.
+  const renumber = (f: File): void => { for (const b of all(f, (n) => Object.keys(n._data).some((k) => k.endsWith('-shows')))) { const k = Object.keys(b._data).find((x) => x.endsWith('-shows'))!, v = JSON.parse(b._data[k]); v.r.forEach((x: Any) => { x[0] = `9${x[0]}`; }); b._data[k] = JSON.stringify(v); } };
+  const f = file(/color\/text\/|\/radius\//), o = { tables: ['Text', 'Radius'] }, color = f.host.cols.find((c) => c.name === 'color')!;
+  await run(f, o);
+  const text = (): Any => section(f, 'Text').children[0], shape = (): Any => section(f, 'Radius').findAll((n: Any) => /\/radius\/md$/.test(n.name))[0];
+  row(text(), 'text/secondary').annotations = [{ label: 'a' }]; named(row(text(), 'text/secondary'), 'Mark', 1).annotations = [{ label: 'b' }];
+  text().annotations = [{ label: 'c' }]; text().children[1].annotations = [{ label: 'd' }]; shape().annotations = [{ label: 'e' }]; named(section(f, 'Radius'), 'Stage').annotations = [{ label: 'f' }];
+  renumber(f); toEnd(f, 'text/primary'); toEnd(f, '/radius/md');
+  color.modes.shift(); color.defaultModeId = 'color:1';
+  const r = await run(f, o);
+  eq([row(text(), 'text/secondary'), named(row(text(), 'text/secondary'), 'Mark', 0), text(), text().children[1], shape(), named(section(f, 'Radius'), 'Stage')].map((n) => noteOf(n).map((x) => x.label)), [['a'], ['b'], ['c'], ['d'], ['e'], ['f']], 'kept/layers with new ids are told by their names, a swatch still by its mode');
+  eq([lines(r), notesIn(f).length], [[], 6], 'kept/…and nothing is lost or doubled');
+  const g = file(/nothing/), p = { collections: ['core'], tables: ['Primary'] }, cut = g.host.vars.splice(g.host.vars.findIndex((v) => v.name.endsWith('palette/primary/100')), 1)[0];
+  await run(g, p);
+  const cell = (): Any => all(g, (n) => n.type === 'INSTANCE' && n.name === 'Primary')[0].children.find((c: Any) => c.visible && c.children[1].characters === '300');
+  cell().annotations = [{ label: 'Our blue' }];
+  renumber(g);
+  g.host.vars.splice(g.host.vars.findIndex((v) => v.name.endsWith('palette/primary/200')), 0, cut);
+  await run(g, p);
+  eq([noteOf(cell()), notesIn(g).length], [[{ label: 'Our blue' }], 1], 'moved/a step of a strip with a new id is told by the step it says');
+}
+{
+  // Arabic turned off, and on again.
+  const input = parseDesignMd(readFileSync(new URL('../../packages/engine/examples/harbor.design.md', import.meta.url), 'utf8')).input;
+  const files = arabicFiles(brandTheme({ ...input, typography: { ...input.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as Any));
+  const h = wholeFile((x) => files[x] ?? read(x)), mode = h.cols.find((c) => c.name === 'script')!.modes.find((m) => m.name === 'arabic')!, o = { types: ['typography'] };
+  h.styles.splice(3);
+  const f = paged(h), now = (): Any => all(f, (n) => n.type === 'INSTANCE' && n.name === h.styles[0].name)[0];
+  await run(f, o);
+  const old = now();
+  named(old, 'Mark', 0).annotations = [{ label: 'Latin sample' }]; named(old, 'Mark', 1).annotations = [{ label: 'Arabic sample' }];
+  named(old, 'Value 1').annotations = [{ label: 'Latin size' }]; named(old, 'Value 2').annotations = [{ label: 'Arabic size' }];
+  mode.name = 'off';
+  const r = await run(f, o), why = `on ${h.styles[0].name} couldn’t be kept: what it was on is no longer in its row`;
+  eq([noteOf(named(now(), 'Mark')), noteOf(named(now(), 'Value 1')), notesIn(f).length], [[{ label: 'Latin sample' }], [{ label: 'Latin size' }], 2], 'moved/with Arabic off, the Latin sample and size keep their own notes alone');
+  eq(lines(r).sort(), [`The note “Arabic sample” ${why}`, `The note “Arabic size” ${why}`], 'gone/…and the Arabic ones are named');
+  mode.name = 'arabic';
+  eq([lines(await run(f, o)), noteOf(named(now(), 'Mark', 0)), noteOf(named(now(), 'Mark', 1)), noteOf(named(now(), 'Value 1'))], [[], [{ label: 'Latin sample' }], [], [{ label: 'Latin size' }]], 'moved/with Arabic on again, they stay on the Latin ones');
+}
+
 // -- moved between the Modes sheet's sections -------------------------------------------------------------------------------
 /** Two roles in two modes and two brands. `apart`: the ones the second brand changes. */
 const APART = 'Colors that change with the brand', SAME = 'Colors every brand shares', M = { types: ['color'], tables: [APART, SAME] };
@@ -211,6 +265,43 @@ for (const [what, change] of [['to the section drawn first', (f: Any) => f.set('
     eq([noteOf(row(section(f, SAME), 'text/brand')), notesIn(f).length], [[{ label: 'brand' }], 1], `refused/…${how}: the next run finishes it, once`);
   }
 }
+{
+  // Each way at once, and the run ends between the two sections.
+  for (const how of ['refused', 'stopped']) {
+    const f = brands();
+    await run(f, M);
+    row(section(f, APART), 'text/brand').annotations = [{ label: 'brand' }];
+    row(section(f, SAME), 'text/other').annotations = [{ label: 'other' }];
+    f.set('text/other', true); f.set('text/brand', false);
+    let starts = 0;
+    const r = await run(f, M, how === 'stopped' ? { stop: () => true } : { onTable: (e) => { if (e.status === 'drawing' && ++starts === 4) f.host.failInstance = 2; } });
+    f.host.failInstance = Infinity;
+    const drawn = r.tables.map((t: Any) => t.status);
+    eq([drawn, [...new Set(notesIn(f))].sort(), lines(r)], [how === 'refused' ? ['updated', 'failed'] : ['updated'], ['brand', 'other'], []], `refused/rows that swap sections, ${how} between the two: both notes are still in the file, and neither is named as lost`);
+    const again = await run(f, M);
+    eq([noteOf(row(section(f, SAME), 'text/brand')), noteOf(row(section(f, APART), 'text/other')), notesIn(f).length, lines(again)], [[{ label: 'brand' }], [{ label: 'other' }], 2, []], `refused/…${how}: the next run puts each on its row, once`);
+    ok([APART, SAME].every((t) => { const keys = section(f, t).children.map((b: Any) => b.name); return new Set(keys).size === keys.length; }), `twice/…${how}: and no old block is left`);
+  }
+  // Drawn to the end, a section whose old block waited reads as untouched once the notes are off.
+  const f = brands();
+  await run(f, M);
+  row(section(f, APART), 'text/brand').annotations = [{ label: 'brand' }];
+  row(section(f, SAME), 'text/other').annotations = [{ label: 'other' }];
+  f.set('text/other', true); f.set('text/brand', false);
+  await run(f, M);
+  for (const n of all(f, (x) => noteOf(x).length > 0)) { n.annotations = []; n._over.delete('annotations'); }
+  eq((await untouchedTables(f.pages as Any)).length, 2, 'clean/two sections that swapped rows read as untouched once the notes are off');
+}
+{
+  // A run of one table, where the row has gone to one the run leaves alone.
+  const f = brands();
+  await run(f, M);
+  const old = row(section(f, APART), 'text/brand');
+  old.annotations = [{ label: 'brand' }];
+  f.set('text/brand', false);
+  const r = await run(f, { ...M, tables: [APART] });
+  eq([!!old.removed, old.removed ? 0 : noteOf(old).length, r.tables[0].status, /a note or link on x\/color\/text\/brand belongs in Colors every brand shares, which this run doesn’t draw/.test(r.tables[0].reason)], [false, 1, 'failed', true], 'refused/a row that went to a table outside the run: its old section stays, with the note, and the result says why');
+}
 
 // -- gone ------------------------------------------------------------------------------------------------------------------
 {
@@ -235,6 +326,16 @@ for (const [what, change] of [['to the section drawn first', (f: Any) => f.set('
   f.host.noDev = true;
   const r = await run(f, TEXT);
   eq([notesIn(f), lines(r)], [['Fine'], ['The note “Bad” on hds/color/text/brand couldn’t be kept: Figma didn’t take it', 'Links added in Dev Mode couldn’t be read, so any on a style guide’s rows aren’t kept']], 'gone/a note Figma won\'t take back is named, and so is that Dev Mode links can\'t be read');
+}
+{
+  // A group that goes, with a note on its heading.
+  const f = file(/color\/interactive\//), o = { tables: ['Interactive'] };
+  await run(f, o);
+  const block = section(f, 'Interactive').children.find((b: Any) => /neutral/i.test(b.name)), title = block.name;
+  block.annotations = [{ label: 'On the block' }]; block.children[0].annotations = [{ label: 'On the heading' }];
+  f.host.vars.splice(0, f.host.vars.length, ...f.host.vars.filter((v) => !/color\/interactive\/neutral\//.test(v.name)));
+  const r = await run(f, o);
+  eq(lines(r), [`The note “On the block” on ${title} couldn’t be kept: its group is gone`, `The note “On the heading” on ${title} couldn’t be kept: its group is gone`], 'gone/a group: the notes on it and on its heading are both named');
 }
 
 // -- refused, stopped, closed ----------------------------------------------------------------------------------------------

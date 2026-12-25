@@ -19,7 +19,7 @@
 import { canon } from './persist-figma';
 import type { SgNode } from './style-guide';
 
-/** What a row, a stage's shape, a head, a stage or a block stands for. `slots`: what each of its places shows, by id. */
+/** What a row, a stage's shape, a head, a stage, a block or its heading stands for. `slots`: what each of its places shows, by id. */
 export interface Shown { readonly kind: string; readonly id: string; readonly slots?: readonly string[]; /** For a sentence. */ readonly name: string }
 /** Something new to write onto: its layer, and the component it is an instance of (none once detached). */
 export interface Drawn { readonly shown: Shown; readonly on: SgNode }
@@ -59,7 +59,7 @@ const kids = (n: SgNode): readonly SgNode[] => (n.children ?? []) as readonly Sg
 const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
 const same = (a: unknown, b: unknown): boolean => canon(a) === canon(b);
 /** Which place of a row a layer is, by the names the parts give them (`docs-parts.ts`); null for one that holds no place. */
-const placeOf = (n: SgNode): number | null => { const s = String(n.name), m = /^(?:Show|Column) (\d+)$/.exec(s); return m ? Number(m[1]) - 1 : s === 'First' ? 0 : s === 'Second' ? 1 : null; };
+const placeOf = (n: SgNode): number | null => { const s = String(n.name), m = /^(?:Show|Column) (\d+)$/.exec(s); return m ? Number(m[1]) - 1 : /^(First|Latin|Shown|Words)$/.test(s) ? 0 : /^(Second|Arabic)$/.test(s) ? 1 : null; };
 /** `Value 2` is the second place's `Value`: which place is told by the layer it sits in. */
 const plain = (n: SgNode): string => (placeOf(n) === null ? String(n.name).replace(/ \d+$/, '') : 'a place');
 /** The layers of `root`, itself first, each with its place in the row and the way down to it. */
@@ -111,8 +111,10 @@ export const readCarried = async (root: SgNode, shown: Shown, dev: DevLinks, alo
     const own = (main ? down(main, l.at) : l.at.length ? part?.findOne?.((k) => plain(k as SgNode) === layer) : part) as Noted | null | undefined;
     const theirs = <T>(now: readonly T[] | undefined, its: readonly T[] | undefined): T[] => (Array.isArray(now) ? now : []).filter((x) => !(its ?? []).some((y) => same(x, y)));
     const linked = own ? linksOn(own) : [];
+    // Where a row records no places, a layer is told by its name alone.
+    const place = (x: { place: number | null }): number | null => (shown.slots ? x.place : null);
     return { shown, ...(l.place !== null && shown.slots ? { slot: shown.slots[l.place] ?? '' } : {}), layer, at: l.at,
-      nth: layers.filter((x) => x.place === l.place && x.at.length && nameAt(x) === layer).indexOf(l),
+      nth: layers.filter((x) => place(x) === place(l) && x.at.length && nameAt(x) === layer).indexOf(l),
       notes: theirs(n.annotations, own?.annotations).map(asWritten), moves: theirs(n.reactions, own?.reactions), links: linksOn(n).filter((x) => !linked.some((y) => same(x.to, y.to))), dev: [...dev.get(String(n.id)) ?? []] };
   }).filter((c) => c.notes.length || c.links.length || c.moves.length || c.dev.length);
 };
@@ -127,7 +129,7 @@ export const sameRow = <T extends { readonly shown: Shown }>(drawn: readonly T[]
 const layerFor = ({ shown, on }: Drawn, c: Carried): Noted | undefined => {
   if (!c.at.length) return on;
   const place = c.slot === undefined ? null : shown.slots?.indexOf(c.slot) ?? null;
-  const there = layersIn(on).filter((l) => l.at.length && l.place === place);
+  const there = layersIn(on).filter((l) => l.at.length && (!shown.slots || l.place === place));
   const shows = (l: { at: number[] }): boolean => l.at.every((_, i) => down(on, l.at.slice(0, i + 1))?.visible !== false);
   const named = there.filter((l) => plain(l.n) === c.layer), hit = named[c.nth];
   return (hit && shows(hit) ? hit : named.length ? named.find(shows) : undefined)?.n;
@@ -141,7 +143,8 @@ const goesTo = (r: unknown): string => {
 };
 /** Each thing `c` holds, in words, where none of it could be kept. */
 export const allOf = (c: Carried, why: string): NotKept[] => [...c.notes.map(words), ...c.links.map((l) => `The link to ${short(l.to.value)}`), ...c.moves.map(goesTo), ...c.dev.map((d) => `The Dev Mode link to ${short(d.url)}`)].map((what) => ({ what, row: c.shown.name, why }));
-export const GONE = 'its row is gone';
+/** Why `c` couldn't go anywhere. `there`: its row is, and what it was on in the row isn't. */
+export const goneWith = (c: Carried, there: boolean): string => (there ? 'what it was on is no longer in its row' : c.shown.kind === 'unknown' ? 'Prism3 can’t tell which row it was on' : /^(block|stage|head|heading)$/.test(c.shown.kind) ? 'its group is gone' : 'its row is gone');
 
 /** Write everything `c` holds onto the new version of its row, but what is there already: two old copies of a row, which a run
  *  Figma stopped partway can leave, give their note once. `given`: the Dev Mode links

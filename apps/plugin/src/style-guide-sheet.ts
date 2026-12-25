@@ -23,7 +23,7 @@ import { formatRatio } from '@prism3/engine';
 import { COLUMN_W, MODE_SLOTS, SECTION_W, SHEET_PAD, SHEET_W, TAB_SLOTS, STRIP_SLOTS, type DocsPart, type DocsPartsResult, type ModeColumn, type ModesType, type RowType, type SpecimenType } from './docs-parts';
 import { readRecord, writeRecord } from './file-record';
 import { formatPx, trimNum } from './format-px';
-import { GONE, SHOWS_KEY, allOf, carries, readCarried, readShows, sameRow, showsRecord, writeCarried, type Carried, type Drawn, type NotKept, type Shown } from './style-guide-notes';
+import { SHOWS_KEY, allOf, carries, goneWith, readCarried, readShows, sameRow, showsRecord, writeCarried, type Carried, type Drawn, type NotKept, type Shown } from './style-guide-notes';
 import type { SgCell, SgContrast, SgMode, SgNode, SgRow, SgTable } from './style-guide';
 
 /** On a sheet and on each section: this look, which tells one from a table of the look before it. */
@@ -221,7 +221,7 @@ const styleLine = (row: SgRow, name: string): Line => {
   /** The line height a size is set on: said again for another mode only where it differs. */
   const lines = (c: SgCell): string | undefined => c.value.split(' / ')[1];
   const [latin, arabic] = [latinOf(row), arabicOf(row)], size = (cs: readonly SgCell[]): string => [cs[0].value, ...cs.slice(1).filter((c) => c.value !== cs[0].value).map((c) => `${lines(c) === lines(cs[0]) ? formatPx(c.num ?? 0) : c.value} on ${c.modeName}`)].join(', ');
-  return { part: 'specimen', row, name: row.name, of: { id: idOf(row) }, type: arabic.length ? 'scripts' : 'style',
+  return { part: 'specimen', row, name: row.name, of: { id: idOf(row), slots: arabic.length ? ['latin', 'arabic'] : ['latin'] }, type: arabic.length ? 'scripts' : 'style',
     words: { Name: name, 'Value 1': size(latin), ...(arabic.length ? { 'Value 2': size(arabic) } : { 'From 1': `${latin[0].str ?? ''} ${latin[0].face ?? ''}`.trim() }) },
     draw: async (h, marks) => { for (const [i, c] of [latin[0], ...arabic.slice(0, 1)].entries()) await h.type(marks[i], row, c); } };
 };
@@ -277,7 +277,7 @@ const blocksOf = (t: SgTable): Block[] => {
     ? grouped().map(([g, rows]) => ({ key: g, title: g ? `${t.title}, ${g}` : t.title, line: line(rows.length, 'role', g), stage: [], rows: swatchLines(t, rows) }))
     : whole('role', [], swatchLines(t, t.rows.map((row) => ({ name: row.token, row }))));
   if (t.type === 'typography') return grouped().map(([g, rows]) => ({ key: g, title: g ? cased(g.replace(/[-_]/g, ' ')) : t.title, line: line(rows.length, 'style', g), stage: [], rows: [
-    ...(rows.some(({ row }) => arabicOf(row).length) ? [{ part: 'specimen', type: 'scripts-head', words: { Name: '', 'Value 1': 'Latin', 'Value 2': 'Arabic' }, of: { id: 'scripts-head' } } as Line] : []), ...rows.map(({ name, row }) => styleLine(row, name))] }));
+    ...(rows.some(({ row }) => arabicOf(row).length) ? [{ part: 'specimen', type: 'scripts-head', words: { Name: '', 'Value 1': 'Latin', 'Value 2': 'Arabic' }, of: { id: 'scripts-head', slots: ['latin', 'arabic'] } } as Line] : []), ...rows.map(({ name, row }) => styleLine(row, name))] }));
   // Its columns after the first hold one line per layer or stop, in the style's order.
   const layers = (r: SgRow): string => { const cols = [r.cells[0].value, ...(r.extra ?? []).map((x) => x.value)].map((v) => v.split('\n')); return cols[0].map((_, i) => cols.map((c) => c[i]).filter((v) => v && v !== '—').join(' ')).join('; '); };
   if (t.type === 'shadow') return grouped().map(([g, rows]) => {
@@ -481,15 +481,19 @@ export const sheetWriter = (h: SheetHost) => {
   };
   /** What the sections drawn so far this run hold, for a note whose token now has its row in one of them. */
   const drawnSoFar: Drawn[] = [], given = new Set<string>();
-  /** A note whose token's row is in a section still to come, where that one's own notes wait for this section in turn. */
-  let waiting: Carried[] = [];
+  /** A note whose token's row is in a section still to come, where that one's own notes wait for this section in turn. The old
+   *  block it is on stays beside the new ones until it is written there, so a run that ends between the two loses nothing. */
+  let waiting: { c: Carried; block: SgNode; wrap: SgNode }[] = [];
+  /** The sections a block that waited has since gone from. */
+  const settled = new Set<SgNode>();
   const notKept: NotKept[] = [];
   /** Draw a table's blocks into its section, in place of the ones there. Each new block is filled hidden, and the old ones
    *  go only once every new one is done, so a draw that fails leaves the old rows. Notes and links on the old rows are
-   *  written onto the new ones before that (#6524). `next`: the tables still to draw; `refused`: the ones Figma refused.
+   *  written onto the new ones before that (#6524). `next`: the tables still to draw; `refused`: the ones Figma refused;
+   *  `outside`: the ones on the page that this run doesn't draw.
    *  Where a row with a note has moved to one of `next`, it draws nothing and gives back false, so that one is drawn first;
    *  `now`: it was put off once already. `names`: each token's name when the old rows were drawn. */
-  const section = async (wrap: SgNode, t: SgTable, { next, refused, now, names }: { next: readonly SgTable[]; refused: readonly SgTable[]; now: boolean; names: Readonly<Record<string, { name: string }>> }): Promise<boolean> => {
+  const section = async (wrap: SgNode, t: SgTable, { next, refused, outside, now, names }: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean; names: Readonly<Record<string, { name: string }>> }): Promise<boolean> => {
     // A block marked `filling` is one an earlier run was stopped in.
     for (const k of kids(wrap)) if (h.part(k) === 'filling') k.remove?.();
     const old = kids(wrap).filter((k) => h.part(k) === 'table');
@@ -497,25 +501,42 @@ export const sheetWriter = (h: SheetHost) => {
     const alone = (x: Shown): boolean => x.kind === 'block' || x.kind === 'stage';
     const stagesIn = (o: SgNode, were: ReadonlyMap<string, Shown>): SgNode[] => (were.size && ![...were.values()].some((x) => x.kind === 'stage') ? [] : kids(o).filter((k) => h.part(k) === 'stage'));
     const dev = old.length ? await h.devLinks(wrap) : new Map<string, never[]>();
-    /** Each layer an old block holds that stands for something, and what. One drawn before that was recorded goes by its name. */
-    const stood = old.flatMap((o) => {
-      const were = readShows(readRecord(o, SHOWS_KEY), (id) => names[id]?.name), key = readRecord(o, BLOCK_KEY);
-      return [o, ...kids(o), ...stagesIn(o, were).flatMap(kids)].flatMap((on) => {
-        const was = were.get(String(on.id));
-        if (was) return [{ on, shown: { ...was, name: was.name || String(on.name) } }];
-        const part = were.size ? 'header' : h.part(on);
-        if (part === 'header') return [];
-        const kind = on === o ? 'block' : part === 'stage' ? 'stage' : part === 'example' ? 'shape' : '';
-        const like = standing.filter((x) => (kind ? x.shown.kind === kind : !/^(block|stage|shape)$/.test(x.shown.kind)) && (/^(block|stage)$/.test(kind) ? x.at === key : x.shown.name === on.name));
-        return [{ on, shown: (like.find((x) => x.at === key) ?? like[0])?.shown ?? { kind: kind || 'row', id: '', name: String(on.name) } }];
-      });
-    });
+    /** Each layer an old block holds, and what it stands for: by the block's record, or by its name where the record doesn't know
+     *  it, as on a copy, whose layers have new ids. One that can't be told is named in the result if it holds a note. */
+    const stood: { on: SgNode; shown: Shown; block: SgNode }[] = [];
+    for (const block of old) {
+      const were = readShows(readRecord(block, SHOWS_KEY), (id) => names[id]?.name), key = readRecord(block, BLOCK_KEY);
+      const here = standing.filter((x) => x.at === key).map((x) => x.shown), known = [...were.values()].filter((x) => x.name), others = standing.map((x) => x.shown);
+      const add = (on: SgNode, shown: Shown): void => { stood.push({ on, block, shown: shown.name ? shown : { ...shown, name: String(on.name) } }); };
+      for (const on of [block, ...kids(block), ...stagesIn(block, were).flatMap(kids)]) {
+        const was = were.get(String(on.id)), name = String(on.name);
+        if (was) { add(on, was); continue; }
+        const part = h.part(on), kind = on === block ? 'block' : part === 'stage' ? 'stage' : part === 'example' ? 'shape' : part === 'header' ? 'heading' : '';
+        // A heading goes over to the new block of its group. One whose group is gone goes with it.
+        if (kind === 'heading') { if (!here.length) add(on, { kind, id: `${t.key}:${key}`, name: String(block.name) }); continue; }
+        if (kind === 'block' || kind === 'stage') { add(on, here.find((x) => x.kind === kind) ?? { kind, id: `${t.key}:${key}`, name: String(block.name) }); continue; }
+        const like = (x: Shown): boolean => (kind ? x.kind === kind : x.kind === 'row' || x.kind === 'modes') && x.name === name;
+        const strip = kind || on.type !== 'INSTANCE' ? undefined : here.find((x) => x.kind === 'strip' && x.name === name);
+        if (strip) {
+          // Its steps are read off its words: the ones it showed, not the ones there are now.
+          const says = wordsIn(on), idAt = (w: string): string => Object.entries(names).find(([, x]) => x.name === w || x.name.endsWith(`/${w}`))?.[0] ?? '';
+          add(on, { ...strip, slots: Array.from({ length: STRIP_SLOTS }, (_, k) => (says[`Show ${k + 1}`] === false ? '' : idAt(String(says[`Step ${k + 1}`] ?? '')))) });
+          continue;
+        }
+        const row = known.find(like) ?? here.find(like) ?? others.find(like);
+        if (row) { add(on, row); continue; }
+        const type = on.type === 'INSTANCE' ? String((await on.getMainComponentAsync?.() as SgNode | null)?.name ?? '').replace('Type=', '') : '';
+        add(on, here.find((x) => x.kind === 'head' && !!type && x.id.endsWith(`:${type}`)) ?? { kind: 'unknown', id: '', name });
+      }
+    }
     /** A row of `ts` for a token whose row left this section. */
     const rowIn = (ts: readonly SgTable[], x: Shown): SgTable | undefined => ts.find((o) => o !== t && blocksOf(o).some((b) => sameRow([...b.stage, ...b.rows].map((l) => ({ shown: standsFor(o, b, l) })), { shown: x })));
     for (const { on, shown } of stood) if (!alone(shown) && !(shown.kind === 'strip' ? shown.slots?.every((s) => sameRow(standing, { shown, slot: s })) : sameRow(standing, { shown })) && carries(on, dev)) {
       if (!now && rowIn(next, shown)) return false;
-      const to = rowIn(refused, shown);
-      if (to) throw new Error(`a note or link on ${shown.name} belongs in ${to.title}, which couldn’t be drawn`);
+      // Its row is drawn, or due, where this run can't write to it: this section stays as it is, with the note.
+      if (sameRow(drawnSoFar, { shown })) continue;
+      const to = rowIn(refused, shown) ?? rowIn(outside, shown);
+      if (to) throw new Error(`a note or link on ${shown.name} belongs in ${to.title}, which ${refused.includes(to) ? 'couldn’t be drawn' : 'this run doesn’t draw'}`);
     }
     /** Where each mark is in a row of this type, as the places to go down through: found in the part once. */
     const marksAt = new Map<SgNode, number[][]>();
@@ -616,17 +637,23 @@ export const sheetWriter = (h: SheetHost) => {
       }
       // What people put on the old rows goes onto the new ones while both are there. Read last, so a note added while the rows
       // were drawn is kept too.
-      const at = Date.now(), carried: Carried[] = [], later: Carried[] = [], taken = new Set<Carried>();
-      for (const { on, shown } of stood) {
+      const at = Date.now(), carried: { c: Carried; block: SgNode }[] = [], later: typeof waiting = [], taken = new Set<Carried>();
+      for (const { on, shown, block } of stood) {
         const example = shown.kind === 'shape' ? h.parts.example : shown.kind === 'stage' ? h.parts.stage : undefined;
         const has = await readCarried(on, shown, dev, alone(shown), example && kids(example as unknown as SgNode)[0]);
         // A palette's line is many tokens: what is on one of its places is named by that one.
-        carried.push(...has.map((c) => (shown.kind === 'strip' && c.slot ? { ...c, shown: { ...shown, name: names[c.slot]?.name ?? shown.name } } : c)));
+        carried.push(...has.map((c) => ({ block, c: shown.kind === 'strip' && c.slot ? { ...c, shown: { ...shown, name: names[c.slot]?.name ?? shown.name } } : c })));
       }
-      for (const c of [...carried, ...waiting]) {
-        const to = sameRow(all, c) ?? (carried.includes(c) ? sameRow(drawnSoFar, c) : undefined);
-        if (to) { lost.push(...await writeCarried(to, c, given)); taken.add(c); }
-        else if (carried.includes(c)) { if (rowIn(next, c.shown)) later.push(c); else lost.push(...allOf(c, sameRow(all, { shown: c.shown }) ? 'what it was on is no longer in its row' : GONE)); }
+      for (const { c } of waiting) {
+        const to = sameRow(all, c);
+        if (to) lost.push(...await writeCarried(to, c, given)); else if (sameRow(all, { shown: c.shown })) lost.push(...allOf(c, goneWith(c, true))); else continue;
+        taken.add(c);
+      }
+      for (const { c, block } of carried) {
+        const there = [...all, ...drawnSoFar], to = sameRow(all, c) ?? sameRow(drawnSoFar, c);
+        if (to) lost.push(...await writeCarried(to, c, given));
+        else if (!sameRow(there, { shown: c.shown }) && rowIn(next, c.shown)) later.push({ c, block, wrap });
+        else lost.push(...allOf(c, goneWith(c, !!sameRow(there, { shown: c.shown }))));
       }
       if (carried.length) h.spent.notes = (h.spent.notes ?? 0) + Date.now() - at;
       for (const [b, f] of blocks.entries()) {
@@ -641,10 +668,14 @@ export const sheetWriter = (h: SheetHost) => {
       }
       for (const f of blocks) { f.visible = true; h.record(f, 'table'); }
       // THE SWAP: the new rows are whole and showing, so the old ones go. Once one has, the new ones are the section.
-      const swap = (): void => { swapped = true; waiting = [...waiting.filter((c) => !taken.has(c)), ...later]; notKept.push(...lost); drawnSoFar.push(...all); };
-      for (const f of old) { f.remove?.(); if (!swapped) swap(); h.whole(); }
+      const swap = (): void => { swapped = true; notKept.push(...lost); drawnSoFar.push(...all); };
+      for (const f of old) { if (later.some((x) => x.block === f)) continue; f.remove?.(); if (!swapped) swap(); h.whole(); }
       if (!swapped) swap();
       h.whole();
+      // A block kept for a note that is written now goes, once no other note on it waits.
+      const done = waiting.filter((x) => taken.has(x.c));
+      waiting = [...waiting.filter((x) => !taken.has(x.c)), ...later];
+      for (const x of done) if (!x.block.removed && !waiting.some((w) => w.block === x.block)) { x.block.remove?.(); settled.add(x.wrap); }
     } catch (e) {
       if (swapped) throw e;
       // Refused: the rows that were there get their headings back. The caller takes the new ones out, but for one someone put
@@ -657,7 +688,5 @@ export const sheetWriter = (h: SheetHost) => {
   };
   /** A section's own frame, empty. */
   const wrapOf = (): SgNode => { const f = h.createFrame(); f.fills = []; f.clipsContent = false; lay(f, 'VERTICAL', SECTION_GAP, SECTION_W); return f; };
-  /** What couldn't be kept, once every table is drawn. */
-  const left = (): NotKept[] => [...notKept, ...waiting.flatMap((c) => allOf(c, GONE))];
-  return { build, head, section, wrapOf, left };
+  return { build, head, section, wrapOf, notKept, settled };
 };
