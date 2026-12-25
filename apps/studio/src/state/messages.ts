@@ -60,8 +60,9 @@ const fileMessages = () => list({
   'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer.', body: 'It is still there: close Prism3 and open it again.' }),
     dismiss: { label: 'Close', hook: 'kept-close' } },
   /** #5866 (Q5866.10 A), DRAFT: a run that finished, or that the person stopped, in the panel's toast, on the spoken line and,
-   *  minimized, in Figma's own. Update file's names what it did; any other write only that it ended. */
-  'run-finished': { type: 'toast', level: 'success', say: (what: string, sets: number, clock: string) => ({ title: `${what}${sets ? ` · ${sets} set${sets === 1 ? '' : 's'}` : ''} · ${clock}` }) },
+   *  minimized, in Figma's own. Update file's names what it did, and how many of a person's edits
+   *  it kept (#6419); any other write only that it ended. */
+  'run-finished': { type: 'toast', level: 'success', say: (what: string, sets: number, clock: string, edits = 0) => ({ title: `${what}${sets ? ` · ${sets} set${sets === 1 ? '' : 's'}` : ''}${edits ? ` · ${edits} edit${edits === 1 ? '' : 's'} kept` : ''} · ${clock}` }) },
   'run-stopped': { type: 'toast', level: 'info', say: (after: string, count: string) => ({ title: `Stopped after ${after}, as you asked · ${count}` }) },
   'write-finished': { type: 'toast', level: 'success', say: (what: string) => ({ title: `${what} finished.` }) },
   'write-stopped': { type: 'toast', level: 'info', say: (what: string) => ({ title: `${what} stopped, as you asked.` }) },
