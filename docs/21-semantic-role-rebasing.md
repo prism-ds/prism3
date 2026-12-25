@@ -30,7 +30,7 @@ handled four different ways:
 |---|---|---|
 | `action` | `actionPalette` lever → any declared palette (default `primary`) | ✅ first-class |
 | `accent` | `accentPalette` lever → a declared palette → `interactive.accent.*` | ✅ first-class |
-| `danger` | **auto-carve heuristic**: a *saturated-red* brand reuses `primary`; a greige "red" carves a dedicated red | ⚠️ automatic only (hue heuristic, not a choice) |
+| `danger` | the standard red, stepped away from the main button (#5976, `docs/20`), unless the brand sets danger itself | ✅ `status.danger`, `roleColors.danger` |
 | `success` / `warning` / `info` | synthesised from a canonical hue; `status:{…}` can override the **hue** (keeps a11y ramp) | ⚠️ hue-tune (all four incl. `info` as of `status.info`) |
 
 > **Update:** the `info` "no override at all" gap this doc named is **closed** — `status.info` now takes a
@@ -38,6 +38,8 @@ handled four different ways:
 > `roleColors.info` rebases it onto a palette. Two mechanisms, both covering info: `status.*` sets the raw hue,
 > `roleColors.*` borrows another ramp. When a status role is rebased via `roleColors`, its now-unused synthesized
 > ramp is **pruned** (no dead ramp), symmetric with the danger carve.
+
+(As of #5976, 2026-12-23, a red brand's danger is no longer its primary; what follows is the state this doc was written from.)
 
 So the red-brand→danger case *already works* — but only because of a heuristic, and only for
 danger. The blue-brand→info case **doesn't work at all**. The pattern is identical; the coverage

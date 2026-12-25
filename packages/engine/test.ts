@@ -8259,11 +8259,11 @@ arm: {
         `#4472 k2 every role with a contrast floor passes in ${m.mode} on its brand's own grays (${gated.length} roles)`);
     }
     // k3. A status color comes in only when the design.md sets it. One it leaves out is the file's, and is named wherever
-    // that color differs: the file sets its own, or one of the two would have used its red primary for danger.
+    // that color differs: the file sets its own, or one of the two is a red brand that sets Delete's step, so its danger copies its primary (#5976).
     const named = (h: BrandInput, i: BrandInput): string => addBrandAsModes(h, i).dropped.filter((d) => d.field.startsWith('status')).map((d) => `${d.field}: ${d.kept}`).join('; ');
-    const statusFile = mk('one', { status: { info: status(290) } }), red = mk('two', { primary: { l: 0.5, c: 0.18, h: 27 } });
+    const statusFile = mk('one', { status: { info: status(290) } }), redBare = mk('two', { primary: { l: 0.5, c: 0.18, h: 27 } }), red = { ...redBare, destructiveAnchorStep: 600 };
     ok(named(statusFile, mk('two')) === "status.info: the file's value" && palettesOf(statusFile, addBrandAsModes(statusFile, mk('two'))) === 'two-primary'
-      && named(file, red) === "status.danger: the file's default" && named(file, mk('two')) === '',
+      && named(file, red) === "status.danger: the file's default" && named(file, redBare) === '' && named(file, mk('two')) === '',
       `#4472 k3 a status color the design.md leaves out stays the file's, and is named where it differs (${named(statusFile, mk('two'))}; ${named(file, red)})`);
     const rolesFile = mk('one', { roleColors: { danger: 'primary' } });
     const both = addBrandAsModes(rolesFile, mk('two', { status: { danger: status(10) } }));
@@ -11618,7 +11618,7 @@ arm: {
 
 // M-05: red-territory detection is chroma-aware. A red-ish but DESATURATED (greige) primary
 // must NOT be reused as danger — a near-grey can't signal destruction — so it carves a real
-// saturated red; a genuinely saturated red primary still reuses itself.
+// saturated red. A saturated red primary does too since #5976 (owner Q-R10.5 B): copying it made Save and Delete one button.
 {
   ok(!inRedTerritory(30, 0.03), 'M-05: a warm greige (h30, c0.03) is NOT red territory (chroma below floor)');
   ok(inRedTerritory(27, 0.17), 'M-05: a saturated red (h27, c0.17) IS red territory');
@@ -11627,16 +11627,16 @@ arm: {
   const dMid = greige.palettes.find((p) => p.palette === 'danger')!.steps.find((s) => s.num === 500)!;
   ok(dMid.oklch.c > 0.08, `M-05: the carved danger is a saturated red (mid chroma ${dMid.oklch.c.toFixed(3)} > floor), not a near-grey`);
   const satRed = brandTheme({ id: 'red', primary: { l: 0.55, c: 0.17, h: 27 }, neutral: { hue: 27, chroma: 0.01 } });
-  // A saturated red primary SEEDS danger from its own ramp — but mints a stable `palette.danger`
-  // (a deep copy of primary's steps), NOT a pointer at 'primary', so semantic danger tokens alias
-  // `palette.danger.*` and danger stays independently re-pointable later (roleToPalette invariant:
-  // danger === 'danger' in every auto path — reuse, greige-carve, and non-red carve alike).
+  // `palette.danger` is its own ramp in every automatic path, so danger can be repointed without re-aliasing a consumer.
   ok(satRed.roleToPalette.danger === 'danger', 'M-05: a saturated red primary mints its own danger palette (roleToPalette.danger stays "danger", not "primary")');
   const satRedPrimary = satRed.palettes.find((p) => p.palette === 'primary')!;
   const satRedDanger = satRed.palettes.find((p) => p.palette === 'danger');
   ok(!!satRedDanger, 'M-05: a saturated red primary mints a stable palette.danger namespace (not collapsed into primary)');
-  ok(satRedDanger!.steps.every((s, i) => s.hex === satRedPrimary.steps[i].hex), 'M-05: the red-seeded danger ramp duplicates the primary ramp step-for-step (danger ≈ primary while shared)');
-  ok(satRedDanger!.steps !== satRedPrimary.steps && satRedDanger!.steps[0] !== satRedPrimary.steps[0], 'M-05: the danger ramp is a deep copy, not the same Step objects (editing one never mutates the other)');
+  ok(satRedDanger!.steps.find((s) => s.num === 500)!.hex === '#c94c44', 'M-05: a saturated red primary gets the standard red for danger, not a copy of its own ramp (#5976)');
+  // Set Delete's step, and that brand's danger still copies its primary, the ramp the step was picked on.
+  const stepped = brandTheme({ id: 'red', primary: { l: 0.55, c: 0.17, h: 27 }, neutral: { hue: 27, chroma: 0.01 }, destructiveAnchorStep: 600 }).palettes;
+  const [from, copy] = ['primary', 'danger'].map((n) => stepped.find((p) => p.palette === n)!.steps);
+  ok(copy!.every((s, i) => s.hex === from![i]!.hex) && copy !== from && copy![0] !== from![0], 'M-05: a red primary that sets destructiveAnchorStep keeps a deep copy of its ramp as danger');
   ok(greige.notes.includes('danger: the primary (hue 30) is reddish, but its chroma 0.03 is below the 0.08 floor for danger — a separate red at hue 27 carries destructive actions.'), 'M-05: the greige carve reason is surfaced in the decisions log');
   // #5976 (owner Q-R10.12, 2026-12-23): THE NOTES NAME A BRAND COLOR THAT EQUALS A STATUS COLOR, AND WEIGHTS A READER CAN'T
   // USE. Colors and sentences are typed here. A brand clear of every status says nothing, or the note would mean nothing.
@@ -11652,7 +11652,7 @@ arm: {
     const leaf = same({ brandColors: [{ name: 'leaf', oklch: { l: 0.55, c: 0.15, h: 145 } }], actionPalette: 'leaf' });
     ok(leaf.length === 1 && leaf[0]!.startsWith("success: the action color 'leaf' looks the same as the success color,"), `#5976 notes (b): an action color on success is named by its palette (got ${JSON.stringify(leaf)})`);
     ok(same({}).length === 0, `#5976 notes (c): a purple brand, clear of every status, gets no such line (got ${JSON.stringify(same({}))})`);
-    ok(same({ primary: { l: 0.55, c: 0.2, h: 27 } }).length === 0, '#5976 notes (d): a red brand, whose danger is its own ramp, keeps the one line it had');
+    ok(same({ primary: { l: 0.55, c: 0.2, h: 27 } }).length === 0, '#5976 notes (d): a red brand, whose Delete steps away from its button, keeps the one danger line it had');
     const order = wt({ emphasis: 700, strong: 600 });
     ok(order.length === 1 && order[0]!.includes('strong (600) is lighter than emphasis (700)'), `#5976 notes (e): strong at 600 under emphasis at 700 is named as out of order (got ${JSON.stringify(order)})`);
     const thin = wt({ subtle: 100, default: 299 });
@@ -54514,7 +54514,7 @@ arm: {
         { color: translucent, offsetX: dim(0, 'px'), offsetY: dim(1, 'px'), blur: dim(2, 'px'), spread: dim(-1, 'px') },
         { color: '{q.z.veil}', offsetX: dim(0, 'px'), offsetY: dim(4, 'px'), blur: dim(6, 'px'), spread: dim(0, 'px'), inset: true },
       ] });
-    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, webBase: base } as any;
+    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, webBase: base, brands: [] } as any;
   };
   const obj = handoff(true), str = handoff(false);
   const shadowRole = Object.values(TAILWIND_SHADOWS)[0]!;
@@ -58445,6 +58445,53 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+// #4472 (docs/47 §3 step 8): several brands through the MCP. The added modes and their names are typed from docs/47 §2.13;
+// a failure's brand is planted, by an override that fails its floor in one brand's one mode. Mutation: `brandOfMode`
+// returning nothing → `[#4472] MCP brands (b)`.
+{
+  const { callTool } = await import('./mcp');
+  type N = Record<string, any>;
+  const input = (id: string): N => parseDesignMd(readFileSync(resolve(HERE, `examples/${id}.design.md`), 'utf8')).input as N;
+  const call = (args: N, name = 'theme_brand', io?: any): N => { const r = callTool(name, args, undefined, io); return { isError: !!r.isError, ...JSON.parse(r.content[0]!.text) }; };
+  const harbor = input('harbor'), aurora = input('aurora');
+  const one = call({ brand: harbor, include: [] }), none = call({ brand: harbor, brands: [], include: [] }), two = call({ brand: harbor, brands: [aurora], include: [] });
+  const map = (two.brands ?? []).map((b: N) => [b.name, Object.values(b.modes)]);
+  ok(!('brands' in one) && JSON.stringify(one) === JSON.stringify(none) && JSON.stringify(map) === JSON.stringify([['harbor', ['light', 'dark', 'hc-light', 'hc-dark']], ['aurora', ['aurora-light', 'aurora-dark', 'aurora-hc-light', 'aurora-hc-dark']]])
+    && two.brands[1].dropped.some((d: N) => d.field === 'typography.typeScale') && !('dropped' in two.brands[0]),
+  `[#4472] MCP brands (a): theme_brand adds each of \`brands\` in every appearance and says what the file kept; a call with one brand is unchanged (got ${JSON.stringify(map)})`);
+  const pale = { light: { 'text.secondary': { palette: 'neutral', step: '200' } } };
+  const bad = call({ brand: harbor, brands: [{ ...aurora, overrides: pale }], include: [] }).contracts.failures as N[];
+  const single = call({ brand: { ...harbor, overrides: pale }, include: [] }).contracts.failures as N[];
+  ok(bad.length > 0 && bad.every((f) => f.brand === 'aurora' && f.appearance === 'light' && f.mode === 'aurora-light') && single.length > 0 && single.every((f) => f.mode === 'light' && !('brand' in f)),
+    `[#4472] MCP brands (b): a contrast failure names its brand and appearance, and only in a file with an added brand (got ${JSON.stringify(bad[0])}; one brand: ${JSON.stringify(single[0])})`);
+  const own = call({ brand: harbor, brands: [aurora, harbor] }), shape = call({ brand: harbor, brands: [{}] });
+  ok(own.isError && /^brands\[1\]: 'harbor' is the file's own brand/.test(own.errors[0]) && shape.isError && shape.errors.every((e: string) => e.startsWith('brands[0]: ')), `[#4472] MCP brands (c): a refused or malformed entry is named by its place (got ${own.errors?.[0]}; ${shape.errors?.[0]})`);
+  // A repeated id, spelled another way too: refused by both tools, never a brand quietly replaced. Mutation: drop the check in `withBrands`.
+  const twice = [call({ brand: harbor, brands: [aurora, { ...aurora, id: 'Aurora' }] }), call({ brand: harbor, brands: [aurora, aurora], outDir: 'x' }, 'export_theme', { mkdir: () => {}, writeFile: () => {} })];
+  ok(twice.every((r) => r.isError && /^brands\[1\]: .*already in brands/.test(r.errors?.[0] ?? '')), `[#4472] MCP brands (f): a brand id given twice is refused, naming the entry (got ${twice.map((r) => r.errors?.[0] ?? 'accepted').join('; ')})`);
+  const files = new Map<string, string>();
+  const wrote = call({ brand: harbor, brands: [aurora], outDir: 'x', include: ['tokens', 'shadcn', 'tailwind'], consumer: true }, 'export_theme', { mkdir: () => {}, writeFile: (p: string, c: string) => { files.set(p, c); } });
+  const which = JSON.parse(files.get('x/harbor.brands.json') ?? '[]') as N[];
+  ok(!wrote.isError && which.map((b) => b.name).join() === 'harbor,aurora' && ['x/shadcn/harbor.css', 'x/shadcn/harbor.registry-item.json', 'x/tailwind/harbor.theme.css'].every((f) => /@scope \(\[data-brand=\\?"aurora\\?"\]\)/.test(files.get(f) ?? '')),
+    `[#4472] MCP brands (d): export_theme writes which mode is whose, and web themes that switch to the added brand (${[...files.keys()].filter((f) => /brands|shadcn|tailwind/.test(f)).join(', ')})`);
+  // Dark off (#5978): the themes still carry each brand, in light alone, a mode started from dark included. Mutation: read
+  // `b.modes.dark!` in `handoffOf` again, or write the dark rule whatever the file has.
+  {
+    const { webThemeHandoff, shadcnFiles, tailwindFiles } = await import('./web-themes');
+    let said = '';
+    try {
+      const h = webThemeHandoff(buildTree(brandTheme({ id: 'lo', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, modes: ['light'],
+        brandColors: [{ name: 'n-primary', oklch: { l: 0.5, c: 0.12, h: 130 } }], customModes: [{ name: 'night', base: 'dark' }, { name: 'day', base: 'light' }], modePalettes: { night: { primary: 'n-primary' } } } as any)).tree, 'lo');
+      for (const f of [...shadcnFiles(h), ...tailwindFiles(h)]) if (!/data-brand=\\?"night/.test(f.text) || !/data-brand=\\?"day/.test(f.text) || /:is\(\.dark/.test(f.text)) said += ` ${f.path}`;
+    } catch (e) { said = (e as Error).message; }
+    ok(!said, `[#4472] MCP brands (g): with Dark off, each web theme carries every brand in light and no dark rule${said ? ` — ${said}` : ''}`);
+  }
+  // One brand: no theme says anything of brands. Every committed one-brand theme, by the files `regen --check` holds.
+  const OUT = resolve(HERE, 'out');
+  const said = ['aurora', 'harbor', 'ref-legacy', 'ref-standard'].flatMap((b) => [`shadcn/${b}.css`, `shadcn/${b}.registry-item.json`, `tailwind/${b}.theme.css`]).filter((f) => /data-brand|@scope|radius-md-value/.test(readFileSync(resolve(OUT, f), 'utf8')));
+  ok(!said.length && /@scope/.test(readFileSync(resolve(OUT, 'tailwind/prism3.theme.css'), 'utf8')), `[#4472] MCP brands (e): a one-brand web theme has no brand rule or variable${said.length ? ` — ${said.join(', ')}` : ''}`);
+}
+
 // #4146 (owner decisions A, 2026-11-19 and 2026-12-04): every brand emits `out/<brand>.reduced-motion.media.tokens.json`,
 // holding exactly each duration role (but the two loops) and each preset duration re-pointed at its reduced twin, and
 // no theme-mode reader picks it up. The oracles are independent of `buildReducedMotionMedia`: the brands are the
@@ -60388,9 +60435,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     // Every contrast check a mode runs passes held, as it does classic, at the same floors.
     const failing = (t: Theme) => resolveAllModes(t).flatMap((mr) => Object.entries(mr.roles).filter(([, r]) => r.min > 0 && r.ratio < r.min).map(([k]) => `${mr.mode}:${k}`)
       .concat((mr.tierChecks ?? []).filter((c) => c.ratio < c.min).map((c) => `${mr.mode}:${c.role}`)));
-    const floors = (t: Theme) => JSON.stringify(resolveAllModes(t).map((mr) => Object.entries(mr.roles).map(([k, r]) => [k, r.min])));
+    // Delete's hover and pressed in dark are the one pair a ramp can move: Delete steps away from Save, whose color the ramp sets, and a
+    // Delete that stepped lighter has a dark label, whose states hold 3:1, not 2:1 (#5792). So held may be stricter there, never looser.
+    const STEPS_AWAY = /^dark:interactive\.destructive\.fill\.(hover|pressed)$/;
+    const mins = (t: Theme) => resolveAllModes(t).flatMap((mr) => Object.entries(mr.roles).map(([k, r]) => [`${mr.mode}:${k}`, r.min] as const));
+    const classicMin = new Map(mins(classic)), heldMin = mins(held);
+    const moved = heldMin.filter(([k, m]) => STEPS_AWAY.test(k) ? !(m >= (classicMin.get(k) ?? Infinity)) : m !== classicMin.get(k)).map(([k, m]) => `${k} ${classicMin.get(k)} to ${m}`);
     ok(failing(held).length === 0 && failing(classic).length === 0, `#5976 contrast holds: ${b.name} passes every mode check held and classic (failing held: ${failing(held).slice(0, 3).join(', ') || 'none'})`);
-    ok(floors(held) === floors(classic), `#5976 no floor moves: ${b.name}'s roles carry the same floors held and classic`);
+    ok(heldMin.length === classicMin.size && moved.length === 0, `#5976 no floor moves: ${b.name}'s roles carry the same floors held and classic (moved: ${moved.slice(0, 3).join(', ') || 'none'})`);
   }
   // The held ramp is richer where it was asked to be: the navy's step 500 has more than twice the classic step's chroma.
   ok(rgbToOklch(hexToRgb('#5175ba')).c > 2 * rgbToOklch(hexToRgb('#69778e')).c, '#5976 the navy the owner saw (#5175ba) has more than twice the color of the slate it replaces (#69778e)');
@@ -60406,6 +60458,17 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // `generateRamp` itself: `hold` without an anchor changes nothing, and unset is the ramp as it was.
   const st = { hue: 145, chroma: 0.15, peakL: 0.6 };
   ok(generateRamp({ ...st, hold: true }).map((x) => x.hex).join() === generateRamp(st).map((x) => x.hex).join(), '#5976 hold reads only an anchored ramp: an unanchored status ramp is the same with hold set');
+  // #6505: HOW MUCH WORK A HELD RAMP IS. Each of its steps is searched for at 30 lightnesses, and each of those asks once how
+  // far the gamut reaches, one cosine an answer. Counted, not timed, so no machine's speed is in it. EXPECTED, typed: about 1,200
+  // cosines; it was 47,841 with the edge searched three times and the hue worked out at each of its 28 halvings. Mutations: the hold calling
+  // `most(L)` for itself again → 1,720; `maxChroma` calling `inGamut` in its loop → 17,919.
+  {
+    const cos = Math.cos;
+    let n = 0;
+    Math.cos = (x) => { n++; return cos(x); };
+    try { generateRamp({ hue: 20, chroma: 0.05, anchor: { oklch: { l: 0.85, c: 0.05, h: 20 }, stepNum: 200 }, hold: true }); } finally { Math.cos = cos; }
+    ok(n > 0 && n <= 1500, `#6505 a held ramp asks once at each lightness how far the gamut reaches (${n} cosines, at most 1,500)`);
+  }
   // THE CAP (review of #6217, 2026-12-24). A held step's chroma is at most three times the brand color's. It only
   // binds on a color with very little strength, where sRGB shows far more chroma at mid lightness than at the color's
   // own. The faint pink below is the review's example: its step 500 was `#7e7275` and is `#956975`. MUTATION: the
@@ -60617,6 +60680,95 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ];
   const lost = OWN.filter(([, got, want]) => got !== want);
   ok(OWN.length === 9 && lost.length === 0, `#5976 light label (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
+
+// ── #5976 — A RED BRAND'S SAVE AND DELETE READ APART (owner Q-R10.5 B, Q-R10.6 B, 2026-12-23) ──
+// Steps and distances are typed here, never read from the engine. MUTATIONS: `dangerStep` returning undefined → (a) (c); lighter
+// allowed in light → (a); the 750 stop dropped → (b); `RED_HUE_SPAN` at 20 → (e); any one term of `dangerPlaced` dropped → (d),
+// naming the setting; `steppedQuiet` emptied → (f); Save measured before its white label's step, or without the brand's pin → (a);
+// an added brand's danger color or step stepped anyway, or its step counted for the whole file → (g); the `roleColors` term dropped → (h); `dangerInk` returning its pick, either
+// `save` left out, the pair judged by the fills' step, or the band held to the page's direction → (i).
+{
+  const made = (primary: object, more: object = {}): Theme => brandTheme({ id: 'r5976', primary, neutral: { hue: 260, chroma: 0.006 }, modes: ['light', 'dark'], ...more } as unknown as BrandInput);
+  const RED = { l: 0.55, c: 0.2, h: 27 };
+  const rest = (t: Theme, mode: string, col = 'destructive') => resolveAllModes(t).find((m) => m.mode === mode)!.roles[`interactive.${col}.fill.rest`]!;
+  const step = (x: { path: string }): string => x.path.split('.').slice(-2).join('.');
+
+  const PINK = { l: 0.5, c: 0.14, h: 25 };
+  const TYPED: [string, Theme, string, string][] = [
+    ['red', made(RED), 'danger.700', 'danger.300'], ['wine', made({ l: 0.38, c: 0.13, h: 15 }), 'danger.500', 'danger.350'],
+    ['red-orange', made({ l: 0.6, c: 0.19, h: 40 }), 'danger.600', 'danger.400'], ['orange', made({ l: 0.65, c: 0.18, h: 46 }), 'danger.500', 'danger.500'],
+    ['page controls', made(PINK, { interactiveGround: 'page' }), 'danger.750', 'danger.300'],
+    // Measured from the button Save ends on: one shade darker for its white label, or the step the brand pins.
+    ['rose', made({ l: 0.6, c: 0.14, h: 3 }), 'danger.550', 'danger.500'], ['red pinned at 600', made(RED, { actionAnchorStep: 600 }), 'danger.500', 'danger.450']];
+  const off = TYPED.flatMap(([n, t, l, d]) => [['light', l], ['dark', d]].filter(([m, w]) => step(rest(t, m!)) !== w).map(([m, w]) => `${n} ${m} ${step(rest(t, m!))} (want ${w})`));
+  ok(TYPED.length === 7 && off.length === 0, `#5976 red brand (a): Delete is the standard red, stepped away from the main button (off: ${off.join('; ') || 'none'})`);
+
+  const near: string[] = [], lost: string[] = []; let cells = 0, tooDark = 0;
+  for (let h = 7; h <= 47; h += 5) for (const l of [0.3, 0.42, 0.47, 0.5, 0.55, 0.65, 0.8]) for (const c of [0.09, 0.14, 0.2]) for (const mode of ['light', 'dark']) {
+    const t = made({ l, c, h }), a = hexToRgb(rest(t, mode, 'primary').hex), d = rest(t, mode), o = rgbToOklch(hexToRgb(d.hex));
+    cells++;
+    if (deltaE2000(a, hexToRgb(d.hex)) < 12) near.push(`${l}/${c}/${h} ${mode}`);
+    if (o.c < 0.08 || Math.abs((o.h ?? 999) - 27) > 12) lost.push(`${l}/${c}/${h} ${mode} ${d.hex}`);
+    if (Number(d.path.split('.').pop()) > 750) tooDark++;
+  }
+  ok(cells === 378 && lost.length === 0 && tooDark === 0, `#5976 red brand (b): Delete still reads as red, never darker than 750 (${cells} buttons, ${tooDark} too dark; not red: ${lost.slice(0, 3).join('; ') || 'none'})`);
+  ok(cells === 378 && near.length === 0, `#5976 red brand (c): Save and Delete are at least 12 apart in light and dark (${cells} buttons; near: ${near.slice(0, 3).join('; ') || 'none'})`);
+
+  // THE BRAND'S OWN SETTING WINS, as before the default: the steps and colors here were typed from the engine without it.
+  const plum = { brandColors: [{ name: 'plum', oklch: { l: 0.45, c: 0.12, h: 330 } }] };
+  const SETS: [string, object, string, string, string, string][] = [
+    ['status.danger', { status: { danger: { h: 15, chroma: 0.18 } } }, 'danger.500', '#cd455a', 'danger.500', '#cd455a'],
+    ['roleColors.danger', { ...plum, roleColors: { danger: 'plum' } }, 'plum.500', '#a759a1', 'plum.500', '#a759a1'],
+    ['roleColors.danger on primary', { roleColors: { danger: 'primary' } }, 'primary.500', '#cc2827', 'primary.450', '#e03631'],
+    ['destructiveAnchorStep', { destructiveAnchorStep: 600 }, 'danger.600', '#aa0111', 'danger.600', '#aa0111'],
+    ['modeAnchors', { modeAnchors: { dark: { destructive: 400 } } }, 'danger.500', '#cc2827', 'danger.400', '#ef4940'],
+    ["modeAnchors in the brand's own custom mode", { ...plum, customModes: [{ name: 'night', base: 'dark' }], modePalettes: { night: { primary: 'plum' } }, modeAnchors: { night: { destructive: 400 } } }, 'danger.500', '#cc2827', 'danger.450', '#e03631']];
+  const SAVES: [string, object, string, string][] = [
+    ['actionAnchorStep', { actionAnchorStep: 600 }, 'primary.600', 'primary.600'], ['actionPalette', { ...plum, actionPalette: 'plum' }, 'plum.600', 'plum.500'],
+    ['roleColors.action', { ...plum, roleColors: { action: 'plum' } }, 'plum.600', 'plum.500']];
+  const beaten = [
+    ...SETS.flatMap(([n, x, l, lh, d, dh]) => { const t = made(RED, x); return [['light', l, lh], ['dark', d, dh]].filter(([m, s, hx]) => step(rest(t, m!)) !== s || rest(t, m!).hex !== hx).map(([m, s]) => `${n} ${m} ${step(rest(t, m!))} ${rest(t, m!).hex} (want ${s})`); }),
+    ...SAVES.flatMap(([n, x, l, d]) => { const t = made(RED, x); return [['light', l], ['dark', d]].filter(([m, s]) => step(rest(t, m!, 'primary')) !== s).map(([m, s]) => `${n} ${m} Save ${step(rest(t, m!, 'primary'))} (want ${s})`); })];
+  ok(SETS.length === 6 && SAVES.length === 3 && beaten.length === 0, `#5976 red brand (d): a danger or button color the brand sets itself wins (lost: ${beaten.join('; ') || 'none'})`);
+
+  // OUTLINE AND TEXT DELETE, on the page and the inverse band: Delete's label, typed, and no pair under 4.5 anywhere.
+  const inks = (t: Theme, mode: string) => { const r = resolveAllModes(t).find((m) => m.mode === mode)!.roles; return ['', 'inverse.'].map((b) => [r[`${b}interactive.primary.text.rest`]!, r[`${b}interactive.destructive.text.rest`]!] as const); };
+  const LABELS: [string, object, string, string, string, string][] = [   // light page, light band, dark page, dark band
+    ['l 0.6', { l: 0.6, c: 0.17, h: 27 }, '750', '300', '350', '750'], ['l 0.51', { l: 0.51, c: 0.2, h: 27 }, '750', '300', '250', '750'], ['rose', { l: 0.65, c: 0.14, h: 12 }, '700', '250', '350', '700'],
+    // Its fills are already apart in dark; its labels on the band are not.
+    ['pale rose', { l: 0.7, c: 0.14, h: 17 }, '700', '250', '250', '700']];
+  const inkOff = LABELS.flatMap(([n, p, lp, lb, dp, db]) => [['light', `${lp},${lb}`], ['dark', `${dp},${db}`]].map(([m, want]) => [`${n} ${m}`, inks(made(p), m!).map(([, d]) => d.path.split('.').pop()).join(), want!] as const)).filter(([, got, want]) => got !== want);
+  const beside: string[] = []; let inkPairs = 0;
+  for (let h = 7; h <= 47; h += 5) for (const l of [0.3, 0.42, 0.51, 0.55, 0.6, 0.7]) for (const c of [0.09, 0.17, 0.2]) for (const mode of ['light', 'dark']) for (const [i, [save, del]] of inks(made({ l, c, h }), mode).entries()) {
+    inkPairs++; const x = deltaE2000(hexToRgb(save.hex), hexToRgb(del.hex));
+    if (x < 4.5) beside.push(`${l}/${c}/${h} ${mode} ${i ? 'band' : 'page'} ${x.toFixed(1)}`);
+  }
+  ok(LABELS.length === 4 && inkOff.length === 0 && inkPairs === 648 && beside.length === 0, `#5976 red brand (i): an outline or text Delete steps away from its Save on the page and the inverse band (off: ${inkOff.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'}; ${inkPairs} pairs, beside: ${beside.slice(0, 3).join('; ') || 'none'})`);
+
+  // The same beside a second brand: what the added brand sets stands in its own modes, and the first brand's Delete still steps away.
+  const pair = (more: object): string => resolveAllModes(brandTheme(addBrandAsModes({ id: 'one', primary: RED, neutral: { hue: 260, chroma: 0.006 }, modes: ['light', 'dark'] } as unknown as BrandInput,
+    { id: 'two', primary: { l: 0.5, c: 0.18, h: 25 }, neutral: { hue: 260, chroma: 0.006 }, modes: ['light', 'dark'], ...more } as unknown as BrandInput).input)).map((m) => `${m.mode} ${step(m.roles['interactive.destructive.fill.rest']!)} ${step(m.roles['foreground.danger']!).split('.').pop()}`).join(', ');   // Delete, then the danger fill's step
+  const PAIRS: [string, object, string][] = [
+    ['nothing set', {}, 'light danger.700 700, dark danger.300 300, two-light danger.750 750, two-dark danger.300 300'],
+    ['status.danger', { status: { danger: { l: 0.55, h: 15, chroma: 0.18 } } }, 'light danger.700 700, dark danger.300 300, two-light two-danger.500 500, two-dark two-danger.500 500'],
+    ['modeAnchors', { modeAnchors: { dark: { destructive: 400 } } }, 'light danger.700 700, dark danger.300 300, two-light danger.750 750, two-dark danger.400 500']];
+  const mixed = PAIRS.filter(([, x, want]) => pair(x) !== want).map(([n, x, want]) => `${n}: ${pair(x)} (want ${want})`);
+  ok(PAIRS.length === 3 && mixed.length === 0, `#5976 red brand (g): a second brand's own danger wins in its modes and leaves the first brand's alone (off: ${mixed.join('; ') || 'none'})`);
+
+  // Its danger can still look like its button, since nothing steps it away, so it keeps the note that says so. A brand that places none doesn't need it.
+  const said = (more: object): boolean => made(RED, more).notes.some((n) => n.startsWith('danger: the brand color looks the same as the danger color'));
+  const crimson = { brandColors: [{ name: 'crimson', oklch: { l: 0.55, c: 0.2, h: 25 } }], roleColors: { danger: 'crimson' } };
+  ok(said(crimson) && !said({}), `#5976 red brand (h): a brand that points danger at a color like its own is told so, and one that places none is not (got ${said(crimson)}, ${said({})})`);
+
+  ok(inRedTerritory(39, 0.17) && inRedTerritory(15, 0.17) && !inRedTerritory(40, 0.17) && !inRedTerritory(14, 0.17), '#5976 red brand (e): red is within 12 degrees of 27, so 15 and 39 are red and 14 and 40 are not');
+
+  const faint: string[] = []; let rings = 0;
+  for (let h = 7; h <= 47; h += 5) for (const l of [0.38, 0.5, 0.55, 0.65]) for (const c of [0.09, 0.2]) {
+    const r = resolveAllModes(made({ l, c, h })).find((m) => m.mode === 'dark')!.roles as Record<string, any>, v = onSeen(r['border.focus'].hex, r, 'foreground.danger-subtle');
+    rings++; if (v < 3) faint.push(`${l}/${c}/${h} ${v.toFixed(2)}`);
+  }
+  ok(rings === 72 && faint.length === 0, `#5976 red brand (f): the focus ring clears 3:1 on a danger message in dark (${rings} brands; faint: ${faint.slice(0, 3).join('; ') || 'none'})`);
 }
 
 // ------------------------------------------------------------------- report
