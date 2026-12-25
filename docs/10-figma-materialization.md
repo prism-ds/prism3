@@ -111,7 +111,10 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
   vowel marks. A brand with long Arabic text can set `lineHeights.body` itself, and its medium fields then grow.
 - **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, below.
 - **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
-- **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.
+- **The token files and CSS carry the same values.** Both emitters read `script-type.ts`. Code keeps the line height as a
+  ratio, where Figma holds whole pixels.
+- **The page's language turns it on in CSS** (Q-RC12 A, 2026-12-24): `lang="ar"`, regional forms included. Another language
+  inside an Arabic page goes back to the brand's own type. Persian and Urdu would each be added.
 
 #### Decided (2026-12-22, #5510): a brand's heaviest weight limits its Arabic too
 

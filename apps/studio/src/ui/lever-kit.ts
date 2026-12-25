@@ -443,7 +443,9 @@ export const keepFocus = (root: HTMLElement): {
     again: (pick) => {
       if (!key) return undefined;
       const list = at < 0 ? undefined : lists()[at];
-      if (list) return list.removes[row] ?? list.removes[list.removes.length - 1] ?? list.add;
+      // Interactive's Add is named on the box around its button, and a box takes no focus (#6372). With its form open, the box's
+      // color menu, never the button that adds the color (#6422).
+      if (list) return list.removes[row] ?? list.removes[list.removes.length - 1] ?? list.add.querySelector<HTMLElement>('select, button') ?? list.add;
       const same = [...root.querySelectorAll<HTMLElement>(`[data-p3="${key}"]`)];
       return (pick ? pick(same) : same[Math.max(0, index)]) ?? same[0];
     },

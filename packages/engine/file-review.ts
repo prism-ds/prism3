@@ -199,7 +199,7 @@ export const checkDraft = (input: BrandInput): DraftCheck => {
   try { theme = brandTheme(input); built = buildTree(theme); }
   catch (e) { return { ok: false, refused: (e as Error).message, brokenAliases: 0, modeChecks: 0, modePass: 0, failures: [] }; }
   const { stats, modes } = built;
-  // The list `stats` counts (#6220), so a draft is never refused with no reason.
+  // The list `stats` counts (#6220), so a draft is never refused with no reason. A ratio that isn't a number reads 0 there (#5805).
   const failures: ContrastFailure[] = modes.flatMap((mr) => contrastChecks(mr, theme.colorFormat).filter((c) => c.ratio < c.min)
     .map((c) => ({ mode: mr.mode, role: c.role, ratio: c.ratio, against: c.against, min: c.min })));
   return {
