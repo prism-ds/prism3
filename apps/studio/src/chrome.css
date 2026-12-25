@@ -2417,7 +2417,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    room they may take: under the top bar, beside the rail, above the bar a page keeps at its own foot (`anchor()`, or a fixed
    step up where a browser has none), and clear of the plugin's resize grip. It draws nothing and takes no pointer. The dock
    in it is as tall as what it holds, so a card is never stretched, and scrolls past half the window. */
-.p3-review-foot, .p3-export-page > .p3-bardlg-foot, .p3-cp-bar, .p3-sg-actbar { anchor-name: --p3-foot; }
+.p3-review-foot, .p3-cp-bar, .p3-sg-actbar { anchor-name: --p3-foot; }
 .p3-cards {
   position: fixed; z-index: 34; right: 0; bottom: 0; left: var(--p3-rail-w); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; pointer-events: none;
   position-anchor: --p3-foot; bottom: anchor(--p3-foot top, 0%);
@@ -2432,7 +2432,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 }
 .p3-cards[data-grip] > .p3-cards-dock { padding-bottom: var(--p3-space-300); }
 /* Room at the end of the page under a card, so a control it lies on can always be scrolled out from under it. */
-.p3-frame:has(> .p3-cards:not([hidden])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page)), .p3-preview-body, .p3-levers, .p3-review-scroll)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame:has(> .p3-cards:not([hidden])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page)), .p3-preview-body, .p3-levers, .p3-review-scroll, .p3-export-body)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
 .p3-frame:has(> .p3-cards:not([hidden])) .p3-sg-actbar { margin-top: calc(var(--p3-dlg-unit) * 2.5); }
 .p3-cards-dock > * { flex: none; pointer-events: auto; }
 .p3-msgcard {
