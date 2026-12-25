@@ -164,7 +164,7 @@ const facts = async (from: string): Promise<any> => { posted.length = 0; send({ 
 
 {
   // Remap's run through the real `main.ts`: a release has no such message, one write holds the file, and the version comes first.
-  const edit = { type: 'remap-apply', name: 'Cart', read: 6, include: { hidden: false, locked: false }, keep: [{ group: 'fill', value: '#ffffff', answer: 'exact|v', role: 'b/color/x' }], edits: [{ category: 'color', value: '#ffffff', was: null, to: 'v', refs: [{ id: 'gone', fields: ['fills'] }] }] };
+  const edit = { type: 'remap-apply', name: 'Cart', read: 6, include: { hidden: false, locked: false }, keep: [{ group: 'fill', value: '#ffffff', answer: 'exact|v', role: 'b/color/x', gave: ['#ffffff'] }], edits: [{ category: 'color', value: '#ffffff', was: null, to: 'v', refs: [{ id: 'gone', fields: ['fills'] }] }] };
   posted.length = 0;
   send(edit); await settle(40);
   ok(of('remap-result').length === 0 && of('remap-progress').length === 0, '#5563 run/a release writes nothing when asked', posted.map((m) => m?.type));
@@ -192,6 +192,14 @@ const facts = async (from: string): Promise<any> => { posted.length = 0; send({ 
   send({ ...edit, edits: [{ ...edit.edits[0], refs: [{ id: '1:1', fields: ['fills'] }] }] });
   const kept = await answer('remap-result');
   ok(kept?.result?.changed === 1 && kept.result.kept === 1 && eq(of('remap-saved')[0]?.saved.matches, edit.keep) && eq(of('remap-saved')[0]?.saved.runs.map((r: any) => [r.name, r.changed]), [['Cart', 1]]), '#5563 saved/a run that changed a layer keeps its matches in the file, and says how many', [kept?.result, of('remap-saved')]);
+  // More than a file keeps: the result counts what it holds, not what was sent.
+  cart.fills = [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 1, b: 1 } }];
+  const held = new Map(store);
+  posted.length = 0;
+  send({ ...edit, keep: Array.from({ length: 500 }, (_, i) => ({ ...edit.keep[0], value: i })), edits: [{ ...edit.edits[0], refs: [{ id: '1:1', fields: ['fills'] }] }] });
+  const full = await answer('remap-result');
+  ok(eq([full?.result?.kept, of('remap-saved')[0]?.saved.matches.length], [400, 400]), '#5563 saved/a run with more matches than a file keeps says how many it kept', [full?.result, of('remap-saved')[0]?.saved.matches.length]);
+  for (const [k, v] of held) store.set(k, v);
   posted.length = 0;
   send({ type: 'remap-saved-read' });
   send({ type: 'layer-scan', scope: { from: 'current-page' } }); await answer('layer-scan-result');

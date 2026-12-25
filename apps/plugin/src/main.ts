@@ -3099,8 +3099,10 @@ const remapApply = async (m: Extract<UiToMain, { type: 'remap-apply' }>, sink: A
     const v = remapVerdict(r, m.name, m.read);
     if (r.changed && v.result) {
       try {
-        writeRecord(figma.root, SAVED_KEY, keepMatches(readRecord(figma.root, SAVED_KEY), { name: m.name, changed: r.changed, at: new Date().toISOString() }, m.keep));
-        v.result.kept = m.keep.length;
+        const record = keepMatches(readRecord(figma.root, SAVED_KEY), { name: m.name, changed: r.changed, at: new Date().toISOString() }, m.keep);
+        writeRecord(figma.root, SAVED_KEY, record);
+        // This run's are first in the record, and a full one drops the last.
+        v.result.kept = Math.min(m.keep.length, readMatches(record).matches.length);
       } catch { /* not kept: the run stands, and the result says nothing of saving */ }
       sendSaved();
     }

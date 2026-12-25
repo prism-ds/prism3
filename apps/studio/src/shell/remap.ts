@@ -363,7 +363,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
 
     const end = h('div', 'p3-remap-end');
     const say = hook(h('span', 'p3-review-hint p3-remap-close', words), 'remap-close');
-    if (now.picked && (now.picked.exact || now.picked.id === r.saved)) { say.dataset.tone = 'same'; say.prepend(glyph('check')); }
+    if (now.picked?.exact) { say.dataset.tone = 'same'; say.prepend(glyph('check')); }
     if (now.needs && !now.suggested) say.dataset.tone = 'ask';
     end.append(say);
     if (now.suggested) {

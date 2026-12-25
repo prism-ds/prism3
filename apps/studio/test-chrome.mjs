@@ -34041,7 +34041,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await page.keyboard.press('Enter');
     await hooks.need(page, '[data-p3="remap-running"]', WAIT);
     const posted = await asked();
-    ok(JSON.stringify(ready) === JSON.stringify(['Apply 1 match', 'A version is saved first. Nothing is detached.']) && JSON.stringify(posted) === JSON.stringify([[{ type: 'remap-apply', name: LONG, read: 4, include: { hidden: false, locked: false }, edits: [{ category: 'space', value: 16, was: null, to: 'space/200', refs: [{ id: 'n0', fields: ['fills'] }, { id: 'n1', fields: ['fills'] }] }], keep: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200' }] }]]),
+    ok(JSON.stringify(ready) === JSON.stringify(['Apply 1 match', 'A version is saved first. Nothing is detached.']) && JSON.stringify(posted) === JSON.stringify([[{ type: 'remap-apply', name: LONG, read: 4, include: { hidden: false, locked: false }, edits: [{ category: 'space', value: 16, was: null, to: 'space/200', refs: [{ id: 'n0', fields: ['fills'] }, { id: 'n1', fields: ['fills'] }] }], keep: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }] }]]),
       `${where}: Apply sends the matched value, its role and its layers, once, and nothing unmatched (${JSON.stringify([ready, posted])})`);
     await page.evaluate(() => { document.querySelector('[data-p3="remap-stop"]').dataset.kept = 'yes'; });
     await postMsg(page, { type: 'remap-progress', done: 1, total: 2, version: 'Saved before X' });
@@ -34103,13 +34103,13 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.click(page.locator('[data-p3="remap-next"]'));
     ok(await text('remap-scan') !== null, `${where}: Next frame goes back to choosing what to read`);
     // SAVED MATCHES (question 8 A). MUTATIONS: `savedPicks` not used for the list (`shell/remap.ts`) → the filled-in arm; the message
-    // not read → the card arm; `openHistory` opening the Queue (`update-file.ts`) → the History arm.
+    // not read → the card arm; the tick on every saved row → the tick arm; what a role was not compared (`savedFor`) → the filled-in arm; `openHistory` opening the Queue (`update-file.ts`) → the History arm.
     ok(await text('remap-in-file') === null, `${where}: a file with no saved matches has no card for them`);
     const days = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
-    await postMsg(page, { type: 'remap-saved', saved: { count: 5, runs: [{ name: LONG, changed: 96, at: days(1) }, { name: 'Mobile / Cart', changed: 1, at: days(0) }], matches: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200' }, { group: 'ink', value: '#111111', answer: 'near|color/text/primary', role: 'b/color/text/secondary' }] } });
+    await postMsg(page, { type: 'remap-saved', saved: { count: 5, runs: [{ name: LONG, changed: 96, at: days(1) }, { name: 'Mobile / Cart', changed: 1, at: days(0) }], matches: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }, { group: 'ink', value: '#111111', answer: 'near|color/text/primary', role: 'b/color/text/secondary', gave: ['#5a5a5a'] }, { group: 'space', value: 8, answer: 'none|', role: 'b/space/200', gave: ['8'] }] } });
     await hooks.need(page, '[data-p3="remap-in-file"]', WAIT);
     const inFile = await page.evaluate(() => { const c = document.querySelector('[data-p3="remap-in-file"]'), p = document.querySelector('[data-p3="remap-page"]'); return [c.textContent, p.scrollWidth <= p.clientWidth]; });
-    ok(JSON.stringify(inFile) === JSON.stringify([`In this file2 saved matches from 5 earlier runs. They are filled in when the same value turns up.${LONG}96 layers changed · yesterdayMobile / Cart1 layer changed · todayOpen History`, true]), `${where}: the page says what earlier runs saved in this file (${JSON.stringify(inFile)})`);
+    ok(JSON.stringify(inFile) === JSON.stringify([`In this file3 saved matches from 5 earlier runs. They are filled in when the same value turns up.${LONG}96 layers changed · yesterdayMobile / Cart1 layer changed · todayOpen History`, true]), `${where}: the page says what earlier runs saved in this file (${JSON.stringify(inFile)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-saved-${theme}-${w}.png`) });
     await hooks.click(page.locator('[data-p3="remap-history"]'));
     ok(await page.evaluate(() => document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-selected')) === 'true', `${where}: Open History opens the Updates drawer on History`);
@@ -34119,7 +34119,9 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.need(page, '[data-p3="remap-found"]', WAIT);
     if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
     const filled = (await at()).rows.map((x) => x.slice(0, 5));
-    ok(JSON.stringify(filled.map((x) => [x[0], x[2], x[3]])) === JSON.stringify([['#111111', 'text/secondary', 'Saved'], ['16px', 'space/200', 'Saved'], ['8px', SKIP, filled[2]?.[3]]]) && !/Saved/.test(filled[2]?.[3] ?? ''), `${where}: a value matched before is filled in and marked Saved, before Auto match, and a new one waits (${JSON.stringify(filled)})`);
+    ok(JSON.stringify(filled.map((x) => [x[0], x[2], x[3]])) === JSON.stringify([['#111111', 'text/secondary', 'Saved'], ['16px', 'space/200', 'Saved'], ['8px', SKIP, filled[2]?.[3]]]) && !/Saved/.test(filled[2]?.[3] ?? ''), `${where}: a value matched before is filled in and marked Saved, before Auto match, and one whose role is another size now waits (${JSON.stringify(filled)})`);
+    const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="remap-close"]')].map((n) => [n.dataset.tone ?? null, !!n.querySelector('svg')]));
+    ok(JSON.stringify(ticks) === '[[null,false],["same",true],[null,false]]', `${where}: a saved match has the tick only where it is the same value (${JSON.stringify(ticks)})`);
     await hooks.click(page.locator('[data-p3="remap-auto"]'));
     await hooks.click(page.locator('[data-p3="remap-auto"]'));
     ok((await at()).matched === '0 of 3 matched', `${where}: Clear matches clears the saved ones from this list too`);
