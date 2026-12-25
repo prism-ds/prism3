@@ -33858,10 +33858,10 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(false, `${where} ${w}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
     } finally { await ctx.close(); }
   }
-  // 5, 6, 9. The preview's menus (every select drawn there, the motion track editor's included), the curve name, Report.
+  // 5, 6, 9. The preview's menus and the motion track editor's (in the settings pane since #5484's track panel), the curve name, Report.
   {
     const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
-    const bare = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] select')].filter((s) => s.checkVisibility()).map((s) => {
+    const bare = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] select, [data-p3="motion-track-panel"] select')].filter((s) => s.checkVisibility()).map((s) => {
       const a = s.getBoundingClientRect(), icon = s.parentElement.querySelector(':scope > .p3-ico'), b = icon?.getBoundingClientRect();
       return { menu: s.dataset.p3, arrow: !!b && b.width > 0 && b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom };
     }));
@@ -33882,7 +33882,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await hooks.need(page, '[data-p3="style-guide-ground"]');
       const menus = [...motion, ...(await bare())];
       const seen = menus.map((m) => m.menu);
-      ok(['motion-stage-slowmo', 'motion-slowmo', 'motion-track-preset', 'style-guide-ground'].every((m) => seen.includes(m))
+      ok(['motion-stage-slowmo', 'motion-stage-compare', 'motion-track-preset', 'style-guide-ground'].every((m) => seen.includes(m))
         && menus.every((m) => m.arrow), `${where}: #5484 every menu in the Motion and Brand previews draws an arrow inside itself (${JSON.stringify(menus)})`);
       step = 'report';
       await pressFoot(page, 'report-open');
