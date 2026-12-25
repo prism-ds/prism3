@@ -122,8 +122,8 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const [heading, head, ...rows] = sections[2].children[0].children;
   eq(words(heading), ['Text', 'color/text/… · 18 roles'], '1: a section says its path once');
   eq(words(head), ['', 'Light', 'Dark'], '1: over Light and Dark');
-  eq(rows.slice(0, 2).concat(rows[8]).map(words), [['primary', '#0E0D0C', 'neutral/950', '15.98:1, needs 7', '#E9E9E8', 'neutral/050', '14.73:1, needs 7'],
-    ['secondary', '#5E5B58', 'neutral/600', '4.88:1, needs 4.5', '#A8A6A5', 'neutral/300', '6.61:1, needs 4.5'],
+  eq(rows.slice(0, 2).concat(rows[8]).map(words), [['primary', '#0E0D0C', 'neutral/950', '18.22:1, needs 7', '#E9E9E8', 'neutral/050', '14.73:1, needs 7'],
+    ['secondary', '#6B6865', 'neutral/550', '4.87:1, needs 4.5', '#A8A6A5', 'neutral/300', '6.61:1, needs 4.5'],
     ['on-brand', '#FFFFFF', 'white', '6.79:1, needs 4.5', '#FFFFFF', 'white', '4.58:1, needs 4.5']], '1: a row: its short name, and each value with its step and contrast');
   const marks = rows[8].findAll((n: Any) => n.name === 'Mark');
   eq([rows[8].name, marks.map((m: Any) => painted(f, m.fills)), marks.map((m: Any) => painted(f, m.parent.fills)), marks.map((m: Any) => Object.values(m.parent.explicitVariableModes))],
