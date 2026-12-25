@@ -23,7 +23,7 @@ import { knownCutsOf, nearestCut, nearestWeight } from './face-weights';
 import { brandTheme, buildDims, RESERVED_ROOTS, BrandInput, inRedTerritory, normalizeDisabledStrategy, normalizeDisabledMin, derivedRungFor, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, lineHeightStepKey, letterSpacingStepKey, weightAvailability, defaultTypeMode, type Theme } from './theme';
 import { shadowColorIn } from './theme-shadow';
 import { refLegacyTheme } from './ref-legacy-fixture';
-import { resolveAllModes, contrastChecks, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
+import { resolveAllModes, contrastChecks, exactColorSets, overrideGroundRgb, outlineFillFamily, outlineFillRole, engineGrounds, groundDependentsOf, GROUND_INPUT, VEIL_RUNGS, pureExtremeInk } from './modes';
 import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
@@ -53,7 +53,7 @@ import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-anim
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
-import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles } from './emit-dtcg-overlay';
+import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles, scriptOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories, MOTION_FEELS, feelOf, feelOwnsMove, withFeel } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
@@ -88,7 +88,8 @@ import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
 import { titleRow } from './title-row';
-import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, applyExactColor, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { shadcnModeVars, shadcnRegistryItem, webThemeHandoff } from './web-themes';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -4579,7 +4580,7 @@ it03: {
     // `list-item` (#2319) bound `size.*.dot` for its bullet, the radio dot's diameter, until #3155 (Q3155.1 A) sized the
     // bullet to the text on the space ladder as `size.*.bullet`: a mark beside fixed body text, not a control box, so it
     // left this set. Its bullet is pinned by the #3155 arm below.
-    const CONTROL_DEFS = ['checkbox-control', 'checkbox-row', 'radio-control', 'radio-row', 'switch-control', 'switch-row'];
+    const CONTROL_DEFS = ['checkbox-control', 'checkbox-row', 'radio-control', 'radio-row', 'choice-tile', 'switch-control', 'switch-row'];
     const withControl = componentDefs.filter((d) =>
       Object.keys(d.tokens ?? {}).some((k) => /^size\.[^.]+\.(control|dot|track)$/.test(k)));
     ok(CONTROL_DEFS.every((n) => withControl.some((d) => d.id === n)) && withControl.length === CONTROL_DEFS.length,
@@ -4909,6 +4910,9 @@ it03: {
       // #2894 (owner Q539, Q?4 A): the rows' block padding follows density too.
       'checkbox-row': { keys: ['pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       'radio-row': { keys: ['pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
+      // #3102: the tile's padding and gap as drawn on the approved page, 12/8, 16/12 and 20/16; the group's one tile gap, 12.
+      'choice-tile': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
+      'choice-tile-group': { keys: [], sizes: [], bare: ['tile-gap'] },
       'switch-row': { keys: ['pad-y', 'gap'], sizes: ['small', 'medium'] },
       tag: { keys: ['padding-x', 'select.gap', 'dismissible.visible-gap', 'check-gap', 'select.padding-end', 'dismissible.padding-end'], sizes: ['small', 'medium', 'large'] },
       'tab-item': { keys: ['padding-x', 'gap'], sizes: ['small', 'medium', 'large'] },
@@ -4963,6 +4967,8 @@ it03: {
       textarea: { compact: 'small 12/4 · medium 12/6 · large 12/8', comfortable: 'small 16/6 · medium 16/8 · large 16/12', spacious: 'small 20/8 · medium 20/12 · large 20/16' },
       select: { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'checkbox-row': ROWS, 'radio-row': ROWS,
+      'choice-tile': { compact: 'small 8/6/6 · medium 12/8/8 · large 16/12/8', comfortable: 'small 12/8/8 · medium 16/12/12 · large 20/16/12', spacious: 'small 16/12/12 · medium 20/16/16 · large 24/20/16' },
+      'choice-tile-group': { compact: 'bare 8', comfortable: 'bare 12', spacious: 'bare 16' },
       'switch-row': { compact: 'small 4/6 · medium 6/8', comfortable: 'small 6/8 · medium 8/12', spacious: 'small 8/12 · medium 12/16' },
       // Tag: padding-x / select icon→label / dismissible VISIBLE icon→label (owner, 2026-09-29: 6/8/8) /
       // label→check / select trailing inset / dismissible trailing inset. Compact small's visible 6 steps to 4.
@@ -5084,6 +5090,8 @@ it03: {
       'text-field': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       select: ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       'checkbox-row': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
+      'choice-tile': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
+      'choice-tile-group': ['tile-gap'],
       'tab-item': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       'segmented-control-segment': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       'radio-row': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
@@ -5164,6 +5172,7 @@ it03: {
         ['google.gap', 'google.padding-x-visual'], ['google.gap', 'google.padding-x'],
       ] },
       select: { prefix: 'sized', lt: [['gap', 'pad-x']] },
+      'choice-tile': { prefix: 'sized', lt: [['gap', 'pad-x']] },
       // Tag's icon→label is VISIBLE, the content gap plus the label row's leading inset (owner, 2026-09-29), per
       // type: the sum is what must stay under the padding. A `+` key is summed.
       tag: { prefix: 'sized', lt: [['select.gap+select.label-inset', 'padding-x'], ['dismissible.gap+dismissible.label-inset', 'padding-x'], ['check-gap', 'padding-x']] },
@@ -10559,6 +10568,145 @@ arm: {
       `tag contrast (synthetic brands): the tint exists in all ${cells} of 12 synthetic brand × mode cells, the selected label clears 4.5:1 and the check 3:1 on it${bad.length ? ` — ${bad.join('; ')}` : ''}`);
   }
   for (const st of ['', '.hover', '.pressed']) measureTag(`selected outline against the page${st}`, ref(`selected.border${st}`), [], 3);
+
+  // ---- CHOICE TILE AND ITS GROUP (#3102) ----
+  // Every expected value is typed from the approved page and the owner's decisions of 2026-12-22, never read off the defs.
+  // Mutations, each failing here by name: `unchecked.indicator.hover` back to `color.text.secondary` → "description
+  // contrast"; `checked.border-width` to hairline → "selected look"; `presentWhen` dropped from `radioControl` → "visible
+  // control"; a `focus-visible` entry in the control's `variantWhen` → "one focus ring"; `grow` dropped from the group's
+  // tiles → "equal columns"; `crossAxisFill` dropped from the stacked tiles → "one column"; the control's `pressed` back to
+  // `pressed` in `variantWhen` → "visible control" and "pressed control contrast"; `status` dropped from the group's `follow` → "the group passes".
+  {
+    const tileDef = componentDefs.find((d) => d.id === 'choice-tile')!;
+    const groupDef = componentDefs.find((d) => d.id === 'choice-tile-group')!;
+    type Node = AnatomyPlan['root'];
+    const walk = (n: Node): Node[] => [n, ...n.children.flatMap(walk)];
+    const members = figmaAnatomySet(tileDef, { swapTarget: 'placeholder' }).map((p) => ({ name: planComponentName(p), nodes: walk(p.root), at: Object.fromEntries(planComponentName(p).split(', ').map((kv) => kv.split('=') as [string, string])) }));
+    ok(members.length === 120, `#3102 choice-tile: 120 members, 2 selections × 2 modes × 3 sizes × 2 statuses × 5 states; the icon and description are switches and add none (got ${members.length})`);
+
+    // The description's contrast (the page's 4.44:1 on hover), and the label's, on every ground a tile paints.
+    for (const lever of ['overlay-neutral', 'solid-tint'] as const) {
+      const t = applyOutlineInteraction(tileDef, lever).tokens;
+      const role = (k: string) => t[k]?.replace(/^color\./, '');
+      for (const [slot, what] of [['indicator', 'description'], ['label', 'label']] as const) {
+        const low: string[] = [];
+        let cells = 0, min = Infinity;
+        for (const [brand, th] of tagThemes(lever)) for (const m of resolveAllModes(th)) for (const sel of ['unchecked', 'checked']) for (const st of ['rest', 'hover', 'pressed']) {
+          const page = hexToRgb(m.roles['background.primary'].hex);
+          const wash = role(`${sel}.overlay.${st}`) ?? role(`${sel}.overlay`);
+          if (!wash && (sel === 'checked' || st !== 'rest')) { low.push(`${brand}/${m.mode} ${sel} ${st}: no wash`); continue; }
+          const ground = wash ? colorOf(m.roles, wash, page) : page;
+          const ink = ground && colorOf(m.roles, role(`${sel}.${slot}.${st}`) ?? role(`${sel}.${slot}`) ?? '', ground);
+          if (!ground || !ink) { low.push(`${brand}/${m.mode} ${sel} ${st}: missing`); continue; }
+          const r = contrast(ink, ground);
+          cells++;
+          min = Math.min(min, r);
+          if (r < 4.5) low.push(`${brand}/${m.mode} ${sel} ${st} ${r.toFixed(2)}`);
+        }
+        ok(cells === TAG_CELLS * 6 && low.length === 0, `#3102 choice-tile ${what} contrast [${lever}]: at least 4.5:1 at rest, hover and pressed, checked or not, in ${cells} of ${TAG_CELLS * 6} cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+      }
+    }
+
+    // The selected look (Q823 A): the tint and a 2px outline, with the label's type and ink unchanged.
+    const badLook = members.filter(({ nodes, at }) => {
+      const root = nodes[0]!, label = nodes.find((n) => n.name === 'label')!;
+      const checked = at.selection === 'checked', off = at.state === 'disabled';
+      const edge = off ? 'color/disabled/border' : at.status === 'error' ? 'color/border/danger'
+        : `color/interactive/${checked ? 'primary/indicator' : 'neutral/border'}/${at.state === 'hover' || at.state === 'pressed' ? at.state : 'rest'}`;
+      const fill = off ? undefined : checked ? 'color/interactive/primary/subtle-fill/selected' : at.state === 'hover' || at.state === 'pressed' ? `color/interactive/neutral/overlay/${at.state}` : undefined;
+      return root.paints?.strokes !== edge || root.paints?.fills !== fill || root.bound?.strokeWeight !== `border-width/${checked ? 'thick' : 'hairline'}`
+        || label.textStyle !== ({ small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' } as Record<string, string>)[at.size!];
+    });
+    ok(badLook.length === 0, `#3102 choice-tile selected look: tint plus a 2px outline when checked, 1px when not, danger at error, one label style at both${badLook.length ? ` — ${badLook.length} wrong: ${badLook.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+
+    // The visible control (Q3102.6 B): a radio at single, a checkbox at multiple, following the tile. The ring is the tile's.
+    const nested = (nodes: Node[]) => nodes.filter((n) => n.nestTarget === 'radio-control' || n.nestTarget === 'checkbox-control');
+    const badControl = members.filter(({ nodes, at }) => {
+      const c = nested(nodes);
+      return c.length !== 1 || c[0]!.nestTarget !== `${at.indicator}-control`
+        || c[0]!.nestVariant?.selection !== at.selection || c[0]!.nestVariant?.size !== at.size || c[0]!.nestVariant?.status !== at.status
+        || (at.state !== 'focus-visible' && c[0]!.nestVariant?.state !== (at.state === 'pressed' ? 'hover' : at.state));
+    });
+    ok(badControl.length === 0, `#3102 choice-tile visible control: one radio or one checkbox, as indicator says, at the tile's selection, size, status and state, and in its hover color while pressed${badControl.length ? ` — ${badControl.length} wrong: ${badControl.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    const badRing = members.filter(({ nodes, at }) => nodes.filter((n) => n.nestTarget === 'focus-ring').length !== (at.state === 'focus-visible' ? 1 : 0)
+      || (at.state === 'focus-visible' && nested(nodes)[0]?.nestVariant?.state !== 'rest'));
+    ok(badRing.length === 0, `#3102 choice-tile one focus ring: around the tile at focus, with the control inside at rest${badRing.length ? ` — ${badRing.length} wrong: ${badRing.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+
+    // The control against the fill the tile paints under it while pressed (question 9 B on #5905): its outline, or a checked
+    // checkbox's fill. At `default` alone: in error the tile's own outline carries it. The state is read from the plan, so
+    // a control sent back to its pressed or rest look is measured there. 3:1, except a checked checkbox in dark (not high contrast): its fill is
+    // the solid button's hover fill, which the owner let drop to 2:1 there (Q5792.8 B, 2026-12-23).
+    for (const lever of ['overlay-neutral', 'solid-tint'] as const) {
+      const t = applyOutlineInteraction(tileDef, lever).tokens;
+      const low: string[] = [];
+      let cells = 0, min = Infinity;
+      const pressed = members.filter(({ at }) => at.state === 'pressed' && at.size === 'medium' && at.status === 'default');
+      for (const [brand, th] of tagThemes(lever)) for (const m of resolveAllModes(th)) for (const { nodes, at } of pressed) {
+        const c = nested(nodes)[0]!, sel = at.selection!, st = c.nestVariant?.state;
+        const ct = componentDefs.find((d) => d.id === c.nestTarget)!.tokens;
+        const slot = c.nestTarget === 'checkbox-control' && sel === 'checked' ? 'fill' : 'border';
+        const page = hexToRgb(m.roles['background.primary'].hex);
+        const wash = (t[`${sel}.overlay.pressed`] ?? t[`${sel}.overlay`])?.replace(/^color\./, '');
+        const ground = wash ? colorOf(m.roles, wash, page) : undefined;
+        const edge = ground && colorOf(m.roles, (ct[`${sel}.${slot}.${st}`] ?? ct[`${sel}.${slot}`] ?? '').replace(/^color\./, ''), ground);
+        if (!ground || !edge) { low.push(`${brand}/${m.mode} ${at.indicator} ${sel}: missing`); continue; }
+        const r = contrast(edge, ground);
+        cells++;
+        min = Math.min(min, r);
+        const floor = slot === 'fill' && m.mode.endsWith('dark') && !m.mode.includes('hc-') ? 2 : 3;
+        if (r < floor) low.push(`${brand}/${m.mode} ${at.indicator} ${sel} ${r.toFixed(2)}`);
+      }
+      ok(cells === TAG_CELLS * 4 && low.length === 0, `#3102 choice-tile pressed control contrast [${lever}]: the radio or checkbox is at least 3:1 on the pressed tile, or 2:1 for a checked checkbox in dark, in ${cells} of ${TAG_CELLS * 4} cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+    }
+
+    // The icon and the description are in the first version, each a switch that starts off.
+    const icons = members.map(({ nodes, at }) => [at.size, JSON.stringify(nodes.find((n) => n.name === 'visual')?.bound)] as const);
+    const ICON: Record<string, string> = { small: 'icon/size/sm', medium: 'icon/size/md', large: 'icon/size/lg' };
+    ok(JSON.stringify(tileDef.figmaProperties?.booleans) === JSON.stringify({ icon: { part: 'visual', default: false }, description: { part: 'description', default: false } })
+      && icons.length === 120 && icons.every(([s, b]) => !!b && b.includes(ICON[s!]!)) && members.every((m) => m.nodes.some((n) => n.name === 'description')),
+    '#3102 choice-tile icon and description: both on every member, off by default, the icon 20 / 24 / 32 by size');
+
+    // THE GROUP. Columns 1 to 4, 3 first. At 2, 3 and 4 a line holds that many equal tiles; at 1 the slot holds three, stacked.
+    const groups = figmaAnatomySet(groupDef, { swapTarget: 'placeholder' }).map((p) => ({ name: planComponentName(p), nodes: walk(p.root), at: Object.fromEntries(planComponentName(p).split(', ').map((kv) => kv.split('=') as [string, string])) }));
+    const tilesOf = (nodes: Node[]) => nodes.filter((n) => n.nestTarget === 'choice-tile');
+    const badCols = groups.filter(({ at }) => at.columns !== '1').filter(({ nodes, at }) => {
+      const line = nodes.find((n) => n.name === 'line');
+      return line?.children.length !== Number(at.columns) || tilesOf(nodes).length !== Number(at.columns) || tilesOf(nodes).some((t) => t.layoutGrow !== 1) || line.layoutAlign !== 'STRETCH' || line.layoutMode !== 'HORIZONTAL';
+    });
+    ok(groups.length === 48 && groups[0]!.at.columns === '3' && groups[0]!.at['selection mode'] === 'single' && badCols.length === 0,
+      `#3102 choice-tile-group equal columns: 48 members, three columns first, and as many tiles as columns at two, three and four, each growing to an equal share${badCols.length ? ` — ${badCols.length} wrong: ${badCols.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    // One column (question 3 B on #5905): three tiles in the slot itself, full width, one under another, with no line.
+    const single = groups.filter(({ at }) => at.columns === '1');
+    const badStack = single.filter(({ nodes }) => {
+      const slot = nodes.find((n) => n.name === 'items');
+      return slot?.layoutMode !== 'VERTICAL' || nodes.some((n) => n.name === 'line') || slot.children.length !== 3
+        || slot.children.some((t) => t.nestTarget !== 'choice-tile' || t.layoutAlign !== 'STRETCH' || t.layoutGrow === 1);
+    });
+    ok(single.length === 12 && badStack.length === 0,
+      `#3102 choice-tile-group one column: 12 members, three full-width tiles one under another in the slot, with no line${badStack.length ? ` — ${badStack.length} wrong: ${badStack.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    const badPass = groups.filter(({ nodes, at }) => tilesOf(nodes).some((t) => t.nestVariant?.indicator !== (at['selection mode'] === 'single' ? 'radio' : 'checkbox') || t.nestVariant?.size !== at.size || t.nestVariant?.status !== at.status || t.nestVariant?.selection !== 'unchecked')
+      || nodes.some((n) => n.nestTarget === 'field-message') !== (at.status === 'error'));
+    ok(badPass.length === 0, `#3102 choice-tile-group the group passes its mode, size and status to every tile, starts with nothing chosen, and shows its message only at error${badPass.length ? ` — ${badPass.length} wrong: ${badPass.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+
+    // The contract the two existing groups share, by name; the mode is on the group alone (Q3102.3 A).
+    const names = (id: string) => componentDefs.find((d) => d.id === id)!.props.map((p) => p.name);
+    const SHARED = ['label', 'items', 'value', 'defaultValue', 'onChange', 'name', 'required', 'size', 'validation', 'validationMessage', 'disabled'];
+    const missing = ['choice-tile-group', 'radio-group', 'checkbox-group'].flatMap((id) => SHARED.filter((n) => !names(id).includes(n)).map((n) => `${id}.${n}`));
+    ok(missing.length === 0 && JSON.stringify(names('choice-tile-group').filter((n) => !SHARED.includes(n))) === JSON.stringify(['selectionMode', 'columns']),
+      `#3102 choice-tile-group props: Radio.Group's and Checkbox.Group's, plus selectionMode and columns${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`);
+    // Review finding 5: a list compare, since the check above asks only which props are there. Mutation: `name` back before
+    // `required` → "prop order".
+    const misordered = ['radio-group', 'checkbox-group'].filter((id) => names('choice-tile-group').filter((n) => names(id).includes(n)).join() !== names(id).filter((n) => names('choice-tile-group').includes(n)).join());
+    ok(misordered.length === 0, `#3102 choice-tile-group prop order: the shared props in the order the two groups list them${misordered.length ? ` — differs from: ${misordered.join(', ')} (${names('choice-tile-group').join(', ')})` : ''}`);
+    // Measured in Chromium: without the first, a radio is named "ExpressNext day. $12." and described as the same again;
+    // without the second, "Internationalization" runs 38px past a tile in two columns on a phone.
+    const build = tileDef.docs.implementation ?? [];
+    ok(/`aria-labelledby` at the label text alone/.test(tileDef.accessibility.aria) && build.some((l) => /named by the label text alone through `aria-labelledby`/.test(l)) && build.some((l) => /long word break onto the next line inside the tile/.test(l)),
+      '#3102 choice-tile build guidance: the label text alone names the input, and a long word breaks inside the tile');
+    const owned = ['checked', 'onChange', 'name', 'required', 'selectionMode'].filter((n) => names('choice-tile').includes(n));
+    ok(owned.length === 0, `#3102 choice-tile props: what the group owns is not on the tile${owned.length ? ` — found: ${owned.join(', ')}` : ''}`);
+  }
+
   // THE × IN EVERY PROJECTED STATE, on its own ground: the page at rest and focus-visible (no key of its own, so
   // the rest ink), the page under the hover and pressed washes, and the disabled glyph ink on the page.
   measureTag('× glyph at rest and focus-visible', ref('unselected.icon'), [], 3);
@@ -13335,7 +13483,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   // The exports: a brand with no code face leaves `font-mono` out of the shadcn/ui registry item and the Tailwind theme,
   // so the consumer's default monospace applies; a brand that names one carries it. Literal key names, not the maps.
   {
-    const { webThemeHandoff, shadcnThemeVars, tailwindThemeCss } = await import('./web-themes');
+    const { shadcnThemeVars, tailwindThemeCss } = await import('./web-themes');
     const without = webThemeHandoff(buildTree(omitted).tree, 'code-omitted');
     const withMono = webThemeHandoff(buildTree(withCode).tree, 'code-on');
     // A projector that throws on the missing role reads as a failure here, by name, not as a crash.
@@ -15528,7 +15676,8 @@ arm: {
 
     // Sensitivity, over MINIMAL_BRAND plus one accent so a palette-ref has somewhere to move to, and a tinted light page
     // (Harbor's), so `raisedSurface: page` differs from its default, white (#3103): on a white page the two are one color.
-    const sBase = { ...MINIMAL_BRAND, surfaces: { light: { base: 50 } }, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.15, h: 40 } }] } as BrandInput;
+    // And a button set too bright to stand off the page, the only kind "Exact brand color" (#5976) changes.
+    const sBase = { ...MINIMAL_BRAND, surfaces: { light: { base: 50 } }, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.15, h: 40 } }, { name: 'bright', oklch: { l: 0.95, c: 0.2, h: 108 } }], interactivePalettes: [{ name: 'bright', palette: 'bright' }] } as BrandInput;
     const sTree = treeOf(sBase);
     const altsOf = (l: typeof withDefault[number]): unknown[] =>
       l.control === 'toggle' ? [!l.default]
@@ -17091,6 +17240,89 @@ arm: {
     const dark = [400, 450, 500, 600, 700, 800, 900].filter((p) => ALL.some((st) => lightOf(of(p))[`foreground.${st}-subtle`]!.alpha !== undefined));
     const lost = [400, 600, 700, 800, 900].flatMap((p) => { const R = lightOf(of(p)); return ['success', 'warning', 'danger', 'info'].map((st) => [p, st, contrast(hexToRgb(R[`text.${st}`]!.hex), hexToRgb(R['background.primary']!.hex))] as const); }).filter(([, , x]) => x < 4.5).map(([p, st, x]) => `${p} text.${st} ${x.toFixed(2)}`);
     ok(washed.length === 0 && dark.length === 0 && lost.length === 0, `#5976 quiet status in light (h): pages to 350 take the wash, and pages from 400 to 900 keep a solid background, where status text clears 4.5:1 on the page (not washed: ${washed.join(', ') || 'none'}; washed: ${dark.join(', ') || 'none'}; under: ${lost.slice(0, 4).join('; ') || 'none'})`);
+  }
+  // #5976 (owner Q-P4.1 to .6 A, 2026-12-23): THE EXACT BRAND COLOR. The hexes in (a) are entered colors, typed here; the bars are
+  // typed here; ratios are measured from resolved hexes. MUTATIONS, each failing here by name: the fill left on the walked step →
+  // (a); hover and pressed always darker → (b); the edge or the selected fill taken from the exact color → (b); a selected hover held to the button's label → (b); the setting
+  // acting in dark → (c); the tint read off the bright fill → (c); a pin ignored, one at a time → (d); the edge's keys left
+  // off, or keyed without a state → (e); shadcn's `primary` left on the bright fill → (f).
+  {
+    const P = 'interactive.primary.';
+    const of = (hexIn: string, on: boolean, more: object = {}) => brandTheme({ id: 'exact5976', primary: rgbToOklch(hexToRgb(hexIn)), neutral: { hue: 262, chroma: 0.004 }, ...(on ? { exactBrandColor: true } : {}), ...more } as unknown as BrandInput);
+    // A role a mutation takes away reads as black on black, so it fails its bar by name instead of throwing.
+    const NONE = { hex: '#000000', min: -1, path: 'missing' };
+    const light = (t: Theme) => resolveAllModes(t)[0]!.roles, x = (a?: { hex: string }, b?: { hex: string }) => (a && b ? contrast(hexToRgb(a.hex), hexToRgb(b.hex)) : 1);
+    const BRIGHT = ['#fff516', '#fdd1d6', '#00fdfe', '#a6f236', '#ed990e', '#f8f5ec', '#ff8fb8', '#d98cff', '#a36d8b', '#ac713e'], off: string[] = [], low: string[] = [], moved: string[] = [];
+    for (const h of BRIGHT) {
+      const A = resolveAllModes(of(h, true)), B = resolveAllModes(of(h, false)), R = A[0]!.roles, O = B[0]!.roles;
+      if (R[`${P}fill.rest`]!.hex !== h || O[`${P}fill.rest`]!.hex === h) off.push(`${h} ${R[`${P}fill.rest`]!.hex}`);
+      const hold = (what: string, v: number, bar: number) => { if (v < bar) low.push(`${h} ${what} ${v.toFixed(2)} (bar ${bar})`); };
+      for (const st of ['rest', 'hover', 'pressed']) hold(`label on ${st}`, x(R[`${P}on-fill`], R[`${P}fill.${st}`]), 4.5);
+      for (const g of ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.raised']) hold(`edge on ${g}`, x(R[`${P}fill-edge`], R[g]), 3);
+      hold('mark on a selected control', x(R[`${P}on-selected-fill`], R[`${P}fill.selected`]), 4.5);
+      if (new Set(['rest', 'hover', 'pressed'].map((st) => R[`${P}fill.${st}`]!.hex)).size !== 3) low.push(`${h} two states share a color`);
+      if ((R[`${P}fill-edge`] ?? NONE).min !== 3 || R[`${P}fill.rest`]!.min !== 0) low.push(`${h} the 3:1 is not the edge's`);
+      // The second pair each hover and press carries (#5792) names the color that sits on it: the label on a button, the mark on a control.
+      for (const m of A) for (const st of ['hover', 'pressed']) for (const [k, on] of [['fill', 'on-fill'], ['selected-fill', 'on-selected-fill']]) {
+        const also = m.roles[`${P}${k}.${st}`]?.alsoAgainst;
+        if (also ? also.against !== `${P}${on}` : m.mode === 'light' && k === 'fill') low.push(`${h} ${m.mode} ${k}.${st} answers to ${also?.against ?? 'nothing'}`);
+      }
+      const OWN = /^interactive\.primary\.(fill\.(rest|hover|pressed|focused)|on-fill)$/;
+      for (const m of B) for (const [k, r] of Object.entries(m.roles)) if (!(m.mode === 'light' && OWN.test(k)) && A.find((a) => a.mode === m.mode)!.roles[k]!.hex !== r.hex) moved.push(`${h} ${m.mode} ${k}`);
+      for (const [now, was] of [['fill.selected', 'fill.selected'], ['selected-fill.hover', 'fill.hover'], ['selected-fill.pressed', 'fill.pressed'], ['on-selected-fill', 'on-fill']]) for (const m of A) for (const band of ['', 'inverse.'])
+        if ((m.roles[`${band}${P}${now}`] ?? NONE).hex !== B.find((b) => b.mode === m.mode)!.roles[`${band}${P}${was}`]!.hex) moved.push(`${h} ${m.mode} ${band}${now}`);
+    }
+    ok(off.length === 0, `#5976 exact brand color (a): a bright color stays on the light button as entered, for ${BRIGHT.length} colors that move without it (not: ${off.join('; ') || 'none'})`);
+    ok(low.length === 0, `#5976 exact brand color (b): the label clears 4.5:1 at rest, hover and pressed, the edge 3:1 on every surface, and a selected mark 4.5:1, each hover and press held to its own (under: ${low.slice(0, 4).join('; ') || 'none'})`);
+    ok(moved.length === 0, `#5976 exact brand color (c): nothing else moves in any mode: outline and text buttons, links, tints, Delete, dark, and a selected control at rest, hover and pressed (moved: ${moved.slice(0, 4).join('; ') || 'none'})`);
+
+    // A step the brand sets itself wins, each way it can set one; and off, or on a color that already clears, nothing is added.
+    const steps = (more: object) => light(of('#fff516', true, more)), same = (more: object) => JSON.stringify(steps(more)) === JSON.stringify(light(of('#fff516', false, more)));
+    const accent = { brandColors: [{ name: 'deep', oklch: { l: 0.4, c: 0.12, h: 262 } }] };
+    const PINS: [string, object][] = [['actionAnchorStep', { actionAnchorStep: 700 }], ['modeAnchors', { modeAnchors: { light: { primary: 700 } } }], ['a fill override', { overrides: { light: { 'interactive.primary.fill.rest': { palette: 'primary', step: '700' } } } }],
+      ['actionPalette', { ...accent, actionPalette: 'deep' }], ['roleColors.action', { ...accent, roleColors: { action: 'deep' } }]];
+    const lost = PINS.filter(([, more]) => !same(more)).map(([k]) => k);
+    const names = (t: Theme) => Object.keys(light(t)).filter((k) => /fill-edge|selected-fill|on-selected-fill/.test(k)).length;
+    const quiet = Object.entries(exampleBrands()).filter(([, b]) => { const at = (on: boolean) => { const { $extensions: _, ...tree } = buildTree(brandTheme({ ...structuredClone(b), exactBrandColor: on } as BrandInput)).tree as Record<string, unknown>; return JSON.stringify(tree); }; return at(true) !== at(false); }).map(([id]) => id);
+    // One that reaches 3:1 as entered isn't too bright. It takes a shade for its white label (Q-R10.9 B) either way. MUTATION: that check dropped → here.
+    const reaches = ['#008b52', '#0079d8'].filter((h) => JSON.stringify(light(of(h, true))) !== JSON.stringify(light(of(h, false))) || light(of(h, true))[`${P}fill.rest`]!.hex === h);
+    const hoverPin = steps({ overrides: { light: { 'interactive.primary.fill.hover': { palette: 'primary', step: '700' } } } })[`${P}fill.hover`]!.path;
+    ok(lost.length === 0 && hoverPin.endsWith('primary.700') && names(of('#fff516', false)) === 0 && names(of('#fff516', true)) === 8 && quiet.length === 0 && reaches.length === 0,
+      `#5976 exact brand color (d): a pinned step, a mode's anchor, an override and a chosen action color win, and it adds nothing when off or for the example brands (lost: ${lost.join(', ') || 'none'}; hover ${hoverPin}; names ${names(of('#fff516', false))}, ${names(of('#fff516', true))}; examples moved: ${quiet.join(', ') || 'none'}; already at 3:1 but moved: ${reaches.join(', ') || 'none'})`);
+
+    // A brand's own hover, press, label or selected color reaches a selected control as it does with the setting off, and so does
+    // one it sets on the new names. #494500 is step 700 of the yellow, typed. MUTATIONS: `SELECTED_TWIN` dropped → light; a
+    // pinned label's mark replaced where it can't be read → the `on-fill` 400 row, in dark; the tint read off `fill.selected` → its row.
+    const pin = (k: string, step: string) => ({ [`${P}${k}`]: { palette: 'primary', step } });
+    const kept = (ov: object) => { const more = { overrides: { light: ov, dark: ov } }, [A, B] = [true, false].map((on) => resolveAllModes(of('#fff516', on, more))) as [ModeResult[], ModeResult[]];
+      return A.flatMap((a) => [['selected-fill.hover', 'fill.hover'], ['selected-fill.pressed', 'fill.pressed'], ['on-selected-fill', 'on-fill'], ['fill.selected', 'fill.selected'], ['subtle-fill.selected', 'subtle-fill.selected']]
+        .filter(([now, was]) => (a.roles[`${P}${now}`] ?? NONE).hex !== B.find((b) => b.mode === a.mode)!.roles[`${P}${was}`]!.hex).map(([now]) => `${Object.entries(ov).map(([k, r]) => `${k.slice(P.length)} ${r.step}`).join()}: ${a.mode} ${now}`)); };
+    const dropped = [pin('fill.hover', '700'), pin('fill.pressed', '300'), pin('on-fill', '950'), pin('on-fill', '400'), pin('fill.selected', '800')].flatMap(kept).filter((r) => r !== 'fill.selected 800: dark on-selected-fill');
+    const R7 = light(of('#fff516', true, { overrides: { light: pin('fill.hover', '700') } })), named = pin('selected-fill.hover', '700'), onNew = resolveAllModes(of('#fff516', true, { overrides: { light: named, dark: named } }));
+    const ownNew = onNew.filter((m) => m.mode === 'light' || m.mode === 'dark').map((m) => m.roles[`${P}selected-fill.hover`]!.hex).join();
+    ok(dropped.length === 0 && R7[`${P}selected-fill.hover`]!.hex === '#494500' && ownNew === '#494500,#494500',
+      `#5976 exact brand color (h): a brand's own hover, press, label or selected color reaches its checked controls and tint as with the setting off, and one set on the new names wins in light and dark (not: ${dropped.slice(0, 4).join('; ') || 'none'}; ${R7[`${P}selected-fill.hover`]!.hex}; ${ownNew})`);
+
+    // The components: the filled button and icon button draw the edge, disabled aside; a checked box and a switch keep their own.
+    const sets = exactColorSets(of('#fff516', true)), def = (id: string) => componentDefs.find((d) => d.id === id)!;
+    const strokes = (id: string) => { const bare = figmaAnatomySet(def(id), {}); return figmaAnatomySet(applyExactColor(def(id), sets), {}).map((p, i) => [p.coord.appearance, String(p.coord.state ?? 'rest'), String(p.root.paints?.strokes), String(bare[i]?.root.paints?.strokes)] as const).filter(([ap]) => ap === 'filled'); };
+    const wrongEdge = ['button', 'icon-button'].flatMap((id) => strokes(id).filter(([, st, v, was]) => (st === 'disabled' ? v !== was : !/interactive\/primary\/fill-edge$/.test(v))).map(([, st, v]) => `${id} ${st} ${v}`));
+    const refs = (id: string) => Object.values(applyExactColor(def(id), sets).tokens).filter((r) => /interactive\.primary\.(fill\.(rest|hover|pressed)|on-fill)$/.test(r));
+    const still = ['button', 'icon-button', 'checkbox-control', 'switch-control', 'radio-control'].filter((id) => applyExactColor(def(id), []) !== def(id)), others = componentDefs.filter((d) => applyExactColor(d, sets) !== d).map((d) => d.id).sort();
+    ok(sets.join() === 'primary' && strokes('button').length > 100 && wrongEdge.length === 0 && refs('checkbox-control').length + refs('switch-control').length === 0 && still.length === 0
+      && others.filter((id) => !/^(rtl\/)?(button|icon-button|checkbox-control|switch-control|radio-control)$/.test(id)).length === 0,
+      `#5976 exact brand color (e): a filled button and icon button draw the edge in every state but disabled, selected controls bind their own fills and mark, and no other component moves (wrong: ${wrongEdge.slice(0, 3).join('; ') || 'none'}; moved: ${others.join(', ')})`);
+
+    // The component export names the sets and their weight, and the schema takes it (it refused the key at first).
+    const exported = JSON.parse(JSON.stringify(exportComponentDefs(componentDefs, { brand: { id: 'exact5976', primary: rgbToOklch(hexToRgb('#fff516')), neutral: { hue: 262, chroma: 0.004 }, exactBrandColor: true } as unknown as BrandInput })));
+    const invalid = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), exported);
+    ok(JSON.stringify(exported.brand?.settings?.fillEdges) === '{"primary":"hairline"}' && invalid.length === 0, `#5976 exact brand color (g): the component export says primary's filled button draws a 1px edge, in the schema's shape (${JSON.stringify(exported.brand?.settings?.fillEdges)}; ${invalid.slice(0, 2).join('; ') || 'valid'})`);
+
+    const web = webThemeHandoff(buildTree(of('#fff516', true)).tree, 'exact5976'), plain = webThemeHandoff(buildTree(of('#fff516', false)).tree, 'exact5976');
+    const vars = Object.fromEntries(shadcnModeVars(web, 'light')), was = Object.fromEntries(shadcnModeVars(plain, 'light')), rules = JSON.stringify(shadcnRegistryItem(web).css);
+    ok(vars['primary'] === was['primary'] && vars['primary-foreground'] === was['primary-foreground'] && /^oklch\(0\.94/.test(vars['primary-fill'] ?? '') && vars['primary-fill-edge'] === was['primary'] && !('primary-fill' in was)
+      && rules.includes('var(--primary-fill-edge)') && !JSON.stringify(shadcnRegistryItem(plain).css).includes('primary-fill'),
+      `#5976 exact brand color (f): shadcn's primary, which is also link text and a checked box, keeps the dark step, and its default button takes the exact color and the edge (${vars['primary']}, ${vars['primary-fill']}, ${vars['primary-fill-edge']})`);
   }
   const BORDER: [string, string, string, string][] = [
     // (9a) the floor, non-field
@@ -26819,6 +27051,8 @@ arm: {
       'provider-logo': 3,
       // Toggle button (#4112, the proposal's tier): a top-level control that loses the tiebreak to Button.
       'toggle-button': 3, 'toggle-icon-button': 3,
+      // Choice tile (#3102): the group loses the tiebreak to Radio.Group and Checkbox.Group; the tile is its part.
+      'choice-tile-group': 3, 'choice-tile': 9,
       // Title (#2456): supports the components that will nest it. 3 until its first host lands: 6 needs a registered host.
       title: 3,
       // Avatar (#4110): a top-level component that supports another, a list row, a card or a comment.
@@ -27580,7 +27814,7 @@ arm: {
     // Defs with a status axis that are NOT a framed field, with the reason. The converse below reads the axis off
     // every def, so a new status-bearing def fails by name until it is pinned or excused here.
     const SH_EXEMPT: Record<string, string> = {
-      ...Object.fromEntries(['checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'switch-control', 'switch-row'].map((id) => [id, CHOICE_ERR])),
+      ...Object.fromEntries(['checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row'].map((id) => [id, CHOICE_ERR])),
       'field-message': 'a message line under a field: no state axis and no stroked boundary, so there is no hover border to measure; its status shows in the text and glyph',
       // #2428: the field's border is its cells', and status does not reach a nested cell (Q329), so no status member strokes.
       'code-input': 'the field draws no border of its own: its boxes are nested cells, which the designer sets per cell because status does not reach a slot child (Q329); the cell\'s danger border is held to 3:1 against the page by the #2428 contrast arm',
@@ -29287,8 +29521,8 @@ arm: {
     // They stay out of the opaque fill below, on Tag's reason: a fill on an unselected toggle reads as selected.
     // `_slider-thumb` joined (#5185, 2026-12-09) and left the same day (owner Option A): its halo is its own role pair,
     // `interactive.neutral.indicator.halo.*`, which no outline method reaches, so a no-hover brand keeps it.
-    ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
-      `#1608 the wash binders the lever reaches: button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, the two toggles, and no field (${binders.join(', ')})`);
+    ok(JSON.stringify(binders) === JSON.stringify(['button', 'button-destructive', 'button-neutral', 'choice-tile', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'menu-item', 'nav-item', 'pagination-item', 'segmented-control-segment', 'tag', 'toggle-button', 'toggle-icon-button']),
+      `#1608 the wash binders the lever reaches: button ×3, flush-icon-button ×3 (round), icon-button ×3, menu-item, nav-item (its vertical current tint, #4981), pagination-item, segmented-control-segment, tag, choice-tile (#3102), the two toggles, and no field (${binders.join(', ')})`);
     // #3071 (owner Q3071.4 A): the opaque fill reaches Button, Icon button and Flush icon button only. Tag, Segmented
     // control and Pagination keep the neutral wash: a fill on an unselected item reads as selected.
     const opaqueReach = componentDefs.filter((d) => applyOutlineInteraction(d, 'opaque-fill') !== d).map((d) => d.id).sort();
@@ -29799,6 +30033,9 @@ arm: {
       { def: componentDefs.find((d) => d.id === 'toggle-button')!, part: 'label', axes: { size: 3, appearance: 1 } },
       { def: checkboxRow, part: 'label', axes: { size: 3 } },
       { def: radioRow, part: 'label', axes: { size: 3 } },
+      { def: componentDefs.find((d) => d.id === 'choice-tile')!, part: 'label', axes: { size: 3 } },
+      // Two styles over three sizes, as the rows' description: 12, 12 and 14.
+      { def: componentDefs.find((d) => d.id === 'choice-tile')!, part: 'description', axes: { size: 2 } },
       // #3153 (Q853 A, Q3153.1 A): the description is one rung under the label, floored at body.xs, so small and
       // medium share it (12) and large steps up (14): two distinct styles across the three sizes.
       { def: checkboxRow, part: 'description', axes: { size: 2 } },
@@ -37210,7 +37447,7 @@ arm: {
       'search-field:style', 'search-field:pending', 'search-field:empty',
       'card-number-field:style', 'card-number-field:pending', 'card-number-field:empty',
       'textarea:style', 'textarea:pending', 'textarea:empty', 'select:style', 'select:pending', 'select:empty', 'code-input:pending', 'code-input-cell:style',
-      'checkbox-row:read-only', 'radio-row:read-only', 'switch-row:read-only', 'switch-row:pending',
+      'checkbox-row:read-only', 'radio-row:read-only', 'choice-tile:read-only', 'switch-row:read-only', 'switch-row:pending',
       'sign-in-button:pending', 'sign-in-button:disabled',
       'toggle-button:inactive', 'toggle-icon-button:inactive',
     ];
@@ -38029,7 +38266,8 @@ arm: {
     const PX: Record<string, number> = { 'space/0': 0, 'space/050': 4, 'space/075': 6, 'space/100': 8, 'border-width/none': 0, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
     type Node = AnatomyPlan['root'];
     const inside = (n: Node): Node[] => n.children.flatMap((c) => [c, ...inside(c)]);
-    const boxesAt = (density: 'compact' | 'comfortable') => componentDefs.filter((d) => d.anatomy).flatMap((d) => figmaAnatomySet(applySpacingDensity(d, density)).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
+    // A choice tile (#3102) is a bordered box with body text and no field: its padded box grows with its text, by design.
+    const boxesAt = (density: 'compact' | 'comfortable') => componentDefs.filter((d) => d.anatomy && d.id !== 'choice-tile').flatMap((d) => figmaAnatomySet(applySpacingDensity(d, density)).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
       .filter((n) => (n.bound.strokeWeight ?? n.bound.strokeTopWeight) && inside(n).some((c) => c.type === 'TEXT' && c.textStyle?.startsWith('body/')))
       .map((box) => ({ id: d.id, at: planComponentName(p), box }))));
     const boxes = boxesAt('comfortable');
@@ -39985,7 +40223,7 @@ arm: {
     && cs.files.get('./cs/component-contracts.json') === cs.files.get('./cs/component-defs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts, their compatibility copy (the same bytes) and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-defs.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.10' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.11' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -41372,7 +41610,7 @@ arm: {
   // `checkbox-group` and `radio-group` since #2751: each gates its nested message on `status=error`.
   // `pagination-item` joins (#2665, Q381, Q404 A): its number and its ellipsis icon are gated on `type`, its underline on
   // `selection` and `style`.
-  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
+  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'choice-tile', 'choice-tile-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
   ok(GATED_EXPECTED.every((n) => gatedDefs.some((d) => d.id === n)) && gatedDefs.length === GATED_EXPECTED.length,
     `#910 the presentWhen projection rule below covers exactly [${GATED_EXPECTED.join(', ')}] — a def gaining a variant-gated part must be represented here, and a def losing one is a stale claim (found: ${gatedDefs.map((d) => d.id).join(', ') || 'none'})`);
   for (const def of gatedDefs) {
@@ -43969,7 +44207,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
     // #6038: these pages gain their first build rules. #6030 adds the two toggles' selected outline, as Tag's is.
     'divider', 'menu-item', 'provider-logo', 'sign-in-button', 'toggle-button', 'toggle-icon-button', 'wallet-button',
-    'title'];
+    'title',
+    // #3102: the choice tile and its group.
+    'choice-tile', 'choice-tile-group'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
@@ -48604,7 +48844,7 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
   const d500 = dark(500), d600 = dark(600), d900 = dark(900);
   ok(d600.pass < d600.of && d500.pass < d600.pass && d900.pass === d900.of,
     `#4171 a dark page tinted toward white fails more the further it goes, and toward black holds (500: ${d500.pass}/${d500.of}, 600: ${d600.pass}/${d600.of}, 900: ${d900.pass}/${d900.of})`);
-  const theme = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
+  const theme = wholeSkill('prism3-theme');
   const exit1 = theme.slice(theme.indexOf('**Exit 1**'), theme.indexOf('\n\n', theme.indexOf('**Exit 1**')));
   ok(exit1.length > 0 && /`surfaces`/.test(exit1) && /`floorStep`/.test(exit1),
     '#4171 prism3-theme: the Exit 1 advice names `surfaces` and `floorStep` as what to move for a failed contrast contract');
@@ -49435,6 +49675,9 @@ arm: {
     'checkbox-control.selection': { prop: 'checked', map: off('unchecked', 'checked'), reason: 'a checkbox is checked by `checked`' },
     'radio-control.selection': { prop: 'checked', map: off('unchecked', 'checked'), reason: 'a radio is checked by `checked`' },
     'switch-control.selection': { prop: 'checked', map: off('off', 'on'), reason: 'a switch is on by `checked` (#930: announced on/off)' },
+    'choice-tile.selection': { prop: 'value', map: { undefined: 'unchecked' }, reason: 'the group derives it from its value, which starts empty (#3102)' },
+    'choice-tile.indicator': { prop: 'value', map: { undefined: 'radio' }, reason: 'the group derives it from selectionMode, which defaults to single (#3102)' },
+    'choice-tile-group.selection mode': { prop: 'selectionMode', map: { single: 'single', multiple: 'multiple' }, reason: 'the panel name is two lowercase words (#3102)' },
     'tag.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a select tag is selected by `selected`' },
     'tab-item.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a tab is selected by `selected`' },
     'segmented-control-segment.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a segment is selected by `selected`' },
@@ -51605,7 +51848,7 @@ arm: {
     '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
     'pagination-item': { previousGlyph: 'mirrors', gapGlyph: 'never', nextGlyph: 'mirrors' },
     'nav-item': { ...LEAD, collapsedGlyph: 'never', expandedGlyph: 'never' },   // #5115
-    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { ...LEAD, chevronGlyph: 'mirrors' }, 'tab-item': LEAD, 'segmented-control-segment': LEAD,   // #6378
+    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { ...LEAD, chevronGlyph: 'mirrors' }, 'tab-item': LEAD, 'segmented-control-segment': LEAD, 'choice-tile': { visual: 'per-glyph' },   // #6378, #3102
     tooltip: { startGlyph: 'mirrors', endGlyph: 'mirrors' },
   };
   const partMirrors = (d: ComponentDef): Record<string, string> => Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind !== 'box' && p.mirror).map(([n, p]) => [n, p.mirror!]));
@@ -56600,7 +56843,7 @@ import { resolveHexAnchors } from './hex-anchors';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
-  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 7 nested, 28 slots, 64 in all. A sample would let one
+  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 7 nested, 29 slots, 65 in all. A sample would let one
   // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
   const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
     '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
@@ -56612,7 +56855,7 @@ import { resolveHexAnchors } from './hex-anchors';
     'tag.checkGlyph', 'tag.closeGlyph', 'textarea.gripGlyph', 'toast.successGlyph'];
   const NESTED = ['banner.close', 'breadcrumb-item.overflow', 'counter.decrement', 'counter.increment', 'dialog.close', 'popover.close', 'toast.close'];
   const HOLDS = ['button-destructive.leadingVisual', 'button-destructive.trailingVisual', 'button-neutral.leadingVisual', 'button-neutral.trailingVisual',
-    'button.leadingVisual', 'button.trailingVisual', 'card-number-field.leadingVisual',
+    'button.leadingVisual', 'button.trailingVisual', 'card-number-field.leadingVisual', 'choice-tile.visual',
     'flush-icon-button-destructive.icon', 'flush-icon-button-neutral.icon', 'flush-icon-button.icon',
     'icon-button-destructive.icon', 'icon-button-neutral.icon', 'icon-button.icon', 'link.trailingVisual', 'list-item.icon',
     'menu-item.leadingVisual', 'nav-item.leadingVisual', 'password-field.leadingVisual', 'search-field.leadingVisual', 'search-field.trailingVisual',
@@ -56622,8 +56865,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 64 && Object.keys(gotSlots).length === 64 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 64 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 65 && Object.keys(gotSlots).length === 65 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 65 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
@@ -56950,7 +57193,7 @@ import { resolveHexAnchors } from './hex-anchors';
     if (back !== h) drift.push(`${h}→${back}`);
   }
   ok(drift.length === 0, `#4176 every printed anchor converts back to its hex (drifted: ${drift.slice(0, 8).join(', ') || 'none'})`);
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-theme');
   ok(skill.includes('npx tsx packages/engine/oklch.ts'), '#4176 prism3-theme names the oklch.ts command in its authoring steps');
 }
 
@@ -57735,7 +57978,7 @@ import { resolveHexAnchors } from './hex-anchors';
 // #1819 — the prism3-theme skill's `actionPalette` row lists every built-in palette the engine accepts there, as the
 // `linkPalette` row beside it does. ACTUAL: the engine compiles a brand with each value; the row is read as text.
 {
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-theme');
   const row = skill.split('\n').find((l) => l.startsWith('| `actionPalette` |')) ?? '';
   const values = row.split(/(?<!\\)\|/)[2] ?? ''; // a `\|` inside a cell is the table's escaped pipe, not a column break
   const base = { id: 'acme', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 262, chroma: 0.01 }, modes: ['light'] };
@@ -57971,7 +58214,7 @@ import { resolveHexAnchors } from './hex-anchors';
   try { withFeel(undefined, 'zippy'); } catch (e) { said = (e as Error).message; }
   ok(said === "motion: unknown feel 'zippy' (have: calm, balanced, lively)", `#5484 an unknown feel is refused by name (${said})`);
   // The skill says the same three sets, as a brief writes them.
-  const skill = readFileSync(join(HERE, '..', '..', 'skills', 'prism3-theme', 'SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-theme');
   const unsaid = MOTION_FEELS.filter((f) => {
     const p = withFeel(undefined, f.feel);
     const roles = p?.easingRoles ? `**${f.feel}:** \`easingRoles: { ${Object.entries(p.easingRoles).map(([r, c]) => `${r}: ${c}`).join(', ')} }\`` : `**${f.feel}:** the engine defaults`;
@@ -58404,6 +58647,80 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(first.length === 1 && first[0] === 'title.2xl 32}', `[#4152] a mode that re-sizes title.2xl to 36px gets its own mobile overlay, holding that style alone at 32px (got ${first.join(', ') || 'no file'})`);
     emitTheme(brandTheme(seed as any), dir);
     ok(first.length === 1 && !existsSync(darkFile), '[#4152] the mode\'s mobile overlay is cleared when the brand is emitted again without the re-size');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+// #5510 PR 8 (owner decisions Q1 A of 2026-12-21, Q-RC5 A of 2026-12-22, Q-RC12 A of 2026-12-24): a brand's Arabic type in the token
+// files. Sizes and lines are typed here from the approved table; the last arm holds every style to the Figma emission, which
+// is written by another emitter. What the CSS shows is `lint-brand-css.ts`'s. Mutations, each failing by name: `scripts` left
+// on a base leaf → (b); `scriptValues` giving the Latin fluid pair → (c) and (e); the roles left out → (d); a weight
+// written as its role → (f); any group's line height moved in `script-type.ts` → (c); `isScriptFile` always false, or true for all of
+// `<id>.scripts.` → (g).
+{
+  type N = Record<string, any>;
+  const house = readExampleBrand('./examples/prism3.design.md');
+  const on = { ...house, typography: { ...house.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput;
+  const theme = brandTheme(on), tree = buildTree(theme).tree as N, set = buildOverlaySet(tree);
+  const files = new Map([...scriptOverlayFiles(tree, 'p')].map((f) => [f.name, f.tree as N])), web = scriptWebFiles(tree, 'p');
+  const offTree = buildTree(brandTheme(house)).tree;
+  ok(!scriptOverlayFiles(offTree, 'p').length && !scriptWebFiles(offTree, 'p').length && !JSON.stringify(offTree).includes('"scripts"'), '[#5510] Arabic tokens (a): a brand with no scripts gets no file and an unchanged tree');
+  const plain = JSON.stringify([buildOverlaySet(offTree).base, buildOverlaySet(offTree).overlays]);
+  ok(JSON.stringify([buildOverlaySet(tree).base, buildOverlaySet(tree).overlays]).replace(/,"noto-sans-arabic":\{[^}]*\}/, '') === plain && !JSON.stringify([set.base, buildOverlaySet(tree, { metadata: true }).base]).includes('"scripts"') && ![...files.values(), ...web.map((f) => f.tree)].some((t) => JSON.stringify(t).includes('$extensions')),
+    '[#5510] Arabic tokens (b): turning Arabic on adds its typeface to the Latin files and changes nothing else in them, and no file carries build data');
+  const at = (t: N | undefined, path: string): N => path.split('.').reduce((n: N, k) => n?.[k], t?.pds3 as N)?.$value ?? {};
+  const says = (file: string, path: string): string => { const v = at(files.get(file), path); return [v.fontFamily, v.fontSize, v.lineHeight, v.fontWeight, v.fontStyle ?? 'upright', JSON.stringify(v.letterSpacing)].join(' ').replaceAll('pds3.core.font.', ''); };
+  const AR = '{typeface.noto-sans-arabic}', NONE = '{"value":0,"unit":"px"}';
+  const want: [string, string, string][] = [
+    ['p.arabic.script.tokens.json', 'type.title.lg.max', `${AR} {size.32} 1.45 {weight.700} upright ${NONE}`], ['p.mobile.arabic.script.tokens.json', 'type.title.lg.max', `${AR} {size.28} 1.45 {weight.700} upright ${NONE}`],
+    ['p.arabic.script.tokens.json', 'type.title.2xl.max', `${AR} {size.40} 1.45 {weight.700} upright ${NONE}`], ['p.arabic.script.tokens.json', 'type.body.md.default-italic', `${AR} {size.18} 1.45 {weight.400} upright ${NONE}`],
+    // One of each other group, typed by hand: (e) can't see a wrong number that both emitters read from `script-type.ts`.
+    ['p.arabic.script.tokens.json', 'type.label.md.emphasis', `${AR} {size.16} 1.45 {weight.500} upright ${NONE}`], ['p.arabic.script.tokens.json', 'type.eyebrow.sm.emphasis', `${AR} {size.14} 1.45 {weight.500} upright ${NONE}`],
+    ['p.arabic.script.tokens.json', 'type.display.sm.max', `${AR} {size.48} 1.45 {weight.700} upright ${NONE}`],
+    ['p.arabic.script.tokens.json', 'type.caption.md.default', `${AR} {size.12} 1.55 {weight.400} upright ${NONE}`], ['p.arabic.brand-b-light.script.tokens.json', 'type.title.lg.max', `${AR} {size.32} 1.45 {weight.400} upright ${NONE}`],
+  ];
+  const wrong = want.filter(([f, p, w]) => says(f, p) !== w).map(([f, p, w]) => `${f} ${p}: ${says(f, p)}, expected ${w}`);
+  const code = at(files.get('p.arabic.script.tokens.json'), 'type.code.inline.default');
+  ok(!wrong.length && code.fontFamily === '{pds3.core.font.family.code}' && code.fontSize === '{pds3.core.font.size.14}' && code.lineHeight === 1.55, `[#5510] Arabic tokens (c): each style takes the approved size, line, weight and font, and code keeps its font and size${wrong.length ? ` — ${wrong.slice(0, 2).join('; ')}` : ''} (code ${JSON.stringify(code)})`);
+  const roles = files.get('p.arabic.script.tokens.json')!.pds3.core?.font?.['letter-spacing-role'] as N | undefined, latinRoles = Object.keys((set.base as N).pds3.core.font['letter-spacing-role']).filter((k) => !k.startsWith('$'));
+  ok(latinRoles.length > 2 && latinRoles.every((k) => roles?.[k]?.$value === 0), `[#5510] Arabic tokens (d): every letter spacing role is 0 (${JSON.stringify(roles)})`);
+  // (e) and (f): the other emitter.
+  const figma = figmaArtifacts(theme).artifacts, json = (p: string): N => JSON.parse(figma.find((a) => a.path === p)!.content);
+  const script = new Map((json('script.arabic.json').variables as N[]).map((v) => [v.name, v])), sets = ['desktop', 'mobile'].map((m) => new Map((json(`type-sets.${m}.json`).variables as N[]).map((v) => [v.name, v.value])));
+  const px = (name: string, i: number): number => { const v = script.get(name)!; return (v.alias && sets[i]!.get(v.alias.name) as number) ?? v.value; };
+  const num = (ref: string): number => Number(/\.size\.(\d+)\}$/.exec(ref)![1]);
+  const apart: string[] = []; let seen = 0;
+  for (const s of json('text-styles.json').styles as N[]) {
+    const path = `type.${s.name.replaceAll('/', '.')}`, desk = at(files.get('p.arabic.script.tokens.json'), path), phone = at(files.get('p.mobile.arabic.script.tokens.json'), path);
+    for (const [i, v] of [desk, phone.fontSize ? phone : desk].entries()) {
+      if (!v.fontSize) { apart.push(`${path} has no Arabic value`); continue; }
+      seen++;
+      const size = px(s.properties.fontSize.variable, i), line = px(s.properties.lineHeight.variable, i);
+      if (num(v.fontSize) !== size || Math.round(num(v.fontSize) * v.lineHeight) !== line) apart.push(`${path} ${i ? 'phone' : 'desktop'}: ${num(v.fontSize)}/${num(v.fontSize) * v.lineHeight}, Figma ${size}/${line}`);
+    }
+  }
+  ok(seen === 136 && !apart.length, `[#5510] Arabic tokens (e): all 68 styles have Figma's Arabic size and line, at both sizes (${seen} read${apart.length ? `; ${apart.slice(0, 3).join('; ')}` : ''})`);
+  // A mode that raises a role doesn't raise Arabic (#5888 is open on that), so the base number has to survive the role's move.
+  const raised = scriptOverlayFiles(buildTree(brandTheme({ id: 'r', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, modes: ['light', 'dark'], modeLevers: { dark: { weights: { strong: 700 } } }, typography: { weightRoles: { strong: 600 }, scripts: { arabic: { font: 'Cairo' } } } } as unknown as BrandInput)).tree, 'r');
+  const strong = (raised[0]!.tree as N)[Object.keys(raised[0]!.tree as N)[0]!].type.body.md.strong.$value.fontWeight as string;
+  ok(/\.weight\.600\}$/.test(strong) && !raised.some((f) => f.name === 'r.arabic.dark.script.tokens.json'), `[#5510] Arabic tokens (f): a mode that makes a weight role heavier leaves Arabic at the brand's number (${strong}; ${raised.map((f) => f.name).join(', ')})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-5510-'));
+  try {
+    writeFileSync(join(dir, 'notes.script.txt'), 'mine');
+    emitTheme(theme, dir);
+    const had = readdirSync(dir).filter((f) => /script/.test(f)).length;
+    emitTheme(brandTheme(house), dir);
+    const left = readdirSync(dir).filter((f) => /script/.test(f));
+    ok(had > 20 && left.join() === 'notes.script.txt', `[#5510] Arabic tokens (g): turning Arabic off clears its files and nothing else (${had} before; left ${left.join(', ')})`);
+    // A mode called `scripts` in a brand with no Arabic, and files Prism3 never wrote, beside every file Arabic did.
+    const own = { id: 'own', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, modes: ['light', 'dark'], customModes: [{ name: 'scripts', base: 'light' }] };
+    const mine = ['own.scripts.md', 'own.scripts.notes.json', 'own.greek.script.tokens.json'];
+    for (const f of mine) writeFileSync(join(dir, f), 'mine');
+    emitTheme(brandTheme({ ...own, typography: { scripts: { arabic: { font: 'Cairo' } } } } as unknown as BrandInput), dir);
+    const twins = readdirSync(dir).filter((f) => f.startsWith('own.scripts.') && !mine.includes(f)).length;
+    emitTheme(brandTheme(own as unknown as BrandInput), dir);
+    const kept = readdirSync(dir).filter((f) => /^own\..*script/.test(f)).sort();
+    const want = [...mine, 'own.scripts.overlay.tokens.json', 'own.scripts-dark.overlay.tokens.json'].sort();
+    ok(twins > 5 && JSON.stringify(kept) === JSON.stringify(want), `[#5510] Arabic tokens (g): a mode called scripts keeps its file, and so does a file Prism3 didn't write (${twins} before; left ${kept.join(', ')})`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -59491,7 +59808,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 }
 
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
-// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
+// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219, then -52 more with #3102's 156, then -4 with its one-column 12; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
 // each component may turn off, and the nests the plan listed. None is read back from the resolver.
 {
   const members = (defs: readonly ComponentDef[]): number => defs.reduce((n, d) => n + figmaVariantCount(d), 0);
@@ -59527,6 +59844,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'radio-control': { on: ['medium'], off: ['small', 'large'] },
     'radio-row': { on: ['medium'], off: ['small', 'large'] },
     'radio-group': { on: ['medium'], off: ['small', 'large'] },
+    // #3102 (question 6 A on #5905, 2026-12-23): as Radio.Group and Checkbox.Group.
+    'choice-tile-group': { on: ['medium'], off: ['small', 'large'] },
     'slider': { on: ['medium'], off: ['small', 'large'] },
     'tabs': { on: ['medium'], off: ['small', 'large'] },
     'segmented-control': { on: ['medium'], off: ['small', 'large'] },
@@ -59555,16 +59874,16 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   const extra = Object.keys(SIZE_CHOICES).filter((id) => !(id in OWNER));
   ok(extra.length === 0, `componentSizes: no component outside the owner's table offers a choice${extra.length ? ` — ${extra.join(', ')}` : ''}`);
-  const PARTS = { '_accordion-indicator': 'accordion', '_slider-thumb': 'slider', 'code-input-cell': 'code-input', 'tab-item': 'tabs', 'segmented-control-segment': 'segmented-control', 'list-item': 'list', 'pagination-item': 'pagination', 'step-item': 'steps', 'breadcrumb-item': 'breadcrumbs' };
+  const PARTS = { '_accordion-indicator': 'accordion', '_slider-thumb': 'slider', 'code-input-cell': 'code-input', 'tab-item': 'tabs', 'segmented-control-segment': 'segmented-control', 'list-item': 'list', 'pagination-item': 'pagination', 'step-item': 'steps', 'breadcrumb-item': 'breadcrumbs', 'choice-tile': 'choice-tile-group' };
   ok(JSON.stringify(Object.entries(SIZE_PARTS).sort()) === JSON.stringify(Object.entries(PARTS).sort()), `componentSizes: each part follows the parent the owner's table names (got ${JSON.stringify(SIZE_PARTS)})`);
   ok(['badge', 'skeleton', 'spinner', 'field-label'].every((id) => SIZE_DERIVED[id] && !SIZE_CHOICES[id]), 'componentSizes: Badge, Skeleton, Spinner and Field label offer no choice');
   // Absent: the identity, byte for byte.
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5252, `componentSizes: the catalog projects 5,252 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size and Provider logo's four white marks) — got ${base}`);
+  ok(base === 5420, `componentSizes: the catalog projects 5,420 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, and Choice tile's 120 and its group's 48) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1580, `componentSizes: large off everywhere removes 1,580 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);
@@ -59575,7 +59894,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(plan.kept['flush-icon-button-neutral']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
     'componentSizes: Flush icon button neutral keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -2948, `componentSizes: every size that can go off, off, removes 2,948 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3060, `componentSizes: every size that can go off, off, removes 3,060 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
   const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
