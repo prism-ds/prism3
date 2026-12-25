@@ -50,7 +50,7 @@ On **Palettes**, your colors are pinned as anchors on their ramps and never shif
 
 ## Add Arabic type
 
-Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files don't hold Arabic text styles yet. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
+Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->

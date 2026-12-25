@@ -26,11 +26,12 @@ This page's examples use `untitled` for file names and `acme` for token names. U
 |---|---|---|
 | **Token files** | `untitled.base.tokens.json` | Every token, at its light value. |
 | | `untitled.dark.overlay.tokens.json` | Only the tokens that change in dark. There is one such file for each extra mode. |
+| | `untitled.arabic.script.tokens.json` | Only with Arabic turned on: the type styles in Arabic. |
 | **shadcn/ui theme** | `untitled.shadcn.registry-item.json` | The theme, as a file the shadcn command line installs. |
 | | `untitled.shadcn.css` | The same colors as plain CSS, to read or copy from. |
 | **Tailwind theme** | `untitled.tailwind.theme.css` | The theme for Tailwind CSS v4. It downloads by itself, not in a ZIP. |
 
-Token files are JSON in the DTCG format, the shared standard for design tokens. No download holds Arabic values yet, and none loads your brand's font: see [Fonts](#fonts).
+Token files are JSON in the DTCG format, the shared standard for design tokens. None of them loads your brand's font: see [Fonts](#fonts).
 
 ## shadcn/ui
 
@@ -161,7 +162,7 @@ body {
 
 **Check:** the button is your brand's color. The page follows your system's light or dark setting. Set `data-theme="dark"` on `<html>` to hold it dark.
 
-This file also makes headings smaller on a phone and shortens motion for people who ask for less.
+This file also makes headings smaller on a phone and shortens motion for people who ask for less. With Arabic turned on, text under `lang="ar"` takes the Arabic type.
 
 ## Your own build
 
@@ -208,7 +209,7 @@ node build-tokens.mjs
 
 **Check:** it lists `src/tokens/light.css` and `src/tokens/dark.css`. It also warns that some type details don't fit CSS's `font` shorthand; that is expected. Import both files, light first, and use the `.button` rule from [Plain CSS](#plain-css). Set `data-theme="dark"` on `<html>`, and the button and page switch.
 
-This build differs from the ready-made CSS in three ways. It doesn't follow the system's dark setting, it keeps type at desktop size, and its fonts have no fallback.
+This build differs from the ready-made CSS in three ways. It doesn't follow the system's dark setting, it keeps type at desktop size and in your brand's own script, and its fonts have no fallback.
 
 ## Fonts
 
