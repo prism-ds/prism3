@@ -103,7 +103,7 @@ const check = async (w: World, t = target) => {
 const line = (l: string[], what: string): string => l.find((x) => x.includes(what)) ?? '';
 const LEFT = 'changed while the update was running', KEPT = 'made while the update was running kept', TWICE = 'somebody else added';
 /** Whether turning a variant's size off keeps it, as the removal asks right before it removes one. */
-const kept = async (m: Layer): Promise<boolean> => !!await recordKeepsNow(m, m.name);
+const kept = async (m: Layer): Promise<boolean> => !!await recordKeepsNow(m, m.name, target);
 const settled = (w: World): boolean => w.set.children.every((m) => !m.getSharedPluginData('prism3', UPDATING_KEY));
 
 {

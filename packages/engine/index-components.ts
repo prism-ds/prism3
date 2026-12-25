@@ -22,7 +22,7 @@ export {
   isStandaloneComponentOf, standaloneComponentName,
 } from './anatomy-figma';
 export type { AnatomyPlan, ButtonLayout, FigmaNodePlan, SwapFound, WeightAvailability } from './anatomy-figma';
-export { applyIconMap, brandIconNames, iconCoverage, iconMapErrors, mappedIcon, withIconFallbacks } from './icon-map';
+export { applyIconMap, brandIconNames, glyphInkBox, iconCoverage, iconMapErrors, mappedIcon, withIconFallbacks } from './icon-map';
 export { ICON_BRIEFS, ICON_FALLBACKS, iconComponentDescription, iconSlotManifest } from './icon-slots';
 export { iconArtDuplicates } from './icon-art';
 export type { BrandGlyph, BrandIcons, IconCoverage, IconCoverageEntry } from './icon-map';

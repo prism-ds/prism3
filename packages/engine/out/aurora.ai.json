@@ -10519,7 +10519,7 @@
       "$description": "gradient brand — linear 135°, 2 stops, oklch interpolation — brand gradient (opt-in)",
       "meaning": "Decorative linear gradient (opt-in); stop colors alias the ramp, oklch interpolation.",
       "when_to_use": "Brand / marketing surfaces, hero backgrounds, decorative fills.",
-      "avoid_when": "Do not set black body text directly on it — it drops to 2.73:1 at the worst sampled point, below 4.5:1. White text clears 4.56:1 at every sampled point; use white ink, or a scrim or solid container for black.",
+      "avoid_when": "Do not set black body text directly on it — it drops to 2.73:1 at its worst point, below 4.5:1. White text clears 4.56:1 everywhere on the gradient; use white ink, or a scrim or solid container for black.",
       "resolves_to": [
         "{ads.core.palette.primary.600}",
         "{ads.core.palette.accent.500}"
@@ -10533,7 +10533,7 @@
       "$description": "gradient glow — radial (circle), 2 stops, oklch interpolation — brand gradient (opt-in)",
       "meaning": "Decorative radial gradient (opt-in); stop colors alias the ramp, oklch interpolation.",
       "when_to_use": "Brand / marketing surfaces, hero backgrounds, decorative fills.",
-      "avoid_when": "Do not set body text directly on it — white text drops to 3.34:1 and black text to 2.09:1 at the worst sampled point, below 4.5:1. Use a scrim or a solid container.",
+      "avoid_when": "Do not set body text directly on it — white text drops to 3.34:1 and black text to 2.09:1 at its worst point, below 4.5:1. Use a scrim or a solid container.",
       "resolves_to": [
         "{ads.core.palette.accent.400}",
         "{ads.core.palette.accent.700}"

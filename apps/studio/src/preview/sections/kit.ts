@@ -37,7 +37,8 @@
 import { contrast, contrastOnSurface, hexToRgb } from '@prism3/engine';
 import { escapeTip } from '../../shell/dom';
 import { fmtRatio } from '../../ui/step-picker';
-import { glyph } from '../../shell/dom';
+import { groundHexer } from '../../state/contrast-pairs';
+import { glyph, h } from '../../shell/dom';
 import { copyButton } from './copy';
 
 export { fmtRatio };
@@ -83,14 +84,15 @@ export const legibleInkOn = (bgHex: string, dark = '#191920', light = '#f7f7f7')
   return contrast(hexToRgb(dark), bg) >= contrast(hexToRgb(light), bg) ? dark : light;
 };
 
-/** A section: its head (title and one line) and nothing else yet; the caller appends the body. */
-export const palSection = (title: string, sub: string): HTMLElement => {
+/** A section: its head (title and one line) and nothing else yet; the caller appends the body. `level` is the title's heading
+ *  level: 3 under a preview's own heading, 2 where the page's `h1` is the heading above it (Tokens, #6406). It looks the same. */
+export const palSection = (title: string, sub: string, level: 2 | 3 = 3): HTMLElement => {
   const sec = el('div', 'psec');
   // `section-head` rather than a hook on `sec`: several sections carry their own role (`section-backgrounds`,
   // `section-duration-ramp`), and a hook is one value. The suites find every section as its head's parent.
   const head = hook(el('div', 'psec-head'), 'section-head');
   const txt = el('div', 'psec-txt');
-  txt.append(hook(el('h3', 'psec-t', title), 'section-title'), hook(el('p', 'psec-d', sub), 'section-description'));
+  txt.append(hook(el(`h${level}`, 'psec-t', title), 'section-title'), hook(el('p', 'psec-d', sub), 'section-description'));
   head.append(txt);
   sec.append(head);
   return sec;
@@ -178,6 +180,13 @@ export const tokenPillWrapping = (path: string): HTMLElement => {
 export const VIEW_ONLY = 'data-view-only';
 /** Tag `c` as a view-state control and return it, so it can wrap the control at construction. */
 export const viewOnly = <T extends HTMLElement>(c: T): T => { c.setAttribute(VIEW_ONLY, ''); return c; };
+
+/** A preview's select with the chrome's arrow, as `lever-kit.ts`'s `selectField` draws one: `.p3-select` draws none itself. */
+export const caret = (select: HTMLSelectElement): HTMLElement => {
+  const wrap = h('span', 'p3-selwrap');
+  wrap.append(select, glyph('chev'));
+  return wrap;
+};
 
 // ── the section context ──────────────────────────────────────────────────────────────────────────────
 
@@ -304,13 +313,10 @@ export const sgContext = (o: {
   const stepOf = (r: SgRole): string => (r.path.startsWith(ns) ? r.path.slice(ns.length) : r.path);
   const fails = (m: string, k: string): boolean => { const r = role(m, k); return !!(r && r.min > 0 && r.ratio < r.min); };
   const tipOf = (m: string, k: string): string => { const r = role(m, k); if (!r) return `${k} — unset`; const c = r.min > 0 ? ` · ${fmtRatio(r.ratio)} (min ${r.min})` : ''; return `${stepOf(r)} · ${r.hex}${c}`; };
-  /** What a role is measured against, as a hex: another role in the same mode, or a palette step. */
+  /** What a role is measured against, as a hex: another role in the same mode, a palette step, or plain white or black. */
   const againstHex = (m: string, r: SgRole | undefined): string | null => {
     if (!r?.against || r.against === 'self') return null;
-    const other = role(m, r.against);
-    if (other) return other.hex;
-    const dot = r.against.lastIndexOf('.');
-    return dot > 0 ? o.paletteHex(r.against.slice(0, dot), r.against.slice(dot + 1)) : null;
+    return groundHexer(o.paletteHex)({ roles: { [r.against]: role(m, r.against) } }, r.against);
   };
   // Token pill with hover-reveal of the resolved primitive (semantic lead, primitive on hover). The visible
   // label is the real, resolvable path; a short contextual label (e.g. `fill.rest`) is shown verbatim.

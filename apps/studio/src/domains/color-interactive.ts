@@ -40,7 +40,7 @@
 import { contrast, hexToRgb } from '@prism3/engine';
 import { brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived, resolvedModes } from '../state/verdict';
-import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
+import { groundHexOf, rolesIn, stepOfPath, stepsOf } from '../state/fills-input';
 import {
   exactBrandColorActs, setExactBrandColor,
   BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
@@ -361,7 +361,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       const rs = rolesIn(m) as Record<string, IRole | undefined>;
       const x = rs[r.role];
       if (!x?.against || !(x.min ?? 0)) continue;
-      const g = [x.against, ...linkSurfacesOf(r.role)].map((k) => rs[k]?.hex ?? (() => { const d = k.lastIndexOf('.'); return stepHex(k.slice(0, d), k.slice(d + 1)); })()).filter((v): v is string => !!v);
+      const g = [x.against, ...linkSurfacesOf(r.role)].map((k) => groundHexOf(rs, k)).filter((v): v is string => !!v);
       const w = worstRatio(x.hex, { hex: g[0], name: x.against, floor: x.min!, also: g.slice(1) });
       const cell = hook(h('span', 'p3-linkmode'), 'link-mode');
       cell.dataset.mode = m;
@@ -460,9 +460,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       autoName = at && !overridden ? `${at.palette} ${at.step}` : `${palette} ${baselineStepOf(r.role, mode)}`;
     }
     const textLink = isTextLinkRow(r);
-    // The ground the role is measured on: a role in the mode, or a palette step (a link's contrast floor).
-    const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string =>
-      rs[role.against!]?.hex ?? (() => { const d = role.against!.lastIndexOf('.'); return stepHex(role.against!.slice(0, d), role.against!.slice(d + 1)) ?? '#ffffff'; })();
+    const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string => groundHexOf(rs, role.against!) ?? '#ffffff';
     /** A text link's floor ground and the surfaces it sits on, in a mode (#2990). */
     const linkGround = (role: IRole, rs: Record<string, IRole | undefined>) => ({
       hex: againstHex(role, rs), name: role.against!, floor: role.min!,
