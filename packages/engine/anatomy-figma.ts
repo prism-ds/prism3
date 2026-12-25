@@ -390,6 +390,9 @@ export type FigmaNodePlan = {
    *  the instance is resized). Carried ONLY on a pinned glyph, so every other plan is byte-identical. In
    *  `readVarsOwn`, so the emit gate verifies the name like the ring's. */
   cornerInset?: string;
+  /** With `cornerInset`: the child sits in the bottom LEFT corner, `x` the inset itself, constrained `MIN`/`MAX`. Only a
+   *  right-to-left set's plan carries it (#5510, `rtl-plan.ts`), so every left-to-right plan is byte-identical. */
+  cornerEdge?: 'MIN';
   /** For a `FRAME` pinned across its parent's BOTTOM EDGE (`PartDef.foot`, Link's current-page bar, #2872): taken out
    *  of the auto-layout flow, sized to the parent's width at its own bound height, placed flush with the parent's
    *  bottom (`x = 0`, `y = parent height − its height`) and constrained `STRETCH`/`MAX`, so it follows the bottom edge
@@ -567,6 +570,10 @@ export type FigmaNodePlan = {
    *  `n.textAutoResize ?? 'WIDTH_AND_HEIGHT'`. Paired with `layoutGrow: 1` for a wrapping label: the grow
    *  fixes the width and this lets the height flow. Set from `PartDef.wrap`. */
   textAutoResize?: 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE' | 'NONE';
+  /** For a `TEXT` node: `'RIGHT'` on every text of a right-to-left set (#5510, `rtl-plan.ts`), where it shows wherever the
+   *  box is wider than its words, or wraps. Both executors read `n.textAlignHorizontal ?? 'LEFT'`, and no left-to-right plan
+   *  carries it. */
+  textAlignHorizontal?: 'RIGHT';
   /** For a `TEXT` node that HUGS AND WRAPS (#1762, `PartDef.wrap: 'hug'`): the literal px its auto-width box
    *  wraps at. The node stays `WIDTH_AND_HEIGHT` with no `layoutGrow`, so it is as wide as its text up to this
    *  width, and a sibling after it sits right after the last word. DERIVED, not stated: the root's
@@ -754,6 +761,10 @@ export type AnatomyPlan = {
    *  declare `['intent', 'appearance', 'size']` and this preserves declaration order. */
   gridAxisOrder: string[];
   root: FigmaNodePlan;
+  /** On a member of an `rtlSets` set: its set's property names in the order the panel lists them, which is the
+   *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
+   *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
+  propertyOrder?: string[];
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
   codeOnly: string[];
@@ -4019,7 +4030,11 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
-  return grouped;
+  // A right-to-left set lists its properties as the left-to-right set does (#5510, `AnatomyPlan.propertyOrder`).
+  const order = plans[0]?.propertyOrder;
+  if (!order) return grouped;
+  const at = (p: FigmaPropertyPlan): number => { const i = order.indexOf(p.name); return i < 0 ? order.length : i; };
+  return grouped.sort((a, b) => at(a) - at(b));
 };
 
 /** Every Figma text style a plan applies. */
@@ -4279,6 +4294,13 @@ export const NEST_TARGET_SLOT = '__NEST_TARGET__';
  *  <name>`, `.swapTarget -> <name>`), as the nest path's COMPONENT_SET row does, and that keeps the paste payload's copy
  *  one constant with no runtime substitution — it ships in every chunk's shell, where #1798 holds the bytes. */
 export const AMBIGUOUS_COMPONENT = 'found more than one COMPONENT of that name; neither is used. Rename or remove one, then rebuild';
+
+/** A Figma variable mode, by the names a person sees: a right-to-left set's `script` / `arabic` (#5510). Both executors
+ *  measure in it and leave the finished set in it. */
+export type ScriptModeRef = { collection: string; mode: string };
+/** The one miss for a file without that mode, worded once for both executors. DRAFT. */
+export const scriptModeMiss = (at: ScriptModeRef): string =>
+  `${at.collection}.${at.mode} -> NOT IN THIS FILE (measured and shown in the file's own type; apply the theme with this script on, then rebuild)`;
 
 export const nestMissAdvice = (found: 'COMPONENT_SET' | 'INSTANCE' | 'OTHER' | 'ABSENT' | 'AMBIGUOUS', target?: string): string => {
   switch (found) {

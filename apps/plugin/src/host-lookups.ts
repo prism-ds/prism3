@@ -16,6 +16,11 @@ export const tailFinder = <T extends { name: string }>(all: readonly T[]): ((tai
   };
 };
 
+/** The variables a layer is bound to: every one but a brand's own (`pds3/brand/light/color/…`, hidden from publishing). In a file
+ *  with an added brand each role has one for each mode, whose path ends as the role's does, and none of them follows the mode. */
+export const boundable = <T extends { name: string; hiddenFromPublishing?: boolean }>(all: readonly T[]): T[] =>
+  all.filter((v) => !(v.name.split('/')[1] === 'brand' && v.hiddenFromPublishing === true));
+
 /** Loads a font, once per face. A face the host refuses is asked for again, so each text that needs it still says so. */
 export const fontLoader = (api: { loadFontAsync(font: { family: string; style: string }): Promise<void> }): ((font: { family: string; style: string }) => Promise<void>) => {
   const loaded = new Set<string>();

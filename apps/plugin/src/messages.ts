@@ -29,7 +29,7 @@ import type { WriteCmd } from './run-guard';
 type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
 import type { LibraryFile } from './file-kind';
 import type { ScanScope } from './scan-scope';
-import type { LayerScan, RemapEdit, RemapShown } from './layer-scan-types';
+import type { LayerScan, RemapEdit, RemapSaved, RemapShown, SavedMatch } from './layer-scan-types';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -127,9 +127,11 @@ export type UiToMain =
   /** #5563: write Remap's matches (`remap-apply.ts`). A write: it holds the file, so while another runs it is `refused`.
    *  `name` is what was scanned, `read` how many layers that was, and `include` which marked layers were let in. Answered with
    *  `remap-progress` readings, then one `remap-result`. */
-  | { type: 'remap-apply'; name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[] }
+  | { type: 'remap-apply'; name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[]; /** What to keep in the file when it has changed something. */ keep: SavedMatch[] }
   /** #5563: stop the running Remap after the layer in hand. What has changed stays. */
   | { type: 'remap-stop' }
+  /** #5563: read the file's saved matches; answered with `remap-saved`. A READ, never refused by the run guard. */
+  | { type: 'remap-saved-read' }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
    *  to stop. */
   | { type: 'scan-stop' }
@@ -304,6 +306,9 @@ export type CheckedSet = {
    *  checked can tell the file moved under one of them since. */
   def: string; hash: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
   blocked: boolean; upToDate: boolean;
+  /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
+   *  no variant, what it does instead. Absent when there is none. */
+  beside?: string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes (`SetPreview.themeBlocked`). */
   themeBlocked?: true;
   /** #3713 — a blocked set's reasons, the dry run's own blocker lines (`SetPreview.blockers`), so Update file can name
@@ -372,7 +377,7 @@ export type SizesOffer = { offer: { def: string; sizes: string[]; variants: numb
  *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
 
-/** A style-guide specimen (#259) — the `type` axis of `_style-guide-swatches` a table row instances. */
+/** A style-guide specimen (#259) — how a color row shows its role. */
 export type SwatchType = 'default' | 'text' | 'icon' | 'border' | 'transparency';
 /** How a style-guide value cell prints a color. */
 export type ValueFormat = 'hex' | 'rgba' | 'hsl' | 'hsb';
@@ -472,6 +477,8 @@ export interface StyleGuideCatalogCollection {
   gridStyles?: true;
   /** #4815: the file's animation styles, as one more entry: an item per row of the table, a pattern folder each. */
   animationStyles?: true;
+  /** #4488: the Modes sheet's sections, as one more entry: an item per section, not per variable. */
+  modesSheet?: true;
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
@@ -659,6 +666,8 @@ export type MainToUi =
   | { type: 'layer-scan-error'; message: string }
   /** #5563: how far a Remap run is, in layers, and the version it saved first. Non-terminal. */
   | { type: 'remap-progress'; done: number; total: number; version: string }
+  /** #5563: the matches kept in the file (`remap-saved.ts`): asked for, and sent again before each scan's result and after a run. */
+  | { type: 'remap-saved'; saved: RemapSaved }
   /** #5563: a Remap run's end, a verdict in History. `result` is what the page shows; null when it wrote nothing. */
   | { type: 'remap-result'; ok: boolean; headline: string; summary: string; causes: Cause[]; result: RemapShown | null }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */

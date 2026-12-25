@@ -31,7 +31,7 @@
  *                   the fresh panel and clear of it, and named in the run's clauses; a third draw keeps it once and draws
  *                   one fresh panel. Mutation: the fingerprint check dropped (every earlier panel removed) → `hand edit/kept`.
  *   overlap/…       Tag and Badge built by the executor on one page, each with its labels and its panel: no panel overlaps
- *                   any other node on the page. A layer where the panel goes: no panel is drawn, and the run says why.
+ *                   any other node on the page. A layer where the sheet goes: no panel is drawn, and the run says why.
  *                   Mutation: the overlap check dropped → `overlap/blocked`. The run sends a designer to Update only
  *                   when a Prism3 set later in the row is in the way (`overlap/blocked by a set`), else to move it.
  *   due/…           the dry run's check: due before a draw, not after, due again when the plan or the set's place moves,
@@ -289,7 +289,11 @@ const ok = (cond: boolean, label: string, detail = ''): void => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}${detail ? ` — ${detail}` : ''}`); }
 };
-const section = (s: string) => console.log(`\n${s}`);
+/** The pages drawn in this section, and the members a specimen can be swapped to, by id. */
+const livePages: N[] = [];
+const members = new Map<string, N>();
+/** A new section starts with no page of an earlier one held: each kept every layer it drew, and CI's heap is about 4 GB. */
+const section = (s: string) => { livePages.length = 0; members.clear(); console.log(`\n${s}`); };
 
 /* ── the oracle, written here ──────────────────────────────────────────────────────────────────────────── */
 /** The section the panel leaves to the docs site (Q406.2 A). */
@@ -788,8 +792,6 @@ const mainMoves = (panel: N): number => {
   }
   return moved;
 };
-/** The members a specimen can be swapped to, by id. */
-const members = new Map<string, N>();
 /** A layer of a member as the host builds it, from a plan node or a component the shim built: its type, name, whether
  *  shown, the boolean its visibility follows, and its layout. A layer with no children is a fixed box: text 48 × 16,
  *  anything else 24 × 24. */
@@ -828,12 +830,27 @@ const copyLayer = (src: Record<string, unknown>): N => {
   // A text the plan gives no resize mode is auto-width, one line, as the executor writes it (`write-components.ts`
   // sets `textAutoResize` to `WIDTH_AND_HEIGHT` unless the plan says otherwise), not a fixed 48px box.
   if (type === 'TEXT' && typeof src.textAutoResize !== 'string') n.textAutoResize = 'WIDTH_AND_HEIGHT';
+  if (type === 'TEXT') underlined(n, String(src.textStyle ?? src.textStyleId ?? ''));
   return n;
+};
+/** A TEXT READS ITS STYLE'S UNDERLINE AS ITS OWN (#6396), as Figma reports one: `textDecoration` on each run, whoever set it. The
+ *  emitted styles whose name ends `-link` are the underlined ones, typed here. */
+const underlined = (n: N, style: string): void => {
+  n.textStyle = style;
+  n.getStyledTextSegments = (f: string[]) => [{ start: 0, end: String(n.characters ?? '').length, characters: n.characters, ...(f.includes('hyperlink') ? { hyperlink: null } : {}), ...(f.includes('textDecoration') ? { textDecoration: /-link$/.test(style) ? 'UNDERLINE' : 'NONE' } : {}) }];
 };
 /** `sp` as an instance of `member`: its layers copied, and its booleans as the instance's properties, each showing or
  *  hiding the layers that follow it. */
+/** #6136: while on, a specimen refuses to turn a hidden part on, as Figma can. */
+const refuseShow = { on: false, n: 0 };
 const instanceOf = (sp: N, member: N): void => {
   for (const c of member.children) sp.appendChild!(copyLayer(c as never));
+  // Each layer named as Figma names one inside an instance, and the main it is a copy of, as `followMain` does for a block's.
+  if (!String(sp.id).includes(';')) { let block = sp.parent as N | undefined; while (block && block.type !== 'INSTANCE') block = block.parent as N | undefined; if (block) sp.id = `I${block.id};${sp.id}`; }
+  const at = `${String(sp.id).includes(';') ? '' : 'I'}${sp.id};`;
+  const pair = (a: N, b: N): void => a.children.forEach((c, i) => { const twin = b.children[i]; c.id = `${at}${String(twin.id).replace(/^I(?=.*;)/, '')}`; if (twin.type === 'TEXT' && !twin.getStyledTextSegments) underlined(twin, String(twin.textStyleId ?? '')); pair(c, twin); });
+  pair(sp, member);
+  sp.getMainComponentAsync = async () => ({ id: stuckExample ? 'C:placeholder' : sp.swapped, findOne: (p: (n: N) => boolean) => member.children.flatMap(walk).find(p) ?? null });
   // The root's own padding, spacing and height floor, as the instance mirrors its main's (#2830's redlines read them).
   const own = copyLayer({ ...(member as unknown as Record<string, unknown>), children: [] });
   for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'minHeight']) if (typeof own[k] === 'number') sp[k] = own[k];
@@ -855,6 +872,7 @@ const instanceOf = (sp: N, member: N): void => {
   sp.setProperties = (p: Record<string, unknown>) => {
     for (const [k, v] of Object.entries(p)) {
       if (!props[k]) throw new Error(`in setProperties: no property ${k}`);
+      if (refuseShow.on && v === true) { refuseShow.n++; throw new Error('in setProperties: refused'); }
       props[k].value = v;
       for (const c of walk(sp)) if (c.componentPropertyReferences?.visible === k) c.visible = !!v;
     }
@@ -900,7 +918,6 @@ const host = (pages: N[], o: { template?: boolean; modes?: boolean; codeStyle?: 
     },
   } as unknown as PanelApi & FurnitureApi;
 };
-const livePages: N[] = [];
 const page = (name: string): N => { const p = mk('PAGE', name); livePages.push(p); p.findOne = (pred: (n: unknown) => boolean) => p.children.find(pred) ?? null; return p; };
 /** A set on `p` at (x, y), w × h, whose members are the def's plans, as the engine projects them, the default first. */
 const fakeSet = (p: N, def: string, x = 0, y = 0, w = 600, h = 400): N => {
@@ -932,6 +949,7 @@ const leads = withSets.filter((d) => familyOf(d.id).lead === d.id);
 /* ── present: a panel per set, and its sections are the model's ────────────────────────────────────────── */
 section('present/… — every family\'s lead gets one panel, with the model\'s sections; any other member none (#2927)');
 ok(withSets.length >= 40 && leads.length >= 25 && leads.length < withSets.length, `present/coverage: ${withSets.length} defs build a set, ${leads.length} lead a family`);
+const freshEdited: string[] = [];
 for (const def of withSets) {
   const p = page(`↳ ${def.id}`);
   const set = fakeSet(p, def.id);
@@ -945,6 +963,7 @@ for (const def of withSets) {
   const got = panels[0] ? drawnSections(panels[0]) : [];
   ok(r.drawn && panels.length === 1 && tagOf(panels[0]).def === def.id && tagOf(panels[0]).set === set.id && got.join() === want.join(),
     `present/${def.id}: one panel, sections ${got.join(', ')}`, `want [${want.join(', ')}], got ${panels.length} panel(s) [${got.join(', ')}] ${r.skipped.join('; ')}`);
+  if (!panels[0] || !(await panelUnedited(host([p]), panels[0]))) freshEdited.push(def.id);
   // THE FAMILY AS ONE COMPONENT (#2970 Q3 A, Q4 A), when the page holds more than one: the title is the page's name, and
   // "In this family" one bulleted line per member, the lead's first, each its name (the page's own prefix dropped) then
   // its summary's opening, the name linked to its set when the file has one (here only the lead's). THE LEAD'S LINE IS
@@ -2208,6 +2227,99 @@ section('replace/… and hand edit/… — an unedited panel is replaced, an edi
   ok(panelsOn(p).length === 2 && panelsOn(p).filter((n) => tagOf(n).state === 'kept').length === 1 && r4.kept.length === 0 && r4.replaced === 1, 'hand edit/once: a later draw replaces the fresh panel and leaves the kept one alone');
 }
 
+/* ── what no print reads (#6396) ─────────────────────────────────────────────────────────────────────────── */
+section('#6396 … — an annotation, an export setting, a lock or a link a person added keeps the panel aside');
+{
+  // Mutations: `markedByHand` answering false → every arm but the controls; asked only of the panel itself → `… on a line`; the
+  // main's own not passed over → `inherited`; the record of links not read → `Prism3's own links` or `a link to a layer`.
+  const def = componentDefs.find((d) => d.id === 'tag')!;
+  const words = (n: N): N => walk(n).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!;
+  const runs = (n: N, over: Record<string, unknown>): void => { n.getStyledTextSegments = (f: string[]) => (f.includes('hyperlink') ? [{ start: 0, end: 4, hyperlink: null, textDecoration: 'NONE', ...over }] : []); };
+  const drawn = async () => {
+    const p = page('↳ Tag'), set = fakeSet(p, 'tag'), api = host([p]);
+    await drawDocPanel(api, set, def, { names });
+    return { p, set, api, panel: panelsOn(p)[0] };
+  };
+  const ADDED: [string, (n: N) => void][] = [
+    ['an annotation', (n) => { n.annotations = [{ label: 'Ask Sam' }]; }], ['an export setting', (n) => { n.exportSettings = [{ format: 'PNG' }]; }],
+    ['a lock', (n) => { n.locked = true; }], ['a dev status', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a prototype link', (n) => { n.reactions = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }]; }],
+  ];
+  const TEXT: [string, (n: N) => void][] = [
+    ['a web link', (n) => runs(n, { hyperlink: { type: 'URL', value: 'https://example.com' }, textDecoration: 'UNDERLINE' })],
+    ['a link to a layer', (n) => runs(n, { hyperlink: { type: 'NODE', value: '404:404' }, textDecoration: 'UNDERLINE' })],
+    ['a strikethrough', (n) => runs(n, { textDecoration: 'STRIKETHROUGH' })],
+  ];
+  for (const [label, add, at] of [...ADDED.flatMap(([l, f]) => [[`${l} on the panel`, f, (n: N) => n], [`${l} on a line`, f, words]] as const), ...TEXT.map(([l, f]) => [`${l} on a line`, f, words] as const)] as [string, (n: N) => void, (n: N) => N][]) {
+    const w = await drawn();
+    add(at(w.panel));
+    const r = await drawDocPanel(w.api, w.set, def, { names }), now = panelsOn(w.p);
+    ok(r.drawn && r.replaced === 0 && r.kept.length === 1 && now.length === 2 && now.includes(w.panel) && !w.panel.removed && String(w.panel.name).endsWith(' (edited)'), `#6396 ${label}: the panel is kept as "${w.panel.name}", below a new one (replaced ${r.replaced}, kept ${r.kept.length})`);
+  }
+  {
+    const w = await drawn(), key = JSON.parse(String((w.panel.getSharedPluginData as (a: string, b: string) => string)('prism3', 'docPanelLinks') || '{}')) as Record<string, string>;
+    runs(words(w.panel), { hyperlink: { type: 'NODE', value: Object.values(key)[0] ?? 'none' }, textDecoration: 'UNDERLINE' });
+    (w.panel.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', 'docPanelLinks', JSON.stringify(Object.keys(key).length ? key : { badge: 'none' }));
+    ok(await panelUnedited(w.api, w.panel), '#6396 Prism3\'s own links: a link the panel\'s record names is no edit');
+  }
+  {
+    // What a block's own component holds shows on every panel, a fresh one included, and so do a specimen's links.
+    const w = await drawn();
+    const spec = walk(w.panel).find((c) => c.type === 'INSTANCE' && c.name === 'specimen')!;
+    const link = [{ trigger: { type: 'ON_HOVER' }, actions: [{ type: 'NODE', destinationId: '1:2' }] }];
+    spec.reactions = link;
+    spec.getMainComponentAsync = async () => ({ reactions: link, findOne: () => null });
+    ok(await panelUnedited(w.api, w.panel), '#6396 inherited: a specimen\'s prototype links are its component\'s, not an edit');
+    spec.reactions = [{ ...link[0], trigger: { type: 'ON_CLICK' } }];
+    ok(!(await panelUnedited(w.api, w.panel)), '#6396 not inherited: one set on the specimen itself is');
+  }
+  // THE UNDERLINE AN EXAMPLE'S OWN COMPONENT GIVES IT (the review of #6526). The block's main holds the example it came with, so a
+  // swapped one's layers are only in the mains nearer to them. Ids typed as Figma writes them. A strikethrough set on the same
+  // layer is a person's. Mutation: the twin looked for in the outermost instance's main alone → each `…/untouched` here, and
+  // `#6396 fresh`.
+  ok(freshEdited.length === 0, `#6396 fresh: no lead's panel, ${leads.length} of them, reads as edited when nobody has touched it (${freshEdited.join(', ') || 'none'})`);
+  type Label = { id: string; on: string };
+  const main = (...held: Label[]) => async () => ({ findOne: (p: (n: N) => boolean) => held.map((h) => { const t = mk('TEXT', 'label', [], { id: h.id }); runs(t, { textDecoration: h.on }); return t; }).find(p) ?? null });
+  for (const [label, nested, example, inner] of [
+    ['a label in the example', false, [{ id: '9:3', on: 'UNDERLINE' }], []],
+    ['a label one component deeper', true, [], [{ id: '4:4', on: 'UNDERLINE' }]],
+    ['a label one deeper, underlined by the example', true, [{ id: 'I9:5;4:4', on: 'UNDERLINE' }], [{ id: '4:4', on: 'NONE' }]],
+  ] as [string, boolean, Label[], Label[]][]) for (const kind of ['panel', 'spec'] as const) {
+    const w = await drawn(), spec = walk(w.panel).find((c) => c.type === 'INSTANCE' && c.name === 'specimen')!;
+    let block = spec.parent as N; while (block.type !== 'INSTANCE') block = block.parent as N;
+    block.id = '70:1'; block.getMainComponentAsync = main({ id: '5:3', on: 'NONE' }) as never;
+    spec.id = 'I70:1;5:2'; spec.getMainComponentAsync = main(...example) as never;
+    const text = mk('TEXT', 'label', [], { id: nested ? 'I70:1;5:2;9:5;4:4' : 'I70:1;5:2;9:3' });
+    runs(text, { textDecoration: 'UNDERLINE' });
+    spec.children.splice(0);
+    spec.appendChild!(nested ? mk('INSTANCE', 'link', [text], { id: 'I70:1;5:2;9:5', getMainComponentAsync: main(...inner) }) : text);
+    if (kind === 'spec') w.panel.setSharedPluginData!('prism3', SPEC_PANEL_PRINT, await panelPrint(w.panel));
+    const unedited = (): Promise<boolean> => (kind === 'spec' ? specPanelUnedited(w.panel as never) : panelUnedited(w.api, w.panel));
+    const calm = await unedited();
+    runs(text, { textDecoration: 'STRIKETHROUGH' });
+    ok(calm, `#6396 ${kind}, ${label}/untouched: its component's underline is no edit`);
+    ok(!(await unedited()), `#6396 ${kind}, ${label}/struck out: a strikethrough there is`);
+  }
+  {
+    const w = await drawn();
+    Object.defineProperty(words(w.panel), 'annotations', { configurable: true, get: () => { throw new Error('in get_annotations: no answer'); } });
+    ok(!(await panelUnedited(w.api, w.panel)), '#6396 unreadable: a panel Figma won\'t read whole is not taken for untouched');
+  }
+}
+
+/* ── a part Figma won't show (#6136) ────────────────────────────────────────────────────────────────────── */
+section('#6136 … — a part the anatomy points at that Figma refuses to show is named');
+{
+  // Tag's check icon is off by default, so the example turns it on. Mutation: `refused` not told → both arms.
+  const def = componentDefs.find((d) => d.id === 'tag')!;
+  const p = page('↳ Tag'), set = fakeSet(p, 'tag'), api = host([p]);
+  const clean = await drawDocPanel(api, set, def, { names });
+  ok(clean.drawn && !clean.misses.some((m) => /stayed hidden/.test(m)), `#6136 control: nothing is named where Figma shows each part (${clean.misses.join('; ') || 'no miss'})`);
+  refuseShow.on = true;
+  const r = await drawDocPanel(api, set, def, { names }), said = panelItems(r).join(' ');
+  refuseShow.on = false;
+  ok(r.drawn && /part \d+ \(\w+\) stayed hidden, because Figma refused to show it/.test(said), `#6136 refused: the panel is drawn, and the run names the part left hidden (${said || 'nothing said'}; ${refuseShow.n} refused)`);
+}
+
 /* ── overlap: real sets, their labels, their panels ────────────────────────────────────────────────────── */
 const plansOf = (id: string) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
 /** Several sets built on `p` by ONE component host, as a file holds them, and that host (for an update). */
@@ -2313,7 +2425,7 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
         continue;
       }
       landed++;
-      const said0 = r.skipped.some((l) => l.includes('The new usage panel for badge is drawn, but Figma refused the last step. Run Update file again'));
+      const said0 = r.skipped.some((l) => l.includes('The new usage sheet for badge is drawn, but Figma refused the last step. Run Update file again'));
       if (said0) said++;
       if (!r.drawn || now.length !== 1 || !(await panelUnedited(w.api, now[0]))) bad(`${now.length} new panels, drawn ${r.drawn}`);
       if (!edited && was.length === 1 && !was[0].removed) bad('the old panel is still under the new one');
@@ -2399,7 +2511,7 @@ section('overlap/… — a panel lies on nothing');
   const set = fakeSet(q, 'tag', 0, 0, 600, 400);
   q.appendChild!(mk('FRAME', 'Notes', [], { x: 700, y: 100, _w: 300, _h: 300 }));
   const r = await drawDocPanel(host([q]), set, componentDefs.find((d) => d.id === 'tag')!, { names });
-  ok(!r.drawn && panelsOn(q).length === 0 && panelItems(r).join(' ') === 'No usage panel for tag: "Notes" sits right of the set, where the panel goes. Move it, then build again or run Update file',
+  ok(!r.drawn && panelsOn(q).length === 0 && panelItems(r).join(' ') === 'No usage sheet for tag: "Notes" sits right of the set, where the sheet goes. Move it, then build again or run Update file',
     `overlap/blocked: no panel drawn, and the run says to move the layer, not to Update, which never moves it: "${panelItems(r).join(' ')}"`);
   // A backdrop reaching into the panel's spot (#2902): the set's own, tagged as Prism3 draws it, never blocks; one a
   // designer placed, untagged, blocks as Notes does (Q172.5), and so does another set's.
@@ -2419,7 +2531,7 @@ section('overlap/… — a panel lies on nothing');
   const handSet = fakeSet(hand, 'tag', 0, 0, 600, 400);
   bg(hand, handSet, null);
   const rh = await drawDocPanel(host([hand]), handSet, tagDef, { names });
-  ok(!rh.drawn && panelItems(rh).join(' ') === 'No usage panel for tag: "inverse-bg" sits right of the set, where the panel goes. Move it, then build again or run Update file',
+  ok(!rh.drawn && panelItems(rh).join(' ') === 'No usage sheet for tag: "inverse-bg" sits right of the set, where the sheet goes. Move it, then build again or run Update file',
     `overlap/hand backdrop: an untagged inverse-bg still blocks (Q172.5): "${panelItems(rh).join(' ')}"`);
   const other = page('↳ Other backdrop');
   const otherSet = fakeSet(other, 'tag', 0, 0, 600, 400);
@@ -2584,7 +2696,7 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
 };
 {
   const { p, a, b, ra, rb, uh, targets, livePanel } = await roomPage('↳ Room apply');
-  ok(rb.drawn && !ra.drawn && panelItems(ra).join(' ') === 'No usage panel for badge: "divider" sits right of the set, where the panel goes. Run Update file to make room, then the panel is drawn',
+  ok(rb.drawn && !ra.drawn && panelItems(ra).join(' ') === 'No usage sheet for badge: "divider" sits right of the set, where the sheet goes. Run Update file to make room, then the sheet is drawn',
     `overlap/blocked by a set: a Prism3 set later in the row is the one case the run sends to Update ("${panelItems(ra).join(' ')}")`);
   const pre = await previewUpdate(uh, targets);
   const pa = pre.sets.find((x) => x.set === 'badge'), pb = pre.sets.find((x) => x.set === 'divider');
@@ -2690,7 +2802,7 @@ for (const drawn of ['refused before', 'never drawn'] as const) {
   // what the fix replaces, drawn by the earlier format with its examples collapsed. The dry run lists it as due; one
   // Update, as `main.ts` runs it, replaces it where it was, not kept as "(edited)", every example 560 wide.
   const p = page('↳ c update');
-  const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+  const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
   const set = sets[sets.length - 1];
   // The close glyph the plan swaps to, which the shim holds off the page: here on the page, where the update finds it.
   p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
@@ -2716,10 +2828,10 @@ for (const drawn of ['refused before', 'never drawn'] as const) {
   // → `#4954 panel not drawn`.
   {
     const skipped = { def: 'dialog', parent: '', columns: 2, rows: 22, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [],
-      panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage panel for dialog: skipped'], misses: [] } };
+      panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage sheet for dialog: skipped'], misses: [] } };
     const v = applyVerdict(await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish: async () => [skipped] }));
     ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 24, backdrops: 0, clear: 0, panels: 1 })
-      && v.lines[0] === 'dialog: 24 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
+      && v.lines[0] === 'dialog: 24 canvas labels drawn, 1 usage sheet to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
       `#4954 panel not drawn: a usage panel the draw returned with drawn: false reads "to draw", never "drawn" (${JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture)}; ${v.lines[0]}; ${v.headline})`);
   }
   const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));
@@ -3023,7 +3135,7 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
   // the ledger read decides which sets are due, the scoped check reads only those, and the apply acts on what it read.
   const run = async (label: string, edit?: (old: N) => void, block = false) => {
     const p = page(`↳ format due ${label}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const set = sets[sets.length - 1];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of set.children) members.set(String(m.id), m);
@@ -3039,7 +3151,7 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
     for (const sp of walk(old).filter((c) => c.name === 'specimen')) { sp.layoutSizingHorizontal = 'HUG'; hostWrite(() => { sp.minWidth = undefined; }); }
     const was = walk(old).find((c) => c.name === 'specimen')!.absoluteBoundingBox!.width;
     edit?.(old);
-    // #3349 review: a panel whose last draw was BLOCKED. A layer sits where the panel goes, so the redraw that tried to
+    // #3349 review: a panel whose last draw was BLOCKED. A layer sits where the sheet goes, so the redraw that tried to
     // replace the format-5 panel was refused: no panel on the page, the blocked record written (`writeBlocked`).
     if (block) {
       p.appendChild!(mk('FRAME', 'Notes', [], { x: at.x, y: at.y, _w: 400, _h: 200 }));
@@ -3121,7 +3233,7 @@ section('#4097/… — Update records an unedited older-form panel again, and ne
   // The spec panel's call and which set's panels are re-recorded are held by the next section (`#4097/spec…`).
   const run = async (label: string, edit?: (old: N) => void) => {
     const p = page(`↳ #4097 ${label}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const set = sets[sets.length - 1];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of set.children) members.set(String(m.id), m);
@@ -3163,7 +3275,7 @@ section('#4097/spec… — Update records a spec panel again, and only the panel
   const specTag = (n: N) => JSON.parse(n.getSharedPluginData!('prism3', 'specPanel')) as { def: string; set: string; state: string };
   const run = async (edit?: (spec: N) => void) => {
     const p = page(`↳ #4097 spec${edit ? ' edited' : ''}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const dialogSet = sets[sets.length - 1], buttonSet = sets[0];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of dialogSet.children) members.set(String(m.id), m);
@@ -3768,7 +3880,7 @@ section('line/… — a file without `_Doc-block`');
   }
   // #3467 (Q2 A): the usage panels have their own line now; the warning templates' line leaves them out.
   const line = docBlockLine(outs, 'build', null);
-  ok(panelsOn(p).length === 0 && line === 'No usage panels drawn: this file has no _Doc-block component. Run Set up file, then build again', `line/once: "${line}"`);
+  ok(panelsOn(p).length === 0 && line === 'No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again', `line/once: "${line}"`);
   ok(templatesLine(outs, 'build') === '', `line/not a warning: the missing-template warning line does not name _Doc-block ("${templatesLine(outs, 'build')}")`);
 }
 
@@ -3832,14 +3944,14 @@ section('specs/plan — the spec panel\'s content, from the spec model');
 
 section('specs/transparent border — the border a box keeps where it draws none is named once per box, in words (#5637, owner decision 2026-12-22)');
 {
-  // THE ORACLE, typed here: the box that keeps one in each of the 20 sets, the sentence, and the three states that lose a
+  // THE ORACLE, typed here: the box that keeps one in each of the 18 sets (one Flush icon button since #5629), the sentence, and the three states that lose a
   // visible border. Mutations: the lines dropped from `planSpecDef` → `specs/transparent border sets`; the variable no longer
   // filtered from the tables → `specs/transparent border once`; the lost border back to "none" → `specs/transparent border lost`.
   const EDGE = 'color/border/transparent';
   const SAYS = `${EDGE} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
   const BOX: Record<string, string> = {
     ...Object.fromEntries(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
+      'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
     'checkbox-control': 'Control stroke', counter: 'Control stroke', 'switch-control': 'Track stroke', '_slider-thumb': 'Hover halo stroke', 'step-item': 'Marker stroke',
   };
   const got: Record<string, string[]> = {}, listed: string[] = [], untrue: string[] = [];
@@ -3857,7 +3969,7 @@ section('specs/transparent border — the border a box keeps where it draws none
     for (const [path, n] of nodes) if (held.has(path)) { boxes++; if (!n.paints?.strokes && !n.literalPaints?.strokes) untrue.push(`${d.id} ${path}`); }
   }
   const off = [...new Set([...Object.keys(BOX), ...Object.keys(got)])].filter((id) => JSON.stringify(got[id]) !== JSON.stringify(BOX[id] ? [`${BOX[id]} | ${SAYS}`] : undefined));
-  ok(Object.keys(BOX).length === 20 && !off.length, `specs/transparent border sets: 20 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
+  ok(Object.keys(BOX).length === 18 && !off.length, `specs/transparent border sets: 18 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
   ok(boxes > 2171 && !untrue.length, `specs/transparent border true: on all ${boxes} built boxes there is this border or a visible one (${untrue.slice(0, 3).join(', ') || 'none without'})`);
   const LOST = ['checkbox-control, Selection checked, status error, disabled: Control stroke', 'checkbox-control, Selection indeterminate, status error, disabled: Control stroke', 'switch-control, Selection on, status error, disabled: Track stroke'];
   const missing = LOST.filter((l) => !listed.includes(l)), extra = listed.filter((l) => !LOST.includes(l));
@@ -4075,8 +4187,8 @@ const specPage = async (name: string) => {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
   p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(usage.x) + Number(usage.width) + 200, y: Number(usage.y) + 60, _w: 200, _h: 80 }));
   const r = await drawSpecPanel(api, set, def('button'));
-  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes. Move it, then draw specs again',
-    `specs/blocked: a layer where the panel goes keeps it from being drawn ("${specItems(r)[0]}")`);
+  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No specs sheet for button: "Notes" sits where the sheet goes. Move it, then draw specs again',
+    `specs/blocked: a layer where the sheet goes keeps it from being drawn ("${specItems(r)[0]}")`);
 }
 {
   // The usage panel redrawn further right (its set grew wider) pushes the spec panel right, and the spec panel never
@@ -4364,6 +4476,14 @@ section('clean/per set — Clean up names each set\'s panels and keeps a held se
   const left = panelsOn(p).filter((n) => !n.removed).map((n) => tagOf(n).def);
   ok(r.removed === 2 && r.held === 1 && JSON.stringify(left) === '["badge"]',
     `#5198 clean/held set stays: the held set's panel stays and the other two are removed (${JSON.stringify(r)}; left ${JSON.stringify(left)})`);
+}
+
+// #4882 PR 1: a kept hand edit, said in Docs' words (typed here by hand).
+{
+  const bare = { def: 'badge', drawn: true, sets: [], replaced: 0, kept: ['badge (edited)'], skipped: [], misses: [] };
+  const usage = panelItems(bare as never).join(' '), specs = specItems(bare as never).join(' ');
+  ok(usage.startsWith('The usage sheet for badge was edited by hand, so it is kept as "badge (edited)" below the new one.'), `#4882 words: a usage sheet edited by hand is named a usage sheet ("${usage}")`);
+  ok(specs.startsWith('The specs sheet for badge was edited by hand, so it is kept as "badge (edited)" below the new one'), `#4882 words: a specs sheet edited by hand is named a specs sheet ("${specs}")`);
 }
 
 {

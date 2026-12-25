@@ -167,6 +167,9 @@ const GLYPHS = {
   letter: 'letter-t',
   // #5563 (owner decisions, 2026-12-23): a frame in the scope control's list.
   frame: 'frame',
+  // Q-FR2 A (the owner, 2026-12-24): Start's quiet list, a design.md to upload and a brand with nothing in it yet. DRAFT.
+  fileUp: 'file-upload',
+  empty: 'circle',
   // #5563 R2 A: the rail's Remap tile, two squares trading places.
   remap: 'replace',
 } as const satisfies Record<string, TablerIcon>;
@@ -187,6 +190,8 @@ export const glyph = (name: Glyph): SVGSVGElement => {
   svg.dataset.icon = GLYPHS[name];
   return svg;
 };
+/** A select with Studio's caret. Without it, `.p3-select` reads as a text field. */
+export const caret = (sel: HTMLSelectElement): HTMLElement => { const w = document.createElement('span'); w.className = 'p3-selwrap'; w.append(sel, glyph('chev')); return w; };
 /** A solid icon, one filled path: a message's level (`message-cards.ts`). Named for assistive technology by `name`, or
  *  decorative on null. */
 export const solidGlyph = (d: string, name: string | null): SVGSVGElement => {

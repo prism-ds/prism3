@@ -24,8 +24,8 @@ Generated from the component definitions and the emission by `packages/engine/em
 | divider | accordion, dialog | accordion, dialog |
 | field-label | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea |
 | field-message | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea |
-| flush-icon-button-neutral | banner, breadcrumb-item, counter, dialog, popover, toast | banner, breadcrumb-item, breadcrumbs, counter, dialog, popover, toast |
-| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, choice-tile, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
+| flush-icon-button | banner, breadcrumb-item, counter, dialog, popover, toast | banner, breadcrumb-item, breadcrumbs, counter, dialog, popover, toast |
+| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, choice-tile, counter, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
 | link | banner, breadcrumb-item, breadcrumbs, step-item | banner, breadcrumb-item, breadcrumbs, step-item, steps |
 | list-item | list | list |
 | menu-item | menu, menu-group | menu, menu-group |
@@ -55,9 +55,9 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | accordion | 1 | _accordion-indicator, divider, focus-ring | _accordion-indicator, divider, focus-ring |
 | avatar | 1 | badge | badge |
 | badge | 0 | — | — |
-| banner | 2 | button, flush-icon-button-neutral, link | button, flush-icon-button-neutral, focus-ring, link, spinner |
-| breadcrumb-item | 2 | _breadcrumb-separator, flush-icon-button-neutral, link | _breadcrumb-separator, flush-icon-button-neutral, focus-ring, link |
-| breadcrumbs | 3 | breadcrumb-item, link | _breadcrumb-separator, breadcrumb-item, flush-icon-button-neutral, focus-ring, link |
+| banner | 2 | button, flush-icon-button, link | button, flush-icon-button, focus-ring, link, spinner |
+| breadcrumb-item | 2 | _breadcrumb-separator, flush-icon-button, link | _breadcrumb-separator, flush-icon-button, focus-ring, link |
+| breadcrumbs | 3 | breadcrumb-item, link | _breadcrumb-separator, breadcrumb-item, flush-icon-button, focus-ring, link |
 | button | 1 | focus-ring, spinner | focus-ring, spinner |
 | button-destructive | 1 | focus-ring, spinner | focus-ring, spinner |
 | button-group | 2 | button | button, focus-ring, spinner |
@@ -70,14 +70,12 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | choice-tile-group | 3 | choice-tile, field-label, field-message | checkbox-control, choice-tile, field-label, field-message, focus-ring, radio-control |
 | code-input | 1 | code-input-cell, field-label, field-message | code-input-cell, field-label, field-message |
 | code-input-cell | 0 | — | — |
-| counter | 2 | field-label, field-message, flush-icon-button-neutral, focus-ring | field-label, field-message, flush-icon-button-neutral, focus-ring |
-| dialog | 3 | button-group, divider, flush-icon-button-neutral | button, button-group, divider, flush-icon-button-neutral, focus-ring, spinner |
+| counter | 2 | field-label, field-message, flush-icon-button, focus-ring | field-label, field-message, flush-icon-button, focus-ring |
+| dialog | 3 | button-group, divider, flush-icon-button | button, button-group, divider, flush-icon-button, focus-ring, spinner |
 | divider | 0 | — | — |
 | field-label | 0 | — | — |
 | field-message | 0 | — | — |
 | flush-icon-button | 1 | focus-ring | focus-ring |
-| flush-icon-button-destructive | 1 | focus-ring | focus-ring |
-| flush-icon-button-neutral | 1 | focus-ring | focus-ring |
 | focus-ring | 0 | — | — |
 | icon | 0 | — | — |
 | icon-button | 1 | focus-ring, spinner | focus-ring, spinner |
@@ -95,7 +93,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | pagination | 2 | pagination-item | focus-ring, pagination-item |
 | pagination-item | 1 | focus-ring | focus-ring |
 | password-field | 2 | button, field-label, field-message | button, field-label, field-message, focus-ring, spinner |
-| popover | 3 | button-group, flush-icon-button-neutral | button, button-group, flush-icon-button-neutral, focus-ring, spinner |
+| popover | 3 | button-group, flush-icon-button | button, button-group, flush-icon-button, focus-ring, spinner |
 | progress | 1 | field-message | field-message |
 | provider-logo | 0 | — | — |
 | radio-control | 1 | focus-ring | focus-ring |
@@ -121,7 +119,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | text-field | 1 | field-label, field-message | field-label, field-message |
 | textarea | 1 | field-label, field-message | field-label, field-message |
 | title | 0 | — | — |
-| toast | 2 | button, flush-icon-button-neutral | button, flush-icon-button-neutral, focus-ring, spinner |
+| toast | 2 | button, flush-icon-button | button, flush-icon-button, focus-ring, spinner |
 | toggle-button | 1 | focus-ring | focus-ring |
 | toggle-icon-button | 1 | focus-ring | focus-ring |
 | tooltip | 0 | — | — |
@@ -141,10 +139,10 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | accordion | trailingGlyph | nest | _accordion-indicator | nest-fixed | indicator=chevron, expansion=collapsed, size=medium | indicator, expansion, size | — |
 | avatar | presenceDot | nest | badge | nest-exposed | type=dot, style=contained, size=medium, emphasis=bold, tone=success | — | tone |
 | banner | action | nest | button | nest-fixed | appearance=text, size=small, surface=default, inset=flush, state=rest, leading icon=false, trailing icon=false | — | — |
-| banner | close | nest | flush-icon-button-neutral | nest-fixed | shape=flush, size=small, surface=default, state=rest | — | — |
+| banner | close | nest | flush-icon-button | nest-fixed | shape=flush, size=small, surface=default, tone=neutral, state=rest | — | — |
 | banner | link | nest | link | nest-fixed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | — | — |
 | breadcrumb-item | crumb | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | size | state |
-| breadcrumb-item | overflow | nest | flush-icon-button-neutral | nest-exposed | shape=flush, size=small, surface=default, state=rest | — | state |
+| breadcrumb-item | overflow | nest | flush-icon-button | nest-exposed | shape=flush, size=small, surface=default, tone=neutral, state=rest | — | state |
 | breadcrumb-item | separator | nest | _breadcrumb-separator | nest-fixed | type=chevron | — | — |
 | breadcrumb-item | separatorSlash | nest | _breadcrumb-separator | nest-fixed | type=slash | — | — |
 | breadcrumbs | item1 | nest | breadcrumb-item | nest-fixed | kind=ancestor, separator=chevron, size=medium | separator, size | — |
@@ -192,20 +190,18 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | code-input | cell6 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |
 | code-input | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | — | emphasis, weight |
 | code-input | message | nest | field-message | nest-fixed | status=default | status | — |
-| counter | decrement | nest | flush-icon-button-neutral | nest-exposed | shape=flush, size=medium, surface=default, state=rest | size | state |
+| counter | decrement | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size | state |
 | counter | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
-| counter | increment | nest | flush-icon-button-neutral | nest-exposed | shape=flush, size=medium, surface=default, state=rest | size | state |
+| counter | increment | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size | state |
 | counter | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
 | counter | message | nest | field-message | nest-fixed | status=default | — | — |
 | dialog | actionsFill | nest | button-group | nest-fixed | layout=fill | — | — |
 | dialog | actionsInline | nest | button-group | nest-fixed | layout=inline | — | — |
 | dialog | actionsStacked | nest | button-group | nest-fixed | layout=stacked | — | — |
-| dialog | close | nest | flush-icon-button-neutral | nest-fixed | shape=flush, size=medium, surface=default, state=rest | — | — |
+| dialog | close | nest | flush-icon-button | nest-fixed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | — | — |
 | dialog | footerDivider | nest | divider | nest-fixed | orientation=horizontal, inset=none, labeled=false, emphasis=subtle | — | — |
 | dialog | headerDivider | nest | divider | nest-fixed | orientation=horizontal, inset=none, labeled=false, emphasis=subtle | — | — |
 | flush-icon-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
-| flush-icon-button-destructive | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
-| flush-icon-button-neutral | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
 | icon-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
 | icon-button | spinner | overlay | spinner | swap | — | — | — |
 | icon-button-destructive | focusRing | absolute | focus-ring | nest-fixed | surface=default | surface | — |
@@ -244,7 +240,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | password-field | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
 | password-field | message | nest | field-message | nest-fixed | status=default | status | — |
 | password-field | toggle | nest | button | nest-exposed | appearance=text, size=small, surface=default, inset=flush, state=rest, leading icon=false, trailing icon=false | — | label |
-| popover | close | nest | flush-icon-button-neutral | nest-fixed | shape=flush, size=small, surface=default, state=rest | — | — |
+| popover | close | nest | flush-icon-button | nest-fixed | shape=flush, size=small, surface=default, tone=neutral, state=rest | — | — |
 | popover | footer | nest | button-group | nest-fixed | layout=inline | — | — |
 | progress | messageComplete | nest | field-message | nest-fixed | status=success | — | — |
 | progress | messageError | nest | field-message | nest-fixed | status=error | — | — |
@@ -293,7 +289,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | textarea | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
 | textarea | message | nest | field-message | nest-fixed | status=default | status | — |
 | toast | action | nest | button | nest-fixed | appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false | — | — |
-| toast | close | nest | flush-icon-button-neutral | nest-fixed | shape=flush, size=small, surface=inverse, state=rest | — | — |
+| toast | close | nest | flush-icon-button | nest-fixed | shape=flush, size=small, surface=inverse, tone=neutral, state=rest | — | — |
 | toggle-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | toggle-icon-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | wallet-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
@@ -304,9 +300,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | Component | Inherits from |
 |---|---|
 | checkbox-row | text-field |
-| flush-icon-button | icon-button |
-| flush-icon-button-destructive | icon-button-destructive |
-| flush-icon-button-neutral | icon-button-neutral |
+| flush-icon-button | icon-button-neutral |
 | icon-button | button |
 | icon-button-destructive | button-destructive |
 | icon-button-neutral | button-neutral |
