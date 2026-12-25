@@ -46,9 +46,11 @@ export type GradientInput = {
   center?: [number, number];      // radial only — 0..1 (default [0.5, 0.5])
   shape?: 'circle' | 'ellipse';   // radial only (default 'ellipse')
   interpolation?: 'oklch' | 'srgb';
-  samples?: number;               // sRGB pre-sample count for Figma (default 5)
+  samples?: number;               // sRGB pre-sample count for Figma (default 5, at most `GRADIENT_SAMPLES_MAX`)
   stops: GradientStopInput[];
 };
+/** The most stops written for Figma (#6262, owner decision 1 A, 2026-12-24): a smooth blend, and a list a person can still read. */
+const GRADIENT_SAMPLES_MAX = 32;
 export type GradientStop = { aliasOf: string; position: number; rgb: RGB; hex: string; oklch: OKLCH };
 export type ResolvedGradient = {
   name: string; kind: 'linear' | 'radial'; angle: number; center: [number, number];
@@ -106,8 +108,8 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
   const gradients: ResolvedGradient[] = inputs.map((g) => {
     const kind = g.kind ?? 'linear';
     const interpolation = g.interpolation ?? 'oklch';
-    // Whole, for a stored brand that never met the schema: at 2.5 the last point fell short of the end stop.
-    const samples = Math.max(2, Math.floor(g.samples ?? 5));
+    // Held to the schema's limits, for a stored brand that never met it: at 2.5 the last point fell short of the end stop.
+    const samples = Math.min(GRADIENT_SAMPLES_MAX, Math.max(2, Math.floor(g.samples ?? 5)));
     const stops: GradientStop[] = g.stops
       .slice().sort((a, b) => a.position - b.position)
       .map((st) => {

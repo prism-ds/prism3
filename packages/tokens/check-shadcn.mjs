@@ -403,7 +403,10 @@ for (const [brand, themeFile, treeFile, itemFile] of samples) {
     }
   }
   for (const [util, prop, want] of FIXTURE) {
-    const got = decl(ruleBody(css, `.${util.replace(/[.]/g, '\\.')}`), prop);
+    let got = decl(ruleBody(css, `.${util.replace(/[.]/g, '\\.')}`), prop);
+    // #4472: a font or radius two of a file's brands don't share is read from `--<key>-value`, one hop, at the file's own on `:root`.
+    const own = want.var ? null : /^var\(--((?:font|radius)-[\w-]+)-value\)$/.exec(got ?? '');
+    if (own && own[1] === util.replace(/^rounded-/, 'radius-')) got = decl(ruleBody(css, ':root'), `--${own[1]}-value`);
     if (got === undefined) { fail(`${brand}: ${util} utility unresolved (no ${prop} in a .${util} rule)`); continue; }
     if (want.var) {
       if (got !== `var(--${want.var})`) { fail(`${brand}: ${util} reads ${got}, not var(--${want.var})`); continue; }

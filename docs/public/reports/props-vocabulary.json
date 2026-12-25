@@ -778,6 +778,37 @@
         }
       ]
     },
+    "columns": {
+      "components": [
+        {
+          "id": "choice-tile-group",
+          "type": "enum: '1' | '2' | '3' | '4'",
+          "default": "3",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        }
+      ],
+      "types": [
+        "enum: '1' | '2' | '3' | '4'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "components": [
+            "choice-tile-group"
+          ]
+        }
+      ]
+    },
     "connector": {
       "components": [
         {
@@ -955,6 +986,10 @@
           "type": "string[]"
         },
         {
+          "id": "choice-tile-group",
+          "type": "string | string[]"
+        },
+        {
           "id": "code-input",
           "type": "string"
         },
@@ -1003,6 +1038,7 @@
         "number",
         "number | [number, number]",
         "string",
+        "string | string[]",
         "string[]"
       ],
       "valueSets": []
@@ -1032,6 +1068,10 @@
         },
         {
           "id": "checkbox-row",
+          "type": "node"
+        },
+        {
+          "id": "choice-tile",
           "type": "node"
         },
         {
@@ -1145,6 +1185,16 @@
         },
         {
           "id": "checkbox-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "choice-tile",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "choice-tile-group",
           "type": "boolean",
           "default": false
         },
@@ -1902,6 +1952,10 @@
           "type": "node | false"
         },
         {
+          "id": "choice-tile",
+          "type": "slot"
+        },
+        {
           "id": "field-message",
           "type": "slot"
         },
@@ -2484,6 +2538,10 @@
           "type": "slot"
         },
         {
+          "id": "choice-tile-group",
+          "type": "slot"
+        },
+        {
           "id": "list",
           "type": "slot"
         },
@@ -2637,6 +2695,14 @@
         {
           "id": "checkbox-row",
           "type": "node"
+        },
+        {
+          "id": "choice-tile",
+          "type": "node"
+        },
+        {
+          "id": "choice-tile-group",
+          "type": "string | node"
         },
         {
           "id": "code-input",
@@ -3189,6 +3255,10 @@
           "type": "string"
         },
         {
+          "id": "choice-tile-group",
+          "type": "string"
+        },
+        {
           "id": "code-input",
           "type": "string"
         },
@@ -3624,6 +3694,10 @@
           "type": "(checked: boolean, event) => void"
         },
         {
+          "id": "choice-tile-group",
+          "type": "(value: string | string[], event) => void"
+        },
+        {
           "id": "code-input",
           "type": "function"
         },
@@ -3674,6 +3748,7 @@
       ],
       "types": [
         "(checked: boolean, event) => void",
+        "(value: string | string[], event) => void",
         "(value: string, event) => void",
         "(value: string[], event) => void",
         "function"
@@ -4358,6 +4433,11 @@
           "default": false
         },
         {
+          "id": "choice-tile",
+          "type": "boolean",
+          "default": false
+        },
+        {
           "id": "password-field",
           "type": "boolean",
           "default": false
@@ -4462,6 +4542,11 @@
         },
         {
           "id": "checkbox-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "choice-tile-group",
           "type": "boolean",
           "default": false
         },
@@ -4648,6 +4733,33 @@
         "boolean"
       ],
       "valueSets": []
+    },
+    "selectionMode": {
+      "components": [
+        {
+          "id": "choice-tile-group",
+          "type": "enum: 'single' | 'multiple'",
+          "default": "single",
+          "values": [
+            "single",
+            "multiple"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'single' | 'multiple'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "multiple",
+            "single"
+          ],
+          "components": [
+            "choice-tile-group"
+          ]
+        }
+      ]
     },
     "separator": {
       "components": [
@@ -5152,6 +5264,26 @@
           ]
         },
         {
+          "id": "choice-tile",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "choice-tile-group",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
           "id": "code-input",
           "type": "enum: 'small' | 'medium' | 'large' | 'x-large'",
           "default": "medium",
@@ -5632,6 +5764,8 @@
             "checkbox-control",
             "checkbox-group",
             "checkbox-row",
+            "choice-tile",
+            "choice-tile-group",
             "counter",
             "dialog",
             "field-label",
@@ -6780,6 +6914,24 @@
           ]
         },
         {
+          "id": "choice-tile",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "choice-tile-group",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
           "id": "code-input",
           "type": "enum: 'default' | 'error'",
           "default": "default",
@@ -6921,6 +7073,8 @@
             "checkbox-control",
             "checkbox-group",
             "checkbox-row",
+            "choice-tile",
+            "choice-tile-group",
             "code-input",
             "code-input-cell",
             "radio-control",
@@ -6957,6 +7111,10 @@
         },
         {
           "id": "checkbox-group",
+          "type": "string | node"
+        },
+        {
+          "id": "choice-tile-group",
           "type": "string | node"
         },
         {
@@ -7019,6 +7177,14 @@
         {
           "id": "checkbox-row",
           "type": "string"
+        },
+        {
+          "id": "choice-tile",
+          "type": "string"
+        },
+        {
+          "id": "choice-tile-group",
+          "type": "string | string[]"
         },
         {
           "id": "code-input",
@@ -7107,6 +7273,7 @@
         "number",
         "number | [number, number]",
         "string",
+        "string | string[]",
         "string[]"
       ],
       "valueSets": [
@@ -7460,6 +7627,8 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "code-input",
         "code-input-cell",
         "counter",
@@ -7506,7 +7675,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "size takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "size takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "value sets",
@@ -7577,6 +7746,8 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "code-input",
         "code-input-cell",
         "password-field",
@@ -7591,7 +7762,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "validation takes 2 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, slider, switch-control, switch-row; [default, error, success, warning] in card-number-field, password-field, search-field, select, text-field, textarea"
+      "detail": "validation takes 2 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, code-input-cell, radio-control, radio-group, radio-row, slider, switch-control, switch-row; [default, error, success, warning] in card-number-field, password-field, search-field, select, text-field, textarea"
     },
     {
       "kind": "value sets",
@@ -7623,6 +7794,7 @@
         "card-number-field",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
         "code-input",
         "counter",
         "dialog",
@@ -7637,7 +7809,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "description is declared by checkbox-group, checkbox-row, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
+      "detail": "description is declared by checkbox-group, checkbox-row, choice-tile, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
     },
     {
       "kind": "synonyms",
@@ -7747,6 +7919,8 @@
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
+        "choice-tile",
+        "choice-tile-group",
         "code-input",
         "code-input-cell",
         "counter",
@@ -7778,7 +7952,7 @@
         "toggle-icon-button",
         "tooltip"
       ],
-      "detail": "disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button"
+      "detail": "disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button"
     },
     {
       "kind": "synonyms",
@@ -7786,6 +7960,7 @@
       "components": [
         "banner",
         "card-number-field",
+        "choice-tile",
         "field-message",
         "flush-icon-button",
         "flush-icon-button-destructive",
@@ -7805,7 +7980,7 @@
         "text-field",
         "toggle-icon-button"
       ],
-      "detail": "icon is declared by banner, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field"
+      "detail": "icon is declared by banner, choice-tile, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field"
     },
     {
       "kind": "synonyms",

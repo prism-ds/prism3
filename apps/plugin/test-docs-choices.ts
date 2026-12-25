@@ -420,6 +420,23 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await post({ styleGuide: { ...mine, choice: 'chosen', added: ['a', 'b', 'c'], list: ['a', 'b', 'c'] } });
   await post({ styleGuide: { ...mine, added: [] }, guidesDrawn: ['a'] });
   ok(guide().choice === 'chosen' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b', 'c']), `stale save: a run: the file's queue loses the table it drew, and nothing else changes (${JSON.stringify(guide())})`);
+  // #5948: B added `b`; A, opened before that, knew only `a`, and adds `c`. Both stay chosen and queued, and B's stays ticked.
+  // (mutations: `guidesOver` not read → `an add keeps`; the add sent as a whole list → `an add narrows`; the ticks left as sent →
+  // `an add ticks`; the file's None or All not read → `an add over None`, `an add over All`)
+  const file = async (over: object): Promise<void> => { await post({ styleGuide: { ...mine, choice: 'chosen', added: ['b'], list: ['a', 'b'], tables: ['a', 'b'], ...over } }); };
+  const adds = (over: { added: string[]; list: string[] }, sent: object) => post({ styleGuide: { choice: 'chosen', ...sent }, guidesOver: over });
+  await file({});
+  const kept = await adds({ added: [], list: ['a'] }, { tables: ['a', 'c'], added: ['a', 'c'], list: ['a', 'c'] });
+  ok(eq(guide().added, ['b', 'a', 'c']) && eq(guide().list, ['b', 'a', 'c']) && guide().choice === 'chosen' && eq(kept?.settings?.styleGuide, guide()), `stale save: an add keeps the table another panel added, chosen and queued (${JSON.stringify(guide())})`);
+  ok(eq(guide().tables, ['a', 'c', 'b']), `stale save: an add ticks the other panel's table too, so the next add keeps it (${JSON.stringify(guide().tables)})`);
+  await adds({ added: ['b', 'a', 'c'], list: ['b', 'a', 'c'] }, { tables: ['a'], added: ['a'], list: ['a'] });
+  ok(eq(guide().added, ['a']) && eq(guide().list, ['a']) && eq(guide().tables, ['a']), `stale save: an add narrows the queue and the list this panel knew, as before (${JSON.stringify(guide())})`);
+  await file({ choice: 'none', added: [] });
+  await adds({ added: [], list: ['a', 'b'] }, { tables: ['c'], added: ['c'], list: ['a', 'b', 'c'] });
+  ok(guide().choice === 'chosen' && eq(guide().list, ['c']) && eq(guide().added, ['c']), `stale save: an add over None, set in another panel, keeps the tables added and no other (${JSON.stringify(guide())})`);
+  await file({ choice: 'all', added: ['b'] });
+  await adds({ added: [], list: ['a'] }, { tables: ['c'], added: ['c'], list: ['a', 'c'] });
+  ok(guide().choice === 'all' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b']), `stale save: an add over All, set in another panel, leaves the file on All (${JSON.stringify(guide())})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
 }
