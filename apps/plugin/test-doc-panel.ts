@@ -289,7 +289,11 @@ const ok = (cond: boolean, label: string, detail = ''): void => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}${detail ? ` — ${detail}` : ''}`); }
 };
-const section = (s: string) => console.log(`\n${s}`);
+/** The pages drawn in this section, and the members a specimen can be swapped to, by id. */
+const livePages: N[] = [];
+const members = new Map<string, N>();
+/** A new section starts with no page of an earlier one held: each kept every layer it drew, and CI's heap is about 4 GB. */
+const section = (s: string) => { livePages.length = 0; members.clear(); console.log(`\n${s}`); };
 
 /* ── the oracle, written here ──────────────────────────────────────────────────────────────────────────── */
 /** The section the panel leaves to the docs site (Q406.2 A). */
@@ -788,8 +792,6 @@ const mainMoves = (panel: N): number => {
   }
   return moved;
 };
-/** The members a specimen can be swapped to, by id. */
-const members = new Map<string, N>();
 /** A layer of a member as the host builds it, from a plan node or a component the shim built: its type, name, whether
  *  shown, the boolean its visibility follows, and its layout. A layer with no children is a fixed box: text 48 × 16,
  *  anything else 24 × 24. */
@@ -916,7 +918,6 @@ const host = (pages: N[], o: { template?: boolean; modes?: boolean; codeStyle?: 
     },
   } as unknown as PanelApi & FurnitureApi;
 };
-const livePages: N[] = [];
 const page = (name: string): N => { const p = mk('PAGE', name); livePages.push(p); p.findOne = (pred: (n: unknown) => boolean) => p.children.find(pred) ?? null; return p; };
 /** A set on `p` at (x, y), w × h, whose members are the def's plans, as the engine projects them, the default first. */
 const fakeSet = (p: N, def: string, x = 0, y = 0, w = 600, h = 400): N => {
