@@ -284,10 +284,13 @@ const savedOn = (set: Node): string => (set.getSharedPluginData as (ns: string, 
 const planComps = (n: { swapTarget?: string; nestTarget?: string; children?: unknown[] }): string[] => [
   ...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...((n.children ?? []) as (typeof n)[]).flatMap(planComps),
 ];
+/** Plans under another set's name: a right-to-left set is its component's, named for it (`rtl/checkbox-group`). */
+const under = (plans: AnatomyPlan[], component: string): AnatomyPlan[] => plans.map((p) => ({ ...p, component }));
 /** `extra.comps`: library components the plans reach only through an override (Banner's close glyph). `extra.harness`:
- *  a build miss the shim owns, not the set (a nested instance's override it does not declare), named by the caller. */
-const world = async (oldDef: ComponentDef, newPlans: AnatomyPlan[], extra: { comps?: string[]; harness?: (m: string) => boolean } = {}) => {
-  const oldPlans = figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET });
+ *  a build miss the shim owns, not the set (a nested instance's override it does not declare), named by the caller.
+ *  `extra.as`: the name the set has in the file, for a right-to-left one. */
+const world = async (oldDef: ComponentDef, newPlans: AnatomyPlan[], extra: { comps?: string[]; harness?: (m: string) => boolean; as?: string } = {}) => {
+  const oldPlans = under(figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET }), extra.as ?? oldDef.id);
   const all = [...oldPlans, ...newPlans];
   const page: Page = { children: [] };
   const api = makeShim({
@@ -757,9 +760,9 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const harness = (m: string): boolean => /^(close|action)\.nestOverrides -> (swap icon|label) \(no (INSTANCE_SWAP|TEXT) property/.test(m);
   /** One run: every member holds one placed instance whose ↳ body text was edited, and the host throws on the third write
    *  of `key` (the in-progress mark: inside the pass; the stamp: after the properties). */
-  const run = async (key: string, opts: { hangAt?: number; wrap?: (inst: Model) => void } = {}) => {
-    const target: UpdateTarget = { def: 'banner', plans: figmaAnatomySet(banner, { swapTarget: SWAP_TARGET }) };
-    const w = await world(old, target.plans, { comps: ['icon/close'], harness });
+  const run = async (key: string, opts: { hangAt?: number; wrap?: (inst: Model) => void; as?: string } = {}) => {
+    const def = opts.as ?? 'banner', target: UpdateTarget = { def, plans: under(figmaAnatomySet(banner, { swapTarget: SWAP_TARGET }), def) };
+    const w = await world(old, target.plans, { comps: ['icon/close'], harness, as: def });
     const members = w.set().children as Node[];
     const defs = () => (w.set().componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue: unknown }>;
     const findSlot = (n: Node): Node | undefined => (n.type === 'SLOT' ? n : ((n.children as Node[] | undefined) ?? []).map(findSlot).find(Boolean));
@@ -813,6 +816,12 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const wrong = after.placed.filter((p, i) => after.bodyText(p) !== `Edited ${i + 1}` || p._own.length !== 0).map((p) => p.name);
   ok(wrong.length === 0 && after.o?.carriedText?.moved === after.placed.length && after.o.carriedText.misses.length === 0,
     `stopped/text after the pass filled: every instance's edited text is in "↳ body text" and its old slot copy cleared (${JSON.stringify(after.o?.carriedText)}; wrong: ${wrong.join(', ') || 'none'})`);
+
+  // #6529 — THE SAME CARRY FOR A RIGHT-TO-LEFT SET. The ledger names the component, so each reader finds the entry by the set's
+  // source. Banner has no right-to-left set yet; its is the ledger's one slot-text entry. Mutation: `slotTextMigrationOf` on the id alone.
+  const mirrored = await run('no such key', { as: 'rtl/banner' });
+  ok(mirrored.placed.length > 0 && mirrored.placed.every((p, i) => mirrored.bodyText(p) === `Edited ${i + 1}`) && mirrored.o?.carriedText?.moved === mirrored.placed.length,
+    `#6529 text carry, right to left: every placed copy's own text is in "↳ body text" (${JSON.stringify(mirrored.o?.carriedText)}, ${mirrored.placed.length} placed)`);
 
   const rawText = (after.w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotTextCarry');
   ok(rawText === '', `stopped/text after the pass keeps nothing: every body filled, so no capture is left on the set (${rawText.length} chars)`);
@@ -1491,6 +1500,23 @@ section('kept/several — a run with two sets whose FIRST set\'s keep is refused
     ok(setUpToDate(s.settled.sets[0]) && setUpToDate(s.settled.sets[1]) && raw(s.w.first) === '' && raw(s.w.second) === '',
       `kept/several ${how} settles: the next dry run reads both sets up to date and neither keeps an entry (${JSON.stringify(s.settled.sets.map((x) => x.counts))}; ${raw(s.w.first).length}/${raw(s.w.second).length} chars left)`);
   }
+}
+
+// ---- a right-to-left set -------------------------------------------------------------------------------------------
+
+section('right to left — the rows of a placed right-to-left Checkbox group become items too, each as it was (#6529)');
+{
+  // The entry names `checkbox-group`, and the set is `rtl/checkbox-group`. Mutation: `slotMigrationOf` on the id alone.
+  const def = 'rtl/checkbox-group', target: UpdateTarget = { def, plans: under(figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }), def) };
+  const w = await world(LEGACY['checkbox-group'](), target.plans, { as: def });
+  const medium = memberNamed(w.set(), 'status=default, size=medium');
+  const filters = w.put(place('Filters', medium, w.set(), { 'Option 4': true }, { row1: { props: { 'Label#1:0': 'Email' }, control: 'checked' }, row4: { props: { 'Label#1:0': 'Push' } } }), medium);
+  const pre = await previewUpdate(w.host, [target]), res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
+  const items = slotOf(filters)?.children ?? [];
+  ok(w.set().name === def && JSON.stringify(labelsIn(filters)) === '["Email","Option","Option","Push"]' && ((items[0]?.exposedInstances as Model[])[0].componentProperties as Record<string, { value: Val }>).selection.value === 'checked',
+    `#6529 rows, right to left: four items in order, with what was typed and checked (${JSON.stringify(labelsIn(filters))}; ${applyVerdict(res).headline})`);
+  const again = (await previewUpdate(w.host, [target])).sets[0];
+  ok(!again.slotMigration && again.counts.current === again.counts.members, `#6529 rows, right to left: nothing is left to carry (${JSON.stringify(again.counts)})`);
 }
 
 console.log(`\n${failed ? `✗ ${failed} of ${executed} failed` : `✓ slot migration: all pass — ${executed} assertions executed`}`);
