@@ -15452,6 +15452,8 @@ if (runs('29')) {
 console.log('\n29. S13.1: the brand menu, Export and the error strip in the chrome');
 const S131_REFUSED = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true },
   id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } };
+// A brand stored before #3707: it loads, and the strip says what changed.
+const S131_NOTED = { ...S131_REFUSED, id: 'noted-brand', overrides: undefined, typography: { links: [] } };
 const DARK_GROUND_MAX = 0.2;
 const LIGHT_GROUND_MIN = 0.5;
 const BRAND_MENU_HOOKS = ['[data-p3="brand-menu-brand"]', '[data-p3="brand-menu-add"]', '[data-p3="brand-menu-new-project"]'];
@@ -15771,28 +15773,30 @@ for (const { w, h } of WIDTHS) {
         }
         // ── the error strip ──
         if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-        else await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_REFUSED);
+        else await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_NOTED);
         await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && !e.hidden; }, null, { timeout: 5000 }).catch(() => {});
         const st = await page.evaluate(STRIP_PROBE);
-        ok(st.mounted && st.shown && /background\.secondary/.test((host === 'web' ? st.text : st.detail) ?? ''), `${where}: the error strip shows the refusal, naming the field (#4222: a refused restore's under Details) ("${String(host === 'web' ? st.text : st.detail).slice(0, 70)}")`);
+        ok(st.mounted && st.shown && (host === 'web' ? /background\.secondary/ : /Link styles use the default text types/).test(st.text ?? ''), `${where}: the error strip shows the refusal, naming the field, or in the panel what changed as the brand loaded ("${String(st.text).slice(0, 70)}")`);
         ok(theme === 'dark' ? st.groundLum < DARK_GROUND_MAX : st.groundLum > LIGHT_GROUND_MIN,
           `${where}: the error strip's ground follows the ${theme} theme (luminance ${st.groundLum}, ${theme === 'dark' ? `below ${DARK_GROUND_MAX}` : `above ${LIGHT_GROUND_MIN}`})`);
         ok(st.textR >= TEXT_MIN && st.glyphR >= NONTEXT_MIN, `${where}: the error strip's line clears ${TEXT_MIN}:1 (${st.textR}:1) and its glyph ${NONTEXT_MIN}:1 (${st.glyphR}:1)`);
         ok(st.fullWidth && st.underBar, `${where}: the error strip is full width and sits right under the top bar (strip ${JSON.stringify(st.rect)}, bar ends ${st.barBottom})`);
         // #2124 review, finding 4: the strip is role="alert", so the same error, re-shown after each rebuild, must leave its
         // text untouched (no mutation, the same text node), or a standing error is announced again on every edit.
+        // The web's: a restore in the panel is a new note each time, and the refused one's card is held to the same in 5484-card.
+        if (host === 'web') {
         await page.evaluate(() => {
           const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text');
           window.__stripNode = line.firstChild; window.__stripMuts = 0;
           new MutationObserver((ms) => { window.__stripMuts += ms.length; }).observe(line, { childList: true, characterData: true, subtree: true });
         });
         for (let i = 0; i < 2; i++) {
-          if (host === 'web') await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
-          else await page.evaluate((x) => window.postMessage({ pluginMessage: { type: 'restore-input', input: x } }, '*'), S131_REFUSED);
+          await page.evaluate(() => window.__prism3TestEdit('overrides', { light: { 'background.secondary': { palette: 'neutral', step: '200' } } }));
           await page.waitForTimeout(150);
         }
         const same = await page.evaluate(() => { const line = document.querySelector('[data-p3="error-bar"] .p3-errstrip-text'); return { muts: window.__stripMuts, node: line.firstChild === window.__stripNode, text: line.textContent.slice(0, 40) }; });
         ok(same.muts === 0 && same.node, `${where}: error strip: the same error after 2 more rebuilds leaves its text untouched (${same.muts} mutations, same text node ${same.node}, "${same.text}")`);
+        }
         const ms = await measure(page, `${where} / error strip`, host, w);
         // The web's refusal is an edit on the opening page, so the whole column is held. The plugin's is a restore, which
         // loads a brand of its own (no second brand color, so Palettes draws fewer levers), and at 380 × 420 its long line
@@ -15808,15 +15812,48 @@ for (const { w, h } of WIDTHS) {
         // #4222 (owner A): a refused restore's strip says its own frame; the engine's sentence sits under it, behind a
         // closed Details the alert does not read. The words checked absent are the issue's: the sentence is the author's.
         if (host === 'figma') {
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), S131_REFUSED);
+          await hooks.need(page, '[data-message="file-brand-refused"]', { timeout: 5000 }).catch(() => {});
+          await settle(page);
           const rd = await page.evaluate(() => {
-            const e = document.querySelector('[data-p3="error-bar"]'), d = e?.querySelector('[data-p3="error-detail"]');
-            return { line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', summary: d?.querySelector('summary')?.textContent ?? null, open: d?.open ?? null,
-              detail: d?.querySelector('[data-p3="error-detail-text"]')?.textContent ?? '', role: e?.getAttribute('role') };
+            const e = document.querySelector('[data-message="file-brand-refused"]'), d = e?.querySelector('[data-p3="message-detail"]');
+            return { line: [...(e?.querySelectorAll('p') ?? [])].map((p) => p.textContent).join(' | '), open: d?.open ?? null, detail: d?.querySelector('[data-p3="message-detail-text"]')?.textContent ?? '',
+              buttons: [...(e?.querySelectorAll('.p3-msgcard-acts button') ?? [])].map((b) => b.textContent), level: e?.dataset.level, strip: document.querySelector('[data-p3="error-bar"]')?.hidden, said: document.querySelector('[data-p3="message-alert"]')?.textContent ?? '' };
           });
-          ok(rd.line === "This file's saved brand didn't resolve. Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.",
-            `${where}: #4222 the refused restore's line is the strip's own frame, with none of the engine's words ("${rd.line.slice(0, 90)}")`);
-          ok(rd.summary === 'Details' && rd.open === false && /GROUND/.test(rd.detail) && /background\.secondary/.test(rd.detail) && rd.role === 'alert',
-            `${where}: #4222 the engine's sentence is under a closed Details in the alert (${JSON.stringify({ ...rd, line: undefined, detail: rd.detail.slice(0, 50) })})`);
+          ok(rd.line === "This file's brand couldn't be opened | Update file and Clean up are off, so nothing in the file gets overwritten." && rd.level === 'danger' && rd.strip === true && rd.buttons.join() === 'Go to Start,Dismiss',
+            `${where}: #5484 the refused restore is a Critical card, with none of the engine's words, and the strip says nothing (${JSON.stringify({ ...rd, detail: undefined })})`);
+          ok(rd.open === false && /GROUND/.test(rd.detail) && /background\.secondary/.test(rd.detail) && rd.said.startsWith("Critical: This file's brand couldn't be opened") && !/GROUND/.test(rd.said),
+            `${where}: #4222 the engine's sentence is under a closed Details, and isn't in what is read out (${JSON.stringify([rd.open, rd.detail.slice(0, 50), rd.said.slice(0, 60)])})`);
+          // Dismissed, it comes back when the person opens Updates, which it blocks; and Go to Start goes there.
+          // In the smallest window it waits as one line (step 5), which opens it.
+          const unfold = async () => { if (await page.evaluate(() => !!document.querySelector('[data-p3="message-line"]')?.checkVisibility({ visibilityProperty: true }))) await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page); };
+          await unfold();
+          await hooks.click(page.locator('[data-message="file-brand-refused"] [data-p3="message-dismiss"]'));
+          const put = await page.evaluate(() => !document.querySelector('[data-message="file-brand-refused"]'));
+          await updatesOpen(page);
+          // The card comes back under the drawer, and focus stays in the drawer (#6590's rule: nothing is taken from it).
+          const inDrawer = await page.evaluate(() => !!document.activeElement?.closest('[data-p3="update-drawer"]'));
+          await updatesClosed(page);
+          const back = await page.evaluate(() => !!document.querySelector('[data-message="file-brand-refused"]'));
+          ok(put && back && inDrawer, `${where}: #5484 dismissed, the card comes back when Updates is opened, and focus stays in the drawer (${JSON.stringify([put, back, inDrawer])})`);
+          await unfold();
+          await page.locator('[data-message="file-brand-refused"] [data-p3="file-brand-start"]').focus();
+          await page.keyboard.press('Enter');
+          await settle(page);
+          const went = await page.evaluate(() => [document.querySelector('[data-p3="rail-start"]')?.getAttribute('aria-current'), document.activeElement?.dataset.p3]);
+          ok(went.join() === 'page,rail-start', `${where}: #5484 Go to Start opens Start (${JSON.stringify(went)})`);
+          // Pressed again on Start, from a place scrolled to: the card's button moves focus to the rail, and the page stays.
+          const at = () => page.evaluate(() => { const p = document.querySelector('.p3-sgpage'); return [p.scrollTop, p.scrollHeight - p.clientHeight]; });
+          await page.evaluate(() => { const p = document.querySelector('.p3-sgpage'); p.scrollTop = Math.floor((p.scrollHeight - p.clientHeight) / 2); });
+          await settle(page);
+          await unfold();
+          const scrolled = await at();
+          await page.locator('[data-message="file-brand-refused"] [data-p3="file-brand-start"]').focus();
+          await page.keyboard.press('Enter');
+          await settle(page);
+          const stayed = await at(), on = await page.evaluate(() => document.activeElement?.dataset.p3);
+          ok((scrolled[1] === 0 || scrolled[0] > 0) && stayed[0] === scrolled[0] && on === 'rail-start', `${where}: #5484 Go to Start, pressed on Start scrolled part way, doesn't move the page (${JSON.stringify([scrolled, stayed, on])})`);
+          await hooks.click(page.locator('[data-p3="rail-theme"]'));
           // #4206 (owner A): a brand stored before #3707 (an empty link list) loads, migrated, and the strip says what changed.
           const LEGACY = { ...S131_REFUSED, id: 'legacy-brand', overrides: undefined, typography: { links: [] } };
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), LEGACY);
@@ -15894,7 +15931,7 @@ for (const { w, h } of WIDTHS) {
             const e = document.querySelector('[data-p3="error-bar"]');
             let links = null; try { links = JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.links ?? null; } catch { /* unreadable */ }
             return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', close: e?.querySelector('[data-p3="restore-migrated-close"]')?.textContent ?? null,
-              refused: !!document.querySelector('[data-p3="refused-brand"]'), links };
+              refused: !!document.querySelector('[data-message="saved-brand-refused"]'), links };
           });
           ok(wl.shown && wl.line === NOTE && wl.close === 'Close' && !wl.refused,
             `${where}: #5068 a saved web brand with only title in its link list loads, and the strip names the change with a Close (${JSON.stringify(wl)})`);
@@ -15918,7 +15955,7 @@ for (const { w, h } of WIDTHS) {
             await hooks.need(page, '[data-p3="frame"]');
             return page.evaluate(() => {
               const e = document.querySelector('[data-p3="error-bar"]');
-              return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+              return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
                 min: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.responsive?.minViewport ?? null };
             });
           };
@@ -15934,7 +15971,7 @@ for (const { w, h } of WIDTHS) {
           }, blob0);
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
-          const wm = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+          const wm = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'),
             modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
           ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
             && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
@@ -16000,7 +16037,7 @@ for (const { w, h } of WIDTHS) {
           }, blob0);
           const readIcons = () => page.evaluate(() => {
             const e = document.querySelector('[data-p3="error-bar"]'); const blob = localStorage.getItem('prism3:brandInput');
-            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'), blob, icons: JSON.parse(blob)?.input?.icons ?? null };
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-message="saved-brand-refused"]'), blob, icons: JSON.parse(blob)?.input?.icons ?? null };
           });
           const opened = [];
           for (let i = 0; i < 2; i++) {
@@ -20142,19 +20179,18 @@ for (const [host, w] of [['web', 800], ['web', 640], ['web', 380], ['figma', 640
 // or above the error line …`; the narrow line's cap removed → `#2105 … 380 × 420: the error line scrolls …` and `… the
 // levers pane keeps 40px or more …`.
 const LEVERS_MIN_2105 = 40;
-const REFUSED_2105 = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: 'refused-brand',
-  overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } };
+// #5484 step 7: the refused restore that measured this is on a card now. The longest line the strip has left is the note that a
+// stored brand changed as it loaded, so a brand that takes every migration it can stands in.
+const NOTED_2105 = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: 'noted-brand', typography: { links: ['caption'] } };
 // A shorter window still, 380 × 300 (the plugin can be resized down), has no room for the levers at all, and holds the bar's
 // half alone: with every row asking for more than the window, the bar's row must still not give way to the line under it.
 for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
   const where = `#2105 figma ${theme} 380 × ${H}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: H });
   try {
-    await page.evaluate((input) => window.postMessage({ pluginMessage: { type: 'restore-input', input } }, '*'), REFUSED_2105);
-    await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
-    // #4222: the line is the strip's short frame now, and the refusal's own words are under Details. Opened, they are the
-    // long text #2105 measured, so the cap below is held against them.
-    await page.evaluate(() => { const d = document.querySelector('[data-p3="error-detail"]'); if (d) d.open = true; return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
+    await page.evaluate((input) => window.postMessage({ pluginMessage: { type: 'restore-input', input } }, '*'), NOTED_2105);
+    await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await settle(page);
     const g = await page.evaluate(() => {
       const r = (s) => { const n = document.querySelector(s); if (!n || !n.getClientRects().length) return null; const b = n.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, h: b.height }; };
       const err = document.querySelector('[data-p3="error-bar"]');
@@ -20166,7 +20202,7 @@ for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
       return { bar: { bottom: barBottom }, err: r('[data-p3="error-bar"]'), levers: r('[data-p3="levers-pane"]'),
         text: err?.textContent ?? '', scrolls: !!err && err.scrollHeight > err.clientHeight && getComputedStyle(err).overflowY === 'auto', rows: rows.size };
     });
-    ok(!!g.err && g.text.includes("This file's saved brand didn't resolve"), `${where}: the refused brand opens the error line (${JSON.stringify(g.text.slice(0, 60))})`);
+    ok(!!g.err && g.text.includes("This file's saved brand was updated to load"), `${where}: a brand that changed as it loaded opens the error line (${JSON.stringify(g.text.slice(0, 60))})`);
     ok(g.rows === 1, `${where}: the bar is one row (Q5484.7 A: it was two while it held the switch, the case #2105 found; ${g.rows} rows of buttons)`);
     ok(!!g.bar && !!g.err && g.bar.bottom <= g.err.top + 0.5, `${where}: the bar ends at or above the error line, drawing no row over its words (the bar's lowest control ends at ${g.bar?.bottom}, line top ${g.err?.top})`);
     ok(!!g.err && g.scrolls, `${where}: the error line scrolls to show the rest of its words (${g.err?.h}px tall, scrolls ${g.scrolls})`);
@@ -23046,11 +23082,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await p3.evaluate(() => { window.__due = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due.push(m.seq); }); });
       await postMsg(p3, FILE);
       await postMsg(p3, { type: 'restore-input', input: REFUSED_3081 });
-      await p3.waitForFunction(() => /didn't resolve\. Update file and Clean up are off until a brand loads/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+      await p3.waitForFunction(() => /couldn't be opened.*Update file and Clean up are off/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
       await goPlace(p3, 'components');
       await p3.evaluate(() => { const n = document.querySelector('[data-p3="cp-shared"] [data-p3="control-shape-choice-pill"]'); if (n) HTMLElement.prototype.click.call(n); });
       await p3.waitForTimeout(600);
-      const failedAt = await p3.evaluate(() => ({ asked: window.__due.length, unresolved: /didn't resolve\. Update file and Clean up are off until a brand loads/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''),
+      const failedAt = await p3.evaluate(() => ({ asked: window.__due.length, unresolved: /couldn't be opened.*Update file and Clean up are off/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''),
         changed: document.querySelector('[data-p3="cp-shared"] [data-p3="control-shape-choice-pill"]')?.getAttribute('aria-checked') ?? null }));
       await postMsg(p3, { type: 'file-due', seq: 1, present: FILE.present, theme: true, due: { ...DUE, tag: { state: 'due', reason: 'definition' } } });
       await p3.waitForTimeout(300);
@@ -35405,12 +35441,12 @@ for (const w of [1280, 380]) {
       JSON.stringify({ v: 3, input: { root: 'rf', modes: ['light', 'bogus'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: 'refused-brand' } }));
     await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
     await watchStalls(page);
-    await hooks.need(page, '[data-p3="refused-brand"]');
+    await hooks.need(page, '[data-message="saved-brand-refused"]');
     const r = await page.evaluate(() => {
-      const n = document.querySelector('[data-p3="refused-brand"]');
-      return { inStart: !!n?.closest('[data-p3="menu-page"]') && !!document.querySelector('[data-p3="review-page"]'), visible: !!n && n.getClientRects().length > 0 };
+      const n = document.querySelector('[data-message="saved-brand-refused"]');
+      return { inStart: !!document.querySelector('[data-p3="review-page"]')?.checkVisibility(), visible: !!n?.checkVisibility(), says: n?.querySelector('[data-p3="message-title"]')?.textContent, dismiss: n?.querySelector('[data-p3="message-dismiss"]')?.textContent };
     });
-    ok(r.inStart && r.visible, `${where}: the refused-brand notice shows at the top of Start (${JSON.stringify(r)})`);
+    ok(r.inStart && r.visible && r.says === "Your saved brand couldn't be opened" && r.dismiss === 'Dismiss', `${where}: the refused brand's card shows over Start (#5484 step 7) (${JSON.stringify(r)})`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
@@ -38672,7 +38708,8 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // → `sent back`; noting it as out of sight though it shows changes nothing seen (the browser's focus keeps it in sight); the
 // stylesheet's scroll padding kept while focus is in the cards → `in the cards`; Details shown by `scrollIntoView` again →
 // `Details opened with focus on the page`; `onFocus` folding the card for `copyText`'s own box → `Copy: the card stays open`;
-// `inSight` counting what is under the dock → `sent back under the dock`.
+// `inSight` counting what is under the dock → `sent back under the dock`; `PAGES` asking for `.p3-review-scroll` whether or
+// not it scrolls → `start 300`.
 const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
 const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
@@ -39124,6 +39161,26 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       ok(y === 0, `${where}: short ${h}, Details opened with focus on the page: the page doesn't move (${y})`);
     }
     await smallDrop(page, SMALL.id, SMALL_INFO.id);
+    // From the review of #6626: Start's page is what scrolls there, not the list in it, which is as tall as what it holds.
+    // At 380 × 300 the card would leave under 120 of page, so one line stands, and every control Tab reaches shows whole.
+    step = 'start';
+    await page.setViewportSize({ width: 380, height: 300 }); await settle(page);
+    await hooks.click(page.locator('[data-p3="rail-start"]')); await settle(page);
+    await smallPut(page, SMALL);
+    const s = await smallRead(page);
+    ok(!s.card && s.line && s.page.length === 1 && s.page.every(([t, b]) => b - t >= 120), `${where}: start 300: one line stands, and Start keeps 120 of page (${JSON.stringify([!!s.card, !!s.line, s.page])})`);
+    await smallTop(page);
+    const hidden = [];
+    let reached = 0;
+    for (let i = 0; i < 40 && reached < 12; i += 1) {
+      await page.keyboard.press('Tab'); await settle(page);
+      const f = await smallFocus(page);
+      if (!f || !(await page.evaluate(() => !!document.activeElement.closest('.p3-sgpage')))) continue;
+      reached += 1;
+      if (!f.seen) hidden.push(f.name);
+    }
+    ok(reached >= 8 && hidden.length === 0, `${where}: start 300: every control Tab reaches on Start shows whole (${reached} reached; hidden: ${hidden.join(', ')})`);
+    await smallDrop(page, SMALL.id);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
@@ -39668,7 +39725,7 @@ for (const [what, msg] of [['unreadable', { type: 'restore-input-error', message
     await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
     await watchStalls(page);
     await postMsg(page, msg);
-    await page.waitForFunction(() => /are off until a brand loads/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 });
+    await page.waitForFunction(() => /are off, so nothing in the file gets overwritten/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 });
     await goPlace(page, 'shape');
     await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
     step = 'the question';
