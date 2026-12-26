@@ -39,6 +39,11 @@
           "$value": "{ads.core.palette.neutral.850}",
           "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{ads.core.palette.neutral.750}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{ads.core.palette.primary.500}",

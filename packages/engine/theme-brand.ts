@@ -1126,10 +1126,12 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     : `disabled: 'reduced' (default) — disabled text and icons clear ${dMin}:1 against the contrast floor: dimmed but legible, never below 3:1, without the WCAG 1.4.3/1.4.11 inactive-component exemption. disabledStrategy 'full' raises them to 4.5:1.`);
   const oInt = input.outlineInteraction ?? 'overlay-neutral';
   notes.push(oInt === 'overlay-neutral'
-    ? `interactive overlays: 'overlay-neutral' (default) — outline and text controls, rows and menus hover with a translucent neutral wash (interactive.<color>.overlay.*), contrast-checked on the blended surface. 'solid-tint' uses the control's own fill at an opacity step instead; 'none' adds no hover.`
+    ? `interactive overlays: 'overlay-neutral' (default) — outline and text controls, rows and menus hover with a translucent neutral wash (interactive.<color>.overlay.*), contrast-checked on the blended surface. 'solid-tint' uses the control's own fill at an opacity step instead, except on neutral controls; 'none' adds no hover.`
     : oInt === 'opaque-fill'
       ? `interactive overlays: 'opaque-fill' — outline and text buttons, icon buttons and flush icon buttons hover with an opaque palette step (interactive.<color>.hover-fill.*${input.outlineHoverFill ? `, picked in ${Object.keys(input.outlineHoverFill).join(', ')}` : ''}; the default rule elsewhere), and their label and icon are measured on it. Tags, segmented controls and pagination keep the neutral wash.`
-      : `interactive overlays: '${oInt}' — no translucent overlay tokens; outline and text controls hover with ${oInt === 'solid-tint' ? 'interactive.<color>.subtle-fill.*, the control\'s own fill at an opacity step' : 'no change'}.`);
+      : oInt === 'solid-tint'
+        ? `interactive overlays: 'solid-tint' — outline and text controls hover with interactive.<color>.subtle-fill.*, the control's own fill at an opacity step. Neutral controls, rows and menus keep the neutral wash (interactive.neutral.overlay.*) at 10% and 20%, so their hover shows on every surface.`
+        : `interactive overlays: '${oInt}' — no translucent overlay tokens; outline and text controls hover with no change.`);
 
   // ---- surface confirmation + validation ----
   // #898: the INVERSE band alone may name a NON-neutral palette via `{ palette, step }` (a brand-navy dark

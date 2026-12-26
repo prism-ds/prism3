@@ -390,6 +390,8 @@ const READ_ONLY: Record<string, string> = {
   'border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
   'inverse.border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
   // #5637: always fully transparent, and the engine refuses an override on it, so there is nothing to edit and no row.
+  // #5483: the selected segment's fill follows a role that has a row, override included.
+  'foreground.selected': 'follows foreground.primary in light and high contrast, and foreground.tertiary in dark (no row)',
   'border.transparent': 'always fully transparent: it holds a border\'s width (no row, no override)',
   // #3049: the panel over the scrim. Its control is Dialog surface (`raisedSurface`), whose one home is Components ›
   // Dialog, so this page draws no picker for it: since #3093 a read-only row in Scrim whose link opens that lever.

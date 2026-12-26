@@ -4658,14 +4658,14 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "In the high-contrast modes the surface steps are one color, so the track and the pill both read as the page and the bold label is the only selection cue there. Allowed by Q336 (the pill has no floor); not yet seen by the owner on a rendered high-contrast file.",
-          "In the dark modes the first surface step is darker than the second, so the pill reads as set into the track rather than raised from it. The same roles in every mode, by design; not yet seen by the owner on a rendered dark file."
+          "In the high-contrast modes the surface steps are one color, so the track and the pill both read as the page and the bold label is the only selection cue there. Allowed by Q336 (the pill has no floor), and no outline is added for it (owner, 2026-12-25)."
         ],
         "evolution": [
           "2026-10-13 (#2418): owner decisions Q269 1–8 A: view behavior by default, a value control not contained tabs, bold when selected with the width held plus tint and 2px outline, the neutral hover wash (provisional), track radius.md and indicator radius.sm (provisional), grow on a nested instance for equal widths, the names and its own page after Tabs, 2–5 segments with 3 shown.",
           "2026-10-13 (#2418): owner decisions Q278 1–6 A, on the built option: the hover wash kept (Q269.4 no longer provisional); the shape kept as built, track radius.md and indicator radius.sm 4px inside, corners non-concentric with no derived radius token; the default label \"Option\"; a standalone option built at 120 so the indicator has a width to fill, while inside the control it takes its equal share.",
           "2026-10-15 (#2724): owner decisions Q336 A and Q342 A supersede Q269.3's tint and 2px outline: the selected option is a flat pill in color.background.primary with no border and no shadow, the emphasis-weight label is the state cue, and the pill holds at hover and press. The hover wash, the shape and the bold reserve are unchanged.",
-          "2026-12-08 (#5185, owner): the pill and the disabled pill fill with color.foreground.primary and the track with color.foreground.secondary, surface steps, off the page ladder. Measured over 5 brands × 4 modes: the label clears 4.5:1 on both (lowest 4.61:1) and the focus ring 3:1 against the track (lowest 3.30:1). The pill against the track is 1.14:1 in prism3 light (it was 1.21:1) and has no floor."
+          "2026-12-08 (#5185, owner): the pill and the disabled pill fill with color.foreground.primary and the track with color.foreground.secondary, surface steps, off the page ladder. Measured over 5 brands × 4 modes: the label clears 4.5:1 on both (lowest 4.61:1) and the focus ring 3:1 against the track (lowest 3.30:1). The pill against the track is 1.14:1 in prism3 light (it was 1.21:1) and has no floor.",
+          "2026-12-23 (#5483, owner 1 A): the pill fills with color.foreground.selected, one step lighter than the track in light and dark, where it was darker than the track in dark. The owner approved the name on 2026-12-24, and that a hovered segment in dark stays lighter than the selected one."
         ],
         "projection": []
       },

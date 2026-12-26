@@ -39,6 +39,11 @@
           "$value": "{rsds.core.palette.neutral.850}",
           "$description": "Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{rsds.core.palette.black}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{rsds.core.palette.primary.200}",
