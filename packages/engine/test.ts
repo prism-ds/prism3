@@ -40246,7 +40246,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.11' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.12' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -53777,6 +53777,39 @@ arm: {
       `#3506: Button's focus ring is offset focus.ring.offset, width focus.ring.width, style focus.ring.style (${JSON.stringify(bs?.focusRing)})`);
     ok(JSON.stringify(specsJson.components?.spinner?.motion) === JSON.stringify({ 'motion.turn': 'motion.duration.spin', 'motion.turn-reduced': 'motion.duration-reduced.spin', 'motion.enter': 'motion.preset.pop.duration', 'motion.enter-reduced': 'motion.preset.pop.duration-reduced', 'motion.enter-easing': 'motion.preset.pop.easing' }),
       `#3506: Spinner's motion is its five tokens, by binding (${JSON.stringify(specsJson.components?.spinner?.motion)})`);
+    // #3917: a press area a code generator still had to read from the TypeScript. Every def is walked for a `hit-target`
+    // binding, and Button is pinned by hand, so a projector that drops one, or names Button alone, fails.
+    for (const [file, specOf] of files) {
+      const miss: string[] = [];
+      let targets = 0;
+      for (const authored of componentDefs.filter((d) => d.figmaProperties)) {
+        const spec = specOf(authored.id);
+        for (const [key, ref] of Object.entries(authored.tokens ?? {}).filter(([k]) => k.endsWith('hit-target'))) {
+          targets++;
+          if (spec?.hitTarget?.[key]?.token !== ref) miss.push(`${authored.id}: hit target '${key}' → ${ref}`);
+        }
+      }
+      ok(miss.length === 0 && targets >= 14,
+        `#3917 ${file}: every hit-target floor (${targets}) is in the emission${miss.length ? ` — ${miss.length} missing: ${miss.slice(0, 4).join('; ')}` : ''}`);
+    }
+    ok(JSON.stringify(bs?.hitTarget) === JSON.stringify({ 'size.small.hit-target': { token: 'space.300' }, 'size.medium.hit-target': { token: 'space.550' }, 'size.large.hit-target': { token: 'space.550' } }),
+      `#3917: Button's press area is 24px at small and 44px at medium and large, by token (${JSON.stringify(bs?.hitTarget)})`);
+    const branded = exportComponentDefs(componentDefs.filter((d) => d.id === 'button'), { brand: JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')).harbor });
+    ok(JSON.stringify(Object.values(branded.components.button!.spec!.hitTarget ?? {}).map((v) => ('px' in v ? v.px : null))) === '[24,44,44]',
+      `#3917: a brand's export gives each hit target its px (${JSON.stringify(branded.components.button!.spec!.hitTarget)})`);
+    // A brand with a size off (no example brand has one): a press area is listed for the sizes the component keeps, and
+    // no other. Button keeps small for what nests it; the other three keep medium alone. By hand.
+    const off = ['button', 'button-destructive', 'button-neutral', 'toggle-button'];
+    const narrowed = exportComponentDefs(componentDefs, { brand: { ...JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')).harbor, componentSizes: Object.fromEntries(off.map((id) => [id, ['medium']])) } });
+    const listed = Object.fromEntries([...off, 'banner', 'toast'].map((id) => {
+      const spec = narrowed.components[id]!.spec!;
+      return [id, { axis: [...spec.axes.find((a) => a.name === 'size')?.values ?? []].sort(), hit: Object.keys(spec.hitTarget ?? {}).sort() }];
+    }));
+    const kept = (...sizes: string[]) => ({ axis: sizes, hit: sizes.map((s) => `size.${s}.hit-target`) });
+    const want = { button: kept('medium', 'small'), 'button-destructive': kept('medium'), 'button-neutral': kept('medium'), 'toggle-button': kept('medium') };
+    ok(off.every((id) => JSON.stringify(listed[id]) === JSON.stringify(want[id as keyof typeof want]))
+      && listed.banner!.hit.join() === 'action-hit-target' && listed.toast!.hit.join() === 'action-hit-target',
+      `#3917: with a size off, each press area listed is for a size the component has, and Banner's and Toast's action keeps its own (${JSON.stringify(listed)})`);
   }
 }
 
