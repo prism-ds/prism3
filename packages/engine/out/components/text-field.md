@@ -9,11 +9,11 @@
 
 ## Overview
 
-A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox), not numeric-formatted (a number field), not suggestion-backed (a combobox). The combobox and number field are not built yet.
+A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox, not built yet), not numeric-formatted (NumberInput), not suggestion-backed (a combobox, not built yet).
 
 - **Purpose:** Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.
 - **Use when:** Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.
-- **Avoid when:** The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).
+- **Avoid when:** The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is a number (NumberInput), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).
 
 ## Anatomy
 
@@ -55,7 +55,7 @@ Use for free-form, non-enumerable single-line input — names, titles, SKUs, ide
 ### Don't
 
 - Use the placeholder as the label, or put load-bearing text in it
-- Use `type="number"` for numeric input — use a number field, not built yet (email/url/tel stay as type here)
+- Use `type="number"` for numeric input — use NumberInput (email/url/tel stay as type here)
 - Bake a validation engine or timing into the field — render the error you are handed
 - Signal error with the border color alone — the message carries the text + icon
 
@@ -103,7 +103,7 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Built from:** `field-label`, `field-message`
-- **Instead, consider:** `textarea`, `select`, `checkbox-row`, `switch-row`, `password-field`, `search-field`, `counter`, `card-number-field`, `slider`, `code-input`
+- **Instead, consider:** `textarea`, `select`, `checkbox-row`, `switch-row`, `password-field`, `search-field`, `counter`, `card-number-field`, `slider`, `code-input`, `number-input`
 - **Often used with:** `icon`, `button`, `spinner`, `tooltip`
 - **Replaces:**
   - bare input without label wiring
@@ -125,7 +125,7 @@ Write to the length given; past it, the last column says what the component does
 | `value` | string | — | no | Controlled value; pair with onChange. A controlled value with no onChange is read-only by accident. |
 | `defaultValue` | string | — | no | Uncontrolled initial value — preferred for form-library ergonomics. |
 | `onChange` | function | — | no | Change handler (also onBlur / onFocus). |
-| `type` | enum: 'text' \| 'email' \| 'url' \| 'tel' \| 'search' \| 'password' | `text` | no | Attribute-only variants (mobile keyboard + autofill). Not number: numeric input needs a number field (not built yet). search / password are better served by their thin specializations. |
+| `type` | enum: 'text' \| 'email' \| 'url' \| 'tel' \| 'search' \| 'password' | `text` | no | Attribute-only variants (mobile keyboard + autofill). Not number: numeric input needs NumberInput. search / password are better served by their thin specializations. |
 | `placeholder` | string | — | no | An example only ("name@example.com"); vanishes on input; nothing load-bearing lives here. |
 | `helpText` | string \| node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the field as a FieldMessage in its default status. Show the format before failure. |
 | `validation` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | The validation state. Each non-default status swaps the input border to its own boundary (border-only — error → danger, warning → warning, success → success) and sets the nested message to the matching status; default is neutral. error also sets aria-invalid. The values align with FieldMessage's status axis, so this drives the nested message directly. |
@@ -150,7 +150,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 84 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

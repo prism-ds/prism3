@@ -43,6 +43,7 @@ import { dirname, resolve } from 'node:path';
 import { themePlans } from './src/apply-theme';
 import type { ThemePlans } from './src/apply-theme';
 import { emissionOf } from './src/theme-emission';
+import { brandSizeLine, brandTooLarge } from './src/brand-size';
 import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
@@ -211,7 +212,10 @@ export const preflightOf = (p: ThemePlans): PreflightPlan =>
 
 /** Every theme script, in order: pre-flight, the writes, then the read-backs. Numbered by the caller. */
 export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] => {
-  const p = themePlans(input);
+  // #6168: a brand Figma can't store is refused here, before there is a script to run, as Apply Theme refuses it (#6020).
+  const large = brandTooLarge(input);
+  if (large) throw new Error(brandSizeLine(large));
+  const p = themePlans(input), run = emissionOf(p);
   const fonts = fontsOf(p.textPlan);
   // #5378: the faces Apply Theme preloads beside the text plan's (`apply-theme.ts`), each carried by the one step that
   // writes the family it names: the brand twins' step gets each `brand` twin's family crossed with its styles' cuts
@@ -253,7 +257,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     for (let grew = true; grew;) { grew = false; for (const r of renames) if (keep.has(r.to) && !keep.has(r.from)) { keep.add(r.from); grew = true; } }
     return { ledger: { root: {}, collections: Object.fromEntries(Object.entries(opts.ledger.collections).filter(([, c]) => keep.has(c.name))) } };
   };
-  const writeCommon = (label: string, collections: readonly string[] = []) => ({ step: 0, of: 0, label, ...ledgerFor(collections) });
+  const writeCommon = (label: string, collections: readonly string[] = []) => ({ step: 0, of: 0, label, run, ...ledgerFor(collections) });
   const ceil = Math.min(opts.sliceCeiling ?? SCRIPT_CEILING, SCRIPT_CEILING);
   const slice = <T>(items: readonly T[], make: (s: T[]) => string, what: string) => sliceBy(items, make, what, ceil);
 
@@ -444,7 +448,10 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   });
 
   // PERSIST.
-  add({ phase: 'theme', kind: 'persist', label: 'persist brand', purpose: 'Stores the brand input on the file (shared plugin data, #131), the print of what was written (#3422) and the index of the value record (#5198), as the plugin does after a clean apply.', expect: '{ ok: true }' }, 'runPersist', { ...writeCommon('persist brand'), input, emission: emissionOf(p), recordParts: parts.length });
+  add({ phase: 'theme', kind: 'persist', label: 'persist brand', purpose: 'Stores the brand input on the file (shared plugin data, #131), the print of what was written (#3422) and the index of the value record (#5198), as the plugin does after a clean apply.', expect: '{ ok: true } — `leftOut` names each step that skipped or was refused something. Theme then stays due in the plugin: fix the cause, run those steps again, then this one.' }, 'runPersist', { ...writeCommon('persist brand'), input, recordParts: parts.length });
+  // The brand is one entry, so this script can't be cut. One `use_figma` would refuse is refused here, before anything runs.
+  const persist = out[out.length - 1]!.js.length;
+  if (persist + NUMBER_SLACK > SCRIPT_CEILING) throw new Error(`This brand is too large for an agent to write: storing it takes a script of ${persist.toLocaleString('en-US')} characters, and the most is ${SCRIPT_CEILING.toLocaleString('en-US')}. Nothing was written. Import it in the Prism3 plugin and run Update file there, or use fewer or simpler icons.`);
 
   // READ-BACK — enough variable pages for the plan plus headroom for orphans; `total` in each result says
   // whether the pages covered the file (report.ts checks it).

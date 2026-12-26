@@ -5,7 +5,7 @@
  */
 import { generateRamp, autoPlaceStep, type Step } from './ramp';
 import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, type Density, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
-import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C, type OKLCH } from './color';
+import { inGamut, maxChroma, deltaE2000, rgbToOklch, ACHROMATIC_C, type OKLCH, type RGB } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
@@ -14,7 +14,7 @@ import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
 import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, RAMP_STRENGTH_VALUES, holdsStrength, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, HUELESS_HERO_C, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
+import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, HUELESS_HERO_C, inRedTerritory, hueDist, RED_CHROMA_FLOOR, RED_HUE_SPAN, dangerPlaced, dangerCopiesPrimary, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
@@ -529,33 +529,28 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   } else if (input.status?.danger) {
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status (brand-supplied)', hueSource: 'brand', steps: statusRamp(input.status.danger.h, input.status.danger.chroma) });
     notes.push(`danger: the brand's hue ${n2(input.status.danger.h)}.`);
-  } else if (inRedTerritory(input.primary.h, input.primary.c)) {
-    // The brand's own colour IS a saturated red — seed danger FROM the primary ramp rather than
-    // synthesising a near-duplicate red. But mint it as its own `danger` palette (a deep copy of
-    // primary's steps), NOT a pointer at `primary`: keeping a stable `palette.danger.*` namespace
-    // means the semantic danger tokens always alias `{…danger.<step>}`, so switching danger to a
-    // distinct colour later re-seeds ONE ramp instead of re-aliasing every danger consumer. The
-    // redundancy (danger ≈ primary while shared) is the deliberate price for that stable contract,
-    // and it makes the red case consistent with the carve case (which already mints `danger`).
+  } else if (dangerCopiesPrimary(input)) {
+    // A red brand that sets its own Delete step keeps the ramp it chose that step on, the primary's, as its own `danger`
+    // palette (a deep copy, so danger can be repointed without re-aliasing).
     const primarySteps = palettes.find((p) => p.palette === 'primary')!.steps;
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status (seeded from the red brand primary — its own ramp so danger stays re-pointable)', hueSource: 'brand', steps: primarySteps.map((s) => ({ ...s, oklch: { ...s.oklch }, rgb: { ...s.rgb } })) });
     notes.push(`danger: the primary (hue ${n2(input.primary.h)}, chroma ${n4(input.primary.c)}) is a saturated red, so danger reuses its ramp as a separate palette — danger can still be repointed on its own.`);
   } else {
-    // Primary is not a saturated red, so carve a dedicated danger red the brand never gave us.
+    // Every brand that places no danger gets the standard red, a red brand too (#5976, owner Q-R10.5 B). A red brand's danger
+    // used to copy the primary's ramp, which made Save and Delete one button. `dangerApart` keeps the two apart per mode.
     const d = STATUS_DEFAULTS.danger;
     palettes.push({ palette: 'danger', role: 'danger', description: 'danger status', generated: 'red', hueSource: 'default', steps: statusRamp(d.h, d.chroma) });
-    // Distinguish the two carve reasons (M-05): a red-ish-but-greige primary must NOT be reused
-    // for danger (a near-grey can't signal destruction), even though its hue is in the window.
-    const hueIsRed = hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) <= 20;
     notes.push(primaryHueless
       ? `danger: the primary has no hue, so danger gets its own red at hue ${d.h}.`
-      : hueIsRed
+      : inRedTerritory(input.primary.h, input.primary.c)
+      ? `danger: the primary (hue ${n2(input.primary.h)}, chroma ${n4(input.primary.c)}) is a saturated red, so danger is the standard red at hue ${d.h}, stepped away from the main button where the two are close.`
+      : hueDist(input.primary.h, d.h) <= RED_HUE_SPAN
       ? `danger: the primary (hue ${n2(input.primary.h)}) is reddish, but its chroma ${n4(input.primary.c)} is below the ${RED_CHROMA_FLOOR} floor for danger — a separate red at hue ${d.h} carries destructive actions.`
       : `danger: the primary (hue ${n2(input.primary.h)}) is not red, so danger gets its own red at hue ${d.h}.`);
   }
-  // Knife-edge note (M-05): flag when the primary hue sits within 3° of the ±20° red boundary —
-  // a small hue shift would flip danger between reuse-primary and carve-red.
-  if (Math.abs(hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) - 20) <= 3 && input.primary.c >= RED_CHROMA_FLOOR)
+
+  // Knife-edge note (M-05): within 3° of the ±20° where a brand that sets Delete's step copies its primary.
+  if (dangerPlaced(input) && Math.abs(hueDist(input.primary.h, STATUS_DEFAULTS.danger.h) - 20) <= 3 && input.primary.c >= RED_CHROMA_FLOOR)
     notes.push(`danger: the primary hue ${n2(input.primary.h)} sits near the edge of red (±20° of ${STATUS_DEFAULTS.danger.h}) — a small hue change switches danger between the primary's ramp and its own red.`);
 
   // ---- roleColors: general semantic-role rebasing (docs/21) ----
@@ -596,7 +591,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   for (const pal of new Set(['primary', roleToPalette.action].filter((p) => p !== 'neutral'))) {
     for (const r of ['success', 'warning', 'danger', 'info'] as const) {
       const status = roleToPalette[r];
-      if (status === pal || (r === 'danger' && pal === 'primary' && status === 'danger' && !input.status?.danger && inRedTerritory(input.primary.h, input.primary.c))) continue;
+      if (status === pal || (r === 'danger' && (!dangerPlaced(input) || (pal === 'primary' && dangerCopiesPrimary(input))))) continue;
       if (deltaE2000(at500(pal), at500(status)) < 10)
         notes.push(`${r}: the ${pal === 'primary' ? 'brand color' : `action color '${pal}'`} looks the same as the ${r} color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.${r} to another hue.`);
     }
@@ -1141,17 +1136,17 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // hero, a custom deep accent). The palette must be DECLARED and NOT a status hue — a status band would
   // use a semantic color decoratively, which the #898 decision excludes. Bare `number` / `white` /
   // `black` are always neutral and always fine. Thrown as a brand-input error, same shape as the others.
-  // `base` (the page ground) stays NEUTRAL-ONLY: a brand-colored page ground is a separate, undesigned
-  // capability that no contract validates, so an object `base` is rejected up front (defense in depth
-  // beyond the schema, which also narrows `base`).
+  // A LIGHT page takes the same form (#5976, owner 2026-12-24), on a step light enough to read on. A dark page stays neutral:
+  // its cards, panel and gray buttons are steps of the gray ramp, and no design says what they are on another one.
+  const PAGE_MIN_L = 0.9;
   const STATUS_ROLE_SET = new Set<string>(['success', 'warning', 'danger', 'info']);
   const surfaceLabel = (s: InverseSurfaceSpec): string =>
     (typeof s === 'object') ? `${s.palette}.${s.step}` : s === 'white' || s === 'black' ? s : `neutral.${s}`;
   const checkSurfacePalette = (spec: InverseSurfaceSpec | undefined, where: string): void => {
     if (spec == null || typeof spec !== 'object') return;
     const pb = palettes.find((p) => p.palette === spec.palette);
-    if (!pb) throw new Error(`surfaces.${where}: palette '${spec.palette}' is not a declared palette (have: ${palettes.map((p) => p.palette).join(', ')}). A surface band names neutral (a bare step number), the brand (primary), or a custom brandColor — not an undeclared name.`);
-    if (STATUS_ROLE_SET.has(pb.role)) throw new Error(`surfaces.${where}: palette '${spec.palette}' is a STATUS palette (role '${pb.role}') — a page band in a semantic status color would use it decoratively, which #898 excludes. Use neutral, the brand, or a custom palette.`);
+    if (!pb) throw new Error(`surfaces.${where}: palette '${spec.palette}' is not a declared palette (have: ${palettes.map((p) => p.palette).join(', ')}). A surface names neutral (a bare step number), the brand (primary), or a custom brandColor — not an undeclared name.`);
+    if (STATUS_ROLE_SET.has(pb.role)) throw new Error(`surfaces.${where}: palette '${spec.palette}' is a STATUS palette (role '${pb.role}') — a surface in a status color would use it as decoration. Use neutral, the brand, or a custom palette.`);
   };
   // A value that must name a step on `pal`'s ramp, refused by name otherwise. A finite number off the ramp
   // names the nearest real step; anything else is not a `noun`. `alts` is what else the key accepts. `where` is
@@ -1174,13 +1169,13 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (mode !== 'light' && mode !== 'dark' && !customNames.includes(mode))
       throw new Error(`surfaces.${mode}: '${mode}' is not light, dark or a custom mode of this brand${customNames.length ? ` (custom modes: ${customNames.join(', ')})` : ''}, so no mode reads these surfaces. Use light, dark or a name in customModes.`);
   }
+  const isDarkMode = (mode: string): boolean => mode === 'dark' || customModes.find((c) => c.name === mode)?.base === 'dark';
   for (const [mode, sf] of Object.entries(input.surfaces ?? {})) {
     for (const key of ['base', 'secondary', 'tertiary'] as const) {
-      if (sf?.[key] != null && typeof sf[key] === 'object') {
-        throw new Error(`surfaces.${mode}.${key} does not accept a palette band — only the inverse band may (#898). The page ground is neutral-only: use 'white', 'black', or a neutral step number.`);
-      }
+      const spec = sf?.[key];
+      if (typeof spec === 'object' && spec !== null && isDarkMode(mode)) throw new Error(`surfaces.${mode}.${key}: a dark page takes 'white', 'black' or a step number on the neutral ramp. Only a light page and the inverse section can name another palette.`);
     }
-    for (const key of ['inverseBase', 'inverseSecondary', 'inverseTertiary'] as const) checkSurfacePalette(sf?.[key], `${mode}.${key}`);
+    for (const key of ['base', 'secondary', 'tertiary', 'inverseBase', 'inverseSecondary', 'inverseTertiary'] as const) checkSurfacePalette(sf?.[key], `${mode}.${key}`);
     // EVERY SURFACE ANCHOR is checked here, as well as in the schema, because the schema alone does not hold:
     // `json-schema-lite` skips `allOf`/`oneOf`, so `'grey'` passes it, and the resolver would snap it, or an
     // off-ramp step, to a step nobody chose. A surface names white, black, or a real step on its palette's ramp.
@@ -1192,6 +1187,16 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       const pal = typeof spec === 'object' ? palettes.find((p) => p.palette === (spec as SurfaceStep).palette) : neutralPal;
       const num = typeof spec === 'object' ? (spec as SurfaceStep).step : spec;
       requireStep(`surfaces.${mode}.${key}`, spec, num, pal, 'a surface', "'white', 'black', or ");
+    }
+    // The page's lightness floor (#5976): on a page this light every contrast check holds, whatever its hue and strength. Under it
+    // the slider's track is the first to miss.
+    if (typeof sf?.base === 'object' && sf.base.palette !== (input.modePalettes?.[mode]?.neutral ?? neutralPal?.palette)) {
+      const { palette, step } = sf.base, light = (st: { rgb: RGB }): number => rgbToOklch(st.rgb).l;
+      const steps = must(palettes.find((p) => p.palette === palette), palette).steps, at = must(steps.find((st) => st.num === step), `${palette} ${step}`);
+      if (light(at) < PAGE_MIN_L) {
+        const last = steps.filter((st) => light(st) >= PAGE_MIN_L).pop();
+        throw new Error(`surfaces.${mode}.base: ${palette}.${at.key} is too dark for a light page: it is ${Math.floor(light(at) * 100)}% light, and a page needs ${PAGE_MIN_L * 100}% for every color on it to reach its contrast. ${last ? `The darkest step of ${palette} that works is ${last.num}.` : `No step of ${palette} is light enough, so pin a lighter color in it or use another palette.`}`);
+      }
     }
     // `floorStep` is held to the same rule (#2033, owner go-ahead 2026-10-04): it decides what every
     // floor-gated role is measured against, and `modeConfigs` resolves it with `n()`, which snaps, so `333`
@@ -1206,7 +1211,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     } else if (sf?.floorStep !== undefined && sf?.secondary === undefined) {
       notes.push(`surfaces: the ${mode} contrast floor is set to neutral.${sf.floorStep}.`);
     }
-    // A brand/custom inverse band re-derives ~60 roles against it and flags any that miss (#898);
+    // A brand/custom inverse band re-derives every role on it and flags any that miss (#898);
     // surface it so the author sees the band and its knock-on contrast, same as `base` above.
     if (typeof sf?.inverseBase === 'object') {
       notes.push(`surfaces: the ${mode} inverse band is a brand color (${surfaceLabel(sf.inverseBase)}) — every role on it is re-derived, and any that miss its contrast floor are flagged.`);
@@ -1370,6 +1375,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   notes.push(`strict interactive contrast: ${strictInteractiveContrast ? 'on — text on inverse primary and destructive fills is the neutral extreme, clearing AA in every state.' : 'off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.'}`);
 
   // Subtle inks (#5185 slice B, owner 2026-12-08): opt-in, off by default.
+  if (input.exactBrandColor) notes.push(`exact brand color: on — a light button keeps a bright brand color as entered, with a dark label and an edge at 3:1. A color that already reaches 3:1 as entered, and a step you set yourself, are unchanged.`);
   const statusSubtleInks = input.statusSubtleInks ?? false;
   notes.push(`subtle inks: ${statusSubtleInks ? 'on — the muted status and brand text and icon colors are emitted, at 3:1 on the page.' : 'off (default) — no muted status or brand text and icon colors are emitted.'}`);
 
@@ -1395,11 +1401,13 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(input.scrimStrength ? { scrimStrength: input.scrimStrength } : {}),
     ...(input.secondaryTextGround ? { secondaryTextGround: input.secondaryTextGround } : {}),
     ...(input.interactiveGround ? { interactiveGround: input.interactiveGround } : {}),
+    ...(input.exactBrandColor ? { exactBrandColor: true as const } : {}),
     ...(input.interactiveBorder ? { interactiveBorder: input.interactiveBorder } : {}),
     ...(glassRoles ? { glassRoles } : {}),
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
     actionAnchorStep: input.actionAnchorStep, destructiveAnchorStep: input.destructiveAnchorStep,
     huelessPalettes,
+    ...(dangerPlaced(input) ? {} : { dangerApart: true as const }),
     linkStateRungs: input.linkStateRungs,
     dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode, densityByMode } : {}) },
     motion,

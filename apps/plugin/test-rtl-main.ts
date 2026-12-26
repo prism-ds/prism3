@@ -1,0 +1,349 @@
+/**
+ * THE RIGHT-TO-LEFT SETS, THROUGH THE REAL `main.ts` (#5510 PR 7): built, placed, headed, recorded, read and kept.
+ *
+ *   npx tsx apps/plugin/test-rtl-main.ts
+ *
+ * THE HOST is `test-update-fresh.ts`'s: the strict component shim over one empty page, and the panel's own messages. The
+ * file's brand is Prism3 with Arabic and three components on. What is read is what `main.ts` posted and the shim's own
+ * nodes, never a build's report. The pages, the header's words (owner decision Q-RC9 A) and the waiting line (Q-RC11 A)
+ * are typed here.
+ *
+ * Mutations, each failing by name: the script mode's check dropped → `A`; `prebuildDependencies` given the registry → `B built`; the page
+ * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
+ * `settleRtl` never moving → `B below` and `C`; `seatLoose` returning at once → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
+ * registry only → `D`; an unlisted set not named → `E`;
+ * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
+ * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
+ * the build refusing only when no set of the name is Prism3's (`!named.some(prism3Built)`) → `G2` both rows; refusing whenever there is one
+ * (`named.length`) → `G2 a rebuild`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
+ */
+import { makeShim, type Node } from './component-shim';
+import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
+import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
+import { catalogFor } from './src/catalog';
+import { persistInput } from './src/persist-figma';
+import { readLedger } from './src/as-built-ledger';
+import { BLOCK_COLORS } from './src/doc-block';
+import { themePlans } from './src/apply-theme';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+
+const base = structuredClone((exampleBrands as Record<string, BrandInput>).prism3!);
+const withRtl = (rtlComponents: string[]): BrandInput => ({ ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, ...(rtlComponents.length ? { rtlComponents } : {}) }) as BrandInput;
+const brand = withRtl(['text-field', 'textarea', 'checkbox-group']);
+
+/* ── the host ── */
+type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
+const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+let root: any;
+type ShimPage = { readonly parent: unknown; findAllWithCriteria(c: Criteria): Node[]; id: string; name: string; type: 'PAGE'; isPageDivider: boolean; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
+const pages: ShimPage[] = [];
+let pageSeq = 0;
+/** Text has no height in this host, so a usage panel has none: section I gives it the one it has in Figma. */
+let panelHeight = 0;
+const leave = (c: Node): void => { const kids = (c.parent as { children?: Node[] } | null | undefined)?.children; const i = kids ? kids.indexOf(c) : -1; if (kids && i >= 0) kids.splice(i, 1); };
+const mkPage = (divider: boolean): ShimPage => {
+  const p: ShimPage = {
+    id: `PAGE:${++pageSeq}`, name: divider ? '---' : '', type: 'PAGE', isPageDivider: divider, children: [],
+    appendChild(c) { if (panelHeight && / usage$/.test(String(c.name))) Object.defineProperty(c, 'height', { configurable: true, enumerable: true, value: panelHeight }); leave(c); this.children.push(c); c.parent = this as unknown as Node; },
+    insertChild(at, c) { leave(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
+    findOne(pred) { return this.children.find(pred) ?? null; },
+    // A page's own search and its parent, as Figma's (`test-update-renamed-main.ts`): without them an update can't find the set's page.
+    findAllWithCriteria(c) {
+      if (c.types?.includes('COMPONENT')) shim.root.findAllWithCriteria({ types: ['COMPONENT'] });
+      return below(this).filter((n) => (!c.types || c.types.includes(String(n.type)))
+        && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+    },
+    get parent() { return typeof root === 'undefined' ? null : root; },
+  };
+  pages.push(p);
+  return p;
+};
+const first = mkPage(false);
+first.name = 'Page 1';
+const cat = catalogFor(brand);
+const plans = cat.defs.filter((d) => d.figmaProperties).flatMap((d) => cat.project(d));
+const script = { collection: 'script', modes: { latin: {}, arabic: {} } };
+const shim = makeShim({
+  // The colors and text styles `_Doc-block` takes too, for section F.
+  vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.values(BLOCK_COLORS)])],
+  styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((x) => x.name)])],
+  effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true, liveSets: true, scriptModes: script }) as Record<string, any>;
+root = shim.root as Record<string, any>;
+const pluginData = new Map<string, string>(), sharedData = new Map<string, string>(), posted: any[] = [];
+Object.defineProperty(root, 'children', { get: () => pages });
+Object.assign(root, {
+  name: 'right-to-left file', type: 'DOCUMENT',
+  insertChild: (index: number, child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.splice(Math.max(0, Math.min(index, pages.length)), 0, child); },
+  appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); },
+  getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
+  setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  getPluginData: (k: string) => pluginData.get(k) ?? '',
+  setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
+});
+const empty = async () => [];
+Object.assign(shim, {
+  showUI: () => undefined,
+  ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
+  on: () => undefined,
+  createPage: () => mkPage(false), createPageDivider: () => mkPage(true),
+  createComponent: () => shim.createComponentFromNode(shim.createFrame()),
+  setCurrentPageAsync: async () => undefined,
+  listAvailableFontsAsync: empty, getLocalPaintStylesAsync: empty, getLocalGridStylesAsync: empty,
+});
+const g = globalThis as Record<string, unknown>;
+g.figma = shim; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-24T00:00:00Z tree-test0000';
+const log = console.log;
+console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
+persistInput(root as never, brand);
+await import('./src/main');
+
+const realTimeout = globalThis.setTimeout;
+const send = async (msg: unknown, kinds: readonly string[], ms = 60_000): Promise<any> => {
+  posted.length = 0;
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage(msg);
+  for (const t0 = Date.now(); Date.now() - t0 < ms;) {
+    const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));
+    if (r) return r;
+    await new Promise((res) => realTimeout(res, 2));
+  }
+  return null;
+};
+const build = (def: string): Promise<any> => send({ type: 'build-components', def }, ['component-result']);
+const clean = (r: any): boolean => r?.type === 'component-result' && r.ok === true && r.completed === true;
+const said = (r: any): string => JSON.stringify([r?.headline, r?.lines?.slice(0, 6)]);
+const pageNamed = (name: string): ShimPage => pages.find((p) => p.name === `↳ ${name}`) ?? ({ children: [] } as unknown as ShimPage);
+const RTL = /^_?rtl\//;
+const rtlOn = (): Record<string, string[]> => Object.fromEntries(pages.map((p) => [p.name, p.children.filter((n) => RTL.test(String(n.name))).map((n) => String(n.name))] as const).filter(([, ns]) => ns.length));
+const setOf = (name: string): Node | undefined => pages.flatMap((p) => p.children).find((n) => n.name === name);
+const data = (n: Node, k: string): string => (n as any).getSharedPluginData?.('prism3', k) ?? '';
+/** What belongs to the right-to-left block: its sets, the labels tagged for one, and the header tagged `rtl`. */
+const inBlock = (n: Node): boolean => RTL.test(String(n.name)) || /"def":"_?rtl\//.test(data(n, 'furniture')) || data(n, 'headerFor') === 'rtl';
+const edge = (ns: Node[], side: 'top' | 'bottom'): number => (side === 'top' ? Math.min(...ns.map((n) => Number(n.y))) : Math.max(...ns.map((n) => Number(n.y) + Number(n.height))));
+
+console.log('The right-to-left sets, through main.ts (#5510)');
+await send({ type: 'file-setup' }, ['file-setup-result']);
+
+console.log('\nA. a file Theme has written no Arabic type to');
+{
+  const at = (await shim.variables.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'script'), modes = at.modes;
+  at.modes = modes.filter((m: any) => m.name !== 'arabic');
+  const nodes = pages.reduce((n, p) => n + p.children.length, 0);
+  const r = await build('rtl/text-field');
+  ok(r?.ok === false && r.completed === false && r.summary.startsWith('Waits for Theme: this file has no Arabic type yet.'), `A the set waits and says why (${said(r)})`);
+  ok(pages.reduce((n, p) => n + p.children.length, 0) === nodes, 'A nothing was written');
+  at.modes = modes;
+}
+
+console.log('\nB. a right-to-left set first, on pages with nothing else');
+{
+  const r = await build('rtl/textarea');
+  ok(clean(r), `B built: clean, with what it nests (${said(r)})`);
+  ok(JSON.stringify(rtlOn()) === JSON.stringify({ '↳ Icons & assets': ['_rtl/icon/resize-grip'], '↳ Textarea': ['rtl/textarea'], '↳ Field Label': ['_rtl/field-label'], '↳ Field Message': ['_rtl/field-message'] })
+    || Object.values(rtlOn()).flat().sort().join() === '_rtl/field-label,_rtl/field-message,_rtl/icon/resize-grip,rtl/textarea' && pageNamed('Textarea').children.some((n) => n.name === 'rtl/textarea'), `B pages: each on its component's page (${JSON.stringify(rtlOn())})`);
+  const set = setOf('rtl/textarea') as any;
+  ok(set?.explicitVariableModes?.['VC:script'] === 'MODE:arabic', `B Arabic: the set is left in it (${JSON.stringify(set?.explicitVariableModes)})`);
+  const heads = pageNamed('Textarea').children.filter((n) => data(n, 'headerFor') === 'rtl');
+  ok(heads.length === 1, `B header: one, tagged as theirs (${heads.length}); test-page-header.ts reads its words`);
+  const page = pageNamed('Icons & assets').children, block = page.filter(inBlock), rest = page.filter((n) => !inBlock(n));
+  ok(block.length === 2 && edge(block, 'top') >= edge(rest, 'bottom') + 160, `B below: the mirrored grip and its header sit under the icons (${edge(block, 'top')} under ${edge(rest, 'bottom')})`);
+  const left = (ns: Node[]): number => Math.min(...ns.map((n) => Number(n.x)));
+  ok(left(block) === left(rest), `B below: and starts at the page's left edge, with the icons (${left(block)}, ${left(rest)})`);
+  ok(!!setOf('rtl/textarea') && pageNamed('Textarea').children.some((n) => /"def":"rtl\/textarea"/.test(data(n, 'furniture'))), 'B labels: the set has its canvas labels');
+}
+
+console.log('\nC. the left-to-right set after it, and a second right-to-left set');
+const layout = (name: string, ltr: string): void => {
+  const page = pageNamed(name).children, block = page.filter(inBlock), rest = page.filter((n) => !inBlock(n)), set = setOf(ltr)!;
+  ok(rest.includes(set) && block.length > 1 && edge(block, 'top') >= edge(rest, 'bottom') + 160, `C ${name}: the right-to-left sets are under everything else (${edge(block, 'top')} under ${edge(rest, 'bottom')})`);
+  ok(page.filter((n) => data(n, 'headerFor') === 'rtl').length === 1, `C ${name}: still one header over them`);
+};
+{
+  const r = await build('textarea');
+  ok(clean(r), `C textarea built clean (${said(r)})`);
+  layout('Textarea', 'textarea');
+  ok(clean(await build('checkbox-group')) && clean(await build('rtl/checkbox-group')) && clean(await build('rtl/text-field')), 'C the rest build clean');
+  layout('Checkbox', 'checkbox-group');
+  const row = setOf('rtl/checkbox-row')!, group = setOf('rtl/checkbox-group')!;
+  ok(row.y === group.y && Number(group.x) >= Number(row.x) + Number(row.width) + 160, `C Checkbox: the two right-to-left sets share a row, clear of each other (${row.x}+${row.width}, ${group.x})`);
+}
+
+console.log('\nD. what the file reads as after');
+const LISTED = ['rtl/text-field', 'rtl/textarea', 'rtl/checkbox-row', 'rtl/checkbox-group', '_rtl/field-label', '_rtl/field-message', '_rtl/icon'];
+{
+  const f = await send({ type: 'file-sets-request' }, ['file-sets']);
+  const states = LISTED.map((id) => `${id} ${f?.due?.[id]?.state}`);
+  ok(LISTED.every((id) => f?.present?.includes(id)) && states.every((s) => s.endsWith(' current')), `D every right-to-left set is present and current (${states.join(', ')})`);
+  const c = await send({ type: 'update-check-request', defs: LISTED }, ['update-check']);
+  // Not `upToDate`: this host's labels hold no text, so every set's labels read as due, left-to-right ones too.
+  const left = (c?.sets ?? []).filter((x: any) => x.update || x.add || x.drop || x.handEdited || x.noBaseline || x.blocked).map((x: any) => [x.def, x.update, x.add, x.drop, x.blocked]);
+  ok(c?.sets?.length === LISTED.length && !left.length, `D the check finds nothing to update (${c?.sets?.length} sets, ${JSON.stringify(left)}, ${c?.error ?? ''})`);
+}
+
+console.log('\nE. taken off the list');
+{
+  const before = JSON.stringify(readLedger(root as never)), ltr = componentDefs.filter((d) => (readLedger(root as never) as any)[d.id]).map((d) => d.id);
+  const kept = Object.values(rtlOn()).flat().length;
+  persistInput(root as never, withRtl(['text-field', 'checkbox-group']));
+  const f = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(JSON.stringify(f?.due?.['rtl/textarea']) === '{"state":"off","by":"list"}' && f.due['rtl/text-field'].state === 'current', `E one off the list is named, and the others are as they were (${JSON.stringify([f?.due?.['rtl/textarea'], f?.due?.['rtl/text-field']])})`);
+  persistInput(root as never, withRtl([]));
+  const n = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(LISTED.every((id) => n?.due?.[id]?.by === 'list') && ltr.length > 5 && ltr.every((id) => n.due[id]?.state === 'current'), `E with none listed, all are named and every left-to-right set is still current (${ltr.length})`);
+  ok(Object.values(rtlOn()).flat().length === kept && JSON.stringify(readLedger(root as never)) === before, 'E nothing was deleted, and no record moved');
+  const r = await build('rtl/textarea');
+  ok(r?.ok === false && r.completed === false, `E one it doesn't list isn't built (${r?.headline})`);
+  const c = await send({ type: 'update-check-request', defs: ['rtl/textarea'] }, ['update-check']);
+  ok(c?.sets?.length === 0, `E nor updated, even when asked for by name (${JSON.stringify([c?.sets?.length, c?.error])})`);
+}
+
+console.log('\nF. the usage panel that names a set');
+{
+  persistInput(root as never, brand);
+  // The run before may still hold the file, and a save is refused while one does.
+  for (let i = 0; i < 50 && (await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']))?.settings?.panels !== true; i++) await new Promise((res) => realTimeout(res, 20));
+  const parts = await send({ type: 'build-components', def: 'link', docBlock: true }, ['component-result']);
+  const id = String((setOf('textarea') as any).id);
+  ok(clean(parts) && !!pages.flatMap((p) => p.children).find((n) => n.name === '_Doc-block'), `F fixture: the file holds what a usage panel is drawn from (${said(parts)})`);
+  const hash = async (): Promise<string> => (await send({ type: 'update-check-request', defs: ['textarea'] }, ['update-check']))?.previewHash;
+  const run = async (): Promise<any> => send({ type: 'update-sets', defs: ['textarea'], previewHash: await hash(), handEdits: 'keep' }, ['component-update-result']);
+  const u = await run();
+  const due = async (): Promise<unknown> => (await send({ type: 'file-sets-request' }, ['file-sets']))?.due?.textarea;
+  const drawn = pages.flatMap((p) => p.children).some((n) => { try { return JSON.parse(data(n, 'docPanel') || '{}').set === id; } catch { return false; } });
+  const settled = await due();
+  ok(drawn && (settled as any)?.state === 'current', `F the update draws the panel, and the set reads current after (${drawn}, ${JSON.stringify(settled)}, ${said(u)})`);
+  persistInput(root as never, withRtl(['text-field', 'checkbox-group']));
+  const moved = await due();
+  ok(JSON.stringify(moved) === '{"state":"due","reason":"panel"}', `F with Textarea off the list its panel is due, since it would no longer name the set (${JSON.stringify(moved)})`);
+  await run();
+  const after = await due();
+  ok((after as any)?.state === 'current', `F and current once updated (${JSON.stringify(after)})`);
+}
+
+/* ── what a person has under these names, and what an update waits for ── */
+const drop = (n: Node | undefined): void => { if (n) leave(n); };
+const check = (defs: readonly string[]): Promise<any> => send({ type: 'update-check-request', defs }, ['update-check']);
+const update = async (defs: readonly string[]): Promise<any> => send({ type: 'update-sets', defs, previewHash: (await check(defs))?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+
+/** Theirs: one variant of the real set's shape and name, none of Prism3's marks, where they put it. */
+const ownSet = (real: any, page: ShimPage): any => {
+  const one = shim.createComponent();
+  one.name = real.children[0].name;
+  const theirs = shim.combineAsVariants([one], page) as any;
+  theirs.name = 'rtl/textarea'; theirs.x = 40; theirs.y = 300; theirs.description = 'Ours';
+  return theirs;
+};
+const lookOf = (s: any): string => JSON.stringify([s.children.map((c: any) => c.name), s.x, s.y, s.description, s.explicitVariableModes ?? {}, Object.keys(s.componentPropertyDefinitions ?? {})]);
+
+console.log('\nG. a person\'s own set, with a right-to-left name and the same properties');
+{
+  persistInput(root as never, brand);
+  const real = setOf('rtl/textarea')! as any, page = pageNamed('Textarea'), theirs = ownSet(real, page);
+  drop(real);
+  for (const n of [...page.children]) if (inBlock(n) && n !== theirs) drop(n);
+  const look = (): string => lookOf(theirs);
+  const was = look(), sets = page.children.length;
+  const r = await build('rtl/textarea');
+  ok(r?.ok === false && r.completed === false && /isn't one Prism3 built/.test(String(r.summary)), `G a build leaves it alone and says why (${said(r)})`);
+  ok(look() === was && page.children.length === sets, `G it gains no variant and isn't switched to Arabic (${look()})`);
+  const f = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(!f?.present?.includes('rtl/textarea') && !f?.due?.['rtl/textarea'] && f?.present?.includes('rtl/text-field'), `G no update offers it, and Prism3's own are still read (${JSON.stringify(f?.due?.['rtl/textarea'])})`);
+  const c = await check(['rtl/textarea']);
+  ok(c?.sets?.length === 0 && c?.refused?.[0]?.def === 'rtl/textarea', `G an update asked for by name refuses it (${JSON.stringify(c?.refused)})`);
+  await update(['rtl/textarea']);
+  drop(setOf('textarea'));
+  ok(clean(await build('textarea')) && look() === was, `G a component built on its page neither moves it nor writes to it (${look()})`);
+  drop(theirs);
+}
+
+console.log('\nG2. a person\'s own set in a file that holds Prism3\'s set of that name too (review of #6534)');
+{
+  ok(clean(await build('rtl/textarea')), 'G2 fixture: the set is Prism3\'s again');
+  const page = pageNamed('Textarea'), real = setOf('rtl/textarea') as any, kept = lookOf(real);
+  const again = await build('rtl/textarea');
+  ok(clean(again) && /already built/.test(String(again.headline)) && setOf('rtl/textarea') === real && lookOf(real) === kept && page.children.filter((n) => n.name === 'rtl/textarea').length === 1, `G2 a rebuild of Prism3's own set reads "already built" and changes nothing (${said(again)})`);
+  const row = async (what: string, at: (theirs: any) => void): Promise<void> => {
+    const theirs = ownSet(real, page);
+    at(theirs);
+    const was = lookOf(theirs), nodes = pages.reduce((n, p) => n + p.children.length, 0);
+    const r = await build('rtl/textarea');
+    ok(r?.ok === false && r.completed === false && /isn't one Prism3 built.*Rename it/.test(String(r.summary)), `G2 ${what}: a build is refused, and says what to do (${said(r)})`);
+    ok(lookOf(theirs) === was && lookOf(real) === kept && pages.reduce((n, p) => n + p.children.length, 0) === nodes, `G2 ${what}: neither set is written to (${lookOf(theirs)})`);
+    drop(theirs);
+    page.appendChild(real);
+  };
+  await row('theirs on the page, Prism3\'s moved to another', () => first.appendChild(real));
+  await row('both on the page, theirs behind', (theirs) => page.insertChild(0, theirs));
+  await row('both on the page, theirs in front', () => undefined);
+  ok(clean(await build('rtl/textarea')) && lookOf(real) === kept, 'G2 with theirs gone, the build goes ahead again');
+}
+
+console.log('\nH. an update in a file with no Arabic type');
+{
+  ok(clean(await build('rtl/textarea')), 'H fixture: the set is Prism3\'s again');
+  const at = (await shim.variables.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'script'), modes = at.modes, set = setOf('rtl/textarea') as any;
+  // Both sets are due: a variant of each is gone.
+  for (const id of ['rtl/textarea', 'textarea']) (setOf(id) as any).children.pop();
+  const [n, l] = [set.children.length, (setOf('textarea') as any).children.length];
+  at.modes = modes.filter((m: any) => m.name !== 'arabic');
+  const c = await check(['rtl/textarea', 'textarea']), of = (id: string): any => c?.sets?.find((x: any) => x.def === id);
+  ok(of('rtl/textarea')?.blocked === true && of('rtl/textarea').themeBlocked === true && JSON.stringify(of('rtl/textarea').reasons) === '["Waits for Theme: this file has no Arabic type yet"]' && of('textarea')?.blocked === false,
+    `H the set waits for Theme, and the other doesn't (${JSON.stringify([of('rtl/textarea')?.reasons, of('textarea')?.reasons])})`);
+  await update(['rtl/textarea', 'textarea']);
+  ok(set.children.length === n && (setOf('textarea') as any).children.length === l + 1, `H the rest of the update runs (${set.children.length} of ${n + 1}, ${(setOf('textarea') as any).children.length} of ${l + 1})`);
+  at.modes = modes;
+  set.clearExplicitVariableModeForCollection(at);
+  await update(['rtl/textarea']);
+  ok(set.children.length === n + 1 && set.explicitVariableModes?.['VC:script'] === 'MODE:arabic', `H and the set is updated once the type is there, in Arabic (${set.children.length}, ${JSON.stringify(set.explicitVariableModes)})`);
+}
+
+console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-left sets');
+{
+  panelHeight = 2000;
+  const page = pageNamed('Checkbox'), panelOf = (): Node | undefined => page.children.find((n) => /"state":"live"/.test(data(n, 'docPanel')));
+  drop(panelOf());
+  const top = (): number => edge(page.children.filter(inBlock), 'top');
+  const was = top();
+  const u = await update(['checkbox-row']);
+  ok(!!panelOf() && top() >= Number(panelOf()!.y) + 2000 + 160, `I an update draws the panel, and the block goes below it (${panelOf() ? 'drawn' : 'none'}, ${was} to ${top()})`);
+  ok((u?.lines ?? []).includes('rtl/checkbox-row: the set moved to its place on the page.'), `I and says it moved (${JSON.stringify(u?.lines?.slice(0, 3))})`);
+  const down = top() - was;
+  // Its room beside the set is made now, so with the block back where it was, the block alone is in the way.
+  drop(panelOf());
+  for (const n of page.children.filter(inBlock)) n.y = Number(n.y) - down;
+  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', 'designer');
+  const h = await update(['checkbox-row']);
+  ok(!panelOf() && top() === was && /"rtl\/checkbox-(row|group)" sits right of the set/.test(String(h?.lines?.join())), `I a set with its updates off holds the block still, and no panel lies on it (${top()})`);
+  (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', '');
+  // A build, on the page that has only its right-to-left set so far: the new set takes the block's place.
+  const field = pageNamed('Text field'), only = field.children.every((n) => n.type !== 'COMPONENT_SET' || RTL.test(String(n.name)));
+  const b = await build('text-field'), at = field.children.filter(inBlock), over = field.children.filter((n) => !inBlock(n));
+  ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage sheet/.test(String(b?.lines?.join())) && edge(at, 'top') >= edge(over, 'bottom') + 160, `I a build over a right-to-left set draws its panel too, and the block goes below it (${only}, ${edge(at, 'top')} under ${edge(over, 'bottom')})`);
+}
+
+console.log('\nJ. a person\'s backdrop behind the right-to-left row');
+{
+  const page = pageNamed('Text field'), row = page.children.filter(inBlock), back = shim.createFrame() as any;
+  const x = Math.min(...row.map((n) => Number(n.x))), y = edge(row, 'top');
+  back.name = 'Our backdrop';
+  page.insertChild(0, back);
+  back.x = x - 80; back.y = y - 80;
+  back.resize(4000, edge(row, 'bottom') - y + 160);
+  const at = (): string => JSON.stringify([edge(page.children.filter(inBlock), 'top'), back.x, back.y]), was = at();
+  const b = await build('text-field');
+  ok(clean(b) && at() === was, `J a build leaves the row on it (${was}, ${at()})`);
+  const set = setOf('text-field') as any, n = set.children.length;
+  set.children.pop();
+  const u = await update(['text-field']);
+  ok(set.children.length === n && at() === was, `J an update that writes the set above does too (${was}, ${at()}, ${said(u)})`);
+}
+
+console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);

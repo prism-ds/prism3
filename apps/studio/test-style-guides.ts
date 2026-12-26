@@ -13,7 +13,7 @@
  * `tree: below the table level nothing carries a box`; REM on by default → `draw: the defaults (H4–H9) …`; the
  * selection always sent as keys → `draw: every table selected sends no tables filter …`.
  */
-import { changedOf, recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
+import { addOf, changedOf, recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0;
@@ -115,7 +115,6 @@ const CAT4815ONE: StyleGuideCatalog = { ...CAT4815, collections: [...CAT.collect
   { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }] }] };
 ok(same(summaryText(countsOf(CAT4815ONE, new Set([6]))), { lead: '1 table', rest: '1 pattern' }),
   `#4815 animation: one animation row reads "1 pattern" (${JSON.stringify(summaryText(countsOf(CAT4815ONE, new Set([6]))))})`);
-ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw',`draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
 ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !hasLengths(kindsOf(CAT, new Set([0, 3]))) && hasLengths(kindsOf(CAT, new Set([2]))) && hasLengths(kindsOf(CAT, new Set([5]))),
   'kinds: a color-only selection holds no length kind, so no REM (H1, H6); a dimension or a text style does');
 ok(same(tablesInView(CAT, trees, null), [0, 1, 2, 3, 4, 5]) && same(tablesInView(CAT, trees, 'C:color'), [3, 4]) && same(tablesInView(CAT, trees, 'C:opacity'), []),
@@ -269,6 +268,9 @@ console.log('#4762 style guides in Update file');
   ok(sends(changedOf(was, { ...was, opt: { ...was.opt, header: 'light' } }), { opt: { header: 'light' } }), '#5817 one option: a save sends that option, and nothing of the others, the tables or the choice');
   ok(sends(changedOf(was, { ...was, choice: 'all' }), { choice: 'all' }) && sends(changedOf(was, { ...was, added: ['a', 'b'], list: ['a', 'b'] }), { added: ['a', 'b'], list: ['a', 'b'] }), '#5817 a choice, an add: each sends its own fields');
   ok(sends(changedOf(null, was), was), '#5817 no record yet: the whole of it');
+  // #5948 (mutation: `addOf` sending `changedOf` alone → this)
+  ok(sends(addOf(was, { ...was, view: 'C:core' }), { sent: { view: 'C:core', choice: 'chosen', added: ['a'], list: ['a'] }, over: { added: ['a'], list: ['a'] } }),
+    '#5948 an add: it sends the choice, the queue and the list even when none changed here, and the two it knew');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

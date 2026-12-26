@@ -238,6 +238,10 @@ if (o) {
   ok(good.r4Checked === 32 && good.r4Unmeasured.length === 0, `R4/looked: 8 samples (6 text runs, 2 field boundaries) × 4 modes = 32 checks, none unmeasured (${good.r4Checked})`);
   ok(!oracleReads().some((p) => p.startsWith('skills/')), `independence/reads: scoring opened only ${[...new Set(oracleReads())].length} oracle files, none under skills/`);
 
+  // #5703: `scoreRun` swaps the mode's values, and a page that eases its colors is still between two modes when it reads them.
+  const eased = await run(edit('.field { display: grid;', '*, *::before, *::after { transition: color 2s, background-color 2s, border-color 2s; } .field { display: grid;'));
+  ok(eased.counts.R4 === 0 && eased.r4Checked === 32, `R4/settled: the good run with every color eased over 2 seconds still scores clean, so no color is read between two modes (${brief(eased)})`);
+
   console.log('\nR1 — invented name');
   fails('R1/bad-token', await run(edit('var(--pds3-color-text-danger)', 'var(--pds3-color-feedback-danger-text)')), 'R1', 1, 'token --pds3-color-feedback-danger-text is not in the tree');
   fails('R1/bad-component', await run(edit('data-component="banner"', 'data-component="alert"')), 'R1', 1, 'component "alert" is not in components.ai.json');

@@ -865,7 +865,7 @@ the 2026-09-29 Tag entry of `docs/00-progress.md`, whose PR closed #1743. The ch
 #### 5.7.11 Decided (2026-10-08, #2350): flush alignment is for text buttons only (Q143)
 
 Icon buttons were proposed for it too and declined; the first record of Q143 said the opposite and was
-corrected the same day. A component that needs a flush icon owns its edge, through the flush icon buttons.
+corrected the same day. A component that needs a flush icon owns its edge, through the flush icon button.
 
 #### 5.7.12 Decided (2026-10-10, #2501): axis values take one order in every component (Q213)
 
@@ -980,7 +980,7 @@ It holds the value of `color.text.primary`.
 
 #### 5.7.38 Decided (2026-12-22, #5577): a field the user types into always shows its label; the other value controls can hide it
 
-- **Always shown:** Text field, Textarea, Password field and Card number field. They have no `hideLabel` and no `label`
+- **Always shown:** Text field, Textarea, Password field, Card number field and Number input. They have no `hideLabel` and no `label`
   switch. A typed form entry always needs a visible label: once the user types, the placeholder is gone and nothing else
   says what the value is.
 - **Can be hidden, shown by default:** Select, Code input and Segmented control.
@@ -988,6 +988,11 @@ It holds the value of `color.text.primary`.
 
 A hidden label stays as the accessible name: in code it is visually hidden, never removed. Show it on Search field, Counter
 and Slider where the control sits in a form, beside others of its kind, or where nothing around it says what it is.
+
+#### 5.7.39 Decided (2026-12-22, #5629): Flush icon button is one component with a `tone`, neutral or primary (C)
+
+Neutral is the default, and every host nests it. Destructive is left out. It stays separate from Icon button (§5.7.11).
+Files that hold the three earlier sets are carried by the `combine` entry in `COMPONENT_RENAMES`.
 
 ---
 

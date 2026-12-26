@@ -11,7 +11,8 @@
  *
  * Mutations this fails by name: a name ranked no higher than a summary → `"button" finds Button first`; a heading's result
  * sent to the page's top → `"plain css" lands on a section`; focus not returned → `Escape closes it and gives focus back`;
- * the index's failure not caught → `it says so when the index can't be fetched`; `/` taken while typing → `a slash in the field is typed`.
+ * the index's failure not caught → `it says so when the index can't be fetched`; `/` taken while typing → `a slash in the field is typed`; the forced-colors outline removed → `in forced
+ * colors the row search lands on is still marked`.
  */
 import { createServer } from 'node:http';
 import { chromium } from 'playwright';
@@ -34,8 +35,8 @@ const DOCS = `http://127.0.0.1:${server.address().port}/docs/`;
 const browser = await chromium.launch();
 await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'), onUnwatched: (at) => ok(false, `test-docs-search-panel opened a page it never gave watchStalls, at ${at}`) });
 const errors = [];
-const open = async (path, width = 1280) => {
-  const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+const open = async (path, width = 1280, more = {}) => {
+  const page = await (await browser.newContext({ viewport: { width, height: 900 }, ...more })).newPage();
   await watchStalls(page);
   page.on('pageerror', (e) => errors.push(`${path}: ${e.message}`));
   await page.goto(DOCS + path);
@@ -96,6 +97,10 @@ try {
   const row = await page.evaluate(() => { const r = document.getElementById('space.100').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
   ok(row, 'Enter opens the first result, and a token\'s row is on screen');
 
+  const forced = await open('foundations/space.html#space.100', 1280, { forcedColors: 'active' });
+  const marked = await forced.evaluate(() => [...document.querySelectorAll('.tw tbody tr')].filter((r) => getComputedStyle(r).outlineStyle !== 'none').map((r) => r.id));
+  ok(JSON.stringify(marked) === '["space.100"]', 'in forced colors the row search lands on is still marked', `marked: ${marked.join(', ') || 'none'}`);
+
   const root = await open('index.html', 380);
   await root.click('[data-search="open"]');
   await root.waitForFunction(() => /^Search the components/.test(document.querySelector('.search-say').textContent));
@@ -121,4 +126,4 @@ try {
   server.close();
 }
 console.log(`\n${executed - failed}/${executed} passed`);
-if (failed || executed < 20) process.exit(1);
+if (failed || executed < 21) process.exit(1);

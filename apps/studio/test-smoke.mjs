@@ -48,7 +48,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, openPaste, settleMotion } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { filesIn } from './test-unpack.mjs';
@@ -678,7 +678,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  dropped a file, or a download failed: #4596's "no base file" on one Mac, every run, could not be told apart. The
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
-const downloadSet = async (page, id, expect) => {
+const downloadSet = async (page, id, expect, row = 'dtcg') => {
   const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
@@ -690,7 +690,7 @@ const downloadSet = async (page, id, expect) => {
     }
     window.__p3Started.length = 0;
   });
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+  await hooks.click(page.locator(`[data-p3="export-go"][data-export="${row}"]`));
   let started = null;
   const got = new Map();
   const unread = [];
@@ -1066,11 +1066,11 @@ const loadViaStart = async (page, name) => {
 // 800ms and the set returns it; the record not reset between calls (#5238 review) → the second call takes the first
 // call's recorded overlay URL as its own, and returns it.
 {
-  const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="dialog-confirm">Download</button></div><script>
+  const FX_PAGE = `<!doctype html><div data-p3="export-page"><button data-p3="export-go" data-export="dtcg">Download</button></div><script>
       const fire = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); HTMLElement.prototype.click.call(a); a.remove(); };
       const blob = (name, gen) => { const u = URL.createObjectURL(new Blob([JSON.stringify({ gen })], { type: 'application/json' })); fire(u, name); setTimeout(() => URL.revokeObjectURL(u), 0); };
       let gen = 0;
-      document.querySelector('[data-p3="dialog-confirm"]').onclick = () => {
+      document.querySelector('[data-p3="export-go"]').onclick = () => {
         gen++;
         if (gen === 1) { blob('fx.base.tokens.json', 1); fire('/late/fx.dark.overlay.tokens.json', 'fx.dark.overlay.tokens.json'); }
         else { blob('fx.base.tokens.json', 2); setTimeout(() => blob('fx.dark.overlay.tokens.json', 2), 1500); }
@@ -1799,7 +1799,7 @@ const EXPECT_STRIPS = {
   // prism3 adds Brand B's two ramps (#1729), the palettes its custom mode swaps in.
   prism3: strips2(['primary', 'accent', 'brand-b-primary', 'brand-b-accent', 'neutral', 'success', 'warning', 'danger', 'info']),
   aurora: strips2(['primary', 'accent', 'neutral', 'success', 'warning', 'danger', 'info']),
-  harbor: strips2(['primary', 'neutral', 'success', 'warning', 'danger', 'info']),
+  harbor: strips2(['primary', 'neutral', 'sand', 'success', 'warning', 'danger', 'info']),
 };
 /** A brand's emitted ramps, step → hex, from its committed emission (the oracle). */
 const emittedRamps = async (brand) => {
@@ -3015,7 +3015,9 @@ s4eArm: for (const brand of BRANDS) {
   const emission = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   const root = Object.keys(emission)[0];
   const wasAlias = emission[root]?.color?.background?.secondary?.$value ?? '';
-  const wasStep = (/\.neutral\.([0-9]+)\}$/.exec(wasAlias) ?? [])[1] ?? null;
+  // Harbor's page is on its sand palette (#5976), so its second tier is a sand step; the others' is a neutral step.
+  const wasPal = brand.toLowerCase() === 'harbor' ? 'sand' : 'neutral';
+  const wasStep = (new RegExp(`\\.${wasPal}\\.([0-9]+)\\}$`).exec(wasAlias) ?? [])[1] ?? null;
   // The floor's Auto label, in full: since FL1 A (#2197) the floor's picker button shows "Auto · ‹step›" and carries the
   // full sentence, the tier it follows included, as its tooltip (each read below is with the floor on Auto, as the brand loads).
   // #4804: read on Color › Contrast, the floor's page, then back to Surfaces & fills, where the arm edits.
@@ -3048,8 +3050,15 @@ s4eArm: for (const brand of BRANDS) {
   const before = await inputAt(page);
   const autoBefore = await floorAuto(), groundBefore = await groundOf(`S4e ${brand}: before the pick`);
   if (deadPages.has(page)) continue s4eArm;
-  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (neutral ${wasStep})` && groundBefore === `neutral.${wasStep}`,
-    `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's neutral ${wasStep}, and text.secondary is measured on neutral.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
+  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (${wasPal} ${wasStep})` && groundBefore === `${wasPal}.${wasStep}`,
+    `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's ${wasPal} ${wasStep}, and text.secondary is measured on ${wasPal}.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
+  // #5976: on Color › Contrast, every row of All pairs draws the color behind its sample.
+  await surfPage(page, 'floor');
+  await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+  await hooks.need(page, '[data-p3="contrast-role-row"]');
+  const bare = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-p3="contrast-role-row"]')]; return { rows: rows.length, bare: rows.filter((r) => !r.querySelector('.cv-rowsw')?.style.background).map((r) => r.dataset.key) }; });
+  ok(bare.rows > 100 && bare.bare.length === 0, `#5976 ${brand}: every contrast row draws its background color (${bare.rows} rows, ${bare.bare.length} without: ${bare.bare.slice(0, 3).join(', ') || 'none'})`);
+  await surfPage(page, 'base');
   if (!await pickStep(`S4e ${brand}: the Secondary pick`, 'secondary', '200') && deadPages.has(page)) continue s4eArm;
   const after = await inputAt(page);
   ok(after?.surfaces?.light?.secondary === 200 && JSON.stringify(after?.overrides) === JSON.stringify(before?.overrides) && JSON.stringify(after?.surfaces?.dark) === JSON.stringify(before?.surfaces?.dark),
@@ -3093,7 +3102,7 @@ s4eArm: for (const brand of BRANDS) {
   for (const k of ['secondary', 'tertiary']) {
     const pals = await pickerPalettes(k);
     if (deadPages.has(page)) continue s4eArm;
-    ok(wasPalette === 'neutral' && JSON.stringify(pals) === JSON.stringify(['neutral']),
+    ok(wasPalette === wasPal && JSON.stringify(pals) === JSON.stringify(['neutral']),
       `S4e ${brand}: the ${k} picker offers the neutral palette only (the emission draws background.secondary on ${wasPalette}) — read ${JSON.stringify(pals)}`);
   }
   for (const k of ['inverse-secondary', 'inverse-tertiary']) {
@@ -3128,7 +3137,7 @@ s4eArm: for (const brand of BRANDS) {
 //     an edit's persisted override and its exported alias are literals worked out here from the step chosen.
 console.log(`\nColor › Surfaces & fills — the icon lock, and an edit in each new section reaching the export (S4d)\n${'='.repeat(78)}`);
 const ICONS_PAIRED = { prism3: true, aurora: false, harbor: true };
-const ICON_TWIN = (r) => r.replace(/(^|\.)icon\./, '$1text.');
+const ICON_TWIN = (r) => { const k = r.split('.').pop(), side = r.startsWith('inverse.') ? ', inverse' : ''; return (k.startsWith('on-') ? `text on ${k.slice(3)}` : k.endsWith('-subtle') ? `${k.slice(0, -'-subtle'.length)} text, subtle` : `${k} text`) + side; };
 const iconRowsAt = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="icon-rows"] .p3-fillrow [data-p3="fill-pick"]')]
   .map((b) => ({ role: b.dataset.role, disabled: b.disabled, text: b.querySelector('.p3-btn-label')?.textContent ?? '' })));
 /** One edit per section S4d added or filled, in both modes: [mode, role, palette, step, section]. */
@@ -3155,7 +3164,7 @@ s4dArm: for (const brand of BRANDS) {
   ok(rows0.length === 21, `S4d ${brand}: the Icon section draws the 21 icon rows (read ${rows0.length})`);
   if (ICONS_PAIRED[b]) {
     const bad = rows0.filter((r) => !r.disabled || r.text !== `Follows ${ICON_TWIN(r.role)}`);
-    ok(bad.length === 0, `S4d ${brand}: paired, every icon row is disabled and reads "Follows text.X"${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
+    ok(bad.length === 0, `S4d ${brand}: paired, every icon row is disabled and names its text color${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
     const before = await inputAt(page);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="icons-unpair"]'));
     await page.waitForFunction(() => !document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]'), null, { timeout: 5000 }).catch(() => {});
@@ -3592,8 +3601,11 @@ const SG_MOTION = '[data-p3="preview-body"] [data-p3="motion-style-guide"]';
 const EXPECT_SPLIT = [
   // #4812: Depth merged into Shape & depth, whose preview draws Elevation after Density and Radius.
   { tab: 'shape', sel: SG_SHAPE, sections: ['Density', 'Radius', 'Elevation'], pieces: { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation' }, fields: false },
-  { tab: 'motion', sel: SG_MOTION, sections: ['Motion'], pieces: { 'motion-stage': 'Motion', 'motion-curves': 'Motion', 'duration-ramp': 'Motion', springs: 'Motion', 'motion-transitions': 'Motion' }, fields: true },
+  { tab: 'motion', sel: SG_MOTION, sections: ['Motion'], pieces: { 'motion-stage': 'Motion' }, fields: true },
 ];
+/** #5484 (Q-MO7 A): the curves, durations and springs are at the end of Motion's All details, in the settings pane. */
+const MOTION_REF = '[data-p3="motion-reference"]';
+const MOTION_REF_PIECES = ['motion-curves', 'duration-ramp', 'springs'];
 /** Open Depth or Motion through the tab row (S9.2: it left the Pages menu for the two panes). */
 const gotoSplit = async (page, x) => {
   await tabClick(page, x.tab);
@@ -3603,6 +3615,13 @@ const gotoSplit = async (page, x) => {
 };
 /** Open Motion, where tempo, easing and the durations live since #4571. */
 const gotoMotion = (page) => gotoSplit(page, EXPECT_SPLIT[1]);
+/** #5484 (Q-MO7 A): to All details, where the easing rows and the durations are, and back to the tempo and the tiles. */
+const motionDetails = async (page, on = true) => {
+  const back = page.locator('[data-p3="motion-details-back"]');
+  if (on && !(await back.count())) await hooks.click(page.locator('[data-p3="motion-details"]'));
+  if (!on && await back.count()) await hooks.click(back);
+  await hooks.need(page, on ? MOTION_REF : '[data-p3="motion-wall"]');
+};
 /** THE MOTION ORACLE, from a token tree (the committed emission, or an export the test downloads), in one mode: each
  *  duration step's ms (the mode's own where the leaf carries one), and the curve each easing role resolves to (the
  *  mode's alias where it has one, followed to `motion.easing.<curve>`, its bezier). */
@@ -3649,12 +3668,10 @@ const readDepthMotion = (page) => page.evaluate((sel) => {
       step: r.dataset.step, pill: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', ms: ms(r.children[1]?.textContent), reduced: ms(r.children[2]?.textContent) })),
     spinInTable: [...(host?.querySelectorAll('[data-sg-section="duration-ramp"] table [data-p3="token-pill"]') ?? [])].some((p) => /^motion\.duration(-reduced)?\.spin$/.test(p.textContent)),
     spin: (() => { const b = host?.querySelector('[data-sg-section="duration-ramp"] [data-p3="duration-spin"]'); return b ? { pills: [...b.querySelectorAll('[data-p3="token-pill"]')].map((p) => p.textContent), text: b.textContent } : null; })(),
-    traces: [...(host?.querySelectorAll('[data-sg-section="motion-transitions"] [data-p3="transition"]') ?? [])].map((t) => ({
-      name: t.dataset.transition, bez: bezOf(t.querySelector('.mo-stage-line')), label: t.querySelector('.mo-meta')?.textContent ?? '' })),
     cards: [...(host?.querySelectorAll('[data-sg-section="motion-curves"] [data-p3="curve-card"]') ?? [])].map((c) => ({
-      curve: c.querySelector('.mo-ez-name')?.textContent ?? '', roles: [...c.querySelectorAll('[data-p3="curve-role"]')].map((r) => r.textContent) })),
+      curve: c.querySelector('.mo-ez-name')?.textContent ?? '', roles: [...c.querySelectorAll('[data-p3="curve-role"]')].map((r) => r.textContent), bez: bezOf(c.querySelector('.mo-stage-line')) })),
   };
-}, SG_MOTION);
+}, MOTION_REF);
 const sameBez = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 4 && b.length === 4 && a.every((x, i) => Math.abs(x - b[i]) < 0.002);
 /** Hold what the preview draws for motion against the oracle, in one mode. */
 const checkDepthMotion = (where, got, o) => {
@@ -3667,12 +3684,10 @@ const checkDepthMotion = (where, got, o) => {
   ok(got.rows.length > 0 && offMs.length === 0, `${where}: every duration row is the emitted ms and reduced ms for this mode${offMs.length ? ` — ${offMs.slice(0, 3).join(' | ')}` : ''}`);
   ok(!got.spinInTable && !!got.spin && got.spin.pills.includes('motion.duration.spin') && got.spin.text.includes(`${o.durations.spin}ms`) && got.spin.text.includes(`${o.reduced.spin}ms`),
     `T9: ${where}: the spinner's turn is drawn apart from the duration steps, as a loop, at its emitted ${o.durations.spin}ms (reduced ${o.reduced.spin}ms) — in the table ${got.spinInTable}, apart ${JSON.stringify(got.spin)}`);
-  const offTrace = o.presets.map(([preset, want]) => ({ preset, want, t: got.traces.find((x) => x.name === preset) }))
-    .filter(({ want, t }) => !t || !want || !sameBez(t.bez, want.bez) || !t.label.endsWith(want.name))
-    .map(({ preset, want, t }) => `${preset} traces ${t ? `${JSON.stringify(t.bez)} "${t.label}"` : 'nothing'}, the emission's motion.preset.${preset}.easing resolves to ${want?.name} ${JSON.stringify(want?.bez)}`);
-  // Twelve since #2857 phase 2 added pop and press; an exit half is a preset's own closing, not a trace of its own.
-  ok(o.presets.length === 12 && got.traces.length === o.presets.length && offTrace.length === 0,
-    `#2046, #2857: ${where}: each preset traces the curve its easing resolves to in this mode's emission${offTrace.length ? ` — ${offTrace.slice(0, 2).join(' | ')}` : ` (${got.traces.length} traced)`}`);
+  // #5484: the traces went with their section, so the curve each card draws is what is held to the emission here. What each
+  // preset plays is held by `test:plays-the-data`, on the stage and on the tiles.
+  const offCurve = o.roles.map((role) => ({ role, want: o.curve(role) })).filter(({ want }) => !sameBez(got.cards.find((c) => c.curve === want?.name)?.bez, want?.bez)).map(({ role, want }) => `${role} on ${want?.name}`);
+  ok(o.roles.length === 4 && offCurve.length === 0, `#2046: ${where}: each role's curve is drawn as this mode's emission has it${offCurve.length ? ` — not ${offCurve.join(' | ')}` : ''}`);
   const offTags = got.cards.filter((c) => JSON.stringify([...c.roles].sort()) !== JSON.stringify(o.roles.filter((r) => o.curve(r)?.name === c.curve).sort()))
     .map((c) => `${c.curve} tags ${c.roles.join(', ') || 'none'}`);
   ok(got.cards.length === 6 && offTags.length === 0, `${where}: each of the six curves is tagged with the roles the emission points at it in this mode${offTags.length ? ` — ${offTags.join(' | ')}` : ''}`);
@@ -3685,6 +3700,7 @@ for (const brand of BRANDS) {
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   for (const x of EXPECT_SPLIT) {
   await gotoSplit(page, x);
+  if (x.tab === 'motion') { await hooks.click(page.locator('[data-p3="motion-details"]')); await hooks.need(page, MOTION_REF); }
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   for (const mode of modes) {
     await chooseMode(page, mode);
@@ -3706,7 +3722,17 @@ for (const brand of BRANDS) {
       const hits = marks.filter((m) => m.key === key);
       ok(hits.length === 1 && hits[0].in === sec, `${where}: the shared ${key} piece is drawn exactly once, in ${sec} — drawn ${hits.length} time(s)${hits.length ? ` in ${hits.map((h) => h.in).join(', ')}` : ': drawn by something other than preview/sections/, or not at all'}`);
     }
-    if (x.tab === 'motion') checkDepthMotion(where, await readDepthMotion(page), motionOracle(tree, mode));
+    if (x.tab === 'motion') {
+      checkDepthMotion(where, await readDepthMotion(page), motionOracle(tree, mode));
+      const at = `${where} / Reference`;
+      const drawn = await page.evaluate((sel) => { const h = document.querySelector(sel); return { keys: [...h.querySelectorAll('[data-sg-section]')].map((n) => n.getAttribute('data-sg-section')),
+        ground: getComputedStyle(h.querySelector('[data-p3="specimen"]')).backgroundColor }; }, MOTION_REF);
+      ok(JSON.stringify(drawn.keys) === JSON.stringify(MOTION_REF_PIECES), `${at}: All details draws the curves, the durations and the springs, once each (${drawn.keys.join(', ')})`);
+      const rp = await page.evaluate(LEGIBILITY_PROBE, MOTION_REF);
+      assertParsed(at, rp.unparsed);
+      const low = rp.text.filter((r) => !r.specimen && r.ratio < barOf(r));
+      ok(rp.text.length >= STATE_NODE_FLOOR && low.length === 0, `${at}: every one of ${rp.text.length} text nodes meets WCAG 1.4.3${low.length ? ` — ${low.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1`).join(' | ')}` : ''}`);
+    }
     await settle(page, where);
     const probe = await page.evaluate(LEGIBILITY_PROBE, x.sel);
     assertParsed(where, probe.unparsed);
@@ -3729,6 +3755,7 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
+    await hooks.click(page.locator('[data-p3="motion-details-back"]'));
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="surface"]'), { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
@@ -3746,23 +3773,6 @@ for (const brand of BRANDS) {
     const chrome = probe.text.filter((r) => !r.specimen);
     const chromeUnder = chrome.filter((r) => r.ratio < barOf(r));
     ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
-    // #4571 PR 5 (§4.3): the same stage with a track's editor open, opened from its name on the timeline. Represented,
-    // not counted: the panel's heading and each of its labels is among the nodes the probe measured, each held to
-    // WCAG 1.4.3 with the rest, and its form controls ink their values at the text bar.
-    const tw = `${brand} / Motion / a track's editor open`;
-    await hooks.click(page.locator('[data-motion-side="brand"] [data-p3="motion-timeline-edit"]').filter({ hasText: 'panel · transform' }));
-    await hooks.need(page, '[data-p3="motion-track-panel"]');
-    await settle(page, tw);
-    const labels = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-panel"] :is(.mo-side-cap, .dm-desc, label)')]
-      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()).filter(Boolean));
-    const tp = await page.evaluate(LEGIBILITY_PROBE, x.sel);
-    assertParsed(tw, tp.unparsed);
-    const unseen = labels.filter((t) => !tp.text.some((r) => r.text === t.slice(0, 44)));
-    ok(labels.length >= 3 && unseen.length === 0, `${tw}: the probe measures the panel's heading and every label (${labels.join(' | ')}${unseen.length ? `; unmeasured: ${unseen.join(' | ')}` : ''})`);
-    const tu = tp.text.filter((r) => !r.specimen && r.ratio < barOf(r));
-    ok(tu.length === 0, `${tw}: every one of ${tp.text.filter((r) => !r.specimen).length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${tu.length ? ` — ${tu.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
-    const tf = fieldsUnderBar(tp, tw);
-    ok(tp.fields.length >= 3 && tf.length === 0, `${tw}: every one of ${tp.fields.length} form control(s) in the panel inks its value at its text bar${tf.length ? ` — ${tf.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
   }
   }
   await ctx.close();
@@ -4036,7 +4046,7 @@ s5aArm: for (const brand of BRANDS) {
   // --- 2c-ii. the web downloads the component specs, from a chunk loaded on the click (#3429) ---------------------
   // Owner decision C: the web Studio exports the component specs. The definitions are not in main.js, so the exporter
   // arrives as `dist/component-specs.js`, requested only when Download is clicked. Measured here as a browser sees it:
-  // no request for the chunk while the artifact is merely selected, one after the click, and three files that parse (the
+  // no request for the chunk while the artifact is merely on the page, one after the click, and three files that parse (the
   // contracts, their compatibility copy and the Specs projection, #1325), holding the same components.
   {
     const chunkHits = [];
@@ -4044,25 +4054,23 @@ s5aArm: for (const brand of BRANDS) {
     page.on('request', onReq);
     if (!(await page.locator('[data-p3="export-page"]').isVisible())) await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
-    await hooks.click(page.locator('#p3-export-tab-component-specs'));
-    const off = await page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]').isDisabled();
+    const off = await page.locator('[data-p3="export-go"][data-export="component-specs"]').isDisabled();
     ok(!off, `#3429 ${brand}: on the web, Download component specs is on`);
     const beforeClick = chunkHits.length;
-    const specs = await downloadSet(page, brand, 3);
+    const specs = await downloadSet(page, brand, 2, 'component-specs');
     page.off('request', onReq);
     ok(beforeClick === 0 && chunkHits.length === 1, `#3429 ${brand}: the component specs chunk is requested on the click, not before (before ${beforeClick}, after ${chunkHits.length})`);
-    // #1325: the contract-named file, its compatibility copy under the old name (same bytes), and the Specs projection.
+    // #1325: the contract-named file and the Specs projection. The old name, `component-defs.json`, is gone (#5484 Q-EX14).
     const names = Object.keys(specs).sort();
     const contractsName = names.find((n) => n.endsWith('.component-contracts.json'));
-    const defsName = names.find((n) => n.endsWith('.component-defs.json'));
     const specsName = names.find((n) => n.endsWith('.component-defs.specs.json'));
     const stem = (n) => n?.slice(0, n.indexOf('.component-'));
-    ok(names.length === 3 && !!contractsName && !!defsName && !!specsName && stem(contractsName) === stem(defsName) && stem(defsName) === stem(specsName),
-      `#3429 ${brand}: the specs download is three files, the contracts, their compatibility copy and the Specs projection (got ${JSON.stringify(names)})`);
+    ok(names.length === 2 && !!contractsName && !!specsName && stem(contractsName) === stem(specsName),
+      `#3429 ${brand}: the specs download is two files, the contracts and the Specs projection (got ${JSON.stringify(names)})`);
     const ids = Object.keys(specs[contractsName]?.components ?? {}).sort();
-    ok(ids.includes('button') && ids.includes('list-item') && JSON.stringify(specs[defsName]) === JSON.stringify(specs[contractsName])
+    ok(ids.includes('button') && ids.includes('list-item')
       && JSON.stringify(Object.keys(specs[specsName]?.components ?? {}).sort()) === JSON.stringify(ids),
-      `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), the copy is the same, and the Specs projection holds the same ones`);
+      `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), and the Specs projection holds the same ones`);
     // #6158 A10: the specs are the loaded brand's, not the catalog default (`brand: null`). The ids and roots are typed from
     // the three briefs. BY-NAME MUTATION: `{ brand: input }` dropped in `component-specs-chunk.ts`.
     const SPEC_BRANDS = { Prism3: ['prism3', 'pds3'], Aurora: ['aurora', 'ads'], Harbor: ['harbor', 'hds'] };
@@ -4462,10 +4470,12 @@ ok(Object.keys(TEMPO_FACTOR).length >= 3, `the oracle read ${Object.keys(TEMPO_F
 const expectedRamp = (tempo) => Object.fromEntries(
   Object.entries(DURATION_BASE).map(([k, v]) => [k, `${Math.round((v * TEMPO_FACTOR[tempo]) / 5) * 5}ms`]));
 
-/** ACTUAL — the durations as a reader sees them, in the Depth & motion preview. Rows keyed by the token path already
+/** The step each tile's preset plays on by default, typed here: what its time is read against (#5484). */
+const TILE_STEP = { press: 'instant', state: 'fast', move: 'normal', crossfade: 'normal', expand: 'normal', pop: 'fast', fade: 'normal', surface: 'moderate' };
+/** ACTUAL — the durations as a reader sees them, in Motion's All details. Rows keyed by the token path already
  *  printed in them, so nothing is added to the DOM to identify them. */
 const READ_DURATION_RAMP = () => {
-  const sec = document.querySelector('[data-p3="preview-body"] [data-p3="section-duration-ramp"]');
+  const sec = document.querySelector('[data-p3="motion-reference"] [data-p3="section-duration-ramp"]');
   if (!sec) return null;
   const rows = {};
   for (const tr of sec.querySelectorAll('table tr')) {
@@ -4516,7 +4526,14 @@ for (const brand of BRANDS) {
   const options = await page.locator(`${TEMPO} [role="radio"]`).evaluateAll((os) => os.map((o) => o.dataset.value));
   ok(options.length >= 2, `${brand}: the Tempo control offers ${options.length} tempi`);
   const checkShown = async (where, tempo) => {
+    // The tiles sit under the tempo, so their times are read first, between commits, with no navigation to cure a stale one.
+    const ramp = expectedRamp(tempo), own = Object.keys((await persistedBrand(page))?.motionPersonality?.presets ?? {});
+    const tiles = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="motion-tile"]')].map((t) => [t.dataset.preset, t.querySelector('.p3-mo-tile-ms')?.textContent])));
+    const off = Object.entries(TILE_STEP).filter(([n, step]) => !own.includes(n) && tiles[n] !== ramp[step]);
+    ok(off.length === 0, `#800, #5484: ${where}: every tile's time is tempo '${tempo}''s${off.length ? ` — ${off.map(([n, step]) => `${n} shows ${tiles[n]}, ${step} is ${ramp[step]}`).join('; ')}` : ''}`);
+    await motionDetails(page);
     const shown = await page.evaluate(READ_DURATION_RAMP);
+    await motionDetails(page, false);
     if (!shown) { ok(false, `${where}: the Durations block is on the page`); return; }
     const want = expectedRamp(tempo);
     const wrong = Object.entries(want).filter(([k, v]) => shown.rows[k] !== v);
@@ -4818,16 +4835,15 @@ const exportTree = async (page, where, id) => {
 };
 /** Pick `curve` for `role` in the value picker, and wait for the picker to close or the row to say it. */
 const pickEasing = async (page, role, curve) => {
+  await motionDetails(page);
   await hooks.click(page.locator(`[data-p3="easing-pick"][data-role="${role}"]`));
   await hooks.need(page, '[data-p3="value-picker"]');
   const v = await page.evaluate((c) => [...document.querySelectorAll('[data-p3="value-picker"] [data-p3="value-picker-value"]')].find((b) => b.querySelector('[data-curve]')?.dataset.curve === c)?.dataset.value ?? null, curve);
   await hooks.click(page.locator(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${v}"]`));
   await page.waitForFunction(([r, c]) => (document.querySelector(`[data-p3="easing-pick"][data-role="${r}"]`)?.textContent ?? '').includes(c), [role, curve], { timeout: 5000 }).catch(() => {});
 };
-// #2857: the preview traces the presets, so a role is read off a preset on it (typed: `fade` is on enter, `state` on
-// default). No default preset is on emphasized, so the arms below re-point a role a preset uses.
-const PRESET_ON_ROLE = { enter: 'fade', default: 'state' };
-const tracedCurve = async (page, role) => (await readDepthMotion(page)).traces.find((t) => t.name === PRESET_ON_ROLE[role]) ?? null;
+// #5484: a role's curve is read off the curve card tagged with it, in All details (it was a preset's trace until the traces went).
+const tracedCurve = async (page, role) => { await motionDetails(page); return (await readDepthMotion(page)).cards.find((c) => c.roles.includes(role)) ?? null; };
 let easingTrips = 0;
 await hooks.arm('smoke arm 17 of 42', async () => {
 {
@@ -4847,10 +4863,10 @@ await hooks.arm('smoke arm 17 of 42', async () => {
     ok(dark.curve(role)?.name === curve && light.curve(role)?.name !== curve,
       `#2046: ${brand}: the exported motion.easing-role.${role} is ${curve} in dark only (dark ${dark.curve(role)?.name}, light ${light.curve(role)?.name})`);
     const t = await tracedCurve(page, role);
-    ok(!!t && sameBez(t.bez, dark.curve(role)?.bez), `#2046: ${brand}: previewing Dark, the ${role} role's traced preset (${PRESET_ON_ROLE[role]}) draws the exported dark curve ${JSON.stringify(dark.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
+    ok(!!t && sameBez(t.bez, dark.curve(role)?.bez), `#2046: ${brand}: previewing Dark, the ${role} role's curve card draws the exported dark curve ${JSON.stringify(dark.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
     await chooseMode(page, 'light');
     const tl = await tracedCurve(page, role);
-    ok(!!tl && sameBez(tl.bez, light.curve(role)?.bez), `#2046: ${brand}: previewing Light, the ${role} role's traced preset (${PRESET_ON_ROLE[role]}) draws the exported light curve ${JSON.stringify(light.curve(role)?.bez)} (draws ${JSON.stringify(tl?.bez)})`);
+    ok(!!tl && sameBez(tl.bez, light.curve(role)?.bez), `#2046: ${brand}: previewing Light, the ${role} role's curve card draws the exported light curve ${JSON.stringify(light.curve(role)?.bez)} (draws ${JSON.stringify(tl?.bez)})`);
     easingTrips++;
   }
   // Picking Light's own curve in Dark is Auto (the legacy table never offered the self-map): it clears the override.
@@ -4890,7 +4906,7 @@ await hooks.arm('smoke arm 18 of 42', async () => {
     const o = motionOracle(tree.light, 'light');
     ok(o.curve(role)?.name === curve, `#2046: a one-mode brand's export carries motion.easing-role.${role} → ${curve} (exports ${o.curve(role)?.name})`);
     const t = await tracedCurve(page, role);
-    ok(!!t && sameBez(t.bez, o.curve(role)?.bez), `#2046: a one-mode brand's ${role} preset trace (${PRESET_ON_ROLE[role]}) draws the exported curve ${JSON.stringify(o.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
+    ok(!!t && sameBez(t.bez, o.curve(role)?.bez), `#2046: a one-mode brand's ${role} curve card draws the exported curve ${JSON.stringify(o.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
     easingTrips++;
   }
   const errs = drain();
@@ -5394,7 +5410,7 @@ await hooks.arm('smoke arm 24 of 42', async () => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
   const pending = page.waitForEvent('download');
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+  await hooks.click(page.locator('[data-p3="export-go"][data-export="dtcg"]'));
   const dl = await pending;
   let raw = '';
   let roots = [];
@@ -6219,7 +6235,8 @@ for (const brand of BRANDS) {
   await walkPills();
   pages.push('Shape & depth');
   await gotoMotion(page);
-  await hooks.need(page, '[data-p3="motion-style-guide"] [data-p3="token-pill"]');
+  await motionDetails(page);   // #5484 (Q-MO7 A): its duration, curve and spring pills are in All details' tables
+  await hooks.need(page, '[data-p3="motion-reference"] [data-p3="token-pill"]');
   await walkPills();
   pages.push('Motion');
   // Layout (UI redesign S10): the breakpoint, grid and container pills the legacy Layout page drew, in its preview now.
@@ -6784,7 +6801,7 @@ await hooks.arm('smoke arm 39 of 42', async () => {
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
     const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename().endsWith('.tokens.zip'), timeout: 15000 });
-    await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+    await hooks.click(page.locator('[data-p3="export-go"][data-export="dtcg"]'));
     try {
       const dl = await pending;
       const tree = JSON.parse([...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))[1]);
@@ -7307,6 +7324,7 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   await saves('B five');
   const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await openPaste(hooks, a);
   await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
   await hooks.click(a.locator('[data-p3="start-import"]'));
   if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));
@@ -7318,6 +7336,38 @@ await hooks.arm('#6055 the other tab saves again', async () => {
   ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
+});
+
+// ---- #6193: Undo load between two tabs' brands keeps the one leaving the screen -------------------------------------------
+// The other tab is closed first, so its brand is only where this tab keeps it. EXPECTED is typed here. Mutations that fail
+// BY NAME: `swap` always null (`undoLastLoad`, `main.ts`) → every `#6193 …` below; only the opened one swapped back →
+// `#6193 after Keep this one …`.
+for (const [how, button, first] of [['Open the newer brand', 'saving-open-other', 'Work in A'], ['Keep this one', 'saving-keep-this', 'Made in B']]) await hooks.arm(`#6193 ${how}`, async () => {
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const b = await ctx.newPage();
+  await hooks.watch(b);
+  await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(b);
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  await tabClick(a, 'brand');
+  await tabClick(b, 'brand');
+  await hooks.fill(nameField(b), 'Made in B');
+  await a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await hooks.fill(nameField(a), 'Work in A');
+  await b.close();
+  await hooks.click(a.locator(`[data-p3="${button}"]`));
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    if (!(await a.locator('[data-p3="undo-load"]').count())) { seen.push('not offered'); break; }
+    await hooks.click(a.locator('[data-p3="undo-load"]'));
+    await tabClick(a, 'brand');
+    seen.push([await nameField(a).inputValue(), (await inputAt(a))?.name].join(' saved as '));
+  }
+  const other = first === 'Work in A' ? 'Made in B' : 'Work in A', both = (n) => `${n} saved as ${n}`;
+  ok(JSON.stringify(seen) === JSON.stringify([both(first), both(other), both(first)]), `#6193 after ${how}, with the other tab closed, Undo load goes between the two brands and loses neither (${seen.join(', ')})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6193 0 console errors after ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
 });
 
 // ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------

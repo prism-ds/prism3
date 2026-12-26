@@ -487,7 +487,7 @@ export const fieldMessage: ComponentDef = {
     avoidWhen: 'As a standalone alert or toast (use Banner or Toast) — this is field-scoped and associated to one control. Never as the sole color-coded error signal without text.',
     // The hosts that nest it (text-field, textarea, select) and the parts it sits beside. A reverse list
     // lives here, not in `composesWith` (#1700).
-    commonPartners: ['text-field', 'textarea', 'select', 'checkbox-row', 'counter', 'field-label', 'icon', 'checkbox-group', 'radio-group', 'password-field', 'progress', 'search-field', 'card-number-field', 'slider', 'code-input'],
+    commonPartners: ['text-field', 'textarea', 'select', 'checkbox-row', 'counter', 'field-label', 'icon', 'checkbox-group', 'radio-group', 'choice-tile-group', 'password-field', 'progress', 'search-field', 'card-number-field', 'number-input', 'slider', 'code-input'],
     triggerKeywords: ['helper text', 'help text', 'error message', 'validation message', 'field error', 'caption', 'hint'],
     generationPriority: 6,
   },
@@ -499,7 +499,7 @@ export const fieldMessage: ComponentDef = {
     alternativeTo: ['toast', 'banner', 'tooltip'],
     // `inline-message` — the brief's name for the SECTION-level message, the one this field-scoped part is
     // not (brief §1).
-    planned: ['number-field', 'inline-message'],
+    planned: ['inline-message'],
   },
 
   // Brief §8. The risk is layout shift, not the animation.

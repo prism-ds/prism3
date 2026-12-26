@@ -157,7 +157,7 @@ export const planRound = (dir: string, n: number, tasks: string, layers: string 
     const id = `${task}.${layer}.${i}`;
     if (runs.some((r) => r.id === id)) continue;
     const text = buildTaskPacket(task, layer);
-    if (hashes[`${task}.${layer}`]?.sha256 !== sha256(text)) throw new Error(`packet ${task}.${layer} differs from round-2.packets.json; run task-packets.ts`);
+    if (hashes[`${task}.${layer}`]?.sha256 !== sha256(text)) throw new Error(`packet ${task}.${layer} differs from round.packets.json; run task-packets.ts`);
     mkdirSync(resolve(dir, id), { recursive: true });
     writeFileSync(resolve(dir, id, 'SEND.md'), text);
     runs.push({ id, task, layer, repeat: i, packetSha256: sha256(text) });

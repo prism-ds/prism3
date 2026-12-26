@@ -8,7 +8,7 @@
  *
  * INDEPENDENCE (docs/34). Nothing here imports the engine. The schema is the npm package, pinned exact in this
  * package's `package.json` and by integrity in the lockfile; the validator is stock Ajv (draft-07, the dialect the
- * schema declares). The engine writes `out/components/component-defs.specs.json` from `component-defs.json`. Neither
+ * schema declares). The engine writes `out/components/component-defs.specs.json` from the same document as `component-contracts.json`. Neither
  * is committed since #3698 R3, so this file GENERATES both first, into a temp dir, by running the engine's own emitter
  * as a process (`emit-component-docs.ts --uncommitted --out`), the step regen runs. It still imports nothing from the
  * engine. This file holds the first to the published schema and to the second,
@@ -72,7 +72,7 @@ for (const f of readdirSync(schemaDir).filter((n) => n.endsWith('.json'))) {
 }
 const validateSet = ajv.getSchema('components.schema.json');
 const specs = JSON.parse(readFileSync(resolve(OUT, 'component-defs.specs.json'), 'utf8'));
-const prism = JSON.parse(readFileSync(resolve(OUT, 'component-defs.json'), 'utf8'));
+const prism = JSON.parse(readFileSync(resolve(OUT, 'component-contracts.json'), 'utf8'));
 const specIds = Object.keys(specs.components ?? {});
 let invalid = 0;
 for (const id of specIds) {
@@ -86,8 +86,8 @@ else pass('[VALID]', `${specIds.length} components validate against components.s
 // ---- [REPRESENTED] -----------------------------------------------------------------------------
 const exportIds = Object.keys(prism.components ?? {});
 if (exportIds.length < 40) fail('[REPRESENTED]', `the export holds ${exportIds.length} components — fewer than the 40 a catalogue this size must; is it empty?`);
-for (const id of exportIds) if (!specs.components[id]) fail('[REPRESENTED]', `${id}: in component-defs.json, missing from the Specs projection`);
-for (const id of specIds) if (!prism.components[id]) fail('[REPRESENTED]', `${id}: in the Specs projection, not in component-defs.json`);
+for (const id of exportIds) if (!specs.components[id]) fail('[REPRESENTED]', `${id}: in component-contracts.json, missing from the Specs projection`);
+for (const id of specIds) if (!prism.components[id]) fail('[REPRESENTED]', `${id}: in the Specs projection, not in component-contracts.json`);
 
 /** Every `$token` under a node, as written. */
 /** The value the default member has on axis `a`: the code prop's own default, read from the export's definition and never
@@ -111,6 +111,7 @@ const exportTokens = (spec) => {
 };
 
 let checked = 0;
+let held = 0;
 for (const id of exportIds) {
   const e = prism.components[id];
   const s = specs.components[id];
@@ -118,6 +119,13 @@ for (const id of exportIds) {
   checked++;
   const props = s.props ?? {};
   for (const p of e.def.props) if (!props[p.name]) fail('[REPRESENTED]', `${id}: code prop \`${p.name}\` has no Specs prop`);
+  // #5073: what a prop holds (its kind, length and overflow) rides on the prop, whole, and on no other.
+  for (const p of e.def.props) {
+    const want = e.def.contentModel?.[p.name], got = props[p.name]?.$extensions?.['com.prism3']?.contentModel;
+    if (want) held++;
+    if (JSON.stringify(want) !== JSON.stringify(got)) fail('[REPRESENTED]', `${id}: what \`${p.name}\` holds is ${JSON.stringify(want)} in the export and ${JSON.stringify(got)} in the projection`);
+  }
+  for (const name of Object.keys(e.def.contentModel ?? {})) if (!e.def.props.some((p) => p.name === name)) fail('[REPRESENTED]', `${id}: the content model names \`${name}\`, which is not a prop, so the projection has nowhere to carry it`);
   if (s.title !== e.def.name) fail('[REPRESENTED]', `${id}: title "${s.title}" is not the definition's name "${e.def.name}"`);
   if (!e.spec) continue;
   for (const a of e.spec.axes) {
@@ -136,7 +144,8 @@ for (const id of exportIds) {
   for (const t of want) if (!got.has(t)) fail('[REPRESENTED]', `${id}: token \`${t}\` is bound in the export and absent from the projection`);
   for (const t of got) if (!want.has(t)) fail('[REPRESENTED]', `${id}: token \`${t}\` is in the projection and bound nowhere in the export`);
 }
-if (!failures.some((f) => f.startsWith('[REPRESENTED]'))) pass('[REPRESENTED]', `${checked} components: every prop, axis, part and token of the export is in the projection, and nothing else`);
+if (held < 60) fail('[REPRESENTED]', `only ${held} props say what they hold — the export lost the content model, so this compared nothing`);
+if (!failures.some((f) => f.startsWith('[REPRESENTED]'))) pass('[REPRESENTED]', `${checked} components: every prop, axis, part and token of the export is in the projection, and nothing else; ${held} props say what they hold`);
 
 // ---- [PLACED] ----------------------------------------------------------------------------------
 // The mapping table, typed out: export field → path under an element's `styles`. Not imported, not derived.
