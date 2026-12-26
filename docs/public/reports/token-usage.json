@@ -25631,6 +25631,12 @@
           ],
           "parts": {}
         },
+        "flush-icon-button": {
+          "keys": [
+            "motion.press"
+          ],
+          "parts": {}
+        },
         "icon-button": {
           "keys": [
             "motion.press"
@@ -25685,6 +25691,12 @@
           "parts": {}
         },
         "button-neutral": {
+          "keys": [
+            "motion.press-reduced"
+          ],
+          "parts": {}
+        },
+        "flush-icon-button": {
           "keys": [
             "motion.press-reduced"
           ],
@@ -25749,6 +25761,12 @@
           ],
           "parts": {}
         },
+        "flush-icon-button": {
+          "keys": [
+            "motion.press-easing"
+          ],
+          "parts": {}
+        },
         "icon-button": {
           "keys": [
             "motion.press-easing"
@@ -25803,6 +25821,12 @@
           "parts": {}
         },
         "button-neutral": {
+          "keys": [
+            "motion.state"
+          ],
+          "parts": {}
+        },
+        "flush-icon-button": {
           "keys": [
             "motion.state"
           ],
@@ -25867,6 +25891,12 @@
           ],
           "parts": {}
         },
+        "flush-icon-button": {
+          "keys": [
+            "motion.state-reduced"
+          ],
+          "parts": {}
+        },
         "icon-button": {
           "keys": [
             "motion.state-reduced"
@@ -25921,6 +25951,12 @@
           "parts": {}
         },
         "button-neutral": {
+          "keys": [
+            "motion.state-easing"
+          ],
+          "parts": {}
+        },
+        "flush-icon-button": {
           "keys": [
             "motion.state-easing"
           ],
@@ -38771,13 +38807,26 @@
         "focus.ring.width",
         "icon.size.md",
         "icon.size.sm",
+        "motion.preset.press.duration",
+        "motion.preset.press.duration-reduced",
+        "motion.preset.press.easing",
+        "motion.preset.state.duration",
+        "motion.preset.state.duration-reduced",
+        "motion.preset.state.easing",
         "radius.none",
         "radius.round",
         "size.lg.height",
         "size.md.height",
         "size.sm.height"
       ],
-      "declaredNotDrawn": [],
+      "declaredNotDrawn": [
+        "motion.preset.press.duration",
+        "motion.preset.press.duration-reduced",
+        "motion.preset.press.easing",
+        "motion.preset.state.duration",
+        "motion.preset.state.duration-reduced",
+        "motion.preset.state.easing"
+      ],
       "drawnNotDeclared": [
         "color.border.transparent",
         "color.inverse.border.secondary",
