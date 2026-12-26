@@ -15,15 +15,17 @@ name: stall-stress
 # repetition (a fresh process and browser; each case in its own context). Only the section list differs:
 # `CHROME_SECTIONS` in place of `CHROME_SHARD`.
 #
-# COST. Six lanes side by side, each about 5 minutes of setup and `STALL_MINUTES` (60) of repetitions: about 70
-# minutes of wall clock and 400 runner minutes a night, on a public repository's standard runners. At 02:17 UTC, away
-# from the 13:00–16:00 UTC working peak.
+# COST. Three lanes side by side, each about 5 minutes of setup and `STALL_MINUTES` (60) of repetitions: about 70
+# minutes of wall clock and 200 runner minutes a night, on a public repository's standard runners. At 02:17 UTC, away
+# from the 13:00–16:00 UTC working peak. It ran six lanes from
+# 2026-12-07 to 2026-12-24 (#4465, #5090).
 #
-# SIX LANES, FOR NOW. Raised from 3 to 6 on 2026-12-07 on the owner's word (#4465): about 400 runner minutes a night in
-# place of 200. Back to 3 after a fingerprinted hit names the cause, or after 2026-12-14, whichever is first.
+# IT ALSO KEEPS THE CACHES (#6239). A push to `main` used to refill the npm, browser and system-package caches every branch
+# reads. Most pushes now rely on the merge-queue run (#6147), so this daily run refills them. Before you delete it, give that
+# job to another scheduled run on `main`.
 #
 # ONE BROWSER. Every lane runs the browser as ci.yml starts it (owner, 2026-12-22, #4465 decision 1A), and the `tally` job
-# counts all six together, in a few seconds with no browser.
+# counts all three together, in a few seconds with no browser.
 #
 # READING A HIT. The run goes red, its summary has one row per stall (section, time, each renderer's main-thread state,
 # the busiest thread, host load), and the `stall-report-<lane>` artifact holds the repetition's full log. The
@@ -59,7 +61,7 @@ jobs:
       fail-fast: false
       # The lanes are declared here and nowhere else: `tally` reads this line for the lanes to expect.
       matrix:
-        lane: [1, 2, 3, 4, 5, 6]
+        lane: [1, 2, 3]
     steps:
       # From here to the Chromium install, the same steps as ci.yml's `chrome` job, in the same order.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -132,7 +134,7 @@ jobs:
         if: ${{ always() }}
         run: node .github/scripts/stall-stress.mjs summary
 
-  # Hits over all six lanes, in one table. No browser and no install: the script reads only node's own modules.
+  # Hits over all three lanes, in one table. No browser and no install: the script reads only node's own modules.
   # It reads the matrix above for the lanes to expect (the one place they are declared) and fails by name when a lane
   # uploaded nothing or ran no repetition, so it runs however the lanes ended, cancelled or failed ones included.
   tally:

@@ -464,42 +464,6 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "flush-icon-button",
     "name": "FlushIconButton",
     "category": "form",
-    "summary": "Icon-only brand action inside a component: a bare glyph or a light circle. Needs an accessible name.",
-    "unit": "variants",
-    "spacing": [],
-    "page": "Icon button",
-    "section": "Components",
-    "glyph": null,
-    "buildable": true,
-    "reason": null,
-    "members": 60,
-    "nests": [
-      "icon",
-      "focus-ring"
-    ]
-  },
-  {
-    "id": "flush-icon-button-destructive",
-    "name": "FlushIconButton.Destructive",
-    "category": "form",
-    "summary": "Icon-only destructive action in a component: a bare glyph or light circle. Needs an accessible name.",
-    "unit": "variants",
-    "spacing": [],
-    "page": "Icon button",
-    "section": "Components",
-    "glyph": null,
-    "buildable": true,
-    "reason": null,
-    "members": 60,
-    "nests": [
-      "icon",
-      "focus-ring"
-    ]
-  },
-  {
-    "id": "flush-icon-button-neutral",
-    "name": "FlushIconButton.Neutral",
-    "category": "form",
     "summary": "Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.",
     "unit": "variants",
     "spacing": [],
@@ -508,7 +472,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 60,
+    "members": 120,
     "nests": [
       "icon",
       "focus-ring"
@@ -885,6 +849,87 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": [
       "field-label",
       "radio-row",
+      "field-message"
+    ]
+  },
+  {
+    "id": "choice-tile",
+    "name": "ChoiceTile",
+    "category": "form",
+    "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "size.medium.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.small.pad-x",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.large.pad-x",
+        "ref": "space.250"
+      },
+      {
+        "key": "size.medium.pad-y",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.pad-y",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.pad-y",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.medium.gap",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 120,
+    "nests": [
+      "radio-control",
+      "icon",
+      "focus-ring",
+      "checkbox-control"
+    ]
+  },
+  {
+    "id": "choice-tile-group",
+    "name": "ChoiceTile.Group",
+    "category": "form",
+    "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "tile-gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 48,
+    "nests": [
+      "field-label",
+      "choice-tile",
       "field-message"
     ]
   },
@@ -1576,7 +1621,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 64,
     "nests": [
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "divider",
       "button-group"
@@ -1675,13 +1720,13 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "members": 2,
     "nests": [
       "button",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon"
     ]
   },
   {
     "id": "_breadcrumb-separator",
-    "name": "BreadcrumbSeparator",
+    "name": "Breadcrumb.Separator",
     "category": "navigation",
     "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.",
     "unit": "variants",
@@ -1698,7 +1743,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
   },
   {
     "id": "breadcrumb-item",
-    "name": "BreadcrumbItem",
+    "name": "Breadcrumb.Item",
     "category": "navigation",
     "summary": "One step in a breadcrumb trail: a link, the current page, or the collapsed steps.",
     "unit": "variants",
@@ -1721,7 +1766,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": [
       "link",
       "_breadcrumb-separator",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon"
     ]
   },
@@ -1772,7 +1817,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "members": 18,
     "nests": [
       "field-label",
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "field-message",
       "focus-ring"
@@ -1944,6 +1989,63 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ]
   },
   {
+    "id": "number-input",
+    "name": "NumberInput",
+    "category": "form",
+    "summary": "Number field: a typed number, with minus and plus buttons at its end to nudge it.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "size.medium.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.small.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.medium.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.small.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.large.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.medium.pad-y",
+        "ref": "space.075"
+      },
+      {
+        "key": "size.small.pad-y",
+        "ref": "space.050"
+      },
+      {
+        "key": "size.large.pad-y",
+        "ref": "space.100"
+      }
+    ],
+    "page": "Number input",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 84,
+    "nests": [
+      "field-label",
+      "icon",
+      "flush-icon-button",
+      "field-message"
+    ]
+  },
+  {
     "id": "banner",
     "name": "Banner",
     "category": "feedback",
@@ -1973,7 +2075,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       "icon",
       "link",
       "button",
-      "flush-icon-button-neutral"
+      "flush-icon-button"
     ]
   },
   {
@@ -2121,7 +2223,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 1,
     "nests": [
-      "flush-icon-button-neutral",
+      "flush-icon-button",
       "icon",
       "button-group"
     ]

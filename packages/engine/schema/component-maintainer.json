@@ -337,7 +337,7 @@
         {
           "class": "focus-ring",
           "disposition": "UNSUPPORTED",
-          "description": "focus-ring STROKE, WIDTH and RADIUS — owned by the nested `focus-ring` component, not by this def. `focus-ring`, `ring-width` and `ring-offset` are bound in `tokens`, and since #801 BOTH numbers reach a Figma node as this def's own absolute geometry: the host positions the part at -(offset + width), because the ring draws its stroke inside its own bounds and would otherwise consume the whole gap. Since #1266 the width reaches the RING's node too, as its bound `strokeWeight` — so the compensation and the stroke it compensates for are finally the same number, which for three releases they were not. So this def verifies that a ring is nominated and where it sits, including the compensation that makes \"where\" visible, and nothing more. Sharing the ring is still the right call — the ring is one shared thing (`focus.ring.*` and `color.border.focus` are top-level families) and authoring it N ways in N hosts would be worse. But the UNGATED PART IS NOT A CONSEQUENCE OF SHARING IT, which is what this entry once claimed: it is projector and schema gaps, neither of them a trade anybody made. ALL THREE are now CLOSED, and what took the third one's place is smaller than the third one was. PAINT (closed #758 → #784): `paintOf` once keyed every lookup as `{intent}.{appearance}.{slot}`, so a def whose axes are surface/tone resolved nothing; #758 replaced that with each def's own `paintKeys` and #784 corrected the ring's keys to the slot vocabulary the projector dispatches. STRUCTURE (closed #795): this entry said `figmaAnatomySet` refuses any variant axis outside intent/appearance/size and `planComponentName` always writes a `size=` coordinate the ring has no axis for, so a ring member could never match the coordinate this def nests by — #795 deleted the axis list and made `size=` conditional on the def declaring `size`, and `focus-ring` now projects two members named exactly `surface=default` / `surface=inverse`, which is what this def's `nesting: { variant: { surface: 'default' }, follow: ['surface'] }` asks for (re-verified against `nestVariantMatch`). STROKE WIDTH (closed #1266): `PartDef` gained `strokeWidth`, `focus-ring`'s `ring` part binds it, and every projected member carries a bound `strokeWeight`. Before it, both executors fell through to `if (!node.strokeWeight) … = 1` and the ring pasted at 1px in every brand — half its declared thickness, and 3px of visible gap where 2 was designed, because the compensation above had already assumed 2. What is LEFT is one keyword: `PartDef` has no field for a stroke's style, and cannot usefully have one, because Figma expresses `solid`/`dashed` as a `dashPattern` of pixel runs rather than as a keyword — so `focus.ring.style` resolves against every brand and has nowhere to bind. A schema decision under #740. Read the remaining gap as \"the ring pastes without its dash style\", not as \"the ring pastes without its stroke\"."
+          "description": "focus-ring STROKE, WIDTH and RADIUS — owned by the nested `focus-ring` component, not by this def. `ring-width` and `ring-offset` are bound in `tokens`, and since #801 BOTH numbers reach a Figma node as this def's own absolute geometry: the host positions the part at -(offset + width), because the ring draws its stroke inside its own bounds and would otherwise consume the whole gap. Since #1266 the width reaches the RING's node too, as its bound `strokeWeight` — so the compensation and the stroke it compensates for are finally the same number, which for three releases they were not. So this def verifies that a ring is nominated and where it sits, including the compensation that makes \"where\" visible, and nothing more. Sharing the ring is still the right call — the ring is one shared thing (`focus.ring.*` and `color.border.focus` are top-level families) and authoring it N ways in N hosts would be worse. But the UNGATED PART IS NOT A CONSEQUENCE OF SHARING IT, which is what this entry once claimed: it is projector and schema gaps, neither of them a trade anybody made. ALL THREE are now CLOSED, and what took the third one's place is smaller than the third one was. PAINT (closed #758 → #784): `paintOf` once keyed every lookup as `{intent}.{appearance}.{slot}`, so a def whose axes are surface/tone resolved nothing; #758 replaced that with each def's own `paintKeys` and #784 corrected the ring's keys to the slot vocabulary the projector dispatches. STRUCTURE (closed #795): this entry said `figmaAnatomySet` refuses any variant axis outside intent/appearance/size and `planComponentName` always writes a `size=` coordinate the ring has no axis for, so a ring member could never match the coordinate this def nests by — #795 deleted the axis list and made `size=` conditional on the def declaring `size`, and `focus-ring` now projects two members named exactly `surface=default` / `surface=inverse`, which is what this def's `nesting: { variant: { surface: 'default' }, follow: ['surface'] }` asks for (re-verified against `nestVariantMatch`). STROKE WIDTH (closed #1266): `PartDef` gained `strokeWidth`, `focus-ring`'s `ring` part binds it, and every projected member carries a bound `strokeWeight`. Before it, both executors fell through to `if (!node.strokeWeight) … = 1` and the ring pasted at 1px in every brand — half its declared thickness, and 3px of visible gap where 2 was designed, because the compensation above had already assumed 2. What is LEFT is one keyword: `PartDef` has no field for a stroke's style, and cannot usefully have one, because Figma expresses `solid`/`dashed` as a `dashPattern` of pixel runs rather than as a keyword — so `focus.ring.style` resolves against every brand and has nowhere to bind. A schema decision under #740. Read the remaining gap as \"the ring pastes without its dash style\", not as \"the ring pastes without its stroke\"."
         },
         {
           "class": "live-geometry",
@@ -445,7 +445,7 @@
         {
           "class": "focus-ring",
           "disposition": "UNSUPPORTED",
-          "description": "focus-ring STROKE, WIDTH and RADIUS — owned by the nested `focus-ring` component, not by this def. `focus-ring`, `ring-width` and `ring-offset` are bound in `tokens`, and since #801 BOTH numbers reach a Figma node as this def's own absolute geometry: the host positions the part at -(offset + width), because the ring draws its stroke inside its own bounds and would otherwise consume the whole gap. Since #1266 the width reaches the RING's node too, as its bound `strokeWeight` — so the compensation and the stroke it compensates for are finally the same number, which for three releases they were not. So this def verifies that a ring is nominated and where it sits, including the compensation that makes \"where\" visible, and nothing more. Sharing the ring is still the right call — the ring is one shared thing (`focus.ring.*` and `color.border.focus` are top-level families) and authoring it N ways in N hosts would be worse. But the UNGATED PART IS NOT A CONSEQUENCE OF SHARING IT, which is what this entry once claimed: it is projector and schema gaps, neither of them a trade anybody made. ALL THREE are now CLOSED, and what took the third one's place is smaller than the third one was. PAINT (closed #758 → #784): `paintOf` once keyed every lookup as `{intent}.{appearance}.{slot}`, so a def whose axes are surface/tone resolved nothing; #758 replaced that with each def's own `paintKeys` and #784 corrected the ring's keys to the slot vocabulary the projector dispatches. STRUCTURE (closed #795): this entry said `figmaAnatomySet` refuses any variant axis outside intent/appearance/size and `planComponentName` always writes a `size=` coordinate the ring has no axis for, so a ring member could never match the coordinate this def nests by — #795 deleted the axis list and made `size=` conditional on the def declaring `size`, and `focus-ring` now projects two members named exactly `surface=default` / `surface=inverse`, which is what this def's `nesting: { variant: { surface: 'default' }, follow: ['surface'] }` asks for (re-verified against `nestVariantMatch`). STROKE WIDTH (closed #1266): `PartDef` gained `strokeWidth`, `focus-ring`'s `ring` part binds it, and every projected member carries a bound `strokeWeight`. Before it, both executors fell through to `if (!node.strokeWeight) … = 1` and the ring pasted at 1px in every brand — half its declared thickness, and 3px of visible gap where 2 was designed, because the compensation above had already assumed 2. What is LEFT is one keyword: `PartDef` has no field for a stroke's style, and cannot usefully have one, because Figma expresses `solid`/`dashed` as a `dashPattern` of pixel runs rather than as a keyword — so `focus.ring.style` resolves against every brand and has nowhere to bind. A schema decision under #740. Read the remaining gap as \"the ring pastes without its dash style\", not as \"the ring pastes without its stroke\"."
+          "description": "focus-ring STROKE, WIDTH and RADIUS — owned by the nested `focus-ring` component, not by this def. `ring-width` and `ring-offset` are bound in `tokens`, and since #801 BOTH numbers reach a Figma node as this def's own absolute geometry: the host positions the part at -(offset + width), because the ring draws its stroke inside its own bounds and would otherwise consume the whole gap. Since #1266 the width reaches the RING's node too, as its bound `strokeWeight` — so the compensation and the stroke it compensates for are finally the same number, which for three releases they were not. So this def verifies that a ring is nominated and where it sits, including the compensation that makes \"where\" visible, and nothing more. Sharing the ring is still the right call — the ring is one shared thing (`focus.ring.*` and `color.border.focus` are top-level families) and authoring it N ways in N hosts would be worse. But the UNGATED PART IS NOT A CONSEQUENCE OF SHARING IT, which is what this entry once claimed: it is projector and schema gaps, neither of them a trade anybody made. ALL THREE are now CLOSED, and what took the third one's place is smaller than the third one was. PAINT (closed #758 → #784): `paintOf` once keyed every lookup as `{intent}.{appearance}.{slot}`, so a def whose axes are surface/tone resolved nothing; #758 replaced that with each def's own `paintKeys` and #784 corrected the ring's keys to the slot vocabulary the projector dispatches. STRUCTURE (closed #795): this entry said `figmaAnatomySet` refuses any variant axis outside intent/appearance/size and `planComponentName` always writes a `size=` coordinate the ring has no axis for, so a ring member could never match the coordinate this def nests by — #795 deleted the axis list and made `size=` conditional on the def declaring `size`, and `focus-ring` now projects two members named exactly `surface=default` / `surface=inverse`, which is what this def's `nesting: { variant: { surface: 'default' }, follow: ['surface'] }` asks for (re-verified against `nestVariantMatch`). STROKE WIDTH (closed #1266): `PartDef` gained `strokeWidth`, `focus-ring`'s `ring` part binds it, and every projected member carries a bound `strokeWeight`. Before it, both executors fell through to `if (!node.strokeWeight) … = 1` and the ring pasted at 1px in every brand — half its declared thickness, and 3px of visible gap where 2 was designed, because the compensation above had already assumed 2. What is LEFT is one keyword: `PartDef` has no field for a stroke's style, and cannot usefully have one, because Figma expresses `solid`/`dashed` as a `dashPattern` of pixel runs rather than as a keyword — so `focus.ring.style` resolves against every brand and has nowhere to bind. A schema decision under #740. Read the remaining gap as \"the ring pastes without its dash style\", not as \"the ring pastes without its stroke\"."
         },
         {
           "class": "live-geometry",
@@ -553,7 +553,7 @@
         {
           "class": "focus-ring",
           "disposition": "UNSUPPORTED",
-          "description": "focus-ring STROKE, WIDTH and RADIUS — owned by the nested `focus-ring` component, not by this def. `focus-ring`, `ring-width` and `ring-offset` are bound in `tokens`, and since #801 BOTH numbers reach a Figma node as this def's own absolute geometry: the host positions the part at -(offset + width), because the ring draws its stroke inside its own bounds and would otherwise consume the whole gap. Since #1266 the width reaches the RING's node too, as its bound `strokeWeight` — so the compensation and the stroke it compensates for are finally the same number, which for three releases they were not. So this def verifies that a ring is nominated and where it sits, including the compensation that makes \"where\" visible, and nothing more. Sharing the ring is still the right call — the ring is one shared thing (`focus.ring.*` and `color.border.focus` are top-level families) and authoring it N ways in N hosts would be worse. But the UNGATED PART IS NOT A CONSEQUENCE OF SHARING IT, which is what this entry once claimed: it is projector and schema gaps, neither of them a trade anybody made. ALL THREE are now CLOSED, and what took the third one's place is smaller than the third one was. PAINT (closed #758 → #784): `paintOf` once keyed every lookup as `{intent}.{appearance}.{slot}`, so a def whose axes are surface/tone resolved nothing; #758 replaced that with each def's own `paintKeys` and #784 corrected the ring's keys to the slot vocabulary the projector dispatches. STRUCTURE (closed #795): this entry said `figmaAnatomySet` refuses any variant axis outside intent/appearance/size and `planComponentName` always writes a `size=` coordinate the ring has no axis for, so a ring member could never match the coordinate this def nests by — #795 deleted the axis list and made `size=` conditional on the def declaring `size`, and `focus-ring` now projects two members named exactly `surface=default` / `surface=inverse`, which is what this def's `nesting: { variant: { surface: 'default' }, follow: ['surface'] }` asks for (re-verified against `nestVariantMatch`). STROKE WIDTH (closed #1266): `PartDef` gained `strokeWidth`, `focus-ring`'s `ring` part binds it, and every projected member carries a bound `strokeWeight`. Before it, both executors fell through to `if (!node.strokeWeight) … = 1` and the ring pasted at 1px in every brand — half its declared thickness, and 3px of visible gap where 2 was designed, because the compensation above had already assumed 2. What is LEFT is one keyword: `PartDef` has no field for a stroke's style, and cannot usefully have one, because Figma expresses `solid`/`dashed` as a `dashPattern` of pixel runs rather than as a keyword — so `focus.ring.style` resolves against every brand and has nowhere to bind. A schema decision under #740. Read the remaining gap as \"the ring pastes without its dash style\", not as \"the ring pastes without its stroke\"."
+          "description": "focus-ring STROKE, WIDTH and RADIUS — owned by the nested `focus-ring` component, not by this def. `ring-width` and `ring-offset` are bound in `tokens`, and since #801 BOTH numbers reach a Figma node as this def's own absolute geometry: the host positions the part at -(offset + width), because the ring draws its stroke inside its own bounds and would otherwise consume the whole gap. Since #1266 the width reaches the RING's node too, as its bound `strokeWeight` — so the compensation and the stroke it compensates for are finally the same number, which for three releases they were not. So this def verifies that a ring is nominated and where it sits, including the compensation that makes \"where\" visible, and nothing more. Sharing the ring is still the right call — the ring is one shared thing (`focus.ring.*` and `color.border.focus` are top-level families) and authoring it N ways in N hosts would be worse. But the UNGATED PART IS NOT A CONSEQUENCE OF SHARING IT, which is what this entry once claimed: it is projector and schema gaps, neither of them a trade anybody made. ALL THREE are now CLOSED, and what took the third one's place is smaller than the third one was. PAINT (closed #758 → #784): `paintOf` once keyed every lookup as `{intent}.{appearance}.{slot}`, so a def whose axes are surface/tone resolved nothing; #758 replaced that with each def's own `paintKeys` and #784 corrected the ring's keys to the slot vocabulary the projector dispatches. STRUCTURE (closed #795): this entry said `figmaAnatomySet` refuses any variant axis outside intent/appearance/size and `planComponentName` always writes a `size=` coordinate the ring has no axis for, so a ring member could never match the coordinate this def nests by — #795 deleted the axis list and made `size=` conditional on the def declaring `size`, and `focus-ring` now projects two members named exactly `surface=default` / `surface=inverse`, which is what this def's `nesting: { variant: { surface: 'default' }, follow: ['surface'] }` asks for (re-verified against `nestVariantMatch`). STROKE WIDTH (closed #1266): `PartDef` gained `strokeWidth`, `focus-ring`'s `ring` part binds it, and every projected member carries a bound `strokeWeight`. Before it, both executors fell through to `if (!node.strokeWeight) … = 1` and the ring pasted at 1px in every brand — half its declared thickness, and 3px of visible gap where 2 was designed, because the compensation above had already assumed 2. What is LEFT is one keyword: `PartDef` has no field for a stroke's style, and cannot usefully have one, because Figma expresses `solid`/`dashed` as a `dashPattern` of pixel runs rather than as a keyword — so `focus.ring.style` resolves against every brand and has nowhere to bind. A schema decision under #740. Read the remaining gap as \"the ring pastes without its dash style\", not as \"the ring pastes without its stroke\"."
         },
         {
           "class": "live-geometry",
@@ -671,7 +671,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the width — the container fills its column, with a 120px floor. Apple Pay's titled buttons need 140, so a titled Apple Pay button takes the larger floor; Shop Pay's \"Buy with\" button needs 193. PayPal's script holds its own frame at 150 or wider (the SDK's CSS, not a documented rule), so give a PayPal button a slot of 150 or more: under 150 its frame overflows the slot. The design file's floor stays 120 for every provider."
+          "description": "the width — the button hugs by default, and fullWidth makes it fill its column. The component sizes the container and the provider's element fills it (Google Pay's buttonSizeMode is fill), so when it hugs, the container takes the provider's smallest width for the wording and grows if the provider's button is wider. The smallest widths: 120px for Apple Pay plain (Apple allows 100) and 140 for its titled buttons; 240 for Google Pay plain, buy and pay, and 160 for its other wordings; 120 for Shop Pay and 193 for its \"Buy with\" button. PayPal's script holds its own frame at 150 or wider (the SDK's CSS, not a documented rule), so a PayPal button takes 150: under it the frame overflows the slot. fullWidth keeps the same floors. The design file's floor stays 120 for every provider."
         },
         {
           "class": "platform-owned",
@@ -701,11 +701,12 @@
           "Q3175 A (PayPal's width, #3175): PayPal's script holds its frame at 150px or wider, above the component's 120 floor. Built as A: the design file's floor stays 120 for every provider (minWidth is keyed by size only) and the 150 is a code-only provider note in codeOnly, with no per-provider minWidth machinery for one provider. B was a typed minW 150 for PayPal in the gate and a raised PayPal floor in the def."
         ],
         "unverified": [
-          "The provider limits typed in the gate are the proposal's reading of each provider's guidelines on 2026-10-25.",
+          "The provider limits typed in the gate are the proposal's reading of each provider's guidelines on 2026-10-25. The minimum widths were read again on 2026-12-22 (#4556): Apple's HIG, 100pt plain and 140pt titled; Google Pay's ButtonOptions, 240px for buy, pay and plain and 160px otherwise; Shopify's Shop Pay SDK, 120px and 193px for Buy with. PayPal's reference states no minimum, and its style guide page is gone.",
           "Q3174.6 A: Apple's HIG says not to replicate its button (\"Don't create custom Apple Pay button designs or try to replicate the Apple-provided ones\"). The Apple Pay members draw Apple's own artwork, unaltered, as a design-file stand-in, on the reading that this matches the design template Apple itself publishes for designers; the code still mounts Apple's element. The license on that template (Figma Community, behind a sign-in) has not been read.",
           "The style artwork, grounds and edges were captured from each provider's public SDK on 2026-10-30 (the records in marks/provenance.json). An SDK that changes its paint later is not seen until the artwork is captured again."
         ],
         "evolution": [
+          "2026-12-22 (#4556, owner decision B): the button hugs by default and fills its column with `fullWidth`, false by default, the prop and default SignInButton already had. Before, it always filled its column and had no prop. The design file always drew it hugging, so no member changes size.",
           "2026-11-11 (#3554 Q-CC21 A): the wording prop is `wording`, as SignInButton names the same job, not `type`, which is the HTML button type on Button, IconButton and FlushIconButton. It still reaches the provider as its button type.",
           "Proposed on #2343 (2026-10-25, §2) as one of two branded buttons from one factory; the owner chose two components (Q-B4 A), valid provider × style pairs only (Q-B5 A) and the provider's own element in code (Q-B8 A). Built in PR 4 on the owner's logo marks (PR 3).",
           "Q-W1 (the Figma member) was built as A, a layout stand-in with no fill, while the providers' artwork was not in. #3174 took B (Q3174.1–6, all A): a style axis in each SDK's own names, each style drawn from the provider's SDK artwork with its record's ground and edge, and the stand-in kept as the any style, so every member built before is still there at style any.",
@@ -1219,205 +1220,16 @@
         "unverified": [
           "motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.",
           "The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host's fill it is not measured.",
-          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page per family (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<family>.overlay.*` against the family's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<family>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
+          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page at each tone (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<tone>.overlay.*` against that color's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<tone>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
         ],
         "evolution": [
           "Q283.3 A (2026-10-14): its own small def rather than an `inset` axis on IconButton's ghost appearance, so the three IconButton sets stay as they are.",
           "Q287 A (2026-10-14): one component with two shapes, `flush` and `round`, rather than a second def. The Counter's outlined appearance nests flush and its ghost appearance nests round.",
           "Q295 (2026-10-14): the name `FlushIconButton` / `flush-icon-button` (A); a 44×44 code-side hit area at every size, small included (A); sizes small, medium, large (A); `shape: flush | round` (A); round 36 / 44 / 56 (A); the glyph 20 / 20 / 24 on both shapes (A); the neutral roles as built (A).",
           "Q295.2 B (2026-10-14): primary and destructive beside neutral, on both shapes, as IconButton's three components: the bare id is primary, the siblings `-destructive` and `-neutral`, and each takes its IconButton's ghost ink and wash.",
+          "2026-12-22 (#5629, owner decision C): one component with a `tone` axis, neutral (the default) and primary, replacing the three components of Q295.2 B. Destructive is left out; it can return as a third tone. It stays separate from IconButton (Q283.3 A, Q386 A).",
           "Q296 A (2026-10-14): the 44px spacing between two flush icon buttons is center to center, so their 44×44 hit areas touch without overlapping.",
-          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) on all three families; the glyph carries the family color."
-        ],
-        "projection": []
-      },
-      "docGaps": [
-        {
-          "section": "content",
-          "field": "content.errorPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.emptyPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.dialogPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersedes",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersededBy",
-          "reason": "empty"
-        }
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "codeOnly": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED",
-          "description": "touch-target-expansion — the visible box is the glyph square (20px at small and medium, 24px at large) and carries no padding, so the hit area is at least 44×44px at every size in code: an invisible extension, such as a transparent `::before` inset outward and centered on the glyph, reaches past the glyph into the space around it, while the box stays glyph-sized so the glyph still lines up with the content edge. Figma has no hit areas, so it draws the glyph square only. A host must leave the extension room: two flush icon buttons closer than 44px apart, center to center, overlap their hit areas."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED",
-          "description": "focus-ring-offset — the ring geometry projects (an absolute sibling nesting the shared `focus-ring`), and its position is frozen at paste, as on IconButton: Figma's x and y accept no variable binding, so the build writes the sum of `focus.ring.offset` and `focus.ring.width`."
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED",
-          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED",
-          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled."
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED",
-          "description": "inactive — not projected: as on IconButton, its whole delta from `disabled` is behavioral, so a variant has nothing to encode, and the emitter special-cases `state === 'disabled'` only, so an `inactive` column would read as a normal enabled control. In code (isInactive) it retains tab order, keeps the control in the a11y tree, carries aria-disabled rather than the native attribute, and surfaces the blockage reason on focus."
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED",
-          "description": "RTL mirroring — only a directional glyph flips under RTL (a back or forward chevron); close, minus and plus stay as drawn."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED",
-          "description": "the round focus ring — on the circle, the ring is round too: its radius is the host radius plus the ring offset, derived in code as on IconButton's circular shape, since the shared ring binds no radius of its own."
-        }
-      ],
-      "notes": {
-        "contested": [
-          "TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance's properties under its layer name."
-        ],
-        "unverified": [
-          "motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.",
-          "The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host's fill it is not measured.",
-          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page per family (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<family>.overlay.*` against the family's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<family>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
-        ],
-        "evolution": [
-          "Q283.3 A (2026-10-14): its own small def rather than an `inset` axis on IconButton's ghost appearance, so the three IconButton sets stay as they are.",
-          "Q287 A (2026-10-14): one component with two shapes, `flush` and `round`, rather than a second def. The Counter's outlined appearance nests flush and its ghost appearance nests round.",
-          "Q295 (2026-10-14): the name `FlushIconButton` / `flush-icon-button` (A); a 44×44 code-side hit area at every size, small included (A); sizes small, medium, large (A); `shape: flush | round` (A); round 36 / 44 / 56 (A); the glyph 20 / 20 / 24 on both shapes (A); the neutral roles as built (A).",
-          "Q295.2 B (2026-10-14): primary and destructive beside neutral, on both shapes, as IconButton's three components: the bare id is primary, the siblings `-destructive` and `-neutral`, and each takes its IconButton's ghost ink and wash.",
-          "Q296 A (2026-10-14): the 44px spacing between two flush icon buttons is center to center, so their 44×44 hit areas touch without overlapping.",
-          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) on all three families; the glyph carries the family color."
-        ],
-        "projection": []
-      },
-      "docGaps": [
-        {
-          "section": "content",
-          "field": "content.errorPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.emptyPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.dialogPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersedes",
-          "reason": "empty"
-        },
-        {
-          "section": "related",
-          "field": "composition.supersededBy",
-          "reason": "empty"
-        }
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "codeOnly": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED",
-          "description": "touch-target-expansion — the visible box is the glyph square (20px at small and medium, 24px at large) and carries no padding, so the hit area is at least 44×44px at every size in code: an invisible extension, such as a transparent `::before` inset outward and centered on the glyph, reaches past the glyph into the space around it, while the box stays glyph-sized so the glyph still lines up with the content edge. Figma has no hit areas, so it draws the glyph square only. A host must leave the extension room: two flush icon buttons closer than 44px apart, center to center, overlap their hit areas."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED",
-          "description": "focus-ring-offset — the ring geometry projects (an absolute sibling nesting the shared `focus-ring`), and its position is frozen at paste, as on IconButton: Figma's x and y accept no variable binding, so the build writes the sum of `focus.ring.offset` and `focus.ring.width`."
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED",
-          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED",
-          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled."
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED",
-          "description": "inactive — not projected: as on IconButton, its whole delta from `disabled` is behavioral, so a variant has nothing to encode, and the emitter special-cases `state === 'disabled'` only, so an `inactive` column would read as a normal enabled control. In code (isInactive) it retains tab order, keeps the control in the a11y tree, carries aria-disabled rather than the native attribute, and surfaces the blockage reason on focus."
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED",
-          "description": "RTL mirroring — only a directional glyph flips under RTL (a back or forward chevron); close, minus and plus stay as drawn."
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED",
-          "description": "the round focus ring — on the circle, the ring is round too: its radius is the host radius plus the ring offset, derived in code as on IconButton's circular shape, since the shared ring binds no radius of its own."
-        }
-      ],
-      "notes": {
-        "contested": [
-          "TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance's properties under its layer name."
-        ],
-        "unverified": [
-          "motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.",
-          "The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host's fill it is not measured.",
-          "The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page per family (gated, `test.ts` #2457); on the round shape's hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<family>.overlay.*` against the family's text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<family>.hover-fill.*` instead, and the icon ink is measured on it as its second pair."
-        ],
-        "evolution": [
-          "Q283.3 A (2026-10-14): its own small def rather than an `inset` axis on IconButton's ghost appearance, so the three IconButton sets stay as they are.",
-          "Q287 A (2026-10-14): one component with two shapes, `flush` and `round`, rather than a second def. The Counter's outlined appearance nests flush and its ghost appearance nests round.",
-          "Q295 (2026-10-14): the name `FlushIconButton` / `flush-icon-button` (A); a 44×44 code-side hit area at every size, small included (A); sizes small, medium, large (A); `shape: flush | round` (A); round 36 / 44 / 56 (A); the glyph 20 / 20 / 24 on both shapes (A); the neutral roles as built (A).",
-          "Q295.2 B (2026-10-14): primary and destructive beside neutral, on both shapes, as IconButton's three components: the bare id is primary, the siblings `-destructive` and `-neutral`, and each takes its IconButton's ghost ink and wash.",
-          "Q296 A (2026-10-14): the 44px spacing between two flush icon buttons is center to center, so their 44×44 hit areas touch without overlapping.",
-          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) on all three families; the glyph carries the family color."
+          "Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) at every color; the glyph carries it."
         ],
         "projection": []
       },
@@ -2282,7 +2094,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. aria-invalid on the group and the message's place in aria-describedby are DOM wiring the host owns, as on the fields."
+          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. The message's place in the group's aria-describedby is DOM wiring the host owns, as on the fields. The group sets no aria-invalid, which its role does not support."
         },
         {
           "class": "deferred",
@@ -2302,17 +2114,17 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group."
+          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group. The description dims with them, to `color.disabled.text`."
         },
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the id / describedby WIRING and role=\"group\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
+          "description": "the id / describedby WIRING and role=\"group\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches the description and then any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
         },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the group mirrors through logical properties: the label aligns to the reading start and each row mirrors its control to that side (brief §9). Figma members are drawn left to right."
+          "description": "RTL — the group mirrors through logical properties: the label and the description align to the reading start, the right edge, and each row mirrors its control to that side (brief §9). Figma members are drawn left to right."
         },
         {
           "class": "localization",
@@ -2323,17 +2135,18 @@
       "notes": {
         "contested": [
           "THE `size` AXIS IS A GENERALIZATION OF PRISM 2, NOT A REPRODUCTION — Prism 2's group is single-size (a Large label). The family-universal `size` axis is carried so the group is not the one form def frozen at one size, scaling the label and rows together by `follow`. `[HELD]`: the owner may prefer a single-size group; if so, drop the axis and pin the nested label/rows to one rung. Recorded as a fork rather than presented as settled.",
-          "THE GROUP PAINTS NOTHING and so declares no `paintKeys` — the first projecting def whose whole color surface is its nested children's. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have; a stack is structure, and its ink lives one level down in `field-label` and `checkbox-row`.",
-          "`orientation` AND `density` ARE OMITTED. Brief §3 and §15 give the group `orientation` (vertical default, horizontal for a few short options) and `density` (comfortable, compact). Prism 2's group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). The alternative is declaring both as axes, which multiplies the set for configurations nobody has designed.",
-          "THE GROUP `description` PROP IS DEFERRED (#1698, decision 3). The brief puts a group-level `description` (helper text, describedby-wired) beside `required` and the error message. It would compose the same part the group error does. Q354 (#2751) built that part as a nested FieldMessage present only at `status=error`, so a valid group looks as it did; showing the same part at `default` as helper text is the remaining decision, and it is the owner's."
+          "THE GROUP PAINTS ONLY ITS DESCRIPTION (#5843). The rest of its color surface is its nested children's: the label's ink is `field-label`'s and the options' is `checkbox-row`'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have.",
+          "`orientation` AND `density` ARE OMITTED. Brief §3 and §15 give the group `orientation` (vertical default, horizontal for a few short options) and `density` (comfortable, compact). Prism 2's group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). The alternative is declaring both as axes, which multiplies the set for configurations nobody has designed."
         ],
         "unverified": [
+          "THE DESCRIPTION'S ANNOUNCEMENT ORDER is unverified with a real screen reader (#5843): label, description, error, then the option, from `aria-describedby=\"<description> <error>\"`.",
           "THE GROUP ERROR IS UNVERIFIED ON A REAL HOST (owner Q354, #2751). The group follows `status` two levels down (group → row → control) and gates a nested FieldMessage on it. The shim builds and reads back both; whether a real host keeps a row's followed `status` when a designer has also overridden that row's exposed selection or state is the open question. The symptom: an errored group with one row showing a neutral box.",
           "THE VARIABLE ROW COUNT IS A NATIVE SLOT; SELECT-ALL IS `[HELD]`. The rows sit in the `items` slot, three by default (#2649, owner decision Q307 A), replacing #2344's eight rows behind Figma-only booleans (Prism 2's six-rows-with-booleans, at eight). A select-all parent is expressible (a row at `indeterminate` above the set) and deliberately not added, since Prism 2 has none.",
           "THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-row`'s and the other decompositions' are: the group nests `checkbox-row` (which nests `checkbox-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance's inherited sizing and exposed properties cooperate with the group's auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back — the host-truth check #1347 named, and #1503 extends it to assert each row reads back `layoutAlign: STRETCH` — but a three-deep nest is new ground; the symptom to look for is a row instance that does NOT fill the group (the STRETCH dropped on a real host), or an exposed selection that does not surface at the group."
         ],
         "evolution": [
           "NO BLOCK PADDING (owner decision 8 A on #5483, 2026-12-23): the 8px above and below came from Prism 2 and started the label 8px lower than a field's beside it. `radio-group` matches.",
+          "THE GROUP `description` IS BUILT (#5843, owner decision A on 2026-12-22), closing the deferral #1698 recorded. It is a text of the group's own under the label, not a FieldMessage and not a FieldLabel property: a nested label's property cannot be hidden one at a time, so ten other components would have shown the switch.",
           "RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief's default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel's own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.",
           "THE INTER-ROW GAP IS RESOLVED (#1623 sign-off). Each `checkbox-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group's `size` axis still scales its label and rows through `follow`.",
           "THE WIDTH/FILL MODEL IS RESOLVED (#1503, owner Option B: follow Prism 2). Prism 2's group is a fixed-320 root with rows set to FILL; this def realized that with the container floored at `minWidth: 320` and each row `crossAxisFill` (→ `layoutAlign: STRETCH`), the projection capability #1503 added. Since owner decision Q155 A the group follows its rows (Q152.3) and the fields: it is BUILT at 320 (`placementWidth`) and fills its column down to a 120 floor, so it reads at 320 unplaced and shrinks with a narrower column. `radio-group` mirrors this exactly, so the two groups match by SHARING one resolution (#1475). The inter-row gap was settled separately (0px, #1623 sign-off, the entry above).",
@@ -2569,17 +2382,17 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group."
+          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group. The description dims with them, to `color.disabled.text`."
         },
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the id / describedby WIRING and role=\"radiogroup\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
+          "description": "the id / describedby WIRING and role=\"radiogroup\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches the description and then any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
         },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the group mirrors through logical properties: the label aligns to the reading start and each option mirrors its control to that side. The disc is symmetrical, so nothing inside it needs holding unmirrored (brief §9). Figma members are drawn left to right."
+          "description": "RTL — the group mirrors through logical properties: the label and the description align to the reading start, the right edge, and each option mirrors its control to that side. The disc is symmetrical, so nothing inside it needs holding unmirrored (brief §9). Figma members are drawn left to right."
         },
         {
           "class": "localization",
@@ -2590,17 +2403,18 @@
       "notes": {
         "contested": [
           "THE `size` AXIS IS A GENERALIZATION OF PRISM 2, NOT A REPRODUCTION — Prism 2's group is single-size (a Large label). The family-universal `size` axis is carried so the group is not the one form def frozen at one size, scaling the label and rows together by `follow`. `[HELD]`: the owner may prefer a single-size group; if so, drop the axis and pin the nested label/rows to one rung. Inherited from `checkbox-group` verbatim — the two groups match by sharing this fork's resolution, not by each deciding it.",
-          "THE GROUP PAINTS NOTHING and so declares no `paintKeys` — like `checkbox-group`, its whole color surface is its nested children's. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have; a stack is structure, and its ink lives one level down in `field-label` and `radio-row` (whose control ink is `radio-control`'s).",
+          "THE GROUP PAINTS ONLY ITS DESCRIPTION (#5843). The rest of its color surface is its nested children's: the label's ink is `field-label`'s and the options' is `radio-row`'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have.",
           "`orientation` AND `density` ARE OMITTED. Brief §3, §4 and §15 give the group `orientation` (vertical default) and `density` (comfortable, compact; touch targets hold to 44/48 on mobile). Prism 2's group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). Same as `checkbox-group`.",
-          "THE GROUP `description` PROP IS DEFERRED (#1698, decision 3). The brief puts a group-level `description` beside `isRequired` and the error message. It would compose the same part the group error does. Q354 (#2751) built that part as a nested FieldMessage present only at `status=error`, so a valid group looks as it did; showing the same part at `default` as helper text is the remaining decision, and it is the owner's.",
           "OPTIONS ARRAY VERSUS COMPOSITION (brief §3, §13). The configuration pattern passes `options={[{label, value}]}` (Atlassian, Fluent v8 `ChoiceGroup`) — terse and layout-safe, but a bottleneck once an option needs a thumbnail, tooltip or rich description. The composition pattern renders option children inside the group (Primer, Spectrum, Base Web, and Fluent v9, which deprecated its array `ChoiceGroup` for this reason). The practice defaults to COMPOSITION, bound through context — the checkbox-group model, scalar instead of array — and this def follows it: the stack is `children: RadioRow[]`."
         ],
         "unverified": [
+          "THE DESCRIPTION'S ANNOUNCEMENT ORDER is unverified with a real screen reader (#5843): label, description, error, then the option, from `aria-describedby=\"<description> <error>\"`.",
           "THE GROUP ERROR IS UNVERIFIED ON A REAL HOST (owner Q354, #2751), as on `checkbox-group`: the group follows `status` two levels down (group → option → control) and gates a nested FieldMessage on it. The symptom to look for: an errored group with one option showing a neutral ring.",
           "THE VARIABLE ROW COUNT IS A NATIVE SLOT, matching `checkbox-group` (#2649, owner decision Q307 A). The rows sit in the `items` slot, three by default, replacing #2344's eight rows behind Figma-only booleans, three on by default. Prism 2's radio group had six rows with two on by default; the owner set three for both groups, so the two match.",
           "THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-group`'s is: the group nests `radio-row` (which nests `radio-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance's inherited sizing and exposed properties cooperate with the group's auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back; the symptom to look for is a row instance stretched or an exposed selection that does not surface at the group."
         ],
         "evolution": [
+          "THE GROUP `description` IS BUILT (#5843, owner decision A on 2026-12-22), closing the deferral #1698 recorded. It is a text of the group's own under the label, not a FieldMessage and not a FieldLabel property: a nested label's property cannot be hidden one at a time, so ten other components would have shown the switch.",
           "RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief's default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel's own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.",
           "THE WIDTH/FILL MODEL IS `checkbox-group`'S RESOLVED ONE, COPIED DELIBERATELY (#1503, #1475, owner Option B). The audit found every column-stacking form group hugged its width with rows that did NOT fill it, where Prism 2 gives a fixed 320px root with rows set to FILL — because the projection could not emit cross-axis child FILL. #1503 added that capability (`crossAxisFill` → `layoutAlign: STRETCH`) plus a `minWidth` width floor, and landed it on `checkbox-group` FIRST; this def mirrors it verbatim (since owner decision Q155 A, the container BUILT at 320 and filling its column down to a 120 floor; rows `crossAxisFill`), so the two match by sharing ONE resolution rather than each guessing — building `radio-group` to a different width model is the one outcome that guarantees they never match. `test:roundtrip` asserts each row reads back `layoutAlign: STRETCH` on the offline host (a real-host confirmation is the standing nesting caveat in `unverified`).",
           "THE INTER-ROW GAP IS RESOLVED (#1623 sign-off), shared with `checkbox-group`. Each `radio-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group's `size` axis still scales its label and rows through `follow`.",
@@ -2608,6 +2422,205 @@
         ],
         "projection": [
           "`disabled` is not projected as a Figma state. (Moved from props.disabled.description, #2411.)"
+        ]
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "states",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        }
+      ]
+    },
+    "choice-tile": {
+      "codeOnly": [
+        {
+          "class": "not-projected",
+          "disposition": "REFUSED",
+          "description": "read-only — not projected: it paints as rest, so a member would repeat rest. In code (readOnly) the control takes aria-readonly and its change is prevented; it keeps full contrast and its place in the tab order."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "The native input — the tile is a <label> wrapping one real <input>, type=\"radio\" or type=\"checkbox\" by the group's selectionMode. The input's aria-labelledby points at the label text alone, and its aria-describedby at the description: without the first, the whole <label> becomes the name and the description is read twice. The drawn control is that input, never a second one, so nothing is announced twice."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "LOWERED",
+          "description": "The ring moves to the tile — the tile draws it with :has(:focus-visible), and the input's own ring is off. Figma draws the nested control at rest on a focused tile for the same reason."
+        },
+        {
+          "class": "live-geometry",
+          "disposition": "UNSUPPORTED",
+          "description": "Height — the control-height rung is a min-block-size, never a height: a wrapped label, 200% text or the reader's own spacing grows the tile. Tiles on one line stretch to the tallest, which the grid does in code and a designer sets by hand in Figma."
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Keep the 1px border at every selection and draw the second pixel inside it as an inset box-shadow, so nothing moves. A contrast theme removes the tint, the shadow and the control's fill, so the control needs the contrast-theme colors in Checkbox.Control and Radio.Control to show the state."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "The small tile — 36px tall on comfortable density. Use medium where touch matters."
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. The icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. Figma members are drawn left to right."
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED",
+          "description": "text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. In code a word longer than the line breaks (min-width: 0 and overflow-wrap: break-word on the text), or it runs past the tile in two columns on a phone. Translations run 30–50% longer, so check four columns first."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "NO KNOWLEDGE-BASE BRIEF YET (Q3102.11 A). The approved page asks for a choice tile brief first; the owner then asked for the build. The card brief lists SelectableTile as an alias and gives a selectable card another screen-reader pattern, so the new brief has to settle that overlap.",
+          "THE ICON'S SIZE at small and large is not on the page, which draws 24px. 20, 24 and 32 are the rungs beside it, and the owner kept them (question 4 A on #5905).",
+          "CONTROL SHAPE does not reach the tile: a pill corner would cut into a tile of several lines (question 5 A on #5905).",
+          "THE ERROR OUTLINE OF THE CONTROL stays under 3:1 on the hover and pressed fills. The tile's own danger outline and the group's message carry the error (question 9 B on #5905)."
+        ],
+        "unverified": [
+          "THE SET IS UNVERIFIED ON A REAL HOST. Look for a nested control that does not change with the tile at checked, hover or disabled, and for two focus rings on one tile."
+        ],
+        "evolution": [
+          "The description takes the label's ink on every fill. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still, and the selected tint reads 3.86:1 on one corpus brand."
+        ],
+        "projection": [
+          "The slot cannot stretch tiles on one line to the same height: no measured host shape vouches for a nested instance filling a hugging row (`lint-fill-under-hug`), so a tile hugs its own text in Figma."
+        ]
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.selection",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
+          "field": "variants.indicator",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.emptyPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.alternativeTo",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        }
+      ]
+    },
+    "choice-tile-group": {
+      "codeOnly": [
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "value / onChange — the group owns the selection, a string at single and an array at multiple, and each tile's checked look is derived from it. Figma shows every tile unchecked, and a designer sets each tile's selection in place."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "name — at single the shared name makes the radios exclusive, so a tile never sets its own."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED",
+          "description": "The keyboard model — single is one tab stop, arrows that move and select in reading order, and Home and End; native radios that share a name need no `tabindex`, and only Home and End are added; multiple is one tab stop per tile and Space. Arrows never follow the columns."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px), 2, 3 and 4 become one column when any tile has a description and two when none does. Figma does not switch by itself: a designer sets columns to 1 or 2 on a phone screen."
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED",
+          "description": "Further lines — code wraps the tiles by itself, and a short last line keeps its column width. At two, three and four columns Figma draws one line; a designer duplicates it, and the tiles of a line with fewer tiles grow wider. At one column a designer adds a tile."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "validationMessage — the text is the consumer's. Figma shows FieldMessage's placeholder at error, which a designer overrides."
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED",
+          "description": "The disabled group — every tile and the label dim from the group's context. Figma has no disabled group; set the tiles' own state."
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED",
+          "description": "The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and adds the message to aria-describedby."
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge. Figma members are drawn left to right."
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED",
+          "description": "text expansion — labels wrap inside equal columns, so a longer language needs fewer columns, not smaller type."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built. This group takes the same one in a follow-up (12 A on #5905): #6509."
+        ],
+        "unverified": [
+          "THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.",
+          "SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over."
+        ],
+        "evolution": [
+          "The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis, for 36 members. One column (question 3 B on #5905) makes it 48."
+        ],
+        "projection": [
+          "The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma's grid layout."
         ]
       },
       "docGaps": [
@@ -3636,7 +3649,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. No physical directions, and no script."
+          "description": "RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. No physical directions, and no script."
         },
         {
           "class": "localization",
@@ -3890,7 +3903,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label and the count to its left."
+          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label and the count to its left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn."
         },
         {
           "class": "localization",
@@ -4634,7 +4647,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label."
+          "description": "RTL — logical properties mirror the row: the leading icon moves to the right of the label. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn."
         },
         {
           "class": "localization",
@@ -4645,14 +4658,14 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "In the high-contrast modes the surface steps are one color, so the track and the pill both read as the page and the bold label is the only selection cue there. Allowed by Q336 (the pill has no floor); not yet seen by the owner on a rendered high-contrast file.",
-          "In the dark modes the first surface step is darker than the second, so the pill reads as set into the track rather than raised from it. The same roles in every mode, by design; not yet seen by the owner on a rendered dark file."
+          "In the high-contrast modes the surface steps are one color, so the track and the pill both read as the page and the bold label is the only selection cue there. Allowed by Q336 (the pill has no floor), and no outline is added for it (owner, 2026-12-25)."
         ],
         "evolution": [
           "2026-10-13 (#2418): owner decisions Q269 1–8 A: view behavior by default, a value control not contained tabs, bold when selected with the width held plus tint and 2px outline, the neutral hover wash (provisional), track radius.md and indicator radius.sm (provisional), grow on a nested instance for equal widths, the names and its own page after Tabs, 2–5 segments with 3 shown.",
           "2026-10-13 (#2418): owner decisions Q278 1–6 A, on the built option: the hover wash kept (Q269.4 no longer provisional); the shape kept as built, track radius.md and indicator radius.sm 4px inside, corners non-concentric with no derived radius token; the default label \"Option\"; a standalone option built at 120 so the indicator has a width to fill, while inside the control it takes its equal share.",
           "2026-10-15 (#2724): owner decisions Q336 A and Q342 A supersede Q269.3's tint and 2px outline: the selected option is a flat pill in color.background.primary with no border and no shadow, the emphasis-weight label is the state cue, and the pill holds at hover and press. The hover wash, the shape and the bold reserve are unchanged.",
-          "2026-12-08 (#5185, owner): the pill and the disabled pill fill with color.foreground.primary and the track with color.foreground.secondary, surface steps, off the page ladder. Measured over 5 brands × 4 modes: the label clears 4.5:1 on both (lowest 4.61:1) and the focus ring 3:1 against the track (lowest 3.30:1). The pill against the track is 1.14:1 in prism3 light (it was 1.21:1) and has no floor."
+          "2026-12-08 (#5185, owner): the pill and the disabled pill fill with color.foreground.primary and the track with color.foreground.secondary, surface steps, off the page ladder. Measured over 5 brands × 4 modes: the label clears 4.5:1 on both (lowest 4.61:1) and the focus ring 3:1 against the track (lowest 3.30:1). The pill against the track is 1.14:1 in prism3 light (it was 1.21:1) and has no floor.",
+          "2026-12-23 (#5483, owner 1 A): the pill fills with color.foreground.selected, one step lighter than the track in light and dark, where it was darker than the track in dark. The owner approved the name on 2026-12-24, and that a hovered segment in dark stays lighter than the selected one."
         ],
         "projection": []
       },
@@ -5131,7 +5144,7 @@
           "Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.",
           "Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.",
           "Owner decision (2026-10-16, #2609): the close button is always the X. It shows the close icon on every member, and Dialog has no icon swap property; a product that needs another X changes the close glyph in its icon set or edits the component.",
-          "Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a FlushIconButton.Neutral, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.",
+          "Owner decision Q385 A (2026-10-16, #2806), settling Q377 A on #2609: the close button is a neutral FlushIconButton, not an IconButton.Neutral, so a file without the IconButton sets still builds Dialog. It is round at medium, the closest match to the earlier ghost medium IconButton.",
           "Owner QA (2026-10-19): the close button takes the flush shape, not round. The X is the bare glyph with no edge or fill, and its 44×44px hit area is drawn in code.",
           "Owner decision Q363 (2026-10-16, #2661): the footer is a nested Button group whose native slot holds the buttons, replacing two fixed nested Buttons per layout. Cancel reads \"Cancel\" and Save \"Save\"; Cancel is Button.Neutral when the file has it and the primary Button otherwise (Q363.8 as amended, Q386), and since Q418 that is the Dialog's own preference on its nest of the group, which on its own keeps the primary outline Button; the `actions` prop is a slot of one to three Button elements (Q363.10 A).",
           "Owner decision Q483 A (2026-10-20, #2877), amending Q303.1: a side placement, as a value of `placement` and not a new component, for a sign-in or filter panel that slides in from the edge. Q488 A: it is `end`, the writing direction's end edge. Q489 A: one width, 480px, and no size, so 18 members. Q490 A: every corner square. Q491 A: reduced motion stays instant at every placement, and the contract no longer calls it a fade. Q492 A: the existing footers (an equal-width footer is #2880). Q493 A: the aliases side-sheet and drawer. Still a modal dialog with the scrim behind it.",
@@ -5394,12 +5407,12 @@
       "notes": {
         "contested": [],
         "unverified": [
-          "That the nested Button and FlushIconButton.Neutral carry their prototype reactions into the toast's instances on the canvas, as they do inside Dialog.",
+          "That the nested Button and FlushIconButton (neutral) carry their prototype reactions into the toast's instances on the canvas, as they do inside Dialog.",
           "The live-region timing (one frame after the region exists) and NVDA's behavior, against current assistive technology."
         ],
         "evolution": [
           "The success glyph is the solid circled check, Banner's (owner decision 6 A on #5483, 2026-12-23). Toast was built to match Banner, which moved to the solid glyphs later (#2925).",
-          "Decided: Q436 (a) (#2668): the close nests FlushIconButton.Neutral (Q386, as Dialog), not the proposal's IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton's) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button's text, as Dialog's footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).",
+          "Decided: Q436 (a) (#2668): the close nests FlushIconButton (neutral) (Q386, as Dialog), not the proposal's IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton's) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button's text, as Dialog's footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).",
           "Decided: Q3165.1 A (#3165): with the message at 14px, the card takes a floor at `size.md.height`, so a one-line toast with no action measures 44 at comfortable rather than 37; the alternatives were holding 40 with a 24px floor on the message row, or no floor.",
           "Owner decisions: the proposal and wireframe on #2668, every numbered call A (2026-10-16): toast for the user's own action and safe to miss, errors to a banner; intents neutral and success; no glyph on neutral; bottom center below 768px and the bottom inline-end corner from 768px; one at a time, the newest replacing; 6s with a 5s floor and pauses, no timer with an action; at most one action that also exists elsewhere; close on by default; the inverse surface; F6 in, Escape out; built at 360; named Toast with its aliases; the wording as drafted.",
           "Owner request (#3165, 2026-10-30): the message moves from `type.body.md` (16px) to `type.body.sm` (14px), after the option rows' 14px label (#3153).",
@@ -5478,6 +5491,7 @@
         "evolution": [
           "2026-10-16 (Q382 A): split out of BreadcrumbItem as its own part, with a slash beside the chevron.",
           "2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests.",
+          "2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Separator`, the dotted form other child components use. The id is unchanged.",
           "2026-12-22 (#5519, owner decision A): both looks take the primary icon color, color.icon.primary, in place of the secondary one. The separator now matches the current page's text and is stronger than the links before it. Size and spacing are unchanged."
         ],
         "projection": []
@@ -5598,7 +5612,8 @@
           "2026-10-16 (Q382 A, after QA): the separator is its own part, `_breadcrumb-separator`, chevron or slash, chosen once on Breadcrumbs through a `separator` axis the item carries.",
           "2026-11-11 (#3554 Q-CC17 A): the current page's text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.",
           "2026-12-17 (#3054, owner 2026-11-20): the item's Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.",
-          "2026-12-21 (#1758, owner decision B1): the current page's label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail."
+          "2026-12-21 (#1758, owner decision B1): the current page's label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail.",
+          "2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Item`, the dotted form other child components use. The id is unchanged."
         ],
         "projection": []
       },
@@ -6258,11 +6273,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -6523,6 +6533,165 @@
         }
       ]
     },
+    "number-input": {
+      "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
+          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So under `@media (pointer: coarse)` the code sets the small input's font size to 16px. The token (`type.body.sm`) and the Figma member stay at 14. The small field stays the small Button's height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "touch-target-expansion — each button draws a 20 or 24px glyph, and in code its hit area is 44px wide and as tall as the field's tap area, through a transparent `::before` inset outward and centered on the glyph: 44×36px at small, 44×44 at medium and 44×56 at large at the default density. At compact, where a medium field is drawn 36px, a medium button's area stays 44 tall with the field's. The two centers are 44px apart, so the areas meet and never overlap. Small is under 44px tall by the owner's decision that a small field does not grow on touch (#4017), and it clears the 24px of WCAG 2.5.8. This replaces the flush icon button's own 44×44 at small, which would reach past the field onto the label and the message."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "the BUTTONS' PLACE (#4017, #2606) — the plus button's center is on the center line of a text field's trailing icon and a Select's chevron, and the minus button's center is 44px before it. In code give the plus button a cell as wide as the field's icon (16, 18 or 20px at small, medium and large) at the end of the row and center the 20, 20 or 24px button in it, so it reaches past the cell evenly. Figma draws the same cells."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "style — not projected: the field's edge is the brand's Field style setting, not a prop or a Figma variant: `outline` draws a box, `underline` one line under the value. In code the brand sets it once and every field takes it (#2695)."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "pending — not projected: its delta is a runtime spinner with no distinct static skin a designer picks from a matrix. In code a spinner sits before the buttons while async validation resolves, at the field's icon size (Spinner 16, 18 or 20px at small, medium and large), the buttons stay, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "empty — not projected: in Figma the empty field IS the rest, hover and focus-visible members, which show the `placeholder` layer, and `filled` is the member showing the `value` layer. In code emptiness co-occurs with every interaction, so `empty` stays in `states` and is held out of the projected `stateAxis` with `pending`, leaving size(3) × status(4) × state(7) = 84 members. The placeholder and the value are one <input>: its `placeholder` attribute and its value, never two elements."
+        },
+        {
+          "class": "platform-owned",
+          "disposition": "LOWERED",
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding)."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the SPINBUTTON — a text input with role=\"spinbutton\", never `type=\"number\"`, which steps on a scroll, drops letters without saying so and breaks on locale marks. It carries aria-valuenow, aria-valuemin and aria-valuemax only when set, and aria-valuetext with the formatted number and its unit (\"2.5 kilograms\"). An empty field, or text that is not a number, carries no aria-valuenow."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the STEPPER BUTTONS — each is a <button type=\"button\" tabindex=\"-1\"> (APG), out of the Tab order because the arrow keys do the same job, and still reached by pointer, touch and voice, never aria-hidden. Each has aria-controls naming the input and a name from decrementLabel and incrementLabel. A press does not move focus or open the phone's keyboard. At a limit the button takes aria-disabled=\"true\", not native disabled, and a press does nothing."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "HOLDING A BUTTON (#2606, 4 A) — it repeats after 400ms with a mouse or 600ms by touch, then every 60ms, and stops at the limit or on release. By touch a single step happens on release, and a finger that becomes a scroll steps nothing."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "STEPPING (#2606, 5 A) — the first press or arrow key in an empty field gives 0, or the limit nearest 0. A number between steps goes to the next whole step, counted from min, or from 0 with no min. A number past a limit comes back to that limit. Steps round to the step's own decimals, so 0.1 and 0.2 make 0.3."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "the TYPED NUMBER IS KEPT (#2606) — nothing is blocked, moved into range or rounded. On leaving the field or pressing Enter, a valid number is formatted, and one outside the limits, with too many decimals or that is not a number stays as typed with the error. After the first error the message updates as the user types."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED",
+          "description": "no wheel — the number never changes on a mouse wheel or a scroll gesture."
+        },
+        {
+          "class": "localization",
+          "disposition": "REFUSED",
+          "description": "READING A NUMBER (#2606, 7 A) — typed and pasted text is read by the locale's own decimal and thousands marks and digits, and a mark in the wrong place is an error rather than a guess: \"1.5\" in German is not 15. Separators are written when the field is left, never while the user types. A hyphen or a dash is read as a minus sign, and a true minus sign is written."
+        },
+        {
+          "class": "platform-owned",
+          "disposition": "REFUSED",
+          "description": "the PHONE KEYBOARD — `inputmode=\"numeric\"` for whole numbers, `decimal` where decimals are allowed, and `text` where a negative number is allowed, because the iPhone's number pads have no minus sign."
+        },
+        {
+          "class": "announcement",
+          "disposition": "REFUSED",
+          "description": "the announcement — a button press writes the new value to the app's one shared polite live region, such as \"Weight 3 kilograms\", once on release when a button is held. An arrow-key change is announced by the spinbutton itself and is not written there again."
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED",
+          "description": "limits in Figma — min and max are code props. In Figma the designer shows a limit by setting that button's exposed state to disabled; in code the field sets aria-disabled from min and max."
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "tabular figures — the number is set with font-variant-numeric: tabular-nums, so its width holds from one step to the next."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the label / describedby WIRING — the host generates ids (useId), ties the FieldLabel to the input, stitches the FieldMessage into aria-describedby, and sets aria-invalid on error. Figma has no accessibility tree and no node-to-node reference, so the nested label and message are associated by proximity alone."
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the row: the leading icon and the prefix sit at the right, the suffix and the buttons at the left, with plus at the edge. An icon in the leading slot flips only if it points a direction, such as an arrow. The number itself reads left to right (`dir=\"ltr\"` on the input), so a minus sign stays before the digits. It sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first). The minus and plus glyphs are not mirrored."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "The Queue tile draws Text field's glyph until the owner approves a drawing of its own (#2606).",
+          "The Figma placeholder is \"0\", the value \"1\", the prefix \"$\" and the suffix \"kg\". Sample copy, held for the owner on the PR."
+        ],
+        "unverified": [
+          "VoiceOver with role=\"spinbutton\" on a text input: React Aria removes the role, and its code says VoiceOver cannot focus one. The recorded decision keeps it, so the coded field is tried on an iPhone and a Mac before release, and the question comes back to the owner if VoiceOver cannot reach it (#2606).",
+          "The two buttons are wider than the cells they are centered in. Slider's halo overflows its frame the same way; that the host centers a nested instance so is a live check on the PR."
+        ],
+        "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
+          "2026-10-14 (#2427, Q286 A): a component apart from Counter, built from Text field; treatment D and the name approved.",
+          "2026-12-22 (#2606): the owner took A on all seven questions of the proposal; this file's header lists them.",
+          "2026-12-22 (#2606): the proposal's wrapper for the read-only buttons was not built. A frame whose children are all hidden keeps its size on the host (#5424), so with the switch off it left a gap. The schema lets a switch sit on a part that some states leave out instead."
+        ],
+        "projection": []
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        }
+      ]
+    },
     "banner": {
       "codeOnly": [
         {
@@ -6643,7 +6812,7 @@
           "#3554 Q-CC26 A (owner decision 2026-11-11): the close button's part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses (\"Dismiss error message\"), because several banners can share a page, while a Toast is one at a time (\"Dismiss\") and a Dialog closes (\"Close\").",
           "#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand's rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body's last word, in a wrapping, baseline-aligned row, never with the action.",
           "#2924 (owner Q693 A, Q707 A): a brand-wide Banner style, Tinted (the default) or Outlined, which moves the four fill bindings and nothing else. Bold, a solid tone fill, is held on #3038.",
-          "Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton.Neutral with the close glyph fixed and no swap, as Dialog's close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.",
+          "Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton (neutral) with the close glyph fixed and no swap, as Dialog's close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.",
           "#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root's `minWidth`; in code clamped to the host.",
           "Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6's two actions; the full width made visibly different (Q533.4).",
           "Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.",
@@ -7679,7 +7848,7 @@
       "notes": {
         "contested": [
           "A complete step without href: Figma always draws a complete step's name as the nested Link (the proposal's set shape, 16 members), so a complete step that is not a link has no member of its own; code renders it as text.",
-          "The step name's Figma default reads \"Step name\" on a text step and the nested Link's own \"Link text\" on a complete step: a host cannot yet override a text two nesting levels down (#2781, BreadcrumbItem's case)."
+          "The step name's Figma default reads \"Step name\" on a text step and the nested Link's own \"Link text\" on a complete step: a host cannot yet override a text two nesting levels down (#2781, Breadcrumb.Item's case)."
         ],
         "unverified": [
           "The disc, the number and the step name's contrast are stated as intent; `test.ts` holds the pairs over every committed brand and mode."
@@ -7859,7 +8028,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left."
+          "description": "right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn."
         },
         {
           "class": "localization",
@@ -7912,11 +8081,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {

@@ -16,14 +16,15 @@
  * resolved, so a brand that moves a track onto one brings it out.
  */
 import { MOTION_PRESET_DEFAULTS, exitStepOf, presetAdvisories, presetSlotTargets, type Theme } from '@prism3/engine';
-import { brandState, currentMode, getPath, theme } from '../state/store';
+import { currentMode, theme } from '../state/store';
+import { presetIsOwn } from '../state/feel-input';
 import { presetSlotSet, type PresetHalf } from '../state/motion-input';
 import { choosePreset, homePattern, motionView } from '../state/motion-view';
 import { motionContext, sideOf } from '../preview/motion-context';
 import { tileScene, trackTiming } from '../preview/sections/index';
-import { h, hook } from '../shell/dom';
+import { glyph, h, hook } from '../shell/dom';
 import { stateLine, subLine } from '../ui/lever-kit';
-import { PRESET_GROUPS, PRESET_SAYS, WALL_COPY as W } from '../ui/motion-words';
+import { DETAILS_COPY, PRESET_GROUPS, PRESET_SAYS, WALL_COPY as W } from '../ui/motion-words';
 
 const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -38,6 +39,8 @@ export type WallOpts = {
   /** Point one half's duration at `path`, or reset it with `undefined`. */
   readonly onStep: (preset: string, half: PresetHalf, path: string | undefined) => void;
   readonly onReset: (preset: string) => void;
+  /** Open the preset's own row under All details. */
+  readonly onDetails: (preset: string) => void;
   readonly resetLabel: string;
 };
 
@@ -96,7 +99,7 @@ const chosen = (mo: Theme['motion'], o: WallOpts, say: (t: string) => void): HTM
   box.setAttribute('aria-label', preset);
   const head = h('div', 'p3-mo-tweak-head');
   head.append(h('b', undefined, preset), h('span', 'p3-sub', PRESET_SAYS[preset] ?? ''));
-  if (o.editable && getPath(brandState, `motionPersonality.presets.${preset}`) !== undefined) {
+  if (o.editable && presetIsOwn(preset)) {
     const r = hook(h('button', 'p3-btn p3-btn-page'), 'preset-tweak-reset');
     r.type = 'button';
     r.setAttribute('aria-label', `${o.resetLabel} ${preset}`);
@@ -109,7 +112,13 @@ const chosen = (mo: Theme['motion'], o: WallOpts, say: (t: string) => void): HTM
     box.append(stepper(mo, preset, 'exit', o, say));
     if (presetSlotSet(preset, 'exit', 'duration') === undefined && stepOf(p.exit) !== null) box.append(subLine(W.follows));
   }
+  const all = hook(h('button', 'p3-btn p3-btn-ghost p3-mo-nav'), 'preset-tweak-details');
+  all.type = 'button';
+  all.setAttribute('aria-label', DETAILS_COPY.openAt(preset));
+  all.append(h('span', 'p3-btn-label', DETAILS_COPY.open), glyph('chevr'));
+  all.onclick = () => o.onDetails(preset);
   for (const a of presetAdvisories(mo, currentMode).filter((x) => x.preset === preset)) box.append(hook(stateLine(o.advisory(a.half, a.code), 'warn'), 'preset-tweak-advisory'));
+  box.append(all);
   return box;
 };
 
@@ -137,7 +146,7 @@ export const motionWall = (o: WallOpts, say: (t: string) => void): { el: HTMLEle
     frame.append(scene);
     const title = h('span', 'p3-mo-tile-name');
     title.append(h('b', undefined, name));
-    if (getPath(brandState, `motionPersonality.presets.${name}`) !== undefined) title.append(' ', hook(h('span', 'p3-mo-custom', W.custom), 'motion-tile-custom'));
+    if (presetIsOwn(name)) title.append(' ', hook(h('span', 'p3-mo-custom', W.custom), 'motion-tile-custom'));
     const time = h('span', 'p3-mo-tile-time');
     const bar = h('span', 'p3-mo-tile-bar');
     bar.setAttribute('aria-hidden', 'true');

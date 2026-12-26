@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "pds3/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 0.21568627655506134,
+        "g": 0.21960784494876862,
+        "b": 0.22745098173618317,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/foreground/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-selected)"
+      }
+    },
+    {
       "name": "pds3/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -467,9 +489,9 @@
       ],
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -677,9 +699,9 @@
       ],
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -698,9 +720,9 @@
       ],
       "description": "Link text, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -740,9 +762,9 @@
       ],
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -761,9 +783,9 @@
       ],
       "description": "Link text, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -950,9 +972,9 @@
       ],
       "description": "Focus ring color — 3:1 on background/primary",
       "value": {
-        "r": 0.20000000298023224,
+        "r": 0.18431372940540314,
         "g": 0.501960813999176,
-        "b": 0.9843137264251709,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1059,9 +1081,9 @@
       ],
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1279,9 +1301,9 @@
       ],
       "description": "Link icon, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1301,9 +1323,9 @@
       ],
       "description": "Link icon, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1345,9 +1367,9 @@
       ],
       "description": "Link icon, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1367,9 +1389,9 @@
       ],
       "description": "Link icon, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -1521,9 +1543,9 @@
       ],
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1542,9 +1564,9 @@
       ],
       "description": "Primary label, hover — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1563,9 +1585,9 @@
       ],
       "description": "Primary label, pressed — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -1585,9 +1607,9 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1607,9 +1629,9 @@
       ],
       "description": "Primary icon, hover — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1629,9 +1651,9 @@
       ],
       "description": "Primary icon, pressed — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -1650,9 +1672,9 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1671,9 +1693,9 @@
       ],
       "description": "Primary outline edge, hover — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1692,9 +1714,9 @@
       ],
       "description": "Primary outline edge, pressed — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -1715,9 +1737,9 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.41960784792900085,
+        "r": 0.4000000059604645,
         "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1738,9 +1760,9 @@
       ],
       "description": "Primary selection mark, hover — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.6117647290229797,
+        "r": 0.5921568870544434,
         "g": 0.7450980544090271,
-        "b": 0.9647058844566345,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -1761,9 +1783,9 @@
       ],
       "description": "Primary selection mark, pressed — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -2773,6 +2795,72 @@
       }
     },
     {
+      "name": "pds3/color/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover wash — 10% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/interactive/neutral/overlay/hover"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/interactive/neutral/overlay/pressed"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/interactive/neutral/overlay/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-selected)"
+      }
+    },
+    {
       "name": "pds3/color/interactive/neutral/subtle-fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3559,9 +3647,9 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.7882353067398071,
+        "r": 0.7764706015586853,
         "g": 0.8588235378265381,
-        "b": 0.9647058844566345,
+        "b": 0.9921568632125854,
         "a": 1
       },
       "alias": {
@@ -4528,9 +4616,9 @@
       ],
       "description": "Label, icon or mark on the primary inverse fill — 4.5:1 at rest",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.6313725709915161,
-        "b": 0.9725490212440491,
+        "r": 0.2980392277240753,
+        "g": 0.5686274766921997,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -5744,6 +5832,72 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover wash on inverse — 10%, opposite polarity to the page wash",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/hover"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed wash on inverse — 20%, opposite polarity to the page wash",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/pressed"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected wash on inverse — 20%, opposite polarity to the page wash",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-selected)"
       }
     },
     {

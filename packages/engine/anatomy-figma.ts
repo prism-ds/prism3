@@ -390,6 +390,9 @@ export type FigmaNodePlan = {
    *  the instance is resized). Carried ONLY on a pinned glyph, so every other plan is byte-identical. In
    *  `readVarsOwn`, so the emit gate verifies the name like the ring's. */
   cornerInset?: string;
+  /** With `cornerInset`: the child sits in the bottom LEFT corner, `x` the inset itself, constrained `MIN`/`MAX`. Only a
+   *  right-to-left set's plan carries it (#5510, `rtl-plan.ts`), so every left-to-right plan is byte-identical. */
+  cornerEdge?: 'MIN';
   /** For a `FRAME` pinned across its parent's BOTTOM EDGE (`PartDef.foot`, Link's current-page bar, #2872): taken out
    *  of the auto-layout flow, sized to the parent's width at its own bound height, placed flush with the parent's
    *  bottom (`x = 0`, `y = parent height − its height`) and constrained `STRETCH`/`MAX`, so it follows the bottom edge
@@ -567,6 +570,10 @@ export type FigmaNodePlan = {
    *  `n.textAutoResize ?? 'WIDTH_AND_HEIGHT'`. Paired with `layoutGrow: 1` for a wrapping label: the grow
    *  fixes the width and this lets the height flow. Set from `PartDef.wrap`. */
   textAutoResize?: 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE' | 'NONE';
+  /** For a `TEXT` node: `'RIGHT'` on every text of a right-to-left set (#5510, `rtl-plan.ts`), where it shows wherever the
+   *  box is wider than its words, or wraps. Both executors read `n.textAlignHorizontal ?? 'LEFT'`, and no left-to-right plan
+   *  carries it. */
+  textAlignHorizontal?: 'RIGHT';
   /** For a `TEXT` node that HUGS AND WRAPS (#1762, `PartDef.wrap: 'hug'`): the literal px its auto-width box
    *  wraps at. The node stays `WIDTH_AND_HEIGHT` with no `layoutGrow`, so it is as wide as its text up to this
    *  width, and a sibling after it sits right after the last word. DERIVED, not stated: the root's
@@ -754,6 +761,10 @@ export type AnatomyPlan = {
    *  declare `['intent', 'appearance', 'size']` and this preserves declaration order. */
   gridAxisOrder: string[];
   root: FigmaNodePlan;
+  /** On a member of an `rtlSets` set: its set's property names in the order the panel lists them, which is the
+   *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
+   *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
+  propertyOrder?: string[];
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
   codeOnly: string[];
@@ -1426,7 +1437,7 @@ export const figmaAnatomyPlan = (
   // walker that enumerates the declared grid by itself would otherwise plan a member Figma never gets, and
   // report on it as though it existed. Refusing here makes every such walker skip the exclusion or fail
   // by name. Only a coordinate that supplies every axis an entry names can match it.
-  if (isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(Object.keys(def.variants ?? {}).map((a) => [a, axisValue(a)])), ...(state ? { [def.figmaProperties?.stateAxis?.name ?? 'state']: state } : {}) }))
+  if (isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(Object.keys(def.variants ?? {}).map((a) => [a, axisValue(a)])), ...(state ? { [def.figmaProperties?.stateAxis?.name ?? 'state']: state } : {}), ...Object.fromEntries((def.figmaProperties?.slotAxes ?? []).map(({ name }) => [name, String(name === 'leading' ? leading : trailing)])) }))
     throw new Error(`${def.id}: this coordinate is excluded by figmaProperties.excludeCoordinates — the set has no such member, so it has no plan`);
   // WHERE THE PLAN SITS IN THE GRID. Only axes the caller actually supplied, so a structure-only plan
   // has an EMPTY coord — a load-bearing invariant with its own assertion, because it is what lets a
@@ -1752,11 +1763,12 @@ export const figmaAnatomyPlan = (
     // merge of #1765): Tag's check (one part, present only at `type=select × selection=selected`) and
     // tooltip's `arrow` (four parts, one per `placement`). AND across axes,
     // and an axis the caller did not supply reads as ABSENT — the same rule the variant-gated branch below
-    // applies. `figmaPropertyErrors` refuses a boolean on a STATE gate (`when`, or `presentWhen`'s `state`
-    // key) and a boolean whose parts could both build at one member, so neither reaches this line.
+    // applies. A STATE gate composes the same way where it keeps the resting member (#2606: Number input's steppers,
+    // which only read-only leaves out), read as the branch below reads it. `figmaPropertyErrors` refuses every other
+    // state gate and a boolean whose parts could both build at one member, so neither reaches this line.
     if (booleanParts.has(name)) {
       for (const [axis, values] of Object.entries(a.parts[name]?.presentWhen ?? {})) {
-        const v = axisValue(axis);
+        const v = axis === STATE_GATE ? (state ?? 'rest') : axisValue(axis);
         if (v === undefined || !values.includes(v)) return false;
       }
       return true;
@@ -2301,7 +2313,7 @@ export const figmaAnatomyPlan = (
       // A part that keeps its content's own paint (#2343 PR 2, `fixedPaint`) takes none: on a provider logo the host's
       // ink would be the retint the provider forbids.
       if (!p.fixedPaint) descendantFills = paintOf('icon');
-    } else if (p.kind === 'nest' && p.hostInk) {
+    } else if (p.kind === 'nest' && p.hostInk && (!p.hostInkStates || p.hostInkStates.includes(state ?? 'rest'))) {
       // HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554; `PartDef.hostInk`). A nest otherwise keeps
       // its own component's paint; one that declares `hostInk` takes the HOST's ink for that slot, resolved here exactly
       // as a glyph part of the host would resolve it, so the disabled branch asks for the on-fill form where the host's
@@ -3581,7 +3593,8 @@ const OUTLINE_SUBTLE_REF = /^color\.interactive\.([^.]+)\.subtle-fill\.([^.]+)$/
  * not carry a third copy of the method → family table:
  *
  *   · `overlay-neutral` → IDENTITY. Returns the same object, so every default plan is byte-identical.
- *   · `solid-tint`      → the ref is repointed to the tinted-wash variable (below). The
+ *   · `solid-tint`      → the ref is repointed to the tinted-wash variable (below), except a neutral one, which keeps the
+ *                         neutral wash at every setting but `none` (#5483, owner 2 A). The
  *                         slot precedence (`paintSlots: ['overlay', 'fill', …]`) is unchanged, so the
  *                         tinted wash lands exactly where the neutral wash did.
  *   · `opaque-fill`     → on a def with `levers.outlineInteraction.opaqueFill` only, the wash ref is repointed to the opaque fill,
@@ -3624,6 +3637,25 @@ export const applyOutlineInteraction = (def: ComponentDef, method: Theme['outlin
     if (role) tokens[k] = `color.${role}`;
   }
   return { ...def, tokens };
+};
+
+/**
+ * A def resolved against `exactBrandColor` (#5976, owner Q-P4.1 A, .5 A): `sets` are the button sets whose light fill keeps the
+ * brand color as entered (`exactColorSets`). A filled button on one draws the fill's edge. The keys name each state and none is
+ * bare, so the disabled treatment, which restyles only what a control has at rest, finds no edge to draw. A selected control
+ * on one keeps the fill, hover, press and mark it has without the setting, which the button's roles no longer hold. Identity
+ * for an empty list, which is every brand with the setting off.
+ */
+export const applyExactColor = (def: ComponentDef, sets: readonly string[]): ComponentDef => {
+  const set = sets.find((s) => Object.values(def.tokens).some((ref) => ref === `color.interactive.${s}.fill.rest` || ref === `color.interactive.${s}.fill.selected`));
+  if (!set) return def;
+  const at = `color.interactive.${set}`;
+  if (Object.values(def.tokens).includes(`${at}.fill.selected`)) {
+    const own: Record<string, string> = { [`${at}.fill.hover`]: `${at}.selected-fill.hover`, [`${at}.fill.pressed`]: `${at}.selected-fill.pressed`, [`${at}.on-fill`]: `${at}.on-selected-fill` };
+    return { ...def, tokens: Object.fromEntries(Object.entries(def.tokens).map(([k, ref]) => [k, own[ref] ?? ref])) };
+  }
+  if (def.tokens['filled.fill'] !== `${at}.fill.rest`) return def;
+  return { ...def, tokens: { ...def.tokens, ...Object.fromEntries(def.states.map((s) => [`filled.border.${s}`, `${at}.fill-edge`])) } };
 };
 
 /**
@@ -3749,18 +3781,18 @@ export function* figmaAnatomyMembers(def: ComponentDef, opts: { swapTarget?: str
   // the order it had in the full grid. `figmaVariantCount` counts the same removal by arithmetic, which is
   // what keeps #1355's count check a comparison rather than this filter checked against itself.
   // The state is part of the coordinate (#2665): an entry may remove a state from some members only.
-  const excludedAt = (combo: (string | undefined)[], size: string | undefined, state: string | undefined): boolean =>
-    isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(gridAxes.map((a, i) => [a, combo[i]])), ...(state ? { [fp.stateAxis?.name ?? 'state']: state } : {}) });
+  // So are the slot axes (#5701), as `'true'` and `'false'`.
+  const excludedAt = (combo: (string | undefined)[], size: string | undefined, state: string | undefined, slots: Record<string, boolean>): boolean =>
+    isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(gridAxes.map((a, i) => [a, combo[i]])), ...(state ? { [fp.stateAxis?.name ?? 'state']: state } : {}), ...Object.fromEntries(slotAxes.map((a) => [a, String(slots[a])])) });
   for (const combo of coords)
     for (const size of sizes)
       for (const state of states)
-        if (!excludedAt(combo, size, state))
           // Trailing OUTER, leading inner (#2752): with `false` first, this order reaches a leading-only member before
           // a trailing-only one, so `planSetProperties`, which lists properties first-seen, keeps the panel's
           // `↳ swap leading icon` above `↳ swap trailing icon` (#1380).
           for (const trailing of bools('trailing'))
             for (const leading of bools('leading'))
-              yield figmaAnatomyPlan(def, size, {
+              if (!excludedAt(combo, size, state, { leading, trailing })) yield figmaAnatomyPlan(def, size, {
                 leading,
                 trailing,
                 ...(opts.swapTarget ? { swapTarget: opts.swapTarget } : {}),
@@ -4000,7 +4032,11 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
-  return grouped;
+  // A right-to-left set lists its properties as the left-to-right set does (#5510, `AnatomyPlan.propertyOrder`).
+  const order = plans[0]?.propertyOrder;
+  if (!order) return grouped;
+  const at = (p: FigmaPropertyPlan): number => { const i = order.indexOf(p.name); return i < 0 ? order.length : i; };
+  return grouped.sort((a, b) => at(a) - at(b));
 };
 
 /** Every Figma text style a plan applies. */
@@ -4157,7 +4193,8 @@ export const variantNameErrors = (def: ComponentDef, memberNames: string[]): str
     // EXCLUDED — a member at a coordinate `excludeCoordinates` removes (2026-09-28). Matched here from the
     // member NAME against the entries, with its own one-line matcher rather than `isExcludedCoordinate`,
     // so a projector whose filter stopped applying is caught even where the count happens to agree.
-    if ((fp.excludeCoordinates ?? []).some((entry) => Object.entries(entry).every(([a, vs]) => { const c = coord[a]; return c !== undefined && vs.includes(c); })))
+    // The name carries the Figma property names, and an entry the code ones, so each axis is read by its Figma name.
+    if ((fp.excludeCoordinates ?? []).some((entry) => Object.entries(entry).every(([a, vs]) => { const slot = (fp.slotAxes ?? []).find((x) => x.name === a); const c = coord[slot ? slotAxisFigmaName(slot) : variantAxisFigmaName(fp, a)]; return c !== undefined && vs.includes(c); })))
       errs.push(`${def.id}: member '${name}' sits at a coordinate figmaProperties.excludeCoordinates removes`);
   }
   return errs;
@@ -4260,6 +4297,13 @@ export const NEST_TARGET_SLOT = '__NEST_TARGET__';
  *  <name>`, `.swapTarget -> <name>`), as the nest path's COMPONENT_SET row does, and that keeps the paste payload's copy
  *  one constant with no runtime substitution — it ships in every chunk's shell, where #1798 holds the bytes. */
 export const AMBIGUOUS_COMPONENT = 'found more than one COMPONENT of that name; neither is used. Rename or remove one, then rebuild';
+
+/** A Figma variable mode, by the names a person sees: a right-to-left set's `script` / `arabic` (#5510). Both executors
+ *  measure in it and leave the finished set in it. */
+export type ScriptModeRef = { collection: string; mode: string };
+/** The one miss for a file without that mode, worded once for both executors. DRAFT. */
+export const scriptModeMiss = (at: ScriptModeRef): string =>
+  `${at.collection}.${at.mode} -> NOT IN THIS FILE (measured and shown in the file's own type; apply the theme with this script on, then rebuild)`;
 
 export const nestMissAdvice = (found: 'COMPONENT_SET' | 'INSTANCE' | 'OTHER' | 'ABSENT' | 'AMBIGUOUS', target?: string): string => {
   switch (found) {
@@ -4696,10 +4740,10 @@ export const SWAP_NO_PROPERTY = 'the property is NOT created, so this slot is no
 export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
   'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control',
-  'radio-row', 'radio-group', 'switch-control', 'switch-row', 'select', 'veil', 'image', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs',
+  'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row', 'select', 'veil', 'image', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs',
   'divider', '_accordion-indicator', 'accordion', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'list-item',
   'list', 'segmented-control-segment', 'segmented-control', 'link',
-  'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
+  'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'number-input', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
   // #2428: Code input and its cell, each a set with headers like every field's.
   'code-input-cell', 'code-input',
   // #2343 PR 4: the Card number field, a set with headers like every field's.

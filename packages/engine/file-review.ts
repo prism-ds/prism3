@@ -37,6 +37,7 @@
  */
 import { brandTheme, type BrandInput, type OKLCH } from './theme';
 import { buildTree } from './tree';
+import { contrastChecks } from './modes';
 import { toDesignMd } from './design-md';
 import { inputFromPicks, type ActionPalette, type ColorCandidate, type Density, type Evidence, type Families, type FileColor, type FileSeed, type PickValues } from './file-seed';
 
@@ -194,15 +195,13 @@ export type DraftCheck = { ok: boolean; refused: string | null; brokenAliases: n
 /** The normal compile and contrast checks on a draft input: the engine compiles it (a refusal is reported, not
  *  thrown), every alias resolves, and every mode contrast contract holds. The same counts `cli.ts` gates on. */
 export const checkDraft = (input: BrandInput): DraftCheck => {
-  let built: ReturnType<typeof buildTree>;
-  try { built = buildTree(brandTheme(input)); }
+  let theme: ReturnType<typeof brandTheme>, built: ReturnType<typeof buildTree>;
+  try { theme = brandTheme(input); built = buildTree(theme); }
   catch (e) { return { ok: false, refused: (e as Error).message, brokenAliases: 0, modeChecks: 0, modePass: 0, failures: [] }; }
   const { stats, modes } = built;
-  const failures: ContrastFailure[] = [];
-  for (const mr of modes) {
-    for (const [role, x] of Object.entries(mr.roles)) if (x.min > 0 && x.ratio < x.min) failures.push({ mode: mr.mode, role, ratio: x.ratio, against: x.against, min: x.min });
-    for (const c of mr.tierChecks ?? []) if (c.ratio < c.min) failures.push({ mode: mr.mode, role: c.role, ratio: c.ratio, against: c.against, min: c.min });
-  }
+  // The list `stats` counts (#6220), so a draft is never refused with no reason. A ratio that isn't a number reads 0 there (#5805).
+  const failures: ContrastFailure[] = modes.flatMap((mr) => contrastChecks(mr, theme.colorFormat).filter((c) => c.ratio < c.min)
+    .map((c) => ({ mode: mr.mode, role: c.role, ratio: c.ratio, against: c.against, min: c.min })));
   return {
     ok: stats.broken.length === 0 && stats.modePass === stats.modeChecks, refused: null,
     brokenAliases: stats.broken.length, modeChecks: stats.modeChecks, modePass: stats.modePass, failures,

@@ -348,7 +348,7 @@ export const checkboxControl: ComponentDef = {
     ],
     keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control\'s own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.',
-    aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error.',
+    aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: a message names the error. For a standalone choice the host also sets aria-invalid on the input; for a set the message joins the group\'s aria-describedby, because the group role does not support aria-invalid.',
   },
 
   content: {
@@ -381,7 +381,7 @@ export const checkboxControl: ComponentDef = {
     primaryPurpose: 'Render the atomic checkbox control — the painted square with its check or dash glyph and focus ring — for a host row to nest.',
     whenToUse: 'Inside Checkbox.Row, the common case. On its own only when a host with a separate label names it and the collection owns the selection, such as a table select-all, a selectable card or a selectable list row, with its own ARIA wiring.',
     avoidWhen: 'You want the labeled case (that is Checkbox.Row), a mutually-exclusive one-of-many (Radio.Control), or an immediate-effect toggle (Switch.Control). Never place a bare control square as the clickable element — the hit target is the labeled row.',
-    commonPartners: ['checkbox-row', 'focus-ring', 'checkbox-group'],
+    commonPartners: ['checkbox-row', 'focus-ring', 'checkbox-group', 'choice-tile'],
     triggerKeywords: ['checkbox control', 'checkbox box', 'check box atom', 'checkbox square'],
     generationPriority: 6,
   },

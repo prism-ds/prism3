@@ -39,6 +39,11 @@
           "$value": "{ads.core.palette.neutral.850}",
           "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{ads.core.palette.neutral.750}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{ads.core.palette.primary.500}",
@@ -49,12 +54,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.4471,
-              0.4118,
-              0.7922
+              0.4549,
+              0.3882,
+              0.8745
             ],
             "alpha": 0.2,
-            "hex": "#7269ca"
+            "hex": "#7463df"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },

@@ -103,7 +103,7 @@ const MUST_SCAN = ['src/shell/frame.ts', 'src/shell/pages.ts', 'src/shell/theme.
   'src/shell/activity.ts',
   // #2909: the rail, Update file and Documentation, and phase 2's shared block, read-only lines and engine warnings.
   'src/shell/rail.ts', 'src/shell/update-file.ts', 'src/shell/documentation.ts', 'src/domains/shared-options.ts', 'src/ui/home-line.ts',
-  'src/state/update-file.ts', 'src/state/engine-warnings.ts',
+  'src/state/update-file.ts', 'src/state/engine-warnings.ts', 'src/state/messages.ts',
   // S13.1: the top bar's controls (the brand menu, Export and its dialog, Apply Theme, the prune review) and the error
   // strip, which `main.ts`'s `renderBar` drew until then. Their actions are lent, like the Figma menu's, and each ends
   // in the store's `bar` topic rather than a repaint tier.
@@ -146,7 +146,8 @@ const MUST_SCAN = ['src/shell/frame.ts', 'src/shell/pages.ts', 'src/shell/theme.
   // S9.1: the Elevation and Motion writes, and the two legacy pages' read-only pieces, shared.
   'src/state/depth-motion-input.ts', 'src/preview/sections/shadow-ramp.ts', 'src/preview/sections/shadow-tint.ts',
   'src/preview/sections/duration-ramp.ts', 'src/preview/sections/motion-curves.ts', 'src/preview/sections/springs.ts',
-  'src/preview/sections/motion-transitions.ts',
+  // #5484 (Q-MO7 A): All details' two modules, the track settings and the lent tables, in place of the traces.
+  'src/domains/motion-tracks.ts', 'src/domains/motion-reference.ts',
   // S7: Shape (its levers, its preview, its writes), the generated "used by" index, and the Shape preview's sections and
   // the Style guide's radius sample.
   'src/domains/shape.ts', 'src/preview/shape.ts', 'src/state/shape-input.ts', 'src/preview/used-by.ts',
@@ -497,7 +498,7 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   ok(strays.length === 0, `only preview/sections/ writes the shared-section marker${strays.length ? ` — also written by ${strays.join(', ')}` : ''}`);
   // S4f: Surfaces & fills' Scrim (QA-B10) and Fields (#2016) sections, each its own module and marker.
   for (const f of [...SECTION_FILES, 'disabled', 'interactive', 'links', 'focus-ring', 'weights-by-face', 'type-scale', 'line-spacing', 'building-blocks', 'type-sample', 'faces', 'scrim', 'fields',
-    'shadow-ramp', 'shadow-tint', 'duration-ramp', 'motion-curves', 'springs', 'motion-transitions', 'button-layout']) {
+    'shadow-ramp', 'shadow-tint', 'duration-ramp', 'motion-curves', 'springs', 'button-layout']) {
     const own = new RegExp(`\\.dataset\\.sgSection\\s*=\\s*'${f}'`).test(readFileSync(join(SRC, 'preview/sections', `${f}.ts`), 'utf8'));
     ok(own, `preview/sections/${f}.ts stamps its own root data-sg-section="${f}"`);
   }
@@ -912,6 +913,8 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   const depthCode = strip(readFileSync(join(SRC, 'preview/depth.ts'), 'utf8'));
   // #4571 (Q-ME3 A): the motion pieces moved to the Motion tab's preview and levers.
   const motionCode = strip(readFileSync(join(SRC, 'preview/motion.ts'), 'utf8'));
+  // #5484 (Q-MO7 A): the curves, durations and springs are lent to Motion's All details.
+  const refCode = strip(readFileSync(join(SRC, 'domains/motion-reference.ts'), 'utf8'));
   const leversSrc = readFileSync(join(SRC, 'domains/depth.ts'), 'utf8');
   const leversCode = strip(leversSrc);
   const motionLeversSrc = readFileSync(join(SRC, 'domains/motion.ts'), 'utf8');
@@ -923,9 +926,8 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
     ['durationRampSection', 'duration-ramp', 'the durations', 'motion'],
     ['motionCurvesSection', 'motion-curves', 'the curves', 'motion'],
     ['springsSection', 'springs', 'the Springs section', 'motion'],
-    ['motionTransitionsSection', 'motion-transitions', 'the traced transitions', 'motion'],
   ] as const) {
-    ok(new RegExp(`\\b${fn}\\(`).test(preview === 'depth' ? depthCode : motionCode), `src/preview/${preview}.ts draws ${what} through the shared ${fn}()`);
+    ok(new RegExp(`\\b${fn}\\(`).test(preview === 'depth' ? depthCode : refCode), `${preview === 'depth' ? 'src/preview/depth.ts' : 'src/domains/motion-reference.ts'} draws ${what} through the shared ${fn}()`);
     ok(!new RegExp(`\\b${fn}\\b`).test(mainCode), `src/main.ts no longer draws ${what} (${fn}): the legacy Elevation and Motion pages are gone`);
     ok(idx.includes(`from './${file}'`), `preview/sections/index.ts exports ${what} from ./${file}`);
   }
@@ -1065,11 +1067,13 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   // #5913: a browser may keep a failed import for the page's life, so a load after a failure asks for the same chunk at a
   // new address, which only run time knows. That one computed import is allowed, in the loader, and its address is typed
   // here. MUTATION: point `again` at another file, or add a third `import()` → this arm.
-  const [first, again, ...more] = dynamicEdges.map((e) => e.replace(/:\d+ /, ' ')).sort();
+  // #4869 adds the parts the web fetches on demand, one import each, and one more that asks for a part again after a failure.
+  const [first, again, motion, review, partAgain, ...more] = dynamicEdges.map((e) => e.replace(/:\d+ /, ' ')).sort((a, b) => Number(a.includes('web-on-demand')) - Number(b.includes('web-on-demand')) || (a < b ? -1 : 1));
   const loaderSrc = readFileSync(LOADER, 'utf8');
-  ok(first === `src/web-component-specs.ts ${CHUNK_SPEC}` && again === 'src/web-component-specs.ts <computed>' && more.length === 0
+  ok(first === `src/web-component-specs.ts ${CHUNK_SPEC}` && again === 'src/web-component-specs.ts <computed>' && motion === 'src/web-on-demand.ts ./domains/motion-page.js' && review === 'src/web-on-demand.ts ./shell/start-review-view.js' && partAgain === 'src/web-on-demand.ts <computed>'
+    && readFileSync(join(SRC, 'web-on-demand.ts'), 'utf8').includes('const again = `./${file}?again=${failed}`;') && more.length === 0
     && loaderSrc.includes('await import(again)') && loaderSrc.split('const again = `./component-specs.js?again=${failed}`;').length === 2,
-    `#3429 the web's static graph has one run-time import, src/web-component-specs.ts loading ${CHUNK_SPEC}, and the same chunk again after a failure (got ${JSON.stringify(dynamicEdges)})`);
+    `#3429 the web's static graph has three run-time imports, the two on-demand parts and src/web-component-specs.ts loading ${CHUNK_SPEC}, and each again after a failure (got ${JSON.stringify(dynamicEdges)})`);
   const chunkSrc = readFileSync(CHUNK, 'utf8');
   ok(imports(chunkSrc, 'component-specs-chunk.ts').some((i) => i.spec === '@prism3/engine/components'),
     '#3429 src/component-specs-chunk.ts is the carrier: it imports the definitions from @prism3/engine/components');
@@ -1086,7 +1090,7 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
       if (to && to !== '<computed>' && to.startsWith(SRC + sep) && !entryReach.has(to)) { entryReach.add(to); q2.push(to); }
     }
   }
-  ok(!entryReach.has(LOADER) && !entryReach.has(WEB_ENTRY), '#3429 src/entry.ts, which the plugin bundles, never reaches the web loader');
+  ok(!entryReach.has(LOADER) && !entryReach.has(WEB_ENTRY) && !entryReach.has(join(SRC, 'web-on-demand.ts')), '#3429 src/entry.ts, which the plugin bundles, never reaches the web loader');
 }
 
 // ── the Links callout stays short and true (owner request 2026-12-21) ───────────────────────────────────

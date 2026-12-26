@@ -20,11 +20,13 @@ A labeled set for choosing exactly one from a small set of mutually exclusive, a
 Shown on the default member: size `medium`, status `default`.
 
 1. **Label** — The group heading and accessible name, composed rather than re-declared. Starts primary and bold; its label text, required marker, emphasis and weight surface on the group. Its size follows the group; a fix to FieldLabel reaches here without a copy. Fills the group's width; a long heading wraps at FieldLabel's max width. It is MANDATORY: an unlabeled radio group announces "radio button, 1 of 3" with no idea what the choice is.
-2. **Items** — The items: a native slot holding the Radio.Row instances, three by default. A designer adds, removes and reorders rows in place.
-3. **Row1** — The first option, always present; it fills the group's width and is selected when its value is the group's value.
-4. **Row2** — The second default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
-5. **Row3** — The third default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
-6. **Message** — The group's validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group's, so it shows the error icon and text color. Fills the group's width, so a long message wraps.
+2. **Description cell** (optional) — Holds the optional description and the space around it, so both hide together. Hidden by default.
+3. **Description** — The optional description under the label, in the secondary text color, one type step smaller. Fills the group's width, so a long one wraps.
+4. **Items** — The items: a native slot holding the Radio.Row instances, three by default. A designer adds, removes and reorders rows in place.
+5. **Row1** — The first option, always present; it fills the group's width and is selected when its value is the group's value.
+6. **Row2** — The second default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
+7. **Row3** — The third default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
+8. **Message** — The group's validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group's, so it shows the error icon and text color. Fills the group's width, so a long message wraps.
 
 ## Styles
 
@@ -58,7 +60,7 @@ Use to choose exactly one of 2 to 7 mutually exclusive, all-visible options wher
 - **Focus:** Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).
 - **Screen readers:** radiogroup (role="radiogroup" on the container, or a native \<fieldset>) with aria-labelledby pointing at the FieldLabel; each row is a native \<input type="radio"> sharing the group's name
 
-  Prefer role="radiogroup" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.
+  Prefer role="radiogroup" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.
 
 ### WCAG
 
@@ -81,7 +83,7 @@ The group label names the decision; the rows carry the short options. Group erro
 
 - **Labels:** The group label names the decision or asks the question ("Shipping method", "How should we contact you?"), abstracting the shared word up so its rows read the short remainder ("Standard", "Express", "Overnight"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.
 - **Errors:** Group-level and specific — "Select a shipping method", stating what is wrong and how to fix it (SC 3.3.3), never "Invalid". The group sets status=error on every option (the danger ring on each) and shows the message once, under the options.
-- **Empty states:** The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data. If a "None" option would corrupt the data model, the choice belongs in a clearable Select instead.
+- **Empty states:** The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data. If the data has no place for "None", save it as no answer.
 
 ### What it holds
 
@@ -89,12 +91,13 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
+| `description` | `text` | — | `wrap`: wraps onto more lines |
 | `items` | `items`: `radio-row`, 1 or more | — | — |
 
 ## Related components
 
 - **Built from:** `radio-row`, `field-label`, `field-message`
-- **Instead, consider:** `checkbox-group`, `select`, `switch-row`, `segmented-control`, `tag`, `slider`
+- **Instead, consider:** `checkbox-group`, `select`, `switch-row`, `segmented-control`, `tag`, `slider`, `choice-tile-group`
 - **Often used with:** `radio-control`
 - **Replaces:**
   - a bare set of \<input type="radio"> with no shared label or group wiring
@@ -113,6 +116,7 @@ Write to the length given; past it, the last column says what the component does
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `label` | string \| node | — | yes | The group heading, rendered as the nested FieldLabel and the group's accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), so each row can be short ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen. |
+| `description` | node | — | no | Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option. |
 | `items` | slot of `radio-row`, 1 or more | — | yes | The options, each a Radio.Row, in order. Three by default; a designer adds, removes and reorders them in place. |
 | `value` | string | — | no | The controlled scalar selected option value — exactly one, where Checkbox.Group owns an array. The group owns it; each row's checked appearance is derived (checked = (value === row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form. |
 | `defaultValue` | string | — | no | Uncontrolled initial selection — a single option value. Start empty (unset) to force a deliberate choice; pre-select only where a genuinely safe recommended default exists, and never pre-select a consent-shaped option. |
@@ -121,14 +125,14 @@ Write to the length given; past it, the last column says what the component does
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the group — the label's type and every row (control circle, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form. |
 | `name` | string | — | yes | The shared control name — load-bearing here, not a submission convenience: it is what enforces browser-level exclusivity across the set, so every group sets one. An individual option never sets its own, which would break exclusivity outright. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error passes to every option, which draws the danger ring on each, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. A radio is never invalid on its own, so this is the only place to set it. |
-| `validationMessage` | string \| node | — | no | The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select a shipping method", never "Invalid". |
+| `validationMessage` | string \| node | — | no | The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): "Select a shipping method", never "Invalid". |
 | `disabled` | boolean | `false` | no | Disables the whole set — every row's input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -136,6 +140,8 @@ The token names here are the ones the default brand settings bind. A brand's own
 | --- | --- | --- |
 | `container` | frame | every member |
 | `container/label` | instance | every member |
+| `container/descriptionCell` | frame | every member |
+| `container/descriptionCell/description` | text | every member |
 | `container/items` | slot | every member |
 | `container/items/row1` | instance | every member |
 | `container/items/row2` | instance | every member |
@@ -153,6 +159,7 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container/descriptionCell` | `space.050` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=small**
@@ -160,6 +167,7 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container/descriptionCell` | `space.050` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=large**
@@ -167,11 +175,34 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container/descriptionCell` | `space.050` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.0` | — | — | — | — |
+
+### Type
+
+Keyed by `size`.
+
+| Members | Part | Text style |
+| --- | --- | --- |
+| size=medium | `container/descriptionCell/description` | `type.body.xs.default` |
+| size=small | `container/descriptionCell/description` | `type.body.xs.default` |
+| size=large | `container/descriptionCell/description` | `type.body.sm.default` |
 
 ### Color
 
 Keyed by `status`.
+
+**status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
 
 ### Nesting and properties
 
@@ -184,6 +215,8 @@ Keyed by `status`.
 
 | Property | Type | Default |
 | --- | --- | --- |
+| `description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
 | `items` | slot | — |
 
 ---

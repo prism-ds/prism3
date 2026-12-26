@@ -19,7 +19,7 @@
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
-import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
+import { contrastOnSurface, resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
 import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
 import { ICON_SIZE_USE, iconSizeUse, sizeHeightUse } from './scale';
 
@@ -96,6 +96,7 @@ const genMeaning = (group: string, variant: string): string => {
   if (group === 'background') return 'Page background';
   // #6002: the panel over the scrim is not a card, and its own `avoid_when` says so.
   if (group === 'foreground' && variant === 'raised') return 'Surface for a dialog, menu or other panel that opens over the page';
+  if (group === 'foreground' && variant === 'selected') return 'Which option is selected on a track';
   if (group === 'foreground') return 'Surface for cards, panels and other containers';
   if (group === 'text' || group === 'icon') return 'Content hierarchy / reading emphasis';
   if (group === 'border') return 'Separation / structure';
@@ -298,6 +299,8 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
     if (variant === 'raised') return { when_to_use: `The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is ${ctx.liftsInDark ? 'one step lighter than the card surface' : 'always the card surface'}, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.`, avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
+    // #5483 (owner 1 A): the pill on a recessed track.
+    if (variant === 'selected') return { when_to_use: 'The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track\'s own color.', avoid_when: 'Do not use for a card (use `foreground.primary`), a dialog or menu (use `foreground.raised`), or a selected row or tag (use `interactive.primary.subtle-fill.selected`).', carries: ['text.primary'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
     if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, page_note: backdropNote(ctx, `foreground.${variant}`, `text.${i}`), carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
@@ -466,6 +469,10 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
       : `The fill of a filled ${c} interactive element — buttons, controls, selectable rows${sc(state)}.`;
     return { when_to_use: `${lead}${note}`, avoid_when: `Do not use for ${other}, or for outline/text appearances (use ${q(`interactive.${c}.text.*`)} or ${q(`interactive.${c}.border.*`)}).`, ...(rest ? { carries: [onFill] } : {}) };
   }
+  // The exact brand color's own roles (#5976): only a brand whose light fill keeps its color as entered has them.
+  if (slot === 'fill-edge') return { when_to_use: `The edge of a filled ${c} button. In light the fill keeps the brand color as entered, which can be too bright to see on the page, so this edge marks its shape. It is transparent where the fill stands out on its own.`, avoid_when: `Do not leave it off a filled ${c} button, and do not use it on an outline control (use ${q(`interactive.${c}.border.*`)}).` };
+  if (slot === 'selected-fill') return { when_to_use: `The fill of a selected ${c} control — a checked box, a radio dot, a switch that is on${sc(state)}. At rest it is ${q(`interactive.${c}.fill.selected`)}.`, avoid_when: `Do not use on a button — use ${q(`interactive.${c}.fill.*`)}.` };
+  if (slot === 'on-selected-fill') return { when_to_use: `The mark on a selected ${c} control — a check, a dash or a switch's thumb.`, avoid_when: `Do not use on a filled button — use ${q(`interactive.${c}.on-fill`)}.`, sits_on: [`interactive.${c}.fill.selected`] };
   if (slot === 'on-fill') return { when_to_use: `The label, icon or mark placed on a filled ${c} interactive element.`, avoid_when: `Do not use on the page or on outline controls — use ${q(`interactive.${c}.text.*`)}.`, sits_on: [`interactive.${c}.fill.rest`] };
   // text and icon (AI/A-15: the icon slot had no branch and fell through to the generic fallback) —
   // the ink of an outline or text control, with its surface list computed like every other ink's.
@@ -507,6 +514,9 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
   // relations are `tracks`, not `sits_on` / `carries`: those two are legibility pairs gated opaque-on-opaque,
   // and a wash is neither ink nor an opaque ground. It follows its fill, and its state label is measured on it.
   if (slot === 'subtle-fill') {
+    // #5483 (owner 2 A): neutral controls take the plain neutral wash on a solid-tint brand too, so nothing Prism3 draws binds
+    // the neutral tint, and its entry points at the wash.
+    if (c === 'neutral') return { when_to_use: `The neutral fill at a set opacity, laid over ${q('background.primary')}. Neutral controls use ${q('interactive.neutral.overlay.*')} instead, which shows on every surface.`, avoid_when: `Do not use for hover, pressed or selected on a neutral control (use ${q('interactive.neutral.overlay.*')}) or as an opaque fill (use ${q('interactive.neutral.fill.*')}).`, ...(ctx.has(`inverse.interactive.neutral.subtle-fill.${state}`) ? { page_note: `On an inverse band, use ${q('inverse.interactive.neutral.overlay.*')}.` } : {}), tracks: ['interactive.neutral.fill.rest'] };
     const ink = `interactive.${c}.text.${state === 'selected' ? 'pressed' : state ?? 'hover'}`;
     // SELECTED is the one state with two users (2026-09-29): an outline or text control on a solid-tint brand, and a
     // control the user selects in place (a select tag) on every brand that has an outline fill. Each keeps its own
@@ -740,6 +750,8 @@ const floorGroups = (floors: [string, number][]): { min: number; modes: string[]
 };
 const contrastRequirement = (role: string, token: string, floors: [string, number][], compositedOver?: string | string[], wash = !!compositedOver): string => {
   const groups = floorGroups(floors.filter(([, min]) => min > 0));
+  // A mode where the role holds no minimum (#5976: a fill whose edge holds it) is not one the sentence can claim.
+  const every = floors.every(([, min]) => min > 0);
   const first = groups[0];
   const rest = groups.slice(1);
   // "…, and 4.5:1 in hc-light and hc-dark" — the last group takes the "and"; any between take a comma.
@@ -749,10 +761,10 @@ const contrastRequirement = (role: string, token: string, floors: [string, numbe
   const behind = compositedOver ? ` composited over ${listOr([compositedOver].flat())}` : '';
   if (compositedOver && wash) {
     const head = `MUST keep \`${token}\` at ${minText(first.min)} or more on \`${role}\`${behind}`;
-    return rest.length ? `${head} in ${modeList(first.modes)}${tail((n) => `at ${minText(n)} or more`)}.` : `${head}, in every mode.`;
+    return rest.length ? `${head} in ${modeList(first.modes)}${tail((n) => `at ${minText(n)} or more`)}.` : every ? `${head}, in every mode.` : `${head}, in ${modeList(first.modes)}.`;
   }
   const head = `MUST clear ${minText(first.min)} against \`${token}\`${behind}`;
-  return rest.length ? `${head} in ${modeList(first.modes)}${tail(minText)}.` : `${head} in every mode.`;
+  return rest.length ? `${head} in ${modeList(first.modes)}${tail(minText)}.` : every ? `${head} in every mode.` : `${head} in ${modeList(first.modes)}.`;
 };
 
 /** A thin-tier entry (AI/D-1): identity, purpose and resolution, and the per-mode values when a mode
@@ -926,6 +938,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
   for (const m of modes) for (const [k, r] of Object.entries(m.roles)) (byRole[k] ??= {})[m.mode] = r;
   const known = (r: string) => r in byRole;
   const modeNames = modes.map((m) => m.mode);
+  const lightRoles = modes.find((m) => m.mode === 'light')?.roles ?? {};
   // #6001: a surface role laid down as a tint (`foreground.<status>-subtle` in dark). A wash that states its own pair
   // (`ink-on-composite`) already names its ground, so it is not one of these.
   const seeThroughModes = (role: string): string[] => modeNames.filter((m) => {
@@ -1064,8 +1077,12 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     }
     for (const c of second) {
       const min = `${c.min}:1`;
-      const ratio = floorRatio(contrast(hexToRgb(light.hex), hexToRgb(c.partnerHex)));
       const wash = seeThroughModes(roleKey).length > 0;
+      // #6413: a see-through tint is measured as it shows: the worst of the surfaces it is held over, never its own full color.
+      const tint = seeThroughModes(roleKey).includes('light') ? roleKey : seeThroughModes(c.token).includes('light') ? c.token : undefined;
+      const ratio = floorRatio(tint
+        ? contrastOnSurface(hexToRgb(tint === roleKey ? c.partnerHex : light.hex), lightRoles, tint, theme.colorFormat)
+        : contrast(hexToRgb(light.hex), hexToRgb(c.partnerHex)));
       const over = wash || seeThroughModes(c.token).length ? [...QUIET_STATUS_GROUNDS] : undefined;
       (ai.contrast_with ??= []).push({ token: c.token, min, ratio, ...(over ? { composited_over: over } : {}), requirement: contrastRequirement(roleKey, c.token, c.floors, over, wash) });
     }
@@ -1263,10 +1280,10 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     const inks = [{ ink: 'white', worst: g.worstOnWhite }, { ink: 'black', worst: g.worstOnBlack }];
     const holds = inks.filter((x) => x.worst >= 4.5), drops = inks.filter((x) => x.worst < 4.5);
     const avoid = !drops.length
-      ? `White and black text both clear 4.5:1 at every sampled point (${r2(g.worstOnWhite)}:1 and ${r2(g.worstOnBlack)}:1 at worst); add a scrim for any other ink.`
+      ? `White and black text both clear 4.5:1 everywhere on the gradient (${r2(g.worstOnWhite)}:1 and ${r2(g.worstOnBlack)}:1 at worst); add a scrim for any other ink.`
       : holds.length
-        ? `Do not set ${drops[0].ink} body text directly on it — it drops to ${r2(drops[0].worst)}:1 at the worst sampled point, below 4.5:1. ${cap(holds[0].ink)} text clears ${r2(holds[0].worst)}:1 at every sampled point; use ${holds[0].ink} ink, or a scrim or solid container for ${drops[0].ink}.`
-        : `Do not set body text directly on it — white text drops to ${r2(g.worstOnWhite)}:1 and black text to ${r2(g.worstOnBlack)}:1 at the worst sampled point, below 4.5:1. Use a scrim or a solid container.`;
+        ? `Do not set ${drops[0].ink} body text directly on it — it drops to ${r2(drops[0].worst)}:1 at its worst point, below 4.5:1. ${cap(holds[0].ink)} text clears ${r2(holds[0].worst)}:1 everywhere on the gradient; use ${holds[0].ink} ink, or a scrim or solid container for ${drops[0].ink}.`
+        : `Do not set body text directly on it — white text drops to ${r2(g.worstOnWhite)}:1 and black text to ${r2(g.worstOnBlack)}:1 at its worst point, below 4.5:1. Use a scrim or a solid container.`;
     gradient[`gradient.${g.name}`] = {
       $description: nodeAt(`gradient.${g.name}`)?.$description ?? `Brand gradient — ${g.kind}${g.kind === 'linear' ? ` ${g.angle}°` : ` ${g.shape}`}, ${g.stops.length} stops.`,
       // AI/B-2: how the gradient materializes in Figma is host detail; it lives in the token's own

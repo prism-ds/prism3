@@ -187,6 +187,8 @@ const main = async () => {
     const c = await run1(on, noAr as typeof INSTALLED);
     const gone = c.r!.pf.unavailable.map((x) => x.face).sort();
     ok(!c.err && J(gone) === J(['Bold', 'Medium', 'Regular', 'Semi Bold'].map((s) => `Noto Sans Arabic|${s}`)), `#5510 C: a missing Arabic font is reported by name, once per cut it needs, and the theme still applies (${c.err}, ${J(gone)})`);
+    ok(c.r!.brandFonts.some((x) => x.brand === 'brand-b' && x.family === 'Noto Sans Arabic' && J(x.styles) === '["Regular"]'),
+      `#5510 C: the missing-font notice names Brand B's limited Arabic cut (${J(c.r!.brandFonts)})`);
     const mode = withArabic({ ...off, customModes: [...(off.customModes ?? []), { name: 'promo', base: 'light' }], modeLevers: { ...off.modeLevers, promo: { families: { display: 'Urbanist' } } } } as BrandInput);
     const d = await run1(mode);
     ok(!d.err && d.f.loaded.has('Urbanist|Bold'), `#5510 C: a custom mode's own font is still loaded (${d.err})`);
@@ -254,10 +256,32 @@ const main = async () => {
       await apply(b, f);
       const { catalog } = await readCatalog(f as any, () => f.getLocalTextStylesAsync());
       const plan = planStyleGuide(catalog, null);
-      return { list: plan.tables.map((t) => [t.page, t.title, t.rows.length, t.columns.join()]), notes: plan.notes, sizes: plan.tables.find((t) => t.type === 'typography')!.rows.map((r) => [r.name, r.cells.map((c) => c.value.split(' /')[0]), r.extra?.[0]?.value]) };
+      return { list: plan.tables.map((t) => [t.page, t.title, t.rows.length]), notes: plan.notes, ...Object.fromEntries([['sizes', undefined], ['arabic', 'Arabic']].map(([k, script]) => [k, plan.tables.find((t) => t.type === 'typography')!.rows.map((r) => [r.name, r.cells.filter((c) => c.script === script).map((c) => c.value.split(' /')[0])])])) } as { list: unknown[][]; notes: readonly string[]; sizes: [string, string[]][]; arabic: [string, string[]][] };
     };
     const [a, b] = [await tables(off), await tables(on)];
-    ok(a.list.length > 0 && J(a.list) === J(b.list) && JSON.stringify(a) === JSON.stringify(b), `#5510 F: with Arabic on, the guide draws the tables, columns and Latin sizes it drew before (${J(b.list.filter((x) => !a.list.some((y) => J(x) === J(y))))})`);
+    ok(a.list.length > 0 && J(a.list) === J(b.list) && J([a.notes, a.sizes]) === J([b.notes, b.sizes]), `#5510 F: with Arabic on, the guide draws the tables and Latin sizes it drew before (${J(b.list.filter((x) => !a.list.some((y) => J(x) === J(y))))})`);
+    ok(a.arabic.every(([, c]) => !c.length) && b.arabic.length > 0 && b.arabic.every(([, c]) => c.length > 0), `#5818 F: and each text style shows its Arabic beside it, which a file without Arabic doesn't (${J(b.arabic.find(([, c]) => !c.length) ?? b.arabic[0])})`);
+  }
+
+  // ── G  THE HEAVIEST WEIGHT (owner decision 2026-12-22, Q-RC5 A) ────────────────────────────────
+  // Prism3's Brand B holds `max` at 400 for headings, so its Arabic headings draw Regular; its `strong` is still 600.
+  for (const [route, run] of [['Apply Theme', apply], ['the agent paste', paste]] as const) {
+    console.log(`G — ${route}`);
+    const arabic = (f: FileShim, n: string, brand: string): unknown => drawn(f, n, { script: 'arabic', brand }).cut;
+    const each = (f: FileShim): string => J(['display/3xl/max', 'title/xl/max', 'body/md/strong'].map((n) => BRANDS.map((brand) => arabic(f, n, brand))));
+    const f = fileWith();
+    const { err } = await run(on, f);
+    ok(!err && each(f) === J([['Bold', 'Regular'], ['Bold', 'Regular'], ['SemiBold', 'SemiBold']]),
+      `#5510 G ${route}: Brand B's Arabic headings stop at its heaviest weight, and its bold body stays level with Latin (${err} ${each(f)})`);
+    // A limit of 600, a cut two fonts spell two ways, and one a font lacks: Brand B's twin is written as the font has it.
+    const at600 = structuredClone(on);
+    for (const m of ['brand-b-light', 'brand-b-dark']) { at600.modeLevers![m as 'dark']!.weights = { max: 600 }; at600.modeLevers![m as 'dark']!.families = {}; }
+    const g = fileWith();
+    const spelled = await run(at600, g);
+    ok(!spelled.err && arabic(g, 'display/3xl/max', 'brand-b') === 'SemiBold', `#5510 G ${route}: Brand B's limited cut is spelled the Arabic font's way (${spelled.err} ${J(arabic(g, 'display/3xl/max', 'brand-b'))})`);
+    const h = fileWith({ ...INSTALLED, 'Noto Sans Arabic': ['Regular', 'Bold'] });
+    const lacked = await run(at600, h);
+    ok(!lacked.err && arabic(h, 'display/3xl/max', 'brand-b') === 'Bold', `#5510 G ${route}: a limited weight the Arabic font lacks takes the nearest, as Latin does (${lacked.err} ${J(arabic(h, 'display/3xl/max', 'brand-b'))})`);
   }
 
   console.log(`\nplugin script layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

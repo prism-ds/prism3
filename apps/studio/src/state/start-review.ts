@@ -36,7 +36,22 @@ export const START_COPY = {
   saveScan: 'Save the scan',
   // #5345 (the start dialog's sources, now Start's): the color, example and design.md cards. "Start from a color" and the
   // examples' line are the owner's DRAFT list (comment 7795302498); the design.md card keeps the dialog's title.
-  fromColor: 'Start from a color',
+  // Q-FR2 A (the owner, 2026-12-24; the drawing in "The first run and the Components page"): with no brand open the brand color
+  // leads and the other ways in are one quiet list. Every string here is DRAFT. The web has no Figma file to add a brand to.
+  lead: (host: 'figma' | 'web'): string => (host === 'figma' ? 'Make a brand, then add it to this file.' : 'Make a brand, then export it.'),
+  fromColor: 'Start from your brand color',
+  colorHint: 'Prism3 builds the shades, text colors and components from it. Everything can be changed later.',
+  others: 'Other ways to start',
+  importHint: 'A brand brief saved from Prism3.',
+  pasteInstead: 'Paste',
+  blank: 'Start blank',
+  blankHint: 'Gray, with every setting at its default.',
+  fromFileHint: 'Reads the colors, type and spacing already in it.',
+  noFrames: 'This file has no frames to read yet.',
+  chooseScan: 'Scan…',
+  preview: 'Preview in this color',
+  previewOf: 'A button, a text field, a tag and seven shades in this color.',
+  previewCancel: 'Cancel', previewContinue: 'Continue', previewTag: 'Tag', previewField: 'Text field',
   examples: 'Explore an example',
   // Q5484.6 A: what choosing one does today. Each sentence is said only where it is true: with no brand open there is none to
   // replace, and the web has no Figma file.
@@ -79,6 +94,10 @@ export const START_COPY = {
   refused: (why: string): string => `The engine refused this draft: ${why}`,
   scanFailed: (why: string): string => (why ? `The scan stopped: ${why}` : 'The scan stopped'),
   notAReport: (why: string): string => `This file is not a scan Prism3 can read: ${why}`,
+  // #4869, DRAFT for the owner: the web fetches the review as a file of its own. It could not be had; and it came from a newer
+  // Studio than the page that is open.
+  reviewMissing: 'The review didn’t load. Check your connection, then open the scan again.',
+  reviewOutdated: 'The review didn’t load. Reload the page, then open the scan again.',
   scanAgain: 'Scan again',
   startOver: 'Start over',
   // #6061: DRAFT for the owner.
@@ -166,7 +185,11 @@ export const overviewOf = (r: FileFactsReport): Overview => {
     return { key, label, distinct: new Set(raw.map(valueOf)).size, uses, bound: all.reduce((n, x) => n + x.layers, 0) - uses, share: 0 };
   }).filter((g) => g.uses > 0);
   const raw = groups.reduce((n, g) => n + g.uses, 0);
-  for (const g of groups) g.share = Math.round((100 * g.uses) / raw);
+  // Whole percents that add up to 100: each rounded down, then the points left over to the largest remainders, in order.
+  const over = (g: OverviewGroup): number => (100 * g.uses) % raw;
+  for (const g of groups) g.share = Math.floor((100 * g.uses) / raw);
+  let left = groups.length ? 100 - groups.reduce((n, g) => n + g.share, 0) : 0;
+  for (const g of [...groups].sort((a, b) => over(b) - over(a))) if (left-- > 0) g.share++;
   return { raw, distinct: groups.reduce((n, g) => n + g.distinct, 0), pages: r.coverage.pages, groups };
 };
 /** A category's share for the legend: `<1%` for a share that rounds to nothing. */
@@ -279,6 +302,25 @@ const roleHex = (input: BrandInput, role: string): string => {
   return m.roles[role]?.hex ?? '#000000';
 };
 const firstFamily = (f: string | readonly string[] | null | undefined): string | null => (typeof f === 'string' ? f : f?.[0] ?? null);
+/** What Start's preview draws of a brand that isn't chosen yet (Q-FR2 A): its light mode, whatever the panel's own theme is. */
+export type BrandPreview = { readonly surface: string; readonly text: string; readonly hint: string; readonly fill: string; readonly onFill: string; readonly ink: string; readonly edge: string; readonly field: string; readonly tag: string; readonly tagInk: string; readonly shades: readonly string[] };
+const SHADES = [25, 100, 300, 450, 600, 750, 950];
+export const brandPreview = (input: BrandInput): BrandPreview | null => {
+  try {
+    const theme = brandTheme(input), roles = resolveAllModes(theme)[0].roles;
+    const hex = (role: string): string => roles[role].hex;
+    const steps = theme.palettes.find((p) => p.palette === 'primary')!.steps;
+    return {
+      surface: hex('background.primary'), text: hex('text.primary'), hint: hex('text.secondary'),
+      fill: hex('interactive.primary.fill.rest'), onFill: hex('interactive.primary.on-fill'), ink: hex('interactive.primary.text.rest'), edge: hex('interactive.primary.border.rest'),
+      field: hex('field.border.rest'), tag: hex('foreground.brand-subtle'), tagInk: hex('text.brand'),
+      shades: SHADES.map((n) => steps.find((x) => x.num === n)!.hex),
+    };
+  } catch {
+    return null;
+  }
+};
+
 /** The pinned preview's colors in the draft theme's first mode: the page, its text, and the main action. `null` when
  *  the engine refuses the draft. */
 export const previewOf = (input: BrandInput): PreviewColors | null => {

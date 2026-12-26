@@ -45,7 +45,7 @@ import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
   iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageKeyOf, pageSteps, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rolesIn,
   setBandPalette, setBandStep, setCenter, gradientLine, ownGradients, setGradientsOn, setRowOverride, setStopPalette, setStopPosition, setStopStep,
-  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, setInverseTier, setSurfaceBase, setSurfaceTier, stepHex, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
+  SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, groundHexOf, setInverseTier, setSurfaceBase, setSurfaceTier, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
 } from '../state/fills-input';
 import { GLASS_NAME_HINT, GLASS_SOURCES, addGlassRole, glassLabel, glassNameRefusal, readGlassRoles, removeGlassRole, setGlassAlpha, setGlassSource, sourceOf } from '../state/glass-input';
@@ -55,8 +55,11 @@ import type { BlockKey } from '../state/component-groups';
 import { leverHook } from '../levers/controls';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
+import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
+import { tokenNote } from '../ui/token-line';
+import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
+import { baselineRoleOf, unoverridden } from '../state/interactive-input';
 import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'fills')!;
@@ -80,7 +83,23 @@ const GRADIENTS_OFF = {
 } as const;
 
 /** Something drawn that search can hide and a refusal can mark. */
-type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement };
+type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement; changed?: boolean; below?: boolean; open?: boolean };
+
+/** A row's name on its own, away from its section's title: "Primary border", "Danger icon, inverse", "Icon on brand",
+ *  "Primary foreground". A label that already says what it is ("Field border") is left as it is. */
+const pickerName = (r: FillRow): string => {
+  const kind = /(?:^|\.)(border|icon)\./.exec(r.role)?.[1] ?? (/(?:^|\.)foreground\.(primary|secondary|tertiary)$/.test(r.role) ? 'foreground' : undefined);
+  let name = r.label;
+  if (kind && !name.toLowerCase().includes(kind)) {
+    name = name.startsWith('On ') ? `${kind.charAt(0).toUpperCase()}${kind.slice(1)} on ${name.slice(3)}` : name.replace(/^(\w+)/, `$1 ${kind}`);
+  }
+  return r.role.startsWith('inverse.') && !/inverse/i.test(name) ? `${name}, inverse` : name;
+};
+/** The plain name of the text color an icon follows, as it reads inside a sentence. An inverse one says so. */
+const plainNameOf = (role: string): string => {
+  const l = [...TEXT_ROWS, ...FILL_ROWS].find((r) => r.role === role)?.label ?? role;
+  return `${l.charAt(0).toLowerCase()}${l.slice(1)}${role.startsWith('inverse.') ? ', inverse' : ''}`;
+};
 
 /** The hook a fill or text row carries for `role`, and its picker button's. */
 const rowHook = (role: string): string => `fill-row-${role.replace(/\./g, '-')}`;
@@ -98,6 +117,10 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   /** True while the Gradients switch asks before it takes the brand's own gradients out (#6058). */
   let confirmGradients = false;
   let items: Item[] = [];
+  /** The background rows, which one lever block holds, so each is counted and filtered on its own (#5484). */
+  let surfLeaves: Leaf[] = [];
+  /** Which rows show: every one, what a person changed, or what is below its contrast floor. */
+  let show: Show = 'all';
   /** The open picker's focus, by role, from the last draw. */
   const pickers = new Map<string, () => void>();
   /** A glass fill being named (#3106, Q827 A): null while there is none, else the name typed so far, kept across
@@ -137,15 +160,20 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const roles = rolesIn(m);
     const cur = brandState.surfaces?.[m];
     const nPal = inMode('neutral', m);
-    const named = (s: { palette: string; step: string }): string => (s.step === 'white' ? 'White' : s.step === 'black' ? 'Black' : `${s.palette} ${s.step}`);
     const rampOf = (p: string): StepPickerOpts['palettes'][number] => ({ palette: p, steps: (theme.palettes.find((x) => x.palette === p)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) });
+    /** `role` with the mode's own `field` cleared, as Reset clears it. The set contrast floor goes too: Reset drops one
+     *  the page can no longer hold (Q69 A), and the engine would refuse it here. */
+    const automaticSurface = (field: string, role: string): string => resolvedShade(baselineRoleOf(role, m, (t) =>
+      ({ ...t, surfaces: { ...t.surfaces, [m]: { ...t.surfaces?.[m], [field]: undefined, floorStep: undefined } } })));
     /** One background row (QA-B1): the swatch, the name with its token under it (a `label` for the button, so the
      *  control is named by what it sets), the button that opens the step picker (owner decision Q45), and the
      *  picker under the row while it is open. `key` is the picker's slot in `openRole`. `info` adds the row's own
      *  info button beside its name, its note drawn under the row (QA-B6). */
-    const surfRow = (o: { key: string; id: string; hk: string; label: string; token: string | null; rowRole: string; hex: string; now: string;
-      full?: string; follows?: string | null; info?: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'role'> & { role?: string } }): HTMLElement => {
+    const surfRow = (o: { key: string; id: string; hk: string; label: string; token: string | null; rowRole: string; hex: string; changed: boolean; shade: string; info?: string;
+      /** Its key under `surfaces.<mode>`: what Automatic is once changed is read with it cleared. */
+      field: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'name' | 'token'> }): HTMLElement => {
       const wrap = h('div', 'p3-fillrow-wrap');
+      const val = rowValue(o.changed, o.shade);
       // Every row is the one grid: swatch, name, and the picker on the right (#2179: the contrast floor's picker sat
       // under its name).
       const row = hook(h('div', 'p3-fillrow'), 'surface-row');
@@ -153,7 +181,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       const sw = h('span', 'p3-fill-sw');
       sw.dataset.content = '';
       sw.style.background = o.hex;
-      // The name with its token under it is the shared `tokenLabel` (QA-B2, #2041), a `label` for the button. A row with
+      // The name with its token under it is the shared `plainLabel` (QA-B2, #2041), a `label` for the button. A row with
       // its own info button (the contrast floor, a setting with no token) keeps a wrapper: its label first, the button
       // beside it.
       let nm: HTMLElement;
@@ -170,7 +198,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
           line.append(t.button);
         }
         nm.append(line);
-      } else nm = tokenLabel(o.token, o.label, o.id);
+      } else nm = plainLabel(o.token, o.label, o.id);
       const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), o.hk);
       btn.type = 'button';
       btn.id = o.id;
@@ -179,9 +207,10 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       // The accessible name starts with the visible label, word for word (WCAG 2.5.3). An Auto floor on a tier's step adds
       // the role it follows (owner, option 1 on #2193): "Contrast floor, Light: Auto · neutral 050, follows
       // background.secondary. Pick a step". `full` is the tooltip (FL1 A: the floor's full sentence, or its step).
-      btn.setAttribute('aria-label', `${o.label}, ${modeLabel(currentMode)}: ${o.now}${o.follows ? `, follows ${o.follows}` : ''}. Pick a step`);
-      if (o.full) btn.title = o.full;
-      btn.append(h('span', 'p3-btn-label', o.now), glyph('chev'));
+      btn.setAttribute('aria-label', `${o.label}, ${modeLabel(currentMode)}: ${val.full}. Pick a step`);
+      btn.title = val.full;
+      if (o.changed) btn.dataset.changed = 'true';
+      btn.append(h('span', 'p3-btn-label', val.text), glyph('chev'));
       btn.disabled = !editable;
       btn.onclick = () => {
         const opening = openRole !== o.key;
@@ -193,11 +222,13 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       wrap.append(row);
       if (tip) wrap.append(tip);
       if (open) {
-        const pk = stepPicker({ role: o.token ?? o.label, ...o.picker, modeLabel: modeLabel(currentMode),
+        const pk = stepPicker({ name: `${o.label} background`, ...(o.token ? { token: `color.${o.token}` } : {}), ...o.picker, modeLabel: modeLabel(currentMode),
+          ...(o.changed ? { autoShade: automaticSurface(o.field, o.rowRole) } : {}),
           onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${o.id}`)?.focus(); } });
         wrap.append(pk.el);
         pickers.set(o.key, pk.focusCurrent);
       }
+      surfLeaves.push({ el: wrap, changed: o.changed, below: false, open });
       return wrap;
     };
     /** A background tier (#1972): unset, it reads Auto and the step the engine derived (the ladder's own); a pick
@@ -212,8 +243,8 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       const at = stepOfPath(res?.path);
       const fixed = res?.path?.split('.').pop() ?? '';
       return surfRow({
-        key: `surface:${tier}`, id: `p3-surf-${tier}`, hk, label, token, rowRole: token, hex: res?.hex ?? '#ffffff',
-        now: set ? named(set) : `Auto · ${at ? named(at) : fixed}`,
+        key: `surface:${tier}`, id: `p3-surf-${tier}`, hk, label, token, rowRole: token, field: tier, hex: res?.hex ?? '#ffffff',
+        changed: set != null, shade: shadeName(set ?? at ?? { palette: '', step: fixed }),
         picker: {
           palettes,
           current: set ?? (at ? { palette: at.palette, step: at.step } : fixed === 'white' || fixed === 'black' ? { palette: nPal, step: fixed } : null),
@@ -232,13 +263,17 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // picker (Q45). No Auto: an unset base reads as the step the engine resolves (dark's is neutral 900, #5792). A pick writes the key exactly as the Page
     // control wrote it (`setSurfaceBase`).
     const baseKey = cur?.base != null ? pageKeyOf(cur.base) : stepOfPath(roles[SURFACE_TOKENS.base]?.path)?.step ?? (family === 'dark' ? 'black' : 'white');
+    // Set by hand when it isn't the page the mode starts on. Reset clears it (#5484, Q-CT4 A); it had no way back (Q21, Q45).
+    const baseChanged = cur?.base != null && baseKey !== (family === 'dark' ? '900' : 'white');
     def.append(surfRow({
-      key: 'surface:base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
-      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', now: baseKey === 'white' ? 'White' : baseKey === 'black' ? 'Black' : `${nPal} ${baseKey}`,
+      key: 'surface:base', field: 'base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
+      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', changed: baseChanged,
+      // A page on another palette (#5976) names that palette, not the grays.
+      shade: shadeName(typeof cur?.base === 'object' ? { palette: cur.base.palette, step: baseKey.slice(cur.base.palette.length + 1) } : { palette: nPal, step: baseKey }),
       picker: {
         palettes: [{ palette: nPal, steps: pageSteps() }], current: { palette: nPal, step: baseKey },
-        against: null, overridden: false, auto: false,
-        onPick: (_p, step) => edit('surfaces', () => setSurfaceBase(m, step)), onAuto: () => {},
+        against: null, overridden: baseChanged,
+        onPick: (_p, step) => edit('surfaces', () => setSurfaceBase(m, step)), onAuto: () => edit('surfaces', () => setSurfaceBase(m, undefined)),
       },
     }));
     for (const [tier, label] of [['secondary', 'Secondary'], ['tertiary', 'Tertiary']] as const) {
@@ -264,8 +299,8 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // The stored step is a number (`50`); the ramp's key is padded (`050`).
     const bandKey = band.step == null ? null : curSteps.find((s) => Number(s) === Number(band.step)) ?? band.step;
     inv.append(surfRow({
-      key: 'surface:band', id: 'p3-surf-bandstep', hk: 'surface-band-step-pick', label: 'Inverse primary', token: SURFACE_TOKENS.inverseBase, rowRole: SURFACE_TOKENS.inverseBase,
-      hex: roles[SURFACE_TOKENS.inverseBase]?.hex ?? '#000000', now: bandKey == null ? `Auto · ${band.palette} ${bandAuto}` : `${band.palette} ${bandKey}`,
+      key: 'surface:band', field: 'inverseBase', id: 'p3-surf-bandstep', hk: 'surface-band-step-pick', label: 'Inverse primary', token: SURFACE_TOKENS.inverseBase, rowRole: SURFACE_TOKENS.inverseBase,
+      hex: roles[SURFACE_TOKENS.inverseBase]?.hex ?? '#000000', changed: bandKey != null, shade: shadeName({ palette: band.palette, step: bandKey ?? bandAuto }),
       picker: {
         palettes: [rampOf(band.palette)], current: { palette: band.palette, step: bandKey ?? bandAuto },
         against: null, overridden: bandKey != null,
@@ -299,7 +334,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     }
     // #3093: the panel over the scrim follows it. A section draws its first item, so the block and the row share one box.
     const raised = raisedRow();
-    const item: Item = { el: b.el, said: `${b.said} scrim ${SCRIM_ROLE}`, key: 'scrimStrength', block: b };
+    const item: Item = { el: b.el, said: `${b.said} scrim ${SCRIM_ROLE}`, key: 'scrimStrength', block: b, changed: leverChanged('scrimStrength') };
     if (!raised) return [item];
     const box = hook(h('div', 'p3-fillrows'), 'scrim-rows');
     box.append(b.el, raised.el);
@@ -315,7 +350,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const c = choice(L?.label ?? 'Controls sit on', 'interactive-ground-choice', opts, (v) => edit('interactiveGround', () => setInteractiveGround(v)));
     c.set(brandInteractiveGround());
     b.ctl.append(c.el);
-    return [{ el: b.el, said: `${b.said} controls interactive ground page floor`, key: 'interactiveGround', block: b }];
+    return [{ el: b.el, said: `${b.said} controls interactive ground page floor`, key: 'interactiveGround', block: b, changed: leverChanged('interactiveGround') }];
   };
 
   /** #3093: the panel over the scrim, `foreground.raised`, read-only: a fill row's swatch, name and role, and in place
@@ -342,10 +377,10 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       home?.scrollIntoView({ block: 'start' });
       home?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
     };
-    el.append(sw, tokenLabel(RAISED_ROLE, RAISED_COPY.label), go);
+    el.append(sw, tokenNote(RAISED_ROLE, RAISED_COPY.label), go);
     const wrap = h('div', 'p3-fillrow-wrap');
     wrap.append(el);
-    return { el: wrap, said: `${RAISED_COPY.label} ${RAISED_ROLE} ${lever} raisedSurface`.toLowerCase(), key: `row:${RAISED_ROLE}` };
+    return { el: wrap, said: `${RAISED_COPY.label} ${RAISED_ROLE} ${lever} raisedSurface`.toLowerCase(), key: `row:${RAISED_ROLE}`, changed: false };
   };
 
   /** The scrim, read-only (owner decision, 2026-10-02): a fill row's swatch, name and role, and in place of the
@@ -367,7 +402,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const n = parseInt(r.hex.slice(1), 16);
     wsh.style.background = `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${r.alpha ?? 1})`;
     sw.append(wsh);
-    const nm = tokenLabel(SCRIM_ROLE, 'Scrim');
+    const nm = tokenNote(SCRIM_ROLE, 'Scrim');
     const read = hook(h('span', 'p3-fill-read', `${primitive} · ${opacity}%`), 'scrim-readout');
     read.title = 'A translucent wash has no ramp step to swap in — a step of the neutral ramp is opaque, and would replace the wash rather than retint it.';
     el.append(sw, nm, read);
@@ -411,7 +446,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       rm.setAttribute('aria-label', `Remove glass fill ${name}`);
       rm.append(glyph('x'));
       rm.onclick = () => edit('glassRoles', () => removeGlassRole(name));
-      head.append(sw, hook(tokenLabel(token, glassLabel(name)), 'glass-role-name'), rm);
+      head.append(sw, hook(tokenNote(token, glassLabel(name)), 'glass-role-name'), rm);
       const ctl = h('div', 'p3-glassctl');
       const src = selectField(`p3-glass-src-${i}`, `${glassLabel(name)} color`, 'glass-role-source', (v) => edit('glassRoles', () => setGlassSource(name, v)));
       const cur = sourceOf(g);
@@ -439,7 +474,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       list.append(add);
     } else list.append(glassNameRow(Object.keys(added)));
     b.ctl.append(list);
-    return [{ el: b.el, said: `${b.said} glass surface ${Object.keys(added).map((n) => `glass.${n}`).join(' ')}`, key: 'glassRoles', block: b }];
+    return [{ el: b.el, said: `${b.said} glass surface ${Object.keys(added).map((n) => `glass.${n}`).join(' ')}`, key: 'glassRoles', block: b, changed: Object.keys(added).length > 0 }];
   };
 
   /** The name of the glass fill being added (#3106, Q827 A): the field, empty at first and required, its hint, the token
@@ -521,7 +556,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const n = parseInt(r.hex.slice(1), 16);
     wsh.style.background = `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${r.alpha ?? 1})`;
     sw.append(wsh);
-    el.append(sw, tokenLabel(role, label), hook(h('span', 'p3-fill-read', `${primitive} · ${opacity}%`), `${prefix}-readout`));
+    el.append(sw, tokenNote(role, label), hook(h('span', 'p3-fill-read', `${primitive} · ${opacity}%`), `${prefix}-readout`));
     return el;
   };
 
@@ -543,7 +578,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // A role on a fixed primitive (an on-color ink on `white` or `black`) has no step; its Auto names the primitive.
     // A see-through one (a quiet status background in dark, #5792) says its opacity, as the scrim's readout does.
     const wash = res.alpha !== undefined && res.alpha > 0 && res.alpha < 1;
-    const atName = (at ? `${at.palette} ${at.step}` : (res.path?.split('.').pop() ?? '')) + (wash ? ` · ${Math.round(res.alpha! * 100)}%` : '');
+    const atName = resolvedShade(res);
     // A field fill that is transparent draws on the checkerboard (#5479), so it reads as no fill, not as white.
     const tf = r.transparent;
     const transparent = !!tf && ov === undefined;
@@ -554,7 +589,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const against = tf
       ? (roles[tf.ink] ? { hex: roles[tf.ink]!.hex, name: tf.ink, floor: tf.floor } : null)
       : res.against && res.against !== 'self' && (res.min ?? 0) > 0
-        ? { hex: roles[res.against]?.hex ?? (() => { const d = res.against!.lastIndexOf('.'); return stepHex(res.against!.slice(0, d), res.against!.slice(d + 1)) ?? '#ffffff'; })(), name: res.against, floor: res.min!, ...(also.length ? { also } : {}) }
+        ? { hex: groundHexOf(roles, res.against) ?? '#ffffff', name: res.against, floor: res.min!, ...(also.length ? { also } : {}) }
         : null;
     const ratio = !tf && res.against && res.against !== 'self' && typeof res.ratio === 'number'
       ? (against?.also?.length ? worstRatio(res.hex, against) : res.ratio) : null;
@@ -568,7 +603,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
     paintSwatch(sw, transparent ? null : res);
-    const nm = tokenLabel(r.role, r.label);
+    const nm = (locked ? tokenNote : plainLabel)(r.role, r.label);
     const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), 'fill-pick');
     btn.type = 'button';
     btn.id = `p3-pick-${r.role.replace(/\./g, '-')}`;
@@ -576,15 +611,18 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // No picker is drawn open over a derived mode's read-only panel (N-3 A).
     const open = openRole === r.role && !locked && !isDerived(mode);
     btn.setAttribute('aria-expanded', String(open));
-    const now = follows !== null ? `Follows ${follows}` : transparent ? 'Transparent' : `${ov !== undefined ? 'Override' : 'Auto'} · ${atName}`;
-    btn.append(h('span', 'p3-btn-label', now));
+    const follow = follows !== null ? `Follows ${plainNameOf(follows)}` : null;
+    const val = follow !== null ? { text: follow, full: follow } : rowValue(ov !== undefined, transparent ? 'Transparent' : atName);
+    btn.title = val.full;
+    if (ov !== undefined) btn.dataset.changed = 'true';
+    btn.append(h('span', 'p3-btn-label', val.text));
     if (shownRatio !== null) {
       const rr = h('small', 'p3-pick-ratio', fmtRatio(shownRatio));
       if (below) { rr.dataset.below = 'true'; rr.append(glyph('x')); }
       btn.append(rr);
     }
     btn.append(glyph('chev'));
-    btn.setAttribute('aria-label', `${r.label}: ${now}${shownRatio !== null ? `, ${fmtRatio(shownRatio)}` : ''}${below ? ', below floor' : ''}${follows !== null ? '' : '. Pick a step'}`);
+    btn.setAttribute('aria-label', `${r.label}: ${val.full}${shownRatio !== null ? `, ${fmtRatio(shownRatio)}` : ''}${below ? ', below floor' : ''}${follows !== null ? '' : '. Pick a step'}`);
     btn.disabled = locked;
     if (follows !== null) btn.dataset.follows = follows;
     btn.onclick = () => {
@@ -604,12 +642,13 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     if (open) {
       const key = `row:${r.role}`;
       const pk = stepPicker({
-        role: r.role,
+        name: pickerName(r), token: `color.${r.role}`,
         modeLabel: modeLabel(mode),
         palettes: [{ palette, steps: (theme.palettes.find((p) => p.palette === palette)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) }],
         current: transparent || wash || !at || at.palette !== palette ? null : { palette, step: at.step },
         against,
         overridden: ov !== undefined,
+        autoShade: transparent ? undefined : ov === undefined ? atName : resolvedShade(baselineRoleOf(r.role, mode, unoverridden(r.role, mode))),
         onPick: (_p, step) => edit(key, () => setRowOverride(mode, r, step)),
         onAuto: () => edit(key, () => setRowOverride(mode, r, undefined)),
         onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${btn.id}`)?.focus(); },
@@ -617,7 +656,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       wrap.append(pk.el);
       pickers.set(r.role, pk.focusCurrent);
     }
-    return { el: wrap, said: `${r.label} ${r.role}`.toLowerCase(), key: `row:${r.role}`, refmark };
+    return { el: wrap, said: `${r.label} ${r.role}${r.alsoSays ? ` ${r.alsoSays}` : ''}`.toLowerCase(), key: `row:${r.role}`, refmark, changed: ov !== undefined, below, open };
   };
 
   /** A focus ring, read-only until #1966: a fill row's swatch, name and role, and in place of the picker the step
@@ -630,12 +669,12 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
     paintSwatch(sw, res);
-    const nm = tokenLabel(role, label);
+    const nm = tokenNote(role, label);
     const at = stepOfPath(res.path);
     el.append(sw, nm, hook(h('span', 'p3-fill-read', at ? `${at.palette} ${at.step}` : (res.path ?? '')), 'focus-readout'));
     const wrap = h('div', 'p3-fillrow-wrap');
     wrap.append(el);
-    return { el: wrap, said: `${label} ${role}`.toLowerCase(), key: `row:${role}` };
+    return { el: wrap, said: `${label} ${role}`.toLowerCase(), key: `row:${role}`, changed: false };
   };
 
   /** A section's rows, under the line that says which mode they edit. A row that starts a group (`sub`) is drawn
@@ -729,7 +768,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // The lever block heads the section's box, above the line that says which mode the rows edit: the pairing is
     // brand-wide, the rows are the previewed mode's.
     box.el.prepend(b.el);
-    return [box, { el: b.el, said: b.said, key: 'icons', block: b }, ...rest];
+    return [box, { el: b.el, said: b.said, key: 'icons', block: b, changed: leverChanged('iconContrast') }, ...rest];
   };
   const fields = (): Item[] => rows('fields', FIELD_ROWS);
 
@@ -891,7 +930,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       list.append(addRow);
       b.ctl.append(list);
     }
-    return [{ el: b.el, said: `${b.said} stops`, key: 'gradients', block: b }];
+    return [{ el: b.el, said: `${b.said} stops`, key: 'gradients', block: b, changed: on }];
   };
 
   const ROWS: Record<string, () => Item[]> = { surfaces, controlGround, scrim, glass, foreground, fills, text, border, icon, fields, gradients };
@@ -944,9 +983,14 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const { had, key: focusKey, again } = keepFocus(root);
     const focusStep = had?.dataset.step ?? null;
     items = [];
+    surfLeaves = [];
     pickers.clear();
-    const parts: HTMLElement[] = [h('p', 'p3-intro', PAGE.intro), jumps()];
+    const parts: HTMLElement[] = [];
     PAGE.sections.forEach((s, i) => { const x = section(s, i); parts.push(x.el); items.push(...x.items); });
+    const leaves = leavesNow();
+    markLevers(leaves);
+    for (const p of parts) drawCount(p.querySelector('.p3-lsec-title'), leaves.filter((l) => l.changed && p.contains(l.el)).length);
+    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps(), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'fills-continue');
     next.type = 'button';
     next.append(h('span', 'p3-btn-label', `Continue to ${NEXT.label}`), glyph('chevr'));
@@ -954,9 +998,10 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const nr = h('div', 'p3-nextrow');
     nr.append(next);
     parts.push(nr);
+    const held = focusAnchor(root, had);
     root.replaceChildren(...parts);
     markRefused(items, lastEdited);   // the shared mark (#2487 B5)
-    filter();
+    filter(held);
     if (focusGlassName) { focusGlassName = false; root.querySelector<HTMLElement>('#p3-glass-name')?.focus({ preventScroll: true }); }
     if (focusKey) {
       (again(focusStep ? (same) => same.find((n) => n.dataset.step === focusStep) : undefined)
@@ -969,19 +1014,23 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   };
 
 
-  /** Search (Q3): hide what does not match, report the count. */
-  const filter = (): void => {
+  const leavesNow = (): Leaf[] => [...items.filter((it) => it.changed !== undefined), ...surfLeaves];
+
+  /** Search (Q3): hide what does not match, report the count. While there is no search, the filter's own hiding (#5484). */
+  const filter = (held: string | null = null): void => {
     const q = searchQuery.trim().toLowerCase();
+    if (q) applyShow(root, [], 'all', '', null);   // a search looks through every row, filtered out or not
     const shown = items.filter((it) => it.said);
     for (const it of shown) it.el.hidden = !!q && !it.said.includes(q);
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) {
       s.hidden = !!q && !s.querySelector(':is(.p3-lever, .p3-fillrow-wrap):not([hidden])');
     }
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-rows-sub, .p3-icon-pair')) n.hidden = !!q;
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters, .p3-rows-sub, .p3-icon-pair')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
+    if (!q) applyShow(root, leavesNow(), show, '.p3-lsec, .p3-lever, .p3-fillrows, .p3-modegroup', held ? root.querySelector(held) : document.activeElement);
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length : null);
   };
 
-  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openRole = null; confirmPair = false; confirmGradients = false; render(); }), subscribe('search', filter));
+  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openRole = null; confirmPair = false; confirmGradients = false; render(); }), subscribe('search', () => filter()));
   // Leaving the page clears its count, so the next page's search starts from its own.
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();

@@ -19,18 +19,28 @@ root: hds
 # the bare-input path.
 primary: { l: 0.462, c: 0.0788, h: 194.77 }
 
-# Warm-neutral greys (hue ~65) — independent of the cool teal brand. Paired with
-# the tinted page below, this gives a genuinely WARM off-white canvas.
+# Warm-neutral greys (hue ~65) — independent of the cool teal brand.
 neutral: { hue: 65, chroma: 0.006 }
+
+# A warm gray for the page: its three lightest steps are pinned, so the page and its two
+# quieter tiers are exact. It only ever sits behind things: no role draws with it.
+brandColors:
+  - name: sand
+    oklch: { l: 0.6, c: 0.012, h: 65 }
+    pins: # #fbf7f4, #f3f0ec, #ece8e5
+      - { l: 0.978, c: 0.0059, h: 60 }
+      - { l: 0.956, c: 0.0062, h: 75 }
+      - { l: 0.933, c: 0.0059, h: 60 }
 
 # action = primary (the DEFAULT — no actionPalette). The engine flags the default
 # in notes so it stays a confirmed choice. (Aurora decouples action to an accent;
 # Harbor covers the default path.)
 
-# Warm off-white page (neutral.50), NOT pure white — the contrast floor moves to
-# neutral.100 and actions/semantics are validated there.
+# Warm off-white page, NOT pure white: sand's lightest step, with white cards on it. The
+# contrast floor moves to its second tier and actions/semantics are validated there. High
+# contrast light stays white.
 surfaces:
-  light: { base: 50 }
+  light: { base: { palette: sand, step: 25 } }
 
 # MEASURED status hues (vs Aurora's synthesised status). A calm sea-green success,
 # an amber warning, and a dedicated danger red — the brand supplies all three

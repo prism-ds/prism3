@@ -62,6 +62,11 @@
           "$value": "{pds3.core.palette.neutral.850}",
           "$description": "Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.black}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.250}",
@@ -202,7 +207,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link text — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -343,7 +348,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link icon — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -456,12 +461,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6941,
-                  0.6902,
-                  0.8706
+                  0.6863,
+                  0.6745,
+                  0.9922
                 ],
                 "alpha": 0.102,
-                "hex": "#b1b0de"
+                "hex": "#afacfd"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -470,12 +475,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6941,
-                  0.6902,
-                  0.8706
+                  0.6863,
+                  0.6745,
+                  0.9922
                 ],
                 "alpha": 0.2,
-                "hex": "#b1b0de"
+                "hex": "#afacfd"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -484,12 +489,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6941,
-                  0.6902,
-                  0.8706
+                  0.6863,
+                  0.6745,
+                  0.9922
                 ],
                 "alpha": 0.102,
-                "hex": "#b1b0de"
+                "hex": "#afacfd"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -772,6 +777,23 @@
               }
             }
           },
+          "overlay": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.10}",
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
+            }
+          },
           "subtle-fill": {
             "hover": {
               "$type": "color",
@@ -1022,7 +1044,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.950}",
+              "$value": "{pds3.core.palette.brand-b-primary.900}",
               "$description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -1138,7 +1160,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.950}",
+              "$value": "{pds3.core.palette.brand-b-primary.900}",
               "$description": "Link icon on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -1545,6 +1567,23 @@
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.750}",
                 "$description": "neutral interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
+              }
+            },
+            "overlay": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.10}",
+                "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)"
               }
             },
             "subtle-fill": {

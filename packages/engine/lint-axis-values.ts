@@ -582,7 +582,8 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     values: ['unchecked', 'checked'],
     // Since #1348 the `selection` axis lives on `radio-control` (the painted circle/dot), not the `radio`
     // ROW (which exposes it). The row no longer declares it — the atom does.
-    defs: ['radio-control'],
+    // #3102: the choice tile nests either control, and neither of its modes has a partial tile.
+    defs: ['radio-control', 'choice-tile'],
     relation: 'subset',
     reason:
       'Checkbox\'s vocabulary minus `indeterminate`, which a mutually-exclusive choice does not have — '
@@ -628,7 +629,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'size',
     values: ['medium', 'small', 'large'],
-    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
+    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'number-input', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
     relation: 'canonical',
     reason:
       'The three-rung ladder, led by `medium` (#2752, owner decision Q1 B, 2026-10-16). Canonical on weight of use: '
@@ -756,7 +757,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'shape',
     values: ['flush', 'round'],
-    defs: ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'],
+    defs: ['flush-icon-button'],
     relation: 'disjoint',
     reason:
       'The flush icon button\'s two shapes (#2457, owner decision Q287 A: "one component with two shapes"). NOT pure '
@@ -764,8 +765,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'decorative edge and a hover wash, so the two differ in size, corner AND paint. DISJOINT, and the pair is named '
       + 'here on purpose because it is the near-overlap this register exists to flag: `round` draws the same full-round '
       + 'corner IconButton calls `circular`. The owner\'s decision spells it `round`, and the canonical set has no `flush`, '
-      + 'so the two sets are not one ladder; the owner kept `round` (Q295.5 A). Shared by the three flush icon-button '
-      + 'components BY DESIGN (Q295.2 B, one anatomy through `makeFlushIconButton`), so this one entry records all three. '
+      + 'so the two sets are not one ladder; the owner kept `round` (Q295.5 A). '
       + '`flush` LEADS because it is the code default and the shape built first, so Figma\'s inserted member is flush.',
   },
   {
@@ -797,7 +797,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'style',
     values: ['outline'],
-    defs: ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select', 'code-input-cell'],
+    defs: ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'number-input', 'select', 'code-input-cell'],
     relation: 'canonical',
     reason:
       'An axis of ONE, declared rather than dropped. Underline is a BRAND choice since #2695 (the Field style '
@@ -819,6 +819,19 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'DISJOINT from `icon`\'s canonical set: no value means the same on both (`neutral` here, as on Badge and Banner, names '
       + 'no icon ink; `interactive` is the token tier\'s word for the family the link roles sit beside). `interactive` LEADS: '
       + 'it is the code default and the look every placed Link has today, so an update gives every member it in place.',
+  },
+  {
+    axis: 'tone',
+    values: ['neutral', 'primary'],
+    defs: ['flush-icon-button'],
+    relation: 'overlapping',
+    reason:
+      'Which interactive color a flush icon button takes (#5629, owner decision C): `neutral` or `primary`, the token '
+      + 'tier\'s own names for the families it binds (`color.interactive.<tone>.*`). OVERLAPPING with `icon`\'s canonical set, '
+      + 'and named as such on purpose: both spell `primary`, and it is not one role in both. On `icon` it is the first text '
+      + 'rank (`color.icon.primary`); here it is the brand\'s interactive color, as on Button. `neutral` is Link\'s word for '
+      + 'the same quiet ink. No destructive: the owner left it out. `neutral` LEADS: the code default, the tone every host '
+      + 'nests, and the value an update gives every member of the old neutral set in place.',
   },
   {
     axis: 'style',
@@ -863,7 +876,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'surface',
     values: ['default', 'inverse'],
-    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'link', 'title'],
+    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'focus-ring', 'link', 'title'],
     relation: 'sole',
     reason:
       'The ground a control sits on (#1134): `default` the page, `inverse` an inverse band (`inverse.background.primary`). THE '
@@ -874,7 +887,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'in #1427, following `button` 1:1 apart from the `shape` axis — each carries `surface` and drives its '
       + 'nested `focus-ring` by the same `follow: [\'surface\']`, and its inverse fill inherits the shared '
       + '`inverse.interactive.<family>.fill` role (white/black at rest since #1384, stepped 2 rungs per state since #1456). '
-      + 'The flush icon-button siblings join in #2668 (Q386): no fill, so the axis changes the glyph ink only, for the Toast\'s close. '
+      + 'The flush icon button joins in #2668 (Q386): no fill, so the axis changes the glyph ink only, for the Toast\'s close. '
       + 'Title joins in #2456 (owner decision Q-TR6 A): text only, so the axis changes the ink, for the Toast\'s message. '
       + '`focus-ring`\'s axis was `color` until #1134 renamed it here; the two are one entry now because they '
       + 'are one distinction. ORDER matters as everywhere here: `default` is the rest coordinate the '
@@ -927,7 +940,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'status',
     values: ['default', 'error', 'warning', 'success'],
-    defs: ['field-message', 'select', 'text-field', 'textarea', 'password-field', 'search-field', 'card-number-field'],
+    defs: ['field-message', 'select', 'text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'number-input'],
     relation: 'canonical',
     reason:
       'A form field\'s VALIDATION OUTCOME. RENAMED from `tone` to `status` in #1334 (the owner\'s split of '
@@ -946,7 +959,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'status',
     values: ['default', 'error'],
-    defs: ['checkbox-control', 'checkbox-row', 'checkbox-group', 'switch-control', 'switch-row', 'radio-control', 'radio-row', 'radio-group', 'code-input', 'code-input-cell'],
+    defs: ['checkbox-control', 'checkbox-row', 'checkbox-group', 'switch-control', 'switch-row', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'code-input', 'code-input-cell'],
     relation: 'subset',
     reason:
       'The choice controls\' validation outcome (owner Q354, #2751): every control that can be invalid takes the '
@@ -1220,7 +1233,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     reason:
       'Which mark stands between the steps of a trail (owner decision Q382 A): a chevron or a slash, one setting for the '
       + 'whole trail. `chevron` LEADS because it is the code default and Figma\'s default member. Shared by Breadcrumbs and '
-      + 'BreadcrumbItem because the trail passes it to every ancestor (`follow`), so the two must hold one set. The same '
+      + 'Breadcrumb.Item because the trail passes it to every ancestor (`follow`), so the two must hold one set. The same '
       + 'two values as `_breadcrumb-separator`\'s `type`, which the item picks by them. Distinct from `indicator` and '
       + '`style`, argued in `VARIANT_AXES`.',
   },
@@ -1323,7 +1336,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     axis: 'indicator',
     values: ['chevron', 'plus-minus'],
     defs: ['_accordion-indicator', 'accordion'],
-    relation: 'sole',
+    relation: 'canonical',
     reason:
       'Which pair of glyphs the accordion\'s indicator shows (#2417, owner Q183): a chevron, down closed and up open, or a '
       + 'plus that becomes a minus. `chevron` LEADS because it is the field\'s default and the code default. An axis of the '
@@ -1345,6 +1358,33 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'and 4:5 and the landscape 3:2 a measured commerce file needed (#2345), ordered tallest to widest '
       + 'after a leading 4:3 (#2752, owner decision Q347 A): the first value is the member Figma inserts, and '
       + 'the code default is 4:3.',
+  },
+  {
+    axis: 'indicator',
+    values: ['radio', 'checkbox'],
+    defs: ['choice-tile'],
+    relation: 'disjoint',
+    reason:
+      'Which control a choice tile draws (#3102, owner Q3102.6 B). The accordion\'s set names a pair of glyphs; this names '
+      + 'the nested control. The group sets it from its `selectionMode`. `radio` LEADS because `single` is that prop\'s default.',
+  },
+  {
+    axis: 'selectionMode',
+    values: ['single', 'multiple'],
+    defs: ['choice-tile-group'],
+    relation: 'sole',
+    reason:
+      'How many of a set can be chosen (#3102, owner Q3102.2 A). `single` draws radios and `multiple` checkboxes. It '
+      + 'LEADS with `single` because that is the code default. Not `selection`, which is whether one thing is checked.',
+  },
+  {
+    axis: 'columns',
+    values: ['3', '1', '2', '4'],
+    defs: ['choice-tile-group'],
+    relation: 'sole',
+    reason:
+      'How many equal columns the tiles take (#3102, owner Q3102.7 A; one column, question 3 B on #5905). `3` LEADS because it is '
+      + 'the code default; the others follow in counting order.',
   },
   {
     axis: 'alignment',

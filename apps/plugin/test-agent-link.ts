@@ -377,9 +377,42 @@ section('status');
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
   // #4690: the link state carries the same list, which the bridge's figma_status reports. Per build, against lists typed
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
-  const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
-    'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
+  const release = [
+    'activity',
+    'add-queue',
+    'adopt-members',
+    'annotate',
+    'apply-theme',
+    'audit-frames',
+    'build-components',
+    'capture-baseline',
+    'component-keys',
+    'context',
+    'docs-select',
+    'draw-specs',
+    'file-setup',
+    'inspect',
+    'panels-add',
+    'panels-clean',
+    'prune',
+    'readback',
+    'rename-layers',
+    'restyle-text',
+    'set-layout',
+    'set-override',
+    'set-properties',
+    'set-text',
+    'size-usage',
+    'snapshot',
+    'status',
+    'stop-run',
+    'style-guide',
+    'style-guide-select',
+    'swap-instances',
+    'update-components',
+    'update-file',
+    'updates-off',
+  ];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -428,7 +461,7 @@ const CASES: Case[] = [
 // `test-update-file-command.ts` plans one file through both and holds each to typed groups.
 // #4994 PR B: the panel-action commands answer with the panel's own message, not a verdict this table compares; each is
 // held beside the panel's path in `test-panel-actions-command.ts`.
-const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select'];
+const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'stop-run'];
 // #5316: the node writes are held in `test-agent-writes.ts`, against the shim's write log.
 ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS.length + NODE_WRITE_COMMANDS.length === AGENT_COMMANDS.length && AGENT_ONLY.every((c) => (AGENT_COMMANDS as readonly string[]).includes(c)),
   'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below, the node writes in test-agent-writes.ts)');
@@ -1124,7 +1157,7 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
   // Each table read from its own file; the key pairing written out here.
   const PAIRS: [keyof typeof TITLE, keyof typeof OP_TITLE][] = [
     ['apply-theme', 'apply'], ['build-components', 'components'], ['file-setup', 'filesetup'], ['style-guide', 'styleguide'], ['prune', 'prune'],
-    ['set-properties', 'layeredits'],
+    ['set-properties', 'layeredits'], ['remap', 'remap'],
   ];
   ok(PAIRS.length === Object.keys(TITLE).length && PAIRS.every(([w, o]) => TITLE[w] === OP_TITLE[o]),
     `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
@@ -1504,14 +1537,14 @@ section('failures — answered, never silent');
       'capture-baseline': [{}, { def: 'tag' }], 'adopt-members': [{}, { def: 'tag' }], 'draw-specs': [{}, { def: 'tag' }],
       inspect: [{ ids: ['1:2'], depth: 2, fields: ['props'], maxNodes: 9 }], 'component-keys': [{}, { names: ['Tag'], sets: true }],
       'audit-frames': [{ ids: ['1:2'], legacy: { components: ['Old'] }, nameRule: '^A' }], snapshot: [{ id: '1:2', scale: 1 }], activity: [{ since: 1, limit: 5 }],
-      'panels-clean': [{}, { confirm: true, of: 'specs' }], 'add-queue': [{ ids: ['tag'], on: true }], 'updates-off': [{ def: 'tag', off: true }], 'panels-add': [{}],
+      'panels-clean': [{}, { confirm: true, previewHash: 'h', of: 'specs' }], 'add-queue': [{ ids: ['tag'], on: true }], 'updates-off': [{ def: 'tag', off: true }], 'panels-add': [{}],
       'docs-select': [{ output: 'specs', choice: 'chosen', add: ['tag'], remove: ['button'] }], 'style-guide-select': [{ tables: ['?'] }, { tables: null, view: null, add: true, choice: 'all' }], context: [{}],
       'set-override': [{ changes: [{ mode: 'light', role: 'r', clear: true }], confirm: false }],
       'set-properties': [{ ...V, edits: LISTED, protect: { ids: ['1:9'], names: ['^Keep'] }, budgetMs: 1000 }],
       'swap-instances': [{ ...V, swaps: [{ id: '1:2', to: { key: 'k' } }] }], 'restyle-text': [{ ...V, ids: ['1:2'], mode: 'match-style', styleKeys: ['k'] }],
       'rename-layers': [{ ...V, renames: [{ id: '1:2', name: 'A' }] }, { ...V, ids: ['1:2'], rule: 'component-name', confirm: true, previewHash: 'h' }],
       'set-layout': [{ ...V, edits: [{ id: '1:2', itemSpacing: 'space/16' }] }], annotate: [{ ...V, add: [{ id: '1:2', label: 'A' }] }],
-      'set-text': [{ ...V, edits: [{ id: '1:2', characters: 'A' }], confirm: true, previewHash: 'h' }], 'size-usage': [{}, { defs: ['button'] }],
+      'set-text': [{ ...V, edits: [{ id: '1:2', characters: 'A' }], confirm: true, previewHash: 'h' }], 'size-usage': [{}, { defs: ['button'] }], 'stop-run': [{ id: 'b1' }],
       'run-code': [{ code: 'return 1;', timeoutMs: 1000 }],
       'scan-facts': [{ op: 'start', scope: 'file', budgetMs: 1000, sliceBytes: 5000 }, { op: 'batch', run: '0a1b2c3d' }, { op: 'slice', run: '0a1b2c3d', k: 0 }, { op: 'clear', run: '0a1b2c3d' }],
     };
@@ -2889,6 +2922,78 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
   ok(free?.ok === true && !('stopped' in (free ?? {})), `#4932 B9 stop/none: a run nobody stopped carries no "stopped" and stays ok (${JSON.stringify({ ok: free?.ok, stopped: (free as any)?.stopped })})`);
   const other = (await runWith('stop-other', 'an-earlier-run')).read as AgentResult;
   ok(other?.ok === true && !('stopped' in (other ?? {})), `#4932 B9 stop/other-run: a Stop naming another run's id stops nothing (${JSON.stringify({ ok: other?.ok, stopped: (other as any)?.stopped })})`);
+
+  // #4994: an agent's own Stop, over the bridge's path while the run goes on. The run is a stand-in, held until the Stop has
+  // answered, so an answer that waited its turn would never come. (mutations: the dispatcher queuing `stop-run` like any
+  // command → `stop/agent`, `stop/agent answers first`; `askAgentStop` dropping `by` → `stop/agent`; not asking
+  // `STOPPABLE` → `stop/no boundary`; the run's id not compared (`agentStop.ask`) → `stop/no such run`, `#4932 B9 stop/other-run`)
+  const command = (cmd: string, args: unknown, id: string) => ({ type: 'agent-command', command: { v: 1, id, cmd, args, issuedAt: new Date().toISOString() } });
+  const answer = (id: string): any => posted.find((m) => m.type === 'agent-result' && m.result?.id === id)?.result;
+  const held = async (entry: 'updateFile' | 'updateComponents' | 'buildComponents', cmd: string, args: unknown, id: string, stopId: string, person: 'before' | 'after' | null = null) => {
+    const real = (actions as any)[entry];
+    let open!: () => void;
+    const wait = new Promise<void>((r) => { open = r; });
+    (actions as any)[entry] = async (...a: any[]) => {
+      await wait;
+      const stop = main.agentStop.asked();
+      if (stop) main.agentStop.took();
+      a.find((x) => typeof x?.post === 'function').post({ type: 'component-update-result', ok: !stop, headline: stop ? '⚠ stopped after tag' : '✓ updated 2 sets', summary: 'stand-in', lines: ['stand-in'] });
+    };
+    posted.length = 0;
+    try {
+      await toUi(command(cmd, args, id));
+      for (let i = 0; i < 60 && !posted.some((m) => m.type === 'agent-started' && m.id === id); i++) await settle();
+      if (person === 'before') await toUi({ type: 'agent-stop', id });
+      await toUi(command('stop-run', { id: stopId }, `${id}-stop`));
+      for (let i = 0; i < 60; i++) await settle();
+      if (person === 'after') await toUi({ type: 'agent-stop', id });
+      const first = answer(`${id}-stop`), early = !!first && !answer(id);
+      open();
+      for (let i = 0; i < 2000 && !answer(id); i++) await settle();
+      return { stop: first ?? answer(`${id}-stop`), early, run: answer(id), told: posted.filter((m) => m.type === 'agent-started').map((m) => m.id) };
+    } finally { (actions as any)[entry] = real; }
+  };
+  const APPLY = { confirm: true, previewHash: 'abcdef01' };
+  const own = await held('updateFile', 'update-file', APPLY, 'agent-stops', 'agent-stops');
+  ok(own.early && JSON.stringify(own.told) === '["agent-stops"]', `#4994 stop/agent answers first: stop-run is answered while the run goes on, and is not announced as a run (${JSON.stringify({ early: own.early, told: own.told })})`);
+  ok(own.stop?.ok === true && JSON.stringify(own.stop?.result?.data) === '{"stopRun":{"id":"agent-stops","stopping":true}}' && own.run?.stopped?.by === 'agent' && ISO.test(own.run?.stopped?.at ?? '') && own.run?.ok === false,
+    `#4994 stop/agent: the run an agent started stops at its boundary, and its result says an agent stopped it (${JSON.stringify({ data: own.stop?.result?.data, stopped: own.run?.stopped, ok: own.run?.ok })})`);
+  const wrong = await held('updateFile', 'update-file', APPLY, 'agent-goes-on', 'an-earlier-run');
+  ok(wrong.stop?.ok === false && wrong.stop?.result?.data?.stopRun?.why === 'no agent run with that id is going now. A run a person started is stopped from the panel' && wrong.run?.ok === true && !('stopped' in wrong.run),
+    `#4994 stop/no such run: an id that isn't the run out now stops nothing, and says so (${JSON.stringify({ stop: wrong.stop?.result?.data, run: wrong.run?.ok })})`);
+  const whole = await held('buildComponents', 'build-components', { def: 'tag' }, 'agent-builds', 'agent-builds');
+  ok(whole.stop?.ok === false && whole.stop?.result?.data?.stopRun?.why === 'build-components has no safe place to stop, so it runs to its end' && !('stopped' in (whole.run ?? { stopped: 1 })),
+    `#4994 stop/no boundary: a command with no safe place to stop is not told to (${JSON.stringify({ stop: whole.stop?.result?.data, run: whole.run?.ok })})`);
+  // Both of the commands that check, since each names itself in the answer. (mutations: a check told to stop →
+  // `stop/check`, for each; the last to ask kept instead of the first → `stop/first asker`, both ways round)
+  for (const [entry, cmd, only] of [['updateFile', 'update-file', {}], ['updateComponents', 'update-components', { def: 'tag' }]] as const) {
+    const check = await held(entry, cmd, { ...only, confirm: false }, `agent-checks-${cmd}`, `agent-checks-${cmd}`);
+    ok(check.stop?.ok === false && check.stop?.result?.data?.stopRun?.stopping === false && check.stop?.result?.data?.stopRun?.why === `this ${cmd} is a check. It writes nothing, so it runs to its end` && check.run?.ok === true && !('stopped' in check.run),
+      `#4994 stop/check: ${cmd} with no confirm is not told to stop, and says it runs to its end (${JSON.stringify({ stop: check.stop?.result?.data, run: check.run?.ok })})`);
+  }
+  const personFirst = await held('updateFile', 'update-file', APPLY, 'person-first', 'person-first', 'before');
+  const agentFirst = await held('updateFile', 'update-file', APPLY, 'agent-first', 'agent-first', 'after');
+  ok(personFirst.stop?.ok === true && personFirst.run?.stopped?.by === 'person' && agentFirst.stop?.ok === true && agentFirst.run?.stopped?.by === 'agent',
+    `#4994 stop/first asker: when a person and an agent both stop a run, its result names the first to ask (${JSON.stringify([personFirst.run?.stopped?.by, agentFirst.run?.stopped?.by])})`);
+  posted.length = 0;
+  await toUi(command('stop-run', {}, 'stop-bad'));
+  for (let i = 0; i < 60; i++) await settle();
+  ok(answer('stop-bad')?.error?.code === 'bad-args', `#4994 stop/bad: stop-run with no id is refused (${JSON.stringify(answer('stop-bad')?.error)})`);
+}
+
+/* ── a delete only a person can allow, through the file ─────────────────────────────────────────────────── */
+section('panels-clean of tables through the file mailbox, where nobody can be asked (#4994)');
+{
+  // (mutation: the mailbox's refusal dropped → `mailbox/tables`)
+  const real = actions.panelsClean;
+  const ran: unknown[] = [];
+  actions.panelsClean = (async (confirm: boolean, _h: unknown, of: unknown, hash: unknown, sink: { post: (m: unknown) => void }) => { ran.push([confirm, of ?? null, hash]); sink.post({ type: 'panels-clean-result', ok: true, applied: confirm, drawn: 1, removable: 1, removed: 0, kept: 0 }); }) as never;
+  try {
+    const out: any[] = [];
+    for (const [id, args] of [['mt', { of: 'tables', confirm: true, previewHash: 'h' }], ['mc', { of: 'tables' }], ['ms', { of: 'specs', confirm: true, previewHash: 'h' }]] as const) { await send('panels-clean', args, id); await tick(); for (let i = 0; i < 40; i++) await settle(); out.push(await read(id)); }
+    ok(out[0]?.error?.code === 'needs-person' && out[1]?.ok === true && out[2]?.ok === true && JSON.stringify(ran) === '[[false,"tables",null],[true,"specs","h"]]',
+      `#4994 mailbox/tables: a confirm for the tables is refused there and never reaches the plugin's write; a count, and the specs' confirm, do (${JSON.stringify([out[0]?.error, ran])})`);
+  } finally { actions.panelsClean = real; }
 }
 
 /* ── switch-off ─────────────────────────────────────────────────────────────────────────────────────── */

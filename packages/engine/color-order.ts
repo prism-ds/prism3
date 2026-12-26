@@ -47,7 +47,8 @@ const INK_ROLES = [
   'link', 'focus',
 ];
 const LINK_STATES = ['default', 'hover', 'visited', 'focused', 'pressed'];
-const INTERACTIVE_PARTS = ['fill', 'on-fill', 'text', 'icon', 'border', 'indicator', 'overlay', 'hover-fill', 'subtle-fill'];   // `hover-fill` beside the wash it replaces (#3071); `indicator`, the selection mark, beside the edge it sits next to (#3346)
+// `fill-edge`, `selected-fill` and `on-selected-fill` (#5976) come with the exact brand color, beside the fill and label they go with.
+const INTERACTIVE_PARTS = ['fill', 'on-fill', 'fill-edge', 'selected-fill', 'on-selected-fill', 'text', 'icon', 'border', 'indicator', 'overlay', 'hover-fill', 'subtle-fill'];   // `hover-fill` beside the wash it replaces (#3071); `indicator`, the selection mark, beside the edge it sits next to (#3346)
 const INTERACTIVE_STATES = ['rest', 'hover', 'pressed', 'focused', 'selected'];
 
 /** Segment positions a brand may add siblings to (`interactivePalettes` adds a tone, `glassRoles` a glass role, #3073), as `family.depth`. A segment
@@ -58,7 +59,7 @@ const OPEN_SEGMENTS = new Set(['interactive.0', 'glass.0']);
 const SEGMENT_ORDER: Record<string, string[][]> = {
   background: [INK_ROLES],
   // #3049: the raised surface, the panel over the scrim, follows the three surface tiers it is chosen from.
-  foreground: [['primary', 'secondary', 'tertiary', 'raised', ...INK_ROLES.slice(3)]],
+  foreground: [['primary', 'secondary', 'tertiary', 'raised', 'selected', ...INK_ROLES.slice(3)]],
   text: [INK_ROLES, LINK_STATES],
   icon: [INK_ROLES, LINK_STATES],
   border: [[...INK_ROLES, 'transparent']],   // #5637: the edge that is never seen, after every edge that is

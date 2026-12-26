@@ -16,6 +16,8 @@
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { dangerSubstitution, gamutWarning } from './src/state/engine-warnings';
+import { addBrandColor, hexOf } from './src/state/palette-input';
+import * as store from './src/state/store';
 
 let failed = 0;
 let executed = 0;
@@ -39,14 +41,25 @@ const base = withoutBrandB(Object.values(exampleBrands as Record<string, BrandIn
 // A saturated green no sRGB display can show, and a brand color as far out; a primary nowhere near red.
 const OUT = { l: 0.7, c: 0.37, h: 145 };
 const planted: BrandInput = { ...base, primary: OUT, brandColors: [{ name: 'glow', oklch: { l: 0.65, c: 0.33, h: 300 } }], status: undefined, roleColors: undefined, gradients: undefined, interactivePalettes: undefined, overrides: undefined } as BrandInput;
-const notes = brandTheme(planted).notes;
+const built = brandTheme(planted), notes = built.notes;
+// Each hex is typed here, and held to the ramp the engine built: the line names the color that ships.
+const SHIPS = { primary: '#00CF00', glow: '#B526FF' };
+const ships = (palette: string, hex: string): boolean => built.palettes.find((p) => p.palette === palette)!.steps.some((s) => s.hex.toUpperCase() === hex);
 
-const g = gamutWarning(notes, 'primary');
-ok(!!g && /sRGB/.test(g) && g.startsWith('Anchor'), `gamut: the out-of-gamut primary gets the engine's sentence, its first letter raised (${g ?? 'none'})`);
-ok(!!gamutWarning(notes, 'glow'), 'gamut: an out-of-gamut brand color gets its line, by its name');
-ok(gamutWarning(notes, 'neutral') === null, 'gamut: an anchor the brand did not pin gets no line');
+const g = gamutWarning(notes, 'primary', SHIPS.primary);
+ok(g === `Many screens can’t show the primary color at full strength, so Prism3 uses ${SHIPS.primary}.`, `gamut: the out-of-gamut primary says so in plain words (${g ?? 'none'})`);
+const b = gamutWarning(notes, 'glow', SHIPS.glow.toLowerCase());
+ok(b === `Many screens can’t show glow at full strength, so Prism3 uses ${SHIPS.glow}.`, `gamut: an out-of-gamut brand color is called by its name (${b ?? 'none'})`);
+ok(ships('primary', SHIPS.primary) && ships('glow', SHIPS.glow), `gamut: the hex each line names is the one in the engine's ramp (${hexOf(OUT)}, ${hexOf({ l: 0.65, c: 0.33, h: 300 })})`);
+ok(gamutWarning(notes, 'neutral', '#777777') === null, 'gamut: an anchor the brand did not pin gets no line');
 const inside = brandTheme({ ...planted, primary: { l: 0.55, c: 0.12, h: 250 }, brandColors: [] }).notes;
-ok(gamutWarning(inside, 'primary') === null, 'gamut: an anchor inside the gamut gets no line');
+ok(gamutWarning(inside, 'primary', '#000000') === null, 'gamut: an anchor inside the gamut gets no line');
+// #6408: the color Add brand color starts on. MUTATION: its chroma back to 0.15 (palette-input.ts) → this arm.
+store.initSession(structuredClone(planted), { kind: 'example', id: 'planted' });
+const added = addBrandColor();
+store.rebuild();
+const fresh = store.brandState.brandColors!.find((c) => c.name === added)!;
+ok(store.lastError === null && gamutWarning(store.theme.notes, added, hexOf(fresh.oklch)) === null, `#6408 a color added with Add brand color starts on one screens can show (${added}, ${hexOf(fresh.oklch)})`);
 
 // #6353: no brand Start offers opens with a warning. Each is loaded as shipped, and every color it states is asked for its
 // line, and the raw notes for the engine's words. MUTATION: Aurora's accent back to chroma 0.15 → `#6353 aurora …`.
@@ -54,7 +67,8 @@ const examples = Object.entries(exampleBrands as Record<string, BrandInput>);
 ok(examples.length >= 3 && examples.some(([id]) => id === 'aurora'), `#6353 scope: the example brands are read (${examples.map(([id]) => id).join(', ')})`);
 for (const [id, brand] of examples) {
   const said = brandTheme(brand).notes;
-  const warned = ['primary', ...(brand.brandColors ?? []).map((c) => c.name)].flatMap((n) => gamutWarning(said, n) ?? []);
+  const stated = [{ name: 'primary', oklch: brand.primary }, ...(brand.brandColors ?? [])];
+  const warned = stated.flatMap((c) => gamutWarning(said, c.name, hexOf(c.oklch)) ?? []);
   ok(warned.length === 0 && !said.some((n) => /outside the sRGB gamut/.test(n)), `#6353 ${id}: every color it states can be shown, so it opens with no warning (${warned.join(' | ') || 'none'})`);
 }
 

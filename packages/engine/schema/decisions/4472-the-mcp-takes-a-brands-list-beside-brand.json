@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-24",
+  "issue": 4472,
+  "title": "the MCP takes a `brands` list beside `brand`",
+  "doc": "docs/47-brands-as-modes.md",
+  "section": "4.11"
+}

@@ -1,4 +1,4 @@
-# BreadcrumbSeparator
+# Breadcrumb.Separator
 
 > The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.
 
@@ -12,7 +12,7 @@
 The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the primary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.
 
 - **Purpose:** Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.
-- **Use when:** Only inside a BreadcrumbItem. Use the BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.
+- **Use when:** Only inside a Breadcrumb.Item. Use the Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.
 - **Avoid when:** Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.
 
 ## Anatomy
@@ -31,7 +31,7 @@ Shown on the default member: type `chevron`.
 
 ## Usage guidelines
 
-Part of a BreadcrumbItem. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.
+Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.
 
 **In RTL.** The chevron glyph flips to point the other way. The slash glyph does not mirror.
 
@@ -85,7 +85,7 @@ The separator holds no copy.
 
 Generated from the plan that builds the design-file component: 2 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

@@ -64,6 +64,11 @@ other (the progress log's 2026-09-30 entry, "Merge independence"). So:
 Those two READMEs are the one home for the format and the classes. The fold, below, is the one
 writer of the shared lines.
 
+**When `git merge origin/main` stops on a conflict in a generated file** (`component-surface.json`, the token
+usage report, `out/`, `commands.json`), run `node tools/resolve-generated/resolve.mjs` instead of settling it by hand
+(#6151). It generates the file again, refuses a file a person writes, and prints what it did for the PR body
+([its README](tools/resolve-generated/README.md)).
+
 **`npm run verify` on a plain checkout of `main` is red by design.** There, HEAD is its own base, so
 `lint-progress-order.ts` finds no diff to hold an entry in and fails CARRIES AN ENTRY rather than
 printing a pass it did not check. CI's push run on `main` skips that one arm by
@@ -368,6 +373,9 @@ npm run test:chrome-shards -w @prism3/studio # #2898: AFTER test:chrome. Every s
 npm run test:export-parity -w @prism3/studio # #2351 gap 1: the web and plugin token exports of every
 npm run test:plays-the-data -w @prism3/studio # #4571 PR 3: the motion stage plays the engine's data.
 npm run lint:contrast -w @prism3/studio     # studio chrome clears its own contrast floors — STATIC, the
+npx tsx apps/studio/lint-messages.ts
+                                          # EVERY MESSAGE IS IN THE LIST (#5484): the strip, the panel's
+                                          # toast and Figma's own, in plain words, with something to do
 npm run lint:live-css -w @prism3/studio     # no LIVE styles.css rule was removed (#2201) — STATIC
 npm run check:live-css-accept -w @prism3/studio # that accept path, end to end (#4902): `--accept
 npm run typecheck -w @prism3/plugin      # BOTH contexts — main (no DOM) and ui (no figma.*)

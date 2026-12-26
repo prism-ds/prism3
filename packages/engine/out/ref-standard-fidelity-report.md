@@ -8,7 +8,7 @@
 ## Headline
 
 - **Anchor reproduction** — provided `primary` `#C8102E` vs generated `primary.500` `#c8102e`: **ΔE00 0.00** (≈0 confirms exact-anchor preservation).
-- **Aliases**: 1614/1614 resolve · **mode contrast contracts**: 1020/1020 hold.
+- **Aliases**: 1618/1618 resolve · **mode contrast contracts**: 1020/1020 hold.
 - **`primary` on white**: the engine measures **5.88:1** (clears small-text AA). The engine measures every contract, so if the brief's prose states a different figure, the *measured* value governs — a stale contrast claim in the source can't propagate.
 - Palettes generated: primary, neutral, secondary, tertiary, success, warning, info, danger · danger draws from `danger`.
 - x-prism3 levers: root=rsds.
@@ -29,7 +29,7 @@
 | token | observed | → nearest generated | ΔE00 | relation |
 |---|---|---|---|---|
 | `secondary` | #0077A3 | `secondary.500` #0077a3 | 0.00 | ✅ pinned (exact step) |
-| `secondary-light` | #00A3E0 | `secondary.350` #669cba | 7.59 | · |
+| `secondary-light` | #00A3E0 | `secondary.350` #359fd1 | 2.32 | · |
 | `secondary-dark` | #00658B | `secondary.550` #006a92 | 1.80 | · |
 
 ### Tertiary
@@ -69,7 +69,7 @@
 |---|---|---|---|---|
 | `info` | #0077A3 | `info.500` #317bb2 | 5.45 | · |
 
-**Aggregate color ΔE00** across 24 observed swatches: **2.02** (the anchor pins to ~0; the ramp steps and status/neutral — which the engine PLACES by contrast role, not by the observed value — carry the divergence).
+**Aggregate color ΔE00** across 24 observed swatches: **1.80** (the anchor pins to ~0; the ramp steps and status/neutral — which the engine PLACES by contrast role, not by the observed value — carry the divergence).
 
 ## 2. Typography parity
 
@@ -203,7 +203,7 @@ Observed elevation is single-layer CSS `box-shadow` strings; the engine generate
 - layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.
 - typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/600/700/900; families display wendysFresh, title wendysFresh, body Roboto, label wendysFresh, caption Roboto, eyebrow wendysFresh; 'default' type scale. 51 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 11 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.
 - disabled: 'reduced' (default) — disabled text and icons clear 3:1 against the contrast floor: dimmed but legible, never below 3:1, without the WCAG 1.4.3/1.4.11 inactive-component exemption. disabledStrategy 'full' raises them to 4.5:1.
-- interactive overlays: 'overlay-neutral' (default) — outline and text controls, rows and menus hover with a translucent neutral wash (interactive.<color>.overlay.*), contrast-checked on the blended surface. 'solid-tint' uses the control's own fill at an opacity step instead; 'none' adds no hover.
+- interactive overlays: 'overlay-neutral' (default) — outline and text controls, rows and menus hover with a translucent neutral wash (interactive.<color>.overlay.*), contrast-checked on the blended surface. 'solid-tint' uses the control's own fill at an opacity step instead, except on neutral controls; 'none' adds no hover.
 - neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.
 - strict interactive contrast: off (default) — text on inverse primary and destructive fills keeps its brand or danger color; rest clears AA, and hover and pressed can dip below it.
 - subtle inks: off (default) — no muted status or brand text and icon colors are emitted.

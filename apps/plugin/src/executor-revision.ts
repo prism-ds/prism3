@@ -17,7 +17,10 @@
  * how much, only that it rose. A change that genuinely moves no member output still bumps it, and the
  * cost of that is one dry run that reports members as needing a re-apply with no field difference.
  *
+ * A NEW COMPONENT DOES NOT BUMP IT when it is only added (#5976, owner decision 2026-12-23): no file holds a member of it,
+ * and the lint proves that every component already here is planned and drawn the same (`addition-proof.ts`).
+ *
  * Its own file so that the lint can name exactly the files whose change requires a bump, and so that
  * bumping it is not itself a change to those files.
  */
-export const EXECUTOR_REVISION = 95;
+export const EXECUTOR_REVISION = 103;

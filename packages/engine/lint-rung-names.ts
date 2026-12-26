@@ -233,8 +233,6 @@ const ICON_OFFSET_DEFS: Record<string, string> = {
   // The flush icon button (#2457): its box IS the glyph, 20/20/24 (owner Q283.13 A, on #2427), so its medium
   // default is `sm`.
   'flush-icon-button': 'icon.size.*',
-  'flush-icon-button-destructive': 'icon.size.*',
-  'flush-icon-button-neutral': 'icon.size.*',
   // The Card number field's payment tile (#2343 PR 4): 20/20/24 at small, medium and large, the height #2429 §2 set and
   // the owner took with its 16 recommendations (Q-B10 A, 2026-10-26), so the tile never stands taller than the value
   // line. The medium default is `sm`; the field's own control and type families stay at `md`.
@@ -338,6 +336,10 @@ const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = 
     families: ['type.body.*.default', 'type.body.*.line-box'],
     why: 'Q852, as Checkbox.Row: a 14px medium label and a cell on its line box',
   },
+  'choice-tile': {
+    families: ['type.body.*.default', 'type.body.*.line-box'],
+    why: 'Q3102.10 A (#3102): the option rows\' label type, a 14px medium label and a cell on its line box',
+  },
   // #4110 (owner OD-A4 A): the initials take the nearest existing label rung to 40% of the box, 12px at the 32px
   // medium, one label step below md.
   avatar: {
@@ -366,6 +368,7 @@ const FIELD_ICON_DEFS: Record<string, string> = {
   'password-field': 'icon.size.*',
   'search-field': 'icon.size.*',
   'card-number-field': 'icon.size.*',
+  'number-input': 'icon.size.*',
   select: 'icon.size.*',
 };
 /** A def with a second icon ladder beside its icons (#4017): the key tail that holds it, which becomes a family of its
@@ -417,8 +420,6 @@ const correctionsUsed = new Set<string>();
  */
 const RUNG_REPEATS: Record<string, { families: string[]; why: string }> = {
   'flush-icon-button': { families: ['icon.size.*'], why: 'Q283.13 A, "glyphs 20/20/24": small and medium on icon.size.sm' },
-  'flush-icon-button-destructive': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
-  'flush-icon-button-neutral': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
   link: { families: ['icon.size.*'], why: 'Q297.2 and D-A5 A: a 16px icon with 12, 14 and 16px text and 20px with 18px, so three sizes share icon.size.2xs and none takes the 18px step (#4017)' },
   'card-number-field': { families: ['icon.size.*:mark-height'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
   'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large take the fields\' corner (radius.md since #5483), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
@@ -519,8 +520,8 @@ const SPACING_ONLY_LADDER: Record<string, string> = {
   // nested List.Item, which this gate checks on its own rungs.
   list: 'its only size-keyed binding is the item gap (`space.100` / `150` / `200`); the text and markers are sized by the nested List.Item, checked under its own name',
   // #2666: as List — the trail's gap between items is its own size binding; the text, links and separators are sized by
-  // the nested BreadcrumbItem and Link, each checked under its own name.
-  breadcrumbs: 'its only size-keyed binding is the gap between items (`space.050` / `100`); the steps are sized by the nested BreadcrumbItem and Link, checked under their own names',
+  // the nested Breadcrumb.Item and Link, each checked under its own name.
+  breadcrumbs: 'its only size-keyed binding is the gap between items (`space.050` / `100`); the steps are sized by the nested Breadcrumb.Item and Link, checked under their own names',
   // #3055: as Breadcrumbs — the gap between steps is its own size binding; the discs, names and lines are sized by the
   // nested StepItem and Link, each checked under its own name.
   steps: 'its only size-keyed binding is the gap between steps (`space.075` / `100`); the steps are sized by the nested StepItem and Link, checked under their own names',
@@ -545,6 +546,7 @@ const DEFAULT_FIRST: Record<string, string> = {
   'password-field': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2317)',
   'search-field': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2888)',
   'card-number-field': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2343 PR 4, #2429 Q4 b)',
+  'number-input': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2606)',
   // #2752 (owner decision Q1 B, 2026-10-16): every size ladder leads with medium, so Figma inserts the code default.
   avatar: Q1B,
   button: Q1B,
@@ -558,14 +560,14 @@ const DEFAULT_FIRST: Record<string, string> = {
   'toggle-button': Q1B,
   'toggle-icon-button': Q1B,
   'flush-icon-button': Q1B,
-  'flush-icon-button-destructive': Q1B,
-  'flush-icon-button-neutral': Q1B,
   'checkbox-control': Q1B,
   'checkbox-row': Q1B,
   'checkbox-group': Q1B,
   'radio-control': Q1B,
   'radio-row': Q1B,
   'radio-group': Q1B,
+  'choice-tile': Q1B,
+  'choice-tile-group': Q1B,
   'switch-control': Q1B,
   'switch-row': Q1B,
   tag: Q1B,
@@ -605,9 +607,10 @@ const DEFAULT_FIRST: Record<string, string> = {
 };
 
 const SIZE_BY_FOLLOW_ONLY: Record<string, string> = {
-  'checkbox-group': 'its inter-row gap is 0px (`space.0`, the rows self-space — #1623 sign-off), so the size axis binds nothing of its own and reaches the nested field-label and checkbox rows by `follow`',
+  'checkbox-group': 'its inter-row gap is 0px (`space.0`, the rows self-space — #1623 sign-off), so the size axis binds no `size.*` key of its own and reaches the nested field-label and checkbox rows by `follow`; its description\'s type is `description.*`, one step under the label (#5843)',
   'tag-group': 'its one gap is `space.100` at every size (Tag\'s group gap, held at no less than 8px), so the size axis binds nothing of its own and reaches the nested tags by `follow` (#1739)',
-  'radio-group': 'mirrors checkbox-group — a 0px inter-row gap (`space.0`, #1623 sign-off), so the size axis reaches the nested field-label and radio rows by `follow` only',
+  'radio-group': 'mirrors checkbox-group — a 0px inter-row gap (`space.0`, #1623 sign-off), so the size axis binds no `size.*` key and reaches the nested field-label and radio rows by `follow`; its description\'s type is `description.*` (#5843)',
+  'choice-tile-group': 'its gaps are fixed steps (`space.100` and `space.150`) at every size, so the size axis reaches the nested field-label and choice tiles by `follow` only (#3102)',
   'tabs': 'the tab list binds no size.* key of its own — its gap is 0px (`space.0`, each tab carries its own padding) and the baseline is a fixed 1px hairline — so the size axis reaches the six nested tabs by `follow` only (#2416)',
   'code-input': 'the field binds no size.* key of its own — its gaps are fixed `space.100` steps — so the size axis reaches the six nested cells by `follow` only; the label keeps one size (#2428)',
   'segmented-control': 'the control binds no size.* key of its own — its label gap is a fixed `space.100`, the track a 1px hairline with no padding, and each option carries its own height and padding — so the size axis reaches the nested label and the five options by `follow` only (#2418)',
@@ -650,17 +653,18 @@ const MUST_COVER = [
   'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button',
   'icon-button', 'icon-button-destructive', 'icon-button-neutral',
   'toggle-button', 'toggle-icon-button',
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral',
+  'flush-icon-button',
   'field-label', 'text-field', 'textarea', 'select', 'tag', 'tag-group', 'counter', 'slider', '_slider-thumb',
   'badge',
   'tab-item', 'tabs',
   'checkbox-control', 'checkbox-row', 'checkbox-group',
   'radio-control', 'radio-row', 'radio-group',
+  'choice-tile', 'choice-tile-group',
   'switch-control', 'switch-row',
   '_accordion-indicator', 'accordion',
   'list-item', 'list',
   'segmented-control-segment', 'segmented-control', 'link',
-  'dialog', 'password-field', 'search-field', 'card-number-field',
+  'dialog', 'password-field', 'search-field', 'card-number-field', 'number-input',
   'pagination-item', 'pagination',
   'breadcrumb-item', 'breadcrumbs',
   'code-input-cell', 'code-input',

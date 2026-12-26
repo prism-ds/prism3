@@ -5,6 +5,7 @@
  *
  *   same/…    every definition, bundled through the step, is the one bundled without it: the same keys in the same order,
  *             the same strings. The as-built record hashes this JSON, so a change here lists every set in every file as due.
+ *   data/…    a part written as JSON holds only plain data: anything worked out, named, or that JSON would change stays code.
  *   any/…     a text can hold any character, the ones that start a code included.
  *   lazy/…    starting the plugin builds no packed section but a few, and a section read twice is one object.
  *   packed/…  neither of the release's bundles holds more than a few long texts of a definition as it is written, and `dist/` packs none.
@@ -18,6 +19,8 @@
  *     panel's → `packed/sentences ui.html`;
  *   - a phrase put back wrong, or a lead character with no code of its own → `same/…`, `any/characters`;
  *   - a section written as a value, not a getter → `lazy/sections`;
+ *   - `jsonOf` always null, so only sentences are packed → `packed/data`;
+ *   - `dataOf` reading an identifier as its name, or `-0` as a number → `data/code`;
  *   - `READ_AT_LAUNCH` emptied → `lazy/launch`;
  *   - a section built again on every read → `lazy/kept`.
  */
@@ -26,7 +29,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
-import { defTextPacker, packDefTextPlugin, phrasesModule } from './pack-def-text.mjs';
+import { defTextPacker, packDefText, packDefTextPlugin, phrasesModule } from './pack-def-text.mjs';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
 import { stripMaintainerProse, maintainerProsePlugin } from './strip-maintainer-prose.mjs';
@@ -73,6 +76,14 @@ const others = Object.keys(whole).filter((k) => typeof whole[k] !== 'function');
 const moved = others.filter((k) => JSON.stringify(packed[k]) !== JSON.stringify(whole[k]));
 ok(others.length > 5 && moved.length === 0, 'same/exports', moved.join(', '));
 
+// `packDefText` with a packer that packs nothing, so each part's JSON can be read as it is.
+const written = (value: string): string => packDefText(`const shared = [1]; export const d = { docs: ${value} };`, 'd.ts', (t: string) => t);
+const PAD = `'a text that is long enough to be packed on its own'`;
+const plain = written(`{ a: ${PAD}, 'b-c': [1, -2, 0.5, true, null, \`x\`], d: { e: 'f' as const } }`);
+ok(plain.includes(`$.data("${JSON.stringify({ a: PAD.slice(1, -1), 'b-c': [1, -2, 0.5, true, null, 'x'], d: { e: 'f' } }).replace(/"/g, '\\"')}")`), 'data/plain: an object of plain values is written as its JSON', plain.slice(-300));
+const code = ['shared', '...shared', 'undefined', '-0', '1e999', '`${shared}`', '1 + 1', '() => 1'].filter((v) => /\$\.data\(/.test(written(`{ a: ${PAD}, b: [${v}] }`)));
+ok(code.length === 0, 'data/code: a value that is worked out, named, or that JSON would change stays code', code.join(' | '));
+
 const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
 const texts = [ascii, [...ascii].reverse().join(''), ...[...ascii].map((c) => `${c}${c} the field and the label — ${c}é→\n${c}`), 'the field and the label, the field and the label'];
 const packer = defTextPacker(texts);
@@ -92,7 +103,7 @@ const bundles = {
   'ui.html': await bundle('src/ui/entry.ts', [step(lists['ui.html']), chromeCss() as Plugin]),
 };
 /** The definitions `READ_AT_LAUNCH` leaves plain, by id. */
-const PLAIN = new Set(['text-field', 'password-field', 'search-field', 'card-number-field']);
+const PLAIN = new Set(['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input']);
 const sentences = new Set<string>();
 const walk = (v: unknown): void => {
   if (v && typeof v === 'object') for (const x of Object.values(v)) { if (typeof x === 'string' && x.length >= 80 && /^[ -~]+$/.test(x) && !/["'`\\]/.test(x)) sentences.add(x); else walk(x); }
@@ -103,6 +114,8 @@ ok(sentences.size > 300, `packed/premise: ${sentences.size} sentences to look fo
 // A few sit in a constant outside any section, where a definition file shares them.
 for (const [file, js] of Object.entries(bundles)) {
   const left = [...sentences].filter((s) => js.includes(s) && !plainText.includes(s));
+  const data = js.split('$.data(').length - 1;
+  ok(data > 400, `packed/data ${file}`, `only ${data} parts are written as data`);
   ok(left.length * 20 < sentences.size, `packed/sentences ${file}`, `${left.length} of ${sentences.size} are in it whole, the first "${left[0]?.slice(0, 60)}…". Is packDefTextPlugin in build.mjs's list for it?`);
 }
 

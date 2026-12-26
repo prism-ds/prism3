@@ -52,6 +52,11 @@
           "$value": "{pds3.core.palette.white}",
           "$description": "A third surface step"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.white}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.650}",
@@ -371,12 +376,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.2784,
-                  0.2157,
-                  0.6078
+                  0.2902,
+                  0.1882,
+                  0.6627
                 ],
                 "alpha": 0.102,
-                "hex": "#47379b"
+                "hex": "#4a30a9"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -385,12 +390,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.2784,
-                  0.2157,
-                  0.6078
+                  0.2902,
+                  0.1882,
+                  0.6627
                 ],
                 "alpha": 0.2,
-                "hex": "#47379b"
+                "hex": "#4a30a9"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -399,12 +404,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.2784,
-                  0.2157,
-                  0.6078
+                  0.2902,
+                  0.1882,
+                  0.6627
                 ],
                 "alpha": 0.102,
-                "hex": "#47379b"
+                "hex": "#4a30a9"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -803,7 +808,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.050}",
+              "$value": "{pds3.core.palette.brand-b-primary.100}",
               "$description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -919,7 +924,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.050}",
+              "$value": "{pds3.core.palette.brand-b-primary.100}",
               "$description": "Link icon on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {

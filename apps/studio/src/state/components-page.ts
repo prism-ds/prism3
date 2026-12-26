@@ -20,16 +20,21 @@ export type ComponentsPageState = {
   readonly optsOpen: ReadonlySet<string>;
   /** The focused row's key (`GroupRow.key`), or null. */
   readonly focus: string | null;
+  /** What the focused family's preview shows (#5484): one of its sets, and one of the brand's modes. Null is the family's
+   *  leading set, and light. Moving to another family goes back to
+   *  its leading set and keeps the mode. */
+  readonly shown: { readonly set: string | null; readonly mode: string | null };
 };
 
-let state: ComponentsPageState = { open: new Set(), optsOpen: new Set(), focus: null };
+let state: ComponentsPageState = { open: new Set(), optsOpen: new Set(), focus: null, shown: { set: null, mode: null } };
 const watchers = new Set<() => void>();
 
 export const componentsPage = (): ComponentsPageState => state;
 
 /** Move the state and tell both panes. */
 export const setComponentsPage = (patch: Partial<ComponentsPageState>): void => {
-  state = { ...state, ...patch };
+  const moved = patch.focus !== undefined && patch.focus !== state.focus;
+  state = { ...state, ...(moved ? { shown: { set: null, mode: state.shown.mode } } : {}), ...patch };
   for (const f of watchers) f();
 };
 
@@ -37,4 +42,4 @@ export const setComponentsPage = (patch: Partial<ComponentsPageState>): void => 
 export const watchComponentsPage = (f: () => void): (() => void) => { watchers.add(f); return () => watchers.delete(f); };
 
 /** Back to the page's opening state (tests). */
-export const resetComponentsPage = (): void => { state = { open: new Set(), optsOpen: new Set(), focus: null }; };
+export const resetComponentsPage = (): void => { state = { open: new Set(), optsOpen: new Set(), focus: null, shown: { set: null, mode: null } }; };

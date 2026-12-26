@@ -116,6 +116,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'tertiary') return inv ? 'Inverse surface, third tier' : 'Third surface step';
       // #3049: the raised panel. It has no inverse twin: a dialog never renders inside an inverse band.
       if (k === 'raised' && !inv) return 'Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary';
+      // #5483: the selected segment's pill. No inverse twin: a segmented control has no inverse variant.
+      if (k === 'selected' && !inv) return 'Selected option on a recessed track — one step lighter than foreground/secondary';
       if (k.endsWith('-subtle')) return `Subtle ${k.slice(0, -'-subtle'.length)} tint — banners, badges, selected rows`;
       return `Bold ${k} fill — ${claim}`;
     }
@@ -148,6 +150,10 @@ export const figmaColorDescription = (f: ColorFacts): string => {
         const rest = `Label, icon or mark on the ${seg[1]} ${inverse}fill — ${num(floor ?? fail())}:1 at rest`;
         return f.dropsOn?.length ? `${rest} only` : rest;
       }
+      // The exact brand color's own roles (#5976).
+      if (part === 'fill-edge') return `${c} fill edge${inv ? ' on inverse — none, the fill stands out on its own' : `${claim ? ` — ${claim}` : ''}, around a fill that keeps the brand color`}`;
+      if (part === 'selected-fill') return `${c} selected control fill${inv ? ' on inverse' : ''}, ${st}`;
+      if (part === 'on-selected-fill') return `Mark on the ${seg[1]} ${inverse}selected fill — ${num(floor ?? fail())}:1`;
       if (part === 'text') return `${c} label, ${st} — ${claim} (outline, text)`;
       if (part === 'icon') return `${c} icon, ${st} — ${claim} (outline, ghost, text)`;
       if (part === 'border') return `${c} outline edge, ${st} — ${claim}, follows the label`;
@@ -439,6 +445,9 @@ export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, 
 
 /** A `script/*` variable (#5510): the text it sets, whose value each script holds. DRAFT, as is the fluid line below. */
 export const figmaScriptDescription = (words: string): string => `${cap(words)} in each script`;
+/** A `core/font/script-style/*` variable (#5510): a script's cut that another brand or mode changes. DRAFT. */
+export const figmaScriptCutDescription = (category: string, role: string, script: string): string =>
+  `${cap(category)} ${role} font style in ${cap(script)}`;
 /** A `script-fluid/<script>/*` variable (#5510): one script's value where it changes with the screen size. */
 export const figmaScriptFluidDescription = (words: string, script: string, byMode: Array<[string, number]>): string =>
   `${cap(words)} in ${cap(script)} — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;

@@ -56,7 +56,7 @@ export const paletteNamesColumn = (b: BrandInput, name: string): boolean => {
   return cols.some((e) => e.name === undefined && e.palette === name) && !cols.some((e) => e.name === name);
 };
 
-const INVERSE_KEYS = [['inverseBase', 'inverse band'], ['inverseSecondary', 'inverse secondary surface'], ['inverseTertiary', 'inverse tertiary surface']] as const;
+const SURFACE_KEYS = [['base', 'page'], ['secondary', 'secondary surface'], ['tertiary', 'tertiary surface'], ['inverseBase', 'inverse band'], ['inverseSecondary', 'inverse secondary surface'], ['inverseTertiary', 'inverse tertiary surface']] as const;
 /** Each `{ hover, pressed? }` pick under `outlineHoverFill`, with where it sits, so a palette row can rewrite or drop it. */
 const hoverPicks = (b: BrandInput): { mode: string; set?: string; holder: Rec; key: string; pick: Rec }[] => {
   const out: { mode: string; set?: string; holder: Rec; key: string; pick: Rec }[] = [];
@@ -161,11 +161,11 @@ export const PALETTE_REFS: readonly NameRef[] = [
     }) : []),
   },
   {
-    // The inverse band and its tiers may be a brand color (`{ palette, step }`, #898, #1972). Removed, it goes back to
-    // Auto (the neutral band), as a borrowed status color does.
-    field: 'surfaces.<mode>.inverseBase|inverseSecondary|inverseTertiary', kind: 'palette',
+    // The inverse band, a light page (#5976) and the tiers of both may be a brand color (`{ palette, step }`, #898, #1972).
+    // Removed, each goes back to Auto (the neutral band, a white page), as a borrowed status color does.
+    field: 'surfaces.<mode>.base|secondary|tertiary|inverseBase|inverseSecondary|inverseTertiary', kind: 'palette',
     rename: (b, p, n) => {
-      for (const sm of Object.values((b.surfaces ?? {}) as ByMode)) for (const [k] of INVERSE_KEYS) {
+      for (const sm of Object.values((b.surfaces ?? {}) as ByMode)) for (const [k] of SURFACE_KEYS) {
         const v = sm?.[k] as { palette?: string } | undefined;
         if (isObj(v) && v.palette === p) v.palette = n;
       }
@@ -177,12 +177,12 @@ export const PALETTE_REFS: readonly NameRef[] = [
         const sm = sf[mode];
         if (!sm) continue;
         let hit = false;
-        for (const [k] of INVERSE_KEYS) if (isObj(sm[k]) && (sm[k] as { palette?: string }).palette === x) { delete sm[k]; hit = true; }
+        for (const [k] of SURFACE_KEYS) if (isObj(sm[k]) && (sm[k] as { palette?: string }).palette === x) { delete sm[k]; hit = true; }
         if (hit) prune(sf as Rec, mode);
       }
       if (!Object.keys(sf).length) b.surfaces = undefined;
     },
-    effects: (b, x) => Object.entries((b.surfaces ?? {}) as ByMode).flatMap(([mode, sm]) => INVERSE_KEYS
+    effects: (b, x) => Object.entries((b.surfaces ?? {}) as ByMode).flatMap(([mode, sm]) => SURFACE_KEYS
       .filter(([k]) => isObj(sm?.[k]) && (sm![k] as { palette?: string }).palette === x)
       .map(([, label]) => `The ${mode} ${label} goes back to Auto.`)),
   },

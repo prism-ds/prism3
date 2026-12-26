@@ -62,6 +62,11 @@
           "$value": "{pds3.core.palette.neutral.850}",
           "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.750}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.500}",
@@ -72,12 +77,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.4471,
-              0.4118,
-              0.7922
+              0.4549,
+              0.3882,
+              0.8745
             ],
             "alpha": 0.2,
-            "hex": "#7269ca"
+            "hex": "#7463df"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
@@ -192,7 +197,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -250,7 +255,7 @@
         },
         "focus": {
           "$type": "color",
-          "$value": "{pds3.core.palette.brand-b-primary.450}",
+          "$value": "{pds3.core.palette.brand-b-primary.400}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         }
       },
@@ -308,7 +313,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -426,12 +431,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.4471,
-                  0.4118,
-                  0.7922
+                  0.4549,
+                  0.3882,
+                  0.8745
                 ],
                 "alpha": 0.102,
-                "hex": "#7269ca"
+                "hex": "#7463df"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -440,12 +445,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.4471,
-                  0.4118,
-                  0.7922
+                  0.4549,
+                  0.3882,
+                  0.8745
                 ],
                 "alpha": 0.2,
-                "hex": "#7269ca"
+                "hex": "#7463df"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -454,12 +459,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.4471,
-                  0.4118,
-                  0.7922
+                  0.4549,
+                  0.3882,
+                  0.8745
                 ],
                 "alpha": 0.102,
-                "hex": "#7269ca"
+                "hex": "#7463df"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -676,6 +681,23 @@
                 },
                 "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
               }
+            }
+          },
+          "overlay": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.10}",
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           },
           "subtle-fill": {
@@ -1411,6 +1433,23 @@
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.750}",
                 "$description": "neutral interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
+              }
+            },
+            "overlay": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.10}",
+                "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)"
               }
             },
             "subtle-fill": {

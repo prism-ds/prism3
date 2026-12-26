@@ -81,16 +81,18 @@ export const checkboxGroup: ComponentDef = {
   // per-row `checked` is DERIVED from `value`, never held on a row inside a group.
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="group" + aria-labelledby). Names the decision the set answers ("Notification preferences"), so each row can be short ("Email", "SMS", "Push").' },
+    // UNDER THE LABEL, IN THE TWO GROUPS ONLY (#5843, owner decision A): FieldLabel gains nothing, so no field shows it.
+    { name: 'description', type: 'node', required: false, description: 'Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option.' },
     { name: 'items', type: 'slot', anyOf: ['checkbox-row'], minItems: 1, required: true, description: 'The options, each a Checkbox.Row, in order. Three by default; a designer adds, removes and reorders them in place.' },
     { name: 'value', type: 'string[]', required: false, description: 'The controlled array of checked option values. The group owns it; each row\'s checked appearance is derived (checked = value.includes(row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form.' },
     { name: 'defaultValue', type: 'string[]', required: false, description: 'Uncontrolled initial selection. Never pre-check a consent option: consent has to be the user\'s own action.' },
     { name: 'onChange', type: '(value: string[], event) => void', required: false, description: 'Fires with the new value array when any row toggles. The group dispatches it; a row never owns its own onChange inside a group.' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel\'s required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether at least one option must be chosen. Off by default. Turns on the FieldLabel\'s required marker and adds "required" to the group\'s accessible name, such as "Notification preferences, required". Sets no aria-required, which the group role does not support. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the group — the label\'s type and every row (control square, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form.' },
     { name: 'name', type: 'string', required: false, description: 'A shared control name so the set submits as one field and works uncontrolled in a native form.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751), over its first two values: the GROUP owns validation.
-    { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row.' },
-    { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text shown under the options at error, added to the group\'s aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select at least one option", never "Invalid".' },
+    { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group\'s aria-describedby says the error. default is neutral. Set it here, never on one row.' },
+    { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text shown under the options at error, added to the group\'s aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): "Select at least one option", never "Invalid".' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set — every row\'s input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own.' },
   ],
 
@@ -116,11 +118,10 @@ export const checkboxGroup: ComponentDef = {
   // `status` changes as validation runs; the message it adds is exempt through `footprintVaries`.
   axisKinds: { size: 'authoring', status: 'runtime' },
 
-  // THE GROUP PAINTS NOTHING OF ITS OWN. The label ink is FieldLabel's, every row's ink is
-  // checkbox-row's; the container is a transparent stack. So there are no paint slots and no `paintKeys` —
-  // the only bindings this def carries are STRUCTURAL (the stack gap and the block padding), which resolve
-  // through anatomy's `gap`/`padding` fields, not through any paint template. A `{slot}` grammar here
-  // would name a slot that resolves to nothing at every coordinate.
+  // THE GROUP PAINTS ONE INK, ITS DESCRIPTION'S (#5843). The label ink is FieldLabel's, every row's ink is
+  // checkbox-row's, and the container is a transparent stack. `indicator` is the rows' own slot for a description
+  // (the projector's slots are a closed list, and that one means secondary text beside the main one).
+  paintKeys: ['{slot}'],
 
   tokens: {
     // ── THE INTER-ROW GAP IS ZERO (#1623 sign-off, C2/K-11 + K-23, owner-decided). Each `checkbox-row` now
@@ -137,11 +138,22 @@ export const checkboxGroup: ComponentDef = {
     // every brand tier) EXPLICITLY: the projector sets paddingLeft/Right from
     // `inlineLabel` for a slotless container (`anatomy-figma.ts`). A literal-zero slot.
     'pad-x': 'space.0',
+    // ── THE DESCRIPTION (#5843, owner decision A on both questions): one type step under the label, floored at 12, so
+    // 12 under 12, 12 under 14, 14 under 16, in the secondary ink, as on the rows (#3153). Keyed `description.{size}.*`
+    // because `lint-rung-names` reads every `size.*` key as the size's own rung.
+    'description.small.text': 'type.body.xs.default',
+    'description.medium.text': 'type.body.xs.default',
+    'description.large.text': 'type.body.sm.default',
+    'indicator': 'color.text.secondary',
+    // 4px over it, and 8px under it before the options, on top of the first row's own padding. Both are padding on the
+    // description's own box, so they hide with it. Fixed steps: density does not move them.
+    'description-gap': 'space.050',
+    'description-end': 'space.100',
   },
 
   // ── ANATOMY — a column: the nested FieldLabel above a stack of nested Checkbox rows ─────────────────
   //
-  // container (column) → nested `field-label` · the `items` slot holding the rows. The label and rows are in-flow `nest`s
+  // container (column) → nested `field-label` · the hidden `descriptionCell` (#5843) · the `items` slot holding the rows. The label and rows are in-flow `nest`s
   // (the select precedent, #1226). The label `follow`s the group's size and starts at Prism 2's Secondary/Bold styling, emphasis and weight exposed (Q348 A);
   // each row `follow`s the size too. The slot stands in for the code's `items: CheckboxRow[]` (#2649, owner decision Q307 A;
   // until then eight rows behind Figma-only booleans, #2344).
@@ -177,7 +189,7 @@ export const checkboxGroup: ComponentDef = {
         // column down to the fields' 120 floor (Q152.2); the rows still stretch to whatever it is.
         placementWidth: 320,
         minWidth: 120,
-        children: ['label', 'items', 'message'],
+        children: ['label', 'descriptionCell', 'items', 'message'],
       },
       // THE NESTED GROUP LABEL (nest-exposed, FOLLOWING size; owner decision Q348 A). An in-flow instance of
       // `field-label`, starting at emphasis PRIMARY (#3200: the label leads; Prism 2's group `formLabel` was secondary),
@@ -194,6 +206,27 @@ export const checkboxGroup: ComponentDef = {
         // a long one wraps at field-label's own max width (#1762) instead of running past it.
         crossAxisFill: true,
         note: 'The group heading and accessible name, composed rather than re-declared. Starts primary and bold; its label text, required marker, emphasis and weight surface on the group. Its size follows the group; a fix to FieldLabel reaches here without a copy. Fills the group\'s width; a long heading wraps at FieldLabel\'s max width.',
+      },
+      // THE DESCRIPTION (#5843, owner decision A). A box of its own between the label and the options, NOT a new box
+      // around the label and the description: that would move the nested label in every file already built. Its padding
+      // is the space above and below the text, so hiding the box takes the space with it and a group without a
+      // description is unchanged. Right to left, the text starts at the other edge, so the box reverses.
+      descriptionCell: {
+        kind: 'box', mirror: 'reverses',
+        role: 'presentation',
+        optional: true,
+        layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
+        padding: { block: 'description-gap', blockEnd: 'description-end', inlineLabel: 'pad-x' },
+        crossAxisFill: true,
+        children: ['description'],
+        note: 'Holds the optional description and the space around it, so both hide together. Hidden by default.',
+      },
+      description: {
+        kind: 'text',
+        type: 'description.{size}.text',
+        paintSlot: 'indicator',
+        wrap: true,
+        note: 'The optional description under the label, in the secondary text color, one type step smaller. Fills the group\'s width, so a long one wraps.',
       },
       // THE STACKED ROWS (nest-fixed, FOLLOWING size). Three in-flow instances of `checkbox-row`, each
       // `follow`ing the group's size (a `large` group nests `large` rows). `nest-fixed`, NOT `nest-exposed`:
@@ -251,8 +284,8 @@ export const checkboxGroup: ComponentDef = {
       // THE GROUP'S MESSAGE (owner Q354, #2751): an in-flow instance of `field-message` under the options, the
       // part the fields nest, reused rather than redrawn. PRESENT ONLY AT `status=error` (`presentWhen`), so a
       // valid group looks exactly as it did and an errored one adds its message; its own `status` FOLLOWS the
-      // group's, so the message is the error member (glyph and danger ink). The group-level helper text (a
-      // `description` at `default`) stays deferred (`notes.contested`).
+      // group's, so the message is the error member (glyph and danger ink). The description is a part of its own under
+      // the label (#5843), and stays there at error.
       message: {
         kind: 'nest',
         nests: 'field-message',
@@ -274,7 +307,7 @@ export const checkboxGroup: ComponentDef = {
         class: 'not-projected',
         disposition: 'lowered',
         description:
-          'validationMessage — the error text is the code projection\'s; the Figma member at `status=error` shows FieldMessage\'s own placeholder text, which a designer overrides on the instance. aria-invalid on the group and the message\'s place in aria-describedby are DOM wiring the host owns, as on the fields.',
+          'validationMessage — the error text is the code projection\'s; the Figma member at `status=error` shows FieldMessage\'s own placeholder text, which a designer overrides on the instance. The message\'s place in the group\'s aria-describedby is DOM wiring the host owns, as on the fields. The group sets no aria-invalid, which its role does not support.',
       },
       {
         class: 'deferred',
@@ -298,19 +331,19 @@ export const checkboxGroup: ComponentDef = {
         class: 'composition',
         disposition: 'refused',
         description:
-          'the disabled dim — a disabled GROUP dims every row and the label, driven by the group\'s context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group.',
+          'the disabled dim — a disabled GROUP dims every row and the label, driven by the group\'s context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group. The description dims with them, to `color.disabled.text`.',
       },
       {
         class: 'composition',
         disposition: 'refused',
         description:
-          'the id / describedby WIRING and role="group" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits).',
+          'the id / describedby WIRING and role="group" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches the description and then any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits).',
       },
       {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the group mirrors through logical properties: the label aligns to the reading start and each row mirrors its control to that side (brief §9). Figma members are drawn left to right.',
+          'RTL — the group mirrors through logical properties: the label and the description align to the reading start, the right edge, and each row mirrors its control to that side (brief §9). Figma members are drawn left to right.',
       },
       {
         class: 'localization',
@@ -322,9 +355,17 @@ export const checkboxGroup: ComponentDef = {
   },
 
   // How this projects into Figma. `size` is the one variant axis (3 members); no `stateAxis` (the group
-  // has no state of its own — `rest` alone), the rows in the native `items` slot (#2649, no row booleans), no `texts`/`swaps` (the group has no text or swap part of
-  // its own; the label text is the nested FieldLabel's).
+  // has no state of its own — `rest` alone), the rows in the native `items` slot (#2649, no row booleans), one text and its switch, the description's (#5843), and no
+  // `swaps`; the label text is the nested FieldLabel's.
   figmaProperties: {
+    // THE DESCRIPTION (#5843, owner decision A): off by default, its switch on this group. The switch hides the box, so
+    // the space goes with the text. DRAFT copy, pre-approved: the rows' placeholder.
+    booleans: {
+      description: { part: 'descriptionCell', default: false },
+    },
+    texts: {
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+    },
     // `status` (owner Q354, #2751) joins `size`: 3 sizes × 2 statuses = 6 members. An update adds `status=default`
     // to each existing member in place; the error members are new.
     variantAxes: ['size', 'status'],
@@ -345,7 +386,7 @@ export const checkboxGroup: ComponentDef = {
     ],
     keyboard: 'Each checkbox row is its own Tab stop and Space toggles it — the same model as a standalone Checkbox.Row, and the key difference from Radio.Group (one Tab stop, arrows within). The group adds no roving tabindex and no arrow navigation; it is a labeled container, not a single composite widget. Never override Enter (it submits the enclosing form).',
     focus: 'Focus lands on each row\'s control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.',
-    aria: 'Prefer role="group" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="group" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group\'s message joins its aria-describedby; an individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.',
+    aria: 'Prefer role="group" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="group" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds "required" to its accessible name, such as "Notification preferences, required", and an error message joins its aria-describedby. The group\'s aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.',
   },
 
   content: {
@@ -353,8 +394,9 @@ export const checkboxGroup: ComponentDef = {
     errorPattern: 'Group-level and specific — "Select at least one option", stating what is wrong and how to fix it (SC 3.3.3), never "Invalid". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options.',
   },
 
-  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The options are one column and the def states no other treatment, so no overflow.
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The options are one column and the def states no other treatment, so no overflow. The description wraps at the group's width (#5843).
   contentModel: {
+    description: { kind: 'text', overflow: 'wrap' },
     items: { kind: 'items' },
   },
 
@@ -366,7 +408,9 @@ export const checkboxGroup: ComponentDef = {
     implementation: [
       'Let the group own the value array, required and validation — a row inside a group never manages its own',
       'Derive each row\'s checked state from the group\'s value array; never wire checked on a row in a group',
-      'Keep required and error at the group level, announced once (aria-required / aria-invalid on the group)',
+      'Keep required and error at the group level, announced once: "required" in the group\'s accessible name, and the error message in its aria-describedby',
+      // From #6344's review: the group takes its name from the label, whose marker is hidden from assistive technology. DRAFT.
+      'For a required group, put ", required" in the label as visually hidden text, so the name the group takes from its label includes it. The marker stays hidden from assistive technology',
       'Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom',
     ],
     dont: [
@@ -392,7 +436,7 @@ export const checkboxGroup: ComponentDef = {
     // WHAT THIS DEF NESTS, and only that (#1698, the #1700 rule): the label, the rows and, since owner Q354
     // (#2751), the error message under them.
     composesWith: ['checkbox-row', 'field-label', 'field-message'],
-    alternativeTo: ['radio-group', 'switch-row', 'select', 'tag', 'tag-group'],
+    alternativeTo: ['radio-group', 'switch-row', 'select', 'tag', 'tag-group', 'choice-tile-group'],
     replacesPatterns: [
       'a bare set of <input type="checkbox"> with no shared label or group wiring',
       'per-row required / error scattered across the options instead of owned by the group',
@@ -415,17 +459,18 @@ export const checkboxGroup: ComponentDef = {
     ],
     contested: [
       'THE `size` AXIS IS A GENERALIZATION OF PRISM 2, NOT A REPRODUCTION — Prism 2\'s group is single-size (a Large label). The family-universal `size` axis is carried so the group is not the one form def frozen at one size, scaling the label and rows together by `follow`. `[HELD]`: the owner may prefer a single-size group; if so, drop the axis and pin the nested label/rows to one rung. Recorded as a fork rather than presented as settled.',
-      'THE GROUP PAINTS NOTHING and so declares no `paintKeys` — the first projecting def whose whole color surface is its nested children\'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2\'s transparent container does not have; a stack is structure, and its ink lives one level down in `field-label` and `checkbox-row`.',
+      'THE GROUP PAINTS ONLY ITS DESCRIPTION (#5843). The rest of its color surface is its nested children\'s: the label\'s ink is `field-label`\'s and the options\' is `checkbox-row`\'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2\'s transparent container does not have.',
       '`orientation` AND `density` ARE OMITTED. Brief §3 and §15 give the group `orientation` (vertical default, horizontal for a few short options) and `density` (comfortable, compact). Prism 2\'s group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). The alternative is declaring both as axes, which multiplies the set for configurations nobody has designed.',
-      'THE GROUP `description` PROP IS DEFERRED (#1698, decision 3). The brief puts a group-level `description` (helper text, describedby-wired) beside `required` and the error message. It would compose the same part the group error does. Q354 (#2751) built that part as a nested FieldMessage present only at `status=error`, so a valid group looks as it did; showing the same part at `default` as helper text is the remaining decision, and it is the owner\'s.',
     ],
     unverified: [
+      'THE DESCRIPTION\'S ANNOUNCEMENT ORDER is unverified with a real screen reader (#5843): label, description, error, then the option, from `aria-describedby="<description> <error>"`.',
       'THE GROUP ERROR IS UNVERIFIED ON A REAL HOST (owner Q354, #2751). The group follows `status` two levels down (group → row → control) and gates a nested FieldMessage on it. The shim builds and reads back both; whether a real host keeps a row\'s followed `status` when a designer has also overridden that row\'s exposed selection or state is the open question. The symptom: an errored group with one row showing a neutral box.',
       'THE VARIABLE ROW COUNT IS A NATIVE SLOT; SELECT-ALL IS `[HELD]`. The rows sit in the `items` slot, three by default (#2649, owner decision Q307 A), replacing #2344\'s eight rows behind Figma-only booleans (Prism 2\'s six-rows-with-booleans, at eight). A select-all parent is expressible (a row at `indeterminate` above the set) and deliberately not added, since Prism 2 has none.',
       'THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-row`\'s and the other decompositions\' are: the group nests `checkbox-row` (which nests `checkbox-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance\'s inherited sizing and exposed properties cooperate with the group\'s auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back — the host-truth check #1347 named, and #1503 extends it to assert each row reads back `layoutAlign: STRETCH` — but a three-deep nest is new ground; the symptom to look for is a row instance that does NOT fill the group (the STRETCH dropped on a real host), or an exposed selection that does not surface at the group.',
     ],
     evolution: [
       'NO BLOCK PADDING (owner decision 8 A on #5483, 2026-12-23): the 8px above and below came from Prism 2 and started the label 8px lower than a field\'s beside it. `radio-group` matches.',
+      'THE GROUP `description` IS BUILT (#5843, owner decision A on 2026-12-22), closing the deferral #1698 recorded. It is a text of the group\'s own under the label, not a FieldMessage and not a FieldLabel property: a nested label\'s property cannot be hidden one at a time, so ten other components would have shown the switch.',
       'RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief\'s default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel\'s own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.',
       'THE INTER-ROW GAP IS RESOLVED (#1623 sign-off). Each `checkbox-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group\'s `size` axis still scales its label and rows through `follow`.',
       'THE WIDTH/FILL MODEL IS RESOLVED (#1503, owner Option B: follow Prism 2). Prism 2\'s group is a fixed-320 root with rows set to FILL; this def realized that with the container floored at `minWidth: 320` and each row `crossAxisFill` (→ `layoutAlign: STRETCH`), the projection capability #1503 added. Since owner decision Q155 A the group follows its rows (Q152.3) and the fields: it is BUILT at 320 (`placementWidth`) and fills its column down to a 120 floor, so it reads at 320 unplaced and shrinks with a narrower column. `radio-group` mirrors this exactly, so the two groups match by SHARING one resolution (#1475). The inter-row gap was settled separately (0px, #1623 sign-off, the entry above).',

@@ -68,6 +68,14 @@
  * Neither makes a stale PR run go red after the fact; nothing in a gate can. The PR-time arm narrows the
  * window to the minutes between the run starting and the merge; the parent arm catches the rest on main.
  *
+ * ── A PURE ADDITION NEEDS NO NUMBER (#5976, owner decision 2026-12-23, choice 4 B) ────────────────────
+ *
+ * A new component joins `CANVAS_FURNITURE`, a list `planSetLayout` looks a component's id up in, so it read as a change to
+ * the executor. When that list is the only code that changed, and it only gained components the base doesn't have,
+ * `addition-proof.ts` plans and draws every component the base has with the base's code and with this tree's. If all of them
+ * come out the same, the change needs no revision. If one doesn't, or the comparison can't run, it needs one as before, and the
+ * failure names what moved. The comparison takes minutes, and runs only for such a change with no new number.
+ *
  * ── THE SELF-CHECK ───────────────────────────────────────────────────────────────────────────────────
  *
  * Before the real run, the check is driven over a throwaway repo in `$TMPDIR` (local `file://` git, no
@@ -89,6 +97,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, posix, resolve } from 'node:path';
 import ts from 'typescript';
 import { mergeGroupBase } from '@prism3/engine/harness';
+import { componentDefs } from '@prism3/engine/components';
+import { ADDITIVE_TABLE, additionGap, defsAt } from './addition-proof';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..');
@@ -319,9 +329,21 @@ interface Options {
   /** The environment the merge-queue rung reads (#4106): `GITHUB_EVENT_NAME` and `MERGE_GROUP_BASE_SHA`. */
   env?: NodeJS.ProcessEnv;
   git?: Git;
+  /** The base's component ids, this tree's, and the comparison of `addition-proof.ts` (#5976); the self-check hands in its own. */
+  addition?: { defs: (rev: string) => string[] | null; treeDefs: string[]; measure: (rev: string) => { problems: string[]; drawn: number; rtl: number } };
   /** The floor on runtime engine imports; the self-check's small executor imports fewer than the real one. */
   engineFloor?: number;
 }
+
+/** The real comparison, in a process of its own because it is asynchronous and this check is not. */
+const realAddition = (repo: string): NonNullable<Options['addition']> => ({
+  defs: (rev) => defsAt(repo, rev),
+  treeDefs: componentDefs.map((d) => d.id),
+  measure: (rev) => {
+    const r = spawnSync(process.execPath, [...process.execArgv, join(HERE, 'addition-proof.ts'), '--repo', repo, '--base', rev], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    try { return JSON.parse(r.stdout) as { problems: string[]; drawn: number; rtl: number }; } catch { return { problems: [`the comparison did not run: ${r.stderr.trim().split('\n').slice(-2).join(' | ').slice(0, 300)}`], drawn: 0, rtl: 0 }; }
+  },
+});
 
 /** One run of the check. Returns its log lines; throws `Fail` with the named assertion first. */
 const check = (o: Options): string[] => {
@@ -443,14 +465,31 @@ const check = (o: Options): string[] => {
     const p = parent.out.trim();
     bases.push({ rev: p, label: `first parent ${short(p)} (HEAD is on ${baseRef}, #2551)` });
   }
-  let anyChange: string[] = [];
+  // #5976: why a change with no new number is not a pure addition, or null when it is proven one.
+  const notAddition = (rev: string, changed: string[]): string | null => {
+    if (!changed.some((c) => c.split(' ')[0] === ADDITIVE_TABLE)) return 'its code changes more than the list of components';
+    const at = readAt(rev), proof = o.addition ?? realAddition(o.repo);
+    const wasCode = engineReach(executorFiles(at), at).code.get(ADDITIVE_TABLE), nowCode = treeEngine.code.get(ADDITIVE_TABLE);
+    if (changed.length > 1) return additionGap(changed, wasCode, nowCode, [], []);
+    const defs = proof.defs(rev);
+    if (!defs?.length) return "the base's components could not be read";
+    const gap = additionGap(changed, wasCode, nowCode, defs, proof.treeDefs);
+    if (gap) return gap;
+    const { problems, drawn, rtl } = proof.measure(rev);
+    if (problems.length) return `a component the base has comes out differently:${problems.slice(0, 12).map((x) => `\n      ${x}`).join('')}${problems.length > 12 ? `\n      … and ${problems.length - 12} more` : ''}`;
+    log.push(`  a pure addition (#5976): the list of components gained only new ones, and all ${drawn} the base has are planned and drawn the same by both, and their ${rtl} right-to-left sets planned the same`);
+    return null;
+  };
+  let anyChange: string[] = [], added = false;
   for (const b of bases) {
     const was = revAt(b.rev);
-    const changed = changedSince(b.rev);
+    let changed = changedSince(b.rev);
     log.push(`  ${b.label}: revision ${was}, tree: revision ${nowRev}${changed.length ? `, ${changed.length} executor file(s) changed` : ''}`);
+    const why = changed.length && nowRev === was ? notAddition(b.rev, changed) : undefined;
+    if (why === null) { changed = []; added = true; }
     if (changed.length && !(nowRev! > was))
       fail([`the executor's code changed and EXECUTOR_REVISION did not rise (${was} → ${nowRev}) against the ${b.label}.`,
-        ...changed.map((c) => `    changed: ${c}`), '',
+        ...changed.map((c) => `    changed: ${c}`), ...(why ? [`    not a pure addition (#5976): ${why}`] : []), '',
         `  Raise EXECUTOR_REVISION in ${REVISION_FILE} by one. Members written before this change then read as`,
         '  needing a re-apply in the update dry run, which is what they are.',
         ...(b.rev === mergeBase ? [] : ['  On main this means a squash landed a number its parent already held: raise it in a follow-up PR.'])]);
@@ -475,7 +514,8 @@ const check = (o: Options): string[] => {
   }
   log.push(anyChange.length || bases.length > 1
     ? `✓ every comparison holds — the revision is ${nowRev}`
-    : '✓ the executor\'s code is unchanged since the merge base');
+    : added ? `✓ a new component and nothing else — the revision stays ${nowRev}`
+      : '✓ the executor\'s code is unchanged since the merge base');
   return log;
 };
 
@@ -507,6 +547,10 @@ const selfCheck = (): string[] => {
       + `export const planOnly = (n: number) => n * 3;${extra}\n`,
     [`${ENGINE}/scale.ts`]: `export const step = (n: number) => ${step};\n`,
   });
+  // #5976: the same engine with the list of components its layout looks an id up in.
+  const listed = (ids: string, step = 'n + 1') => ({ ...engine(step),
+    [`${ENGINE}/anatomy-figma.ts`]: engine(step)[`${ENGINE}/anatomy-figma.ts`].replace('export const applyNest = (n: number) => bump(n);',
+      `export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([${ids}]);\nexport const applyNest = (n: number) => (CANVAS_FURNITURE.has('x') ? bump(n) : n);`) });
   const ws = (v: number) => ({ [`${SRC}/write-styles.ts`]: `export const s = ${v};\n` });
 
   const failures: string[] = [];
@@ -585,6 +629,31 @@ const selfCheck = (): string[] => {
     g(b, 'checkout', '-q', 'gg');
     run('(8) G: engine code the executor never reaches', { repo: b, prBase: 'main', refresh: true }, 'passes');
 
+    // #5976: H puts the list on the base. Then each PR adds to it with no new number. The comparison's answer is handed in
+    // here; `test-addition-proof.ts` drives the real one. The base's components are `button` and `card`.
+    g(b, 'checkout', '-q', '-b', 'h', base);
+    commit(b, listed("'button'"), 'H: the list');
+    const h = g(b, 'rev-parse', 'HEAD');
+    g(b, 'update-ref', 'refs/heads/listbase', h);
+    g(b, 'update-ref', 'refs/remotes/origin/listbase', h);
+    let measured = 0;
+    const answers = (problems: string[]) => ({ defs: () => ['button', 'card'], treeDefs: ['button', 'card', 'tile'], measure: () => { measured++; return { problems, drawn: 2, rtl: 1 }; } });
+    const adds = (name: string, files: Record<string, string>, problems: string[], expect: { fails: string; naming?: string } | 'passes') => {
+      g(b, 'checkout', '-q', '-B', 'add', h);
+      commit(b, files, name);
+      run(name, { repo: b, prBase: 'listbase', refresh: false, addition: answers(problems) }, expect);
+    };
+    const NO_RISE = 'did not rise (11 → 11)';
+    adds('(9) a new component joins the list, and nothing else moves', listed("'button', 'tile'"), [], 'passes');
+    adds('(10) the same, and an existing component is drawn differently', listed("'button', 'tile'"), ['button: drawn differently (fresh/default)'], { fails: NO_RISE, naming: 'button: drawn differently (fresh/default)' });
+    if (measured !== 2) failures.push(`(9), (10): the comparison ran ${measured} time(s), not 2`);
+    adds('(11) a component the base has joins the list', listed("'button', 'card'"), [], { fails: NO_RISE, naming: 'it adds card, which the base already has' });
+    adds('(12) a component leaves the list as another joins', listed("'tile'"), [], { fails: NO_RISE, naming: 'it takes button out of the list' });
+    adds('(13) a helper changes beside the addition', listed("'button', 'tile'", 'n + 2'), [], { fails: NO_RISE, naming: `it changes executor code beside the list: ${ENGINE}/scale.ts#step` });
+    adds('(14) the list gains something that is not an id', listed("'button', ...['tile']"), [], { fails: NO_RISE, naming: 'not a plain set of ids' });
+    adds('(15) the list gains the name of a set, not of a component', listed("'button', 'tile', 'rtl/card'"), [], { fails: NO_RISE, naming: "it adds rtl/card, which is not a component's id" });
+    if (measured !== 2) failures.push(`(11) to (15): the comparison ran for a change the code already refuses`);
+
     // Squash B, B13 and C each onto main as it stands after A, and check each as main's push run would.
     const squash = (branch: string, name: string): string => {
       g(up, 'checkout', '-q', '-B', `main-${name}`, 'origin/main');
@@ -624,7 +693,7 @@ const die = (lines: string[]): never => {
 };
 
 /** Hand-counted, not derived: a self-check that lost a case would otherwise report its smaller count as whole. */
-const SELF_CHECK_CASES = 10;
+const SELF_CHECK_CASES = 17;
 const { failures: selfFails, cases } = selfCheck();
 if (cases !== SELF_CHECK_CASES) selfFails.push(`the self-check ran ${cases} case(s), not ${SELF_CHECK_CASES}`);
 if (selfFails.length)

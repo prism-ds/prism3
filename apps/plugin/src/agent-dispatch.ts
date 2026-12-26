@@ -27,7 +27,7 @@
  * is a harness step, not a handler the panel reaches), and this dispatcher routes only to those.
  */
 import { ENGINE_VERSION, type BrandInput } from '@prism3/engine';
-import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, NODE_WRITE_COMMANDS, parseCommand, failedResult } from './agent-protocol';
+import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, NODE_WRITE_COMMANDS, TABLES_NEED_A_PERSON, parseCommand, failedResult } from './agent-protocol';
 import type { CollisionChoices } from './collision-choice';
 import type { ActivityArgs, AgentArgs, NodeWriteCmd, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
@@ -68,7 +68,8 @@ export type AgentActions = {
   /** `choices` (#1909): the panel's Skip or Rename per collision, before the sink (every action's sink is its last
    *  argument, which the run guard reads). An agent's `apply-theme` passes its `collisions` (#4994 PR B), keyed by the
    *  refusal's `data.conflicts[].key`; without them, an apply that collides is refused. */
-  applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink): Promise<void>;
+  /** `modesWere` (#5828): the panel's own, never an agent's. */
+  applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void>;
   /** `options.docBlock`: Update file's sets step (#3308 Q3308.3 A) and the agent's build (#3467 Q1 A) both pass it, so a
    *  first build on a themed file builds `_Doc-block` first, as the panel's first run does. */
   buildComponents(def: string | undefined, sink: ActionSink, options?: { readonly docBlock?: boolean }): Promise<void>;
@@ -100,7 +101,7 @@ export type AgentActions = {
    *  (Documentation › Specs) for the current page. */
   drawSpecs(def: string | undefined, scope: 'file' | 'page' | 'due', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */
-  panelsClean(confirm: boolean, hold: readonly string[], specs: boolean, sink: ActionSink): Promise<void>;
+  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
   /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
@@ -208,7 +209,9 @@ type Deps = {
   refuse?(c: ValidCommand): { message: string; post: MainToUi; code?: 'newer-file' } | null;
   /** #4992 S5 (board B9): whether a person stopped run `id` short from the Updates drawer (`agent-stop.ts`), read once,
    *  after the run and its `onFinish`. Its answer is the result's `stopped`, and the result is then not `ok`. */
-  stopped?(id: string): { by: 'person'; at: string } | null;
+  stopped?(id: string): { by: 'person' | 'agent'; at: string } | null;
+  /** #4994: ask the run out now, if `id` names it, to stop at its next safe place. Null when it was told; else why not. */
+  stopRun?(id: string): string | null;
 };
 
 /** DRAFT (#5320): what stopped, then the next action (voice-standard §5). */
@@ -279,6 +282,12 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   inspect: async (c, _a, sink, d) => { sink.data(await inspect(readHost(d, 'inspect'), (c as Extract<ValidCommand, { cmd: 'inspect' }>).args)); },
   'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d, 'component-keys'), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
   'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d, 'audit-frames'), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
+  // #4994: an agent's Stop. Only `dispatch` reaches it, ahead of the queue.
+  'stop-run': async (c, _a, sink, d) => {
+    if (!d.stopRun) throw new KnownThrow(notInBuild(c.cmd));
+    const { id } = (c as Extract<ValidCommand, { cmd: 'stop-run' }>).args, why = d.stopRun(id);
+    sink.data({ stopRun: { id, stopping: why === null, ...(why === null ? {} : { why }) } });
+  },
   // #5556: read-only. How many instances each size of each set has, in this file.
   'size-usage': async (c, _a, sink, d) => { sink.data(await sizeUsage(readHost(d, 'size-usage'), (c as Extract<ValidCommand, { cmd: 'size-usage' }>).args)); },
   snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d, 'snapshot'), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
@@ -302,7 +311,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
     const args = (c as Extract<ValidCommand, { cmd: 'set-override' }>).args;
     return a.setOverride(args.changes, args.confirm ? args.previewHash : null, sink);
   },
-  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.of === 'specs', sink),
+  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.of, (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.previewHash ?? null, sink),
   // #3300 B: read-only, the main thread's facts plus a capped walk for the protected nodes (`agent-reads.ts`).
   context: async (c, _a, sink, d) => {
     if (!d.contextFacts) throw new Error('this plugin build gives the context command no facts');
@@ -357,13 +366,25 @@ export const createDispatcher = (deps: Deps) => {
   // Since #2075 S2 (owner decision Q-SA11 A) it ships in both released plugins, so its branch is no longer `PRISM3_DEV`'s.
   let scanFacts: ReturnType<typeof createScanFacts> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
+  /** #4994: `stop-run`, answered at once: it is about the run the queue is waiting on. It is no run itself, so it is not
+   *  announced, takes no hold and never touches the run's own record. */
+  const stopOne = async (c: ValidCommand, transport: AgentTransport): Promise<AgentResult> => {
+    const startedAt = now().toISOString();
+    const base = { v: AGENT_PROTOCOL_VERSION, id: c.id, cmd: c.cmd, startedAt, engineVersion: ENGINE_VERSION, transport };
+    const data: Record<string, unknown> = {};
+    try { await ROUTES['stop-run'](c, deps.actions, { post: () => undefined, data: (d) => { Object.assign(data, d); } }, deps); }
+    catch (e) { return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: 'handler-threw', message: (e as Error)?.message ?? String(e) }); }
+    return { ...base, ok: (data.stopRun as { stopping?: boolean } | undefined)?.stopping === true, finishedAt: now().toISOString(), result: { verdict: null, data, logs: [] } };
+  };
   const dispatch = (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
-    const next = queue.then(() => runOne(raw, transport)).then((r) => {
+    const early = parseCommand(raw);
+    const stop = early.ok && early.command.cmd === 'stop-run' ? early.command : null;
+    const next = (stop ? stopOne(stop, transport) : queue.then(() => runOne(raw, transport))).then((r) => {
       let fileName: string | null = null;
       try { fileName = deps.fileName?.() ?? null; } catch { /* a file that can't say its name still answers */ }
       return { ...r, fileName };
     });
-    queue = next.catch(() => undefined);
+    if (!stop) queue = next.catch(() => undefined);
     return next;
   };
   const runOne = async (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
@@ -392,6 +413,10 @@ export const createDispatcher = (deps: Deps) => {
       return failedResult({ id: parsed.id ?? '', cmd: parsed.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, parsed.error);
     }
     const c = parsed.command;
+    // #4994: nobody can be asked through the file, so the tables, which take minutes to draw again, are not removed from there.
+    if (transport === 'mailbox' && c.cmd === 'panels-clean' && c.args.of === 'tables' && c.args.confirm) {
+      return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: 'needs-person', message: TABLES_NEED_A_PERSON });
+    }
     const refused = deps.refuse?.(c) ?? null;
     if (refused) {
       try { deps.forward?.(refused.post); } catch { /* a reader; see `forward` */ }
@@ -472,7 +497,7 @@ export const createDispatcher = (deps: Deps) => {
     const read = c.cmd === 'status' || (READ_COMMANDS as readonly string[]).includes(c.cmd) || (NODE_WRITE_COMMANDS as readonly string[]).includes(c.cmd) || c.cmd === SCAN_FACTS || (PRISM3_DEV && c.cmd === RUN_CODE);
     if (!verdict && !read) data.noVerdict = 'the handler returned without reporting a verdict';
     // #4992 S5 (B9): a run a person stopped short says so, and is not ok, whatever its last verdict's own `ok`.
-    let stopped: { by: 'person'; at: string } | null = null;
+    let stopped: { by: 'person' | 'agent'; at: string } | null = null;
     try { stopped = deps.stopped?.(c.id) ?? null; } catch { /* a reader; see `forward` */ }
     const ok = !stopped && (verdict !== null || read) && verdicts.every((v) => !('ok' in v) || v.ok);
     return {
