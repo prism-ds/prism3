@@ -1561,6 +1561,14 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-mcheck[aria-checked="true"] { border-color: var(--p3-ctl-edge); }
 .p3-btn.p3-mcheck[aria-checked="true"] > .p3-ico { visibility: visible; color: var(--p3-text); }
 .p3-btn.p3-pick[data-set="true"] { border-color: var(--p3-ctl-edge); }
+/* #5484 (Q-CT4 A): a value set by hand has a dot before it and its section a count, in ink. The dot is never the
+   only sign: the button names the value where the others read "Automatic", and says "changed by you". */
+.p3-pick:is([data-changed="true"], [data-set="true"]) > .p3-btn-label::before,
+:is(.p3-lever-name, .p3-lsec-title)[data-changed="true"]::before,
+.p3-titalic[data-changed="true"] .p3-fill-label::before { content: ''; display: inline-block; width: var(--p3-space-075); height: var(--p3-space-075); margin-right: var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-text); vertical-align: middle; }
+.p3-changed-n { color: var(--p3-text); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); letter-spacing: normal; white-space: nowrap; }
+.p3-filters { display: grid; gap: var(--p3-space-100); }
+.p3-titalic-reset { justify-self: start; }
 /* A picker button whose value is long ("Auto: follows Light (160px)") wraps inside its cell rather than run past it. */
 :is(.p3-tsizes-cells, .p3-tweight, .p3-tspace-ctl) > .p3-btn.p3-pick { min-width: 0; white-space: normal; }
 /* #4571: the Motion page's preset rows. One row per preset, its name and where its easing comes from, then the three

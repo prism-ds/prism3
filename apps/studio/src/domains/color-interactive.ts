@@ -43,7 +43,7 @@ import { isDerived, resolvedModes } from '../state/verdict';
 import { groundHexOf, rolesIn, stepOfPath, stepsOf } from '../state/fills-input';
 import {
   BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
-  REST_LABEL, landOnDisabledColors, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
+  REST_LABEL, landOnDisabledColors, overrideHeldOf, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
   type InteractiveRow, type LinkRungState,
 } from '../state/interactive-input';
 import { paletteRefOptions } from '../levers/controls';
@@ -56,6 +56,7 @@ import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, sele
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
+import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
@@ -155,7 +156,7 @@ const idOf = (col: string): string => `p3-icol-${col.replace(/[^a-z0-9-]/gi, '-'
 /** A resolved role, with the two fields a translucent role carries. */
 type IRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number; tint?: { opacity: number } };
 /** Something drawn that search can hide and a refusal can mark. `rows` are the items inside a block. */
-type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement };
+type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement; changed?: boolean; below?: boolean; open?: boolean };
 
 const rowHook = (role: string): string => `int-row-${role.replace(/\./g, '-')}`;
 
@@ -174,6 +175,8 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   /** The key the last edit wrote, so an engine refusal marks the lever or row that caused it. */
   let lastEdited: string | null = null;
   let items: Item[] = [];
+  /** Which rows show: every one, what a person changed, or what is below its contrast floor (#5484). */
+  let show: Show = 'all';
   const pickers = new Map<string, () => void>();
   /** True once Add button set is clicked: the color select, the add and Cancel show in its place (QA-I4). */
   let adding = false;
@@ -195,7 +198,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     c.set(String(value), !!word);
     b.ctl.append(c.el);
     sayPersonality(b, key);
-    return { el: b.el, said: b.said, key, block: b };
+    return { el: b.el, said: b.said, key, block: b, changed: leverChanged(key) };
   };
 
   // ── The outline hover method, as two short choices (#3116, the owner's Q3116.2 A; labels DRAFT) ─────────────
@@ -221,7 +224,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       f.append(lab, wash.el);
       b.ctl.append(f);
     }
-    return { el: b.el, said: b.said, key: 'outlineInteraction', block: b };
+    return { el: b.el, said: b.said, key: 'outlineInteraction', block: b, changed: leverChanged('outlineInteraction') };
   };
 
   // ── Wash opacity (#3335, the owner's Q3335.3 A and Q3335.4 A; every string a DRAFT for the owner) ─────────
@@ -249,7 +252,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       said.push(capWord(st));
     }
     b.ctl.append(grid, hook(subLine(WASH_COPY.hint[method as keyof typeof WASH_COPY.hint] ?? WASH_COPY.hint['overlay-neutral']), 'outline-wash-hint'));
-    return [{ el: b.el, said: `${b.said} ${said.join(' ')}`.toLowerCase(), key: 'outlineWash', block: b }];
+    return [{ el: b.el, said: `${b.said} ${said.join(' ')}`.toLowerCase(), key: 'outlineWash', block: b, changed: brandState.outlineWash !== undefined }];
   };
 
   // ── Outline & text hover, per button set (#3071; per set since #3335, Q3335.5 A; under Fill since #3116; DRAFT copy) ──
@@ -282,7 +285,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     rest.append(sw, nm, hook(h('span', 'p3-pick-read', HOVER_COPY.rest), 'int-readout'));
     restWrap.append(rest);
     g.append(restWrap);
-    items.push({ el: restWrap, said: `${HOVER_GROUP_TITLE[textHoverOf()]} ${REST_LABEL} ${HOVER_COPY.rest} outline hover fill`.toLowerCase(), key: `row:${col}.hover-rest` });
+    items.push({ el: restWrap, said: `${HOVER_GROUP_TITLE[textHoverOf()]} ${REST_LABEL} ${HOVER_COPY.rest} outline hover fill`.toLowerCase(), key: `row:${col}.hover-rest`, changed: false });
     const states = hook(h('div', 'p3-irow-states'), 'int-row-states');
     g.append(states);
     const solid = method === 'opaque-fill';
@@ -325,7 +328,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       s.select.setAttribute('aria-describedby', line.id);   // read with the select, as a taken color's reason is (#3608)
       b.setState(line);
     }
-    return { el: b.el, said: b.said, key: 'actionPalette', block: b };
+    return { el: b.el, said: b.said, key: 'actionPalette', block: b, changed: leverChanged('actionPalette') };
   };
   const linkPalette = (): Item => {
     const L = leverOf('linkPalette')!;
@@ -338,7 +341,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (theme.notes.some((n) => /WCAG 1\.4\.1/.test(n))) {
       b.setState(hook(stateLine(`Links in ${theme.linkPalette} match body text color: underline them (WCAG 1.4.1).`, 'warn'), 'link-palette-warning'));
     }
-    return { el: b.el, said: b.said, key: 'linkPalette', block: b };
+    return { el: b.el, said: b.said, key: 'linkPalette', block: b, changed: brandState.linkPalette !== undefined };
   };
 
   // ── rows ───────────────────────────────────────────────────────────────────────────────────────
@@ -422,7 +425,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
         : 'A translucent wash has no ramp step to swap in — a step of the neutral ramp is opaque, and would replace the wash rather than retint it.';
       el.append(sw, nm, read);
       wrap.append(el);
-      return { el: wrap, said, key: `row:${r.role}` };
+      return { el: wrap, said, key: `row:${r.role}`, changed: false };
     }
 
     paintSwatch(sw, res);
@@ -441,23 +444,23 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (hf) {
       overridden = !!hfHeld;
       current = hfHeld ? { palette, step: hfHeld.slice(hfHeld.lastIndexOf('.') + 1) } : at;
-      autoName = at ? `${at.palette} ${at.step}` : 'default';
+      autoName = hfHeld ? '' : shadeName(at);
     } else if (r.write === 'anchor') {
       const v = anchorOf(mode, r.column!);
       overridden = v !== undefined;
       current = overridden ? { palette, step: steps.find((k) => Number(k) === v) ?? String(v) } : at && at.palette === palette ? at : null;
-      autoName = `${palette} ${baselineAnchorStepOf(r.role, mode, r.column!)}`;
+      autoName = shadeName({ palette, step: baselineAnchorStepOf(r.role, mode, r.column!) });
     } else if (r.write === 'inverse-fill') {
       const held = overrideHeldOf(mode, r);
       overridden = held !== null;
       current = held ?? at;
-      autoName = `${baselineStepOf(r.role, mode)} (crisp)`;
+      autoName = shadeName({ palette, step: baselineStepOf(r.role, mode) });
     } else {
       // By the palette the override names (#3391), not this row's family: the engine resolves the one it names.
       const held = overrideHeldOf(mode, r);
       overridden = held !== null;
       current = held ?? at;
-      autoName = at && !overridden ? `${at.palette} ${at.step}` : `${palette} ${baselineStepOf(r.role, mode)}`;
+      autoName = shadeName(at && !overridden ? at : { palette, step: baselineStepOf(r.role, mode) });
     }
     const textLink = isTextLinkRow(r);
     const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string => groundHexOf(rs, role.against!) ?? '#ffffff';
@@ -472,7 +475,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     // #5428: a disabled role that follows another until overridden says so, and names it (the owner's decision of 2026-12-16).
     const followsRole = !overridden ? DISABLED_FOLLOWS[r.role] : undefined;
     const followsName = followsRole ? DISABLED_ROWS.find((x) => x.role === followsRole)?.label ?? followsRole : undefined;
-    const now = overridden ? overrideLabel(current) : `Auto · ${autoName}${followsName ? ` · ${DISABLED_COLORS_COPY.follows(followsName)}` : ''}`;
+    const val = rowValue(overridden, overridden ? shadeName(current) : autoName, followsName && DISABLED_COLORS_COPY.follows(followsName));
     const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), 'int-pick');
     if (followsRole) btn.dataset.follows = followsRole;
     btn.type = 'button';
@@ -480,14 +483,16 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     btn.dataset.role = r.role;
     const open = openRole === r.role && !derived;
     btn.setAttribute('aria-expanded', String(open));
-    btn.append(h('span', 'p3-btn-label', now));
+    btn.title = val.full;
+    if (overridden) btn.dataset.changed = 'true';
+    btn.append(h('span', 'p3-btn-label', val.text));
     if (ratio !== null) {
       const rr = h('small', 'p3-pick-ratio', fmtRatio(ratio));
       if (below) { rr.dataset.below = 'true'; rr.append(glyph('x')); }
       btn.append(rr);
     }
     btn.append(glyph('chev'));
-    btn.setAttribute('aria-label', `${label}: ${now}${ratio !== null ? `, ${fmtRatio(ratio)}` : ''}${below ? ', below floor' : ''}. ${locked ? HOVER_COPY.locked : 'Pick a step'}`);
+    btn.setAttribute('aria-label', `${label}: ${val.full}${ratio !== null ? `, ${fmtRatio(ratio)}` : ''}${below ? ', below floor' : ''}. ${locked ? HOVER_COPY.locked : 'Pick a step'}`);
     if (locked) { btn.disabled = true; btn.title = HOVER_COPY.locked; }
     btn.onclick = () => {
       const opening = openRole !== r.role;
@@ -519,6 +524,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
         // A text link can't be pinned below its floor (#2990, Q2990.5 A): the engine would move the pick (#1510).
         blockBelow: textLink,
         overridden,
+        autoShade: autoName || undefined,
         onPick: (p, step) => edit(key, () => hf ? setOutlineHoverSetStep(mode, hf.col, hf.st, `${p}.${step}`) : writeInteractiveRow(mode, r, r.write === 'inverse-fill' || p !== palette ? `${p}::${step}` : step)),
         onAuto: () => edit(key, () => hf ? setOutlineHoverSetStep(mode, hf.col, hf.st, undefined) : writeInteractiveRow(mode, r, undefined)),
         onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${btn.id}`)?.focus(); },
@@ -527,7 +533,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       pickers.set(r.role, pk.focusCurrent);
     }
     if (textLink) wrap.append(...linkLines(r));
-    return { el: wrap, said, key: `row:${r.role}`, refmark };
+    return { el: wrap, said, key: `row:${r.role}`, refmark, changed: overridden, below, open };
   };
 
   /** One state group of a set's card (#3335, the owner's Q3335.7 A and amendment): a small title, then its rows. A group
@@ -713,7 +719,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       grid.append(f);
     }
     b.ctl.append(grid);
-    return { el: b.el, said: b.said, key: 'linkStateRungs', block: b };
+    return { el: b.el, said: b.said, key: 'linkStateRungs', block: b, changed: Object.values(brandState.linkStateRungs ?? {}).some((v) => v !== undefined) };
   };
   const linkFamilies = (): Item[] => {
     const box = hook(h('div', 'p3-fillrows'), 'link-rows');
@@ -791,8 +797,12 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const scrollTop = host.scrollTop;
     items = [];
     pickers.clear();
-    const parts: HTMLElement[] = [h('p', 'p3-intro', PAGE.intro), jumps()];
+    const parts: HTMLElement[] = [];
     PAGE.sections.forEach((s, i) => { const x = section(s, i); parts.push(...x.els); items.push(...x.items); });
+    const leaves = leavesNow();
+    markLevers(leaves);
+    for (const p of parts) drawCount(p.querySelector('.p3-lsec-title'), leaves.filter((l) => l.changed && p.contains(l.el)).length);
+    parts.unshift(h('p', 'p3-intro', PAGE.intro), jumps(), filterBar(leaves, show, modeLabel(currentMode), (s) => { show = s; render(); }));
 
     const next = hook(h('button', 'p3-btn p3-btn-page p3-next'), 'interactive-continue');
     next.type = 'button';
@@ -801,10 +811,11 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const nr = h('div', 'p3-nextrow');
     nr.append(next);
     parts.push(nr);
+    const held = focusAnchor(root, had);
     root.replaceChildren(...parts);
     markRefused(items, lastEdited);   // the shared mark (#2487 B5)
     for (const it of items) if (refusedHere && it.key === refusedHere && it.refmark) { it.refmark.hidden = false; it.el.dataset.refused = 'true'; }
-    filter();
+    filter(held);
     if (focusKey) {
       again(focusStep ? (same) => same.find((n) => n.dataset.step === focusStep) : undefined)?.focus({ preventScroll: true });
       if (!root.contains(document.activeElement) && openRole) pickers.get(openRole)?.();
@@ -826,9 +837,12 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   };
 
 
+  const leavesNow = (): Leaf[] => items.filter((it) => it.changed !== undefined);
+
   /** Search (Q3): hide what does not match, report the count. A group or a section with nothing shown hides. */
-  const filter = (): void => {
+  const filter = (held: string | null = null): void => {
     const q = searchQuery.trim().toLowerCase();
+    if (q) applyShow(root, [], 'all', '', null);   // a search looks through every row, filtered out or not
     const shown = items.filter((it) => it.said);
     for (const it of shown) it.el.hidden = !!q && !it.said.includes(q);
     for (const g of root.querySelectorAll<HTMLElement>('.p3-irow-group')) g.hidden = !!q && !g.querySelector('.p3-fillrow-wrap:not([hidden])');
@@ -836,16 +850,17 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) {
       s.hidden = !!q && !s.querySelector(':is(.p3-lever[data-p3], .p3-fillrow-wrap):not([hidden])');
     }
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump')) n.hidden = !!q;
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-intro, .p3-nextrow, .p3-jump, .p3-filters')) n.hidden = !!q || (show !== 'all' && n.matches('.p3-nextrow, .p3-jump'));
     // #3335 (Q3335.2 A): the button sets lever draws no block of its own; it is the set cards and Add button set. A search
     // in its words (the manifest's, the page's line) shows the add row as its stand-in.
     const L = leverOf('interactivePalettes');
     const setsHit = !!q && `${L?.label ?? ''} ${L?.description ?? ''} interactivePalettes ${BUTTON_SET_TOOLTIP} ${BUTTON_SET_COPY.add}`.toLowerCase().includes(q);
-    for (const n of root.querySelectorAll<HTMLElement>('.p3-icol-add')) n.hidden = !!q && !setsHit;
+    for (const n of root.querySelectorAll<HTMLElement>('.p3-icol-add')) n.hidden = q ? !setsHit : show !== 'all';
+    if (!q) applyShow(root, leavesNow(), show, '.p3-lsec, .p3-lever, .p3-icol, .p3-irow-group, .p3-irow-states, .p3-fillrows', held ? root.querySelector(held) : document.activeElement);
     setSearchHits(q ? shown.filter((it) => !it.el.hidden).length + (setsHit ? 1 : 0) : null);
   };
 
-  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openRole = null; adding = false; render(); }), subscribe('search', filter));
+  cleanups.push(subscribe('brand', render), subscribe('mode', () => { openRole = null; adding = false; render(); }), subscribe('search', () => filter()));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
   render();
 };

@@ -23,6 +23,7 @@ import * as I from './src/state/interactive-input';
 import * as O from './src/state/outline-hover-input';
 import * as P from './src/state/palette-input';
 
+const nameOf = (h: { palette: string; step: string } | null): string => (h ? `${h.palette} ${h.step}` : '');
 let executed = 0, failed = 0;
 /** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
 const renamed = (i: number, to: string): boolean => P.renameBrandColor(i, to) === null;
@@ -325,14 +326,15 @@ console.log('\n9. #3391: an override is labeled by the palette it names, and rem
   fixture();
   ok(I.interactivePaletteOf(row) !== BC && takes() && resolvedPalette() === BC,
     `premise: the row's own family is ${I.interactivePaletteOf(row)}, and the engine resolves the override to ${resolvedPalette()}`);
-  const label = I.overrideLabel(I.overrideHeldOf('light', row));
-  ok(label === 'Override · brand-neutral 350', `#3391 label: the override reads by the palette it names, "Override · brand-neutral 350" (got "${label}")`);
+  // How the row names it, by the palette the override holds (`shadeName`, ui/changed.ts, draws it capitalized).
+  const label = nameOf(I.overrideHeldOf('light', row));
+  ok(label === 'brand-neutral 350', `#3391 label: the override reads by the palette it names, "brand-neutral 350" (got "${label}")`);
   // The case as found: the action palette moved to neutral, and the override still names brand-neutral.
   store.brandState.actionPalette = 'neutral';
-  const moved = I.overrideLabel(I.overrideHeldOf('light', row));
-  ok(takes() && resolvedPalette() === BC && moved === 'Override · brand-neutral 350',
-    `#3391 label: with the action palette on neutral, the label still reads "Override · brand-neutral 350" (got "${moved}", engine ${resolvedPalette()})`);
-  ok(I.overrideHeldOf('dark', row) === null && I.overrideLabel(null) === 'Override · ', 'a row with no override in the mode holds nothing');
+  const moved = nameOf(I.overrideHeldOf('light', row));
+  ok(takes() && resolvedPalette() === BC && moved === 'brand-neutral 350',
+    `#3391 label: with the action palette on neutral, the label still reads "brand-neutral 350" (got "${moved}", engine ${resolvedPalette()})`);
+  ok(I.overrideHeldOf('dark', row) === null && nameOf(null) === '', 'a row with no override in the mode holds nothing');
 
   // THE WARNING: the remove confirm names the role, and what it says (the color can't be removed) is the engine's answer:
   // the removal is atomic (#3697 M1), so the engine's refusal refuses the removal and leaves the brand as it was.
@@ -365,8 +367,8 @@ console.log('\n9. #3391: an override is labeled by the palette it names, and rem
   store.brandState.overrides!.light![INV] = { palette: BC, step: STEP };
   ok(inv?.write === 'inverse-fill' && takes() && resolvedPalette(INV) === BC,
     `premise: ${INV} is an inverse-fill row (${inv?.write}), and the engine resolves its override to ${resolvedPalette(INV)}`);
-  const invLabel = I.overrideLabel(I.overrideHeldOf('light', inv));
-  ok(invLabel === 'Override · brand-neutral 350', `#3391 label, inverse fill: the override reads by the palette it names, "Override · brand-neutral 350" (got "${invLabel}")`);
+  const invLabel = nameOf(I.overrideHeldOf('light', inv));
+  ok(invLabel === 'brand-neutral 350', `#3391 label, inverse fill: the override reads by the palette it names, "brand-neutral 350" (got "${invLabel}")`);
 }
 
 console.log('\n10. #3405: renaming a brand color carries every override that names it, and the brand still builds');

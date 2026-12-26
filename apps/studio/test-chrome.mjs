@@ -6381,7 +6381,7 @@ const DERIVED_CONTROL_QUERY = [
 /** The controls under `scope`, less the info toggletips (they open help and edit nothing), each with whether it
  *  is off. Runs in the page; `q` is `DERIVED_CONTROL_QUERY`. */
 const DERIVED_CONTROLS = ([scope, q]) => [...document.querySelectorAll(scope)].flatMap((root) => [...root.querySelectorAll(q)])
-  .filter((c, i, all) => all.indexOf(c) === i && c.getAttribute('data-p3') !== 'lever-info')
+  .filter((c, i, all) => all.indexOf(c) === i && c.getAttribute('data-p3') !== 'lever-info' && !c.closest('.p3-filters'))   // #5484: a filter hides rows and edits nothing
   .map((c) => ({
     hook: c.getAttribute('data-p3') ?? (c.id || `${c.tagName.toLowerCase()}${c.getAttribute('role') ? `[role=${c.getAttribute('role')}]` : ''}`),
     role: c.dataset.role ?? null,
@@ -7879,7 +7879,7 @@ for (const theme of ['light', 'dark']) {
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="700"]'));
   await page.waitForFunction(() => /Override/.test(document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const after = await page.evaluate(() => ({ label: document.querySelector('[data-p3="fill-row-foreground-brand"] [data-p3="fill-pick"]')?.textContent.trim(), focus: document.activeElement?.dataset.step ?? null, open: !!document.querySelector('[data-p3="levers-pane"] [data-p3="step-picker"]') }));
-  ok(/^Override · primary 700/.test(after.label ?? '') && after.focus === '700' && after.open,
+  ok(/^Primary 700/.test(after.label ?? '') && after.focus === '700' && after.open,
     `fills: choosing primary 700 writes the override, keeps the picker open and its focus on 700 (${JSON.stringify(after)})`);
   ok(await card() === rgbOf(palHex('primary', '700')), `fills: the preview's brand fill repaints to the emission's primary 700 ${palHex('primary', '700')} (${await card()})`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
@@ -8426,7 +8426,7 @@ if (runs('19')) {
     const named = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] .p3-fillrow[data-role]')].map((r) => { const l = r.querySelector('.p3-fill-label'); return { role: r.dataset.role, text: l?.textContent ?? null, whole: !!l && l.scrollWidth <= l.clientWidth + 1, aria: r.querySelector('[data-p3="int-pick"]')?.getAttribute('aria-label')?.split(':')[0] ?? null }; }));
     ok(JSON.stringify(named) === JSON.stringify(DISABLED_COLOR_ROLES.map(([role, text]) => ({ role, text, whole: true, aria: text }))), `#5688: each disabled row shows its label, uncut, and its button is named by it — ${JSON.stringify(named)}`);
     const follow = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] [data-p3="int-pick"]')].map((b) => [b.dataset.role, b.dataset.follows ?? null])));
-    ok(follow['disabled.on-fill'] === 'disabled.fill' && /· follows fill$/.test(await label('disabled.on-fill') ?? ''), `#5428: the Label or mark on fill row follows Fill until overridden, and says so (follows ${follow['disabled.on-fill']}, "${await label('disabled.on-fill')}")`);
+    ok(follow['disabled.on-fill'] === 'disabled.fill' && /^Automatic, follows fill$/.test(await label('disabled.on-fill') ?? ''), `#5428: the Label or mark on fill row follows Fill until overridden, and says so (follows ${follow['disabled.on-fill']}, "${await label('disabled.on-fill')}")`);
     ok(['disabled.fill', 'disabled.text', 'disabled.icon', 'disabled.border'].every((r) => follow[r] === null), `#5428: no other disabled row claims to follow (the border's follow is held for the owner) — ${JSON.stringify(follow)}`);
     for (const [role, name] of DISABLED_COLOR_ROLES) {
       await hooks.click(pick(role));
@@ -9269,7 +9269,7 @@ if (runs('19')) {
     }, [pick(col, 'hover'), pick(col, 'pressed'), group(col)]);
     const sel = await read('primary');
     ok(chip === 'Solid' && on?.outlineInteraction === 'opaque-fill' && !('outlineHoverFill' in (on ?? {}))
-      && /^Auto · [a-z-]+ \d{3}$/.test(sel.hover?.now ?? '') && sel.hover?.off === false && sel.pressed?.off === true && /hover, .* pressed/.test(sel.ratio ?? ''),
+      && sel.hover?.now === 'Automatic' && sel.hover?.off === false && sel.pressed?.off === true && /hover, .* pressed/.test(sel.ratio ?? ''),
       `#3071: "Solid" writes opaque-fill and draws Primary's Hover on Auto (the default step), Pressed locked, and its worst label ratio (${JSON.stringify({ chip, method: on?.outlineInteraction, sel })})`);
     const found = await page.evaluate(() => ({
       // Links' rows keep their own line, inside their section; the found defect was the button sets' line drawn twice.
@@ -9289,7 +9289,7 @@ if (runs('19')) {
     const after = await read('primary');
     const neutralSel = await read('neutral');
     ok(JSON.stringify(picked?.outlineHoverFill) === JSON.stringify({ light: { sets: { primary: { hover: 'neutral.100' } } } }) && after.pressed?.off === false
-      && /neutral 100/.test(after.hover?.now ?? '') && /^Auto · /.test(neutralSel.hover?.now ?? '') && neutralSel.pressed?.off === true,
+      && after.hover?.now === 'Neutral 100' && neutralSel.hover?.now === 'Automatic' && neutralSel.pressed?.off === true,
       `#3335: picking neutral 100 for Primary writes outlineHoverFill.light.sets.primary.hover alone, unlocks Primary's Pressed, and leaves Neutral on Auto (${JSON.stringify(picked?.outlineHoverFill)}, primary ${JSON.stringify(after)}, neutral ${JSON.stringify(neutralSel)})`);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-wash"]'));
     await page.waitForFunction((l) => !document.querySelector(l), pick('primary', 'hover'), { timeout: 5000 }).catch(() => {});
@@ -9321,10 +9321,11 @@ if (runs('19')) {
       // #1729: the default theme's Brand B ramps are brand colors, so they are offered after accent.
       ok(JSON.stringify(opts) === JSON.stringify(['primary=Primary', 'neutral=Neutral', 'accent=Accent', 'brand-b-primary=Brand-b-primary', 'brand-b-accent=Brand-b-accent']),
         `#3365 ${host}: the Action palette select offers Primary, Neutral, Accent, then Brand B's two colors, in that order (${opts.join(', ')})`);
-      const before = await page.locator(FILL).textContent();
+      // #5484: an automatic row reads "Automatic", so its shade is read from its tooltip.
+      const before = await page.locator(FILL).getAttribute('title');
       await hooks.selectOption(page.locator(SEL), 'neutral');
-      await page.waitForFunction((f) => /neutral/i.test(document.querySelector(f)?.textContent ?? ''), FILL, { timeout: 5000 }).catch(() => {});
-      const after = { fill: (await page.locator(FILL).textContent())?.trim(), sel: await page.locator(SEL).inputValue() };
+      await page.waitForFunction((f) => /neutral/i.test(document.querySelector(f)?.title ?? ''), FILL, { timeout: 5000 }).catch(() => {});
+      const after = { fill: await page.locator(FILL).getAttribute('title'), sel: await page.locator(SEL).inputValue() };
       ok(/primary/i.test(before ?? '') && /neutral/i.test(after.fill ?? '') && after.sel === 'neutral',
         `#3365 ${host}: choosing Neutral puts the primary fill on the neutral ramp, and the select reads it back after the redraw (${JSON.stringify({ before: before?.trim(), ...after })})`);
       if (host === 'web') {
@@ -18680,6 +18681,8 @@ const RO_EXCEPTIONS = [
   'disabled-colors-link',
   // #5484: Motion's tiles and their "more" choose what the stage shows, and All details is navigation: none writes.
   'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
+  // #5484: the filters hide rows, and write nothing.
+  'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
@@ -25971,7 +25974,7 @@ if (runs('3391')) {
         `${where}: premise, the page holds the override on ${BC} ${STEP} (${JSON.stringify(held ?? null)}, action palette ${p?.actionPalette ?? 'primary'})`);
       const btn = page.locator(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${ROLE}"]`);
       const label = (await btn.locator('.p3-btn-label').textContent())?.trim() ?? '';
-      const want = `Override · ${held?.palette} ${held?.step}`;
+      const want = `${(held?.palette ?? '').replace(/^./, (x) => x.toUpperCase())} ${held?.step}`;   // the shade's name since #5484
       ok(label === want, `#3391 ${where}: the button reads by the palette the override names, "${want}" (got "${label}")`);
       step = 'picker';
       await hooks.click(btn);
@@ -33711,12 +33714,12 @@ try {
   // first: another step on the same fill row does write an Override, so the no-op is not a picker that writes nothing.
   const raw5186 = () => page.evaluate(() => localStorage.getItem('prism3:brandInput'));
   const label5186 = (sel) => page.evaluate((x) => document.querySelector(`${x} .p3-btn-label`)?.textContent ?? null, sel);
-  const AUTO_5186 = [['foreground.danger', '#p3-pick-foreground-danger', 'Auto · danger 500'], ['background.tertiary', '[data-p3="surface-tertiary-pick"]', 'Auto · neutral 100']];
+  const AUTO_5186 = [['foreground.danger', '#p3-pick-foreground-danger', 'Automatic'], ['background.tertiary', '[data-p3="surface-tertiary-pick"]', 'Automatic']];
   await hooks.click(page.locator('#p3-pick-foreground-danger'));
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="600"]'));
-  await page.waitForFunction(() => /^Override/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /^Danger/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const ctl5186 = await label5186('#p3-pick-foreground-danger');
-  ok(ctl5186 === 'Override · danger 600', `${where}: #5186 control: another step on foreground.danger writes an Override — read ${JSON.stringify(ctl5186)}`);
+  ok(ctl5186 === 'Danger 600', `${where}: #5186 control: another step on foreground.danger writes an Override — read ${JSON.stringify(ctl5186)}`);
   await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
   await page.waitForFunction(() => /^Auto/.test(document.querySelector('#p3-pick-foreground-danger .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   await page.keyboard.press('Escape');
@@ -35971,6 +35974,260 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } finally { await ctx.close(); }
 }
 } // 5484-sweep
+
+if (runs('5484-changed')) {
+console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and the two filters\n${'='.repeat(78)}`);
+// Q-CT4 A, on both pages. EXPECTED is typed: the row pressed, the shade picked and the shade Automatic gives it. The page's
+// own count at the start is read once, since the example brand holds changes of its own, and each step is held against it.
+// MUTATIONS → by name: `changed: overridden` dropped from a row (color-interactive.ts) → `the count goes up by one`; the
+// filter keeping every row (`applyShow`, changed.ts) → `shows the changed rows only`; the base row's Reset writing nothing
+// (`setSurfaceBase`, fills-input.ts) → `Reset puts the page color back`.
+const CHANGED = [
+  { place: 'color-fills', role: 'text.secondary', pick: '300', shade: 'Neutral 300', auto: 'Neutral 550', section: 'Text color', below: 2 },   // the text, and the icon that follows it
+  { place: 'color-interactive', role: 'interactive.primary.text.hover', pick: '800', shade: 'Primary 800', auto: 'Primary 650', section: 'Primary interactive colors', below: 0 },
+];
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-changed ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = (role) => page.evaluate((r) => {
+    const pane = document.querySelector('[data-p3="levers-pane"]'), b = pane.querySelector(`.p3-pick[data-role="${r}"]`), lab = b?.querySelector('.p3-btn-label');
+    const num = (hk) => Number(/· (\d+)$/.exec(document.querySelector(hk)?.textContent ?? '')?.[1] ?? NaN);
+    const rows = [...pane.querySelectorAll('.p3-pick[data-role], [data-p3="surface-row"] .p3-pick')].filter((x) => x.checkVisibility());
+    return { text: lab?.textContent ?? null, title: b?.title ?? null, dot: lab ? getComputedStyle(lab, '::before').content !== 'none' : null, seen: b?.checkVisibility() ?? false,
+      changed: num('[data-p3="changed-filter-changed"]'), below: num('[data-p3="changed-filter-below"]'),
+      count: b?.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null, section: b?.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.firstChild.textContent.trim() ?? null,
+      rows: rows.length, plain: rows.filter((x) => !x.dataset.changed && x.getAttribute('aria-expanded') !== 'true').length,
+      titles: [...pane.querySelectorAll('.p3-lsec-title')].filter((x) => x.checkVisibility()).length, overhang: pane.scrollWidth > pane.clientWidth + 1 };
+  }, role);
+  let step = 'opening';
+  try {
+    for (const c of CHANGED) {
+      step = c.place;
+      await goPlace(page, c.place);
+      const btn = page.locator(`[data-p3="levers-pane"] .p3-pick[data-role="${c.role}"]`);
+      const a = await look(c.role);
+      ok(a.text === 'Automatic' && !a.dot && a.title === `Automatic, ${c.auto}` && a.changed >= 0, `${where}: #5484 ${c.role} starts Automatic, its shade in the tooltip and no dot (${JSON.stringify([a.text, a.title, a.dot])})`);
+      await hooks.click(btn);
+      ok((await page.locator('.p3-picker-hint').textContent()).startsWith(`${c.auto}, set for you. `), `${where}: #5484 its picker says the shade and that it was set for you`);
+      await hooks.click(page.locator(`[data-p3="step-picker-step"][data-step="${c.pick}"]`));
+      const b = await look(c.role);
+      ok(b.text === c.shade && b.dot && b.title === `${c.shade}, changed by you` && b.section === c.section, `${where}: #5484 a picked shade shows a dot and its name (${JSON.stringify([b.text, b.title, b.dot, b.section])})`);
+      const was = Number(/^(\d+) changed$/.exec(a.count ?? '')?.[1] ?? 0);
+      ok(b.changed === a.changed + 1 && b.count === `${was + 1} changed` && b.below === a.below + c.below, `${where}: #5484 the count goes up by one, on ${c.section} and on the filter (${JSON.stringify([a.changed, a.below, a.count, b.changed, b.below, b.count])})`);
+      ok((await page.locator('.p3-picker-hint').textContent()).startsWith(`Changed by you. Automatic is ${c.auto}. `), `${where}: #5484 the open picker says what Automatic is`);
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+      const f = await look(c.role);
+      ok(f.seen && f.rows >= 1 && f.plain === 0 && f.titles < a.titles && !f.overhang, `${where}: #5484 Changed by you shows the changed rows only, and no empty section (${JSON.stringify([f.rows, f.plain, f.titles, a.titles])})`);
+      ok((await page.evaluate(() => document.activeElement?.getAttribute('data-p3'))) === 'changed-filter-changed', `${where}: #5484 focus stays on the filter`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-changed-${host}-${c.place}.png`) });
+      await hooks.click(btn);
+      await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+      const r = await look(c.role);
+      ok(r.text === 'Automatic' && !r.dot && r.changed === a.changed && r.seen, `${where}: #5484 Reset to automatic takes the mark and the count away, and the row stays while it is open (${JSON.stringify([r.text, r.dot, r.changed, r.seen])})`);
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      // Closing puts focus back on the row's button, and a filter never hides what has focus: it leaves at the next redraw.
+      const held = await page.evaluate((r) => { const a = document.activeElement; return [a?.getAttribute('data-role') === r, a?.checkVisibility() ?? false]; }, c.role);
+      ok(held[0] && held[1], `${where}: #5484 closed, the row keeps focus and stays (${JSON.stringify(held)})`);
+      await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+      await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+      ok(!(await look(c.role)).seen, `${where}: #5484 at the next redraw it leaves the filtered list`);
+      await hooks.click(page.locator('[data-p3="changed-filter-below"]'));
+      const none = await page.locator('[data-p3="changed-none"]').textContent().catch(() => null);
+      ok(a.below > 0 || none === 'Every color here has enough contrast in Light.', `${where}: #5484 a filter with nothing to show says so (${none})`);
+      await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+      ok((await look(c.role)).rows === a.rows, `${where}: #5484 All brings every row back (${a.rows})`);
+    }
+    step = 'the page color';
+    await goPlace(page, 'color-fills');
+    const base = page.locator('[data-p3="surface-base-pick"]');
+    const before = await look('text.secondary');
+    await hooks.click(base);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
+    const set = [await base.locator('.p3-btn-label').textContent(), (await look('text.secondary')).changed];
+    await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+    const back = [await base.locator('.p3-btn-label').textContent(), await base.getAttribute('title'), (await look('text.secondary')).changed];
+    ok(JSON.stringify([set, back]) === JSON.stringify([['Neutral 025', before.changed + 1], ['Automatic', 'Automatic, White', before.changed]]), `${where}: #5484 Reset puts the page color back (${JSON.stringify([set, back])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Every kind of brand mode, the counts against the marks, and Italic styles. EXPECTED for a write is read off the SAVED
+// brand (the input the studio keeps), by path, never off the page that drew the mark.
+// MUTATIONS → by name: `markLevers` doing nothing (changed.ts) → `every setting a count counts is marked`; `focusAnchor`
+// returning null → `stays while it holds focus`; a search not unhiding first → `a search finds a row the filter hid`;
+// `resetAddedBrandItalic` keeping the list → `Reset leaves the added brand as it was`.
+const paths = (o, at = '', out = {}) => {
+  if (o && typeof o === 'object' && Object.keys(o).length) for (const [k, v] of Object.entries(o)) paths(v, at ? `${at}.${k}` : k, out);
+  else out[at] = JSON.stringify(o);
+  return out;
+};
+const differs = (a, b) => { const x = paths(a), y = paths(b); return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => x[k] !== y[k]).sort(); };
+for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
+  const where = `5484-changed ${host} ${theme} 1280, modes`;
+  const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
+  // The panel's brand is read from the Studio's own store on the web; the panel build keeps none, so its arms read the page.
+  const saved = () => (host === 'web' ? persisted(page) : null);
+  const marks = () => page.evaluate(() => {
+    const pane = document.querySelector('[data-p3="levers-pane"]');
+    const marked = [...pane.querySelectorAll('.p3-pick[data-changed="true"], .p3-lever[data-changed="true"]')];
+    // Its mark is drawn, where it can be seen: the dot before the row's value, or before the lever's name, which is the
+    // section's title where the lever's own head is not drawn.
+    const dot = (n) => {
+      const own = n.querySelector(n.matches('.p3-pick') ? '.p3-btn-label' : ':scope > .p3-lever-head > .p3-lever-name');
+      const name = own?.checkVisibility() ? own : n.closest('.p3-lsec')?.querySelector('.p3-lsec-title');
+      return !!name && name.checkVisibility() && getComputedStyle(name, '::before').content !== 'none';
+    };
+    const bySection = [...pane.querySelectorAll('.p3-lsec')].map((sec) => [Number(/^(\d+)/.exec(sec.querySelector('[data-p3="changed-count"]')?.textContent ?? '0')?.[1]), marked.filter((m) => sec.contains(m)).length]);
+    return { chip: Number(/· (\d+)$/.exec(pane.querySelector('[data-p3="changed-filter-changed"]')?.textContent ?? '')?.[1]), marked: marked.length, dots: marked.filter(dot).length,
+      levers: marked.filter((m) => m.matches('.p3-lever')).length,
+      // Said as well as drawn: a changed lever's description says so, on itself or on a control in it.
+      unsaid: marked.filter((m) => m.matches('.p3-lever') && ![m, ...m.querySelectorAll('[aria-description], [aria-describedby]')].some((n) => `${n.getAttribute('aria-description') ?? ''} ${(n.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')}`.includes('changed by you'))).length, sections: bySection.filter(([said, has]) => said !== has) };
+  });
+  let step = 'opening';
+  try {
+    await goPlace(page, 'brand');
+    await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-3"], [data-p3="mode-select"] option[value="custom-3"]'));
+    for (const [mode, kind] of [['light', 'the main brand'], ['brand-b-light', 'an added brand'], ['custom-3', 'Add a mode'], ['hc-light', 'high contrast']]) {
+      for (const place of ['color-fills', 'color-interactive']) {
+        step = `${kind}, ${place}`;
+        await goPlace(page, place);
+        await pickMode(page, mode);
+        const m = await marks();
+        // Gradients is named by its section's title, and the example brand ships one: the case the dot has to reach.
+        if (kind === 'the main brand' && place === 'color-fills') ok(await page.locator('[data-p3="levers-pane"] .p3-lsec-title[data-changed="true"]').count() >= 1, `${where}: #5484 premise: a changed lever named by its section's title is on the page`);
+        ok(Number.isFinite(m.chip) && m.chip === m.marked && m.dots === m.marked && m.unsaid === 0 && m.sections.length === 0, `${where}: #5484 ${kind}, ${place}: every setting a count counts is marked (${JSON.stringify(m)})`);
+        if (place === 'color-interactive') ok(m.levers >= 1, `${where}: #5484 ${kind}: a changed choice with no row of its own is marked too (${m.levers})`);
+      }
+      step = `${kind}, one pick and Reset`;
+      await goPlace(page, 'color-fills');
+      await pickMode(page, mode);
+      const row = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="text.secondary"]');
+      if (kind === 'high contrast') {
+        ok(await row.isDisabled() && await row.getAttribute('data-changed') === null, `${where}: #5484 ${kind}: the row is read-only and unmarked`);
+        continue;
+      }
+      ok(await row.getAttribute('data-changed') === null, `${where}: #5484 ${kind}: text.secondary starts unmarked`);
+      const was = await marks(), before = await saved();
+      await hooks.click(row);
+      await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="300"]'));
+      const picked = await saved(), is = await marks();
+      ok(await row.getAttribute('data-changed') === 'true' && is.chip === was.chip + 1 && is.chip === is.marked, `${where}: #5484 ${kind}: the pick is marked and counted (${JSON.stringify([was.chip, is])})`);
+      if (before) ok(differs(before, picked).every((k) => k.startsWith(`overrides.${mode}.text.secondary.`)), `${where}: #5484 ${kind}: the pick writes that row in that mode (${differs(before, picked)})`);
+      // A second pick, so Reset has another to leave alone.
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      const other = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="text.tertiary"]');
+      await hooks.click(other);
+      await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="400"]'));
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      const two = await saved();
+      await hooks.click(row);
+      await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      const after = await saved(), now = await marks();
+      ok(await row.getAttribute('data-changed') === null && await other.getAttribute('data-changed') === 'true' && now.chip === was.chip + 1, `${where}: #5484 ${kind}: Reset takes back that one, and keeps the other (${now.chip})`);
+      if (before) ok(differs(two, after).every((k) => k.startsWith(`overrides.${mode}.text.secondary.`)) && differs(two, after).length > 0, `${where}: #5484 ${kind}: Reset changes one setting (${differs(two, after)})`);
+      await hooks.click(other);
+      await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      if (before) ok(differs(before, await saved()).length === 0, `${where}: #5484 ${kind}: both reset, the brand is as it was (${differs(before, await saved())})`);
+    }
+
+    step = 'focus under the filter';
+    await goPlace(page, 'color-interactive');
+    await pickMode(page, 'light');
+    const chip = (v) => page.locator(`[data-p3="neutral-emphasis-chips"] [data-value="${v}"]`);
+    await hooks.click(chip('strong'));
+    await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+    await chip('subtle').focus();
+    await page.keyboard.press('Space');
+    const kept = await page.evaluate(() => { const a = document.activeElement; return [a?.getAttribute('data-value'), a?.checkVisibility() ?? false]; });
+    ok(kept[0] === 'subtle' && kept[1], `${where}: #5484 a choice set back under Changed by you stays while it holds focus (${JSON.stringify(kept)})`);
+
+    step = 'search under the filter';
+    await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+    const hidden = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="disabled.fill"]');
+    ok(!await hidden.isVisible(), `${where}: #5484 premise: the filter hides disabled.fill`);
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.fill(page.locator('[data-p3="search-input"]'), 'disabled');
+    ok(await hidden.isVisible(), `${where}: #5484 a search finds a row the filter hid`);
+    await hooks.fill(page.locator('[data-p3="search-input"]'), '');
+    ok(!await hidden.isVisible(), `${where}: #5484 the search cleared, the filter applies again`);
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+
+    step = 'Italic styles';
+    await goPlace(page, 'type');
+    await pickMode(page, 'light');
+    await hooks.click(page.locator('[data-p3="type-advanced"]'));
+    const size = page.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="2xl"]');
+    const dotted = () => size.evaluate((n) => [n.dataset.set === 'true', getComputedStyle(n.querySelector('.p3-btn-label'), '::before').content !== 'none', (n.getAttribute('aria-label') ?? '').includes('changed by you')]);
+    const unset = await dotted();
+    await hooks.click(size);
+    await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="36"]'));
+    const set = await dotted();
+    ok(JSON.stringify([unset, set]) === JSON.stringify([[false, false, false], [true, true, true]]), `${where}: #5484 a size set by hand has the dot and says so (${JSON.stringify([unset, set])})`);
+    const itRow = (g) => page.locator(`[data-p3="italic-row"][data-group="${g}"]`);
+    const italic = async (g) => ({ marked: await itRow(g).getAttribute('data-changed') === 'true', reset: await itRow(g).locator('[data-p3="italic-reset"]').count(),
+      on: await itRow(g).locator('[aria-pressed="true"]').getAttribute('data-value'),
+      dot: await itRow(g).locator('.p3-fill-label').evaluate((n) => getComputedStyle(n, '::before').content !== 'none') });
+    const resetItalic = async (g) => {
+      await itRow(g).locator('[data-p3="italic-reset"]').focus();
+      await page.keyboard.press('Enter');
+      return page.evaluate(() => [document.activeElement?.getAttribute('data-value'), document.activeElement?.closest('[data-p3="italic-row"]')?.dataset.group ?? null]);
+    };
+    // The example brand ships italic styles for Body: the main brand's own change, marked as one.
+    const body = await italic('body');
+    ok(body.marked && body.dot && body.reset === 1 && body.on === 'both', `${where}: #5484 Body's italic styles are marked, with Reset (${JSON.stringify(body)})`);
+    const calm = await italic('label');
+    ok(!calm.marked && !calm.dot && calm.reset === 0, `${where}: #5484 an upright text type has no mark and no Reset (${JSON.stringify(calm)})`);
+    const t0 = await saved();
+    await hooks.click(itRow('label').locator('[data-value="only"]'));
+    ok((await italic('label')).marked, `${where}: #5484 Italic only is marked`);
+    const f1 = await resetItalic('label');
+    ok(f1[0] === 'upright' && f1[1] === 'label' && !(await italic('label')).marked, `${where}: #5484 Reset puts it upright, with focus on the choice (${JSON.stringify(f1)})`);
+    if (t0) ok(differs(t0, await saved()).length === 0, `${where}: #5484 and the brand is as it was (${differs(t0, await saved())})`);
+    for (const [mode, kind] of [['brand-b-light', 'an added brand'], ['custom-3', 'Add a mode']]) {
+      step = `Italic styles, ${kind}`;
+      await pickMode(page, mode);
+      const a = await italic('label'), t1 = await saved();
+      ok(!a.marked, `${where}: #5484 ${kind}: it follows the main brand, unmarked (${JSON.stringify(a)})`);
+      await hooks.click(itRow('label').locator('[data-value="only"]'));
+      const b = await italic('label'), t2 = await saved();
+      ok(b.marked && b.reset === 1, `${where}: #5484 ${kind}: its own choice is marked (${JSON.stringify(b)})`);
+      if (t1) ok(differs(t1, t2).length > 0 && differs(t1, t2).every((k) => k.startsWith(`modeLevers.${mode === 'custom-3' ? 'custom-3' : 'brand-b-'}`)), `${where}: #5484 ${kind}: it writes that brand only (${differs(t1, t2)})`);
+      await resetItalic('label');
+      ok(!(await italic('label')).marked, `${where}: #5484 ${kind}: Reset takes the mark away`);
+      if (t1) ok(differs(t1, await saved()).length === 0, `${where}: #5484 ${kind}: Reset leaves the added brand as it was (${differs(t1, await saved())})`);
+    }
+    step = 'Italic styles, high contrast';
+    await pickMode(page, 'hc-light');
+    const hc = await italic('body');
+    ok(hc.marked && await itRow('body').locator('[data-p3="italic-reset"]').evaluate((n) => n.disabled || !!n.closest('[inert]')), `${where}: #5484 high contrast: the brand's italics read as changed, and Reset is off there (${JSON.stringify(hc)})`);
+
+    if (host === 'web') {
+      step = 'Undo';
+      // Studio has no undo for one setting. What Reset took from the loaded brand, the bar's Reset to last save brings
+      // back, and its Undo takes back again.
+      await pickMode(page, 'light');
+      const loaded = await saved();
+      await resetItalic('body');
+      const off = await saved();
+      ok(differs(loaded, off).every((k) => k.startsWith('typography.italics')) && !(await italic('body')).marked, `${where}: #5484 Reset on the loaded brand's own italics changes that one setting (${differs(loaded, off)})`);
+      await hooks.click(page.locator('[data-p3="bar-reset"]'));
+      await page.waitForSelector('[data-p3="undo-reset"]');
+      ok((await italic('body')).marked, `${where}: #5484 Reset to last save brings the setting back`);
+      await hooks.click(page.locator('[data-p3="undo-reset"]'));
+      ok(!(await italic('body')).marked && differs(off, await saved()).length === 0, `${where}: #5484 and Undo takes it off again (${differs(off, await saved())})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-changed
 
 if (runs('5484-starter')) {
 console.log(`\n#5484 — the starter set, offered in Updates and on Components while the file holds no component\n${'='.repeat(78)}`);
