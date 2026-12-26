@@ -18819,6 +18819,8 @@ console.log(`\n#6333 — the plugin window resizes by key and by press\n${'='.re
 // MUTATIONS, each → its arm, by name: `mountResizeGrip` back to a `div` → the tab-order arm; the keydown listener dropped →
 // the arrow arm; `keep` not called → the kept-once arm; the click listener dropped → the press arm; the step read from
 // `innerWidth` every time → the small-screen arm; `dragged` never set → the drag arm; `say` emptied → the said arm.
+// #6513: each count of the messages waits for the last of them (`heard`), and each arrow is read down, then up. MUTATIONS →
+// the kept-once arm: `keep` asking twice; `keep` not asking; the keydown keeping the size itself.
 const SIZES = [[380, 640], [820, 720], [1280, 900]];
 for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700]]) {
   const where = `#6333 grip, screen ${screen.join(' × ')}`;
@@ -18827,8 +18829,17 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
   try {
     await settle(page);
     const asked = [];
-    await page.exposeFunction('p3Asked', async (m) => { asked.push(m); await page.setViewportSize({ width: Math.min(screen[0], Math.max(380, Math.round(m.width))), height: Math.min(screen[1], Math.max(420, Math.round(m.height))) }); });
-    await page.evaluate(() => addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'resize-ui') window.p3Asked(m); }));
+    let marks = 0, marked = 0;
+    await page.exposeFunction('p3Asked', async (m) => { if (m.type === 'p3-mark') { marked = m.n; return; } asked.push(m); await page.setViewportSize({ width: Math.min(screen[0], Math.max(380, Math.round(m.width))), height: Math.min(screen[1], Math.max(420, Math.round(m.height))) }); });
+    await page.evaluate(() => addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'resize-ui' || m?.type === 'p3-mark') window.p3Asked(m); }));
+    // A message reaches `asked` after the act that posted it, and the window can be the right size before the last one
+    // has (#6513). So before a count: post a mark, which arrives after every message posted before it, and wait for it and
+    // for the `want` messages the arm expects, at most 3 s. The arm then reads what is there, one too many included.
+    const heard = async (want) => {
+      const n = ++marks;
+      await page.evaluate((x) => postMessage({ pluginMessage: { type: 'p3-mark', n: x } }, '*'), n);
+      for (let i = 0; (marked < n || asked.length < want) && i < 60; i++) await page.waitForTimeout(50);
+    };
     const grip = page.locator('[data-p3="resize-grip"]');
     const size = () => page.evaluate(() => [innerWidth, innerHeight]);
     const said = () => page.evaluate(() => document.querySelector('[data-p3="resize-said"]').textContent);
@@ -18846,16 +18857,24 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
 
     step = 'the arrow keys';
     await grip.focus();
-    await page.keyboard.press('ArrowLeft');
-    const left = await sized([w - 40, h]);
-    await page.keyboard.press('ArrowUp');
-    const up = await sized([w - 40, h - 40]);
-    await page.keyboard.press('ArrowRight');
-    const right = await sized([w, h - 40]);
-    await page.keyboard.press('ArrowDown');
-    const down = await sized([w, h]);
+    const keys = [];   // for each arrow, what had been asked with it still down, then once it was up
+    const arrow = async (key, want) => {
+      const at = asked.length, kept = () => asked.slice(at).map((m) => m.commit);
+      await page.keyboard.down(key);
+      const moved = await sized(want);
+      await heard(at + 1);
+      const down = kept();
+      await page.keyboard.up(key);
+      await heard(at + 2);
+      keys.push([down, kept()]);
+      return moved;
+    };
+    const left = await arrow('ArrowLeft', [w - 40, h]);
+    const up = await arrow('ArrowUp', [w - 40, h - 40]);
+    const right = await arrow('ArrowRight', [w, h - 40]);
+    const down = await arrow('ArrowDown', [w, h]);
     ok(left && up && right && down, `${where}: each arrow key moves the corner 40px its way (${JSON.stringify([left, up, right, down, await size()])})`);
-    ok(asked.length === 8 && asked.filter((m) => m.commit).length === 4 && asked.every((m, i) => m.commit === (i % 2 === 1)), `${where}: a size picked by key is kept once, as the key lifts (${JSON.stringify(asked.map((m) => m.commit))})`);
+    ok(asked.length === 8 && keys.every((k) => JSON.stringify(k) === '[[false],[false,true]]'), `${where}: a size picked by key is kept once, as the key lifts (${JSON.stringify(keys)}, ${asked.length} asked)`);
     await page.waitForFunction((x) => document.querySelector('[data-p3="resize-said"]').textContent === x, `${w} by ${h}`, { timeout: 3000 }).catch(() => {});
     ok(await said() === `${w} by ${h}`, `${where}: the new size is said (${JSON.stringify(await said())})`);
 
@@ -18868,6 +18887,7 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
       if (i === 1) { await grip.focus(); await page.keyboard.press('Enter'); } else await hooks.click(grip, WAIT);
       got.push([await sized(want), ...await size()]);
     }
+    await heard(12);
     ok(got.every(([x]) => x), `${where}: a press steps to the next of small, medium and large, and round again (${JSON.stringify(got)})`);
     ok(asked.slice(8).length === 4 && asked.slice(8).every((m) => m.commit), `${where}: each press asks for one size and keeps it (${JSON.stringify(asked.slice(8))})`);
     const names = ['Small', 'Medium', 'Large'], last = names[(Math.max(0, first) + 3) % 3];
@@ -18881,6 +18901,7 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
     for (let i = 0; i < 6; i++) await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
     await settle(page);
+    await heard(1);
     ok(asked.length === 1, `#6490 ${where}: a held Enter is one press (${asked.length} sizes asked for)`);
 
     step = 'the drag';
@@ -18892,8 +18913,9 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
     await page.mouse.move(860, 660);
     await page.mouse.move(800, 640);
     await page.mouse.up();
-    const end = await sized([805, 645]);
+    const end = await sized([805, 645]);   // the last move's size, so the size kept on release can still be on its way
     await settle(page);
+    await heard(3);
     ok(end && asked.length === 3 && asked.filter((m) => m.commit).length === 1, `${where}: a drag ends where the pointer is, kept once, and is not also a press (${JSON.stringify([await size(), asked])})`);
     ok(errors.length === 0, `${where}: no page errors (${errors.join('; ')})`);
   } catch (e) {
