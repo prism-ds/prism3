@@ -103,7 +103,7 @@ const bundles = {
   'ui.html': await bundle('src/ui/entry.ts', [step(lists['ui.html']), chromeCss() as Plugin]),
 };
 /** The definitions `READ_AT_LAUNCH` leaves plain, by id. */
-const PLAIN = new Set(['text-field', 'password-field', 'search-field', 'card-number-field']);
+const PLAIN = new Set(['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input']);
 const sentences = new Set<string>();
 const walk = (v: unknown): void => {
   if (v && typeof v === 'object') for (const x of Object.values(v)) { if (typeof x === 'string' && x.length >= 80 && /^[ -~]+$/.test(x) && !/["'`\\]/.test(x)) sentences.add(x); else walk(x); }

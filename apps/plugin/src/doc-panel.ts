@@ -82,7 +82,7 @@ import { NS } from './persist-figma';
 import { readUpdatesOff } from './updates-off';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
-import { readTag } from './canvas-furniture';
+import { isRtlNode, readTag, rtlMoves } from './canvas-furniture';
 import { readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, specimenShows, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
@@ -408,9 +408,9 @@ const labelsBefore3265 = (def: ComponentDef, listed: readonly string[]): string[
 /**
  * The panel for one def, from the doc section model: pure, so the whole content rule is checked with no host
  * (`test-doc-panel.ts`). `names` gives a component id its display name, for Related's chips; an id it does not know
- * shows as the id.
+ * shows as the id. `rtl` says which components the file's brand has right to left (#5510).
  */
-export const planDocPanel = (def: ComponentDef, ctx: { modes?: readonly string[]; names?: (id: string) => string; releases?: PanelReleases } = {}): PanelPlan => {
+export const planDocPanel = (def: ComponentDef, ctx: { modes?: readonly string[]; names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl } = {}): PanelPlan => {
   const name = ctx.names ?? ((id: string) => id);
   const sections: PanelSection[] = [];
   const model = docSections(def, { modes: ctx.modes }).sections;
@@ -449,7 +449,10 @@ export const planDocPanel = (def: ComponentDef, ctx: { modes?: readonly string[]
         if (s.usage) blocks.push({ type: 'Paragraph', text: firstSentences(s.usage, 2), size: SIZE });
         // #3986 part 3 (Q-RTL1 A): Figma draws left to right only, so the panel says what changes in right-to-left text,
         // generated from the parts' `mirror` fields. No right-to-left variants. The wording is DRAFT for the owner.
-        if (s.rtl) blocks.push({ type: 'Paragraph', text: `In RTL: ${s.rtl}`, size: SIZE });
+        // #5510 (owner decision Q-RC10 A): then the family's sets built that way, in a file whose brand has them.
+        { const use = [def, ...others].filter((d) => ctx.rtl?.(d.id)).map((d) => `\`rtl/${d.id}\``);
+          const text = [...(s.rtl ? [`In RTL: ${s.rtl}`] : []), ...(use.length ? [`Use ${use.join(' and ')} on right-to-left pages.`] : [])].join(' ');
+          if (text) blocks.push({ type: 'Paragraph', text, size: SIZE }); }
         // The family's items, the lead's first, each once (Q551 A on Q2): the counts are of the merged lists.
         const merged = (pick: (u: { do: string[]; dont: string[] }) => string[]): string[] => [...new Set([s, ...others.map((o) => {
           const u = docSections(o).sections.find((x) => x.id === 'usage');
@@ -1179,9 +1182,10 @@ const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 
  *  this draw replaces or moves aside) and `set`'s own furniture (#2902). Its labels and backdrop are Prism3's, drawn to
  *  fit the set and redrawn with it, so they never keep its panel out. Only by the furniture tag: an untagged
  *  `inverse-bg` is the designer's (Q172.5) and still blocks, as does another set's furniture, which stands for that set.
- *  Shared by the draw and the dry run, so the two cannot disagree. */
+ *  Shared by the draw and the dry run, so the two cannot disagree. Nor do the page's right-to-left sets (#5510): their
+ *  block goes below what is drawn (`settleRtl`), unless one with its updates off holds it still (`rtlMoves`). */
 const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>, set: PNode): PNode[] =>
-  kids.filter((c) => !skip.has(c) && !c.removed && readTag(c as never)?.set !== String(set.id ?? '\u0000') && !ownSpecPanel(c, set) && overlaps(spot, boxOf(c)));
+  kids.filter((c) => !skip.has(c) && !(isRtlNode(c as never) && rtlMoves(kids)) && !c.removed && readTag(c as never)?.set !== String(set.id ?? '\u0000') && !ownSpecPanel(c, set) && overlaps(spot, boxOf(c)));
 /** The set's live spec panel (#2830): it sits right of the usage panel and moves right when the usage panel is drawn
  *  further right (`drawDocPanel`), so it never keeps the usage panel out. */
 const ownSpecPanel = (c: PNode, set: PNode): boolean => { const t = readSpecTag(c); return t?.state === 'live' && t.set === String(set.id ?? '\u0000'); };
@@ -1467,7 +1471,9 @@ export const wholeDraw = async <A extends PanelApi, T>(host: A, draw: (api: A, m
   }
 };
 
-type PanelDrawOptions = { names?: (id: string) => string; releases?: PanelReleases };
+/** Whether the file's brand has a component's right-to-left set. */
+export type HasRtl = (id: string) => boolean;
+type PanelDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl };
 /**
  * Draw the usage panel for `def`'s family beside `def`'s set fresh: place a new panel beside the set unless something
  * sits there, then remove the set's earlier panels that are unedited (its family's per-def panels among them, #2927) and
@@ -1492,7 +1498,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   if (tmpl.length) out.template = [...new Set(tmpl)];
   const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
   const { modes, pin } = await panelModes(api);
-  const plan = planDocPanel(def, { modes, names: opts.names, releases: opts.releases });
+  const plan = planDocPanel(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl });
 
   // THE EARLIER PANELS wait for the fresh one to land (#5898), and stay exactly as they are if it cannot.
   const edited: PNode[] = [], unedited: PNode[] = [];

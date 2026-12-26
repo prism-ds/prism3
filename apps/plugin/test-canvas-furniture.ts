@@ -670,6 +670,9 @@ for (const [id, wantCols, wantRows] of [
   // #2343 PR 4: the Card number field is TextField's grid too.
   ['card-number-field', ['Rest', 'Hover', 'Filled', 'Focus visible', 'Focus visible filled', 'Disabled', 'Read only'],
     ['Default', 'Error', 'Warning', 'Success', ...Array.from({ length: 4 }, () => ['Medium', 'Small', 'Large']).flat()]],
+  // #2606: the Number input is TextField's grid too.
+  ['number-input', ['Rest', 'Hover', 'Filled', 'Focus visible', 'Focus visible filled', 'Disabled', 'Read only'],
+    ['Default', 'Error', 'Warning', 'Success', ...Array.from({ length: 4 }, () => ['Medium', 'Small', 'Large']).flat()]],
 ] as const) {
   const { plans, page, set } = await buildOnPage(id);
   const o = await drawFurniture(fakeTemplates(), set, furnitureLayout(plans), id);

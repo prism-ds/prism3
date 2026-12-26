@@ -123,7 +123,11 @@ for (const [id, input] of Object.entries(JSON.parse(readFileSync(resolve(REPO, '
     if (n.glyphSvg) for (const [name, doc] of Object.entries(whole.docs)) if (doc === n.glyphSvg) drawn.add(name);
     n.children.forEach(walk);
   };
-  for (const d of componentDefs) if (d.figmaProperties) walk(source.member(d.id)!);
+  // Each set's sample, and each state a component's details draw beside it.
+  for (const d of componentDefs) if (d.figmaProperties) {
+    walk(source.member(d.id)!);
+    for (const state of source.axes(d.id).state ?? []) { const m = source.member(d.id, { state }); if (m) walk(m); }
+  }
   ok(eq([...drawn].sort(), [...DRAWN_MARKS].sort()), `drawn/${id}`, `drawn ${[...drawn].sort().join(', ')}; kept ${DRAWN_MARKS.join(', ')}`);
 }
 

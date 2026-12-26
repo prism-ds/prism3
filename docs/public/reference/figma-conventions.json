@@ -150,6 +150,12 @@
             ]
           },
           {
+            "name": "↳ Number input",
+            "components": [
+              "number-input"
+            ]
+          },
+          {
             "name": "↳ Textarea",
             "components": [
               "textarea"
@@ -3606,6 +3612,99 @@
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/card-number-field.md"
       },
       {
+        "id": "number-input",
+        "name": "NumberInput",
+        "figmaName": "number-input",
+        "kind": "component set",
+        "page": "↳ Number input",
+        "section": "Components",
+        "members": 84,
+        "variantProperties": [
+          {
+            "name": "status",
+            "values": [
+              "default",
+              "error",
+              "warning",
+              "success"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "small",
+              "large"
+            ]
+          },
+          {
+            "name": "state",
+            "values": [
+              "rest",
+              "hover",
+              "filled",
+              "focus-visible",
+              "focus-visible-filled",
+              "disabled",
+              "read-only"
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "placeholder",
+            "type": "TEXT"
+          },
+          {
+            "name": "entered text",
+            "type": "TEXT"
+          },
+          {
+            "name": "leading icon",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ swap leading icon",
+            "type": "INSTANCE_SWAP",
+            "swapTarget": "icon/placeholder"
+          },
+          {
+            "name": "prefix",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ prefix text",
+            "type": "TEXT"
+          },
+          {
+            "name": "suffix",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ suffix text",
+            "type": "TEXT"
+          },
+          {
+            "name": "steppers",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "message",
+            "type": "BOOLEAN"
+          }
+        ],
+        "codeOnly": {
+          "axes": [
+            "style"
+          ],
+          "states": [
+            "pending",
+            "empty"
+          ]
+        },
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/number-input.md"
+      },
+      {
         "id": "banner",
         "name": "Banner",
         "figmaName": "banner",
@@ -4764,6 +4863,7 @@
       "pagination",
       "progress",
       "search-field",
+      "number-input",
       "banner",
       "toast",
       "_breadcrumb-separator",

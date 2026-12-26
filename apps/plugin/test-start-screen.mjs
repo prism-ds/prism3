@@ -2643,38 +2643,62 @@ console.log('\n13. a component\'s details show its picture');
     await page.close();
   }
 
-  // Every family's details, not four: each has a picture with something in it. A logo whose outline the build dropped
-  // has a path with no size, which is how Wallet button came to be a black box.
+  // Every family's details, not four, every set the switch reaches, and every state beside it: each picture is named,
+  // no two on a page alike, with something in it. A logo whose outline the build dropped has a path with no size, which is
+  // how Wallet button came to be a black box. Buttons shows its specimen, which `preview/sections` draws.
   {
     const { page, errors } = await openPanel();
     await post(page, { type: 'restore-input', input: aurora });
     await hooks.click(page.locator('[data-p3="rail-components"]'));
     const names = page.locator('[data-p3="cp-name"]');
-    const done = new Set(), blank = [];
+    const done = new Set(), blank = [], unmet = [];
+    let sets = 0, pictures = 0;
+    // A box is fitted a frame after it is on the page, and Divider has no width until then.
+    const read = async () => {
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="component-preview"] [data-p3="component-picture"]')].every((el) => {
+        const b = el.firstElementChild?.getBoundingClientRect();
+        return !!b && b.width >= 1 && b.height >= 1;
+      }), null, { timeout: 4000 }).catch(() => {});
+      return page.evaluate(() => {
+        const all = [...document.querySelectorAll('[data-p3="component-preview"] [data-p3="component-picture"]')];
+        const labels = all.map((el) => el.getAttribute('aria-label')).filter(Boolean);
+        const why = all.flatMap((el) => {
+          const none = el.querySelector('[data-p3="component-picture-none"]');
+          if (none) return [none.textContent];
+          const b = el.firstElementChild?.getBoundingClientRect();
+          if (el.getAttribute('role') !== 'img' || !el.getAttribute('aria-label')) return [`not a named image: ${el.dataset.set}`];
+          if (!b || b.width < 1 || b.height < 1) return [`${el.getAttribute('aria-label')}: empty`];
+          const hollow = [...el.querySelectorAll('svg path')].filter((p) => !p.getAttribute('d')).length;
+          return hollow ? [`${el.getAttribute('aria-label')}: ${hollow} paths with no outline`] : [];
+        });
+        if (new Set(labels).size !== labels.length) why.push(`two pictures share a name: ${labels.join(' | ')}`);
+        return { n: all.length, why, set: all[0]?.dataset.set };
+      });
+    };
     for (let i = 0; i < await names.count(); i++) {
       await hooks.click(names.nth(i));
       const title = await page.locator('[data-p3="components-detail-title"]').textContent();
-      // Buttons shows its specimen, which `preview/sections` draws.
       if (done.has(title) || title === 'Buttons') continue;
       done.add(title);
-      // The box is fitted a frame after it is on the page, and Divider has no width until then.
-      await page.waitForFunction(() => {
-        const b = document.querySelector('[data-p3="component-picture"]')?.firstElementChild?.getBoundingClientRect();
-        return !!b && b.width >= 1 && b.height >= 1;
-      }, null, { timeout: 4000 }).catch(() => {});
-      const why = await page.evaluate(() => {
-        const el = document.querySelector('[data-p3="component-picture"]');
-        if (!el) return 'no picture';
-        const b = el.firstElementChild?.getBoundingClientRect();
-        if (el.getAttribute('role') !== 'img' || !el.getAttribute('aria-label')) return `not a named image: ${el.textContent}`;
-        if (!b || b.width < 1 || b.height < 1) return 'empty';
-        const hollow = [...el.querySelectorAll('svg path')].filter((p) => !p.getAttribute('d')).length;
-        return hollow ? `${hollow} paths with no outline` : '';
-      });
-      if (why) blank.push(`${title}: ${why}`);
+      const listed = await page.locator('[data-p3="component-set"]').evaluateAll((els) => els.map((el) => el.dataset.set));
+      const radios = page.locator('[data-p3="component-preview-set"] [role="radio"]');
+      const n = await radios.count();
+      const reached = new Set();
+      for (let j = 0; j < Math.max(n, 1); j++) {
+        if (n) await hooks.click(radios.nth(j));
+        const got = await read();
+        reached.add(got.set);
+        pictures += got.n;
+        if (!got.n) blank.push(`${title}: no picture`);
+        blank.push(...got.why);
+      }
+      sets += reached.size;
+      if (listed.some((id) => !reached.has(id))) unmet.push(`${title}: ${listed.filter((id) => !reached.has(id))}`);
     }
-    // The floor is typed: a list that stopped short would pass with an empty `blank`.
-    ok(done.size >= 44 && blank.length === 0, `picture: every family's details show a whole picture — ${done.size} read; ${blank.join('; ') || 'none blank'}`);
+    // The floors are typed: a list that stopped short would pass with an empty `blank`.
+    ok(done.size >= 44 && sets >= 68 && unmet.length === 0, `picture: every set in every family can be reached — ${done.size} families, ${sets} sets; ${unmet.join('; ') || 'all reached'}`);
+    // The one state with no picture at the set's sample: a page number is never disabled (a previous or next arrow is).
+    ok(pictures >= 200 && blank.join('; ') === 'Pagination item, Disabled has no picture here.', `picture: every set and state is a whole, named picture, or says it has none — ${pictures} read; ${blank.join('; ') || 'none blank'}`);
     ok(errors.length === 0, `picture: no console errors across every family (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
@@ -2686,7 +2710,7 @@ console.log('\n13. a component\'s details show its picture');
     await post(page, { type: 'restore-input', input: { ...aurora, controlShape } });
     await hooks.click(page.locator('[data-p3="rail-components"]'));
     await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: /^Toggle button/ }).first());
-    corners.push(await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-p3="component-picture"] span')].map((x) => parseFloat(getComputedStyle(x).borderTopLeftRadius) || 0))));
+    corners.push(await page.evaluate(() => Math.max(...[...document.querySelector('[data-p3="component-picture"]').querySelectorAll('span')].map((x) => parseFloat(getComputedStyle(x).borderTopLeftRadius) || 0))));
     await page.close();
   }
   ok(corners[0] === 0 && corners[1] >= 20, `picture: Control shape reaches the picture, Boxed square and Pill round — ${corners}`);
@@ -2708,6 +2732,109 @@ console.log('\n13. a component\'s details show its picture');
     ok(said?.line === 'Dialog has no picture here.' && said.role === null && said.sets > 0, `picture: a set that can't be drawn says so, and the details still show — ${JSON.stringify(said)}`);
     await page.close();
   }
+}
+
+// ── §13b — a component's states, its family's sets and the brand's modes (#5484 round two, PR C; Q-CP10 A) ───────────
+// The words, the order and which set leads are typed from the approved drawings, but for Icon button, which opens as it
+// did (Q-PIC4). The colors are typed from `out/aurora.tokens.json`: the checked box is #007cbb, hovered #006188 in light
+// and #006e99 in Dark.
+console.log('\n13b. a component\'s states, sets and modes');
+{
+  const brands = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8'));
+  const boot = async (brand, width = 1280) => {
+    const opened = await openPanel({ width, height: 900 });
+    await post(opened.page, { type: 'restore-input', input: brand });
+    await hooks.click(opened.page.locator('[data-p3="rail-components"]'));
+    return opened;
+  };
+  const open = async (page, name) => { await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: new RegExp(`^${name}`) }).first()); await page.waitForTimeout(50); };
+  const seen = (page) => page.evaluate(() => {
+    const el = document.querySelector('[data-p3="component-preview"]');
+    if (!el) return null;
+    const fills = (n) => [...n.querySelectorAll('span')].map((x) => getComputedStyle(x).backgroundColor);
+    const mode = el.querySelector('[data-p3="component-preview-mode"]');
+    const pics = [...el.querySelectorAll('[data-p3="component-picture"]')];
+    return {
+      name: el.getAttribute('aria-label'), set: pics[0]?.dataset.set, labels: pics.map((x) => x.getAttribute('aria-label')),
+      sets: [...el.querySelectorAll('[data-p3="component-preview-set"] [role="radio"]')].map((b) => `${b.textContent}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`),
+      states: [...el.querySelectorAll('[data-p3="component-preview-states"] > li')].map((li) => ({ key: li.dataset.state, fills: fills(li) })),
+      words: [...el.querySelectorAll('.p3-pv-word')].map((w) => w.textContent),
+      modes: !mode ? [] : mode.tagName === 'SELECT' ? [...mode.options].map((o) => o.textContent) : [...mode.querySelectorAll('[role="radio"]')].map((b) => b.textContent), modeTag: mode?.tagName ?? null,
+      page: getComputedStyle(pics[0]).backgroundColor, pages: new Set(pics.map((x) => getComputedStyle(x).backgroundColor)).size,
+      focus: document.activeElement?.closest('[role="radiogroup"]')?.getAttribute('data-p3') ?? document.activeElement?.getAttribute('data-p3') ?? null,
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  const radio = (page, group) => page.locator(`[data-p3="${group}"] [role="radio"][aria-checked="true"]`);
+  const { page, errors } = await boot(brands.aurora);
+  await open(page, 'Button');
+  ok(await seen(page) === null && await page.locator('[data-p3="components-style-guide"] [data-sg-section="button-layout"]').count() === 1, 'details: Buttons shows its specimen and no pictures, as before (Q-PIC3)');
+  await open(page, 'Checkbox');
+  let s = await seen(page);
+  ok(s?.name === 'Preview of Checkbox group' && s.sets.join(', ') === 'Checkbox control, Checkbox group*, Checkbox row' && s.states.length === 0, `details: Checkbox opens on the group, with a switch for its three sets and no states — ${s && [s.name, s.sets.join(', '), s.states.length]}`);
+  await radio(page, 'component-preview-set').focus();
+  await page.keyboard.press('ArrowLeft');
+  s = await seen(page);
+  ok(s?.set === 'checkbox-control' && s.name === 'Preview of Checkbox control' && s.focus === 'component-preview-set', `details: the arrow key moves to the set before, and focus stays on the switch — ${s && [s.set, s.focus]}`);
+  ok(s?.words.join(', ') === 'Rest, Hover, Pressed, Focus, Disabled', `details: Checkbox control's states stand side by side, in order — ${s?.words.join(', ')}`);
+  ok(s?.labels.join(' | ') === ['', ', Rest', ', Hover', ', Pressed', ', Focus', ', Disabled'].map((x) => `Picture of Checkbox control${x}`).join(' | '), `details: each picture is named for its set and its state — ${s?.labels.join(' | ')}`);
+  const hover = (x) => x?.states.find((y) => y.key === 'hover')?.fills ?? [];
+  ok(hover(s).includes('rgb(0, 97, 136)'), 'details: the hover picture is Aurora\'s hover color, #006188');
+  ok(s?.modes.join(', ') === 'Light, Dark, HC light, HC dark' && s.modeTag === 'SELECT', `details: a brand with four modes has a select of those four — ${s?.modes.join(', ')}`);
+  await page.locator('[data-p3="component-preview-mode"]').focus();
+  await page.keyboard.press('ArrowDown');
+  s = await seen(page);
+  ok(s?.page === 'rgb(23, 23, 25)' && s.pages === 1 && hover(s).includes('rgb(0, 110, 153)') && s.focus === 'component-preview-mode', `details: the arrow key on the select picks Dark: the brand's dark page and dark hover color, #006e99 — ${s && [s.page, s.focus]}`);
+  await hooks.selectOption(page.locator('[data-p3="component-preview-mode"]'), 'hc-light');
+  s = await seen(page);
+  ok(s?.page === 'rgb(255, 255, 255)' && s.pages === 1 && !hover(s).includes('rgb(0, 97, 136)') && !hover(s).includes('rgb(0, 110, 153)'), `details: HC light is its own values — ${s && [s.page, hover(s).join(' ')]}`);
+  await hooks.selectOption(page.locator('[data-p3="component-preview-mode"]'), 'dark');
+  await radio(page, 'component-preview-set').focus();
+  await page.keyboard.press('ArrowRight');
+  s = await seen(page);
+  ok(s?.set === 'checkbox-group' && s.page === 'rgb(23, 23, 25)', `details: the mode stays when the set changes — ${s && [s.set, s.page]}`);
+  // The brand loses the mode that was picked: what is shown goes back to light, and no switch is left.
+  const restore = async (input) => {
+    await post(page, { type: 'restore-input', input });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    await open(page, 'Checkbox');
+  };
+  await restore({ ...brands.aurora, modes: ['light'] });
+  s = await seen(page);
+  ok(s?.page === 'rgb(255, 255, 255)' && s.modes.length === 0, `details: a brand that drops Dark is shown in light, with no mode switch — ${s && [s.page, s.modes.join(', ')]}`);
+  await restore(brands.aurora);
+  await open(page, 'Tag');
+  s = await seen(page);
+  ok(s?.set === 'tag' && s.states.length === 5, `details: Tag opens on Tag, not the group that nests it — ${s && [s.set, s.states.length]}`);
+  await open(page, 'Icon button');
+  s = await seen(page);
+  ok(s?.set === 'flush-icon-button' && s.sets.length === 4, `details: Icon button opens on the flush icon button, as before (Q-PIC4) — ${s && [s.set, s.sets.length]}`);
+  await open(page, 'Text field');
+  s = await seen(page);
+  ok(s?.sets.length === 0 && s.words.join(', ') === 'Rest, Hover, Focus, Disabled', `details: Text field, a set on its own, has no set switch and only the states it has — ${s?.words.join(', ')}`);
+  ok(errors.length === 0, `details: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+
+  for (const [modes, want] of [[['light'], ''], [['light', 'dark'], 'Light, Dark']]) {
+    const o = await boot({ ...brands.aurora, modes });
+    await open(o.page, 'Tag');
+    let t = await seen(o.page);
+    ok(t?.modes.join(', ') === want && t.modeTag !== 'SELECT', `details: a brand with ${modes.join(' and ')} ${want ? 'has a switch of the two' : 'has no mode switch'} — ${t?.modes.join(', ') || 'none'}`);
+    if (want) {
+      await radio(o.page, 'component-preview-mode').focus();
+      await o.page.keyboard.press('ArrowRight');
+      t = await seen(o.page);
+      ok(t?.page === 'rgb(23, 23, 25)' && t.focus === 'component-preview-mode', `details: the arrow key on the two-way switch picks Dark — ${t && [t.page, t.focus]}`);
+    }
+    await o.page.close();
+  }
+  const n = await boot(brands.aurora, 380);
+  await open(n.page, 'Checkbox');
+  await hooks.click(n.page.getByText('Preview', { exact: true }).first());
+  await hooks.click(n.page.locator('[data-p3="component-preview-set"] [role="radio"]').first());
+  const small = await seen(n.page);
+  ok(small?.over <= 0 && small.words.length === 5, `details at 380: nothing runs off the side — ${small?.over}px`);
+  await n.page.close();
 }
 
 await browser.close();
