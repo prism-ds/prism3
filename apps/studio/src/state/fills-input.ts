@@ -35,7 +35,7 @@
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
 import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex } from '@prism3/engine';
-import { brandState, getPath, inMode, keptGradients, provenance, setPath, theme } from './store';
+import { brandState, getPath, inMode, keepGradients, keptGradients, provenance, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf } from './floor-refusal';
@@ -538,12 +538,12 @@ export const writeGradients = (arr: GradientInput[]): void => {
 export const ownGradients = (): readonly GradientInput[] => (Array.isArray(brandState.gradients) ? brandState.gradients : []);
 /** The on/off switch. Off takes the gradients out of the brand and keeps the brand's own aside. On puts those back, or
  *  ships the engine's default gradient (`true`) when there are none. A stop's color may have moved meanwhile: it goes by
- *  the name it has now (`moveKept`, `resetToSaved`), or falls to primary when it is gone, as removing a color does to a
+ *  the name it has now (`moveColors`, `resetToSaved`), or falls to primary when it is gone, as removing a color does to a
  *  gradient in the brand. */
 export const setGradientsOn = (on: boolean): void => {
   if (!on) {
     const own = [...ownGradients()];
-    if (own.length) keptGradients.set(provenance, { now: structuredClone(own), before: [] });
+    if (own.length) keepGradients(own);
     else keptGradients.delete(provenance);
     brandState.gradients = false;
     return;

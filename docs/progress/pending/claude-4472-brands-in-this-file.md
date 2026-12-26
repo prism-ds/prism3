@@ -28,4 +28,10 @@ brand's colors are followed there too, and a color one of those gradients uses s
 
 A rename moves the brand's colors through names nobody has. One at a time isn't safe, longest first included: with `blue` and
 `light-blue`, renaming Brand 2 to Brand 2 Light makes `brand-2-blue` into `brand-2-light-blue`, which the brand still had, and the
-two became one color. The review of 2026-12-25 found it. The gradients set aside move in one step (`moveAllKept`).
+two became one color. The review of 2026-12-25 found it. The gradients set aside move in one step (`moveColors`).
+
+Reset had the same trap. It gave each stop of a gradient set aside the newest name its color had had that the saved brand holds,
+and after such a rename that name is another color's. The review of 2026-12-26 found it. Two single color renames could meet it
+before this change too. A name can't say which color it was, so the store now keeps what each color was called at the last save, as
+#5828 does for modes, and Reset reads that. Choosing the whole list by the names the brand had then was considered: it can't tell
+two colors that swapped names, or a gradient made after the save and set aside after the rename.

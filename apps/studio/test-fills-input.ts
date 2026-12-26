@@ -1159,7 +1159,8 @@ console.log('\n#6058 the Gradients switch');
   // #6183, each from the brand `saved`, its gradient on `sky`. MUTATIONS: `resetToSaved` carrying the kept list as it was → the
   // first; `removeBrandColor` leaving it alone → the third.
   const fromSaved = (): void => { store.initSession(structuredClone(beforeRemoval), { kind: 'file' }); F.setGradientsOn(true); offWith('sky'); };
-  const asSaved = (): BrandInput => structuredClone(store.brandState);
+  /** Update file, as `main.ts` does it: the brand is posted, and the run says it wrote. */
+  const asSaved = (): BrandInput => { store.modesPosted()('written'); return structuredClone(store.brandState); };
   fromSaved(); { const s = asSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); const undo = store.resetToSaved(s, 'x')!;
     P.renameBrandColor(at, 'rose'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
     ok(palettes() === 'rose primary' && store.lastError === null, `#6183 renamed, Reset, renamed again: the gradient follows the last name (${palettes()}, ${store.lastError})`);
@@ -1170,8 +1171,8 @@ console.log('\n#6058 the Gradients switch');
   ok(palettes() === 'primary primary' && store.lastError === null, `#6183 removed, then another color takes the name: the stop stays on primary (${palettes()}, ${store.lastError})`);
   fromSaved(); { const s = asSaved(); P.removeBrandColor(at); store.rebuild(); store.resetToSaved(s, 'x'); F.setGradientsOn(true); store.rebuild();
     ok(palettes() === 'sky primary', `#6183 removed, then Reset puts the color back: the gradient has it again (${palettes()})`); }
-  // The orders the review of #6527 found, each put back in its own color, never primary or another's. MUTATIONS: `moveKept` not
-  // keeping the list from before → the first two and the last; `resetToSaved` reusing the provenance → the third.
+  // The orders the review of #6527 found, each put back in its own color, never primary or another's. MUTATIONS: `modesPosted`
+  // not recording the colors → the first and the last; `resetToSaved` reusing the provenance → the third.
   const back = (want: string, says: string): void => { F.setGradientsOn(true); store.rebuild(); ok(palettes() === want && store.lastError === null, `#6183 ${says} (${palettes()}, want ${want}, ${store.lastError})`); };
   fromSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); { const s = asSaved(); P.removeBrandColor(at); store.rebuild(); store.resetToSaved(s, 'x');
     back('sea primary', 'renamed, Update file, removed, Reset: the gradient has the saved color again'); }
@@ -1184,6 +1185,25 @@ console.log('\n#6058 the Gradients switch');
     back('sea primary', 'renamed, another color takes the name, Reset, Undo reset: the gradient is on its own color'); }
   fromSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); { const s = asSaved(); P.renameBrandColor(at, 'rose'); store.rebuild(); store.resetToSaved(s, 'x');
     back('sea primary', 'renamed, Update file, renamed again, Reset: the gradient has the saved name'); }
+  // The review of 2026-12-26: single colors that take each other's names. `sky` and `sea` are two colors in the save, a stop on
+  // each. MUTATION: `resetToSaved` giving a stop the newest name it has had that the saved brand holds → the first three.
+  const two = (): void => { store.initSession(structuredClone(beforeRemoval), { kind: 'file' }); P.addBrandColor(); P.renameBrandColor(store.brandState.brandColors!.length - 1, 'sea');
+    F.setGradientsOn(true); F.setStopPalette(0, 0, 'sky'); F.setStopPalette(0, 1, 'sea'); store.rebuild(); F.setGradientsOn(false); store.rebuild(); };
+  const name = (from: string, to: string): void => { const why = P.renameBrandColor(store.brandState.brandColors!.findIndex((c) => c.name === from), to); if (why !== null) throw new Error(`premise: ${to} refused: ${why}`); store.rebuild(); };
+  two(); { const s = asSaved(); name('sea', 'rose'); name('sky', 'sea'); store.resetToSaved(s, 'x'); back('sky sea', 'one color renamed to another\'s old name, Reset: each stop has its own color'); }
+  two(); { const s = asSaved(); name('sky', 'rose'); name('sea', 'sky'); store.resetToSaved(s, 'x'); back('sky sea', 'and the other way round'); }
+  two(); { const s = asSaved(); name('sky', 'rose'); name('sea', 'sky'); name('rose', 'sea'); store.resetToSaved(s, 'x'); back('sky sea', 'two colors swap names, Reset: each stop has its own color'); }
+  two(); { const s = asSaved(); name('sky', 'rose'); name('rose', 'sky'); store.resetToSaved(s, 'x'); back('sky sea', 'renamed and renamed back, Reset: nothing moved'); }
+  // Removed and saved, then a new color takes the name and is saved too: the stop was on neither. MUTATION: `modesPosted` skipping
+  // a removed color → this. A color added since the save isn't in it. MUTATION: `colorAdded` dropped from `addBrandColor` → the last.
+  two(); P.removeBrandColor(store.brandState.brandColors!.findIndex((c) => c.name === 'sky')); P.addBrandColor(); name(store.brandState.brandColors!.at(-1)!.name, 'sky');
+  { const s = asSaved(); store.brandState.radiusScale = 1.5; store.rebuild(); store.resetToSaved(s, 'x'); back('primary sea', 'removed, another color takes the name, Update file, Reset: the stop stays on primary'); }
+  two(); { const s = asSaved(); name('sky', 'accent9'); F.setGradientsOn(true); const fresh = P.addBrandColor(); F.setStopPalette(0, 0, fresh); store.rebuild(); F.setGradientsOn(false);
+    name(fresh, 'sky'); store.resetToSaved(s, 'x'); back('primary sea', 'a color added since the save takes a saved name, Reset: the stop falls to primary'); }
+  // A run that is still going when a color is renamed, and one that stopped part-way: the save is what was posted, or the one before.
+  two(); { const landed = store.modesPosted(), s = structuredClone(store.brandState); name('sea', 'rose'); name('sky', 'sea'); landed('written'); store.resetToSaved(s, 'x');
+    back('sky sea', 'renamed while Update file ran, Reset: each stop has the posted name'); }
+  two(); { const s = asSaved(); name('sea', 'rose'); name('sky', 'sea'); store.modesPosted()('part'); store.resetToSaved(s, 'x'); back('sky sea', 'an update that stopped part-way is no save'); }
   F.removeGradient(0); F.setGradientsOn(true);
   ok(store.brandState.gradients === true, '#6058 removed one by one, on ships the default gradient');
   reset();

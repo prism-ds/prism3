@@ -14,7 +14,7 @@
  * EVERY WRITE IS ATOMIC (`commitAtomic`, #3697 M1): taken whole, or refused with the brand left as it was.
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
-import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptGradients, moveAllKept, provenance, type ModesWere } from './store';
+import { brandState, colorAdded, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptGradients, moveColors, provenance, type ModesWere } from './store';
 import { customModeLabel, modeLabel } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
@@ -133,6 +133,7 @@ export const addBrandCopy = (shownMain: string): string | null => {
   });
   if (refused !== null) return null;
   modeAdded(slug);   // #5828: the file has no mode for it, whatever had this name before
+  for (const c of colors) colorAdded(brandPaletteName(ref(slug), c));
   return slug;
 };
 
@@ -189,7 +190,7 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
   });
   if (why === null) {
     modeRenamed(slug, next);   // #5828: so Update file renames the Figma mode, not adds one
-    moveAllKept(new Map(colors.map((p) => [p, renamedColor(p)])));   // #6058: as `renameBrandColor` does
+    moveColors(new Map(colors.map((p) => [p, renamedColor(p)])));   // #6058: as `renameBrandColor` does
   }
   // A color's name starts with a letter, so a brand with colors of its own can't be named from a digit.
   return why === null ? { slug: next, line: null } : stays(/^\d/.test(next) ? BRANDS_COPY.letterFirst : BRANDS_COPY.refused(kept));

@@ -240,7 +240,7 @@ console.log('\n6. A renamed brand keeps its Figma mode (#5828)');
 
 console.log('\n7. A gradient kept aside while the switch is off (#6058)');
 {
-  // The gradient and its color are typed here. Mutations: `moveKept` dropped from `renameBrand` → `#6058 renamed`; `used`
+  // The gradient and its color are typed here. Mutations: `moveColors` dropped from `renameBrand` → `#6058 renamed`; `used`
   // dropped from `takeOut` → `#6058 removed`.
   const drawn = (): string => J(Array.isArray(store.brandState.gradients) ? store.brandState.gradients.map((g) => g.stops.map((s) => s.palette)) : store.brandState.gradients);
   const setAside = (): void => {
@@ -271,6 +271,7 @@ console.log('\n8. A rename where one color\'s new name is another\'s old one (#4
     load({ ...alone(), brandColors: [...alone().brandColors!, ...order.map((name) => ({ name, oklch: { l: 0.65, c: 0.12, h: HUES[name]! } }))] } as BrandInput);
     FB.addBrandCopy('Prism3'); store.rebuild();
     if (slug !== 'brand-2' && FB.renameBrand('brand-2', slug, 'Prism3').slug !== slug) throw new Error(`premise: ${slug} refused`);
+    store.rebuild();
     const step = Number(store.theme.palettes.find((x) => x.palette === `${slug}-blue`)!.steps[7]!.key);
     store.brandState.gradients = [{ name: 'dawn', stops: [{ palette: `${slug}-blue`, step, position: 0 }, { palette: `${slug}-light-blue`, step, position: 1 }] }] as never;
     if (aside) setGradientsOn(false);
@@ -293,6 +294,38 @@ console.log('\n8. A rename where one color\'s new name is another\'s old one (#4
     ok(r.slug === to && before === WANT && hues(to) === WANT && new Set(names()).size === all && J(stops) === J([`${to}-blue`, `${to}-light-blue`]) && store.lastError === null,
       `#4472 rename ${what}${aside ? ', a gradient set aside' : ''}: each color stays its own (${before} → ${hues(to)}, stops ${stops.join(' ')}, ${store.lastError})`);
   }
+
+  // Reset after it (the review of 2026-12-26): the gradient set aside comes back in its own colors. The hues are typed here.
+  // MUTATIONS: `resetToSaved` giving a stop the newest name it has had that the saved brand holds → `… adds the word …` and
+  // `… drops it …`; `colorAdded` dropped from `addBrandCopy` → `#4472 Reset takes back …`.
+  const drawn = (): string => { setGradientsOn(true); store.rebuild();
+    return store.lastError ?? (Array.isArray(store.brandState.gradients) ? store.brandState.gradients[0]!.stops.map((s) => (store.brandState.brandColors ?? []).find((c) => c.name === s.palette)).map((c) => (c ? (c.oklch as { h: number }).h : 'primary')).join(' ') : 'none'); };
+  const save = (): BrandInput => { store.modesPosted()('written'); return structuredClone(store.brandState); };
+  const to = (from: string, next: string): void => { if (FB.renameBrand(from, next, 'Prism3').slug !== next) throw new Error(`premise: ${next} refused`); store.rebuild(); };
+  for (const [what, order, names] of [
+    ['adds the word', ['blue', 'light-blue'], ['brand-2', 'brand-2-light']], ['drops it', ['light-blue', 'blue'], ['brand-2-light', 'brand-2']],
+    ['twice, adding it each time', ['blue', 'light-blue'], ['brand-2', 'brand-2-light', 'brand-2-light-light']], ['twice, dropping it each time', ['light-blue', 'blue'], ['brand-2-light-light', 'brand-2-light', 'brand-2']],
+    ['and back', ['blue', 'light-blue'], ['brand-2', 'brand-2-light', 'brand-2']],
+  ] as const) {
+    made([...order], names[0], true);
+    const saved = save();
+    names.slice(1).forEach((n, i) => to(names[i]!, n));
+    const undo = store.resetToSaved(saved, 'x'), reset = drawn();
+    ok(reset === '255 200', `#4472 rename ${what}, then Reset: the gradient set aside has its own colors (${reset}, want 255 200)`);
+    if (undo) { store.restoreInput(undo.input, undo.provenance, undo.lastGood); const back = drawn(); ok(back === '255 200', `#4472 rename ${what}, Reset, Undo reset: and still does (${back})`); }
+  }
+  // On the web Reset goes back to the brand as opened.
+  made(['blue', 'light-blue'], 'brand-2', true); load(structuredClone(store.brandState));
+  store.brandState.gradients = [{ name: 'dawn', stops: [{ palette: 'brand-2-blue', step: 600, position: 0 }, { palette: 'brand-2-light-blue', step: 600, position: 1 }] }] as never; store.rebuild();
+  // The gradient is made and shown when the brand is renamed, and set aside only after.
+  to('brand-2', 'brand-2-light'); setGradientsOn(false); store.rebuild(); store.resetToSaved(null, 'x');
+  { const r = drawn(); ok(r === '255 200', `#4472 rename, then the switch, then Reset to the brand as opened: its own colors (${r}, want 255 200)`); }
+  // Removed with the save holding it, and another brand added under its name: that one's colors are new.
+  made(['blue', 'light-blue'], 'brand-2', false); store.brandState.gradients = false; store.rebuild();
+  { const saved = save(); FB.removeBrand('brand-2'); store.rebuild(); const again = FB.addBrandCopy('Prism3'); store.rebuild();
+    setGradientsOn(true); store.brandState.gradients = [{ name: 'dusk', stops: [{ palette: 'brand-2-blue', step: 600, position: 0 }, { palette: 'primary', step: 600, position: 1 }] }] as never; store.rebuild();
+    setGradientsOn(false); store.rebuild(); store.resetToSaved(saved, 'x');
+    const r = drawn(); ok(again === 'brand-2' && r === 'primary primary', `#4472 Reset takes back a brand added under a removed one's name: a gradient made with its color falls to primary (${again}, ${r})`); }
 }
 
 console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);

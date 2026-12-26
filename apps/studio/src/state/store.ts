@@ -379,19 +379,33 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
   invalidate('page');
 };
 
+/** Each brand color's name now, and in the brand Reset puts back (`held`: the load's until a save, then the save's), by the
+ *  load the brand came from. `held` is null for a color added since; `now` is null for one removed. A name alone can't say
+ *  which color it was: one color's new name can be another's old one, and Reset then put a gradient on the wrong color. */
+type ColorName = { now: string | null; held: string | null };
+const colorNames = new WeakMap<Provenance, ColorName[]>();
+const colorsNow = (): ColorName[] => { const l = colorNames.get(provenance) ?? []; colorNames.set(provenance, l); return l; };
+const colorOf = (name: string): ColorName => {
+  const l = colorsNow(), e = l.find((c) => c.now === name) ?? { now: name, held: name };
+  if (!l.includes(e)) l.push(e);
+  return e;
+};
+/** A brand color is added: it is new, whatever had its name before. */
+export const colorAdded = (name: string): void => { colorOf(name).now = null; colorsNow().push({ now: name, held: null }); };
+
 /** The gradients the Gradients switch took out of a brand, for the rest of the session (#6058), by the load the brand came
  *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `now`
- *  follows each brand color renamed or removed since, as the brand's own gradients do; `before` is the list as it was before
- *  each of those, newest first, so a Reset can find the name a color had in the brand it puts back (#6183). */
-export const keptGradients = new WeakMap<Provenance, { now: GradientInput[]; before: GradientInput[][] }>();
-/** A brand color is renamed or removed: the kept gradients drawn in `from` move to `to`. */
-export const moveKept = (from: string, to: string): void => moveAllKept(new Map([[from, to]]));
-/** Several at once, for a brand's rename (#4472): one color's new name can be another's old one. */
-export const moveAllKept = (moves: ReadonlyMap<string, string>): void => {
-  const kept = keptGradients.get(provenance), stops = kept?.now.flatMap((g) => g.stops).filter((s) => moves.has(s.palette)) ?? [];
-  if (!kept || !stops.length) return;
-  kept.before.unshift(structuredClone(kept.now));
-  for (const s of stops) s.palette = moves.get(s.palette)!;
+ *  follows each brand color renamed or removed since, as the brand's own gradients do; `of` is the color each stop was
+ *  drawn from, so a Reset can put it on that color's name in the brand it puts back (#6183). */
+export const keptGradients = new WeakMap<Provenance, { now: GradientInput[]; of: ColorName[][] }>();
+export const keepGradients = (own: readonly GradientInput[]): void => {
+  keptGradients.set(provenance, { now: structuredClone([...own]), of: own.map((g) => g.stops.map((s) => colorOf(s.palette))) });
+};
+/** Brand colors are renamed, or removed (to null, and a kept stop falls to primary). All in one step, for a brand's rename
+ *  (#4472): one color's new name can be another's old one. */
+export const moveColors = (moves: ReadonlyMap<string, string | null>): void => {
+  for (const [e, to] of [...moves].map(([from, to]) => [colorOf(from), to] as const)) e.now = to;
+  for (const s of keptGradients.get(provenance)?.now.flatMap((g) => g.stops) ?? []) if (moves.has(s.palette)) s.palette = moves.get(s.palette) ?? 'primary';
 };
 
 /**
@@ -428,10 +442,14 @@ export const earlierModeNames = (): ModesWere | undefined => {
   return out.length ? Object.fromEntries(out) : undefined;
 };
 /** Theme is posted: each mode's name rides with it. What came of it is said with `modes` on its result: the file holds those
- *  names, or the write stopped part-way and may have, or (absent) nothing was written. */
+ *  names, or the write stopped part-way and may have, or (absent) nothing was written. Written, it is also the save Reset
+ *  goes back to, so each color's name is kept with it. */
 export const modesPosted = (): ((modes: 'written' | 'part' | null) => void) => {
   const sent = brandSlugs().map((name) => [entryOf(name), name] as const);
-  return (modes) => { for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
+  for (const c of brandState.brandColors ?? []) colorOf(c.name);
+  const colors = colorsNow().map((e) => [e, e.now] as const);
+  // The brand is stored last, so a run that stopped part-way left the last save's colors as what Reset puts back.
+  return (modes) => { if (modes === 'written') for (const [e, name] of colors) e.held = name; for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
 };
 /** Work kept from an earlier session, on screen again: its modes' names in the file with it. */
 export const bringModeNames = (were: ModesWere | undefined): void => { for (const [name, names] of Object.entries(were ?? {})) entriesNow().set(name, { held: null, tried: [...names] }); };
@@ -455,13 +473,13 @@ export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad |
   // is the brand it shows now, never the baseline, which would throw here. The refusal reads as it did on load.
   restoreInput(to.baseline, to, lastGoodInput, true);
   // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058), each stop
-  // on the color's name in the brand put back (#6183): the newest it has had that the brand holds. Primary is passed over, since
-  // a removal leaves it, and is what a stop falls to when no other name is there.
+  // on its color's name in the brand put back (#6183), or on primary when that brand doesn't have the color.
   if (kept && !to.baseline.gradients) {
-    const before = structuredClone([kept.now, ...kept.before]);
-    const has = (p: string | undefined): p is string => p !== 'primary' && theme.palettes.some((x) => x.palette === p);
-    keptGradients.set(to, { before, now: kept.now.map((g, gi) => ({ ...structuredClone(g),
-      stops: g.stops.map((s, si) => ({ ...s, palette: before.map((l) => l[gi]?.stops[si]?.palette).find(has) ?? 'primary' })) })) });
+    const has = (p: string | null): p is string => theme.palettes.some((x) => x.palette === p);
+    keepGradients(kept.now.map((g, gi) => ({ ...g, stops: g.stops.map((s, si) => {
+      const { held } = kept.of[gi]![si]!;
+      return { ...s, palette: has(held) ? held : 'primary' };
+    }) })));
   }
   return keep;
 };
