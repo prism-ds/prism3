@@ -61,7 +61,7 @@ import { applySizePlan, resolveComponentSizes, type SizePlan } from './component
 // 1.9 (#822): `def.contentModel`, what each content-bearing prop holds.
 // 1.10 (#4250): a prop's `requiredOneOf`, the required choice it belongs to (IconButton's name).
 // 1.11 (#5976): the brand settings' `fillEdges`.
-// 1.12 (#3917): `spec.hitTarget` and `spec.overlays`, two rules the design file can't hold.
+// 1.12 (#3917): `spec.hitTarget`, a rule the design file can't hold.
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
@@ -269,7 +269,7 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
 //   per-brand px                        → TokenReference.$extensions["com.prism3"].px
 //
 //   OMITTED (kept in the Prism3 export): accessibility, content, docs, ai (incl. avoidWhen), motion (the def's prose and
-//   the spec's `motion` bindings, #3506: Specs has no motion key), the spec's `focusRing` (#3506), `hitTarget` and `overlays` (#3917), composition
+//   the spec's `motion` bindings, #3506: Specs has no motion key), the spec's `focusRing` (#3506), `hitTarget` (#3917), composition
 //   (relationships), aliases/category/status/summary/description, axis kinds beyond the prop extension, nesting rules
 //   (follows/exposes/when/where), Figma component properties, rowGap, buildWidth/buildHeight, computed values,
 //   gradients, the provider `literal` record, brand settings. Specs `metadata` is omitted: it requires a Figma

@@ -1295,50 +1295,9 @@
         },
         "hitTarget": {
           "type": "object",
-          "description": "The smallest area a press reaches (#3917): each `tokens` key that ends in `hit-target`, with its px for a brand. Code draws it outside the visible box. Absent on a def with none.",
+          "description": "The smallest area a press reaches (#3917): each `tokens` key that ends in `hit-target`, with its px for a brand. Code draws it outside the visible box. A size a brand turned off has no entry. Absent on a def with no `hit-target` token, which may still describe a press area in prose.",
           "additionalProperties": {
             "$ref": "#/$defs/value"
-          }
-        },
-        "overlays": {
-          "type": "array",
-          "minItems": 1,
-          "description": "Each part that takes another's place in one state (#3917), such as Button's spinner while pending: it replaces the first of `replaces` that is present, or covers `overlaysWhenAbsent` when none is. Absent on a def with none.",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "part",
-              "replaces"
-            ],
-            "properties": {
-              "part": {
-                "type": "string",
-                "minLength": 1
-              },
-              "when": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "description": "The states it shows in."
-              },
-              "replaces": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "description": "Parts it can take the place of, in order of preference."
-              },
-              "overlaysWhenAbsent": {
-                "type": "string",
-                "minLength": 1,
-                "description": "The part it covers when none of `replaces` is present. That part keeps its space and is not seen."
-              }
-            }
           }
         }
       }

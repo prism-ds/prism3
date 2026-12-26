@@ -36,9 +36,8 @@
  * WHAT THE PLAN CANNOT CARRY, READ FROM THE DEF (#3506, owner Q142 A on #3408): a code generator reads this file and
  * `component-defs.json` only, so two bindings the design file does not hold come from the materialized def: `focusRing`
  * (each part nesting the shared ring: the host's offset token and the ring's own width and style), and `motion` (each
- * `tokens` binding to a `motion.*` token). #3917 adds two the same way: `hitTarget` (each `tokens` binding that sizes the
- * area a press reaches, which the design file draws only as the visible box) and `overlays` (which part an overlay such
- * as the pending spinner takes the place of; the plan holds the outcome in each member, never the rule). The corner (`radius`) and stroke (`strokeWidth`) are redlines, from the plan.
+ * `tokens` binding to a `motion.*` token). #3917 adds `hitTarget` the same way (each `tokens` binding that sizes the
+ * area a press reaches, which the design file draws only as the visible box). The corner (`radius`) and stroke (`strokeWidth`) are redlines, from the plan.
  *
  * Phase 2 (the Figma sheet on the component page, and Generate specs in a separate file) and phase 3 (the docs-site
  * Specs section, #846) read this model; neither exists yet.
@@ -100,7 +99,6 @@ export type SpecNest =
  *  the host's gap between its edge and the ring (the part's `inset`); `width` and `style` are the ring's own stroke. In the
  *  design file the offset is frozen to a number at paste (Figma's x/y take no variable), so the plan cannot carry it. */
 export type SpecFocusRing = { part: string; offset: string; width: string; style: string };
-export type SpecOverlay = { part: string; when?: string[]; replaces: string[]; overlaysWhenAbsent?: string };
 export type SpecComponentProperty = { name: string; type: 'TEXT' | 'BOOLEAN' | 'INSTANCE_SWAP' | 'SLOT'; default?: string | boolean };
 
 export type ComponentSpec = {
@@ -128,11 +126,9 @@ export type ComponentSpec = {
    *  motion, so the plan cannot carry them. Absent on a def with none. */
   motion?: Record<string, string>;
   /** The smallest area a press reaches (#3917): each `tokens` key that ends in `hit-target`, with its px for a brand.
-   *  It is code's, drawn outside the visible box, so no redline holds it. Absent on a def with none. */
+   *  It is code's, drawn outside the visible box, so no redline holds it. A size the brand turned off has no entry.
+   *  Absent on a def with no such token. */
   hitTarget?: Record<string, SpecValue>;
-  /** Each part that takes another's place in one state (#3917): Button's spinner, while pending, replaces the first of
-   *  `replaces` that is present, or covers `overlaysWhenAbsent` when none is. Absent on a def with none. */
-  overlays?: SpecOverlay[];
 };
 
 // ---- names ------------------------------------------------------------------------------------
@@ -430,11 +426,10 @@ export const componentSpec = (authored: ComponentDef, opts: { def?: ComponentDef
     return { part: n.part, offset, width: ringStroke.width, style: ringStroke.style };
   });
   const motion = Object.fromEntries(Object.entries(def.tokens ?? {}).filter(([, ref]) => ref.startsWith('motion.')));
-  // HIT TARGET and OVERLAYS (#3917), read from the def for the same reason: neither is in the plan.
-  const hitTarget = Object.fromEntries(Object.entries(def.tokens ?? {}).filter(([key]) => /(^|[.-])hit-target$/.test(key)).map(([key, token]) => [key, withPx({ token })]));
-  const overlays: SpecOverlay[] = Object.entries(def.anatomy?.parts ?? {}).filter(([, p]) => p.replaces !== undefined || p.overlaysWhenAbsent !== undefined).map(([part, p]) => ({
-    part, ...(p.when ? { when: [p.when].flat() } : {}), replaces: [p.replaces ?? []].flat(), ...(p.overlaysWhenAbsent ? { overlaysWhenAbsent: p.overlaysWhenAbsent } : {}),
-  }));
+  // HIT TARGET (#3917), read from the def for the same reason: it is not in the plan. A brand's size setting narrows the
+  // size axis and leaves `def.tokens` whole, so a `size.<x>.` key is kept only for a size the axis has.
+  const sizes = new Set(axes.find((a) => a.name === 'size')?.values);
+  const hitTarget = Object.fromEntries(Object.entries(def.tokens ?? {}).filter(([key]) => /(^|[.-])hit-target$/.test(key) && (!key.startsWith('size.') || sizes.has(key.split('.')[1]!))).map(([key, token]) => [key, withPx({ token })]));
 
   const projected = new Set(fp.stateAxis?.values ?? []);
   return {
@@ -456,7 +451,6 @@ export const componentSpec = (authored: ComponentDef, opts: { def?: ComponentDef
     ...(focusRing.length ? { focusRing } : {}),
     ...(Object.keys(motion).length ? { motion } : {}),
     ...(Object.keys(hitTarget).length ? { hitTarget } : {}),
-    ...(overlays.length ? { overlays } : {}),
   };
 };
 
