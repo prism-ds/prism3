@@ -36328,9 +36328,9 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
   let step = 'opening';
   try {
     await goPlace(page, 'brand');
-    await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-3"], [data-p3="mode-select"] option[value="custom-3"]'));
-    for (const [mode, kind] of [['light', 'the main brand'], ['brand-b-light', 'an added brand'], ['custom-3', 'Add a mode'], ['hc-light', 'high contrast']]) {
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="brand-3-light"], [data-p3="mode-select"] option[value="brand-3-light"]'));
+    for (const [mode, kind] of [['light', 'the main brand'], ['brand-b-light', 'an added brand'], ['brand-3-light', 'Add a brand'], ['hc-light', 'high contrast']]) {
       for (const place of ['color-fills', 'color-interactive']) {
         step = `${kind}, ${place}`;
         await goPlace(page, place);
@@ -36431,7 +36431,7 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     const f1 = await resetItalic('label');
     ok(f1[0] === 'upright' && f1[1] === 'label' && !(await italic('label')).marked, `${where}: #5484 Reset puts it upright, with focus on the choice (${JSON.stringify(f1)})`);
     if (t0) ok(differs(t0, await saved()).length === 0, `${where}: #5484 and the brand is as it was (${differs(t0, await saved())})`);
-    for (const [mode, kind] of [['brand-b-light', 'an added brand'], ['custom-3', 'Add a mode']]) {
+    for (const [mode, kind] of [['brand-b-light', 'an added brand'], ['brand-3-light', 'Add a brand']]) {
       step = `Italic styles, ${kind}`;
       await pickMode(page, mode);
       const a = await italic('label'), t1 = await saved();
@@ -36439,7 +36439,7 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
       await hooks.click(itRow('label').locator('[data-value="only"]'));
       const b = await italic('label'), t2 = await saved();
       ok(b.marked && b.reset === 1, `${where}: #5484 ${kind}: its own choice is marked (${JSON.stringify(b)})`);
-      if (t1) ok(differs(t1, t2).length > 0 && differs(t1, t2).every((k) => k.startsWith(`modeLevers.${mode === 'custom-3' ? 'custom-3' : 'brand-b-'}`)), `${where}: #5484 ${kind}: it writes that brand only (${differs(t1, t2)})`);
+      if (t1) ok(differs(t1, t2).length > 0 && differs(t1, t2).every((k) => k.startsWith(`modeLevers.${mode === 'brand-3-light' ? 'brand-3-' : 'brand-b-'}`)), `${where}: #5484 ${kind}: it writes that brand only (${differs(t1, t2)})`);
       await resetItalic('label');
       ok(!(await italic('label')).marked, `${where}: #5484 ${kind}: Reset takes the mark away`);
       if (t1) ok(differs(t1, await saved()).length === 0, `${where}: #5484 ${kind}: Reset leaves the added brand as it was (${differs(t1, await saved())})`);
