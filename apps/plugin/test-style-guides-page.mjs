@@ -162,6 +162,8 @@ const RECORD = { panels: true, cover: true, styleGuide: null };
 
 /** A panel on Documentation › Style guides, from the rail, at the given width. The host's record is posted first, as the
  *  main thread posts it on `ui-ready`, so the page can restore from it and save from then on. */
+/** The brand the file holds: the one the panel boots on, so what is drawn is what it was before the answer. */
+const FILE_BRAND = JSON.parse(await readFile(new URL('../../packages/engine/schema/example-brands.json', import.meta.url), 'utf8')).prism3;
 const openPage = async (width = 1280, height = 820, record = RECORD) => {
   const page = await browser.newPage({ viewport: { width, height } });
   await watchMarks(page, (line) => ok(false, `#5827: the panel drew a warning, success or failure character, where Studio's icon belongs — ${line}`));
@@ -171,6 +173,8 @@ const openPage = async (width = 1280, height = 820, record = RECORD) => {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
   await hooks.need(page, '[data-p3="frame"]');
+  // #6646: the file holds a brand, as the host says at boot. Until it answers, Updates lists nothing.
+  await post(page, { type: 'restore-input', input: FILE_BRAND });
   await page.evaluate((file) => {
     window.__sent = [];
     // THE FILE (#5817): a save carries only what changed, so what the file then holds is its record with the save laid over

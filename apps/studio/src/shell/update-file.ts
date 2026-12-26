@@ -122,6 +122,8 @@ export type UpdateFileLend = {
     readonly stopped: { readonly step: StepKey; readonly headline: string } | null;
     /** Why Update file cannot run now (the file's brand did not restore), or null. */
     readonly off: string | null;
+    /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
+    readonly noBrand: 'none' | 'reading' | null;
     readonly prune: {
       readonly busy: false | 'preview' | 'delete';
       readonly preview: { readonly count: number; readonly summary: string; readonly groups?: PruneGroups } | null;
@@ -207,6 +209,8 @@ export type UpdateFileLend = {
   /** #4480 (Q2 A): ask the host to list the file's style-guide tables (`style-guide-catalog-request`), so the Style guides
    *  row can count them. */
   readonly countGuides: () => void;
+  /** #6646: open Start, focus on its place in the rail. */
+  readonly goToStart: () => void;
 };
 
 /** #4864: the mounted drawer's open, for the plugin's add notice (its View updates, `open-update-file`, read by the plugin's
@@ -443,6 +447,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let railSaid: string | null = null;
   /** #4992 S5 (B9): the agent's run a person pressed Stop on, by id, until that run ends. */
   let agentStopping: string | null = null;
+  /** #6646: no brand was chosen at the last repaint (`noBrand`). */
+  let brandless = false;
   /** #4992 S5 (B10): the agent's run out at the last repaint, by id, so its end reads the file again in place. */
   let agentWas: string | null = null;
 
@@ -467,7 +473,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     touched = false;
     if (!ask) return;
     // #3422 Q44 A: the brand Theme's default picks (#3023 Q701 B); a file not set up writes Theme always.
-    lend.check(themeDueOf(liveAtOpen) || r.fileSets?.setUp === false);
+    if (!r.noBrand) lend.check(themeDueOf(liveAtOpen) || r.fileSets?.setUp === false);
     lend.countGuides();
   };
   /** #5198 slice 1: the page under the scrim, inert while the drawer is open, so a screen reader's virtual cursor cannot
@@ -990,6 +996,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       return runBody(r, run);
     }
     if (receipt) { queueN = 0; return receiptBody(receipt); }
+    // #6646 (owner decision A, 2026-12-26): with no brand chosen it lists nothing and runs nothing, a queue left from before
+    // included, and says where to choose one. Until the host has said which, it is still checking.
+    if (r.noBrand) {
+      queueN = 0;
+      const rd0 = readingEl();
+      if (r.noBrand === 'reading') return { body: [...(rd0 ? [rd0] : []), hook(h('p', 'p3-upd-line', UPDATE_COPY.checking), 'update-checking')], foot: [] };
+      const card = hook(h('section', 'p3-upd-runcard'), 'update-no-brand');
+      const act = h('div', 'p3-upd-offers');
+      act.append(btn('p3-btn p3-btn-primary', 'update-go-start', 'go-start', UPDATE_COPY.goToStart, () => { close(); lend.goToStart(); }));
+      card.append(hook(h('p', 'p3-sub', UPDATE_COPY.chooseBrand), 'update-choose-brand'), act);
+      return { body: [...(rd0 ? [rd0] : []), card], foot: [] };
+    }
     // #3713 (4 of 4): a Theme removal's re-read keeps the Queue as last drawn, its rows as the person left them, and says
     // in the foot that it is reading; only the first read of an opening shows "Checking the file…".
     const rereading = awaitingRead(r.fileSets, asked) && rechecking && !!ticks && !!shownFile;
@@ -2111,6 +2129,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
     }
     runWas = !!r.run;
+    // #6646: a brand has loaded beside an open drawer: the file is read against it, as an opening reads it.
+    if (brandless && !r.noBrand && open && !r.run) readAfresh();
+    brandless = r.noBrand !== null;
     // #5190: the read after open ended: a rail holding it goes at once; one a run left up is that run's (`railLinger`).
     const rv = r.run ? null : openRead();
     if (readWas && !rv && railed && jobWas === null && railLinger === null) railed = false;
@@ -2299,7 +2320,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (waited && !reading) {
       armEnter('update-rows');
       // #6323: how that read ended, said once in the words shown: why it failed, what is due, or that nothing is.
-      if (!r.run && !receipt) live.textContent = body.find((b) => b.dataset.p3 === 'update-read-error')?.textContent ?? (n ? UPDATE_COPY.badgeName(parts) : UPDATE_COPY.empty);
+      if (!r.run && !receipt) live.textContent = (r.noBrand ? UPDATE_COPY.chooseBrand : body.find((b) => b.dataset.p3 === 'update-read-error')?.textContent) ?? (n ? UPDATE_COPY.badgeName(parts) : UPDATE_COPY.empty);
     }
     if (entering('update-rows')) for (const b of body) b.dataset.land = 'true';
     waited = reading;
@@ -2457,7 +2478,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return at(`tab=${tab}`);
   };
   // #4762: and `host:docs`, where Docs' add action lands, so the count takes in the queued tables at once.
-  for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs'] as const) cleanups.push(subscribe(t, paint));
+  for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs', 'origin'] as const) cleanups.push(subscribe(t, paint));
   // #4992 S5 (B8): an agent's run's own readings (a build's variants, a style guide's tables) fill its row's bar.
   cleanups.push(subscribe('host:progress', () => { const r = lend.read(); if (r.agent || r.own) paint(); }));
   // #4992 S4: History's state moves the button's word and name.
