@@ -120,7 +120,6 @@
  */
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
-import { HAND_FIELDS } from './by-hand';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
 export const BASELINE_KEY = 'memberAsBuilt';
@@ -476,6 +475,12 @@ export const overStyle = (n: unknown): string => {
   } catch { return 'unread'; }
 };
 
+/** THE FIELDS PRISM3 LEAVES AT FIGMA'S DEFAULT (#5709), so any other value is a person's: `by-hand.ts` reads them, and `faceOf`. */
+export const BLANK = ['annotations', 'devStatus', 'exportSettings', 'locked', 'isMask', 'layoutGrids', 'explicitVariableModes', 'cornerSmoothing', 'dashPattern',
+  'fillStyleId', 'strokeStyleId', 'variableWidthStrokeProperties', 'itemReverseZIndex', 'animations', 'animationStyles', 'hyperlink', 'openTypeFeatures'];
+export const DEFAULT: Record<string, string> = { blendMode: 'PASS_THROUGH', strokeCap: 'NONE', strokeJoin: 'MITER', counterAxisAlignContent: 'AUTO', textTruncation: 'DISABLED', leadingTrim: 'NONE' };
+/** On a text with no text style, whose style would hold these. Over a style, `overStyle` reads them. */
+export const UNSTYLED: Record<string, unknown> = { textCase: 'ORIGINAL', textDecoration: 'NONE', paragraphSpacing: 0, listSpacing: 0 };
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
 export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: (n: LiveNode, k: string) => boolean): string => {
@@ -493,7 +498,7 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: 
   try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
   const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode',
     // #5896: and the rest of what a person can set that the record doesn't hold.
-    ...HAND_FIELDS,
+    ...BLANK, ...Object.keys(DEFAULT), ...Object.keys(UNSTYLED),
     ...(inside ? ['id'] : [])];
   return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false, only))]);
 };

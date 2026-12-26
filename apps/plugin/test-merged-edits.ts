@@ -20,7 +20,7 @@
  *   · `face` not compared → `overwrite/edited since`; left out of the preview hash → `overwrite/noted since`;
  *   · the record read without the links Prism3 added since (`linkedLate`), at the check or before the write → `late links/merged`;
  *   · its measures and nested parts left in `faceMark` → `overwrite/redrawn since`;
- *   · `faceOf` without `HAND_FIELDS` → `during/attached`;
+ *   · `faceOf` without the fields `setByHand` reads → `during/attached`;
  *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
  *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
  *   · the second `ownIfChanged` dropped → `during/kept`;

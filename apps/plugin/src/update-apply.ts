@@ -54,7 +54,7 @@ import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, mem
 import { NS } from './persist-figma';
 import { pacer } from './pace';
 import { BASELINE_KEY, LEFT_KEY, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, writeBaseline } from './member-baseline';
-import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, retypedSince, saysNow, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
+import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -67,7 +67,7 @@ import { withDocBlock } from './doc-block';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, unsureMerges, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, ownWorkNow, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, retypedSince, unsureMerges, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, ownWorkNow, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';

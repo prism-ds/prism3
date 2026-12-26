@@ -74,11 +74,6 @@ export const asRead = (name: string, snap: SnapNode): AsRead => {
   }
   return { name, base: baselineOf(snap), nests };
 };
-type Nest = AsRead['nests'] extends Map<string, infer N> ? N : never;
-/** Has a nested component been given another value? A property on one side only is one this run added to its set or took off. */
-const retyped = (a: Nest, b: Nest): boolean => Object.keys(a.props).some((k) => { const x = a.props[k], y = b.props[k]; return !!y && (x.set || y.set) && x.value !== y.value; });
-/** #5896: the same, anywhere in a variant. */
-export const retypedSince = (was: AsRead | undefined, snap: SnapNode): boolean => { const now = asRead('', snap); return [...was?.nests ?? []].some(([p, a]) => { const b = now.nests.get(p); return !!b && retyped(a, b); }); };
 /** What a person changed on a variant between the run's check and its set's turn, or null. The run has written other sets
  *  meanwhile, so an instance is compared on what was set on it and on which component it is of, `renamed` saying what this
  *  run calls each component it renamed. */
@@ -87,7 +82,8 @@ export const changedSince = (was: AsRead, snap: SnapNode, renamed: ReadonlyMap<s
   const changed = d.changed.filter((p) => {
     const a = was.nests.get(p), b = now.nests.get(p);
     if (!a || !b || (renamed.get(a.main) ?? a.main) !== b.main || a.rest !== b.rest) return true;
-    return retyped(a, b);
+    // A property on one side only is one this run added to the nested set or took off it.
+    return Object.keys(a.props).some((k) => { const x = a.props[k], y = b.props[k]; return !!y && (x.set || y.set) && x.value !== y.value; });
   });
   const e = { changed: new Set(changed), added: new Set(d.added), removed: new Set(d.removed) };
   return any(e) ? e : null;
