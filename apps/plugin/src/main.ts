@@ -108,7 +108,8 @@ import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
 import { createActivityLog, type ActivityProblem } from './activity-log';
-import { createKeptEdits } from './kept-edits';
+import { REMAP_PREFIX, createKeptEdits, type KeptEdits } from './kept-edits';
+import { changeWatch, type ChangePage } from './scan-changed';
 import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
 import { runNotice } from './run-notice';
 import type { AddKind } from './add-notice';
@@ -266,10 +267,11 @@ const fileId = (make: boolean): string | null => {
 const KEPT_SESSION = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 /** Q5976.4.5: the panel's unsaved work, kept on this computer for this file (`kept-edits.ts`). A session that has written
  *  nothing to the file makes no id for it (#4720), so the work is then kept under the file's name. */
-const keptEdits = createKeptEdits({
+const keptHere = (prefix?: string): KeptEdits => createKeptEdits({
   getAsync: (k) => figma.clientStorage.getAsync(k), setAsync: (k, v) => figma.clientStorage.setAsync(k, v),
   deleteAsync: (k) => figma.clientStorage.deleteAsync(k), keysAsync: () => figma.clientStorage.keysAsync(),
-}, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() }, KEPT_SESSION);
+}, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() }, KEPT_SESSION, prefix);
+const keptEdits = keptHere();
 let keptSaid: 'all' | 'no-review' | 'none' = 'all';
 const isPoint = (v: unknown): v is Point =>
   !!v && typeof v === 'object' && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);
@@ -3084,6 +3086,20 @@ const sendSaved = (): void => {
   try { raw = readRecord(figma.root, SAVED_KEY); } catch { /* unreadable: none */ }
   postToUi({ type: 'remap-saved', saved: readMatches(raw) });
 };
+/** #5563 (R5 A): matches made and never applied, kept on this computer as the panel's unsaved work is. Development builds only. */
+let remapLeft: KeptEdits | null = null;
+const leftHere = (): KeptEdits => (remapLeft ??= keptHere(REMAP_PREFIX));
+/** Read once a session, since the panel holds its own from then on; again only after a read that failed. */
+let leftRead = false;
+const sendLeft = async (): Promise<void> => {
+  if (leftRead) return;
+  leftRead = true;
+  const { sets, ok } = await leftHere().read();
+  leftRead = ok;
+  postToUi({ type: 'remap-left', file: figma.root.name, session: KEPT_SESSION, sets });
+};
+/** #5563 (R5 A): says once that what the last scan read has changed. */
+const scanChanged = /* @__PURE__ */ changeWatch(() => postToUi({ type: 'layer-scan-changed' }));
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
   // Said, not dropped: the page that asked would wait for an answer that never comes.
@@ -3091,11 +3107,23 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   panelScanning = true;
   scanStop = false;
   try {
+    if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) scanChanged.start(figma.currentPage as unknown as ChangePage);
+    // Layers read before, read again: the ones since deleted are left out, and only all of them gone is an error.
+    if (choice.from === 'ids') {
+      const there = await Promise.all(choice.ids.map((id) => figma.getNodeByIdAsync(id).catch(() => null)));
+      choice = { from: 'ids', ids: choice.ids.filter((_, i) => there[i] && !there[i]!.removed) };
+      if (!choice.ids.length) throw new Error('the layers it read are no longer in this file');
+    }
     const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
     const theme = input ? brandTheme(input) : null;
     if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) sendSaved();
     postToUi({ type: 'layer-scan-result', scan, own: theme ? ownBindings(scan, theme) : [], targets: theme ? await matchTargets(figma as unknown as TargetsHost, theme) : null });
+    if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) {
+      const read = new Set(scan.places.map((p) => p.page));
+      scanChanged.read(scan, (figma.root.children as readonly unknown[] as readonly ChangePage[]).filter((p) => read.has(p.id)));
+    }
   } catch (e) {
+    if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) scanChanged.stop();
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
     panelScanning = false;
@@ -4015,7 +4043,10 @@ onUiMessage((msg: UiToMain) => {
       if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) void guarded('remap', remapApply)(msg, uiSink);
       return;
     case 'remap-saved-read':
-      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) sendSaved();
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) { sendSaved(); void sendLeft(); }
+      return;
+    case 'remap-keep':
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) void leftHere().keep(msg.own, msg.gone);
       return;
     case 'remap-stop':
       remapStop = true;

@@ -34204,6 +34204,148 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     ok((await at()).matched === '0 of 3 matched', `${where}: Clear matches clears the saved ones from this list too`);
     if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
     await hooks.click(page.locator('[data-p3="remap-change"]'));
+    // UNAPPLIED MATCHES (R5 A). What fits and what is kept is `test-remap-left.ts`'s, the storage `test-kept-edits.ts`'s; the numbers are
+    // typed here. MUTATIONS (`shell/remap.ts`): `keepLeft` not called as a match is made → the kept arm; Continue reading the selection →
+    // the same-layers arm; `leftBack` not used → the back arm; `sayChanged` not called → the changed arm; Scan again starting afresh → the
+    // stay arm; the entry not dropped by a run → the applied arm.
+    step = 'unapplied matches';
+    ok(await text('remap-not-applied') === null, `${where}: with nothing left unapplied there is no card for it`);
+    // The panel posts to its own window, so what it sent lands a task later. A message of the test's own, sent after, is heard after it:
+    // each reading waits for that, on a machine of any speed.
+    const landed = () => page.evaluate(() => new Promise((done) => { const f = (e) => { if (e.data !== '5563-landed') return; window.removeEventListener('message', f); done(); }; window.addEventListener('message', f); window.postMessage('5563-landed', '*'); }));
+    const kept = async () => { await landed(); return page.evaluate(() => window.__k.splice(0).pop() ?? null); };
+    const scans = async () => { await landed(); return page.evaluate(() => window.__s.splice(0)); };
+    await page.evaluate(() => { window.__k = []; window.__s = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'remap-keep') window.__k.push({ own: Object.entries(m.own).map(([k, l]) => [k, l.name, l.count, l.matches.map((x) => [x.value, x.role])]), gone: m.gone }); if (m?.type === 'layer-scan') window.__s.push(m.scope); }); });
+    const entry = (key, name, over = {}) => ({ key, sure: true, v: 1, at: Date.now() - 864e5, file: 'Shop', name, scope: 'selection', read: { from: 'ids', ids: ['9:7'] }, include: { hidden: false, locked: false }, off: [], auto: false, skips: [], count: 2,
+      matches: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }, { group: 'space', value: 99, answer: 'none|', role: 'b/space/200', gave: ['16'] }], ...over });
+    await postMsg(page, { type: 'remap-left', file: 'Shop', session: 's1', sets: [entry('s0.1', LONG), entry('s0.2', 'Payment', { at: Date.now() - 2 * 864e5, sure: false, read: { from: 'ids', ids: ['9:8'] }, count: 1 })] });
+    await hooks.need(page, '[data-p3="remap-not-applied"]', WAIT);
+    const offered = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="remap-left-row"]')].map((n) => n.textContent), name: document.querySelector('[data-p3="remap-continue"]').getAttribute('aria-label'), fits: (() => { const p = document.querySelector('[data-p3="remap-page"]'); return p.scrollWidth <= p.clientWidth; })() }));
+    ok(offered.rows.length === 2 && offered.rows[0] === `${LONG}2 matches · yesterdayDiscardContinue` && /^Payment1 match · .+ · may be from another file named “Shop”Not nowContinue$/.test(offered.rows[1]) && offered.name === `Continue, ${LONG}` && offered.fits, `${where}: matches left unapplied are offered, newest first, and one that may be another file's says so (${JSON.stringify(offered)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-left-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="remap-discard"]').nth(1));
+    const off1 = [(await kept())?.gone, await text('remap-undo-discard'), await page.evaluate(() => document.activeElement?.closest('[data-p3="remap-left-row"], [data-p3="page-head"]') !== null)];
+    await hooks.click(page.locator('[data-p3="remap-undo-discard"]'));
+    ok(JSON.stringify([...off1, (await kept())?.gone]) === JSON.stringify([['s0.2'], 'Undo', true, []]), `${where}: one put aside is let go at once, can be undone, and keeps focus in reach (${JSON.stringify(off1)})`);
+    // A SCAN STOPPED before it reached the 16px (the review of #6549). MUTATIONS (`shell/remap.ts`): `unread` always NONE → the stopped arm;
+    // what was kept dropped by a run of the shorter list → the shorter run arm. (`state/remap-left.ts`): unreached matches counted
+    // only where ticked → the unticking arm.
+    step = 'a stopped scan';
+    await postMsg(page, { type: 'remap-left', file: 'Shop', session: 's1', sets: [entry('s0.3', 'Account', { at: Date.now(), read: { from: 'ids', ids: ['9:6'] } })] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="remap-left-row"]').length === 3, null, WAIT).catch(() => {});
+    const goOn = async () => { await hooks.click(page.locator('[data-p3="remap-continue"]').first()); await hooks.need(page, '[data-p3="remap-stop"]', WAIT); };
+    const cutScan = { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'ids', ids: ['9:6'] }, partial: true, coverage: { pages: 1, pagesRead: 1, layers: 1, open: 1, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'm1', place: 0 }], values: [row('color', 'text', '#111111', { kind: 'raw' }, [0]), row('space', 'gap', 40, { kind: 'raw' }, [0])] } };
+    await goOn();
+    await postMsg(page, cutScan);
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    const cutSays = [await text('remap-lost'), await text('remap-unreached')];
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-stopped-${theme}-${w}.png`) });
+    await kept();
+    await hooks.click(page.locator('[data-p3="remap-group-space"]'));
+    const cutOff = (await kept())?.own;
+    ok(cutOff?.length === 1 && cutOff[0][2] === 2 && JSON.stringify(cutOff[0][3].map((x) => x[0]).sort()) === '[16,99]' && await text('remap-unreached') === cutSays[1], `${where}: unticking their category keeps the matches it didn't reach (${JSON.stringify(cutOff)})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    if (await page.locator('[data-p3="remap-use"]').count()) await hooks.click(page.locator('[data-p3="remap-use"]').first());
+    const cutKept = (await kept())?.own;
+    ok(JSON.stringify(cutSays) === JSON.stringify([null, "2 matches weren't reached before the scan stopped, so they're still kept."]) && cutKept?.length === 1 && cutKept[0][2] === 3 && JSON.stringify(cutKept[0][3].map((x) => x[0]).sort()) === '["#111111",16,99]', `${where}: a stopped scan says which matches it didn't reach, and one answer keeps them (${JSON.stringify([cutSays, cutKept])})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    const cutRun = (await kept())?.own;
+    ok(cutRun?.length === 1 && JSON.stringify(cutRun[0][3].map((x) => x[0]).sort()) === '[16,99]', `${where}: and a run of the shorter list leaves them kept, their category unticked (${JSON.stringify(cutRun)})`);
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const cutRow = await text('remap-left-row');
+    ok(/^Account2 matches · today/.test(cutRow ?? ''), `${where}: and the first page counts them (${cutRow})`);
+    await hooks.click(page.locator('[data-p3="remap-discard"]').first());
+    await scans();
+    await kept();
+    await goOn();
+    const again1 = await scans();
+    ok(JSON.stringify(again1) === '[{"from":"ids","ids":["9:7"]}]', `${where}: Continue reads the same layers again, whatever is selected (${JSON.stringify(again1)})`);
+    const sevens = (extra = []) => ({ type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'ids', ids: ['9:7'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 2, open: 2, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'm0', place: 0 }, { id: 'm1', place: 0 }],
+      values: [row('space', 'gap', 16, { kind: 'raw' }, [0]), row('color', 'text', '#111111', { kind: 'raw' }, [1]), ...extra] } });
+    await postMsg(page, sevens());
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    const lost = await text('remap-lost'), early = await kept();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const picksOf = async () => (await at()).rows.map((x) => [x[0], x[2]]);
+    const back3 = await picksOf();
+    ok(lost === '1 match no longer fits these layers, so it was left out.' && early === null && JSON.stringify(back3) === JSON.stringify([['#111111', SKIP], ['16px', 'space/200']]), `${where}: the matches that still fit are back, the ones that don't are counted, and what was kept waits for an answer (${JSON.stringify([lost, early, back3])})`);
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    if (await page.locator('[data-p3="remap-use"]').count()) await hooks.click(page.locator('[data-p3="remap-use"]').first());
+    const kept1 = await kept();
+    // The 99 that has gone from the frame is kept too: nobody answered it again, and a scan takes nothing out of the record.
+    ok(kept1?.own.length === 1 && kept1.own[0][1] === LONG && kept1.own[0][2] === 3 && kept1.own[0][3].some((x) => x[0] === 99) && JSON.stringify(kept1.gone) === '["s0.3","s0.1"]', `${where}: each match is kept as it is made, in place of what it went on from (${JSON.stringify(kept1)})`);
+    // The canvas moves on. The menu that is open stays, and Scan again keeps the matches.
+    await hooks.click(page.locator('[data-p3="remap-pick"]').first());
+    await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+    await postMsg(page, { type: 'layer-scan-changed' });
+    await hooks.need(page, '[data-p3="remap-changed"]', WAIT);
+    const since = [await text('remap-changed'), await page.evaluate(() => [...document.querySelectorAll('[data-p3="remap-menu"]')].some((n) => n.getClientRects().length > 0)), (await at()).fits,
+      await page.evaluate(() => { const a = document.querySelector('[data-p3="remap-since"]').getBoundingClientRect(), b = document.querySelector('[data-p3="remap-match"]').getBoundingClientRect(); return a.bottom <= b.top && a.height <= 110 && b.height >= 100; })];
+    ok(JSON.stringify(since) === JSON.stringify(['Changed since the scan. Your matches stay.', true, true, true]), `${where}: layers changed since the scan are said over the list, over none of it, and an open menu stays open (${JSON.stringify(since)})`);
+    await page.keyboard.press('Escape');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-changed-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    ok(await text('remap-changed') !== null, `${where}: and still are on coming back to the page`);
+    await scans();
+    const were = await picksOf();
+    await hooks.click(page.locator('[data-p3="remap-again-changed"]'));
+    await hooks.need(page, '[data-p3="remap-stop"]', WAIT);
+    const again2 = await scans();
+    await postMsg(page, sevens([row('space', 'padding', 24, { kind: 'raw' }, [1])]));
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const stay = await picksOf();
+    ok(JSON.stringify(again2) === '[{"from":"ids","ids":["9:7"]}]' && await text('remap-changed') === null && were.every((x) => stay.some((y) => JSON.stringify(x) === JSON.stringify(y))) && stay.length === 3, `${where}: Scan again reads the same layers, and the matches stay (${JSON.stringify([again2, were, stay])})`);
+    // EVERY TICK TAKEN OFF, then Scan again, stopped before it reached the matches (the review of #6549 at 0e4a8bfa). MUTATIONS: the entry let go
+    // with a category (`leftOf`, `state/remap-left.ts`), the page's `wide` empty, or the unreached dropped as the scan lands (`shell/remap.ts`) → these arms.
+    step = 'unticked, then a stopped scan';
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    const withHidden = sevens([row('space', 'padding', 24, { kind: 'raw' }, [1]), row('space', 'gap', 32, { kind: 'raw' }, [2])]);
+    withHidden.scan = { ...withHidden.scan, places: [...withHidden.scan.places, { page: 'p', modes: {}, marks: ['hidden'] }], layers: [...withHidden.scan.layers, { id: 'm2', place: 1 }], coverage: { ...withHidden.scan.coverage, layers: 3, marks: { ...withHidden.scan.coverage.marks, hidden: 1 } } };
+    const readAll = async (scan) => { await hooks.click(page.locator('[data-p3="remap-again"]')); await hooks.need(page, '[data-p3="remap-stop"]', WAIT); await postMsg(page, scan); await hooks.need(page, '[data-p3="remap-found"]', WAIT); };
+    const TICKS = { 'include-hidden': '[data-p3="remap-include-hidden"]', 'group-color': '[data-p3="remap-group-color"]', 'group-space': '[data-p3="remap-group-space"]' };
+    const tick = (which) => hooks.click(page.locator(TICKS[which]));
+    await readAll(withHidden);
+    await tick('include-hidden');
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-pick"][aria-label^="32px"]'));
+    await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+    await hooks.click(page.locator('[data-p3="remap-row"]:has([data-p3="remap-pick"][aria-label^="32px"]) [data-p3="remap-role"]').first());
+    const made = await picksOf();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await kept();
+    await tick('include-hidden');
+    const noHidden = (await kept())?.own;
+    await tick('group-color');
+    await tick('group-space');
+    await landed();
+    const offKept = await page.evaluate(() => window.__k.at(-1)?.own ?? null) ?? noHidden;
+    ok(made.length === 4 && made.some((x) => x[0] === '32px' && x[1] !== SKIP) && noHidden?.[0]?.[2] === 4 && offKept.length === 1 && offKept[0][2] === 4 && offKept[0][3].some((x) => x[0] === 32), `${where}: matches stay kept when hidden layers, and then every category, are unticked (${JSON.stringify([made, noHidden, offKept])})`);
+    await kept();
+    await readAll({ ...cutScan, scan: { ...cutScan.scan, scope: { from: 'ids', ids: ['9:7'] }, values: [row('space', 'gap', 40, { kind: 'raw' }, [0])] } });
+    const offCut = [await text('remap-unreached'), await text('remap-lost'), await kept()];
+    await readAll(withHidden);
+    const offLost = await text('remap-lost');
+    await tick('include-hidden');
+    await tick('group-color');
+    await tick('group-space');
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const offBack = await picksOf();
+    ok(JSON.stringify(offCut) === JSON.stringify(["4 matches weren't reached before the scan stopped, so they're still kept.", null, null]) && offLost === '1 match no longer fits these layers, so it was left out.' && JSON.stringify(offBack) === JSON.stringify(made), `${where}: and a stopped Scan again says what it didn't reach and keeps it, and a whole one has it all back (${JSON.stringify([offCut, offLost, offBack])})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await kept();
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 2, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    const kept2 = await kept();
+    ok(JSON.stringify(kept2?.own.map((x) => x.slice(2))) === JSON.stringify([[1, [[99, 'b/space/200']]]]), `${where}: matches that were applied are no longer kept as unapplied, and the one that no longer fits still is (${JSON.stringify(kept2)})`);
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    ok(await page.locator('[data-p3="remap-left-row"]').count() === 2 && await page.locator('[data-p3="remap-left-row"]', { hasText: LONG }).filter({ hasText: '1 match' }).count() === 1, `${where}: and are off the list, which has that one and the other frame's`);
     // Another write holds the file: nothing was written, and the matches are kept.
     await hooks.click(page.locator('[data-p3="remap-scan"]'));
     await postMsg(page, { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 1, open: 1, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'n0', place: 0 }], values: [row('space', 'gap', 16, { kind: 'raw' }, [0])] } });
@@ -34212,10 +34354,14 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.click(page.locator('[data-p3="remap-auto"]'));
     if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
     await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'layer-scan-changed' });
     await postMsg(page, { type: 'refused', code: 'busy', cmd: 'remap', agent: false, held: 'build-components', message: 'Build set is already running. Try again when it finishes.' });
     await hooks.need(page, '[data-p3="remap-not-run"]', WAIT);
     const why = await text('remap-not-run');
+    // A change heard during the run is said once: it is over the list on the way back. MUTATION: taken in the found state only → this arm.
+    const quiet = await text('remap-changed');
     await hooks.click(page.locator('[data-p3="remap-back"]'));
+    ok(await text('remap-changed') === 'Changed since the scan. Your matches stay.', `${where}: a change heard while a refused run was starting is said on the way back to the matches (${JSON.stringify([quiet, await text('remap-changed')])})`);
     ok(why === 'Build set is already running. Try again when it finishes.' && await text('remap-apply') === 'Apply 1 match', `${where}: a run refused while another write holds the file says why, and the matches are still there (${why})`);
     // Away from the page, the end of a run is said by the toast. MUTATION: `quiet` always set, or never (`main.ts`) → the two toast arms.
     await hooks.click(page.locator('[data-p3="remap-apply"]'));
@@ -34228,6 +34374,102 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await postMsg(page, { type: 'remap-result', ok: true, headline: 'Cart · 1 layer changed', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
     await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
     ok(/^Remap finished\./.test(await toast() ?? ''), `${where}: from another page, a toast says the run has finished (${await toast()})`);
+    // ONE ROW OVER TWO MODES (the review of #6549 at 9df542fe). MUTATIONS (`shell/remap.ts`): `had` empty on the page → both arms; left out of
+    // what Apply sends → the second. The numbers are typed: the role is 16 in one mode and 24 in the other, and 40 is near neither.
+    step = 'one row over two modes';
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    const duo = { ...targets, collections: [{ id: 'c', defaultModeId: 'm', modes: [{ modeId: 'm', name: 'one' }, { modeId: 'n', name: 'two' }] }], variables: [{ ...role('space/200', ['GAP'], 16), valuesByMode: { m: 16, n: 24 } }] };
+    const upTo = (n) => ({ type: 'layer-scan-result', own: [], targets: duo, scan: { scope: { from: 'ids', ids: ['9:9'] }, partial: n < 2, coverage: { pages: 1, pagesRead: 1, layers: n, open: n, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: ['m', 'n'].map((c) => ({ page: 'p', modes: { c }, marks: [] })), layers: [0, 1].map((place) => ({ id: `d${place}`, place })), values: [row('space', 'gap', 40, { kind: 'raw' }, [0, 1].slice(0, n))] } });
+    await postMsg(page, upTo(2));
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-pick"]'));
+    await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+    await hooks.click(page.locator('[data-p3="remap-role"]').first());
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await readAll(upTo(1));
+    await readAll(upTo(1));
+    await readAll(upTo(2));
+    const duoSays = [await text('remap-lost'), await text('remap-unreached')];
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const duoRow = await picksOf();
+    ok(JSON.stringify([duoSays, duoRow]) === JSON.stringify([[null, null], [['40px', 'space/200']]]), `${where}: a match on one row over two modes is there after two stopped scans and a whole one (${JSON.stringify([duoSays, duoRow])})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await readAll(upTo(1));
+    if (!side) { await hooks.click(page.locator('[data-p3="remap-next"]')); await hooks.click(page.locator('[data-p3="remap-next"]')); }
+    await page.evaluate(() => { window.__a = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'remap-apply') window.__a.push(m.keep.map((x) => [x.value, x.gave])); }); });
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await landed();
+    const duoKeep = await page.evaluate(() => window.__a);
+    ok(JSON.stringify(duoKeep) === '[[[40,["16","24"]]]]', `${where}: and a run of the shorter list keeps it in the file for the layers it didn't reach (${JSON.stringify(duoKeep)})`);
+    // A HIDDEN LAYER THAT CAN'T TAKE THE ROLE (the review of #6549 at 48993495): an icon's role goes on a shape and not on a frame, and the two are one row.
+    // MUTATIONS (`state/remap-left.ts`): the match let go at the tick (`ticked`) → both arms; `lost` left out of what a run leaves (`afterRun`) → the second.
+    step = "a hidden layer that can't take the role";
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    const picky = { type: 'layer-scan-result', own: [], targets: { ...targets, variables: [role('color/icon/brand', ['SHAPE_FILL', 'FRAME_FILL'], [221, 0, 68]), role('space/200', ['GAP'], 16)] }, scan: { scope: { from: 'ids', ids: ['9:5'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 3, open: 2, marks: { instance: 0, hidden: 1, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [[], ['hidden']].map((marks) => ({ page: 'p', modes: {}, marks })), layers: [0, 1, 0].map((place, i) => ({ id: `h${i}`, place })), values: [row('color', 'shape', '#ff0055', { kind: 'raw' }, [0]), row('color', 'frame', '#ff0055', { kind: 'raw' }, [1]), row('space', 'gap', 40, { kind: 'raw' }, [2])] } };
+    await postMsg(page, picky);
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    const pickFirst = async (value) => {
+      if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+      await hooks.click(page.locator(`[data-p3="remap-pick"][aria-label^="${value}"]`));
+      await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+      await hooks.click(page.locator(`[data-p3="remap-row"]:has([data-p3="remap-pick"][aria-label^="${value}"]) [data-p3="remap-role"]`).first());
+      if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    };
+    /** What the page says of matches it doesn't list, and how many are kept on this computer in all. */
+    const says = async () => { await landed(); return [await text('remap-lost'), await text('remap-unreached'), await page.evaluate(() => window.__k.at(-1)?.own.at(-1)?.[2] ?? null)]; };
+    await pickFirst('#ff0055');
+    const pickyOn = await says();
+    await tick('include-hidden');
+    const pickyOff = await says();
+    await readAll(picky);
+    const pickyAgain = await says();
+    await tick('include-hidden');
+    const pickyBack = await says();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const pickyRows = await picksOf();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    const NO_FIT = '1 match no longer fits these layers, so it was left out.';
+    ok(JSON.stringify([pickyOn, pickyOff, pickyAgain, pickyBack, pickyRows.find((x) => x[0] === '#ff0055')]) === JSON.stringify([[null, null, 1], [NO_FIT, null, 1], [NO_FIT, null, 1], [null, null, 1], ['#ff0055', 'icon/brand']]), `${where}: a match a hidden layer can't take is said to no longer fit while that layer is in, stays kept, and is back once it is out (${JSON.stringify([pickyOn, pickyOff, pickyAgain, pickyBack, pickyRows])})`);
+    await tick('include-hidden');
+    await pickFirst('40px');
+    if (!side) { await hooks.click(page.locator('[data-p3="remap-next"]')); await hooks.click(page.locator('[data-p3="remap-next"]')); }
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    await landed();
+    const pickyRan = await page.evaluate(() => window.__k.at(-1)?.own.at(-1)?.slice(2) ?? null);
+    ok(JSON.stringify(pickyRan) === JSON.stringify([1, [['#ff0055', 'b/color/icon/brand']]]), `${where}: and a run of another match leaves it kept (${JSON.stringify(pickyRan)})`);
+    // A FRESH SCAN WHILE MATCHES WAIT (the review of #6549 at eae405f3): the file's own match is on the list, and a tick shows it on one layer more.
+    // MUTATIONS (`state/remap-left.ts`): the file's matches not marked as its own (`landed`, `ticked`) and an entry replaced with none made (`keep`), which it takes both of → the first
+    // arm; an answer not marked as made now (`answered`) → the second.
+    step = 'a fresh scan while matches wait';
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await postMsg(page, { type: 'remap-saved', saved: { count: 1, runs: [], matches: [{ group: 'space', value: 40, answer: 'none|', role: 'b/space/200', gave: ['16'] }] } });
+    await postMsg(page, { type: 'remap-left', file: 'Shop', session: 's1', sets: [entry('s0.9', 'Waiting', { at: Date.now() + 1000, read: { from: 'ids', ids: ['9:4'] } })] });
+    await page.waitForFunction(() => /^Waiting/.test(document.querySelector('[data-p3="remap-left-row"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    /** Whether the entry is still offered, by what the panel last asked this computer to let go. */
+    const waits = async () => { await landed(); return page.evaluate(() => [window.__k.at(-1)?.gone.includes('s0.9') ?? false, window.__k.at(-1)?.own.some((x) => x[3].some((y) => y[0] === 40)) ?? false]); };
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    const beside = upTo(2);
+    await postMsg(page, { ...beside, scan: { ...beside.scan, scope: { from: 'ids', ids: ['9:4'] }, places: [beside.scan.places[0], { ...beside.scan.places[1], marks: ['hidden'] }], coverage: { ...beside.scan.coverage, open: 1, marks: { ...beside.scan.coverage.marks, hidden: 1 } } } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    await tick('include-hidden');
+    const ticked1 = await waits();
+    await hooks.click(page.locator('[data-p3="remap-change"]'));
+    const still = await text('remap-left-row');
+    ok(JSON.stringify(ticked1) === '[false,false]' && /^Waiting2 matches/.test(still ?? ''), `${where}: ticking hidden layers on a fresh scan leaves the matches waiting for that frame as they were (${JSON.stringify([ticked1, still])})`);
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    await postMsg(page, { ...beside, scan: { ...beside.scan, scope: { from: 'ids', ids: ['9:4'] } } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    await pickFirst('40px');
+    const madeNow = await waits();
+    ok(JSON.stringify(madeNow) === '[true,true]', `${where}: and a match made on a fresh scan takes their place (${JSON.stringify(madeNow)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
