@@ -1165,7 +1165,7 @@ const mountView = (view: RootView): void => {
         bar: { read: barRead, exportView, act: barActions },
         // #2879: the home's button opens Start in its place (Q5345.7 A). The button goes with the home, so focus moves to
         // Start's tile, which names the page now open.
-        startBrand: () => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); },
+        startBrand: goToStart,
       });
     }
     chromeHost = frame.head;
@@ -2112,11 +2112,15 @@ const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from t
 /** The tooltip on every write that is off after a failed restore: one wording for every kind (owner). */
 const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.";
 
-/** Apply Theme. The previous run's detail is stale the instant a new write starts, so it collapses with
- *  the state. */
-const runApply = (): void => {
-  if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), undefined, earlierModeNames()); modesLanded = modesPosted();
+/** #6646: no brand is chosen, so the one the panel holds is the boot placeholder, which nothing may write to the file. `none`:
+ *  the file has none, and Start asks for one. `reading`: the host hasn't said yet. Null once there is one, or after a failed
+ *  restore, whose writes are off with their own reason (`writeOff`). */
+const noBrand = (): 'none' | 'reading' | null => (restoreFailure ? null : firstRun() ? 'none' : userActed() ? null : 'reading');
+/** Apply Theme, the one place that posts it. The previous run's detail is stale the instant a new write starts, so it
+ *  collapses with the state. */
+const runApply = (choices?: Parameters<typeof commit.postTheme>[1]): void => {
+  if (applyBusy() || noBrand()) return;
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), choices, earlierModeNames()); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2125,8 +2129,7 @@ const collisionsLend: CollisionsLend = {
   submit: (choices) => {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
-    const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all, earlierModeNames()); modesLanded = modesPosted();
+    runApply(withEarlier(host.collisionsChosen, choices));
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
@@ -2639,9 +2642,10 @@ const soloViews = (): { agent: AgentRunView | null; own: AgentRunView | null } =
 /** #2956: whether Theme was ticked when Update file last turned a set's updates off or back on: the read that follows
  *  measures against the brand that tick picks, as the checklist's own reads do. */
 let updatesOffTheme = false;
+const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
@@ -2667,7 +2671,7 @@ const updateFileLend: UpdateFileLend = {
   check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
   run: (steps, sets, update, holdCover) => {
-    if (updateRun || restoreFailure) return;
+    if (updateRun || restoreFailure || noBrand()) return;
     updateStopped = null;
     updateReviewed = update?.checked ?? [];
     updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
@@ -2689,6 +2693,7 @@ const updateFileLend: UpdateFileLend = {
   pruneDelete: deletePrune,
   cleanUp: cleanUpGuides,
   countGuides: () => { if (commit.isFigma) commit.requestStyleGuideCatalog(); },
+  goToStart,
 };
 
 /** #3119: "Show the set in Figma" on a Build set result: the set the last build verdict was about, while the file holds it
@@ -2707,7 +2712,7 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
   can: (k) => {
     if (restoreFailure || updateRun || Object.values(activityReading().ops).some((o) => o.state === 'running')) return false;
     if (k === 'components') return !!lastRun;
-    return k === 'apply' || k === 'filesetup' || k === 'styleguide' || k === 'prune' || k === 'specs' || k === 'update';
+    return ((k === 'apply' || k === 'filesetup' || k === 'styleguide') && !noBrand()) || k === 'prune' || k === 'specs' || k === 'update';
   },
   run: (k) => {
     if (!activityAgain.can(k)) return;
