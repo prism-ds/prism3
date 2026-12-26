@@ -40,7 +40,7 @@ for (const palette of ['primary', 'neutral']) {
   ok(P.pinsOf(palette).length === 1 && store.lastError === null && at !== null && at >= 25 && at <= 950, `${palette}: one pin, no refusal, landed at step ${at}`);
 }
 load();
-store.brandState.brandColors = [{ name: 'accent1', oklch: { l: 0.55, c: 0.15, h: 235 } }];
+store.brandState.brandColors = [...(store.brandState.brandColors ?? []), { name: 'accent1', oklch: { l: 0.55, c: 0.15, h: 235 } }];
 store.rebuild();
 ok(P.addPin('accent1') === true && P.pinsOf('accent1').length === 1, 'a brand color takes a pin too, in its own list');
 
@@ -80,7 +80,7 @@ ok(P.pinStepFor('primary', 0) !== null, 'the pin put back still says its step');
 P.removePin('primary', 0); store.rebuild();
 ok(store.lastError === null && P.pinRefusal('primary', store.lastError) === null, 'removing it clears the refusal');
 
-// Harbor, added to prism3, brings `harbor-neutral` and three status colors (#4472). The names and which take a pin are
+// Harbor, added to prism3, brings `harbor-neutral`, the warm gray its page is on (#5976) and three status colors (#4472). The names and which take a pin are
 // typed here. Mutation: the engine's `pins` check dropped, or `takesPins` true for every color.
 console.log('\n5. an added brand: its grays take a pin, its status colors take none');
 {
@@ -88,7 +88,7 @@ console.log('\n5. an added brand: its grays take a pin, its status colors take n
   store.initSession(addBrandAsModes(structuredClone(ex.prism3!), structuredClone(ex.harbor!)).input, { kind: 'example', id: 'prism3' });
   store.rebuild();
   const taking = (store.brandState.brandColors ?? []).filter((c) => c.name.startsWith('harbor-') && P.takesPins(c.ramp)).map((c) => c.name).join(' ');
-  ok(taking === 'harbor-primary harbor-neutral', `#4472 only harbor's primary and grays offer Add a color (${taking})`);
+  ok(taking === 'harbor-primary harbor-sand harbor-neutral', `#4472 only harbor's primary and its two grays offer Add a color (${taking})`);
   for (const name of ['harbor-success', 'harbor-warning', 'harbor-danger']) {
     const before = JSON.stringify(store.brandState);
     ok(P.addPin(name) === false && JSON.stringify(store.brandState) === before, `#4472 ${name}: the engine refuses a pin, and nothing is saved`);

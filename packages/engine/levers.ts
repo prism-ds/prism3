@@ -128,7 +128,7 @@ export const leverManifest: Lever[] = [
     description: 'Optional measured override; omit to synthesize from the canonical blue hue.' },
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
     tip: 'Page and inverse backgrounds per mode. Contrast is checked on the second one.',
-    description: 'Non-default page and inverse surfaces per mode. The contrast floor follows the second tier.' },
+    description: 'Non-default page and inverse surfaces per mode. A light page and the inverse section can use any palette the brand has but a status one. The contrast floor follows the second tier.' },
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
   // this sets what that token holds in light and hc-light. Its home in the Studio is Components › Dialog (Q578).
@@ -380,7 +380,7 @@ export const leverManifest: Lever[] = [
     // #3071: 'opaque-fill' and its chip label are a DRAFT for the owner (on the build PR).
     options: enumOpts(['overlay-neutral', 'Neutral overlay wash'], ['solid-tint', 'Tinted wash'], ['opaque-fill', 'Solid fill'], ['none', 'No hover fill']),
     tip: 'How outline and text controls show hover: a neutral wash, a tinted wash, a fill, or none.',
-    description: 'How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control\'s own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit.' },
+    description: 'How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control\'s own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray, while neutral controls keep the neutral wash at 10% (20% pressed), so their hover shows on every surface; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit.' },
   // #3346 PR 2b (owner E7 A, 2026-11-03; key P1 A, 2026-12-18): the label, the options and the default are decided;
   // the description is E7 A's text. The tip is a DRAFT for the owner (on the build PR). Its home is Interactive settings (#3335).
   { key: 'interactiveBorder', group: 'advanced', kind: 'value', label: 'Outline edge', control: 'enum', default: 'bold',

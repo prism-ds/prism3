@@ -79,9 +79,9 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   actionPalette: { confirms: 1, seed: (b) => { b.actionPalette = 'acc'; delete b.interactivePalettes; } },
   linkPalette: { confirms: 1, seed: (b) => { b.linkPalette = 'acc'; } },
   roleColors: { confirms: 1, seed: (b) => { b.roleColors = { success: 'acc' }; } },
-  surfaces: { confirms: 4, seed: (b) => {
+  surfaces: { confirms: 7, seed: (b) => {
     b.surfaces = {
-      light: { inverseBase: { palette: 'acc', step: 900 }, inverseSecondary: { palette: 'acc', step: 800 }, inverseTertiary: { palette: 'acc', step: 700 } },
+      light: { base: { palette: 'acc', step: 25 }, secondary: { palette: 'acc', step: 50 }, tertiary: { palette: 'acc', step: 100 }, inverseBase: { palette: 'acc', step: 900 }, inverseSecondary: { palette: 'acc', step: 800 }, inverseTertiary: { palette: 'acc', step: 700 } },
       dark: { inverseBase: { palette: 'acc', step: 800 } },
     };
   } },
@@ -142,9 +142,9 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   componentSizes: 'component ids and size names, never a palette, column or mode (#5556)',
   rtlComponents: 'component ids, never a palette, column or mode (#5510)',
 };
-/** `surfaces.<mode>`'s keys, by hand: the inverse band and tiers may be `{ palette, step }`; the page tiers are neutral steps. */
-const SURFACE_NAMING = ['inverseBase', 'inverseSecondary', 'inverseTertiary'];
-const SURFACE_PLAIN = ['base', 'floorStep', 'secondary', 'tertiary'];
+/** `surfaces.<mode>`'s keys, by hand: the page, the inverse band and the tiers of both may be `{ palette, step }`. */
+const SURFACE_NAMING = ['base', 'secondary', 'tertiary', 'inverseBase', 'inverseSecondary', 'inverseTertiary'];
+const SURFACE_PLAIN = ['floorStep'];
 /** The named object types a naming field holds, each key by hand: the seed that writes it naming `acc`, or why it names
  *  nothing. `SurfaceMode` is the lists above. */
 const NESTED: Record<string, Record<string, string>> = {
@@ -174,6 +174,7 @@ const fixture = (): Brand => {
   b.modes = ['light', 'dark', 'hc-light', 'hc-dark', 'wireframe'];
   b.customModes = [{ name: 'promo', base: 'light' }];
   b.brandColors = [{ name: 'acc', oklch: { l: 0.55, c: 0.15, h: 300 } }];
+  delete b.surfaces;   // Harbor's page is on a color of its own (#5976), which this fixture replaces
   b.interactivePalettes = [{ palette: 'acc' }];
   return b;
 };

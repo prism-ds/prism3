@@ -168,7 +168,7 @@
     --accent-foreground: oklch(0.9761 0 0);
     --border: oklch(0.383 0.0052 271.28);
     --input: oklch(0.5648 0.0039 247.89);
-    --ring: oklch(0.6185 0.1789 285.07);
+    --ring: oklch(0.6611 0.1744 285.48);
     --chart-1: oklch(0.5799 0.1818 285.49);
     --sidebar: oklch(0.2513 0.0024 247.92);
     --sidebar-foreground: oklch(0.934 0 0);
@@ -176,6 +176,6 @@
     --sidebar-accent: oklch(0.383 0.0052 271.28);
     --sidebar-accent-foreground: oklch(0.9761 0 0);
     --sidebar-border: oklch(0.383 0.0052 271.28);
-    --sidebar-ring: oklch(0.6185 0.1789 285.07);
+    --sidebar-ring: oklch(0.6611 0.1744 285.48);
   }
 }

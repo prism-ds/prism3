@@ -142,7 +142,7 @@ const harbor = structuredClone(examples.find(([n]) => n === 'harbor')![1]) as Br
 const numbers = {
   ...harbor,
   neutral: { hue: 65, chroma: 0.006, anchor: { l: 0.6, c: 0.004, h: 65 } },
-  brandColors: [{ name: 'accent', oklch: { l: 0.55, c: 0.15, h: 235 } }],
+  brandColors: [{ name: 'accent', oklch: { l: 0.55, c: 0.15, h: 235 } }, ...(harbor.brandColors ?? [])],
   status: { ...harbor.status, info: { l: 0.55, c: 0.14, h: 240, chroma: 0.14 } },
   radiusScale: 1, baseMd: 4,
   shadow: { softness: 1.2, tint: { hue: 65, amount: 0.4 } },

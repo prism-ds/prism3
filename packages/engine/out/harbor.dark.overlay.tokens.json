@@ -39,6 +39,11 @@
           "$value": "{hds.core.palette.neutral.850}",
           "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{hds.core.palette.neutral.750}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{hds.core.palette.primary.500}",
@@ -126,6 +131,11 @@
           "$value": "{hds.core.palette.neutral.300}",
           "$description": "Secondary text — 4.5:1 on `background.secondary`"
         },
+        "tertiary": {
+          "$type": "color",
+          "$value": "{hds.core.palette.neutral.500}",
+          "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
+        },
         "brand": {
           "$type": "color",
           "$value": "{hds.core.palette.primary.300}",
@@ -190,10 +200,25 @@
           "$value": "{hds.core.palette.neutral.650}",
           "$description": "Stronger border / divider — decorative, ~2.4:1"
         },
-        "tertiary": {
+        "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.450}",
-          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
+          "$value": "{hds.core.palette.success.500}",
+          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
+        },
+        "warning": {
+          "$type": "color",
+          "$value": "{hds.core.palette.warning.500}",
+          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "{hds.core.palette.danger.500}",
+          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "{hds.core.palette.info.500}",
+          "$description": "info border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "focus": {
           "$type": "color",
@@ -211,6 +236,11 @@
           "$type": "color",
           "$value": "{hds.core.palette.neutral.300}",
           "$description": "Secondary icon — 4.5:1 on `background.secondary`"
+        },
+        "tertiary": {
+          "$type": "color",
+          "$value": "{hds.core.palette.neutral.500}",
+          "$description": "Tertiary icon — 3:1 on `background.secondary`"
         },
         "brand": {
           "$type": "color",
@@ -398,11 +428,6 @@
         },
         "destructive": {
           "fill": {
-            "rest": {
-              "$type": "color",
-              "$value": "{hds.core.palette.danger.500}",
-              "$description": "destructive interactive fill — rest, clears 3:1 on `background.secondary`"
-            },
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.danger.550}",
@@ -412,16 +437,6 @@
               "$type": "color",
               "$value": "{hds.core.palette.danger.600}",
               "$description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
-            },
-            "focused": {
-              "$type": "color",
-              "$value": "{hds.core.palette.danger.500}",
-              "$description": "destructive interactive fill — focused, clears 3:1 on `background.secondary`"
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{hds.core.palette.danger.500}",
-              "$description": "destructive interactive fill — selected, clears 3:1 on `background.secondary`"
             }
           },
           "text": {
@@ -670,6 +685,21 @@
           "$type": "color",
           "$value": "{hds.core.palette.neutral.350}",
           "$description": "Label, icon or mark on a disabled fill — muted but clears 3:1"
+        },
+        "text": {
+          "$type": "color",
+          "$value": "{hds.core.palette.neutral.500}",
+          "$description": "Disabled text — reduced contrast, legible; clears 3:1"
+        },
+        "icon": {
+          "$type": "color",
+          "$value": "{hds.core.palette.neutral.500}",
+          "$description": "Disabled icon — reduced contrast, legible; clears 3:1"
+        },
+        "border": {
+          "$type": "color",
+          "$value": "{hds.core.palette.neutral.500}",
+          "$description": "Disabled control border — reduced contrast, legible; clears 3:1"
         }
       },
       "scrim": {
@@ -688,6 +718,11 @@
       },
       "field": {
         "border": {
+          "rest": {
+            "$type": "color",
+            "$value": "{hds.core.palette.neutral.500}",
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
+          },
           "hover": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.300}",

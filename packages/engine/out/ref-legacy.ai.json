@@ -363,6 +363,21 @@
         "foreground.primary"
       ]
     },
+    "foreground.selected": {
+      "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
+      "meaning": "Which option is selected on a track",
+      "when_to_use": "The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track's own color.",
+      "avoid_when": "Do not use for a card (use `foreground.primary`), a dialog or menu (use `foreground.raised`), or a selected row or tag (use `interactive.primary.subtle-fill.selected`).",
+      "mode_overrides": {
+        "light": "{refds.core.palette.neutral.025}",
+        "dark": "{refds.core.palette.neutral.750}",
+        "hc-light": "{refds.core.palette.white}",
+        "hc-dark": "{refds.core.palette.black}"
+      },
+      "carries": [
+        "text.primary"
+      ]
+    },
     "inverse.foreground.primary": {
       "$description": "Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)",
       "meaning": "Surface for cards, panels and other containers (inverse band)",
@@ -4833,6 +4848,7 @@
         "foreground.secondary",
         "foreground.tertiary",
         "foreground.raised",
+        "foreground.selected",
         "interactive.primary.overlay.hover",
         "interactive.primary.overlay.pressed",
         "interactive.primary.overlay.selected",
@@ -11442,6 +11458,7 @@
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -11496,6 +11513,7 @@
         "color.field.caret",
         "color.foreground.primary",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -12830,6 +12848,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.icon.pressed",
@@ -12965,6 +12984,7 @@
       "aliased_by": [
         "color.border.tertiary",
         "color.foreground.primary",
+        "color.foreground.selected",
         "color.icon.on-success",
         "color.interactive.neutral.on-fill",
         "color.inverse.background.primary",

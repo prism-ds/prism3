@@ -426,8 +426,8 @@ export const referencedDefs = (fragment: unknown, defs: Record<string, unknown>)
 /** #4151: what `theme_brand` returns (and `theme_from_brief`, plus `derivedBrandInput`). Both returned structuredContent
  *  with no outputSchema, so a client, and the generated reference, read them as untyped. Open, not
  *  `additionalProperties: false`: a field added to the payload must not make every older client reject it. */
-/** #4472: a result's `brands`, only with an added brand. `dropped`, `snapped` and `notes` are on the entries `brands` gave:
- *  what the file kept instead, each duration moved to its steps, and what was read from a word or hex. Kept to one line,
+/** #4472: a result's `brands`, only with an added brand. `recoloredPalettes`, `dropped`, `snapped` and `notes` are on the entries
+ *  `brands` gave: the file's colors a second add gave another value (#5976), what the file kept instead, each duration moved to its steps, and what was read from a word or hex. Kept to one line,
  *  because three tools' declarations carry it and tools/list has a size gate. */
 const BRANDS_OUTPUT = { type: 'array', items: { type: 'object' } } as const;
 /** #4472: the `brands` argument, on the two tools that generate a file. */
@@ -830,8 +830,9 @@ const buildBrand = (brand: unknown): { theme: Theme; built: ReturnType<typeof bu
   catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [(e as Error).message] }, true); }
 };
 const refused = (r: ReturnType<typeof buildBrand>): r is ToolResult => 'content' in r;
-/** What adding one brand did (#4472): the fields the file can't hold per brand, and the durations moved to its steps. */
-type AddedBrand = Pick<BrandModes, 'dropped' | 'snapped' | 'notes'>;
+/** What adding one brand did (#4472): the file's colors a second add gave another value (#5976), the fields the file can't
+ *  hold per brand, and the durations moved to its steps. */
+type AddedBrand = Pick<BrandModes, 'recoloredPalettes' | 'dropped' | 'snapped' | 'notes'>;
 /** `brands` on theme_brand and export_theme (#4472, docs/47 §3 step 8): each a BrandInput, added to `brand` in order as
  *  a brand of its own, the way Add a brand does it (`addBrandAsModes`). A shape failure or a refusal names its entry. */
 const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknown; added: Map<string, AddedBrand> } | ToolResult => {
@@ -845,7 +846,7 @@ const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknow
       if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
       const r = addBrandAsModes(input, b as BrandInputAuthored);
       input = r.input;
-      added.set(brandModeSlug((b as BrandInput).id), { dropped: r.dropped, snapped: r.snapped, notes: r.notes });
+      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, dropped: r.dropped, snapped: r.snapped, notes: r.notes });
     } catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [`brands[${i}]: ${(e as Error).message}`] }, true); }
   }
   return { input, added };

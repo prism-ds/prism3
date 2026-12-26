@@ -151,8 +151,9 @@ export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${
  *  #3079: Type's Show advanced settings switch (`.p3-disclose`) only shows rows, so it stays live as the folds do.
  *  #5484: Motion's tiles, their "more" and the Tracks section's pattern choose what is shown, All details and its way back
  *  are navigation, and its tables are read-only: none writes.
+ *  #5484: the filters over Surfaces & fills and Interactive only hide rows.
  *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does. */
-const STAYS_LIVE = ['.p3-mo-tile', '.p3-mo-more', '.p3-mo-nav', '.p3-mo-pattern', '.p3-mo-ref', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
+const STAYS_LIVE = ['.p3-filters', '.p3-mo-tile', '.p3-mo-more', '.p3-mo-nav', '.p3-mo-pattern', '.p3-mo-ref', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
 /** Everything a keyboard or a pointer can operate (#1991's reach: native controls, ARIA widgets, editable regions and
  *  anything in the tab order). */
 const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
@@ -847,6 +848,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     else if (!pageHeading.isConnected) head.insertBefore(pageHeading, nav);
     if (home) previewBody.dataset.view = home; else delete previewBody.dataset.view;
     fitSwitch();
+    cards.fit();
   };
 
   /** #5095 S2: the Tokens area, full width in the menu page: its heading, then the token list (`main.ts`), in a host
@@ -1011,6 +1013,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     fitBar();
     fitSwitch();
     syncSticky();
+    cards.fit();
   });
   ro.observe(root);
   ro.observe(head);

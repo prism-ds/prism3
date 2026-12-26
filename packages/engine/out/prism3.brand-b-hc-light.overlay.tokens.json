@@ -52,6 +52,11 @@
           "$value": "{pds3.core.palette.white}",
           "$description": "A third surface step"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.white}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.brand-b-primary.650}",
