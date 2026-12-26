@@ -1340,6 +1340,13 @@ jobs:
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npx tsx apps/studio/lint-messages.ts
 
+      # The first release PR the bot opened failed four checks that no earlier run could have failed, because nothing had
+      # built a folded tree. This folds what is pending in a scratch clone and runs the suites that read the result there,
+      # so the PR that brings the cause is the one that fails. Under a minute, in this job because it isn't the slowest.
+      - name: The next fold passes the suites that read it (#6617)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npx tsx packages/engine/lint-folded-tree.ts
+
       # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348).
       - name: Resolve the Playwright version (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
