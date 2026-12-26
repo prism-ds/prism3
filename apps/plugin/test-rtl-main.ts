@@ -72,7 +72,7 @@ const mkPage = (divider: boolean): ShimPage => {
 };
 const first = mkPage(false);
 first.name = 'Page 1';
-const cat = catalogFor(brand);
+const cat = catalogFor(withRtl([...brand.rtlComponents!, 'choice-tile-group']));
 const plans = cat.defs.filter((d) => d.figmaProperties).flatMap((d) => cat.project(d));
 const script = { collection: 'script', modes: { latin: {}, arabic: {} } };
 const shim = makeShim({
@@ -338,6 +338,21 @@ console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-lef
   const field = pageNamed('Text field'), only = field.children.every((n) => n.type !== 'COMPONENT_SET' || RTL.test(String(n.name)));
   const b = await build('text-field'), at = field.children.filter(inBlock), over = field.children.filter((n) => !inBlock(n));
   ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage sheet/.test(String(b?.lines?.join())) && edge(at, 'top') >= edge(over, 'bottom') + 160, `I a build over a right-to-left set draws its panel too, and the block goes below it (${only}, ${edge(at, 'top')} under ${edge(over, 'bottom')})`);
+}
+
+console.log('\nI2. Choice tile and its group (#6546)');
+{
+  persistInput(root as never, withRtl(['text-field', 'textarea', 'checkbox-group', 'choice-tile-group']));
+  const r = await build('rtl/choice-tile-group'), at = pageNamed('Choice tile').children, set = at.find((n) => n.name === 'rtl/choice-tile-group'), tiles = at.find((n) => n.name === 'rtl/choice-tile');
+  ok(clean(r) && (set?.children as Node[])?.length === 48 && (tiles?.children as Node[])?.length === 48, `I2 the group builds clean with its tile first, both on Choice tile's page, 48 variants each (${said(r)})`);
+  const three = (set?.children as Node[]).find((m) => /columns=3/.test(String(m.name)))!;
+  ok(below(three).filter((n) => /^tile\d$/.test(String(n.name))).map((n) => n.name).join() === 'tile3,tile2,tile1', 'I2 the first tile is at the right of its line');
+  const c = await check(['rtl/choice-tile', 'rtl/choice-tile-group']);
+  ok(c?.sets?.length === 2 && c.sets.every((x: any) => !x.update && !x.add && !x.drop && !x.handEdited && !x.blocked), `I2 and an update finds nothing to do (${JSON.stringify(c?.sets?.map((x: any) => [x.def, x.update, x.add, x.drop, x.reasons]))})`);
+  (tiles!.children as Node[]).pop();
+  await update(['rtl/choice-tile']);
+  ok((tiles!.children as Node[]).length === 48, `I2 one variant short, an update adds it back (${(tiles!.children as Node[]).length})`);
+  persistInput(root as never, brand);
 }
 
 console.log('\nJ. a person\'s backdrop behind the right-to-left row');

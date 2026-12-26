@@ -52292,6 +52292,35 @@ arm: {
     '    row3 -> radio-row',
     '  message -> field-message',
   ]);
+  // #6546: the control at the right edge of a tile, and the first tile at the right of a line. One column keeps its order.
+  expectTree('Choice tile', memberOf(rtlSet(defOf('choice-tile')), 'selection=unchecked', 'indicator=radio', 'status=default', 'size=medium', 'state=rest'), [
+    'container row MAX/CENTER pad space/200|space/200',
+    '  content row MAX/MIN',
+    '    textStack column MIN/MAX',
+    '      visual',
+    '      texts column MIN/MIN',
+    '        label "Choice option"',
+    '        description "Supporting text"',
+    '    controlCell row CENTER/CENTER',
+    '      radioControl -> radio-control',
+  ]);
+  expectTree('Choice tile group, three across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=3', 'selection mode=single', 'status=default', 'size=medium'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  items column MIN/MAX',
+    '    line row MAX/MIN',
+    '      tile3 -> choice-tile',
+    '      tile2 -> choice-tile',
+    '      tile1 -> choice-tile',
+  ]);
+  expectTree('Choice tile group, one across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=1', 'selection mode=multiple', 'status=default', 'size=large'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  items column MIN/MAX',
+    '    stackedTile1 -> choice-tile',
+    '    stackedTile2 -> choice-tile',
+    '    stackedTile3 -> choice-tile',
+  ]);
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
     'panel column MIN/MIN pad space/0|space/0',
     '  header row MAX/MIN pad space/300|space/300',
@@ -52606,12 +52635,12 @@ arm: {
   ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
 
   // ---- #5510 PR 5: THE SETS A BRAND GETS, `rtlSets`, from its `rtlComponents` setting. EXPECTED is typed: the build plan's
-  // table (Q2 A, and the two fields of Q-RC3 A: 269 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
+  // table (Q2 A, the two fields of Q-RC3 A, and Choice tile and its group, Q-RC13 A: 365 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
   // Mutations, each failing by name: a nested name left as it was (`nameOf` returns `id`) → `#5510(i)`; `filled` out of
   // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`;
   // any of `unstatedParts`' edge, stretched-row or slot clauses dropped → `#5510(m)`; `mirror` off a group's `items` → that group's tree and `#5510(m)`.
   {
-    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
+    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
     const SWAP = { swapTarget: 'icon/placeholder' };
     const says = (f: () => unknown): string => { try { f(); return 'no refusal'; } catch (e) { return (e as Error).message; } };
     // One that is refused fails `#5510(m)` by name, and the rest are still built, so the refusal isn't a throw that hides the others.
@@ -52621,10 +52650,10 @@ arm: {
     const byName = new Map(full.map((x) => [x.name, x]));
     // (h) names and sizes
     const TABLE: Record<string, number> = { 'rtl/text-field': 36, 'rtl/select': 36, 'rtl/textarea': 72, 'rtl/password-field': 36, 'rtl/card-number-field': 36, 'rtl/checkbox-row': 6, 'rtl/radio-row': 6, 'rtl/checkbox-group': 6,
-      'rtl/radio-group': 6, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
+      'rtl/radio-group': 6, 'rtl/choice-tile': 48, 'rtl/choice-tile-group': 48, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
     const counts = Object.fromEntries(full.map((x) => [x.name, x.plans.length]));
     const line = (r: Record<string, number>): string => Object.entries(r).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => `${k} ${v}`).join(', ');
-    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 269, `#5510(h) the nine components and their parts are the build plan's 269 variants (${line(counts)})`);
+    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 365, `#5510(h) the eleven components and their parts are the build plan's 365 variants (${line(counts)})`);
     const on = (name: string, axis: string): string => [...new Set(byName.get(name)!.plans.map((p) => p.coord[axis]))].join();
     ok(on('rtl/text-field', 'state') === 'rest,filled,disabled' && on('rtl/textarea', 'footer') === 'none,both' && on('_rtl/field-label', 'state') === 'rest,disabled',
       `#5510(h) fields are built at rest, filled and disabled, and Textarea with no footer or both (${on('rtl/text-field', 'state')} | ${on('rtl/textarea', 'footer')} | ${on('_rtl/field-label', 'state')})`);
@@ -52644,6 +52673,7 @@ arm: {
       'rtl/textarea': '_rtl/field-label _rtl/field-message _rtl/icon/resize-grip', 'rtl/password-field': '_rtl/field-label _rtl/field-message button', 'rtl/card-number-field': '_rtl/field-label _rtl/field-message',
       'rtl/checkbox-row': 'checkbox-control', 'rtl/radio-row': 'radio-control',
       'rtl/checkbox-group': '_rtl/field-label _rtl/field-message rtl/checkbox-row', 'rtl/radio-group': '_rtl/field-label _rtl/field-message rtl/radio-row',
+      'rtl/choice-tile': 'checkbox-control radio-control', 'rtl/choice-tile-group': '_rtl/field-label _rtl/field-message rtl/choice-tile',
       '_rtl/field-label': '', '_rtl/icon/resize-grip': '' };
     const wrongNests = Object.entries(NESTS).map(([k, v]) => [k, byName.has(k) ? nestsOf(byName.get(k)!) : 'no such set', v] as const).filter(([, got, v]) => got !== v).map(([k, got]) => `${k}: ${got}`);
     ok(!wrongNests.length, `#5510(i) each set holds the right-to-left version of what it nests, and the same Checkbox control, Radio control and icons as before${few(wrongNests)}`);
@@ -52691,7 +52721,7 @@ arm: {
     }
     ok(!astray.length && nested >= 2000, `#5510(j) every nested name resolves to exactly one variant, over ${BRANDS.length} brands (${nested})${few(astray)}`);
     ok(!moved.length && compared >= 1000, `#5510(l) every member is the brand's own left-to-right one, mirrored and renamed, and nothing else (${compared})${few(moved)}`);
-    ok(sizesOf['fewer sizes']! < 269 && sizesOf.prism3 === 269, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
+    ok(sizesOf['fewer sizes']! < 365 && sizesOf.prism3 === 365, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
 
     // (k) text starts at the right
     const texts = full.flatMap((x) => x.plans.flatMap((p) => walk(p.root)).filter(([, n]) => n.type === 'TEXT').map(([, n]) => [x.name, n] as const));
@@ -52737,7 +52767,7 @@ arm: {
     const slipped = REFUSED.map(([what, f, want]) => [what, says(f), want] as const).filter(([, got, want]) => !got.includes(want)).map(([what, got]) => `${what}: ${got.slice(0, 120)}`);
     ok(!slipped.length, `#5510(m) each wrong rtlComponents setting is refused by name (${REFUSED.length})${few(slipped)}`);
     const enumOf = (JSON.parse(readFileSync(new URL('./schema/theme-schema.json', import.meta.url), 'utf8')) as any).properties.rtlComponents.items.enum as string[];
-    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the nine components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
+    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the eleven components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
 
     // (n) IT ADDS SETS AND NOTHING ELSE: no token, variable or style moves, and no left-to-right definition does.
     const emitted = (b: BrandInput): string => JSON.stringify([buildTree(brandTheme(b)).tree, figmaArtifacts(brandTheme(b)).artifacts.map((x) => [x.path, x.content])]);

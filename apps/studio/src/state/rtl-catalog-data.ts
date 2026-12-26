@@ -447,5 +447,85 @@ export const RTL_CATALOG_DATA: Catalog = [
       "rtl/radio-row",
       "_rtl/field-message"
     ]
+  },
+  {
+    "id": "rtl/choice-tile",
+    "name": "Choice tile (right to left)",
+    "category": "form",
+    "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "size.medium.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.small.pad-x",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.large.pad-x",
+        "ref": "space.250"
+      },
+      {
+        "key": "size.medium.pad-y",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.pad-y",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.pad-y",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.medium.gap",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 48,
+    "nests": [
+      "icon",
+      "radio-control",
+      "checkbox-control"
+    ]
+  },
+  {
+    "id": "rtl/choice-tile-group",
+    "name": "Choice tile group (right to left)",
+    "category": "form",
+    "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "tile-gap",
+        "ref": "space.150"
+      }
+    ],
+    "page": "Choice tile",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 48,
+    "nests": [
+      "_rtl/field-label",
+      "rtl/choice-tile",
+      "_rtl/field-message"
+    ]
   }
 ];

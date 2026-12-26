@@ -130,9 +130,9 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 
 #### Decided (2026-12-22, #5510): right-to-left components are sets of their own, made from the left-to-right ones
 
-- **A brand lists them in `rtlComponents`** (Q3 A), and needs `scripts` first. Nine can be listed (Q2 A, Q-RC3 A):
-  Text field, Select, Textarea, Password field, Card number field, Checkbox row and group, Radio row and group. With
-  their parts that is 269 variants.
+- **A brand lists them in `rtlComponents`** (Q3 A), and needs `scripts` first. Eleven can be listed (Q2 A, Q-RC3 A, Q-RC13 A):
+  Text field, Select, Textarea, Password field, Card number field, Checkbox row and group, Radio row and group, Choice
+  tile and its group. With their parts that is 365 variants.
 - **A card number and a typed password sit at the right,** under their label, with the card tile at the left (Q-RC3 A).
   The digits keep their normal order.
 - **Separate sets, not a direction property.** Each is named `rtl/<component>` and sits in the core library. The parts they
