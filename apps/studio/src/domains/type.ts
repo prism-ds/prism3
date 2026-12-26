@@ -56,12 +56,13 @@ import {
   TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
-  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, addedBrandItalics, setAddedBrandItalic, setFacePin,
+  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, addedBrandItalics, setAddedBrandItalic, resetAddedBrandItalic, setFacePin,
   setCustomUnderline, setUnderlinePct,
   setRungBinding, setRepoint, type ItalicStyle, type RungField,
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
   spacingMenu, spacingRungs, setSpacing, type SpacingKind, type SpacingRun,
 } from '../state/type-input';
+import { CHANGED_SAID, RESET_AUTOMATIC } from '../ui/changed';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
 import { fontCombo } from '../ui/font-combo';
@@ -511,7 +512,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     btn.dataset.key = key;
     if (set) btn.dataset.set = 'true';
     btn.setAttribute('aria-expanded', String(openPick === key));
-    btn.setAttribute('aria-label', `${name}, ${modeLabel(currentMode)}: ${now}. Pick a value`);
+    btn.setAttribute('aria-label', `${name}, ${modeLabel(currentMode)}: ${now}${set ? ', changed by you' : ''}. Pick a value`);
     btn.append(h('span', 'p3-btn-label', now), glyph('chev'));
     btn.onclick = () => {
       const opening = openPick !== key;
@@ -1079,6 +1080,24 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const line = hook(stateLine(why), 'italic-refused');
       line.id = id;
       row.append(line);
+    }
+    // #5484 (Q-CT4 A): changed from upright, or for an added brand from the main brand's choice: a dot by the name and
+    // Reset. Reset is off where the choice it goes back to is refused.
+    const mainOnly = ty.composites.some((x) => x.group === g && x.italicDefault);
+    if (own ? own.has(g) !== mainOnly : now !== 'upright') {
+      row.dataset.changed = 'true';
+      c.el.setAttribute('aria-label', `${S63.groupName(g)}: ${S63.italicsLabel}, ${CHANGED_SAID}`);
+      const reset = hook(h('button', 'p3-btn p3-btn-page p3-titalic-reset'), 'italic-reset');
+      reset.type = 'button';
+      reset.dataset.group = g;
+      reset.append(h('span', 'p3-btn-label', RESET_AUTOMATIC));
+      reset.setAttribute('aria-label', `${S63.groupName(g)}: ${S63.italicsLabel}, ${RESET_AUTOMATIC}`);
+      reset.disabled = !!own && mainOnly && pinned;
+      reset.onclick = () => {
+        edit(`type.${g}`, () => (own ? resetAddedBrandItalic(currentMode, g) : setItalicStyle(g, 'upright', italicG, italicDefG)));
+        root.querySelector<HTMLElement>(`[data-p3="italic-row"][data-group="${g}"] [aria-pressed="true"]`)?.focus({ preventScroll: true });   // Reset is gone
+      };
+      row.append(reset);
     }
     return row;
   };

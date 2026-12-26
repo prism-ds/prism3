@@ -158,8 +158,10 @@ export const pageSteps = (): Array<{ key: string; hex: string }> => {
 export const pageKeyOf = (base: string | number | { palette: string; step: number }): string =>
   typeof base === 'object' ? `${base.palette} ${stepsOf(base.palette).find((k) => Number(k) === base.step) ?? base.step}` : typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
 /** The page surface: `white`, `black` or a neutral step (the select's value, or the picker's key). */
-export const setSurfaceBase = (mode: string, v: string): void => {
-  setPath(brandState, `surfaces.${mode}.base`, v === 'white' || v === 'black' ? v : Number(v));
+/** …or back to the page the mode starts on, `undefined` (#5484). */
+export const setSurfaceBase = (mode: string, v: string | undefined): void => {
+  if (v === undefined) clearSurface(mode, 'base');
+  else setPath(brandState, `surfaces.${mode}.base`, v === 'white' || v === 'black' ? v : Number(v));
   resetStrandedFloor(mode);
 };
 /** The notice a floor reset leaves (owner decision Q69 A), for the mode and the brand it was made on, or null. It is
