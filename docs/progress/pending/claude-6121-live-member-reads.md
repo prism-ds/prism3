@@ -20,5 +20,5 @@ own reads are in both numbers. The layers and every line the run says are the sa
 **The revision is 103, and it redraws no set.** `lint-executor-reach.ts` measures that.
 
 **What is left.** 221,184 of Button's remaining 245,387 names are read in `reactions.ts`: reading one variant's prototype links reads
-the name of every variant in its set. The check before an update does it too. The fresh search for icons to offer in a swap is
+the name of every variant in its set. The check before an update does it too (#6606). The fresh search for icons to offer in a swap is
 kept as it was: it is fresh on purpose (#4164).
