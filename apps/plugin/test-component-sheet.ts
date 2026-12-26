@@ -23,6 +23,14 @@
  *   take a changed sheet back on a failure                    → `while/a draw that fails`
  *   place a moved sheet                                       → `while/a sheet moved`
  *   leave a swatch's plain edge out                           → `draw/a white swatch`
+ *   take back every layer that isn't in the sheet             → `out/`, each piece taken out, both ways
+ *   take back a sheet somebody moved                          → `out/a sheet moved, and the draw then fails`
+ *   leave `foreign` out of `changed`                          → `out/a note in a row that isn't finished`
+ *   remove the new frame wherever it is                       → `out/an empty frame taken out`
+ *   replace an earlier sheet wherever it is                   → `out/an earlier sheet taken to another page`
+ *   replace the earlier sheet when the new one is gone        → `out/the new sheet deleted at the last moment`
+ *   move writing to a section that is gone                    → `out/a section deleted from the new sheet`
+ *   count two replaced sheets as one                          → `redraw/two untouched sheets`, `main/two untouched sheets`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -169,7 +177,7 @@ const tag = { id: theirs.component.id, name: 'Chip', key: 'k' };
   // Written after the plan was made, with the option off: the plan has no place for it.
   write(g, c.sheet as Any, 'use', 'Use it in a filter bar.');
   const d = await g.draw(planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['purpose'], leaveOut: true })).catch(() => null);
-  ok(d?.replaced === false && d.kept === 1 && !(c.sheet as Any).removed && text(c.sheet).includes('Use it in a filter bar.'), 'authors/a section the plan has no place for keeps its whole sheet');
+  ok(d?.replaced === 0 && d.kept === 1 && !(c.sheet as Any).removed && text(c.sheet).includes('Use it in a filter bar.'), 'authors/a section the plan has no place for keeps its whole sheet');
 }
 {
   const g = file(), a = (await g.draw()).sheet as Any;
@@ -233,6 +241,74 @@ console.log('\nwhat people do to it while it is still being drawn\n');
     const g = file(); let n = 0, left = 0; await g.draw(theirs, async () => { if (++n === 5) throw new Error('Figma stopped.'); }, () => { left++; }).catch(() => undefined);
     is([n, left, g.specs.children.length], [5, 0, 0], 'while/a draw that fails part way with nobody at it leaves nothing');
   }
+  // WHAT SOMEBODY TAKES OUT OF A SHEET THAT IS STILL BEING DRAWN, and both ways the draw can then stop.
+  const rowOf = (s: Any): Any => s.findAll((n: Any) => n.name === 'Whole component, fill')[0];
+  const written = (g: ReturnType<typeof file>, s: Any): Any => (frameOf(s, 'purpose')?.children.length ? write(g, s, 'purpose', 'Mine.') : null);
+  const alive = (g: ReturnType<typeof file>, x: Any): boolean => { for (let p = x; p && !p.removed; p = p.parent) if (g.host.pages.includes(p)) return true; return false; };
+  const WHAT: [string, (g: ReturnType<typeof file>, s: Any) => Any][] = [
+    ['a written frame', written], ['a finished row', (_g, s) => rowOf(s)], ['a cell of a finished row', (_g, s) => rowOf(s)?.children[1]], ['a whole section', (g, s) => written(g, s)?.parent],
+  ];
+  const WHERE: [string, (g: ReturnType<typeof file>, x: Any) => void][] = [
+    ['onto the page', (g, x) => g.specs.appendChild(x)], ['to another page', (g, x) => g.host.page('Mine').appendChild(x)], ['into a group', (g, x) => { const o = g.host.node('GROUP'); g.specs.appendChild(o); o.appendChild(x); }],
+  ];
+  for (const [what, pick] of WHAT) for (const [where, take] of WHERE) for (const how of ['the sheet deleted', 'the draw failing'] as const) {
+    const g = file(); let x: Any = null, was = '', left = 0, threw = false;
+    const act = during(g, (s) => { x = pick(g, s) ?? null; if (!x) return false; was = text(x).join(); take(g, x); if (how === 'the sheet deleted') s.remove(); return true; });
+    await g.draw(theirs, async () => { await act(); if (x && how === 'the draw failing') throw new Error('Figma stopped.'); }, () => { left++; }).catch(() => { threw = true; });
+    const sheets = g.specs.children.filter((n: Any) => n.name === 'Chip specs').length, stands = how === 'the draw failing' ? 1 : 0;
+    ok(threw && !!x && alive(g, x) && was !== '' && text(x).join() === was && left === stands && sheets === stands && g.specs.children.length === stands + (where === 'to another page' ? 0 : 1), `out/${what} taken ${where}, then ${how}: it stays as it was, and nothing of the draw's is left loose`);
+  }
+  for (const how of ['the sheet deleted', 'the draw failing'] as const) {
+    // A row is unfinished while its colors are looked up.
+    const g = file(); let row: Any = null, copy: Any = null;
+    const variable = async (): Promise<null> => { const s = g.specs.children[0]; if (row) return null; row = rowOf(s); if (!row) return null; copy = s.children[0].clone(); g.specs.appendChild(copy); g.specs.appendChild(row); if (how === 'the draw failing') throw new Error('Figma stopped.'); s.remove(); return null; };
+    await drawSheet(g.host.api, g.specs, g.parts, theirs, { member: () => undefined, variable, pause: async () => undefined }).catch(() => undefined);
+    ok(!!row && alive(g, row) && alive(g, copy), `out/a row that isn't finished, and a copy of a piece, then ${how}: both stay`);
+  }
+  for (const end of ['fails', 'finishes'] as const) {
+    const g = file(); let note: Any = null, left = 0;
+    const variable = async (): Promise<null> => { const at = note ? null : rowOf(g.specs.children[0]); if (!at) return null; note = g.host.node('TEXT'); g.host.loaded.add('Inter|Regular'); note.characters = 'a note in a row'; at.appendChild(note); if (end === 'fails') throw new Error('Figma stopped.'); return null; };
+    await drawSheet(g.host.api, g.specs, g.parts, theirs, { member: () => undefined, variable, pause: async () => undefined, left: () => { left++; } }).catch(() => undefined);
+    const b = await g.draw();
+    ok(!!note && alive(g, note) && b.kept === 1 && left === (end === 'fails' ? 1 : 0), `out/a note in a row that isn't finished, and the draw ${end}: the sheet stays with it, at the next draw too`);
+  }
+  for (const [where, go] of [['on the page', (_g: Any, s: Any) => { s.x = 9000; }], ['to another page', WHERE[1][1]], ['into a group', WHERE[2][1]]] as const) {
+    const g = file(); let s: Any = null, left = 0;
+    const act = during(g, (x) => { s = x; go(g, x); return true; });
+    await g.draw(theirs, async () => { await act(); throw new Error('Figma stopped.'); }, () => { left++; }).catch(() => undefined);
+    ok(alive(g, s) && left === 1 && s.x === (where === 'on the page' ? 9000 : 0), `out/a sheet moved ${where}, and the draw then fails: it stays there, and the caller is told`);
+  }
+  {
+    const g = file(); write(g, (await g.draw()).sheet, 'purpose', 'From the old sheet.');
+    let empty: Any = null;
+    const b = await g.draw(theirs, during(g, (s) => { empty = frameOf(s, 'purpose'); if (!empty?.children.length) return false; g.specs.appendChild(empty); return true; }));
+    ok(alive(g, empty) && text(b.sheet).includes('From the old sheet.'), 'out/an empty frame taken out stays where it was put when older writing arrives');
+  }
+  {
+    const g = file(), old = (await g.draw()).sheet as Any, b = await g.draw(theirs, during(g, () => { g.host.page('Kept').appendChild(old); return true; }));
+    ok(alive(g, old) && b.replaced === 0 && b.drawn, 'out/an earlier sheet taken to another page while the new one draws stays there');
+    const c = await g.draw(theirs, during(g, () => { (b.sheet as Any).remove(); return true; }));
+    ok(c.drawn && c.replaced === 0 && g.specs.children.length === 1, 'out/an earlier sheet deleted while the new one draws is no failure');
+  }
+  {
+    const g = file(), bare = { ...theirs, sections: theirs.sections.map((s) => ({ ...s, example: undefined })) }; let n = 0, last = 0;
+    const old = (await g.draw(bare, async () => { last++; })).sheet as Any;
+    const threw = await g.draw(bare, async () => { if (++n === last) g.specs.children.find((x: Any) => x.id !== old.id).remove(); }).then(() => false, () => true);
+    ok(threw && n === last && alive(g, old) && g.specs.children.length === 1, 'out/the new sheet deleted at the last moment: the earlier one stays');
+  }
+  {
+    const g = file(), old = (await g.draw()).sheet as Any; write(g, old, 'purpose', 'From the old sheet.');
+    const b = await g.draw(theirs, during(g, (s) => { const at = frameOf(s, 'purpose'); if (!at?.children.length) return false; at.parent.remove(); return true; })).catch(() => null);
+    ok(b?.kept === 1 && b.replaced === 0 && text(old).includes('From the old sheet.'), 'out/a section deleted from the new sheet: the earlier one stays, with what somebody wrote there');
+  }
+}
+{
+  // Two untouched sheets for one component come to be when one is moved to another page, and back after a second is drawn.
+  const g = file(), one = (await g.draw()).sheet as Any; one.x = 300; write(g, one, 'purpose', 'In the first.');
+  g.host.page('Away').appendChild(one);
+  const two = (await g.draw()).sheet as Any; two.x = 4000; write(g, two, 'purpose', 'In the second.'); g.specs.insertChild(0, one);
+  const b = await g.draw(), all = text(b.sheet);
+  ok(b.replaced === 2 && b.kept === 0 && g.specs.children.length === 1 && all.includes('In the first.') && all.includes('In the second.') && (b.sheet as Any).x === 300, `redraw/two untouched sheets are counted as two, and what is written on both is kept (${b.replaced})`);
 }
 
 console.log('\nfrom the selection, through main.ts\n');
@@ -271,6 +347,14 @@ console.log('\nfrom the selection, through main.ts\n');
   sel = [set];
   await run();
   ok(posts.find((p) => p.type === 'sheet-facts')?.leaveOut === true, 'main/a save of another Docs setting leaves the option as it was');
+  const first = page.children.find((n: Any) => n.name === 'Card specs'); h.page('Away').appendChild(first);
+  sel = [set]; await run(); page.appendChild(first); sel = [set];
+  // Figma refuses to select a layer that is on another page, which a sheet can be by the time it's done.
+  const show = fig.viewport.scrollAndZoomIntoView; fig.viewport.scrollAndZoomIntoView = () => { throw new Error('in scrollAndZoomIntoView: not on this page'); };
+  const both = await run(); fig.viewport.scrollAndZoomIntoView = show;
+  ok(both?.completed === true && String(both.lines[0]) === 'Replaced 2 sheets for the selected component with one.' && page.children.filter((n: Any) => n.name === 'Card specs').length === 1, `main/two untouched sheets replaced by one: the result says two, even if Figma won't show the new one (${both?.lines[0]})`);
+  sel = [set];
+  ok((await run())?.lines[0] === 'Replaced the sheet for the selected component.', 'main/one sheet replaced says so as before');
   sel = [page.children[0], page.children[1]];
   ok((await run())?.summary === 'Select one component, then draw its sheet.', 'main/two things selected is refused');
 }

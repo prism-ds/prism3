@@ -21,13 +21,16 @@
 - When an earlier sheet's writing arrives for a frame somebody has just written in, both stay.
 - Each finished piece is printed too, and read again before the measurements go on. If anything was added, reworded or taken out, the sheet gets no print, so the next draw keeps it as an edited one.
 - A draw that fails takes its layers back, unless somebody has already changed the sheet. Then the sheet stays and the failure says so.
-- A sheet somebody moves while it's drawn stays where they put it.
+- A sheet somebody moves while it's drawn stays where they put it, and a failure after that leaves it there.
+- **Anything somebody takes out of an unfinished sheet is theirs.** The clean-up used to remove every layer the draw had made that wasn't in the sheet, which also took a frame somebody had written in and dragged out. Each layer is now noted when it's put in the sheet. One that was put in and is no longer there stays, wherever it went, whether the draw failed or the sheet was deleted. Going by finished pieces alone would still have lost an unfinished row, or one cell of a row.
+- The same rule holds for an empty frame dragged out before older writing arrives, an earlier sheet taken to another page, and an earlier sheet whose replacement was deleted at the last moment.
+- **Two untouched sheets for one component are both replaced, and the result says two.** That sentence is a DRAFT.
 - The extra prints add about 0.15 s to Button's 2,330 layers on the test stand-in.
 
 **DRAFTS for the owner:** every word on the sheet and in the panel, but "Needs an author" and the five statuses.
 
 **Traps.**
-- `main.js` is the file with little room (`size-budget.json`), so everything that needs no Figma runs in the panel. #6291 freed 166 KB there first.
+- `main.js` is the file with little room (`size-budget.json`), so everything that needs no Figma runs in the panel. #6291 freed 1105 KB there first.
 - The release build refuses `node:` anywhere in `main.js`, and minifying turns a property called `node` into it. `targetOf` returns `target` for that reason.
 - Figma puts each new layer on the open page until it is moved, so every layer the drawing makes is listed and taken back if a draw fails (#5821).
 - `RedlineMark` moved to `component-sheet-model.ts`: a type import from `spec-panel.ts` in `messages.ts` pulled that whole file into the studio's stricter typecheck.
