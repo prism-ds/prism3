@@ -178,7 +178,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
     props: [
       { name: 'provider', type: `enum: ${providers.map((p) => `'${p}'`).join(' | ')}`, values: [...providers], required: true, description: 'Which account the button signs in with. The button calls that provider\'s own sign-in, which needs the provider\'s script on the page.' },
       { name: 'style', type: `enum: ${styles.map((s) => `'${s}'`).join(' | ')}`, values: [...styles], required: false, description: `The provider\'s color style, from its own list: ${providers.map((p) => `${RULES[p].name} ${styleList(p)}`).join('; ')}. Unset, the first in the provider\'s list. A style another provider uses is refused.` },
-      { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The height: 36, 44 or 56px at the default density. Small is never under 36px. Give every sign-in button in a group the same size.' },
+      { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The height: 36, 44 or 56px at the default density. In code, small is never under 36px. Give every sign-in button in a group the same size.' },
       { name: 'wording', type: 'string', default: 'continue', required: false, description: `The provider\'s wording, from its own list, translated by the app: ${providers.map((p) => `${RULES[p].name} ${wordingList(p)}`).join('; ')}. The provider\'s name is never translated. A wording the provider does not offer is refused.` },
       { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Fill the column instead of hugging the label. The button never drops under 140px wide.' },
       { name: 'onClick', type: '(event: MouseEvent) => void', required: false, description: 'Called before the provider\'s sign-in starts, for analytics or to set isPending. The sign-in itself is the provider\'s. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don\'t start the sign-in again.' },
@@ -320,7 +320,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         class: 'responsive-layout',
         disposition: 'carried',
         description:
-          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`, and at small it is the larger of `size.sm.height` and 36px, `max()` of the two, so it holds in every mode: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
+          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`, and at small it is the larger of `size.sm.height` and 36px, `max()` of the two, so it holds in every mode: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the size\'s height as the frame\'s minimum, so small\'s is 28px in a mode with its own compact density. In a compact brand it is a fixed 36px instead.',
       },
       {
         class: 'responsive-layout',
@@ -363,7 +363,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         '1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)',
         '2.4.7 Focus Visible (the focus ring outside the provider\'s fill)',
         '2.5.3 Label in Name (the visible wording is the accessible name)',
-        '2.5.8 Target Size (Minimum) (24×24 — in code every size is at least 36px tall at every density, and at least 140px wide)',
+        '2.5.8 Target Size (Minimum) (24×24 — in code every size is at least 36px tall at every density, and at least 140px wide; in the design file, small\'s minimum is 28px in a mode with its own compact density)',
         '4.1.2 Name, Role, Value (a native button)',
       ],
       keyboard: 'Tab reaches the button; Enter or Space starts the provider\'s sign-in.',
@@ -436,7 +436,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         'Owner, 2026-12-22 and 2026-12-26 (#5730): small is at least 36px high, for all three providers, so it clears Apple\'s 30pt minimum in a compact brand, where it was 28. It is a fixed number there, with no token of its own. The words are one size for all three, 14, 14 and 18px at small, medium and large. Before, Apple\'s and Facebook\'s were 12, 14 and 18 and Google\'s 14 throughout. Google says its button can be scaled as needed and should be about as prominent as the others (branding guidelines, read 2026-12-26). Its sides and gap stay 12px and 8px (Q-S14). Apple asks for a title at 43% of the height; the title is now 39, 32 and 32%, and the owner chose this knowing that.',
       ],
       projection: [
-        'In Figma the button\'s fill, edge and label color are plain colors with no variable, and the label has no text property; Google\'s label carries Google Sans Medium directly, not a text style, with its size bound to the variable the label text style\'s size is bound to and its line height at 20/14 of it. In a compact brand a small button\'s minimum height is a fixed 36px, not a variable. A brand that gives only one mode compact density still sees 28px there in Figma as the minimum; in code the rule holds in every mode. The glyph is a provider-logo/provider instance, its height bound and its width from its proportion; on Apple black and Facebook blue its vectors are painted white as a plain color.',
+        'In Figma the button\'s fill, edge and label color are plain colors with no variable, and the label has no text property; Google\'s label carries Google Sans Medium directly, not a text style, with its size bound to the variable the label text style\'s size is bound to and its line height at 20/14 of it. In a compact brand a small button\'s minimum height is a fixed 36px, not a variable. A brand that gives only one mode compact density still sees 28px there in Figma as the minimum; in code the rule holds in every mode. The fixed 36px doesn\'t grow in a mode with its own spacious density either, where the height is 44px. The glyph is a provider-logo/provider instance, its height bound and its width from its proportion; on Apple black and Facebook blue its vectors are painted white as a plain color.',
       ],
     },
   };

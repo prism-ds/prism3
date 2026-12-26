@@ -16,14 +16,20 @@
  *   · `small/compact`   a compact brand's small button moves from its 28px variable to a fixed 36px, the variable taken off, and
  *                        reads back as planned through the update's own ports. Mutations: the number not written, or written before
  *                        the leftover binding is cleared → `small/compact`; `hostPorts`' `styleSize` answering nothing → `words/ports`.
+ *   · `density/…`        a brand that turns compact, then back, on the plugin's own plans for each: small becomes a fixed 36px, then
+ *                        follows its height again; every id and a placed button's words and width are kept. A check run before
+ *                        the theme's own update still sees the change. Mutations: `applyLeastHeight` settling nothing, or the
+ *                        number not written → `density/compact`; the read-back's bound arm out → `density/read back`.
  *   · `words/no style`   a file without the text style says so by name, and still draws the words.
  *
  * SUBJECT: the real executor and the real update. ORACLE: the stand-in's own nodes, against the decision's numbers, typed here.
  */
+import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { componentDefs, applySpacingDensity, diffAnatomy, type HostNode, figmaAnatomySet, planComponentName, planBoundVars, planEffectStyles, planPaintVars, type AnatomyPlan } from '@prism3/engine/components';
 import { makeShim, type Node, type Page } from './component-shim';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
+import { materializeForBrand } from './src/brand-def';
 import { applyUpdate, previewHashOf } from './src/update-apply';
 import { hostPorts, previewUpdate } from './src/update-plan';
 
@@ -49,11 +55,11 @@ const old = plans.map((p) => {
 type PlanNode = AnatomyPlan['root'];
 const planComps = (n: PlanNode): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(planComps)];
 const uniq = (x: string[]): string[] => [...new Set(x)];
-const world = async (built: AnatomyPlan[], styles = Object.keys(STYLE_PX), small = 36) => {
+const world = async (built: AnatomyPlan[], styles = Object.keys(STYLE_PX), small = 36, later: AnatomyPlan[] = []) => {
   const page: Page = { children: [] };
   const api = makeShim({
     page, liveRoot: true, identities: true, scaleConstrained: true, instanceLayers: /^sign-in-button$/,
-    vars: uniq([...[...plans, ...built].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.values(STYLE_PX).map((px) => `core/font/size/${px}`)]),
+    vars: uniq([...[...plans, ...built, ...later].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.values(STYLE_PX).map((px) => `core/font/size/${px}`)]),
     varPx: { 'size/sm/height': small, 'size/md/height': 44, 'size/lg/height': 56 },
     styles, effects: uniq(plans.flatMap((p) => planEffectStyles(p.root))),
     comps: uniq([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root))]),
@@ -138,6 +144,49 @@ console.log('sign-in words — the three providers\' words match in a file that 
   const post = (await previewUpdate(w.host, at)).sets[0]!;
   ok(before === 32 && bad.length === 0 && others.length === 0 && !real(o.misses).length && post.counts.current === 96 && kids(w.set()).flatMap(ids).join() === id,
     `small/compact: 32 small buttons leave their 28px variable for a fixed 36px in place, the rest keep theirs, and a second check finds nothing (${before}; ${bad.length} wrong${bad[0] ? `: ${String(bad[0].minHeight)}, bound to ${bindingOf(bad[0], 'minHeight') ?? 'nothing'}` : ''}; ${real(o.misses)[0] ?? 'no miss'}; ${JSON.stringify(post.counts)})`);
+}
+{
+  // THE BRAND'S DENSITY CHANGES, both ways. The plans are the plugin's own for each brand. 36 and 28 are typed here.
+  const base = (exampleBrands as Record<string, unknown>).prism3 as BrandInput;
+  const plansAt = (density: 'compact' | 'comfortable'): AnatomyPlan[] => figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === ID)!, { ...base, density }), { swapTarget: SWAP_TARGET });
+  const compact = plansAt('compact'), comfortable = plansAt('comfortable');
+  const w = await world(comfortable, undefined, 36, compact);
+  const members = kids(w.set()), before = [String(w.set().id), ...members.flatMap(ids)].join();
+  const NAME = 'provider=google, style=light, size=small, state=rest', member = (): Node => kids(w.set()).find((m) => String(m.name) === NAME)!;
+  const placed = (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[]).find((c) => c.name === NAME)!.createInstance();
+  const words = named(placed, 'label'), WORDS = 'Weiter mit Google';
+  await w.api.loadFontAsync(words.fontName);
+  (words as { characters: string }).characters = WORDS;
+  (placed.resize as (a: number, b: number) => void)(320, 36);
+  const kept = (): boolean => named(placed, 'label') === words && words.characters === WORDS && placed.width === 320 && String((placed.mainComponent as Node).id) === String(member().id);
+  /** Each member whose minimum is not `small`'s at small, and its own token's at the others. */
+  const offHeight = (small: { px?: number; token?: string }): string[] => kids(w.set()).flatMap((m) => {
+    const z = sizeOf(m), token = z === 'small' ? small.token : z === 'medium' ? 'size/md/height' : 'size/lg/height', got = bindingOf(m, 'minHeight');
+    return got === token && (token || m.minHeight === small.px) ? [] : [`${String(m.name)}: ${got ?? `fixed ${String(m.minHeight)}`}`];
+  });
+  ok(members.length === 96 && !real(w.misses).length && !offHeight({ token: 'size/sm/height' }).length, `density/file: a default brand's file, every size on its own height (${offHeight({ token: 'size/sm/height' })[0] ?? real(w.misses)[0] ?? 'right'})`);
+
+  // The variable still reads 36 here, the number the fixed height wants: only the binding tells the two apart.
+  const seen = (await previewUpdate(w.host, [{ def: ID, plans: compact }])).sets[0]!;
+  const heights = seen.changes.filter((c) => c.field === 'minHeight').reduce((k, c) => k + c.members, 0);
+  ok(heights === 32, `density/seen: with the variable still at 36px, the check names the height on all 32 small variants (${heights}; ${seen.changes.filter((c) => c.field === 'minHeight').map((c) => `${c.from} → ${c.to}`)[0] ?? 'not named'})`);
+
+  // The host reports a bound height as its number, which the stand-in file does not, so the read-back is asked directly.
+  const one = compact.find((p) => p.size === 'small')!;
+  const floorOf = (n: object): string | null => diffAnatomy([one], [{ name: planComponentName(one), type: 'COMPONENT', children: [], ...n } as unknown as HostNode], planComponentName, { varName: (id: string) => id, styleName: () => null } as never).find((d) => d.field === 'minHeight')?.actual ?? null;
+  const reads = [floorOf({ minHeight: 36, boundVariables: {} }), floorOf({ minHeight: 36, boundVariables: { minHeight: { id: 'size/sm/height' } } }), floorOf({ minHeight: 28, boundVariables: {} })];
+  ok(reads[0] === null && reads[1]?.startsWith('bound to') === true && reads[2] === '28', `density/read back: a fixed 36 reads right, and a 36 that is still bound or another number does not (${reads.join(' | ')})`);
+
+  const go = async (to: AnatomyPlan[]) => { const t = [{ def: ID, plans: to }], pre = await previewUpdate(w.host, t), out = (await applyUpdate(w.host, w.api, t, previewHashOf(pre))).outcomes[0]!, post = (await previewUpdate(w.host, t)).sets[0]!; return { pre: pre.sets[0]!, out, post }; };
+  for (const [row, to, small, says] of [
+    ['density/compact', compact, { px: 36 }, 'a brand that turns compact gets a fixed 36px at small, bound to nothing'],
+    ['density/back', comfortable, { token: 'size/sm/height' }, 'and back at the default density small follows its height again'],
+  ] as const) {
+    const { pre, out, post } = await go(to), wrong = offHeight(small);
+    ok(!wrong.length && !real(out.misses).length && !pre.blockers.length && !pre.replacements.length && !pre.counts.add && !pre.counts.drop && post.counts.current === 96 && !post.handEdits.length,
+      `${row}: ${says}, in place, and a second check finds nothing to update (${wrong.length} wrong: ${wrong[0] ?? 'none'}; ${real(out.misses)[0] ?? 'no miss'}; ${JSON.stringify(post.counts)})`);
+    ok([String(w.set().id), ...kids(w.set()).flatMap(ids)].join() === before && kept(), `${row} kept: every id, and the placed button's own words and width (${String(words.characters)}, ${String(placed.width)})`);
+  }
 }
 {
   // The read-back sees each half of a follow that did not happen: the binding, then the line.

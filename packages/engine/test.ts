@@ -23613,6 +23613,11 @@ arm: {
         const floors = [...new Set(figmaAnatomySet(si, { swapTarget: 'placeholder' }).map((p) => p.root.minWidth))];
         ok(Number(said?.[1]) === LEAST && floors.length === 1 && Number(said?.[2]) === floors[0],
           `#5730 sign-in target size: the accessibility line states the least height at every density and the width floor (the line: '${line}'; the floor: ${floors.join('/')}px)`);
+        // THE ACCEPTED GAP (owner, 2026-12-26): a mode with its own compact density still has Button's 28px small height in Figma. Each
+        // place that promises 36px says so, or says it speaks of code. Mutation: the gap out of any of the three → this row.
+        const gap = FLOOR_PX.compact!.small!, told = [line, inCode, ...(si.notes?.projection ?? []).filter((n) => n.includes('36px'))];
+        const quiet = told.filter((x) => !x.includes(`${gap}px`)).map((x) => x.slice(0, 50)), size = si.props.find((p) => p.name === 'size')!.description;
+        ok(told.length === 3 && quiet.length === 0 && /In code, small is never under 36px/.test(size), `#5730 sign-in gap: the accessibility line, the code guidance and the notes each say a compact mode still has ${gap}px in Figma, and the size prop speaks of code (${told.length} read; silent: ${quiet.join(' | ') || 'none'}; '${size}')`);
       }
       // #5730 (owner, 2026-12-26) — THE WORDS ARE ONE SIZE FOR EVERY PROVIDER: 14, 14 and 18px, typed here. Read from the Figma
       // emission each brand ships, through the text style each label takes its size from, and in Arabic, where the engine's own
@@ -32357,6 +32362,19 @@ arm: {
         `#3134 provider glyph contrast: every provider-logo/provider/* glyph nested over a literal fill is 3:1 or more against it — walked ${defs} def(s), ${plans} plan(s), ${marks} nested provider logo(s), ${glyphs} provider glyph(s), ${overLiteral} over a literal fill (${bad.slice(0, 6).join(' | ') || 'clean'})`);
     }
 
+    // #5730: the paste executor writes a compact brand's fixed 36px, bound to nothing, and still binds a default brand's.
+    // Mutation: `node.minHeight=n.minHeight` out of `anatomy-paste.ts` → this row.
+    {
+      const sb = componentDefs.find((d) => d.id === 'sign-in-button')!, got: string[] = [];
+      for (const density of ['compact', 'comfortable'] as const) {
+        const def = brandMaterializer({ ...(exampleBrands()['prism3'] as BrandInput), density } as BrandInput)(sb);
+        const plan = figmaAnatomyPlan(def, 'small', { provider: 'apple', style: 'black', state: 'rest' } as never), page: StubPage = { children: [] };
+        await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['provider-logo/provider/apple'], page });
+        const root = page.children.map((x) => x as Record<string, unknown>).find((x) => x.boundVariables && x.minWidth === 140);
+        got.push(`${density}: ${(root?.boundVariables as Record<string, { id?: string } | undefined> | undefined)?.minHeight?.id ?? root?.minHeight}`);
+      }
+      ok(got.join(', ') === 'compact: 36, comfortable: V:size/sm/height', `#5730 paste executor: a small sign-in button is a fixed 36px for a compact brand and follows size.sm.height for a default one (${got.join(', ')})`);
+    }
     // ---- #2343 Q720 A: a payment tile's frame draws its corners and edge through the PASTE executor ----
     // The plugin leg is in test-write-components. Names typed from the decision (the roles held as Q-T1 and Q-T2 on
     // the PR), not read from the plan; a bound weight counts on the scalar or on all four per-side keys (#1332).
