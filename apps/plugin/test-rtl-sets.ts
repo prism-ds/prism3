@@ -6,7 +6,7 @@
  *
  * ACTUAL is what `applyComponentPlan` (the plugin) and the `planSetChunks` scripts (the paste) each leave in a file of
  * their own. EXPECTED is typed here: the sets, the side text and the grip sit on, the pixels a value measured in Arabic
- * comes to, and the property order. The brand is Prism3 with Arabic and all nine components on, and the stand-in gives a
+ * comes to, and the property order. The brand is Prism3 with Arabic and all eleven components on, and the stand-in gives a
  * text style the size and line height that brand's own `script` files carry in the mode in force. The two trees are then
  * compared with each other, which no typed value reads.
  *
@@ -38,9 +38,9 @@ const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor a
 const ARABIC = { collection: 'script', mode: 'arabic' };
 
 /* ── the brand, and what its own files say a text measures in each script ── */
-const NINE = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
+const ELEVEN = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
 const base = structuredClone((exampleBrands as Record<string, BrandInput>).prism3!);
-const brand = { ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: NINE } as BrandInput;
+const brand = { ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ELEVEN } as BrandInput;
 type Var = { name: string; value: unknown };
 const theme = brandTheme(brand);
 const tail = (name: string): string => name.slice(name.indexOf('/') + 1);
@@ -59,7 +59,7 @@ numbers(figmaLayered(theme).dims);
 
 const defs = componentDefs.map(materializerFor(brand));
 const project = (id: string): AnatomyPlan[] => figmaAnatomySet(defs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
-const sets = rtlSets(NINE, defs, { swapTarget: SWAP_TARGET }) as (RtlSet & { plans: AnatomyPlan[] })[];
+const sets = rtlSets(ELEVEN, defs, { swapTarget: SWAP_TARGET }) as (RtlSet & { plans: AnatomyPlan[] })[];
 const nodesOf = (n: FigmaNodePlan): FigmaNodePlan[] => [n, ...n.children.flatMap(nodesOf)];
 const targetsOf = (plans: readonly AnatomyPlan[]): string[] => plans.flatMap((p) => nodesOf(p.root)).flatMap((n) => [n.nestTarget, n.nestPrefer, n.swapTarget].filter((x): x is string => !!x));
 
@@ -130,9 +130,9 @@ for (const s of sets) {
 }
 
 console.log('A. every set is drawn, by both executors');
-const TWELVE = '_rtl/field-label 24, _rtl/field-message 4, _rtl/icon/resize-grip 1, rtl/card-number-field 36, rtl/checkbox-group 6, rtl/checkbox-row 6, rtl/password-field 36, rtl/radio-group 6, rtl/radio-row 6, rtl/select 36, rtl/text-field 36, rtl/textarea 72';
+const FOURTEEN = '_rtl/field-label 24, _rtl/field-message 4, _rtl/icon/resize-grip 1, rtl/card-number-field 36, rtl/checkbox-group 6, rtl/checkbox-row 6, rtl/choice-tile 48, rtl/choice-tile-group 48, rtl/password-field 36, rtl/radio-group 6, rtl/radio-row 6, rtl/select 36, rtl/text-field 36, rtl/textarea 72';
 for (const [who, f] of [['plugin', plugin], ['paste', pasted]] as const) {
-  ok(sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ') === TWELVE, `A ${who}: the twelve sets, 269 variants (${sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ')})`);
+  ok(sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ') === FOURTEEN, `A ${who}: the fourteen sets, 365 variants (${sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ')})`);
   ok(!missed[who].length, `A ${who}: nothing is reported missing${few(missed[who])}`);
 }
 
@@ -184,7 +184,7 @@ const apart = sets.flatMap((s) => {
   const of = (n: Node | undefined): string[] => (n ? walk(n).map(drawn) : []), b = new Map(membersOf(pasted, s).map((m) => [m.name, m]));
   return membersOf(plugin, s).flatMap((m) => { const x = of(m), y = of(b.get(m.name)), at = x.findIndex((l, k) => l !== y[k]); return at < 0 && x.length === y.length ? [] : [`${s.name} ${m.name}: ${x[at]} / ${y[at]}`]; });
 });
-ok(!apart.length, `C the plugin and the paste draw the same 269 members${few(apart)}`);
+ok(!apart.length, `C the plugin and the paste draw the same 365 members${few(apart)}`);
 
 console.log('\nD. the read-back sees each fault');
 {
