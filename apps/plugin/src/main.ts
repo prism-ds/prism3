@@ -61,7 +61,7 @@ import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
-import { applyUpdate, applyVerdict, fallbackLine, otherMisses, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
+import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
@@ -2663,8 +2663,23 @@ const unknownDef = (defId: string, sink: ActionSink): void => {
   postVerdict({ type: 'component-update-result', ok: false, headline: '✗ unknown def', summary: why, lines: [why], causes: [runCause('✗ unknown def', why)] }, sink);
 };
 
+/** #4370 (#4185 B): the raw miss lines the verdict's one line counts: every one to the console, the first REASONS_MAX per
+ *  set to the run log. #4421: and every placed copy that couldn't be kept, all of them to both. */
+const logUpdate = (r: ApplyResult): void => {
+  try {
+    const raw = updateLog(r);
+    for (const x of raw) {
+      if (x.lines.length) console.log(`[prism3] update ${x.set}: ${x.lines.length} misses\n${x.lines.join('\n')}`);
+      if (x.notKept.length) console.log(`[prism3] update ${x.set}: ${x.notKept.length} not kept\n${x.notKept.join('\n')}`);
+    }
+    // Under `components`, where the log files a `component-update-result`: `update` is the panel's summary of a whole run, sent after.
+    if (raw.length) activityLog.annotate('components', raw.map((x) => ({ set: x.set, reasons: x.lines, all: x.notKept })));
+  } catch { /* a reader */ }
+};
+
 const updateComponents = async (defId: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoices | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void> => {
   if (sink === uiSink) updateStopAsked = false;   // #6014: before the first wait, so a Stop pressed while the sets are read is heard
+  let ran: ApplyResult | undefined;
   try {
     // #4476, #3354: the run's one hand-back, from its first projection to its last write, so throttling read while the
     // plans are projected spaces out the apply too. What it says again first is set once there is a reading (`again`).
@@ -2735,6 +2750,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     again = () => { if (last) say(last, true); };
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
     const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
+    ran = r;
     r.refused.push(...refused);
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();
@@ -2771,14 +2787,17 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const fix = await docBlockFixOf(furniture);
     const items = [...furnitureItems(furniture, 'update'), ...[docBlockLine(furniture, 'update', fix)].filter(Boolean)];
     postVerdict({ type: 'component-update-result', ...withRecordRefused(withTemplateWarning(withFurnitureItems(applyVerdict(r), items), furniture, 'update', fix), unsaved), ...(r.publish ? { publish: r.publish } : {}) }, sink);
-    // #4370 (#4185 B): the raw miss lines the verdict's one line counts: every one to the console, the first REASONS_MAX per set to the run log.
-    try {
-      const raw = otherMisses(r);
-      for (const x of raw) console.log(`[prism3] update ${x.set}: ${x.lines.length} misses\n${x.lines.join('\n')}`);
-      if (raw.length) activityLog.annotate('update', raw.map((x) => ({ set: x.set, reasons: x.lines })));
-    } catch { /* a reader */ }
+    logUpdate(r);
   } catch (e) {
     const why = failureDetail(e);
+    // #4421: the file is written by now, so a throw in what follows still says what the update did, as one inside it does.
+    if (ran) {
+      try {
+        postVerdict({ type: 'component-update-result', ...applyVerdict({ ...ran, failed: ran.failed ?? why }) }, sink);
+        logUpdate(ran);
+        return;
+      } catch { /* the bare line below */ }
+    }
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';
     postVerdict({ type: 'component-update-result', ok: false, headline, summary: why, lines: [why], causes: [runCause(headline, why)] }, sink);
   }

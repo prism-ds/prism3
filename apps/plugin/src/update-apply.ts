@@ -305,6 +305,9 @@ export type SetOutcome = {
   carriedNest?: NestTextOutcome;
   /** #5577 — the switches whose default moved and that placed instances kept, with how many. Absent when none. */
   keptDefaults?: KeptDefault[];
+  /** #4421: each placed copy the update could not keep as it was, by name. In `content` too, whose line shows three; the
+   *  console and the run log get them all (`updateLog`), as no later run can name them. */
+  notKept?: string[];
   /** #2831 — what this update broke for library consumers, as its dry run listed it (`breakingOf`). Absent for a set
    *  that is not published, or where nothing broke. */
   breaking?: Breaking[];
@@ -971,7 +974,7 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
   });
 };
 
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -1194,7 +1197,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     if (k) live.deleteComponentProperty?.(k);
     if (k && p.properties.remove.includes(x)) (out.removedProperties ??= []).push(x.name);
   }
-  const keepMisses: string[] = [];
+  // #4421: what the update keeps on placed copies and what it can't, on `out` as each happens: the next run finds the set
+  // already moved and has nothing to say, so whatever ends this one, it is said here or never.
+  opts.began?.(out);
+  const kept = (k: KeptDefault): void => {
+    const same = out.keptDefaults?.find((x) => x.property === k.property && x.value === k.value);
+    if (same) same.instances += k.instances; else if (k.instances) (out.keptDefaults ??= []).push(k);
+  };
+  const missed = (lines: readonly string[]): void => { if (lines.length) { out.content.push(...lines); (out.notKept ??= []).push(...lines); } };
   for (const x of p.properties.edit) {
     const k = keyByBare.get(x.name);
     if (!k || !asChecked(k)) continue;
@@ -1206,8 +1216,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     live.editComponentProperty?.(k, { defaultValue: want });
     if (shown.length) {
       const r = keepShown(p.set, x.name, k, keep!, shown);
-      if (r.kept.instances) (out.keptDefaults ??= []).push(r.kept);
-      keepMisses.push(...r.misses);
+      kept(r.kept);
+      missed(r.misses);
     }
   }
   for (const { name, to } of swaps) {
@@ -1282,10 +1292,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       else if (e) for (const l of [f.edits.changed, f.edits.added]) for (const path of l) e.keep.add(path);
     }
   };
-  // #4421: filled as the pass goes, so a run stopped part-way still says what it kept on placed copies and what it couldn't.
-  // The next run finds the set already switched and has nothing to say. #5577's own misses, from above, go with them.
-  const nested = { kept: [] as KeptDefault[], misses: [] as string[], drawn: (n: unknown): boolean => isLivePanel(n as PNode) || isLiveSpecPanel(n) };
-  const nestedKept = (): void => { if (nested.kept.length) (out.keptDefaults ??= []).push(...nested.kept); out.content.push(...nested.misses, ...keepMisses); };
   let r: ComponentApplyResult;
   try {
     r = await applyComponentPlan(t.plans, api, {
@@ -1299,7 +1305,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
       ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
-      update: { members: work.members, retained: new Set(retained), nested, // With no member to write and none to add, there is nothing a person's edit could meet.
+      update: { members: work.members, retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
       made: madeBefore,
     });
@@ -1308,7 +1314,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   } catch (err) {
     recordMade(live, t.plans, defsBefore, leftover);
     leftOut();
-    nestedKept();
     out.stopped = failureDetail(err);
     try { await recordAgain(); } catch { /* the stop is the failure to report */ }
     // A STOPPED SET COUNTS THE MEMBERS IT FINISHED (#3449). The pass returned nothing, so they are read off the host: a
@@ -1328,7 +1333,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // #5984: the pass adds a missing link on every member, and records only the ones it updated.
   if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
-  nestedKept();
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -1929,7 +1933,13 @@ export const applyUpdate = async (
         await tick?.();
       }
     }
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed } }).finally(() => leaveMembers(marked, t, edits, opts.breathe));
+    let begun: SetOutcome | undefined;
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
+      // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
+      // recorded as built: its checks didn't finish.
+      if (begun?.keptDefaults || begun?.notKept) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
+      throw err;
+    });
     checked.delete(p);
     if (edits.told()) o.meanwhile = edits.told();
     for (const [from, to] of renamesOf(t, p)) renamed.set(from, to);
@@ -2113,6 +2123,12 @@ const unfinishedOf = (o: SetOutcome): { members: string[]; others: string[] } =>
 /** #4370: each set's raw miss lines the verdict's one line stands for, for the console and the run log. */
 export const otherMisses = (r: ApplyResult): { set: string; lines: string[] }[] =>
   r.outcomes.map((o) => ({ set: o.set, lines: unfinishedOf(o).others })).filter((x) => x.lines.length);
+
+/** Each set's raw lines for the console and the run log: its misses (#4370), and every placed copy it couldn't keep (#4421). */
+export const updateLog = (r: ApplyResult): { set: string; lines: string[]; notKept: string[] }[] => {
+  const misses = new Map(otherMisses(r).map((x) => [x.set, x.lines] as const));
+  return r.outcomes.map((o) => ({ set: o.set, lines: misses.get(o.set) ?? [], notKept: o.notKept ?? [] })).filter((x) => x.lines.length || x.notKept.length);
+};
 
 /** #4068 (DRAFT wording for the owner): a part written in the fallback face its component declares. */
 export const fallbackLine = (set: string, f: FontFallback): string =>

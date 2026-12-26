@@ -705,9 +705,9 @@ export type ComponentUpdate = {
   /** Members the plan no longer has, kept in the set and marked deprecated (Q2). The layout pass leaves them
    *  where they are, as it leaves any child it has no cell for, and does not report them as strays. */
   retained?: ReadonlySet<string>;
-  /** #4421: where a nested part's switch the update moved is kept on placed copies (`showingNested`). The caller's own
-   *  lists, so a run that stops part-way still says what it kept and what it couldn't. `drawn`: what Prism3 draws itself. */
-  nested?: { kept: KeptDefault[]; misses: string[]; drawn: (n: unknown) => boolean };
+  /** #4421: where a nested part's switch the update moved is kept on placed copies (`showingNested`). `kept` and `missed`
+   *  are told as each happens, so a run that ends anywhere still says both. `drawn`: what Prism3 draws itself. */
+  nested?: { kept: (k: KeptDefault) => void; missed: (lines: readonly string[]) => void; drawn: (n: unknown) => boolean };
   /** #5890: what a person changes while the pass runs (`run-edits.ts`), holding how each member read as the pass started, and
    *  the members it may add. A member it doesn't hold is never written, and a missing one it may not add was deleted since. */
   during?: { edits: RunEdits; adds: ReadonlySet<string>; /** The set itself, wherever it is now: looked for on its page, one moved meanwhile reads as missing and is built again. */ set?: unknown };
@@ -2386,13 +2386,13 @@ const writeComponentSet = async (
         for (const m of applyNestOverrides(node as Parameters<typeof applyNestOverrides>[0], n.nestOverrides, (name) => { const c = oneComp(name); return c?.id ? String(c.id) : null; }, (name) => (twice(name) ? nestMissAdvice('AMBIGUOUS', name) : null)))
           misses.push(`${n.name}${m}`);
       if (!kept) for (const { prop, key, was, list, unread } of moving) {
-        if (node.componentProperties?.[key]?.value === was) continue;   // the set didn't move, so no copy did
-        nestedKeep!.misses.push(...unread);
+        // The set didn't move, so no copy did. One that can't be read may have, so its copies are kept.
+        try { if (node.componentProperties?.[key]?.value === was) continue; } catch { /* kept below */ }
+        nestedKeep!.missed(unread);
         if (!list.size) continue;
         const r = keepShown(component, `${n.name} ${prop}`, key, was, [...list.keys()], (i) => list.get(i)!);
-        const same = nestedKeep!.kept.find((k) => k.property === r.kept.property && k.value === was);
-        if (same) same.instances += r.kept.instances; else if (r.kept.instances) nestedKeep!.kept.push(r.kept);
-        nestedKeep!.misses.push(...r.misses);
+        nestedKeep!.kept(r.kept);
+        nestedKeep!.missed(r.misses);
       }
       // THE HOST'S PREFERENCE FOR THE NESTED COMPONENT'S DEFAULT ITEMS (#2661, owner decision Q418): Dialog's group has its
       // Cancel swapped to Button.Neutral when the file has it. Once per instance like the overrides, and not onto an

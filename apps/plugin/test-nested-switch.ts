@@ -26,14 +26,19 @@
  *   · the copies not put in order → `placed/follows`;
  *   · a stopped set's misses not printed → `stopped/refused`, `stopped/list refused`; its kept lines not printed → `stopped/refused`;
  *   · `if (changed()) break;` dropped after the copies are read → `set/typed while read`;
- *   · an unread copy named though its set never moved → `set/typed while read`.
+ *   · an unread copy named though its set never moved → `set/typed while read`;
+ *   · a write taken as kept because it didn't throw → `placed/dropped`; the count covering only the last variant → `placed/count`;
+ *   · the log given only what the line shows → `placed/all logged`;
+ *   · the set's own switch read with no `try` after its write → `placed/set unread`;
+ *   · a throw after the set's pass leaving out what became of the copies → `failed/every read`; that set given as built,
+ *     not stopped → `failed/not recorded`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate } from './src/update-plan';
-import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, updateLog, type ApplyHost } from './src/update-apply';
 import { DOC_PANEL_KEY } from './src/doc-panel';
 
 let failed = 0;
@@ -88,7 +93,7 @@ const world = async (plans: AnatomyPlan[]) => {
   const numbers = (m: Kid): string => STEPS.map((s) => String(read(under(m, s)!, 'number'))).join();
   let placed = 0;
   /** A placed copy of `m`. `inside` is the instance it sits in, if any; `within` its parent layer. */
-  const place = (m: Kid, o: { parent?: unknown; follows?: Kid; refuse?: true } = {}) => {
+  const place = (m: Kid, o: { parent?: unknown; follows?: Kid; refuse?: true; drop?: true } = {}) => {
     const id = o.follows ? `I9:9;${String(o.follows.id)}` : `8:${++placed}`;
     const inst = { id, name: `Checkout ${placed}`, type: 'INSTANCE', parent: o.parent ?? { type: 'PAGE', name: 'Page' } } as unknown as Kid;
     const slot = { id: `I${id.replace(/^I/, '')};slot`, name: 'items', type: 'SLOT', parent: inst } as unknown as Kid;
@@ -100,7 +105,7 @@ const world = async (plans: AnatomyPlan[]) => {
       return {
         id: `I${id.replace(/^I/, '')};${String(under(m, s)!.id)}`, name: s, type: 'INSTANCE', parent: slot,
         get componentProperties() { return Object.fromEntries(Object.entries(main().componentProperties as Props).map(([k, p]) => [k, { type: p.type, value: k in mine ? mine[k] : p.value }])); },
-        setProperties: (p: Record<string, unknown>) => { if (o.refuse) throw new Error('in setProperties: refused'); Object.assign(mine, p); },
+        setProperties: (p: Record<string, unknown>) => { if (o.refuse) throw new Error('in setProperties: refused'); if (!o.drop) Object.assign(mine, p); },
       } as unknown as Kid;
     });
     inst.children = [slot];
@@ -109,13 +114,41 @@ const world = async (plans: AnatomyPlan[]) => {
     h.getInstancesAsync = async () => h.copies!;
     return Object.assign(inst, { own });
   };
+  let port = api, file = host;
   const update = async (next: AnatomyPlan[], o: { yieldTo?: () => Promise<void>; handEdits?: 'overwrite' } = {}) => {
     const targets = [{ def: 'steps', plans: next }];
-    const pre = await previewUpdate(host, targets);
-    const res = await applyUpdate(host, api, targets, previewHashOf(pre), { ...(o.handEdits ? { choices: { handEdits: o.handEdits } } : {}), ...(o.yieldTo ? { yieldTo: o.yieldTo, chunk: 1 } : {}) });
+    const pre = await previewUpdate(file, targets);
+    const res = await applyUpdate(file, port, targets, previewHashOf(pre), { ...(o.handEdits ? { choices: { handEdits: o.handEdits } } : {}), ...(o.yieldTo ? { yieldTo: o.yieldTo, chunk: 1 } : {}) });
     return { pre: pre.sets[0]!, res, said: applyVerdict(res).lines };
   };
-  return { members, lines, numbers, place, update, misses: built.misses };
+  /** From here on the next call of one of Figma's own async reads throws, if `when` says so. */
+  const failRead = (when: () => boolean): { at: string } => {
+    const hit = { at: '' };
+    const failing = (k: string, real: (...a: unknown[]) => unknown) => async (...a: unknown[]): Promise<unknown> => {
+      if (!hit.at && when()) { hit.at = k; throw new Error(`in ${k}: refused`); }
+      return real(...a);
+    };
+    const over = <T extends object>(o: T): T => new Proxy({}, {
+      has: (_, k) => k in o,
+      get: (_, k) => {
+        const real = (o as Record<string | symbol, unknown>)[k];
+        if (k === 'variables') return over(real as object);
+        return typeof real === 'function' && /Async$/.test(String(k)) ? failing(String(k), (...a) => real.apply(o, a)) : real;
+      },
+    }) as T;
+    [port, file] = [over(api), over(host)];
+    const each = (n: Kid): void => {
+      const x = n as unknown as Record<string, unknown>;
+      for (const k of ['getMainComponentAsync', 'getInstancesAsync', 'setTextStyleIdAsync', 'setEffectStyleIdAsync', 'setReactionsAsync']) {
+        const real = x[k];
+        if (typeof real === 'function') Object.defineProperty(n, k, { configurable: true, value: failing(k, (...a) => real.apply(n, a)) });
+      }
+      (n.children ?? []).forEach(each);
+    };
+    members().forEach(each);
+    return hit;
+  };
+  return { members, lines, numbers, place, update, failRead, misses: built.misses };
 };
 const every = (xs: string[], want: string): boolean => xs.length === 4 && xs.every((x) => x === want);
 const KEPT = (n: number): string => `steps: ${n} placed ${n === 1 ? 'instance keeps' : 'instances keep'} "step3 connector" on. New ones start with it off.`;
@@ -234,6 +267,48 @@ const shutSwitch = (c: Kid): (() => void) => {
   ok(x.lines(blind) === 'on,on,off' && x.lines(next) === 'on,on,on' && !applyVerdict(y.res).ok && y.said.some((l) => /1 field still differs/.test(l) && l.includes('steps instance "Checkout 1": step3 connector could not be kept on (Error: in get_componentProperties: not loaded)')) && y.said.includes(KEPT(1)),
     `#4421 placed/unread switch: a copy whose switch can't be read is named, and the next is kept (${y.said.join(' | ').slice(0, 300)})`);
 
+  // Figma takes the write and drops it, with no error: not kept, whatever the call said.
+  const d = await world(BEFORE);
+  const [dropped, took] = [d.place(d.members()[0], { drop: true }), d.place(d.members()[0])];
+  const e = await d.update(NOW);
+  ok(d.lines(dropped) === 'on,on,off' && d.lines(took) === 'on,on,on' && !applyVerdict(e.res).ok && e.said.includes(KEPT(1)) && e.said.some((l) => l.includes('steps instance "Checkout 1": step3 connector could not be kept on')),
+    `#4421 placed/dropped: a write Figma drops without an error is named, not counted as kept (${e.said.join(' | ').slice(0, 300)})`);
+
+  // The count is the whole set's, not one variant's.
+  const c = await world(BEFORE);
+  const both = c.members().flatMap((v) => [c.place(v), c.place(v)]);
+  const f = await c.update(NOW);
+  ok(both.length === 8 && both.every((x) => c.lines(x) === 'on,on,on') && f.said.includes(KEPT(8)),
+    `#4421 placed/count: two copies on each of 4 variants are counted as 8, on one line (${f.said.join(' | ').slice(0, 300)})`);
+
+  // Six refused: the line shows three, and the log every one.
+  const six = await world(BEFORE);
+  for (let k = 0; k < 6; k++) six.place(six.members()[0], { refuse: true });
+  const h = await six.update(NOW);
+  const logged = updateLog(h.res).find((x) => x.set === 'steps')?.notKept ?? [];
+  const NOT = (k: number): string => `steps instance "Checkout ${k}": step3 connector could not be kept on (Error: in setProperties: refused)`;
+  ok(JSON.stringify(logged) === JSON.stringify([1, 2, 3, 4, 5, 6].map(NOT)) && h.said.some((l) => l.includes('6 fields still differ') && l.includes(NOT(3)) && !l.includes(NOT(4)) && l.endsWith('; ….')),
+    `#4421 placed/all logged: of six refused copies the line shows three as before, and the log names all six (${logged.length}; ${h.said.find((l) => /still differ/.test(l))?.slice(0, 120)})`);
+
+  // The set's own switch won't read once it is written: whether it moved isn't known, so its copies are kept.
+  const q = await world(BEFORE);
+  const own = under(q.members()[0], 'step3')!;
+  const mine = q.place(q.members()[0]);
+  const real = own.setProperties as (p: object) => void;
+  let undo = (): void => undefined;
+  own.setProperties = (v: object) => {
+    real.call(own, v);
+    // The copy goes on following the set, whose own reads throw from here.
+    const now = { ...(own.componentProperties as Props) };
+    const step = under(mine, 'step3')!, its = mine.own.get('step3')!;
+    Object.defineProperty(step, 'componentProperties', { configurable: true, get: () => Object.fromEntries(Object.entries(now).map(([k, x]) => [k, { type: x.type, value: k in its ? its[k] : x.value }])) });
+    if (keyOf(own, 'connector') in v) undo = shutSwitch({ children: [own] } as unknown as Kid);
+  };
+  const w4 = await q.update(NOW);
+  undo();
+  ok(q.lines(q.members()[0]) === 'on,on,off' && q.lines(mine) === 'on,on,on' && !applyVerdict(w4.res).ok,
+    `#4421 placed/set unread: the set's own switch can't be read once it is written, and its copy still keeps its line (${q.lines(mine)}; ${w4.said.join(' | ').slice(0, 300)})`);
+
   const p = await world(BEFORE);
   const free = p.place(p.members()[0]);
   ok((under(p.members()[0], 'step3')!.setProperties as (x: object) => void)({ [keyOf(under(p.members()[0], 'step3')!, 'connector')]: false }) === undefined && p.lines(free) === 'on,on,off',
@@ -309,6 +384,30 @@ const shutSwitch = (c: Kid): (() => void) => {
   const r = await w.update(NOW);
   ok(w.lines(second) === 'on,on,on' && r.said.some((l) => /stopped \(.*getInstancesAsync/.test(l)) && r.said.some((l) => l.includes(NAMED)),
     `#4421 stopped/list refused: Figma refusing the next variant's copies stops the run, which still names the one it refused before (${r.said.join(' | ').slice(0, 400)})`);
+}
+
+/* ── a read that fails once the set is written ─────────────────────────────────────────────────────────── */
+{
+  // Every one of Figma's async reads after the first copy is lost, failed in turn: the run may stop there, or go on, and
+  // either way names the copy. A throw outside the set's own pass is `failed`, with what was done listed below it.
+  const silent: string[] = [], at = new Set<string>();
+  let reads = 0, threw = 0, built = 0;
+  for (let k = 1; k <= 400; k++) {
+    const w = await world(BEFORE);
+    const no = w.place(w.members()[0], { refuse: true });
+    w.place(w.members()[0]);
+    let n = 0;
+    const hit = w.failRead(() => w.lines(no) === 'on,on,off' && ++n === k);
+    const r = await w.update(NOW);
+    if (!hit.at) break;
+    reads++;
+    at.add(hit.at);
+    if (r.res.failed) threw++;
+    if (r.res.failed && Object.keys(ledgerAfter(r.res.outcomes, () => ({}) as never)).length) built++;
+    if (!r.said.some((l) => l.includes('steps instance "Checkout 1": step3 connector could not be kept on')) || !r.said.includes(KEPT(1)) || updateLog(r.res)[0]?.notKept.length !== 1) silent.push(`read ${k}, ${hit.at}: ${r.said.join(' | ').slice(0, 300)}`);
+  }
+  ok(reads >= 4 && threw >= 1 && !silent.length, `#4421 failed/every read: with each of the ${reads} reads after the copy was lost failed in turn (${[...at].join(', ')}; ${threw} ended the run), the result names the copy and says what it kept (${silent.length} silent: ${silent[0] ?? 'none'})`);
+  ok(threw >= 1 && built === 0, `#4421 failed/not recorded: a set whose checks didn't finish isn't recorded as built (${built} of ${threw})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
