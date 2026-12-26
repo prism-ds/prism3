@@ -2854,7 +2854,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   ok(!ej.error && verdictOf(ej)?.headline === "Not saved — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again." && /generate-only/.test(String(dataOf(ej).error)),
     `set-override/engine-refused: "${verdictOf(ej)?.headline ?? ej.error?.code}"`);
   putBrand(stored);
-  await toUi({ type: 'due-request', input: stored, seq: 7 });
+  await toUi({ type: 'due-request', input: stored, seq: 7, unsaved: false });
 
   // busy: a confirmed write waits on no running Theme write; a preview is never refused. The words name Theme (#3718).
   const BUSY = 'Apply theme is already running. Try again when it finishes.';

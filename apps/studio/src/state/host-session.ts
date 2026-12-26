@@ -20,7 +20,7 @@
  */
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import type { IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
+import type { BrandMoved, IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
@@ -126,6 +126,9 @@ export interface HostSession {
    *  else holds made the collisions listed). Posted back with the new choices, so the earlier list is not asked again.
    *  It comes from the refusal itself and goes with the list: nothing is kept past it. */
   readonly collisionsChosen: CollisionChoices | null;
+  /** #6009: the panel's last apply was refused because the file's brand changed, and the person has not chosen yet; `null`
+   *  otherwise. Cleared as `collisions` is. */
+  readonly brandMoved: BrandMoved | null;
   /** The state of the Build-Button-set write (#483) — same shape, its own slot, for the same reason
    *  `applyState` is not `seedOutcome`: two actions, two buttons, two verdicts. A component build cannot
    *  report into the theme write's pill without claiming something about the variables it never touched,
@@ -345,6 +348,7 @@ export const initialHostSession = (): HostSession => ({
   applyState: null,
   collisions: null,
   collisionsChosen: null,
+  brandMoved: null,
   componentState: null,
   componentUpdate: null,
   componentLatest: null,
@@ -503,7 +507,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'apply-result':
       // A bad result opens its own detail; a clean one closes whatever was open, whose counts would
       // otherwise sit beside a pill that has just been replaced.
-      return { ...s, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen };
+      return { ...s, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok ? null : m.brandMoved };
     case 'component-result': {
       // The progress clears with the verdict, so a next build's first render cannot show this run's fraction.
       // S8.2 (G9): the verdict that answers the panel's own pending build is recorded against the set it posted.

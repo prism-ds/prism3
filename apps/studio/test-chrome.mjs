@@ -32202,6 +32202,13 @@ try {
   await page.waitForFunction(() => window.__m.some((m) => m.type === 'due-request' && m.modesWere?.deal), null, WAIT).catch(() => {});
   const after = await page.evaluate(() => JSON.stringify(window.__m.filter((m) => m.type === 'due-request').at(-1)?.modesWere ?? null));
   ok(after === '{"deal":["sale"]}', `#5828 written: after the run, a second rename is from the name that run wrote (${after})`);
+  // #6009: Replace it is a Theme write too. Mutation: `earlierModeNames()` dropped from the replacement's post → this arm.
+  await page.evaluate(() => { window.__m = []; });
+  await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'Nothing was written.', lines: ['Nothing was written.'], brandMoved: { loadable: true } });
+  await hooks.click(page.locator('[data-p3="brand-moved-replace"]'), WAIT);
+  await page.waitForFunction(() => window.__m.some((m) => m.type === 'apply-theme'), null, WAIT).catch(() => {});
+  const replaced = await page.evaluate(() => { const m = window.__m.find((x) => x.type === 'apply-theme'); return JSON.stringify([m?.replace ?? null, m?.modesWere ?? null]); });
+  ok(replaced === '[true,{"deal":["sale"]}]', `#5828 #6009 replaced: Replace it carries the name the file has for a renamed mode (${replaced})`);
   ok(errors.length === 0, `#5828: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
 } catch (e) {
   ok(false, `#5828: the case stopped — ${stopped(e)}`);

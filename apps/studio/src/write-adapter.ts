@@ -26,6 +26,8 @@ import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugi
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
+/** #6009: a refused apply whose file holds another brand by now; `loadable` when this build can read that one. */
+export type BrandMoved = { readonly loadable: boolean };
 /** The person's choice for each collision, by key (#1909, Q112 A). */
 export type CollisionChoices = Readonly<Record<string, 'skip' | 'rename'>>;
 
@@ -40,6 +42,8 @@ export type HostMessage =
   // `chosen` (the review of #3518): with `collisions`, the choices that apply already used, posted back with the new ones;
   // `null` when it used none, without `collisions`, or malformed.
   | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
+      /** #6009: refused because the file's brand changed since this panel last read or wrote it; null otherwise. */
+      brandMoved: BrandMoved | null;
       /** #5828: what became of the modes the post named (`messages.ts`); absent when nothing was written, or the host didn't say. */
       modes?: 'written' | 'part' }
   // `causes` (#3326): why the run is not clean, as the writer sent it (`Cause`); `null` from a host that sends none, or a
@@ -128,7 +132,8 @@ export type HostMessage =
   // theme in this file" from "a theme is here", and #721's three outcomes need that told apart
   // from `ok`. Deriving it by parsing `summary` would make the UI depend on the host's prose.
   | { kind: 'seed-info'; ok: boolean; summary: string; present: boolean; failed: number }
-  | { kind: 'restore-input'; input: unknown }
+  /** `sent` (#6009): the number the host sent it under after open, which `postBrandTaken` answers with. */
+  | { kind: 'restore-input'; input: unknown; sent?: number }
   | { kind: 'restore-input-error'; message: string }
   // #1197 — the host read the file and found NO brand blob. Distinct from `restore-input` not
   // arriving, which is what absence used to look like, and distinct from `seed-info`'s
@@ -149,7 +154,7 @@ export type HostMessage =
   | { kind: 'spec-page'; defs: readonly string[]; leads: readonly string[] }
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
-  | { kind: 'saved-input'; input: unknown; error: string | null }
+  | { kind: 'saved-input'; input: unknown; error: string | null; sent?: number }
   // Q5976.4.5 — the work kept on this computer for this file (`ok` false when some could not be read), and what the last keep kept.
   | { kind: 'kept-edits'; file: string; session: string; ok: boolean; sets: readonly unknown[] }
   | { kind: 'edits-kept'; kept: 'all' | 'no-review' | 'none' }
@@ -248,7 +253,7 @@ export interface HostCommit {
    *  payload is the `BrandInput` — the main thread rebuilds the write plan + runs the executor,
    *  reusing #108 verbatim. Typed loosely (`unknown`) here to avoid a web→engine type import in
    *  the DOM layer; the plugin bridge + main thread carry the real `BrandInput` type. */
-  postTheme(input: unknown, collisions?: CollisionChoices, modesWere?: ModesWere): void;
+  postTheme(input: unknown, collisions?: CollisionChoices, modesWere?: ModesWere, replace?: boolean): void;
   /** Ask the host to materialise one component set onto the canvas (#483; Figma only, no-op on web,
    *  which has no canvas to build onto).
    *
@@ -329,6 +334,8 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
+  /** #6009: tell the host the panel shows the brand it sent under this number (`brand-taken`). Figma only; inert on the web. */
+  postBrandTaken(sent: number): void;
   /** Q5976.4.5: keep this session's unsaved work on this computer for this file, and let the answered offers go. Inert on the
    *  web, which keeps the brand in the browser (`saving.ts`). */
   keepEdits(own: Readonly<Record<string, unknown>>, gone: readonly string[]): void;
@@ -340,8 +347,8 @@ export interface HostCommit {
    *  brand (#3023 Q701 B). Figma only; inert on the web. */
   requestFileSets(input: unknown, seq: number): void;
   /** #3081 Q810 A: the badge's live recount against `input`, the brand the panel holds (`due-request`), answered with
-   *  the same `seq`. Figma only; inert on the web. */
-  requestDue(input: unknown, seq: number, modesWere?: ModesWere): void;
+   *  the same `seq`. `unsaved` (#6009): whether `input` holds edits since the last save or load. Figma only; inert on the web. */
+  requestDue(input: unknown, seq: number, unsaved: boolean, modesWere?: ModesWere): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
    *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
   postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
@@ -451,6 +458,8 @@ const panelSetsOf = (v: unknown): { set: string; name: string; n: number }[] | n
   Array.isArray(v) ? v.filter((x): x is { set: string; name: string; n: number } => rec(x) && typeof x.set === 'string' && typeof x.name === 'string'
     && typeof x.n === 'number' && Number.isInteger(x.n) && x.n > 0).map((x) => ({ set: x.set, name: x.name, n: x.n })) : null;
 const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGroupsOf(v); return g ? { groups: g } : {}; };
+
+const sentOf = (v: unknown): { sent?: number } => (Number.isInteger(v) && (v as number) > 0 ? { sent: v as number } : {});
 
 /** The INBOUND wire shape is the plugin's own `MainToUi` (#1840), imported as a TYPE like `UiToMain` above.
  *
@@ -735,7 +744,8 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
 const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
-    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
+    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -868,7 +878,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // and then report its knobs as unrecoverable — inventing a limitation from a missing field.
   // `failed` (S11) defaults 0 when omitted or malformed: the drawer then says the contract failed without a count.
   'seed-info': (m) => ({ kind: 'seed-info', ok: !!m.ok, summary: String(m.summary ?? ''), present: !!m.present, failed: Number.isInteger(m.failed) && (m.failed as number) > 0 ? m.failed as number : 0 }),
-  'restore-input': (m) => (m.input ? { kind: 'restore-input', input: m.input } : null),
+  'restore-input': (m) => (m.input ? { kind: 'restore-input', input: m.input, ...sentOf(m.sent) } : null),
   'restore-input-empty': () => ({ kind: 'restore-input-empty' }),
   'restore-input-reading': () => ({ kind: 'restore-input-reading' }),
   // #2879. Validated at the boundary like every count here. A library message with nothing confirmed reads as
@@ -938,7 +948,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
   'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str), leads: Array.isArray(m.leads) ? (m.leads as unknown[]).filter(str) : [] } : null),
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
-  'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
+  'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null, ...sentOf(m.sent) }),
   // Q5976.4.5. The panel checks each set before it offers it (`state/kept-work.ts`).
   'kept-edits': (m) => ({ kind: 'kept-edits', file: str(m.file) ? m.file : '', session: str(m.session) ? m.session : '', ok: m.ok === true, sets: Array.isArray(m.sets) ? m.sets : [] }),
   'edits-kept': (m) => ({ kind: 'edits-kept', kept: m.kept === 'all' || m.kept === 'no-review' ? m.kept : 'none' }),
@@ -1017,10 +1027,11 @@ export const toHostMessage = (data: unknown): HostMessage | null => {
  *  main thread via `parent.postMessage` and listens for the main thread's replies. */
 const figmaCommit = (): HostCommit => ({
   isFigma: true,
-  postTheme(input, collisions, modesWere) {
+  postTheme(input, collisions, modesWere, replace) {
     // `input` is `unknown` at this seam (see `postTheme`), so it is cast to the wire's `BrandInput` here. The choices
     // (#1909) ride only when there are some, so a plain Apply posts exactly what it did before.
     const msg: ApplyTheme = collisions && Object.keys(collisions).length ? { type: 'apply-theme', input: input as ApplyTheme['input'], collisions: { ...collisions } } : { type: 'apply-theme', input: input as ApplyTheme['input'] };
+    if (replace) msg.replace = true;   // #6009: "Replace it"
     if (modesWere) msg.modesWere = modesWere;
     post(msg);
   },
@@ -1095,8 +1106,8 @@ const figmaCommit = (): HostCommit => ({
   requestFileSets(input, seq) {
     post({ type: 'file-sets-request', input: input as ApplyTheme['input'], seq });
   },
-  requestDue(input, seq, modesWere) {
-    post({ type: 'due-request', input: input as ApplyTheme['input'], seq, ...(modesWere ? { modesWere } : {}) });
+  requestDue(input, seq, unsaved, modesWere) {
+    post({ type: 'due-request', input: input as ApplyTheme['input'], seq, unsaved, ...(modesWere ? { modesWere } : {}) });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
@@ -1149,6 +1160,9 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
+  postBrandTaken(sent) {
+    post({ type: 'brand-taken', sent });
+  },
   keepEdits(own, gone) {
     post({ type: 'keep-edits', own, gone });
   },
@@ -1194,6 +1208,7 @@ const webCommit = (): HostCommit => ({
   requestManifest() {/* no file on web (#4469) */},
   requestSpecPage() {/* no file on web (#4881) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
+  postBrandTaken() {/* no file on web (#6009) */},
   keepEdits() {/* the browser keeps the brand (`saving.ts`) */},
   requestFileSets() {/* no file on web (#2909) */},
   requestDue() {/* no file on web (#3081) */},

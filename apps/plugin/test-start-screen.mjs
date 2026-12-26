@@ -852,6 +852,148 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await page.close();
 }
 
+// ── §4d — the file's brand changed under an open panel (#6009) ─────────────────────────────────────────
+// `main.ts` stops an Update file whose brand would go back over a teammate's or an agent's, and answers with `brandMoved`
+// (`test-brand-moved.ts` holds that half). Here is the panel's half: the choice it opens, what each button posts, and that
+// an edit made by hand is never lost unsaid. EXPECTED: typed brands and messages.
+// Mutations that fail here BY NAME: `load` calling `resetWith(null)` → `#6009 panel: Load asks the host`; `replace` posting
+// no `replace` → `#6009 panel: Replace it posts`; the `loadAsked` branch dropped → `#6009 panel: an unreadable brand`;
+// `unsaved` not sent → `#6009 panel: the recount says`; the `dueTimer` clause of `late` dropped → `#6009 panel: an agent's brand`.
+console.log("\n4d. The file's brand changed under the panel: load it or replace it (#6009)");
+{
+  const { page, errors } = await openPanel();
+  const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
+  const DLG = '[data-p3="brand-moved-dialog"]';
+  const REFUSED = { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'Nothing was written.', lines: ['Nothing was written.'], brandMoved: { loadable: true } };
+  const TEAM = { ...REF_LEGACY_BRAND, id: 'teammate-brand' };
+  const reads = (want) => page.waitForFunction((w) => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes(w), want, { timeout: 4000 }).then(() => true, () => false);
+  const posts = (type) => page.evaluate((t) => window.__p6009.filter((m) => m.type === t), type);
+  const clear = () => page.evaluate(() => { window.__p6009 = []; });
+  const nudge = async () => {
+    const r = page.locator(SLIDER).first(), was = await r.inputValue();
+    await r.press(Number(await r.evaluate((el) => el.max)) <= Number(was) ? 'ArrowLeft' : 'ArrowRight');
+    await page.waitForFunction(([sel, v]) => document.querySelector(sel)?.value !== v, [SLIDER, was], { timeout: 5000 }).catch(() => {});
+    return r.inputValue();
+  };
+  const dueSays = async () => { await page.waitForFunction(() => window.__p6009.some((m) => m.type === 'due-request'), null, { timeout: 4000 }).catch(() => {}); return (await posts('due-request')).at(-1)?.unsaved; };
+  await page.evaluate(() => { window.__p6009 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && !m.kind) window.__p6009.push(JSON.parse(JSON.stringify(m))); }); });
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await reads('restored-brand');
+  const clean = await dueSays();
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await hooks.need(page, SLIDER);
+  const v0 = await page.locator(SLIDER).first().inputValue();
+  await clear();
+  const v1 = await nudge();
+  const dirty = await dueSays();
+  ok(clean === false && dirty === true, `#6009 panel: the recount says whether the panel holds unsaved edits (as loaded ${clean}, after an edit ${dirty})`);
+  await post(page, REFUSED);
+  await hooks.need(page, DLG);
+  const d = await page.evaluate((sel) => { const e = document.querySelector(sel); return { modal: e.getAttribute('aria-modal'), inside: e.contains(document.activeElement), text: e.textContent, buttons: [...e.querySelectorAll('.p3-bardlg-foot button')].map((b) => b.textContent) }; }, DLG);
+  ok(d.modal === 'true' && d.inside && /Nothing was written/.test(d.text) && JSON.stringify(d.buttons) === JSON.stringify(['Cancel', 'Replace it', "Load the file's brand"]),
+    `#6009 panel: the refusal opens a modal choice with focus in it (${JSON.stringify(d.buttons)}, modal ${d.modal}, focus ${d.inside})`);
+  await clear();
+  await page.keyboard.press('Escape');
+  const shut = await page.locator(DLG).count();
+  ok(shut === 0 && (await posts('apply-theme')).length === 0 && (await posts('saved-input-request')).length === 0, `#6009 panel: Escape closes it and asks for nothing (${shut} open)`);
+  await post(page, REFUSED);
+  await hooks.click(page.locator('[data-p3="brand-moved-replace"]'));
+  await page.waitForFunction(() => window.__p6009.some((m) => m.type === 'apply-theme'), null, { timeout: 4000 }).catch(() => {});
+  const rep = await posts('apply-theme');
+  ok(rep.length === 1 && rep[0].replace === true && !!rep[0].input && (await page.locator(DLG).count()) === 0, `#6009 panel: Replace it posts the brand on screen, marked as a replacement (${JSON.stringify(rep.map((m) => ({ replace: m.replace, id: m.input?.id })))})`);
+  await post(page, REFUSED);
+  await hooks.click(page.locator('[data-p3="brand-moved-load"]'));
+  await page.waitForFunction(() => window.__p6009.some((m) => m.type === 'saved-input-request'), null, { timeout: 4000 }).catch(() => {});
+  const asks = (await posts('saved-input-request')).length;
+  await post(page, { type: 'saved-input', input: null, error: 'unreadable' });
+  await page.waitForSelector(DLG, { timeout: 4000 }).catch(() => {});
+  const un = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .p3-bardlg-foot button`)].map((b) => b.textContent), DLG);
+  const still = await page.locator(SLIDER).first().inputValue().catch(() => null);
+  const tookNone = (await posts('brand-taken')).length;
+  ok(JSON.stringify(un) === JSON.stringify(['Cancel', 'Replace it']) && still === v1 && tookNone === 0, `#6009 panel: an unreadable brand loads nothing, and the choice stays without Load (${JSON.stringify(un)}, slider ${v1} → ${still}, ${tookNone} taken)`);
+  if (un.length) await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
+  await post(page, REFUSED);
+  await hooks.click(page.locator('[data-p3="brand-moved-load"]'));
+  await post(page, { type: 'saved-input', input: TEAM, sent: 7 });
+  const loaded = await reads('teammate-brand');
+  const took = await posts('brand-taken');
+  ok(took.length === 1 && took[0].sent === 7, `#6009 panel: once the file's brand is on screen, the host is told so (${JSON.stringify(took.map((m) => m.sent))})`);
+  const undo = page.locator('[data-p3="undo-reset"]');   // Load goes through Reset, so its Undo is Reset's (#5866)
+  await undo.waitFor({ timeout: 4000 }).catch(() => {});
+  const offered = await undo.count();
+  if (offered) await hooks.click(undo);
+  const back = await reads('restored-brand');
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await hooks.need(page, SLIDER);
+  const v2 = await page.locator(SLIDER).first().inputValue();
+  ok(asks === 1 && loaded && offered === 1 && back && v2 === v1, `#6009 panel: Load asks the host for the file's brand, shows it, and Undo brings the edits back (asked ${asks}, loaded ${loaded}, undo ${offered}, slider ${v1} → ${v2}, opened at ${v0})`);
+  // An agent's brand lands within the recount's wait after an edit, which the host has not heard of. The edit stays, and
+  // the strip offers the file's brand.
+  const [v3, strip] = await page.evaluate(async ([sel, m]) => {
+    const r = document.querySelector(sel);
+    const to = Number(r.value) >= Number(r.max) ? Number(r.min) : Number(r.max);
+    r.value = String(to); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true }));
+    window.postMessage({ pluginMessage: m }, '*');
+    await new Promise((res) => setTimeout(res, 600));
+    const e = document.querySelector('[data-p3="error-bar"]');
+    return [document.querySelector(sel)?.value === String(to), e?.checkVisibility() ? e.textContent : ''];
+  }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
+  ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 1, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+{
+  // An imported brand, unedited, in a file that holds none: the person's work, so the recount calls it unsaved.
+  // MUTATION: the `import` clause dropped from the recount → this arm, by name.
+  const { page } = await openPanel();
+  await page.evaluate(() => { window.__due6009 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due6009.push(m.unsaved); }); });
+  await post(page, { type: 'restore-input-empty' });
+  await waitStart(page, true);
+  await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), resolve(REPO, 'packages/engine/examples/harbor.design.md'));
+  await waitStart(page, false);
+  await page.waitForFunction(() => window.__due6009.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const said = await page.evaluate(() => window.__due6009);
+  ok(said.length > 0 && said.at(-1) === true, `#6009 panel: an imported brand the file doesn't hold is unsaved (${JSON.stringify(said)})`);
+  await page.close();
+}
+
+// ── §4d, on Start — an agent writes a brand before anything is chosen (#6009, #6310) ───────────────────
+// The file was empty, so Start shows; the agent's `apply-theme` lands and the host sends its brand. These hold what the
+// panel does TODAY. What it should do, and what it should say, is Q-ST1 and Q-ST2 on #6310, the owner's; an answer moves
+// them. EXPECTED: typed brands and text.
+// Mutations that fail here BY NAME: `late` true on Start (`firstRun()`) → `#6310 nothing chosen`; `draft.paste` emptied as
+// Start opens → `#6310 something typed`; `late` asking `userActed()` after the boot read too → `#6310 an example picked`.
+console.log('\n4d, on Start. An agent writes a brand before anything is chosen (#6009, #6310)');
+{
+  const AGENT = { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 };
+  const onStart = async (act) => {
+    const { page, errors } = await openPanel();
+    await page.evaluate(() => { window.__p6310 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'brand-taken') window.__p6310.push(m.sent); }); });
+    await post(page, { type: 'restore-input-empty' });
+    const shown = await waitStart(page, true);
+    await act(page);
+    await post(page, AGENT);
+    await page.waitForFunction(() => window.__p6310.length > 0, null, { timeout: 4000 }).catch(() => {});
+    const at = await page.evaluate(() => ({ start: !!document.querySelector('[data-p3="review-page"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent, place: document.querySelector('[data-p3="frame"]')?.dataset.place, taken: window.__p6310 }));
+    return { page, errors, at, opened: shown && !at.start && at.brand === 'agent-brand' && at.place === 'color-palettes' && JSON.stringify(at.taken) === '[1]' };
+  };
+  const a = await onStart(async () => {});
+  ok(a.opened, `#6310 nothing chosen: the agent's brand opens on Theme in place of Start, and the host is told (${JSON.stringify(a.at)})`);
+  ok(a.errors.length === 0, `no console errors (${a.errors[0] ?? 'none'})`);
+  await a.page.close();
+  const b = await onStart(async (p) => { await openPaste(hooks, p); await hooks.fill(p.locator('[data-p3="start-paste"]'), 'half a brief'); await hooks.fill(p.locator('[data-p3="start-hex"]'), '#12ab34'); });
+  await hooks.click(b.page.locator('[data-p3="rail-start"]'));
+  await waitStart(b.page, true);
+  await openPaste(hooks, b.page);
+  const kept = [await b.page.locator('[data-p3="start-paste"]').inputValue(), await b.page.locator('[data-p3="start-hex"]').inputValue()];
+  ok(b.opened && JSON.stringify(kept) === '["half a brief","#12ab34"]', `#6310 something typed: the agent's brand opens too, and what was typed is still on Start (${JSON.stringify(b.at)}, ${JSON.stringify(kept)})`);
+  await b.page.close();
+  const c = await onStart(async (p) => { await hooks.click(p.locator('[data-p3="start-example"]').first()); await waitStart(p, false); });
+  ok(c.opened, `#6310 an example picked, with no edits: the agent's brand takes its place (${JSON.stringify(c.at)})`);
+  await c.page.close();
+}
+
 // ── §4e — a Theme edit in an added brand's mode, in the panel (#5734, owner option B) ─────────────
 // The panel bundles the Studio's own store and pages; this holds its copy. EXPECTED typed here: the two mode names, the
 // chosen tempo and its label's hook. What the panel would write is read from the `apply-theme` message Update file posts.

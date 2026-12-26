@@ -50,6 +50,8 @@ export type UiToMain =
     /** #1909 (Q112 A): the person's Skip or Rename for each collision the last refusal named, keyed as that refusal's
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
     collisions?: Record<string, 'skip' | 'rename'>;
+    /** #6009: the person's "Replace it" for the brand the last refusal's `brandMoved` was about, and for no later one. */
+    replace?: true;
     /** #5828: for each custom mode renamed or added in the panel, the names its Figma mode can have, newest first, so Theme
      *  renames that one (`resolveModes`): none for a mode added since. Absent when every mode has its own. Never stored. */
     modesWere?: Readonly<Record<string, readonly string[]>> }
@@ -224,6 +226,9 @@ export type UiToMain =
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }
+  /** #6009: the panel put on screen a brand the host sent it after open (`saved-input`, `restore-input`), by its number. Only then
+   *  is that the brand the panel knows: one it refused, or held behind a fresh edit, it doesn't, so the next Theme write asks. */
+  | { type: 'brand-taken'; sent: number }
   /** Q5976.4.5 (owner decision A, 2026-12-23): the panel's unsaved work, sent as the person works, to keep on this computer
    *  for this file: this session's own, by key, and the keys of the offers that have been answered (`kept-edits.ts`). Nothing in the file is written.
    *  Never refused by the run guard. Answered with `edits-kept` when what was kept changes. */
@@ -237,8 +242,9 @@ export type UiToMain =
   | { type: 'file-sets-request'; input?: BrandInput; seq?: number }
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
-   *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
-  | { type: 'due-request'; input?: BrandInput; seq: number; /** #5828: as `apply-theme` carries it. */ modesWere?: Readonly<Record<string, readonly string[]>> }
+   *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. `unsaved` (#6009): whether
+   *  `input` holds edits since the last save or load, as Reset reads it (`canReset`), so an agent's Theme never lands on them. */
+  | { type: 'due-request'; input?: BrandInput; seq: number; unsaved?: boolean; /** #5828: as `apply-theme` carries it. */ modesWere?: Readonly<Record<string, readonly string[]>> }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -566,7 +572,10 @@ export type MainToUi =
     /** #1909, the review of #3518: with `collisions`, the choices this apply already used, when a choice (a Rename onto a
      *  name someone else holds) made the collisions listed. The panel posts them back with the new choices, so it never
      *  asks the earlier list again. Absent when the apply used none. */
-    chosen?: Record<string, 'skip' | 'rename'> }
+    chosen?: Record<string, 'skip' | 'rename'>;
+    /** #6009: refused because the file's brand changed since this panel last read or wrote it, so the panel can offer to
+     *  load that brand (`loadable`: this build can read it) or replace it. The panel's refusal only. */
+    brandMoved?: { loadable: boolean } }
   /** #3394: the agent link's `set-override`. `preview`: a `confirm: false` call, which writes nothing (`ok` when no change is
    *  refused). Otherwise a write, `applied` when the Theme write ran and stored the brand. Its own kind and its own Activity
    *  row, "Color override" (Q3394.7 A), never Theme's `apply-result`. `lines`: one per change, before → after, or one per
@@ -774,7 +783,7 @@ export type MainToUi =
    *  file's shared-data. The UI loads it wholesale so it opens on the persisted brand, not defaults.
    *  Sent only when a trusted blob exists (genuine absence → not sent → UI keeps defaults; a
    *  stored-but-untrusted blob sends `restore-input-error` below instead, never this). */
-  | { type: 'restore-input'; input: BrandInput }
+  | { type: 'restore-input'; input: BrandInput; /** #6009: what `brand-taken` answers with; none at open. */ sent?: number }
   /** Boot knob-rehydration found NOTHING (#1197): the file's shared-data holds no brand blob at all.
    *
    *  Absence used to be sent as silence — `restoreToUi` posted nothing and the UI kept its defaults —
@@ -856,7 +865,7 @@ export type MainToUi =
   | { type: 'spec-page'; defs: readonly string[]; leads?: readonly string[] }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
-  | { type: 'saved-input'; input: BrandInput | null; error?: string }
+  | { type: 'saved-input'; input: BrandInput | null; error?: string; sent?: number }
   /** Q5976.4.5: the work an earlier session kept on this computer for this file, newest first, sent once on `ui-ready`
    *  after the restore's answer. `ok` is false when some of it could not be read. `file` is this
    *  file's name, and `session` begins the keys this session keeps its own work under. */

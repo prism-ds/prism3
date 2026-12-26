@@ -43,6 +43,7 @@ import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type A
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
+import type { BrandMovedLend } from './shell/brand-moved';
 import { withEarlier } from './state/collisions';
 import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
@@ -465,7 +466,12 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
-  if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
+  if (m.kind === 'saved-input' && resetAsked) {
+    const saved = savedFrom(m.input), load = loadAsked;
+    resetAsked = loadAsked = false;
+    // #6009: "Load the file's brand", when this build can't take it: the choice again, without Load. Never the last load.
+    if (load && !saved) { setHost({ brandMoved: { loadable: false } }); hostChanged(); } else { resetWith(saved); if (saved && !lastError && m.sent) commit.postBrandTaken(m.sent); }
+  }
   // Q5976.4.5: the work kept on this computer for this file, and whether the last keep was kept.
   if (PRISM3_HOST === 'figma' && m.kind === 'kept-edits') { keptRead = m; notRead = !m.ok; }
   if (PRISM3_HOST === 'figma' && m.kind === 'edits-kept') { keptNow = m.kept; syncErrorBar(); }
@@ -506,17 +512,19 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // no longer boot's, by identity) or edited the placeholder, the file's brand would replace their work: it is held
   // instead (`heldRestore`), and the strip offers to load it. Only the boot read is held: a restore the host sends later
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
-  const late = effect === 'loadBrand' && m.kind === 'restore-input' && !bootRestoreSeen && userActed();
+  // #6009: and held too, when it lands on an edit the host has not heard of yet (its recount is still waiting to go).
+  const late = effect === 'loadBrand' && m.kind === 'restore-input' && (bootRestoreSeen ? dueTimer !== null && canReset(brandState, provenance, lastApplied) : userActed());
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
   // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
   // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
   // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
   // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
   if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
-  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
+  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
     loadBrand(storedInput(m.input), { kind: 'file' });
+    if (m.sent && !lastError) commit.postBrandTaken(m.sent);   // #6009
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
     else if (migrated) { migratedNote = migrated; syncErrorBar(); }
   }
@@ -1130,6 +1138,7 @@ const mountView = (view: RootView): void => {
         // the rail, beside Help (DRAFT placement, the owner's call).
         report: reportLend,
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
+        brandMoved: PRISM3_HOST === 'figma' ? brandMovedLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
         remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids),
           startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(), readSaved: () => commit.readSaved(), keepLeft: (own, gone) => commit.keepRemap(own, gone),
@@ -1251,6 +1260,8 @@ let undoBy: 'load' | 'reset' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
  *  before it lands supersedes it (`replaceWorking`). */
 let resetAsked = false;
+/** #6009: and it was asked as "Load the file's brand". */
+let loadAsked = false;
 /** #4808: the plugin's last save, which Reset is measured against (`canReset`): seeded by the boot read of the file's
  *  brand (loaded or held) and by a host restore, through `savedFrom`; moved by each successful Apply (`applyPosted` is the
  *  brand an Apply out posted; its `apply-result` keeps it only when it is ok) and by a reset, to the brand it read. Null
@@ -1314,7 +1325,7 @@ const replaceWorking = (put: () => void): void => {
   loading = true;
   undoLoad = null;
   if (PRISM3_HOST === 'figma') { book.replaced(); undoAside = null; }
-  resetAsked = false;
+  resetAsked = false; loadAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces
@@ -2065,6 +2076,8 @@ let bootRestoreSeen = false;
 let heldRestore: BrandInput | null = null;
 /** #4206: the migration note for the held brand, shown once it loads; and the note for the brand on screen. */
 let heldMigrated: Message | null = null;
+/** #6009: the held brand's number, which the host is told once it loads; 0 for the boot read. */
+let heldSent = 0;
 let migratedNote: Message | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
 /** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
@@ -2086,7 +2099,11 @@ const takeHeldRestore = (): void => {
 const heldRestoreLoaded = (): void => {
   heldRestore = null;
   if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
-  else if (heldMigrated) migratedNote = heldMigrated;
+  else {
+    if (heldMigrated) migratedNote = heldMigrated;
+    if (heldSent) commit.postBrandTaken(heldSent);
+  }
+  heldSent = 0;
   heldMigrated = null;
   syncErrorBar();
 };
@@ -2108,7 +2125,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), undefined, earlierModeNames()); modesLanded = modesPosted();
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null, brandMoved: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), undefined, earlierModeNames()); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2118,9 +2135,20 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all, earlierModeNames()); modesLanded = modesPosted();
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null, brandMoved: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all, earlierModeNames()); modesLanded = modesPosted();
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
+};
+/** #6009 (choice 1 A): the file's brand changed under this panel, so Update file stopped. Load reads the file's brand as
+ *  Reset does, with its Undo; Replace runs the apply again for the brand the refusal was about; Cancel leaves both. */
+const brandMovedLend: BrandMovedLend = {
+  read: () => host.brandMoved,
+  load: () => { setHost({ brandMoved: null }); hostChanged(); resetAsked = true; loadAsked = true; commit.requestSavedInput(); },
+  replace: () => {
+    if (applyBusy()) return;
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null, brandMoved: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), undefined, earlierModeNames(), true); modesLanded = modesPosted();
+  },
+  cancel: () => { setHost({ brandMoved: null }); hostChanged(); },
 };
 /** Prune stale: a dry run first, whose count the confirm dialog shows (#1521). */
 const runPrune = (): void => {
@@ -2489,7 +2517,9 @@ const recountDue = (): void => {
   dueTimer = setTimeout(() => {
     dueTimer = null;
     if (!liveShown()) return;
-    commit.requestDue(posted(), ++dueSeq, earlierModeNames());
+    commit.requestDue(posted(), ++dueSeq,
+      // #6009: an imported brand in a file that holds none is the person's work too, edited or not.
+      canReset(brandState, provenance, lastApplied) || (!lastApplied && provenance.origin.kind === 'import'), earlierModeNames());
   }, DUE_DEBOUNCE_MS);
 };
 /** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before

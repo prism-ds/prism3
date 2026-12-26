@@ -65,7 +65,7 @@
     { "file": "test-scan-scope.ts", "floor": 13 },
     { "file": "test-remap-found.ts", "floor": 19 },
     { "file": "test-remap-rows.ts", "floor": 26 },
-    { "file": "test-collisions.ts", "floor": 22 },
+    { "file": "test-collisions.ts", "floor": 25 },
     { "file": "test-name-refs.ts", "floor": 460 },
     { "file": "test-voice-copy.ts", "floor": 35 },
     { "file": "test-canonical-names.ts", "floor": 28 },

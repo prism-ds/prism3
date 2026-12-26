@@ -61,6 +61,7 @@ import { mountUpdateFile, type UpdateFileLend } from './update-file';
 import { mountReport, type ReportLend } from './report';
 import { REPORT_COPY } from '../state/report';
 import { mountCollisions, type CollisionsLend } from './collisions';
+import { mountBrandMoved, type BrandMovedLend } from './brand-moved';
 import type { StatusLend } from '../state/status-strip';
 import { aboutFoot, modeControl, modeLabel, verdictButton, type TokenList } from './preview';
 import { mountActivity, type ActivityLend } from './activity';
@@ -245,6 +246,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly report: ReportLend | null;
   /** #1909: the collision choice a refused Apply Theme opens, or null where there is no Figma file. */
   readonly collisions: CollisionsLend | null;
+  /** #6009: the choice an Update file opens when the file's brand changed under the panel, or null as above. */
+  readonly brandMoved: BrandMovedLend | null;
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
   /** #5563: Remap's reads and its scan, or null where there is no Figma file. */
@@ -509,6 +512,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   const minimize = host === 'figma' ? hook(h('div', 'p3-agent-slot p3-min-slot'), 'rail-minimize') : null;
   const update = PRISM3_HOST === 'figma' && opts.updateFile ? mountUpdateFile(opts.updateFile, cleanups, activity, opts.status?.read ?? null) : null;
   const collisions = PRISM3_HOST === 'figma' && opts.collisions ? mountCollisions(opts.collisions, cleanups) : null;
+  const brandMoved = PRISM3_HOST === 'figma' && opts.brandMoved ? mountBrandMoved(opts.brandMoved, cleanups) : null;
   const exportPage = hook(h('div', 'p3-export-host'), 'export-host');
   /** #5095 S2: the token a Color › Contrast link asked for, read once as the Tokens area mounts. */
   let tokenTarget: string | null = null;
@@ -567,6 +571,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   if (report) root.append(report.layer);
   // #1909: over Update file's, since a refused theme step can open it while that run ends.
   if (collisions) root.append(collisions.layer);
+  if (brandMoved) root.append(brandMoved.layer);
   // #5210: the window layer after every other layer. The drawer holds inert what comes before its own layer, which was
   // this one too, so a start window open with the drawer was unreachable: drawn over it and inert.
   root.append(layer);
