@@ -284,7 +284,8 @@ fold; `lint-emission-version.ts` fails it by name. The same holds for `CONTRACT_
 **One number moves with the code; check the open PRs.** (`ARTIFACT_FLOOR` in `verify.ts` no longer
 does: it is a floor that growth leaves alone, #3698 R3. A PR that lowers it should say why.) `EXECUTOR_REVISION`
 (`apps/plugin/src/executor-revision.ts`) must rise when the component executor's code moves
-(`apps/plugin/lint-executor-revision.ts`). Look at the other open PRs: two PRs that each
+(`apps/plugin/lint-executor-revision.ts`). A PR that only adds a component needs no number (#5976): the gate
+proves that no existing one changed, and its output says `a pure addition`. Look at the other open PRs: two PRs that each
 raise it to the same value collide on merge, and the second needs a merge-time bump. Say so
 in the review.
 
