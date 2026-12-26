@@ -10,8 +10,8 @@
  * result.
  *
  * WHAT IS REAL. The guide's text, the command, and both halves of the release build: `ui.html` in an iframe, as Figma
- * holds it, posting to `main.js`, which writes. WHAT STANDS IN for Figma is the repo's two in-memory hosts, `FileShim`
- * for variables and styles and the component shim for the nodes. Steps 2 and 6 are Figma's own controls, so no part of
+ * holds it, posting to `main.js`, which writes. WHAT STANDS IN for Figma is the repo's two in-memory hosts, joined
+ * as one empty file in `empty-file.ts`. Steps 2 and 6 are Figma's own controls, so no part of
  * this presses them; what step 6 looks for in the file is read off the host.
  *
  * THE GUIDES' PICTURES (#5983) are moments of this run, listed in `guide-pictures.ts` with the words each one shows. Every run
@@ -34,13 +34,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInThisContext } from 'node:vm';
 import { chromium, type Page } from 'playwright';
-import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
-import { makeShim } from './component-shim';
-import { FileShim } from './file-shim';
+import { emptyFile } from './empty-file';
 import { PICTURES } from './guide-pictures';
-import { SWAP_TARGET } from './src/build-deps';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
@@ -106,76 +103,10 @@ if (failed) finish(); // Nothing below can say more than that the build is missi
 
 /* ── the host: an empty Figma file ───────────────────────────────────────────────────────────────────────────────── */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const pages: any[] = [];
-const leave = (c: any): void => { const kids = c.parent?.children; const i = kids ? kids.indexOf(c) : -1; if (i >= 0) kids.splice(i, 1); };
-const mkPage = (divider: boolean): any => {
-  const p = {
-    id: `PAGE:${pages.length + 1}`, name: divider ? '---' : '', type: 'PAGE', isPageDivider: divider, children: [] as any[],
-    appendChild(c: any) { leave(c); this.children.push(c); c.parent = this; },
-    insertChild(at: number, c: any) { leave(c); c.parent = this; this.children.splice(at, 0, c); },
-    findOne(f: (n: any) => boolean) { return this.children.find(f) ?? null; },
-  };
-  pages.push(p);
-  return p;
-};
-const first = mkPage(false);
-first.name = 'Page 1';
-const plans = componentDefs.flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
-const nodes: any = makeShim({
-  vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
-  styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
-  effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true,
-});
-Object.assign(nodes.currentPage, { name: 'Page 1', selection: [] });   // an empty file has nothing selected, which Start's scan row reads
-const file: any = new FileShim();
-file.faces = ['Inter', 'Roboto Mono'].flatMap((family) => ['Thin', 'Light', 'Regular', 'Medium', 'Semi Bold', 'Bold', 'Extra Bold', 'Black']
-  .flatMap((style) => [style, style === 'Regular' ? 'Italic' : `${style} Italic`]).map((style) => ({ family, style })));
-const kept = new Map<string, string>();
-Object.defineProperty(nodes.root, 'children', { get: () => pages });
-const put = (at: number, p: any): void => { const i = pages.indexOf(p); if (i >= 0) pages.splice(i, 1); pages.splice(Math.max(0, Math.min(at, pages.length)), 0, p); };
-Object.assign(nodes.root, {
-  name: 'Untitled', type: 'DOCUMENT', insertChild: put, appendChild: (p: any) => put(pages.length, p),
-  getSharedPluginData: (ns: string, k: string) => kept.get(`${ns}:${k}`) ?? '',
-  setSharedPluginData: (ns: string, k: string, v: string) => { kept.set(`${ns}:${k}`, v); },
-  getSharedPluginDataKeys: (ns: string) => [...kept.keys()].filter((x) => x.startsWith(`${ns}:`)).map((x) => x.slice(ns.length + 1)),
-  getPluginData: (k: string) => kept.get(k) ?? '', setPluginData: (k: string, v: string) => { kept.set(k, v); },
-});
-/** What the component shim lays a node out by, on the variable the theme step wrote: matched by name, past the namespace. */
-const local = (name: string): string => name.slice(name.indexOf('/') + 1);
-const laidOut = new Map<string, any>((await nodes.variables.getLocalVariablesAsync()).map((v: any) => [local(v.name), v]));
-const variables = new Proxy(file, { get: (t, k) => {
-  if (k === 'setBoundVariableForPaint') return nodes.variables[k];
-  if (k === 'getVariableByIdAsync') return async (id: string) => t.vars.find((v: any) => v.id === id) ?? null;
-  if (k === 'getVariableCollectionByIdAsync') return async (id: string) => t.collections.find((c: any) => c.id === id) ?? null;
-  if (k === 'createVariable') return (...a: any[]) => {
-    const v = t.createVariable(...a);
-    const twin = laidOut.get(local(v.name));
-    if (twin) { v.resolveForConsumer = twin.resolveForConsumer; v.value = twin.value; }
-    return v;
-  };
-  return typeof t[k] === 'function' ? t[k].bind(t) : t[k];
-} });
-const stored = new Map<string, unknown>();
+const { figma, pages, file, ui } = await emptyFile();
 let toPanel: (m: unknown) => void = () => undefined;
-const ui: any = { postMessage: (m: unknown) => toPanel(m), onmessage: null, resize: () => undefined };
-const own: any = {
-  variables, ui, showUI: () => undefined, notify: () => ({ cancel: () => undefined }), on: () => undefined, off: () => undefined, editorType: 'figma',
-  clientStorage: { getAsync: async (k: string) => stored.get(k), setAsync: async (k: string, v: unknown) => { stored.set(k, v); },
-    deleteAsync: async (k: string) => { stored.delete(k); }, keysAsync: async () => [...stored.keys()] },
-  createPage: () => mkPage(false), createPageDivider: () => mkPage(true), setCurrentPageAsync: async () => undefined,
-  createComponent: () => nodes.createComponentFromNode(nodes.createFrame()),
-  loadFontAsync: async (f: any) => { await file.loadFontAsync(f); await nodes.loadFontAsync(f); }, listAvailableFontsAsync: () => file.listAvailableFontsAsync(),
-  teamLibrary: { getAvailableLibraryVariableCollectionsAsync: async () => [] },
-};
-for (const k of ['Effect', 'Paint', 'Grid', 'Text']) {
-  own[`create${k}Style`] = () => file[`create${k}Style`]();
-  own[`getLocal${k}StylesAsync`] = () => file[`getLocal${k}StylesAsync`]();
-}
-Object.assign(globalThis, {
-  __html__: '',
-  figma: new Proxy({}, { get: (_t, k) => (k in own ? own[k] : nodes[k]), has: (_t, k) => k in own || k in nodes, set: (_t, k, v) => { (k in own ? own : nodes)[k] = v; return true; } }),
-});
+ui.postMessage = (m: unknown) => toPanel(m);
+Object.assign(globalThis, { __html__: '', figma });
 // The build's own console lines are telemetry.
 console.log = console.warn = console.error = () => undefined;
 process.on('unhandledRejection', (e) => { ok(false, 'the plugin raised nothing', String((e as Error)?.stack ?? e).slice(0, 600)); finish(); });
