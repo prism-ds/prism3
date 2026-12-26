@@ -10707,7 +10707,7 @@ arm: {
 
     // The contract the two existing groups share, by name; the mode is on the group alone (Q3102.3 A).
     const names = (id: string) => componentDefs.find((d) => d.id === id)!.props.map((p) => p.name);
-    const SHARED = ['label', 'items', 'value', 'defaultValue', 'onChange', 'name', 'required', 'size', 'validation', 'validationMessage', 'disabled'];
+    const SHARED = ['label', 'description', 'items', 'value', 'defaultValue', 'onChange', 'name', 'required', 'size', 'validation', 'validationMessage', 'disabled'];
     const missing = ['choice-tile-group', 'radio-group', 'checkbox-group'].flatMap((id) => SHARED.filter((n) => !names(id).includes(n)).map((n) => `${id}.${n}`));
     ok(missing.length === 0 && JSON.stringify(names('choice-tile-group').filter((n) => !SHARED.includes(n))) === JSON.stringify(['selectionMode', 'columns']),
       `#3102 choice-tile-group props: Radio.Group's and Checkbox.Group's, plus selectionMode and columns${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`);
@@ -30279,6 +30279,7 @@ arm: {
       // #5843: the groups' own description, the same 12/12/14 steps.
       { def: checkboxGroup, part: 'description', axes: { size: 2 } },
       { def: radioGroup, part: 'description', axes: { size: 2 } },
+      { def: componentDefs.find((d) => d.id === 'choice-tile-group')!, part: 'description', axes: { size: 2 } }, // #6509
       // TWO, and not a collapse: `switch-row` declares `size: [small, medium]` only, on its brief's own
       // words ("switches rarely warrant a large"). Two values, two styles — full discrimination over
       // a shorter ladder, which is why the authored number is the right oracle and "one per declared
@@ -43958,6 +43959,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
 // corpus brand's emitted tree, never the def's own keys (docs/34). The spaces are read at every density, which must not
 // move them. Mutations: the switch on by default → `#5843 hidden`; `description-end` on `space.0` → `#5843 spacing`;
 // `description.medium.text` on `type.body.sm.default` → `#5843 size`; the description after `items` → `#5843 order`.
+//
+// #6509 (owner decision 12 A on #5905): the choice tile group takes the same one, at 48 members. The same mutations fail
+// there as `#6509 …`. Its own 8px gap sits between its parts, where the row groups' is 0, so the text has 8px above it
+// and the 8px it adds comes on top of the 8px already before the tiles. That gap may not move: every placed group has it.
 {
   type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; visible?: boolean; visibleProp?: string; textStyle?: string; textAutoResize?: string; layoutAlign?: string; paints?: { fills?: string } };
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
@@ -43968,20 +43973,22 @@ const bannerWithHuggingBody = (): ComponentDef => {
     return parseFloat(String(v)) * (String(v).endsWith('rem') ? 16 : 1);
   };
   const SIZE_PX: Record<string, number> = { small: 12, medium: 12, large: 14 };
-  const ABOVE_PX = 4, BELOW_PX = 8;
+  const BELOW_PX = 8;
+  // Def, issue, members, the group's own gap, and the padding above the text.
+  const GROUPS = [['checkbox-group', '#5843', 6, 0, 4], ['radio-group', '#5843', 6, 0, 4], ['choice-tile-group', '#6509', 48, 8, 0]] as const;
   const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f));
   const trees = brands.map((f) => [f.replace('.tokens.json', ''), treeOf(JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8')))] as const);
-  for (const id of ['checkbox-group', 'radio-group']) {
+  for (const [id, ISSUE, MEMBERS, GAP_PX, PAD_PX] of GROUPS) {
     const def = componentDefs.find((d) => d.id === id)!;
     const offSize: string[] = [], offSpace: string[] = [], offInk: string[] = [], offHidden: string[] = [], offOrder: string[] = [];
     let measured = 0;
     for (const density of ['compact', 'comfortable', 'spacious'] as const) {
       const plans = figmaAnatomySet(applySpacingDensity(def, density), { swapTarget: 'FPO' });
-      ok(plans.length === 6, `#5843 members: ${id} still projects 6 members at ${density} (${plans.length})`);
+      ok(plans.length === MEMBERS, `${ISSUE} members: ${id} still projects ${MEMBERS} members at ${density} (${plans.length})`);
       for (const p of plans) {
         const size = p.size ?? (p.coord as Record<string, string>).size, status = (p.coord as Record<string, string>).status;
         const root = p.root as PN, cell = root.children.find((c) => c.name === 'descriptionCell'), text = cell?.children.find((c) => c.name === 'description');
-        const where = `${density} ${size}/${status}`;
+        const where = `${density} ${planComponentName(p)}`;
         const order = root.children.map((c) => c.name).join(' ');
         const want = `label descriptionCell items${status === 'error' ? ' message' : ''}`;
         if (order !== want) offOrder.push(`${where}: [${order}], want [${want}]`);
@@ -43992,23 +43999,23 @@ const bannerWithHuggingBody = (): ComponentDef => {
           const v = (n: PN | undefined, k: string): number => (n?.bound?.[k] ? px(tree, at(tree, n.bound[k].replace(/\//g, '.'))) : NaN);
           const type = px(tree, at(tree, `type.${(text?.textStyle ?? '').replace(/\//g, '.')}`)?.$value?.fontSize);
           if (type !== SIZE_PX[size]) offSize.push(`${brand} ${where}: ${type}px, want ${SIZE_PX[size]}`);
-          // The group's own gap must be 0, or it would add to both spaces.
-          if (v(cell, 'paddingTop') !== ABOVE_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== 0)
-            offSpace.push(`${brand} ${where}: ${v(cell, 'paddingTop')}px above, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${ABOVE_PX} / ${BELOW_PX} / 0 / 0`);
+          // The group's own gap adds to both spaces, so it is held too.
+          if (v(cell, 'paddingTop') !== PAD_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== GAP_PX)
+            offSpace.push(`${brand} ${where}: ${v(cell, 'paddingTop')}px above, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${PAD_PX} / ${BELOW_PX} / 0 / ${GAP_PX}`);
         }
         if (text?.textAutoResize !== 'HEIGHT' || text?.layoutAlign !== 'STRETCH' || cell?.layoutAlign !== 'STRETCH') offOrder.push(`${where}: the description does not fill the group and wrap (${text?.textAutoResize}, ${text?.layoutAlign}, ${cell?.layoutAlign})`);
       }
     }
     const say = (off: string[]): string => (off.length ? ` — OFF: ${off.slice(0, 3).join('; ')}` : '');
-    ok(trees.length >= 5 && measured === 18 * trees.length, `#5843: ${id} is measured in every member, density and corpus brand (${measured}, ${trees.length} brands)`);
-    ok(offSize.length === 0, `#5843 size: ${id}'s description is 12/12/14px, one step under its label${say(offSize)}`);
-    ok(offSpace.length === 0, `#5843 spacing: ${id}'s description has 4px above it and adds 8px below, at every density${say(offSpace)}`);
-    ok(offInk.length === 0, `#5843 ink: ${id}'s description is in the secondary text color${say(offInk)}`);
-    ok(offHidden.length === 0, `#5843 hidden: ${id}'s description is off by default, its space with it${say(offHidden)}`);
-    ok(offOrder.length === 0, `#5843 order: ${id} holds the label, the description, the options, then the message, and the description wraps${say(offOrder)}`);
-    ok(/lists the description first, then the message/.test(def.accessibility.aria ?? ''), `#5843 aria: ${id} says the description comes before the error in aria-describedby`);
+    ok(trees.length >= 5 && measured === 3 * MEMBERS * trees.length, `${ISSUE}: ${id} is measured in every member, density and corpus brand (${measured}, ${trees.length} brands)`);
+    ok(offSize.length === 0, `${ISSUE} size: ${id}'s description is 12/12/14px, one step under its label${say(offSize)}`);
+    ok(offSpace.length === 0, `${ISSUE} spacing: ${id}'s description has ${PAD_PX + GAP_PX}px above it and adds 8px below, at every density${say(offSpace)}`);
+    ok(offInk.length === 0, `${ISSUE} ink: ${id}'s description is in the secondary text color${say(offInk)}`);
+    ok(offHidden.length === 0, `${ISSUE} hidden: ${id}'s description is off by default, its space with it${say(offHidden)}`);
+    ok(offOrder.length === 0, `${ISSUE} order: ${id} holds the label, the description, the options, then the message, and the description wraps${say(offOrder)}`);
+    ok(/lists the description first, then the message/.test(def.accessibility.aria ?? ''), `${ISSUE} aria: ${id} says the description comes before the error in aria-describedby`);
   }
-  // ONLY THE TWO GROUPS: the label every field nests offers no description, so none of its hosts can show one.
+  // ONLY THE GROUPS: the label every field nests offers no description, so none of its hosts can show one.
   const label = componentDefs.find((d) => d.id === 'field-label')!;
   const labelProps = planSetProperties(figmaAnatomySet(label, { swapTarget: 'FPO' })).map((p) => p.name);
   ok(!labelProps.some((n) => /description/i.test(n)) && !label.props.some((p) => p.name === 'description'), `#5843 groups only: field-label has no description (${labelProps.join(', ')})`);
