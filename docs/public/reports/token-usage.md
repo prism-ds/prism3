@@ -3146,13 +3146,14 @@ Type: cubicBezier. Bound by 1 component(s).
 
 ### `motion.preset.press.duration`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.press` | (not drawn) | — |
 | button-destructive | `motion.press` | (not drawn) | — |
 | button-neutral | `motion.press` | (not drawn) | — |
+| flush-icon-button | `motion.press` | (not drawn) | — |
 | icon-button | `motion.press` | (not drawn) | — |
 | icon-button-destructive | `motion.press` | (not drawn) | — |
 | icon-button-neutral | `motion.press` | (not drawn) | — |
@@ -3162,13 +3163,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.press.duration-reduced`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.press-reduced` | (not drawn) | — |
 | button-destructive | `motion.press-reduced` | (not drawn) | — |
 | button-neutral | `motion.press-reduced` | (not drawn) | — |
+| flush-icon-button | `motion.press-reduced` | (not drawn) | — |
 | icon-button | `motion.press-reduced` | (not drawn) | — |
 | icon-button-destructive | `motion.press-reduced` | (not drawn) | — |
 | icon-button-neutral | `motion.press-reduced` | (not drawn) | — |
@@ -3178,13 +3180,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.press.easing`
 
-Type: cubicBezier. Bound by 9 component(s).
+Type: cubicBezier. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.press-easing` | (not drawn) | — |
 | button-destructive | `motion.press-easing` | (not drawn) | — |
 | button-neutral | `motion.press-easing` | (not drawn) | — |
+| flush-icon-button | `motion.press-easing` | (not drawn) | — |
 | icon-button | `motion.press-easing` | (not drawn) | — |
 | icon-button-destructive | `motion.press-easing` | (not drawn) | — |
 | icon-button-neutral | `motion.press-easing` | (not drawn) | — |
@@ -3194,13 +3197,14 @@ Type: cubicBezier. Bound by 9 component(s).
 
 ### `motion.preset.state.duration`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.state` | (not drawn) | — |
 | button-destructive | `motion.state` | (not drawn) | — |
 | button-neutral | `motion.state` | (not drawn) | — |
+| flush-icon-button | `motion.state` | (not drawn) | — |
 | icon-button | `motion.state` | (not drawn) | — |
 | icon-button-destructive | `motion.state` | (not drawn) | — |
 | icon-button-neutral | `motion.state` | (not drawn) | — |
@@ -3210,13 +3214,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.state.duration-reduced`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.state-reduced` | (not drawn) | — |
 | button-destructive | `motion.state-reduced` | (not drawn) | — |
 | button-neutral | `motion.state-reduced` | (not drawn) | — |
+| flush-icon-button | `motion.state-reduced` | (not drawn) | — |
 | icon-button | `motion.state-reduced` | (not drawn) | — |
 | icon-button-destructive | `motion.state-reduced` | (not drawn) | — |
 | icon-button-neutral | `motion.state-reduced` | (not drawn) | — |
@@ -3226,13 +3231,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.state.easing`
 
-Type: cubicBezier. Bound by 9 component(s).
+Type: cubicBezier. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.state-easing` | (not drawn) | — |
 | button-destructive | `motion.state-easing` | (not drawn) | — |
 | button-neutral | `motion.state-easing` | (not drawn) | — |
+| flush-icon-button | `motion.state-easing` | (not drawn) | — |
 | icon-button | `motion.state-easing` | (not drawn) | — |
 | icon-button-destructive | `motion.state-easing` | (not drawn) | — |
 | icon-button-neutral | `motion.state-easing` | (not drawn) | — |
@@ -4608,9 +4614,11 @@ Declared, not drawn: `color.icon.secondary`
 
 ### flush-icon-button
 
-37 token(s); 120 design-file member(s).
+43 token(s); 120 design-file member(s).
 
-`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.subtle-fill.hover`, `color.interactive.primary.subtle-fill.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
+`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.subtle-fill.hover`, `color.interactive.primary.subtle-fill.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
+
+Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`
 
 Drawn, not declared: `color.border.transparent`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`
 
