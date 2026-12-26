@@ -2657,6 +2657,11 @@ console.log('\n13. a component\'s details show its picture');
       // Buttons shows its specimen, which `preview/sections` draws.
       if (done.has(title) || title === 'Buttons') continue;
       done.add(title);
+      // The box is fitted a frame after it is on the page, and Divider has no width until then.
+      await page.waitForFunction(() => {
+        const b = document.querySelector('[data-p3="component-picture"]')?.firstElementChild?.getBoundingClientRect();
+        return !!b && b.width >= 1 && b.height >= 1;
+      }, null, { timeout: 4000 }).catch(() => {});
       const why = await page.evaluate(() => {
         const el = document.querySelector('[data-p3="component-picture"]');
         if (!el) return 'no picture';

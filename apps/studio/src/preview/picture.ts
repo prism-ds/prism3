@@ -44,7 +44,8 @@ const fit = (s: Stage): void => {
   if (!pic) return;
   const css = getComputedStyle(s.el);
   const w = s.el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-  if (w <= 0) return;
+  // Not `w <= 0`: a box not yet on the page has no computed padding, so its width is not a number.
+  if (!(w > 0)) return;
   s.el.style.setProperty('--pv-width', `${Math.max(w, LAID_OUT_AT_LEAST)}px`);
   s.el.style.setProperty('--pv-height', `${TALLEST}px`);
   pic.style.removeProperty('--pv-border-width-hairline');
