@@ -105,8 +105,8 @@ Write to the length given; past it, the last column says what the component does
 | `label` | `text` | — | `grow`: stays on one line, and the component widens |
 | `page` | `number` | — | — |
 | `href` | `url` | — | — |
-| `previousLabel` | `text` | — | `grow`: stays on one line, and the component widens |
-| `nextLabel` | `text` | — | `grow`: stays on one line, and the component widens |
+| `previousLabel` | `text` | — | `wrap`: wraps onto more lines |
+| `nextLabel` | `text` | — | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -119,6 +119,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Let Pagination set the current page and each ellipsis
+- Let long previous and next words wrap inside their cells, as in some translations. Keep a page number on one line
 - A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas
 - A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 

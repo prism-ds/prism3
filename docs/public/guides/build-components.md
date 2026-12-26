@@ -3,7 +3,7 @@
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the Components area and Update file for #3264; the component-set count is computed by regen.ts, and its sentence is DRAFT copy for #4517). -->
 
 Prism3 defines its components once, and the plugin builds each one as a Figma component set bound to the brand's variables. <!-- src: packages/engine/components/index.ts@"/** Every component ".."export const componentDefs"#bc7b8c2f -->
-The engine defines 76 component sets, from Button and Checkbox to Tabs, Accordion and List. <!-- src: packages/engine/components/index.ts@"/** Every component ".."export const componentDefs"#bc7b8c2f -->
+The engine defines 77 component sets, from Button and Checkbox to Tabs, Accordion and List. <!-- src: packages/engine/components/index.ts@"/** Every component ".."export const componentDefs"#bc7b8c2f -->
 
 You choose sets in the **Components** area of the rail, and **Update file** builds them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 Building needs the Figma plugin. On the web, the Components area lists the same sets and says "Building sets needs the Figma plugin." <!-- src: apps/studio/src/preview/sections/component-sets.ts@"web: 'Building sets " -->
@@ -11,7 +11,7 @@ Building needs the Figma plugin. On the web, the Components area lists the same 
 ## Choose the sets to add
 
 1. Open **Components** in the rail. The list reads "Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them." <!-- src: apps/studio/src/state/component-groups.ts@"introPlugin: 'Every component set, by family. Tick" -->
-2. Tick each family or set you want. A tier's caption has **Select all**, or **Deselect all** once anything in it is ticked. <!-- src: apps/studio/src/state/component-groups.ts@"/** #3129 R1: a tier's two text".."selectAll: 'Select all" -->
+2. Tick each family or set you want. In a file that has no components yet, **Add the starter set** ticks 12 that most screens use, Button and Text field among them. <!-- src: apps/studio/src/state/starter-set.ts@"export const STARTER_SET".."add: 'Add the starter set'" --> A tier's caption has **Select all**, or **Deselect all** once anything in it is ticked. <!-- src: apps/studio/src/state/component-groups.ts@"/** #3129 R1: a tier's two text".."selectAll: 'Select all" -->
 3. Choose **Updates** in the top bar. The ticked sets are listed under **Components**, each marked "Added". <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates'," --> <!-- src: apps/studio/src/state/update-file.ts@"  components: 'Components'," --> <!-- src: apps/studio/src/state/update-file.ts@"  added: 'Added'," -->
 4. Choose **Update file** at the drawer's foot to build them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 
@@ -25,14 +25,14 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#5ef4c2dd -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#b618cfd3 -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button;
 - creates the set's page if the file does not have it, and switches Figma to that page;
 - builds the set, its properties and its prototype interactions;
 - adds the page header and the labels beside the set;
 - lists the set in the file's component manifest, which agents read: each set's properties, their values and defaults, and the id to place it by; <!-- src: apps/plugin/src/component-manifest.ts@"export const manifestSetOf"#b32934b8 -->
-- draws the family's usage panel beside its lead, when Docs › Usage panels keeps one for that component. A new file has none added, so its builds draw no panel. <!-- src: apps/plugin/src/main.ts@"// #846: its usage panel".."// #2909, #4809: only while"#b229908e --> <!-- src: apps/plugin/src/doc-settings.ts@"export const DEFAULT_DOC_SETTINGS"#cb3ce87a --> A family has one panel, beside its lead set: the Buttons page has one, beside Button, and the other sets on the page have none of their own. An icon, the spinner and a provider logo are single components, with no set and no panel. <!-- src: apps/plugin/src/doc-panel.ts@"/** Whether `defId`'".."export const leadsPanel"#b6f87a5f -->
+- draws the family's usage sheet beside its lead, when Docs › Usage keeps one for that component. A new file has none added, so its builds draw no sheet. <!-- src: apps/plugin/src/main.ts@"// #846: its usage panel".."// #2909, #4809: only while"#b229908e --> <!-- src: apps/plugin/src/doc-settings.ts@"export const DEFAULT_DOC_SETTINGS"#cb3ce87a --> A family has one panel, beside its lead set: the Buttons page has one, beside Button, and the other sets on the page have none of their own. An icon, the spinner and a provider logo are single components, with no set and no panel. <!-- src: apps/plugin/src/doc-panel.ts@"/** Whether `defId`'".."export const leadsPanel"#b6f87a5f -->
 
 A new set's description in Figma is its one-line summary from the engine, then a "Use when:" line and an "Avoid when:" line from the same definition. <!-- src: packages/engine/figma-description.ts@"export const USE_WHEN_LABEL".."export const AVOID_WHEN_LABEL" -->
 Each icon is its own component, and its description says what the icon is for, then a "Keywords:" line, so searching the assets panel for a word such as "trash" finds the delete icon. <!-- src: packages/engine/icon-slots.ts@"export const KEYWORDS_LABEL" --> <!-- src: packages/engine/icon-slots.ts@"  delete: { brief" -->
@@ -75,7 +75,7 @@ Icons and provider logos build onto `↳ Icons & assets` under Foundations. <!--
 
 <!-- DRAFT copy for the owner (#2996, Q2996.1 hybrid A): the wording, where it sits and the file's path are the owner's to decide. -->
 
-**Docs** › **Specs** draws "Measured drawings of a component, beside its usage panel." <!-- src: apps/studio/src/shell/documentation.ts@"specsDesc: 'Measured" --> Update file draws the ones the file keeps; **Draw specs** draws the open page's now. On the same tab, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"specsDraw: 'Draw specs'" --> <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
+**Docs** › **Specs** draws "Measured drawings of a component, beside its usage sheet." <!-- src: apps/studio/src/shell/documentation.ts@"specsDesc: 'Measured" --> Update file draws the ones the file keeps; **Draw specs** draws the open page's now. On the same tab, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"specsDraw: 'Draw specs'" --> <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
 
 For a written spec of any component, use Spectacular. It reads a component set in your Figma file and writes its anatomy, props and styles.
 

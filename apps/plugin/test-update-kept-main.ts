@@ -202,7 +202,8 @@ ok(!!c1?.previewHash && recheckHolds([...IDS], c0?.sets ?? [], c1?.sets ?? []) &
 // visibility on one variant, one linked to nothing. Prism3's own four are typed. Each must outlive the stopped update and
 // the finished one below.
 const tagProps = (): string[] => Object.entries((setOf('tag') as any).componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k.split('#')[0]).sort();
-const madeOnTag = (): string[] => JSON.parse((setOf('tag') as any).getSharedPluginData('prism3', 'madeProperties') || '[]');
+// The record's last entry names the set (#6143): `set:<id>`, no property.
+const madeOnTag = (): string[] => (JSON.parse((setOf('tag') as any).getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).filter((k) => !k.startsWith('set:'));
 const ownBefore = tagProps();
 const badgeKey = (setOf('tag') as any).addComponentProperty('Show my badge', 'BOOLEAN', true) as string;
 (setOf('tag') as any).addComponentProperty('My note', 'TEXT', 'x');
@@ -343,7 +344,7 @@ ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.ta
 await send({ type: 'build-components', def: 'divider' }, ['component-result']);
 const divider = pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && String(n.name) === 'divider') as any;
 const dividerProps = Object.entries((divider?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k).sort();
-const dividerMade = (JSON.parse(divider?.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).sort();
+const dividerMade = (JSON.parse(divider?.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).filter((k) => !k.startsWith('set:')).sort();
 ok(dividerProps.length > 0 && JSON.stringify(dividerMade) === JSON.stringify(dividerProps), `#5895 main/build recorded: main.ts records every property a build made (${dividerMade.join(', ')} of ${dividerProps.join(', ')})`);
 // A Build over that set (#5915 review, finding 2): what it adds back is recorded, and a designer's own under one of
 // Prism3's names is not. Mutations: the keys read after the build → `#5895 main/rebuild recorded`; every property there
@@ -415,9 +416,30 @@ ok(editedAt !== '' && JSON.stringify(mine.strokes).includes('"r":0.8') && (mine.
   `#5890 main/kept: an edit made as the run began writing (${editedAt}) outlives it, the red stroke and the added layer both (${(mine.children as Node[]).map((c) => c.name).join(', ')})`);
 const midLine = (uMid?.lines ?? []).find((l: string) => l.startsWith('tag: ') && l.includes('changed while the update was running')) ?? '';
 ok(midLine.includes(String(mine.name)) && midLine.includes('1 variant left') && uMid?.ok === false, `#5890 main/named: the result names the variant left, and isn't a plain ✓ (${uMid?.headline}; ${midLine})`);
+const midSet = uMid?.results?.find((x: any) => x.def === 'tag');
+ok(midSet?.did === 'check', `#5890, #6419 main/results: the set's own result says it has something left to look at, as the run does (${JSON.stringify(midSet)})`);
 const cMid = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
 const fMid = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(cMid?.sets?.[0]?.handEdited === editedBefore + 1 && stateOf(fMid).tag === 'due', `#5890 main/next: the next check counts it as edited by hand, and tag is still offered (${editedBefore} → ${cMid?.sets?.[0]?.handEdited}; ${stateOf(fMid).tag})`);
+
+// 10. #6419, #6418 — A SET KEPT WHOLE FOR AN EDIT IS NOT A FAILED RUN. Radio-control is current, and a designer renames one
+// layer in one variant, so the update has nothing it can write there. EXPECTED is typed; ACTUAL is what main.ts posts and
+// the set's own node. Mutations: `keptWhole` always false → `#6419 main/kept whole`, `#6419 main/results`; `editsIn`
+// counting every path → `#6419 main/results`; `onVersion.say` never set → `#6419 main/version`; the lines naming each
+// kept variant dropped → `#6418 main/named`.
+const renamedIn = (setOf('radio-control').children as any[]).find((m) => m.children?.length);
+const wasNamed = String(renamedIn.children[0].name);
+renamedIn.children[0].name = 'my layer';
+const cR = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+const uR = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: cR?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+ok(cR?.sets?.[0]?.handEdited === 1 && uR?.ok === true && uR.completed === true && !(uR.causes ?? []).length && String(uR.headline) === '✓ 1 set left as it is, edits kept',
+  `#6419 main/kept whole: a run that kept a renamed layer finished, and says so (${JSON.stringify({ edited: cR?.sets?.[0]?.handEdited, ok: uR?.ok, completed: uR?.completed, headline: uR?.headline })})`);
+ok(JSON.stringify(uR?.results) === '[{"def":"radio-control","did":"left","edits":1,"turnedOff":true}]',
+  `#6419 main/results: the set's own result says it was left for one edit, and that its updates are off now (${JSON.stringify(uR?.results)})`);
+ok(renamedIn.children[0].name === 'my layer' && (uR?.lines ?? []).some((l: string) => l.startsWith('radio-control: ') && l.includes(String(renamedIn.name)) && l.includes('kept as you edited it')),
+  `#6418 main/named: the renamed layer is still named so (was ${wasNamed}), and the result names its variant (${(uR?.lines ?? []).find((l: string) => l.includes('kept as you'))})`);
+const vAt = posted.findIndex((m) => m?.type === 'version-saved'), rAt = posted.findIndex((m) => m?.type === 'component-update-result');
+ok(vAt >= 0 && vAt < rAt && posted[vAt].title === 'Saved before Prism3 updated Radio.Control', `#6419 main/version: the panel is told the saved version's title, before the result (${JSON.stringify(posted[vAt])})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

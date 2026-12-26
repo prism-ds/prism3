@@ -144,5 +144,22 @@ console.log('\nA lever the brief wrote as a word reads as its number (#5996)');
   ok(off.length === 0, `#5996 shadow softness and the two container widths read their words as numbers, and a number as itself (off: ${off.join(', ') || 'none'})`);
 }
 
+// #6145: a refused rename returns why, in words typed here (DRAFT), and the brand stays as it was. BY-NAME MUTATION: the
+// engine's reason dropped in `renameBrandColor` (`return ''`) → the engine arm.
+console.log('\nA refused brand color name says why (#6145)');
+{
+  store.initSession({ ...structuredClone(brands.harbor), brandColors: [{ name: 'sky', oklch: { l: 0.55, c: 0.15, h: 235 } }, { name: 'rose', oklch: { l: 0.55, c: 0.15, h: 10 } }],
+    interactivePalettes: [{ palette: 'sky' }, { name: 'promo', palette: 'rose' }], surfaces: undefined, overrides: undefined, modeAnchors: undefined, gradients: undefined, roleColors: undefined } as unknown as BrandInput, { kind: 'example', id: 'harbor' });
+  store.rebuild();
+  const was = JSON.stringify(store.brandState);
+  const said = (to: string): string | null => P.renameBrandColor(0, to);
+  const all = { reserved: said('success'), color: said('rose'), buttonSet: said('promo'), engine: said('2026 launch'), empty: said('  '), same: said('sky') };
+  ok(all.reserved === "'success' is a name Prism3 keeps for its own colors." && all.color === "The brand already has a color named 'rose'."
+    && all.buttonSet === "The brand already has a button set named 'promo'.", `#6145 Studio's refusals each say why (${JSON.stringify(all)})`);
+  ok(!!all.engine?.includes('must be a single lowercase slug'), `#6145 the engine's refusal keeps its reason (${JSON.stringify(all.engine)})`);
+  ok(all.empty === '' && all.same === '' && JSON.stringify(store.brandState) === was, `#6145 an empty or unchanged name needs no reason, and none of them moves the brand (${JSON.stringify([all.empty, all.same])})`);
+  ok(said('coral') === null && store.brandState.brandColors![0]!.name === 'coral', '#6145 a free name is taken, with nothing to say');
+}
+
 console.log(`\n${executed - failed}/${executed} passed.`);
 if (failed) process.exit(1);

@@ -87,6 +87,18 @@ export type ComponentRename =
    *  value a placed instance set on the nested instance has no successor there and is listed as a miss, never dropped
    *  silently. `def` is the NEW id, as entries after a def rename are. */
   | { readonly def: string; readonly kind: 'nest-text'; readonly nest: string; readonly from: string; readonly to: string; readonly issue: number }
+  /** #5629 — SETS COMBINED INTO ONE, by an axis the combined set gains. `def` is the combined id, which one of the old
+   *  sets already held (`own`: that set's value on `axis`); the other, renamed into it by a `def` entry, holds the axis's
+   *  first value. A set under the combined id with no `axis` on it is the old one, never the combined one.
+   *    · Both in a file: the renamed set is the one updated in place, so its members, and every instance and nest of them,
+   *      keep their ids. The combined id's old set steps aside as `aside`, each instance of it placed in the file is
+   *      swapped onto the member at `axis=own`, and the set is KEPT, marked deprecated: a file that uses the library may
+   *      still place it.
+   *    · Only the combined id's old set: it is updated in place, its members landing on `own`.
+   *  `left`: old sets the combined one has no value for. Kept as they are and marked deprecated. Nothing is removed.
+   *  A `move` between sets would keep a member's id only if the host does, which is unmeasured, and the host rewrites a
+   *  component property's id when a set takes a member in, so an icon chosen on an instance could be lost. */
+  | { readonly def: string; readonly kind: 'combine'; readonly axis: string; readonly own: string; readonly aside: string; readonly left: readonly string[]; readonly issue: number }
   /** #5577 — A DEFAULT MOVED, AND WHAT IS ALREADY PLACED KEEPS ITS LOOK. With `property`, a BOOLEAN property whose
    *  default is no longer `value`: an update writes `value` onto each instance in the file that shows it
    *  (`apps/plugin/src/keep-default.ts`), because Figma moves every instance nobody touched to the new default. With
@@ -333,7 +345,17 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // and its text is no switch's child. A file from before #5476 already holds `label text`.
   { def: 'progress', kind: 'property', property: 'label', issue: 5577 },
   { def: 'progress', kind: 'property-rename', from: '↳ label text', to: 'label text', issue: 5577 },
+  // #5629 (owner decision C, 2026-12-22) — Flush icon button is one component with a `tone` axis. The neutral set, which six
+  // components nest, is renamed into it in place; the old primary set, which held the bare id, gives it up and its placed
+  // instances move to `tone=primary`. Destructive has no tone, so its set stays, deprecated.
+  { def: 'flush-icon-button-neutral', kind: 'def', to: 'flush-icon-button', issue: 5629 },
+  { def: 'flush-icon-button-destructive', kind: 'drop', issue: 5629 },
+  { def: 'flush-icon-button', kind: 'combine', axis: 'tone', own: 'primary', aside: 'flush-icon-button-primary', left: ['flush-icon-button-destructive'], issue: 5629 },
 ];
+
+/** The ledger's combine entry for `def`, if it was made from more than one set (#5629). */
+export const combineOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'combine' }> | undefined =>
+  ledger.find((r): r is Extract<ComponentRename, { kind: 'combine' }> => r.def === def && r.kind === 'combine');
 
 /** The value placed instances keep for `def`'s BOOLEAN property `name` when its default moves, or `undefined` (#5577). */
 export const keptSwitch = (def: string, name: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean | undefined => {
@@ -528,6 +550,10 @@ export const unaccounted = (before: AxesBaseline, after: AxesBaseline, ledger: r
         bad.push(`${def}: the def no longer projects a set — needs { def: '${def}', kind: 'drop', issue } or { def: '${def}', kind: 'def', to, issue }`);
       continue;
     }
+    // #5629 — TWO SETS AT THE BASE, ONE IN THE TREE. The one renamed into an id another held is claimed by the def entry, but
+    // what becomes of the holder is not: without a combine entry an update gives every member of it the axis's first value.
+    if (def !== old && before[def] && !ledger.some((r) => r.def === def && r.kind === 'combine'))
+      bad.push(`${old}: renamed to '${def}', which another set at the base already held — needs { def: '${def}', kind: 'combine', axis, own, aside, left }`);
     for (const [axis, values] of Object.entries(b.axes)) {
       const axisMove = mine.find((r) => r.kind === 'axis' && r.from === axis) as { to: string } | undefined;
       const axisNow = axisMove ? axisMove.to : axis;
@@ -607,6 +633,15 @@ export const danglingTargets = (after: AxesBaseline, ledger: readonly ComponentR
       const props = after[r.def]?.properties;
       if (!after[r.def]) { bad.push(`${r.def}: nest-text entry names a def that projects no set`); continue; }
       if (props && props[r.to] !== 'TEXT') bad.push(`${r.def}: nest-text entry writes '${r.to}', which the set does not declare as TEXT`);
+      continue;
+    }
+    if (r.kind === 'combine') {
+      // #5629 — `own` is a value of the axis but not its first: the first is the renamed set's, which an update gives it. The
+      // axis lists here are sorted, so only membership is held; the names it steps aside to and leaves must be no def's.
+      const a = after[r.def];
+      if (!a?.axes[r.axis]?.includes(r.own)) bad.push(`${r.def}: combine entry puts its old set at ${r.axis}=${r.own}, which the def does not project`);
+      if (!ledger.some((d) => d.kind === 'def' && d.to === r.def)) bad.push(`${r.def}: combine entry has no def entry renaming the other set into it`);
+      for (const id of [r.aside, ...r.left]) if (after[id]) bad.push(`${r.def}: combine entry retires '${id}', which still projects a set`);
       continue;
     }
     if (r.kind === 'def') {

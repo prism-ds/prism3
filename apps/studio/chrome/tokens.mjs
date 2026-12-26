@@ -223,6 +223,7 @@ export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.
  *   rail's current tile, a soft blue tint (`core.palette.primary.050` in light since item 8 on #5205, 2026-12-09; `core.palette.primary.950` in dark,
  *   softer than the role's primary 900, owner-approved 2026-12-07, #5138 to follow) behind a blue icon
  *   (`color.icon.brand`, both themes). Prism3's default primary, from the default theme alone, like the two above. It replaces Q2909.24 A's neutral `fill-2`.
+ *   `rail-sel-ink` also draws the dot before a value a person changed (#5484, the owner's Q-CT21 A, 2026-12-26).
  *
  * Keyed by the variable's NAME, matched exactly, and bound per theme to the one token path it may read. A pattern
  * here (`/focus/`, a prefix, any name that reads `border.focus` or the accent palette) would let a second chrome

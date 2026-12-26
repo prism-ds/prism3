@@ -58,8 +58,9 @@
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
+import { RED_CHROMA_FLOOR } from './theme-color';
 import { Step } from './ramp';
-import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS } from './theme';
+import { Theme, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS, OUTLINE_WASH_DEFAULTS } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -184,7 +185,7 @@ export type ModeCfg = {
   // light's page is white, so its step is 025 (#6023); high contrast dark takes its family's, or its panel's. Optional only so a hand-built cfg keeps the old 100 / 900.
   tintNum?: number;
   // The page's own step number (0 white, 1000 black), which dark's gray button and disabled fills follow (#5792).
-  baseNum?: number; pageDeclared?: boolean;
+  baseNum?: number; pageDeclared?: boolean; tintedPage?: boolean;
   // The panel over the page, where it is a step of its own rather than the card (high contrast dark, #5792).
   raised?: Cand;
 };
@@ -321,7 +322,8 @@ export const HOVER_FILL_STATES = ['hover', 'pressed'] as const;
 
 /** The role key holding `color`'s outline hover fill for `state`, or null when the method emits none for it. */
 export const outlineFillRole = (method: Theme['outlineInteraction'], color: string, state: string): string | null => {
-  const { family } = outlineFillFamily(method);
+  // #5483 (owner 2 A): under the tinted wash, a neutral control takes the plain neutral wash.
+  const family = method === 'solid-tint' && color === 'neutral' ? 'overlay' : outlineFillFamily(method).family;
   if (family === 'hover-fill' && !(HOVER_FILL_STATES as readonly string[]).includes(state)) return null;
   return family ? `interactive.${color}.${family}.${state}` : null;
 };
@@ -383,14 +385,12 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // its bands always land on a real ramp step (the `{ palette, step }` object never asks for 0/1000).
   const surfAtP = (paletteName: string, num: number): Cand => {
     if (paletteName === neutralPalette) return surfAt(num);
-    const steps = stepsByPalette.get(paletteName) ?? neutral;
-    const s = nearestIn(steps, num);
+    // An undeclared palette throws (#1240): neutral's steps under its name would be a wrong value under a right-looking path.
+    const s = nearestIn(must(stepsByPalette.get(paletteName), `palette '${paletteName}'`), num);
     return cand(`${ns}.${paletteName}.${s.key}`, s.rgb);
   };
   // A surface anchor → (palette, step number). Neutral for `white`/`black`/`number` (byte-identical to
-  // before); the named palette + step for the #898 object form (inverse band only). Typed
-  // `InverseSurfaceSpec` because only the inverse band widens to the object form; a neutral `base`
-  // (`SurfaceSpec`) is a subset and resolves through the same neutral path.
+  // before); the named palette + step for the #898 object form.
   const specToSurf = (spec: InverseSurfaceSpec): { pal: string; num: number } =>
     (typeof spec === 'object') ? { pal: spec.palette, num: spec.step }
       : { pal: neutralPalette, num: spec === 'white' ? 0 : spec === 'black' ? 1000 : spec };
@@ -410,12 +410,30 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };
   };
 
+  // A LIGHT PAGE ON A PALETTE OF THE BRAND'S (#5976, owner 2026-12-24). The page is the step it names. Its two quieter tiers are the
+  // next steps down that palette a person can tell apart: a brand's pinned grays can sit close together, and a tier the
+  // color of the page would be no tier. A ramp has no such step past its end, so the last one repeats there.
+  const PAGE_TIER_DE = 1;
+  /** The neutral step nearest a color's lightness, or a number between white's and the first step's for one lighter than both. */
+  const grayLike = (rgb: RGB): number => {
+    const off = (s: Step): number => Math.abs(luminance(s.rgb) - luminance(rgb));
+    return luminance(rgb) > luminance(neutral[0]!.rgb) ? 12 : neutral.reduce((a, b) => (off(b) < off(a) ? b : a)).num;
+  };
+  const pageLadder = (pal: string, num: number): SurfSet => {
+    const steps = must(stepsByPalette.get(pal), `palette '${pal}'`), page = nearestIn(steps, num);
+    const next = (from: Step): Step => steps.filter((s) => s.num > from.num).sort((a, b) => a.num - b.num).find((s) => deltaE2000(s.rgb, from.rgb) >= PAGE_TIER_DE && luminance(s.rgb) < luminance(from.rgb)) ?? from;
+    const second = next(page), at = (s: Step): Cand => cand(`${ns}.${pal}.${s.key}`, s.rgb);
+    return { primary: at(page), secondary: at(second), tertiary: at(next(second)) };
+  };
   // `mode` names whose `surfaces.<mode>` entry is read: the family's own for light and dark, the custom
   // mode's own for a custom mode (#1946 — a custom mode is a snapshot, so it never reads its base's surfaces).
-  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number; baseNum: number; pageDeclared: boolean } => {
+  const resolve = (family: 'light' | 'dark', defBase: InverseSurfaceSpec, mode: string = family): { tintedPage: boolean; base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number; baseNum: number; pageDeclared: boolean } => {
     const cfg = surfaces[mode] ?? {};
     const baseSpec = cfg.base ?? defBase;
-    const baseS = specToSurf(baseSpec);
+    // The neutral palette by name is the plain step number. Any other palette is a tinted page, read below as the gray nearest
+    // its lightness wherever a step NUMBER is compared.
+    const own = typeof baseSpec === 'object' && baseSpec.palette !== neutralPalette ? pageLadder(baseSpec.palette, baseSpec.step) : undefined;
+    const baseS = own ? { pal: neutralPalette, num: grayLike(own.primary.rgb) } : specToSurf(baseSpec);
     // The contrast FLOOR is always a neutral step. For a numeric/object base it sits one step past the
     // base num; for white/black it is the near-extreme neutral (50 / 950), as before.
     const defFloor = baseSpec === 'white' ? 50 : baseSpec === 'black' ? 950
@@ -433,14 +451,14 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       const s = specToSurf(spec);
       return surfAtP(s.pal, s.num);
     };
-    const bg = bgLadder(baseS.pal, baseS.num, dir);
+    const bg = own ?? bgLadder(baseS.pal, baseS.num, dir);
     const bgTiers: SurfSet = { primary: bg.primary, secondary: tier(cfg.secondary, bg.secondary), tertiary: tier(cfg.tertiary, bg.tertiary) };
     // The floor FOLLOWS a declared `secondary` (#1972, owner, option A). 46 roles per mode are gated on the
     // floor and describe themselves as clearing their bar "on background.secondary". With nothing declared
     // the two are the same step, so that was true by coincidence; with `secondary` declared and the floor
     // left behind, every one of those claims would name a surface the tree no longer has. An explicit
     // `floorStep` still wins: it is a declaration too, and may differ from the tier, as it may today.
-    const floor = cfg.floorStep == null && cfg.secondary != null ? bgTiers.secondary : n(floorStep);
+    const floor = cfg.floorStep == null && (own || cfg.secondary != null) ? bgTiers.secondary : n(floorStep);
     // The floor must BE a page ground (#2227, owner Q57 A): every floor-gated role names, in its
     // description, the ground it clears its bar on, and a floor no ground sits on makes that a claim about
     // a surface the page does not have (#2239 measured fills at 1.2:1 on the real page claiming 3:1). Where
@@ -481,8 +499,10 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     // in `resolveMode`), so a declared `inverseSecondary` moves every role gated on it by construction.
     const bgInv = bgLadder(invS.pal, invS.num, invDir);
     return {
-      base: surfAtP(baseS.pal, baseS.num), floor, floorLabel: `background.${onTier ?? 'secondary'}`,
-      bg: bgTiers, fg: fgLadder(baseS.pal, baseS.num, dir),
+      tintedPage: !!own, base: bg.primary, floor, floorLabel: `background.${onTier ?? 'secondary'}`,
+      // Above a tinted page the card is white. The second and third surfaces are both the page's third tier: they fill the tracks of
+      // progress, a segmented control and a switch, and a skeleton, which sit on the page as often as on a card and have to show on both.
+      bg: bgTiers, fg: own ? { primary: white, secondary: own.tertiary, tertiary: own.tertiary } : fgLadder(baseS.pal, baseS.num, dir),
       bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) }, baseNum: baseS.num, pageDeclared: cfg.base != null,
       fgInverse: fgLadder(invS.pal, invS.num, invDir),
       invRgb: surfAtP(invS.pal, invS.num).rgb,
@@ -503,7 +523,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     const raised = !own && family === 'dark' && kind === 'standard' && r.baseNum === 1000 ? r.fg.secondary : undefined;
     const lifts = raised && luminance(raised.rgb) > luminance(r.floor.rgb);
     const floor = lifts ? raised : r.floor;
-    return { surface: r.base, floor, floorName: short(floor), floorLabel: lifts ? 'foreground.raised' : r.floorLabel, ...(raised ? { raised } : {}), bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared,
+    return { surface: r.base, floor, floorName: short(floor), floorLabel: lifts ? 'foreground.raised' : r.floorLabel, ...(raised ? { raised } : {}), bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared, ...(r.tintedPage ? { tintedPage: true } : {}),
       // The gray button and disabled fill step from the panel too, or a gray button in a dialog would be the dialog's color.
       ...(raised ? { baseNum: r.baseNum - 50, fg: { primary: r.fg.primary, secondary: r.fg.tertiary, tertiary: surfAt(r.baseNum - 200) } } : {}), ...mins };
   };
@@ -532,7 +552,8 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     out[d.name] = hc
       // High contrast light's page is white whatever the brand's light page is, so its quiet status fills step from white
       // (#6023). From the brand's own page they sat on a step meant for a darker one, vivid on white.
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, d.family === 'light' ? stepsPast(neutralPalette, 0, 1)[0] ?? r.tintNum : r.tintNum)
+      // Its floor is the white page's too under a tinted page (#5976), whose tiers are lighter than that one and would hold its colors to less.
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.tintedPage ? n(50) : r.floor, r.tintedPage ? 'background.secondary' : r.floorLabel, d.family, d.mins, d.family === 'light' ? stepsPast(neutralPalette, 0, 1)[0] ?? r.tintNum : r.tintNum)
       : mk(r, d.kind, d.family, d.mins, ownsPanel(d.name));
   }
   return out;
@@ -760,10 +781,15 @@ export const pureExtremeInk = (fill: RGB, family: 'light' | 'dark', min: number)
  * is deliberately NOT matched: its focused/selected step off the rest absolute by design (#1456).
  */
 const FILL_TWIN_OF_REST = /^(interactive\.[^.]+\.)fill\.rest$/;
+/** THE BUTTON → SELECTED CONTROL OVERRIDE TWINS (#5976). Where a button keeps the brand color as entered, a selected control's
+ *  hover, press and mark are names of their own, so an override on the button's is carried to them, as it was one name before. */
+const SELECTED_TWIN = /^(interactive\.[^.]+\.)(?:(fill\.(?:hover|pressed))|on-fill)$/;
 export function withFillStateTwins(ov: ModeOverrides | undefined): ModeOverrides | undefined {
   if (!ov) return ov;
   const out: ModeOverrides = { ...ov };
   for (const [rolePath, ref] of Object.entries(ov)) {
+    const own = SELECTED_TWIN.exec(rolePath);
+    if (own) { const twin = `${own[1]}${own[2] ? `selected-${own[2]}` : 'on-selected-fill'}`; if (!(twin in ov)) out[twin] = ref; }
     const m = FILL_TWIN_OF_REST.exec(rolePath);
     if (!m) continue;
     for (const st of ['focused', 'selected']) {
@@ -831,6 +857,18 @@ export const scrimStep = (family: 'light' | 'dark', hc: boolean, lever: ScrimStr
 export function withRaisedTwin(ov: ModeOverrides | undefined, followsCard: boolean): ModeOverrides | undefined {
   if (!ov || !followsCard || !('foreground.primary' in ov) || 'foreground.raised' in ov) return ov;
   return { ...ov, 'foreground.raised': ov['foreground.primary'] };
+}
+
+/** The surface step `foreground.selected` holds (#5483): one step lighter than `foreground.secondary`, the track. */
+export const selectedFillFrom = (family: 'light' | 'dark', hc: boolean): 'foreground.primary' | 'foreground.tertiary' =>
+  family === 'dark' && !hc ? 'foreground.tertiary' : 'foreground.primary';
+
+/** THE SELECTED FILL FOLLOWS ITS SOURCE'S OVERRIDE (#5483), as the raised surface follows the card: an override on the
+ *  source is carried, unless the selected fill carries its own. */
+export function withSelectedTwin(ov: ModeOverrides | undefined, family: 'light' | 'dark', hc: boolean): ModeOverrides | undefined {
+  if (!ov) return ov;
+  const fill = ov[selectedFillFrom(family, hc)];
+  return { ...(fill ? { 'foreground.selected': fill } : {}), ...ov };
 }
 
 /**
@@ -939,6 +977,14 @@ export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?
 /** An ink's lowest contrast on a surface role, over every color the surface shows as. */
 export const contrastOnSurface = (ink: RGB, roles: Parameters<typeof shownColors>[0], key: string, format: Theme['colorFormat'] = 'hex'): number =>
   Math.min(...shownColors(roles, key, format).map((g) => contrast(ink, g)));
+
+const nearest = (steps: Step[], num: number): Step => steps.reduce((a, b) => (Math.abs(b.num - num) < Math.abs(a.num - num) ? b : a));
+
+/** The selected controls' own hover, press and mark (#5976), copied from the button's before anything else moves it. */
+const keepSelected = (name: string, copy: (to: string, from: string, description: string) => void): void => {
+  for (const st of ['hover', 'pressed'] as const) copy(`selected-fill.${st}`, `fill.${st}`, `${name} interactive fill of a selected control — ${st}`);
+  copy('on-selected-fill', 'on-fill', `Mark on the ${name} selected fill (a check, a thumb)`);
+};
 
 /** One contrast check a role is held to in a mode: its ratio on `against`, and the floor it must reach. `pair` says which of
  *  the role's checks it is: `own`, the ground the role is placed on; `second`, its `alsoAgainst`; `tier`, a `tierChecks`. */
@@ -1175,7 +1221,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       : pick;
   };
   const paletteRole = (r: Role, surf: RGB, min: number): RatedNum =>
-    chromatic(r2p[r], theme.roleAnchorStep[r], surf, min);
+    chromatic(r2p[r], anchorOf(r), surf, min);
   // THE LOWEST STEP THAT CLEARS (#5185, owner 2026-12-08): walk `palette` from the end nearest the page
   // (`dirToContent` +1, a light ground: from 025 up; -1, a dark ground: from 950 down) and take the first step
   // that clears `min` on `surf` and on every `alsoClear` ground: the quietest step that keeps its contract,
@@ -1195,6 +1241,67 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // would overshoot and collapse the states onto one step — `walk` reflects inward there (L-01),
   // i.e. an action colour pinned at the far end steps the OTHER way rather than saturating.
   const dir = cfg.family === 'light' ? +1 : -1;
+  // A2b — a per-mode interactive anchor (`theme.modeAnchors[mode][col]`) re-anchors the whole
+  // column for THIS mode (rest → hover/pressed/on-fill all re-derive from it), still floor-gated;
+  // absent → the global anchor, so an unset map is byte-identical. Columns: 'primary'/'destructive'/accent.
+  const modeAnchor = (col: string): number | undefined => theme.modeAnchors?.[mode]?.[col];
+  const paAnchor = modeAnchor('primary') ?? theme.actionAnchorStep;
+  // A HERO WITH NO HUE TAKES THE STRONG END OF GRAY (#5976, owner Q-R10.4 B). Its main button at the usual middle step was one of three
+  // gray boxes beside the gray and the disabled button. So the action color rests near-black in light and near-white in dark,
+  // or on the hero itself where that is further out (a black hero in light, a white one in dark), and its words follow.
+  // The inverse band takes the other end. The focus ring takes the info palette (`ringPalette`, below). 900 and 050 are one step
+  // past the bold gray button's 800 and 150 (`neutralEmphasis: strong`), so a brand with both still shows two buttons.
+  // A palette the brand itself swaps in for one mode is its choice and stays. An added brand's mode swaps its whole hero in, so it isn't one.
+  const ownSwap = !!theme.modePalettes?.[mode]?.swaps.primary && !theme.customModes?.find((c) => c.name === mode)?.brand;
+  const hueless = paAnchor === undefined && !ownSwap && !!theme.huelessPalettes?.includes(r2p.action);
+  const strongEnd = (d: number, own = theme.roleAnchorStep.action): number => (!hueless ? own : d > 0 ? Math.max(own, 900) : Math.min(own, 50));
+  const actionStep = strongEnd(dir);
+  // A LIGHT BUTTON TAKES A WHITE LABEL WHERE ONE SHADE DARKER FITS IT (#5976, owner Q-R10.9 B). A mid green or cyan fits near-black
+  // by a hair and white not quite, so Save had a black label beside a white-labeled Delete, and it faded to about 2:1 as the
+  // fill darkened on hover and press. One ramp step darker gives white its 4.5:1, and every later state adds to it. Only an
+  // unpinned rest in standard light: a step the brand pins stays (#331). Darker only adds contrast on a light page, so the
+  // fill's own minimums hold.
+  const whiteLabelStep = (rest: RatedNum): RatedNum => {
+    if (cfg.family !== 'light' || cfg.kind !== 'standard' || onColor(rest.rgb).path === `${ns}.white`) return rest;
+    const pal = rest.path.slice(ns.length + 1).split('.')[0]!;
+    const next = must(ramps.get(pal), `palette '${pal}'`).filter((x) => x.num > rest.num).sort((a, b) => a.num - b.num)[0];
+    return next && contrast(WHITE, next.rgb) >= onMin ? { path: `${ns}.${pal}.${next.key}`, rgb: next.rgb, num: next.num, ratio: contrast(next.rgb, ctlFloorRgb()) } : rest;
+  };
+  // DELETE STAYS APART FROM SAVE (#5976, owner Q-R10.5 B). A red brand's Delete is the standard red, and it steps darker until
+  // it is `DANGER_APART` ΔE (CIEDE2000) from the main button. On a dark ground (`d` -1), where it can't go darker, it steps
+  // lighter; where neither side reaches the distance, it takes the furthest color that still holds its minimum. It never
+  // stops reading as red: no step under `RED_CHROMA_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
+  // the brand places danger itself (`dangerPlaced`), so nothing moves there. Everything drawn in danger follows the step.
+  const DANGER_APART = 15, DANGER_DARKEST = 750;
+  const apartFrom = (from: number, other: RGB, holds: (c: RGB) => boolean, d = dir): number | undefined => {
+    const ramp = must(ramps.get(r2p.danger), `palette '${r2p.danger}'`);
+    const gap = (x: Step): number => deltaE2000(x.rgb, other);
+    const now = ramp.find((x) => x.num === from);
+    if (!now || gap(now) >= DANGER_APART) return undefined;
+    const open = ramp.filter((x) => x.num <= DANGER_DARKEST && holds(x.rgb) && rgbToOklch(x.rgb).c >= RED_CHROMA_FLOOR);
+    const darker = open.filter((x) => x.num > from).sort((a, b) => a.num - b.num), lighter = open.filter((x) => d < 0 && x.num < from).sort((a, b) => b.num - a.num);
+    const far = [...darker, ...lighter].find((x) => gap(x) >= DANGER_APART) ?? [...darker, ...lighter].sort((a, b) => gap(b) - gap(a))[0];
+    return far && gap(far) > gap(now) ? far.num : undefined;
+  };
+  // A mode an added brand owns can bring that brand's own danger color or Delete step, which stand too.
+  const dangerSet = !theme.dangerApart || cfg.kind === 'wireframe' || r2p.danger !== 'danger' || theme.modeAnchors?.[mode]?.destructive !== undefined;
+  const dangerStep = ((): number | undefined => {
+    if (dangerSet) return undefined;
+    const tiers = pageControls ? [] : [asGround('background.tertiary', cfg.bg.tertiary.rgb)];
+    const main = chromatic(r2p.action, paAnchor ?? actionStep, ctlFloorRgb(), fillFloorMin, paAnchor !== undefined, tiers);
+    const rest = whiteLabelStep(chromatic(r2p.danger, theme.roleAnchorStep.danger, ctlFloorRgb(), fillFloorMin, false, tiers));
+    return apartFrom(rest.num, asGround('interactive.primary.fill.rest', (paAnchor === undefined ? whiteLabelStep(main) : main).rgb),
+      (c) => [ctlFloorRgb(), ...tiers].every((g) => contrast(c, g) >= fillFloorMin));
+  })();
+  const anchorOf = (r: Role): number => (r === 'danger' ? dangerStep : undefined) ?? theme.roleAnchorStep[r];
+  // The same for danger's words and icons, measured from the main color's ink on that ground. An outline or text Delete passes `save`,
+  // the ink its Save ends on: that one also clears danger's quiet background, which can take it a step past the plain pick. That pair is
+  // judged on its own, since two inks can be close where the two fills are not.
+  const dangerInk = (pick: RatedNum, ground: RGB, min: number, also: RGB[] = [], alsoMin = min, save?: RGB, d = dir): RatedNum => {
+    if (save ? dangerSet : dangerStep === undefined) return pick;
+    const num = apartFrom(pick.num, save ?? chromatic(r2p.action, theme.roleAnchorStep.action, ground, min).rgb, (c) => contrast(c, ground) >= min && also.every((g) => contrast(c, g) >= alsoMin), d);
+    return num === undefined ? pick : chromatic(r2p.danger, num, ground, min, false, also, [], alsoMin);
+  };
   // MAIN TEXT IN DARK IS NEUTRAL 050 (#5792, owner Q5792.2 B): one step softer than the ramp's lightest, which glows on a
   // near-black page. The strongest neutral everywhere else, and wherever a brand's own dark page is too light for 050 to
   // clear the bar. `text.primary`, `icon.primary` and the neutral button's ink take it, on the page only.
@@ -1359,7 +1466,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // ends, so a near-black button got darker on hover and then much lighter when pressed. Where the two land on opposite
   // sides of rest, or on one color, both take the side that has room for both: away from the page first, then the other.
   // Where neither side has the full steps, they take the side with two distinct colors, however close. A pair already on
-  // one side is returned as it was, so no other brand moves. Links are not here: their three states space themselves (#1486).
+  // one side is returned as it was, so no other brand moves. Links space their three states themselves (#1486), and take the same rule in `linkLadder`.
   const statePair = (palette: string, fromNum: number, rungs: (st: string) => number, d: number, guard?: { surf: RGB; min: number; seen?: RGB[] }): { hover: Cand; pressed: Cand } => {
     const own = { hover: walk(palette, fromNum, rungs('hover'), d, guard), pressed: walk(palette, fromNum, rungs('pressed'), d, guard) };
     const pal = palOf(palette), ramp = must(ramps.get(pal), `palette '${pal}'`);
@@ -1479,8 +1586,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // A see-through background (more than one color seen) can lift the ink onto the muted ink's own step, which would make the
     // two the same color. It then takes the next step that clears (#5792), in every brand: turning the muted inks on
     // (`statusSubtleInks`) adds them and moves nothing else.
-    return tintRgbs.length > 1 && ink.num === g.mutedStep
+    const own = tintRgbs.length > 1 && ink.num === g.mutedStep
       ? chromatic(r2p[r], ink.num, g.floor, min, false, tintRgbs, [ink.rgb]) : ink;
+    return r === 'danger' ? dangerInk(own, g.floor, min, tintRgbs, min, undefined, g.dir) : own;
   };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
@@ -1671,6 +1779,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   putSurf('foreground.raised', raisedAs === 'page' ? cfg.bg.primary : raisedAs === 'white' ? cand(`${ns}.white`, WHITE) : cfg.raised ?? cfg.fg.primary,
     cfg.raised ? `Raised surface — the panel a dialog, menu or popover draws. ${cfg.kind === 'hc' ? 'In high contrast dark it is a gray lighter than the black page and cards' : 'On a black dark page it is one step lighter than the card'}, so it has an edge`
       : `Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark it is ${liftsInDark(theme) ? 'one step lighter than the card surface' : 'always the card surface'}`);
+  // THE SELECTED FILL (#5483, owner 1 A, 2026-12-23): a selected segment's pill, over a track in `foreground.secondary`. In
+  // light the card is a step lighter than the track; in dark the card is darker, so the pill takes the step past the track
+  // and reads as raised there too. High contrast has one surface color, so the pill is the card there.
+  const selectedAs = selectedFillFrom(cfg.family, cfg.kind === 'hc');
+  putSurf('foreground.selected', { path: roleAt(selectedAs).path, rgb: rgbByRole.get(selectedAs)! }, 'Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark');
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
   putSurf('inverse.foreground.secondary', cfg.fgInverse.secondary, 'Inverse surface, second tier');
   // THE BOLD NEUTRAL FILL (#1745). Badge paints its bold neutral member with this surface under
@@ -1756,21 +1869,6 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // and link states. (The legacy top-level `action.*` fill is retired: components bind
   // `interactive.primary.*`, docs/20 §16.) `actionAnchorStep` overrides the resolved anchor
   // (docs/20 §3) — anchor the action rest at an explicit palette step; unset keeps today's pick.
-  // A2b — a per-mode interactive anchor (`theme.modeAnchors[mode][col]`) re-anchors the whole
-  // column for THIS mode (rest → hover/pressed/on-fill all re-derive from it), still floor-gated;
-  // absent → the global anchor, so an unset map is byte-identical. Columns: 'primary'/'destructive'/accent.
-  const modeAnchor = (col: string): number | undefined => theme.modeAnchors?.[mode]?.[col];
-  const paAnchor = modeAnchor('primary') ?? theme.actionAnchorStep;
-  // A HERO WITH NO HUE TAKES THE STRONG END OF GRAY (#5976, owner Q-R10.4 B). Its main button at the usual middle step was one of three
-  // gray boxes beside the gray and the disabled button. So the action color rests near-black in light and near-white in dark,
-  // or on the hero itself where that is further out (a black hero in light, a white one in dark), and its words follow.
-  // The inverse band takes the other end. The focus ring takes the info palette (`ringPalette`, below). 900 and 050 are one step
-  // past the bold gray button's 800 and 150 (`neutralEmphasis: strong`), so a brand with both still shows two buttons.
-  // A palette the brand itself swaps in for one mode is its choice and stays. An added brand's mode swaps its whole hero in, so it isn't one.
-  const ownSwap = !!theme.modePalettes?.[mode]?.swaps.primary && !theme.customModes?.find((c) => c.name === mode)?.brand;
-  const hueless = paAnchor === undefined && !ownSwap && !!theme.huelessPalettes?.includes(r2p.action);
-  const strongEnd = (d: number, own = theme.roleAnchorStep.action): number => (!hueless ? own : d > 0 ? Math.max(own, 900) : Math.min(own, 50));
-  const actionStep = strongEnd(dir);
   // THE PAGE FILL CLEARS THE DARKEST TIER TOO (#1773, owner, 2026-09-29 — the #1352 pattern). A page
   // interactive fill is gated at `fillFloorMin` against the floor (`background.secondary`), and since #1626
   // `fill.focused` / `fill.selected` ARE the rest step, so the radio's checked dot, the checkbox's checked box
@@ -1784,17 +1882,6 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // silently. `tierGated` records each family whose rest came through here, so the check covers exactly
   // the fills this gate governs.
   const fillTierRgb = asGround('background.tertiary', cfg.bg.tertiary.rgb);
-  // A LIGHT BUTTON TAKES A WHITE LABEL WHERE ONE SHADE DARKER FITS IT (#5976, owner Q-R10.9 B). A mid green or cyan fits near-black
-  // by a hair and white not quite, so Save had a black label beside a white-labeled Delete, and it faded to about 2:1 as the
-  // fill darkened on hover and press. One ramp step darker gives white its 4.5:1, and every later state adds to it. Only an
-  // unpinned rest in standard light: a step the brand pins stays (#331). Darker only adds contrast on a light page, so the
-  // fill's own minimums hold.
-  const whiteLabelStep = (rest: RatedNum): RatedNum => {
-    if (cfg.family !== 'light' || cfg.kind !== 'standard' || onColor(rest.rgb).path === `${ns}.white`) return rest;
-    const pal = rest.path.slice(ns.length + 1).split('.')[0]!;
-    const next = must(ramps.get(pal), `palette '${pal}'`).filter((x) => x.num > rest.num).sort((a, b) => a.num - b.num)[0];
-    return next && contrast(WHITE, next.rgb) >= onMin ? { path: `${ns}.${pal}.${next.key}`, rgb: next.rgb, num: next.num, ratio: contrast(next.rgb, ctlFloorRgb()) } : rest;
-  };
   const tierGated: string[] = [];
   const restFill = (name: string, palette: string, anchor: number, exact: boolean): RatedNum => {
     // Under a 'page' interactive ground the fill clears the page alone: the tertiary arm (#1773) guards a control
@@ -1836,7 +1923,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     { action: hueless ? r2p.info : r2p.action, danger: r2p.danger, info: r2p.info, neutral: r2p.neutral },
     (pal) => rgbToOklch(pStep(pal, pal === r2p.danger ? theme.destructiveAnchorStep ?? theme.roleAnchorStep.danger : focusAnchor).rgb),
   );
-  const focusRing = (ground: RGB): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin);
+  const focusRing = (ground: RGB, keep: RGB[] = []): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, [], cfg.nonTextMin);
   // #4604 review S1: A MOVED RING NEVER TAKES A RESTING BORDER'S COLOR. Moved onto the info palette, the ring at the
   // action anchor can land on the very step `border.info` takes (500, where info 500 clears the bar), and then focus
   // reads as an info boundary, against the `border.tertiary` promise that "the ring has its own hue so focus reads apart
@@ -1866,6 +1953,42 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // via `interactivePalettes` (docs/20 §3). Slots: fill (+ its rest/hover/pressed/focused/selected states),
   // on-fill (ink), text (outline/text ink), border. Disabled is NOT per-colour here — it is
   // the cross-cutting disabled.* family below. This is what components bind (docs/20 §16.3).
+  // THE EXACT BRAND COLOR (#5976, owner Q-P4.1 A, .5 A, .6 A). In a light mode a fill has to stand 3:1 off the page, so a
+  // bright color is walked down its ramp. With `exactBrandColor` on, the fill is the color as entered, under a dark label, and
+  // the step it would have taken becomes its edge, which holds the 3:1. It acts only where the walk moved the color, so a color
+  // that already clears, a step the brand pinned or set itself, and every other mode are as they are without it. Hover and pressed are one and two steps darker; where
+  // that would take the label under its bar they both step lighter, so the two never go opposite ways. The selected controls
+  // keep the walked step, with a mark color of their own, because the button's label is no longer their white.
+  /** A fill whose EDGE holds the page contrast, over the one `iFill` just wrote: that fill becomes the edge, and stays the
+   *  selected controls' own. */
+  const edgedFill = (name: string, palette: string, [rest, hover, pressed]: [Step, Step, Step], what: string): void => {
+    const at = `interactive.${name}`;
+    const copy = (to: string, from: string, description: string): void => {
+      roles[`${at}.${to}`] = { ...roleAt(`${at}.${from}`), description };
+      rgbByRole.set(`${at}.${to}`, rgbByRole.get(`${at}.${from}`)!);
+    };
+    copy('fill-edge', 'fill.rest', `Edge of the ${name} interactive fill, where the fill keeps ${what} — clears ${fillFloorMin}:1 on ${ctlFloorLabel()}`);
+    keepSelected(name, copy);
+    roleAt(`${at}.on-selected-fill`).against = `${at}.fill.selected`;
+    for (const [st, s] of [['rest', rest], ['hover', hover], ['pressed', pressed], ['focused', rest]] as const) {
+      put(`${at}.fill.${st}`, rated(cand(`${ns}.${palette}.${s.key}`, s.rgb), ctlFloorRgb()), `${name} interactive fill — ${st}, ${what}; its edge (${at}.fill-edge) carries its contrast with the page`, ctlFloorName(), 0);
+      const kept = roles[`${at}.selected-fill.${st}`];
+      if (!kept) continue;
+      if (kept.alsoAgainst) kept.alsoAgainst = { against: `${at}.on-selected-fill`, min: onMin };
+      roleAt(`${at}.fill.${st}`).alsoAgainst = { against: `${at}.on-fill`, min: onMin };
+    }
+    put(`${at}.on-fill`, onColor(asGround(`${at}.fill.rest`, rest.rgb)), `Label, icon or mark on the ${name} interactive fill`, `${at}.fill.rest`, onMin);
+  };
+  const exactFill = (name: string, palette: string, anchor: number, walked: RatedNum, pinned: boolean): void => {
+    if (!theme.exactBrandColor || pinned || ovRefs[`interactive.${name}.fill.rest`] || cfg.kind !== 'standard' || cfg.family !== 'light') return;
+    const steps = ramps.get(palette)!, entered = nearest(steps, anchor);
+    // A color that already stands 3:1 off the page is not too bright. It may still take one step for a white label (Q-R10.9 B).
+    if (entered.num === walked.num || [ctlFloorRgb(), ...(pageControls ? [] : [fillTierRgb])].every((g) => contrast(entered.rgb, g) >= fillFloorMin)) return;
+    const label = onColor(asGround(`interactive.${name}.fill.rest`, entered.rgb));
+    const three = (d: number): [Step, Step, Step] => [entered, nearest(steps, entered.num + d * 50), nearest(steps, entered.num + d * 100)];
+    const reads = (p: Step[]): boolean => p.every((s) => contrast(label.rgb, s.rgb) >= onMin) && new Set(p).size === 3;
+    edgedFill(name, palette, [three(+1), three(-1)].find(reads) ?? three(-1), 'the brand color as entered');
+  };
   // IN DARK, A SOLID FILL MOVES AWAY FROM ITS LABEL (#5792, owner Q5792.7 B, .8 B, .10 A). Under a lighter label the fill
   // gets darker: hover is the next step a person can see (`FILL_STATE_DE`, since a pinned ramp can hold two near-identical
   // steps), pressed the next after it, and both stay at 2:1 or more on the page, the control floor and a dialog. Under a
@@ -2123,6 +2246,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
 
   // primary — the action palette, contrast-verified.
   iFill('primary', actionRest, r2p.action, fillFloorMin);
+  exactFill('primary', r2p.action, theme.roleAnchorStep.action, actionRest, paAnchor !== undefined);
   const primaryInk = chromatic(r2p.action, actionStep, baseRgb, cfg.secondaryMin, false, inkSurfaceRgbs(), [], inkSurfaceMin(cfg.secondaryMin));
   iBorder('primary', iText('primary', primaryInk, r2p.action, true), baseRgb, '', 'background.primary', '', r2p.action);
 
@@ -2131,7 +2255,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const daAnchor = modeAnchor('destructive') ?? theme.destructiveAnchorStep;
   const iDestructiveRest = daAnchor !== undefined
     ? restFill('destructive', r2p.danger, daAnchor, true)
-    : restFill('destructive', r2p.danger, theme.roleAnchorStep.danger, false);
+    : restFill('destructive', r2p.danger, anchorOf('danger'), false);
   iFill('destructive', iDestructiveRest, r2p.danger, fillFloorMin);
   // The destructive OUTLINE / TEXT ink (the button label + icon) is gated against the WORST-CASE page
   // tier — `background.tertiary`, the darkest emitted page surface — not merely `background.primary`.
@@ -2151,7 +2275,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Under a 'page' interactive ground (#3339) the strictest page ground is the page itself.
   const dTextName = pageControls ? 'background.primary' : 'background.tertiary';
   const dTextGround = pageControls ? pageGroundRgb() : asGround('background.tertiary', cfg.bg.tertiary.rgb);
-  iBorder('destructive', iText('destructive', chromatic(r2p.danger, theme.roleAnchorStep.danger, dTextGround, cfg.secondaryMin, false, panel), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName, '', r2p.danger);
+  iBorder('destructive', iText('destructive', dangerInk(chromatic(r2p.danger, theme.roleAnchorStep.danger, dTextGround, cfg.secondaryMin, false, panel), dTextGround, cfg.secondaryMin, panel, undefined, asGround('interactive.primary.text.rest', primaryInk.rgb)), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName, '', r2p.danger);
 
   // neutral — the achromatic column that was the historical miss (docs/20 §12). The
   // `neutralEmphasis` lever picks the fill: 'subtle' (default) a light grey (min 0 — a
@@ -2192,6 +2316,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const pinned = modeAnchor(entry.name) !== undefined || !!entry.anchorPinned;
     const rest = restFill(entry.name, entry.palette, anchor, pinned);
     iFill(entry.name, rest, entry.palette, fillFloorMin);
+    exactFill(entry.name, entry.palette, anchor, rest, pinned);
     iBorder(entry.name, iText(entry.name, chromatic(entry.palette, anchor, baseRgb, cfg.secondaryMin, false, panel), entry.palette, true), baseRgb, '', 'background.primary', '', entry.palette);
   }
 
@@ -2224,7 +2349,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // contrast for a light ink) so the destructive ink clears the floor on every inverse tier (#1352).
   // The FILL below stays on `invRgb` regardless — a near-white CTA sits on the dark band itself.
   const invColumn = (name: string, palette: string | null, anchor: number, textGround: RGB = invRgb, textAgainst = 'inverse.background.primary'): void => {
-    const textRest: Rated = palette ? rated(chromatic(palette, anchor, textGround, cfg.secondaryMin), textGround) : pickMostExtreme(textCands, textGround);
+    const own = palette ? chromatic(palette, anchor, textGround, cfg.secondaryMin) : undefined;
+    const textRest: Rated = own ? rated(name === 'destructive' ? dangerInk(own, textGround, cfg.secondaryMin, [], undefined, rgbByRole.get('inverse.interactive.primary.text.rest'), -dir) : own, textGround) : pickMostExtreme(textCands, textGround);
     // Neutral (no palette here) walks on the neutral ramp too since #2324, from its step number, as on the page.
     const walkPalette = palette ?? r2p.neutral;
     const textNum = palette ? (textRest as RatedNum).num : neutralStepNum(textRest);
@@ -2430,15 +2556,19 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // checked at all. Keep them separate, and let (10h) be the thing that binds them.
   // #3071: `opaque-fill` keeps the wash too. Its opaque fill replaces it on Button, Icon button and Flush icon button
   // only; Tag, Segmented control and Pagination keep the neutral wash (owner, Q3071.4 A).
-  if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') {
+  // #5483 (owner 2 A, 2026-12-23): under `solid-tint` the NEUTRAL column keeps this wash at its default 10% and 20%. Its own
+  // fill at an opacity step is a gray on a gray, and in dark it hid the hover (1.00:1 on a segment's track). The brand's
+  // `outlineWash` is the tint's there, so it doesn't reach this. `none` is a brand's choice of no hover fill, and stays.
+  if (theme.outlineInteraction !== 'none') {
+    const tinted = theme.outlineInteraction === 'solid-tint';
     const overlayPal = cfg.family === 'light' ? 'black-alpha' : 'white-alpha';
     const overlayBase = cfg.family === 'light' ? BLACK : WHITE;
     // #3335 (Q3335.3 A): the wash's opacity is the brand's `outlineWash`, else 10 hover and 20 pressed; selected follows
     // pressed, as it always has. Unset, the steps are the constants this held before, so the bytes do not move.
-    const wash = outlineWashSteps(theme.outlineInteraction, theme.outlineWash)!;
+    const wash = tinted ? OUTLINE_WASH_DEFAULTS.neutral : outlineWashSteps(theme.outlineInteraction, theme.outlineWash)!;
     const OVERLAY_ALPHA: [string, number][] = [['hover', wash.hover], ['pressed', wash.pressed], ['selected', wash.pressed]];
     const contentRgb = asGround('text.primary', mainInk().rgb);   // text.primary — the page's main ink
-    const overlayColors = ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
+    const overlayColors = tinted ? ['neutral'] : ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
     for (const color of overlayColors) {
       for (const [st, step] of OVERLAY_ALPHA) {
         // At the alpha that ships (#3555 F4): the hex dialect emits 10% as 26/255, so the nominal 0.10 overstated the ratio.
@@ -2840,7 +2970,34 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // `num` field, and the base is a `RatedNum`; the path is the identity both share.
     const allDistinct = (o: { hover: Cand; pressed: Cand; visited: Cand }) =>
       new Set([linkBase.path, o.hover.path, o.pressed.path, o.visited.path]).size === 4;
-    const linkLadder = allDistinct(perc) ? perc : plainLink;
+    const spaced = allDistinct(perc) ? perc : plainLink;
+    // HOVER AND PRESSED GO THE SAME WAY (#5976, owner Q-BL2.6 A), as a button's do (`statePair`). Only where the ramp runs out and
+    // the two land on opposite sides of the resting link: all three states take the side with room for three, spaced to be seen,
+    // away from the page first. Where neither side has that room, the steps furthest apart win on either side, so hover still shows; a
+    // side with only two gives them to hover and pressed, and visited comes from the other. A state the brand spaces itself
+    // (`linkStateRungs`) leaves the ladder as it was.
+    const linkLadder = ((): typeof spaced => {
+      const pal = palOf(linkPal), ramp = must(ramps.get(pal), `palette '${pal}'`), numOf = (c: Cand): number => must(ramp.find((x) => `${ns}.${pal}.${x.key}` === c.path), c.path).num;
+      if (theme.linkStateRungs || (numOf(spaced.hover) - linkNum) * (numOf(spaced.pressed) - linkNum) > 0) return spaced;
+      const guard: { surf: RGB; min: number; seen?: RGB[] } | undefined = linkGuard;
+      const holds = (c: RGB): boolean => !guard || (contrast(c, guard.surf) >= guard.min && (guard.seen ?? []).every((x) => contrast(c, x) >= Math.min(guard.min, BODY_TEXT_FLOOR)));
+      const at = (x: Step): Cand => cand(`${ns}.${pal}.${x.key}`, x.rgb);
+      const sides = [g.dir, -g.dir].map((d) => ramp.filter((x) => (x.num - linkNum) * d > 0 && holds(x.rgb)).sort((a, b) => d * (a.num - b.num)));
+      for (const room of sides) {
+        const seen: Step[] = [];
+        for (const x of room) if (seen.length < 3 && deltaE2000(x.rgb, seen.length ? seen[seen.length - 1]!.rgb : linkBase.rgb) >= LINK_STATE_DE) seen.push(x);
+        if (seen.length === 3) return { hover: at(seen[0]!), pressed: at(seen[1]!), visited: at(seen[2]!) };
+      }
+      // Neither side has three that far apart: of every way to go one way, take the one whose closest two colors are furthest apart.
+      let best: { own: Step[]; gap: number } | undefined;
+      for (const [i, room] of sides.entries()) for (const [j, h] of room.entries()) for (const [k, p] of room.entries()) if (k > j) for (const v of room.length > 2 ? room.slice(k + 1) : sides[1 - i]!) {
+        const own = [h, p, v], all = [linkBase.rgb, ...own.map((x) => x.rgb)];
+        const gap = Math.min(...all.flatMap((x, n) => all.slice(n + 1).map((y) => deltaE2000(x, y))));
+        if (!best || gap > best.gap) best = { own, gap };
+      }
+      if (best) return { hover: at(best.own[0]!), pressed: at(best.own[1]!), visited: at(best.own[2]!) };
+      return spaced;
+    })();
     // Per-state override (#1510). A brand can pin how far an engaged state steps from the resting link: a
     // set `linkStateRungs.<st>` is a RUNG COUNT, walked the SAME way `plainLink` is — the plain
     // floor-clearing walk along the ground's own direction (`g.dir`), so it composes across all four link
@@ -2916,7 +3073,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Neutral (primary/secondary/tertiary), semantic, and the focus ring; the inverse
   // set is `inverse.border.*` below. In HC the border targets escalate — borders
   // carry structure when surfaces flatten.
-  put('border.primary', pickClosest(ramp, baseRgb, cfg.borderTarget), `Default border — decorative, ~${cfg.borderTarget}:1`, 'background.primary', 0);
+  // On a tinted page (#5976) never under the target: a cyan tint's nearest step was 1.31:1, too faint beside a white card.
+  put('border.primary', pickClosest(ramp, baseRgb, cfg.borderTarget, cfg.tintedPage ? cfg.borderTarget : 0), `Default border — decorative, ~${cfg.borderTarget}:1`, 'background.primary', 0);
   // THE LADDER IS TWO DECORATIVE RUNGS, THEN THE FIRST ACCESSIBLE ONE (#2569, owner decision Q259 C).
   //
   // `secondary` is decorative and UNFLOORED: ~2:1 against the page in light and ~2.4:1 in dark, around step 300 on
@@ -2981,13 +3139,19 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the value `border.focus` will carry (`asGround`, so a brand override of the ring is honoured).
   // `test.ts` (`a11y(#1782) status ≠ focus`) gates the resolved hexes, not this list.
   // In HC the ring is `actionRest`, unless #4604 moved it off the action palette: then it is that ring at HC's bar.
-  const actionRing = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb);
-  const focusBorder = ringPalette === r2p.action ? actionRing : movedRing(baseRgb, FOCUS_RING_GROUNDS.flatMap((g) => {
+  // A menu item draws its ring inside its own highlight (#5483): the raised panel under the 10% hover wash. The ring clears
+  // 3:1 there too, a ground no surface role names. Left out where the brand has no hover fill, and so no highlight.
+  const highlight = theme.outlineInteraction === 'none' ? []
+    : [composite(asGround('foreground.raised', rgbByRole.get('foreground.raised')!), cfg.family === 'light' ? BLACK : WHITE, emittedAlpha(OUTLINE_WASH_DEFAULTS.neutral.hover / 100, theme.colorFormat))];
+  const actionRing = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb, highlight);
+  // Where Delete stepped away from Save, its quiet background moved with it, so the ring on a danger Banner's dismiss clears that too (#5976).
+  const steppedQuiet = dangerStep !== undefined && quietFill('danger') ? subtleTintShown('danger') : [];
+  const focusBorder = ringPalette === r2p.action ? actionRing : movedRing(baseRgb, [...steppedQuiet, ...FOCUS_RING_GROUNDS.flatMap((g) => {
     // #4604 review S2: the moved ring keeps every ground the action-palette ring cleared at the non-text floor, so moving
     // the hue never costs a ground the ring sat on before (the `sits_on` the sidecar publishes).
     const c = rgbByRole.get(g);
     return c && contrast(actionRing.rgb, asGround(g, c)) >= cfg.nonTextMin ? [asGround(g, c)] : [];
-  }));
+  })]);
   const focusAvoid = [asGround('border.focus', focusBorder.rgb)];
   // STATUS BORDERS (#5185 rule 4, owner #5194 2026-12-09; #5212, owner 2026-12-09) take the LOWEST step that clears
   // `nonTextMin` on the CONTRAST FLOOR, the ground every ink is rated against (`semanticInkOn`), and on the page. #5193
@@ -3088,7 +3252,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // because a ref naming a role absent in this mode is skipped, so the input and what applied are not
   // the same set.
   const overridden = new Set<string>();
-  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles, subtleEdge)));
+  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withSelectedTwin(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), cfg.family, cfg.kind === 'hc'), roles, theme.iconContrast), roles, subtleEdge)));
   // A brand glass role (#3073) is put after this layer, from its source's final color, so an override aimed at one
   // would be skipped as "absent in this mode" without a word. Refused instead, pointing at the source.
   for (const key of Object.keys(ov ?? {})) {
@@ -3419,7 +3583,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // after the override pass, so an overridden rest is held to the same second ground.
   const tierChecks: TierCheck[] = [];
   for (const name of tierGated) {
-    const role = `interactive.${name}.fill.rest`;
+    // Where the fill keeps the brand color as entered, its edge carries the bar (#5976).
+    const role = roles[`interactive.${name}.fill-edge`] ? `interactive.${name}.fill-edge` : `interactive.${name}.fill.rest`;
     const r = roles[role], rgb = rgbByRole.get(role);
     if (!r || !rgb || !(r.min > 0)) continue;
     const ratio = contrast(rgb, fillTierRgb);
@@ -3488,11 +3653,69 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // the same step choice, so a solid-tint brand's value does not move. `none` carries nothing: that lever omits
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
+  settleExactFill(theme, results);
   settlePressedLabels(theme, results.filter((m) => { const c = must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`); return c.family === 'dark' || c.kind === 'hc'; }), ramps);
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
   refuseUnreadableWash(theme, results);
   return results;
+};
+
+/** The roles the exact brand color adds to a button set (#5976), settled in every mode. Where it doesn't act, on a mode or on the
+ *  band: no edge, and the selected controls' own fills and mark as they are without it. A name has to hold a value in every mode. A brand it
+ *  changes nothing for gets none of them. */
+const settleExactFill = (theme: Theme, results: ModeResult[]): void => {
+  const sets = new Set(results.flatMap((m) => Object.keys(m.roles)).flatMap((k) => /^interactive\.([^.]+)\.fill-edge$/.exec(k)?.[1] ?? []));
+  for (const name of sets) for (const m of results) for (const band of ['', 'inverse.']) {
+    const at = `${band}interactive.${name}`, ov = theme.overrides?.[m.mode as ModeName], on = `${at}.fill.selected`;
+    const own = ['selected-fill.hover', 'selected-fill.pressed', 'on-selected-fill'].map((k) => `${at}.${k}`);
+    const rgbOf = (key: string): RGB => hexToRgb(must(m.roles[key], key).hex);
+    const acts = !!m.roles[`${at}.fill-edge`];
+    if (!acts) {
+      const copy = (to: string, from: string, description: string): void => { m.roles[`${at}.${to}`] = { ...must(m.roles[`${at}.${from}`], `${at}.${from}`), description }; };
+      m.roles[`${at}.fill-edge`] = { path: `${theme.namespace}.transparent`, description: `Edge of the ${name} interactive fill — none here, since the fill stands out on its own`, ratio: 1, against: 'self', min: 0, hex: hex(BLACK), alpha: 0, model: 'ink-on-surface' };
+      keepSelected(name, copy);
+      // The names are new here, so a brand's own color on one goes on now. The override layer ran before they existed.
+      for (const key of own) {
+        const ref = ov?.[key], r = m.roles[key]!;
+        if (!ref) continue;
+        const stepOf = (palette: string, step: string) => theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.key === step);
+        const step = must(stepOf(ref.palette, ref.step), `overrides[${m.mode}] '${key}': ${ref.palette} ${ref.step}`), [pal = '', num = ''] = r.against.split('.');
+        const ground = m.roles[r.against] ? rgbOf(r.against) : stepOf(pal, num)?.rgb;
+        Object.assign(r, { path: `${theme.namespace}.${ref.palette}.${step.key}`, hex: hex(step.rgb), ...(ground ? { ratio: contrast(step.rgb, ground) } : {}) });
+      }
+    }
+    // The mark is the label's color, measured on the fill it sits on: the band's selected fill is a step off its rest (#1456), and a
+    // brand can set its own. Where the label can't be read there, black or white can. A mark the brand set itself stays, and so does the
+    // mark beside a button that keeps its color: it is what it was without the setting.
+    const mark = m.roles[`${at}.on-selected-fill`]!, ground = rgbOf(on);
+    if (!acts && contrast(hexToRgb(mark.hex), ground) < mark.min && !ov?.[`${at}.on-fill`] && !ov?.[`${at}.on-selected-fill`]) {
+      const [key, rgb] = contrast(WHITE, ground) > contrast(BLACK, ground) ? ['white', WHITE] as const : ['black', BLACK] as const;
+      Object.assign(mark, { path: `${theme.namespace}.${key}`, hex: hex(rgb) });
+    }
+    Object.assign(mark, { against: on, ratio: contrast(hexToRgb(mark.hex), ground) });
+    // Its hover and press answer to that mark, not to the button's label (#5792's second pair). A shortfall is told under each
+    // name that carries it, from the colors as they are now.
+    if (m.warnings) m.warnings = m.warnings.filter((w) => !own.includes(w.role));
+    for (const role of own) {
+      const r = m.roles[role]!, min = r.alsoAgainst?.min;
+      if (r.min > 0 && r.ratio < r.min) (m.warnings ??= []).push({ role, ratio: r.ratio, min: r.min });
+      if (!min) continue;
+      r.alsoAgainst = { against: `${at}.on-selected-fill`, min };
+      const ratio = contrast(hexToRgb(r.hex), hexToRgb(mark.hex));
+      if (ratio < min) (m.warnings ??= []).push({ role, ratio, min, against: `${at}.on-selected-fill` });
+    }
+  }
+};
+
+/** The button sets whose fill keeps the brand color as entered, so whose components draw its edge (`applyExactColor`). Empty
+ *  for a brand with the setting off, and for one it changes nothing for. */
+const exactSetsOf = new WeakMap<Theme, readonly string[]>();
+export const exactColorSets = (theme: Theme | null | undefined): readonly string[] => {
+  if (!theme?.exactBrandColor) return [];
+  let sets = exactSetsOf.get(theme);
+  if (!sets) exactSetsOf.set(theme, sets = Object.keys(resolveAllModes(theme)[0]?.roles ?? {}).flatMap((k) => /^interactive\.([^.]+)\.fill-edge$/.exec(k)?.[1] ?? []));
+  return sets;
 };
 
 /**
@@ -3696,13 +3919,14 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const nominalOf = (st: string): number => (st === 'hover' ? start.hover : st === 'selected' ? TINT_NOMINAL.selected : start.pressed);
   for (const [prefix, groundKey, groundName] of only ? grounds.slice(0, 1) : grounds) {
     for (const color of columns) {
-      const fillKey = `${prefix}interactive.${color}.fill.rest`;
+      // A button that keeps the brand color as entered (#5976) leaves the tint where it was: on the step it would have taken, its edge.
+      const fillKeyIn = (m: ModeResult): string => `${prefix}interactive.${color}.${prefix === '' && (m.roles[`interactive.${color}.fill-edge`]?.min ?? 0) > 0 ? 'fill-edge' : 'fill.rest'}`;
       // Every mode must carry the fill and the ground, or there is no single step to choose.
-      if (!results.every((m) => m.roles[fillKey] && m.roles[groundKey])) continue;
+      if (!results.every((m) => m.roles[fillKeyIn(m)] && m.roles[groundKey])) continue;
       const inkKeyOf = (st: string) => `${prefix}interactive.${color}.text.${st === 'selected' ? 'pressed' : st}`;
       const cells = (st: string) => results.map((m) => {
         const ink = m.roles[inkKeyOf(st)];
-        return { m, fill: hexRgb(must(m.roles[fillKey], `${m.mode} ${fillKey}`)), ground: hexRgb(must(m.roles[groundKey], `${m.mode} ${groundKey}`)), ink: ink ? hexRgb(ink) : undefined, min: ink?.min ?? 0 };
+        return { m, fill: hexRgb(must(m.roles[fillKeyIn(m)], `${m.mode} fill`)), ground: hexRgb(must(m.roles[groundKey], `${m.mode} ${groundKey}`)), ink: ink ? hexRgb(ink) : undefined, min: ink?.min ?? 0 };
       });
       // Every composite here is at the alpha that ships (#3698 finding 7a), so the step the guards pick and the ratio
       // published below measure the same wash.
@@ -3737,7 +3961,7 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
         const gated = st === 'hover';
         for (const c of cells(st)) {
           // `continue`d above unless every mode carries the fill.
-          const fill = must(c.m.roles[fillKey], `${c.m.mode} ${fillKey}`);
+          const fill = must(c.m.roles[fillKeyIn(c.m)], `${c.m.mode} fill`);
           const inkKey = inkKeyOf(st);
           c.m.roles[`${prefix}interactive.${color}.subtle-fill.${st}`] = {
             path: fill.path,
@@ -3751,7 +3975,7 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
             against: groundKey, legibleFor: inkKey, model: 'ink-on-composite',
             min: gated ? c.min : 0,
             hex: fill.hex, alpha: step / 100,
-            tint: { fill: fillKey, opacity: step },
+            tint: { fill: fillKeyIn(c.m), opacity: step },
           };
         }
       }

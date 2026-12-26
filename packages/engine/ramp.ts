@@ -96,8 +96,8 @@ export const peakChromaL = (hue: number, ceiling = 0.4): number => {
 
 /** The chroma arc as a function of L — peaks at the anchor/peakL (arc), or mid (bell). */
 const chromaForL = (
-  L: number, hue: number, plateau: number, peakL: number, arc: boolean,
-  lMax: number, lMin: number, ceiling: number
+  L: number, plateau: number, peakL: number, arc: boolean,
+  lMax: number, lMin: number, room: number
 ): number => {
   let shape: number;
   if (arc) {
@@ -115,7 +115,7 @@ const chromaForL = (
   } else {
     shape = 1 - Math.min(1, Math.abs(L - peakL) / 0.5); // symmetric bell (neutral)
   }
-  return Math.min(plateau * shape, maxChroma(L, hue, ceiling));
+  return Math.min(plateau * shape, room);
 };
 
 /** Solve for the L whose rendered luminance hits `targetY` (Y rises with L). */
@@ -184,13 +184,15 @@ const shapeOf = (opts: RampOpts) => {
   const most = (L: number): number => maxChroma(L, hue, chromaCeiling);
   const top = most(peakL) || 1e-6;   // the most chroma sRGB shows at the anchor's lightness
   const cFor = (L: number) => {
-    const c = chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
+    // The one search for the gamut's edge at L, for the arc and the hold both: it is nearly all a held ramp costs.
+    const room = most(L);
+    const c = chromaForL(L, chroma, peakL, arc, lMax, lMin, room);
     if (!held) return c;
     // How much of the held target applies at L: 1 through the middle, fading out toward white between OKLCH L 0.60
     // and 0.93 and toward black between 0.32 and 0.16. The lift is capped at three times the anchor's chroma.
     const weight = Math.min(1 - fade(0.60, 0.93, L), fade(0.16, 0.32, L));
     // The held target: the anchor's chroma, lifted by the square root of the gamut ratio, at most three times.
-    return Math.min(c + weight * Math.max(0, chroma * Math.min(Math.sqrt(Math.max(1, most(L) / top)), 3) - c), most(L));
+    return Math.min(c + weight * Math.max(0, chroma * Math.min(Math.sqrt(Math.max(1, room / top)), 3) - c), room);
   };
   return { hue, lMax, lMin, cFor, held };
 };

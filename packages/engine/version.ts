@@ -913,10 +913,14 @@ export const CONTRACT_VERSION = '19.0.0';
  * 8.1.0 (the contract, MINOR): Select and Code input gain `hideLabel`, off by default (#5577, owner decision of
  *   2026-12-22). Search field's and Slider's `hideLabel` default moves from false to true (a PATCH on its own), so their
  *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
+ * 1.11.0 (the schema, MINOR): `prism3-component-defs/1.11`, the brand settings' optional `fillEdges` added (#5976): the button
+ *   sets whose filled button draws an edge, each with its weight. A brand whose buttons draw none has no key.
  * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
+ * 1.12.0 (the schema, MINOR): `prism3-component-defs/1.12`, the optional `spec.hitTarget` added
+ *   (#3917). A def with no `hit-target` token has no key.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.10.0';
+export const COMPONENT_SCHEMA_VERSION = '1.12.0';
 export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */

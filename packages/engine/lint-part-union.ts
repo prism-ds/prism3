@@ -124,6 +124,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   aspectLock: ['slot', 'nest'],
   fixedPaint: ['slot', 'overlay', 'nest'],
   hostInk: ['nest'],
+  hostInkStates: ['nest'],
   literal: ['box', 'text', 'nest'],
   tileEdge: ['vector'],
   glyph: ['vector'],

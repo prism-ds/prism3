@@ -22,8 +22,19 @@
  *
  * ORDER. The joined file, then its blocks imported one by one with the themes reversed.
  *
+ * LANGUAGE (#5510, owner decision Q-RC12 A). The house file with Arabic on, and a one-brand file with it: `lang="ar"` takes the
+ * Arabic type, and another language inside it goes back, whatever theme, brand and width is nearest. EXPECTED is typed here,
+ * from the table the owner approved on #5510 (`SPOKEN`), and read as the computed font of a styled element.
+ *
  * PLANTED FILES. `three` holds a recorded brand and two plain modes beside the file's own brand, one started from dark.
  * `no-dark` has Dark off and a mode started from dark, so one brand has a dark and the file's own doesn't.
+ *
+ * THE WEB THEMES (`[THEME]`, #4472 PR 7). The Tailwind theme and the shadcn/ui registry item of `prism3` and `three` are
+ * compiled by the pinned stock Tailwind, as a project would have them, and put on one page with the token CSS. Elements
+ * nest `data-brand` with dark up to six deep, dark set both ways (`class="dark" data-theme="dark"`), and inside each sit
+ * pairs of boxes: one drawn by a utility (`bg-primary`, `text-primary`, `rounded-md`, `font-heading`, `duration-fade` and more),
+ * one by the token CSS's own name for the same role, typed here. The two must compute the same. The token CSS is proved by the walk above
+ * and shares no code with the projector. Light inside dark is not nested: shadcn has no way back to light.
  *
  * MUTATIONS, each failing by name. In `sd.ship.mjs`: drop the first selector of `brandSelectors` → `<data-brand=night> …
  * <data-theme=dark> shows night-light, expected night`; drop `:not(:where(${anyTheme}))` from the third → an old name
@@ -31,7 +42,14 @@
  * light default without its brand → `phone: <html data-brand=brand-b> … --pds3-type-display-sm-max`; no brand rule in
  * `buildReduced` → `reduced motion … --prism-motion-duration-normal`; no brand loop in `buildMobile` → `phone …
  * --pds3-type-…`; its shared rule back on any `[data-theme]` (#5953) → `phone … <data-theme=unknown> … --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
- * `--prism-motion-preset-fade-duration`.
+ * `--prism-motion-preset-fade-duration`. For LANGUAGE, in `sd.ship.mjs`: no BACK rule → `<html lang=ar> <div lang=en>`; one
+ * `:lang()` in place of three → `<html data-brand=brand-b lang=ar>`; no `scripts.` twin of a mode's overlay → `lang=ar in
+ * data-theme=brand-b-light … weight`; ON as strong everywhere as where a brand is set → `an app's own override`; no twin of the phone sizes → `phone …`; `[lang]` left out of ON → `<html> <div lang=ar>`.
+ * In `web-themes.ts`: `:scope:is(.dark, .dark *), .dark` without its last
+ * selector → `[THEME] … <dark> … bg-primary`; `brandThemeKeys` returning none → `[THEME] three … rounded-md`; no brand
+ * rule under reduced motion → `[THEME] three … reduced motion … duration-fade`; the file's own hover color for every brand →
+ * `[THEME] three shadcn: … <data-brand=harbor> bg-[var(--destructive-hover-value)]`; no `textColorVars` in the mode rows →
+ * `[THEME] prism3 … <data-brand=brand-b> text-primary`.
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -39,9 +57,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { brandCssInputs } from './brand-css';
+import { createRequire } from 'node:module';
+import { brandCssInputs, buildBrandCss } from './brand-css';
+import EXAMPLE_BRANDS_JSON from './schema/example-brands.json';
 import { buildTree } from './tree';
 import { brandTheme, type BrandInput } from './theme';
+import { shadcnConsumerCss } from './lint-shadcn-roundtrip';
+import { shadcnRegistryItem, tailwindThemeCss, webThemeHandoff } from './web-themes';
 import { boundedEvaluate, EVAL_MS } from '@prism3/engine/shadcn-browser';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -57,14 +79,14 @@ type Case = { id: string; tree: () => unknown; pairs: Pairs };
 const seed = { primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
 const color = (h: number) => ({ l: 0.5, c: 0.12, h });
 const planted = (input: unknown) => () => JSON.parse(JSON.stringify(buildTree(brandTheme(input as BrandInput)).tree)) as unknown;
-const HARBOR = { tempo: 'relaxed', radius: 2, density: 'spacious', shadow: { softness: 2 }, families: { display: 'Playfair Display' } };
+const HARBOR = { tempo: 'relaxed', radius: 2, density: 'spacious', shadow: { softness: 2 }, families: { display: 'Playfair Display', title: 'Playfair Display', body: 'Lora' }, easings: { enter: 'expressive' } };
 const CASES: Case[] = [
   { id: 'prism3', tree: () => JSON.parse(readFileSync(join(here, 'out/prism3.tokens.json'), 'utf8')) as unknown, pairs: { prism3: all(''), 'brand-b': all('brand-b-') } },
   { id: 'three', pairs: { three: all(''), harbor: all('harbor-'), promo: { ...all('promo-'), light: 'promo' }, night: { ...all('night-'), dark: 'night' } },
     tree: planted({ id: 'three', ...seed, modes: ['light', 'dark', 'hc-light', 'hc-dark'],
-      brandColors: [{ name: 'harbor-primary', oklch: color(190) }, { name: 'promo-primary', oklch: color(25) }, { name: 'night-primary', oklch: color(130) }],
+      brandColors: [{ name: 'harbor-primary', oklch: color(190) }, { name: 'harbor-danger', oklch: color(350), ramp: 'danger' }, { name: 'promo-primary', oklch: color(25) }, { name: 'night-primary', oklch: color(130) }],
       customModes: [{ name: 'harbor-light', base: 'light', brand: 'harbor' }, { name: 'harbor-dark', base: 'dark', brand: 'harbor' }, { name: 'promo', base: 'light' }, { name: 'night', base: 'dark' }],
-      modePalettes: Object.fromEntries([['harbor-light', 'harbor'], ['harbor-dark', 'harbor'], ['promo', 'promo'], ['night', 'night']].map(([m, b]) => [m, { primary: `${b}-primary` }])),
+      modePalettes: Object.fromEntries([['harbor-light', 'harbor'], ['harbor-dark', 'harbor'], ['promo', 'promo'], ['night', 'night']].map(([m, b]) => [m, { primary: `${b}-primary`, ...(b === 'harbor' ? { danger: 'harbor-danger' } : {}) }])),
       modeLevers: { 'harbor-light': HARBOR, 'harbor-dark': HARBOR, promo: { italicDefault: ['display'], tempo: 'snappy' } } }) },
   { id: 'no-dark', pairs: { 'no-dark': { light: 'light' }, night: { light: 'night-light', dark: 'night' } },
     tree: planted({ id: 'no-dark', ...seed, modes: ['light'], brandColors: [{ name: 'night-primary', oklch: color(130) }],
@@ -232,14 +254,162 @@ const againstFigma = async (page: Page, css: string): Promise<number> => {
   return compared;
 };
 
+/**
+ * LANGUAGE. Each page as `[outer, inner]` attributes and what its text should show: a script, and the brand whose weights and
+ * faces it takes. Two styles tell everything apart: `body.md.default` moves in size, line and face, and `title.lg.max` in
+ * those, its weight (700, or 400 in Brand B), its slant and its phone size too.
+ */
+type Spoken = { size: [string, string]; line: [string, string]; title: Record<string, string> };
+const SPOKEN: Record<'latin' | 'arabic', Spoken> = {
+  latin: { size: ['28px', '24px'], line: ['32.2px', '27.6px'], title: { prism3: '700 normal DM Sans', 'brand-b': '400 italic Instrument Serif' } },
+  arabic: { size: ['32px', '28px'], line: ['46.4px', '40.6px'], title: { prism3: '700 normal Noto Sans Arabic', 'brand-b': '400 normal Noto Sans Arabic' } },
+};
+const BODY = { latin: '16px 24px 400 normal Inter 0px', arabic: '18px 26.1px 400 normal Noto Sans Arabic 0px' };
+const PAGES: Array<[string, string, 'latin' | 'arabic', 'prism3' | 'brand-b', boolean?]> = [
+  ['', '', 'latin', 'prism3', true], ['lang=en', '', 'latin', 'prism3', true], ['lang=ar', '', 'arabic', 'prism3', true], ['lang=ar-EG', '', 'arabic', 'prism3', true], ['lang=fa', '', 'latin', 'prism3', true],
+  ['', 'lang=ar', 'arabic', 'prism3', true], ['lang=ar', 'lang=en', 'latin', 'prism3', true], ['lang=ar', 'data-theme=dark', 'arabic', 'prism3', true], ['data-theme=dark', 'lang=ar', 'arabic', 'prism3', true],
+  ['data-theme=brand-b-light', '', 'latin', 'brand-b'], ['data-theme=brand-b-light', 'lang=ar', 'arabic', 'brand-b'], ['lang=ar', 'data-theme=brand-b-light', 'arabic', 'brand-b'],
+  ['data-theme=brand-b-dark', 'lang=ar data-theme=light', 'arabic', 'prism3'], ['lang=ar data-theme=brand-b-light', 'lang=en', 'latin', 'brand-b'],
+  ['lang=ar data-theme=brand-b-light', 'data-theme=unknown', 'arabic', 'brand-b'],
+  ['data-brand=brand-b lang=ar', 'data-theme=dark', 'arabic', 'brand-b'], ['data-brand=brand-b', 'data-theme=dark lang=ar', 'arabic', 'brand-b'],
+  ['data-brand=brand-b lang=ar', '', 'arabic', 'brand-b'], ['data-brand=brand-b data-theme=dark', 'lang=ar', 'arabic', 'brand-b'], ['data-brand=brand-b lang=ar', 'data-brand=prism3', 'arabic', 'prism3'], ['data-brand=brand-b lang=ar', 'lang=en', 'latin', 'brand-b'],
+];
+const spoken = async (page: Page, css: string, root: string, one: boolean): Promise<number> => {
+  const attrs = (s: string): string => s.split(' ').filter(Boolean).map((a) => ` ${a.replace('=', '="')}"`).join('');
+  let compared = 0;
+  for (const [medium, width, at] of [['desktop', DESKTOP, 0], ['phone', PHONE, 1]] as const) for (const os of ['light', 'dark'] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme: os, reducedMotion: 'no-preference' });
+    for (const [outer, inner, script, brand, shared] of PAGES) {
+      if (one && !shared) continue;
+      await page.setContent(`<!doctype html><html${attrs(outer)}><head><style>${css}
+        b { font: var(--${root}-type-body-md-default); letter-spacing: calc(var(--${root}-core-font-letter-spacing-role-normal) * 1em); }
+        i { font: var(--${root}-type-title-lg-max); letter-spacing: calc(var(--${root}-core-font-letter-spacing-role-snug) * 1em); }</style></head><body><div${attrs(inner)}><b>x</b><i>x</i></div></body></html>`);
+      const [body, title] = JSON.parse(await boundedEvaluate<string>(page, `JSON.stringify(['b', 'i'].map((s) => { const c = getComputedStyle(document.querySelector(s)), px = (v) => v === 'normal' ? '0px' : v;
+        return [c.fontSize, c.lineHeight, c.fontWeight, c.fontStyle, c.fontFamily.split(',')[0].replace(/"/g, ''), px(c.letterSpacing)].join(' '); }))`, 'the page in a language')) as [string, string];
+      const want = SPOKEN[script], spacing = script === 'arabic' ? '0px' : at ? '-0.24px' : '-0.28px';
+      const where = `${medium}, system ${os}: <html${outer ? ` ${outer}` : ''}>${inner ? ` <div ${inner}>` : ''}`;
+      compared += 2;
+      if (body !== BODY[script]) failures.push(`${where}: body text shows ${body}, expected ${BODY[script]}`);
+      const full = `${want.size[at]} ${want.line[at]} ${want.title[brand]} ${spacing}`;
+      if (title !== full) failures.push(`${where}: a title shows ${title}, expected ${full}`);
+    }
+  }
+  // An app's own override, as the package's README gives it, after the import: it wins in either language, on a page that sets a
+  // brand too.
+  await page.setViewportSize({ width: DESKTOP, height: 800 });
+  for (const [outer, body] of [['', '40px'], ['lang=ar', '30px'], ...(one ? [] : [['data-brand=brand-b', '40px'], ['data-brand=brand-b lang=ar', '30px']])] as [string, string][]) {
+    await page.setContent(`<!doctype html><html${attrs(outer)}><head><style>${css}
+      :root, :root:not([data-theme]), [data-theme] { --${root}-type-body-md-default: 400 40px/1 serif; } ${one ? ':root:lang(ar)' : ':root:lang(ar), [data-brand]:lang(ar):lang(ar):lang(ar)'} { --${root}-type-body-md-default: 400 30px/1 serif; } b { font: var(--${root}-type-body-md-default); }</style></head><body><b>x</b></body></html>`);
+    const got = await boundedEvaluate<string>(page, `getComputedStyle(document.querySelector('b')).fontSize`, 'an override');
+    compared++;
+    if (got !== body) failures.push(`<html${outer ? ` ${outer}` : ''}> with an app's own override and its :root:lang(ar): body text shows ${got}, expected ${body}`);
+  }
+  return compared;
+};
+
+/** One utility per kind of value the themes switch, with the token CSS's name for the same role, typed from the role map's
+ *  decisions (#2997) and never imported from it. */
+const TWINS: Array<[cls: string, prop: string, token: string, or?: string]> = [
+  ['bg-primary', 'backgroundColor', 'background-color:var(--R-color-interactive-primary-fill-rest)'],
+  ['text-foreground', 'color', 'color:var(--R-color-text-primary)'],
+  // #5876 and #5990: text in a fill's color, which has a readable color of its own, and shadcn's name for the heading face.
+  ['text-primary', 'color', 'color:var(--R-color-text-link-default)'],
+  ['text-destructive', 'color', 'color:var(--R-color-text-danger)'],
+  ['font-heading', 'fontFamily', 'font-family:var(--R-core-font-family-title)'],
+  // The registry item's delete button, hovered: the role's hover fill, or its rest fill where the label would not read on it.
+  ['bg-[var(--destructive-hover-value)]', 'backgroundColor', 'background-color:var(--R-color-interactive-destructive-fill-hover)', 'background-color:var(--R-color-interactive-destructive-fill-rest)'],
+  ['border-ring', 'borderTopColor', 'border-color:var(--R-color-border-focus)'],
+  ['outline-sidebar', 'outlineColor', 'outline-color:var(--R-color-background-secondary)'],
+  ['rounded-md', 'borderTopLeftRadius', 'border-radius:var(--R-radius-md)'],
+  ['font-sans', 'fontFamily', 'font-family:var(--R-core-font-family-body)'],
+  ['shadow-md', 'boxShadow', 'box-shadow:var(--R-shadow-md)'],
+  ['duration-fade', 'transitionDuration', 'transition-duration:var(--R-motion-preset-fade-duration)'],
+  ['ease-fade', 'transitionTimingFunction', 'transition-timing-function:var(--R-motion-preset-fade-easing)'],
+];
+const CLASSES = TWINS.map(([c]) => c).join(' ');
+
+/** The two web themes of one file, compiled by stock Tailwind, against its token CSS on the same page. */
+const againstThemes = async (withPage: (go: (p: Page) => Promise<void>) => Promise<void>, id: string, tree: unknown, tokenCss: string, pairs: Pairs, dir: string): Promise<void> => {
+  const h = webThemeHandoff(tree, id), root = Object.keys(tree as object).find((k) => !k.startsWith('$'))!;
+  const tokens = resolve(here, '../tokens'), req = createRequire(join(tokens, 'package.json'));
+  const cliDir = dirname(req.resolve('@tailwindcss/cli/package.json')), bin = (JSON.parse(readFileSync(join(cliDir, 'package.json'), 'utf8')) as { bin: string | Record<string, string> }).bin;
+  const cli = join(cliDir, typeof bin === 'string' ? bin : bin.tailwindcss!);
+  await Promise.all(([['tailwind', tailwindThemeCss(h)], ['shadcn', shadcnConsumerCss(shadcnRegistryItem(h) as Parameters<typeof shadcnConsumerCss>[0])]] as const).map(async ([kind, theme]) => {
+    const input = join(dir, `${kind}.in.css`), output = join(dir, `${kind}.out.css`);
+    // A project's own `@theme inline` maps shadcn's color names, as `shadcn init` writes it; the Tailwind file carries them.
+    const colors = ['primary', 'foreground', 'ring', 'sidebar'].map((c) => `--color-${c}: var(--${c});`).join(' ');
+    writeFileSync(input, `@import "${req.resolve('tailwindcss/index.css')}" source(none);\n@source inline("${CLASSES}");\n${theme}\n${kind === 'shadcn' ? `@theme inline { ${colors} }\n` : ''}`);
+    const failed = await promisify(execFile)(process.execPath, [cli, '-i', input, '-o', output], { cwd: tokens }).then(() => null, (e: { stderr?: string; message: string }) => e);
+    if (failed) { failures.push(`[THEME] ${id} ${kind}: the Tailwind CLI failed: ${(failed.stderr || failed.message).trim().split('\n').slice(-2).join(' / ')}`); return; }
+    const css = readFileSync(output, 'utf8');
+    await withPage(async (page) => {
+      let n = 2997;
+      const pick = <T>(xs: readonly T[]): T => { n = (n * 1103515245 + 12345) & 0x7fffffff; return xs[(n >> 8) % xs.length]!; };
+      const states: State[] = [null, ...Object.keys(pairs), 'unknown'].flatMap((brand) => [null, 'dark'].map((theme) => ({ brand, theme })));
+      const deep = (d: number): El => ({ state: pick(states), children: d > 1 ? [deep(d - 1)] : [] });
+      const els: El[] = [...states.flatMap((a) => states.map((b) => ({ state: a, children: [{ state: b, children: [] }] }))), ...Array.from({ length: 80 }, () => deep(3 + n % 4))];
+      // Three boxes for each row, the utility's and the token's two answers, since two rows can set one property.
+      const boxes = TWINS.map(([cls, , s, or = s]) => `<b class="${cls}"></b>${[s, or].map((x) => `<u style="${x.replaceAll('--R-', `--${root}-`)}"></u>`).join('')}`).join('');
+      const dark = (s: State): string => (s.theme === 'dark' ? ' class="dark" data-theme="dark"' : '');
+      const draw = (e: El): string => `<i${e.state.brand === null ? '' : ` data-brand="${e.state.brand}"`}${dark(e.state)}>${boxes}${e.children.map(draw).join('')}</i>`;
+      // The token CSS in a layer of its own, before Tailwind's: it only sets properties, so order can't decide a value.
+      await page.setContent(`<!doctype html><html><head><style>${tokenCss}</style><style>${css}</style></head><body>${els.map(draw).join('')}</body></html>`);
+      const all = chains(els, []);
+      for (const reduced of [false, true]) {
+        await page.emulateMedia({ colorScheme: 'light', reducedMotion: reduced ? 'reduce' : 'no-preference' });
+        const got = JSON.parse(await boundedEvaluate<string>(page, `(() => {
+          const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), seen = new Map();
+          const paint = (c) => { if (!seen.has(c)) { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); seen.set(c, [...g.getImageData(0, 0, 1, 1).data].join(' ')); } return 'rgba:' + seen.get(c); };
+          const props = ${JSON.stringify(TWINS.map(([, p]) => p))};
+          const read = (i, at) => props.map((p, k) => getComputedStyle(i.children[3 * k + at])[p].replace(/[a-z]+\\([^()]*\\)/g, (f) => (/^(rgb|oklch|color|oklab)/.test(f) ? paint(f) : f)));
+          return JSON.stringify([...document.querySelectorAll('i')].map((i) => [read(i, 0), read(i, 1), read(i, 2)])); })()`, `${id} ${kind} theme`)) as string[][][];
+        if (got.length !== all.length) { failures.push(`[THEME] ${id} ${kind}: read ${got.length} elements, expected ${all.length}`); return; }
+        const kinds = TWINS.map(() => new Set<string>());
+        got.forEach(([mine, theirs, others], i) => TWINS.forEach(([cls], k) => {
+          // The registry item sets no shadows, for any brand: stock shadcn draws Tailwind's own.
+          if (kind === 'shadcn' && cls === 'shadow-md') return;
+          // The Tailwind file has no delete-button rule, so no hover color either.
+          if (kind === 'tailwind' && cls.includes('hover')) return;
+          reads++;
+          const a = clean(mine![k]!, k), b = clean(theirs![k]!, k);
+          kinds[k]!.add(b);
+          if (!alike(a, b) && !alike(a, clean(others![k]!, k))) failures.push(`[THEME] ${id} ${kind}${reduced ? ' reduced motion' : ''}: ${all[i]!.map((s) => `<${label({ brand: s.brand, theme: null }).replace('plain', '')}${s.theme ? ' dark' : ''}>`).join(' > ')} ${cls} computes ${a.slice(0, 90)}, the token CSS ${b.slice(0, 90)}`);
+        }));
+        // In `three` every kind differs between brands, so a theme that switched nothing could not pass.
+        if (id === 'three' && !reduced) kinds.forEach((s, k) => { if (s.size < 2 && !(kind === 'shadcn' && TWINS[k]![0] === 'shadow-md') && !(kind === 'tailwind' && TWINS[k]![0].includes('hover'))) failures.push(`[THEME] premise: ${id}: ${TWINS[k]![0]} is the same on every element`); });
+      }
+    });
+  }));
+};
+/** A computed value as compared: a shadow without the transparent layers Tailwind's `shadow-*` always adds, and a font as its first family. */
+const clean = (v: string, k: number): string => {
+  if (TWINS[k]![1] === 'boxShadow') return v.split(/,\s*(?=rgba:)/).filter((l) => !/^rgba:0 0 0 0 0px 0px 0px 0px$/.test(l)).join(', ');
+  return TWINS[k]![1] === 'fontFamily' ? v.split(',')[0]!.replaceAll('"', '') : v;
+};
+/** The same text, with each number within 3 of its twin's: a color painted from `oklch()` and one from sRGB round apart
+ *  by an 8-bit step, more where a low alpha is multiplied back out. Lengths and times are whole, so a step there is seen. */
+const alike = (a: string, b: string): boolean => {
+  if (a === b) return true;
+  const colors = (s: string): number[] => [...s.matchAll(/rgba:([\d ]+?)(?= [\d.-]+px|$|,)/g)].flatMap((m) => m[1]!.split(' ').map(Number));
+  const x = colors(a), y = colors(b), rest = (s: string): string => s.replace(/rgba:[\d ]+?(?= [\d.-]+px|$|,)/g, 'C');
+  return rest(a) === rest(b) && x.length > 0 && x.length === y.length && x.every((v, i) => Math.abs(v - y[i]!) <= (y[i - (i % 4) + 3]! < 128 ? 6 : 1));
+};
+
 const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-brand-css-gate-'));
 try {
   const { chromium } = await import('playwright');
   // Several browsers, because the pages of one share its renderer thread.
   const browsers = await Promise.all(Array.from({ length: 4 }, () => chromium.launch()));
   let next = 0;
-  let figma = 0;
+  let figma = 0, languages = 0;
+  const house = () => EXAMPLE_BRANDS_JSON.prism3 as unknown as BrandInput & { typography: object };
+  const arabic = (more: object) => { const b = structuredClone(house()); return { ...b, ...more, typography: { ...b.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as unknown as BrandInput; };
   try {
+    await Promise.all([['two', arabic({}), false], ['one', arabic({ customModes: [], brands: undefined, modeLevers: undefined, modePalettes: undefined, overrides: undefined, surfaces: { light: { base: 'white' } } }), true]].map(async ([, input, one]) => {
+      const page = await browsers[next++ % browsers.length]!.newPage() as unknown as Page;
+      try { const n = await spoken(page, buildBrandCss(buildTree(brandTheme(input as BrandInput)).tree), 'pds3', one as boolean); languages += n; } finally { await page.close(); }
+    }));
     await Promise.all(CASES.map(async (c) => {
       const inDir = join(tmp, c.id, 'in'), out = join(tmp, c.id, 'out');
       mkdirSync(inDir, { recursive: true });
@@ -254,6 +424,7 @@ try {
       await Promise.all([
         ...MEDIA.map((m) => withPage((p) => measure(p, c.id, joined, c.pairs, 'joined CSS,', m))),
         ...[MEDIA[1]!, MEDIA[3]!, MEDIA[5]!].map((m) => withPage((p) => measure(p, c.id, blocks, c.pairs, 'blocks, themes reversed,', m))),
+        ...(c.id === 'no-dark' ? [] : [againstThemes(withPage, c.id, c.tree(), joined, c.pairs, join(tmp, c.id))]),
         ...(c.id === 'prism3' ? [withPage(async (p) => { figma = await againstFigma(p, joined); })] : []),
       ]);
     }));
@@ -261,6 +432,7 @@ try {
     // Bounded, as every read is (#4657): a browser that does not close in time is left to the process's exit.
     await Promise.race([Promise.all(browsers.map((b) => b.close())).catch(() => {}), new Promise((r) => { setTimeout(r, EVAL_MS).unref(); })]);
   }
+  if (languages !== 246 && !failures.length) failures.push(`${languages} texts were read in a language, not the 246 the pages hold`);
   if (figma < 1000 && !failures.length) failures.push(`only ${figma} colors were compared with Figma's, so that arm proved nothing`);
   if (failures.length) {
     console.error(`✗ brand CSS: ${failures.length} failure(s) over ${reads} computed values`);
@@ -271,6 +443,6 @@ try {
     process.exitCode = 1;
   } else {
     console.log(`✓ brand CSS — ${reads} computed values over ${CASES.length} files (${CASES.length - 1} planted): every element shows its nearest brand in its nearest mode, ` +
-      `nested up to six deep, in a light and a dark system, with reduced motion and on a phone, in both import orders; and ${figma} house-brand colors are the ones Figma shows.`);
+      `nested up to six deep, in a light and a dark system, with reduced motion and on a phone, in both import orders; the shadcn and Tailwind themes match it, brand and dark nested; and ${figma} house-brand colors are the ones Figma shows. And ${languages} texts take the page's language: Arabic type under lang=ar, and back again inside it.`);
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }

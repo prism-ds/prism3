@@ -161,6 +161,8 @@ export interface HostSession {
   readonly layerEditsState: ActionState;
   /** #5563: the panel's last Remap run this session. */
   readonly remapState: ActionState;
+  /** #5563: how far that run is, in layers; null before its first reading and once it has ended. */
+  readonly remapProgress: { readonly done: number; readonly total: number } | null;
   /** The state of the file-setup scaffold (#1558) — same shape, its own slot, for the same reason
    *  `componentState` is separate from `applyState`: three actions, three buttons, three verdicts. A
    *  file-setup verdict cannot report into the theme or component write's pill without claiming something
@@ -354,6 +356,7 @@ export const initialHostSession = (): HostSession => ({
   overrideState: null,
   layerEditsState: null,
   remapState: null,
+  remapProgress: null,
   fileSetupState: null,
   styleGuideState: null,
   componentProgress: null,
@@ -403,7 +406,7 @@ const unpend = (op: OpKey, s: HostSession): Partial<HostSession> => {
     case 'specs': return {};
     case 'override': return {};
     case 'layeredits': return {};
-    case 'remap': return s.remapState === 'pending' ? { remapState: null } : {};
+    case 'remap': return s.remapState === 'pending' ? { remapState: null, remapProgress: null } : {};
   }
 };
 
@@ -523,8 +526,10 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // A preview writes nothing and is not an Activity run (#3394): it settles the agent's run and fills no slot.
       if (m.preview) return s;
       return { ...s, overrideState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
+    case 'remap-progress':
+      return s.remapState === 'pending' ? { ...s, remapProgress: { done: m.done, total: m.total } } : s;
     case 'remap-result':
-      return { ...s, remapState: { ok: m.ok, headline: m.headline, summary: m.summary, causes: m.causes } };
+      return { ...s, remapState: { ok: m.ok, headline: m.headline, summary: m.summary, causes: m.causes }, remapProgress: null };
     case 'layer-edits-result':
       return { ...s, layerEditsState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
     case 'file-setup-result':
@@ -548,7 +553,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope':
     // #5563: Remap's scan goes to its page (`shell/remap.ts`).
-    case 'remap-progress': case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error':
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': case 'remap-saved': case 'remap-left':
       return s;
     case 'style-guide-tables':
       // The `style-guide-progress` rule: accepted only while the panel's own run is pending.
@@ -588,7 +593,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return s.specPage && s.specPage.join('\n') === m.defs.join('\n') && s.specLeads.length === m.leads.length ? s : { ...s, specPage: m.defs, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     // Q5976.4.5: the work kept on this computer is `main.ts`'s to offer.
-    case 'saved-input': case 'kept-edits': case 'edits-kept':
+    case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
       return s;
     case 'doc-settings':
       return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
@@ -688,7 +693,8 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'file-setup-result': return ['host', 'host:detail', 'host:filesetup'];
     case 'override-result': return ['host'];
     case 'layer-edits-result': case 'remap-result': return ['host'];
-    case 'remap-progress': return [];
+    case 'remap-saved': case 'remap-left': return [];
+    case 'remap-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-result': return ['host', 'host:detail', 'host:styleguide'];
     case 'component-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-progress': return next === prev ? [] : ['host:progress'];
@@ -696,7 +702,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'run-progress': return [];
     case 'style-guide-catalog': return ['host:sgpage'];
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope': return [];
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': return [];
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': return [];
     case 'style-guide-cleanup-result': return ['host:sgpage'];
     case 'style-guide-tables': return next === prev ? [] : ['host:sgpage'];
     case 'style-guide-table': return next === prev ? [] : ['host:sgpage'];
@@ -705,7 +711,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'doc-settings': return ['host:docs'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
-    case 'kept-edits': case 'edits-kept': return [];
+    case 'kept-edits': case 'edits-kept': case 'version-saved': return [];
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];

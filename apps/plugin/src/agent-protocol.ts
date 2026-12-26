@@ -797,7 +797,7 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
         return fail('bad-args', 'panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels');
       }
-      if (args.of !== undefined && args.of !== 'specs' && args.of !== 'tables') return fail('bad-args', 'panels-clean takes args.of: specs or tables, or none for the usage panels');
+      if (args.of !== undefined && args.of !== 'specs' && args.of !== 'tables') return fail('bad-args', 'panels-clean takes args.of: specs or tables, or none for the usage sheets');
       if (args.confirm === true && (typeof args.previewHash !== 'string' || !args.previewHash)) return fail('bad-args', 'panels-clean with confirm: true needs args.previewHash: the previewHash its count returned');
       return { ok: true, command: { ...base, cmd: 'panels-clean', args: { ...(args.confirm === undefined ? {} : { confirm: args.confirm }), ...(args.confirm === true ? { previewHash: args.previewHash as string } : {}), ...(args.of ? { of: args.of as 'specs' | 'tables' } : {}) } } };
     // #3394: the one Theme write that takes changes rather than a whole brand.

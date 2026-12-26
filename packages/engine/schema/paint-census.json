@@ -135,38 +135,14 @@
     },
     "flush-icon-button": {
       "set": {
-        "members": 60,
-        "assignments": 132,
-        "sha256": "abaa6dd5adb026012bbd80477420575adc30e08defbc99764965a95e64b6d173"
+        "members": 120,
+        "assignments": 264,
+        "sha256": "f6aa66ce044a897077a8a792cf2c81b31c0e111a0b6ff76427646ef50d8898b6"
       },
       "grid": {
-        "members": 72,
-        "assignments": 156,
-        "sha256": "084bae6a12afd8a09d5eea9bf5b39477d65e7b978e92a50a9997001e5b15ada0"
-      }
-    },
-    "flush-icon-button-destructive": {
-      "set": {
-        "members": 60,
-        "assignments": 132,
-        "sha256": "753bea9a5952c4bb4fc533ee21e23897b209e2515815942df18f8a198085c702"
-      },
-      "grid": {
-        "members": 72,
-        "assignments": 156,
-        "sha256": "8977dce83c7ae6923680333cca306f00548ca7482d79971048505fb1a8f4a570"
-      }
-    },
-    "flush-icon-button-neutral": {
-      "set": {
-        "members": 60,
-        "assignments": 132,
-        "sha256": "01b9dc0457f942296d1aa79fb36c42ffb08f962bb114112a9647d5d5e65c510d"
-      },
-      "grid": {
-        "members": 72,
-        "assignments": 156,
-        "sha256": "2ad88ab427328fc88edbb686c09b4b2ab3500797b6d0383db860a4b0d5536a7a"
+        "members": 144,
+        "assignments": 312,
+        "sha256": "3896bc5bfc04cf6cc9823e5bf05f013de28671869cadff453ebaf61504d55fe9"
       }
     },
     "toggle-button": {
@@ -311,6 +287,30 @@
         "members": 6,
         "assignments": 6,
         "sha256": "3fb5156ca7d5d06f82d808298f5694c4e0ce647bad5bbeaede0a91b462f56eda"
+      }
+    },
+    "choice-tile": {
+      "set": {
+        "members": 120,
+        "assignments": 552,
+        "sha256": "83b283558686141022decd97aad889f06c0dfa1ecb9b2f6844d397a1414b4a91"
+      },
+      "grid": {
+        "members": 144,
+        "assignments": 660,
+        "sha256": "ddd51b9453dc2c28884e91d73293372a4f14217c99e17d88266aa70bc3db7d4d"
+      }
+    },
+    "choice-tile-group": {
+      "set": {
+        "members": 48,
+        "assignments": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "grid": {
+        "members": 48,
+        "assignments": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
     "switch-control": {
@@ -533,12 +533,12 @@
       "set": {
         "members": 30,
         "assignments": 111,
-        "sha256": "412ceb96dcef6aac11c5fdf72b872da826bc12555c23438489d48bc88d87e847"
+        "sha256": "9c8b3214be8b48c400701d45527a05963cea286d6c706603c9f5c8735475ad02"
       },
       "grid": {
         "members": 30,
         "assignments": 111,
-        "sha256": "1301c9fd7352f89563cf3fae31f1d9f5d9e88e9b902e72eafdc7a7672aa10e1c"
+        "sha256": "1ce1f37ca0d80abec46ff9ebe48900ad3227f6de105387bfe7631398b87cef0c"
       }
     },
     "segmented-control": {
@@ -719,6 +719,18 @@
         "members": 108,
         "assignments": 456,
         "sha256": "b34e7b8522c3f75dc83bcbb01fce9241dabf5dffd3b9272e0bfecec4ece06728"
+      }
+    },
+    "number-input": {
+      "set": {
+        "members": 84,
+        "assignments": 552,
+        "sha256": "e302aec16cbe7df5a7de15aea726840dd7ab875165d387f30dd3b095ee1f7689"
+      },
+      "grid": {
+        "members": 108,
+        "assignments": 696,
+        "sha256": "60a48b2c4c826227f0d83f75a88e2769bbaaabee6b7b12b13d9d76c2b48b9dca"
       }
     },
     "banner": {

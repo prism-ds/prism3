@@ -122,6 +122,23 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/foreground/selected in light",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/025"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -1988,6 +2005,57 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/hover in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/pressed in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/selected in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
       },
       "hiddenFromPublishing": true
     },
@@ -4134,6 +4202,57 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/inverse/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/hover in light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/pressed in light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/selected in light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/inverse/disabled/fill",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -4419,6 +4538,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/foreground/selected in dark",
+      "value": {
+        "r": 0.21568627655506134,
+        "g": 0.21960784494876862,
+        "b": 0.22745098173618317,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/750"
       },
       "hiddenFromPublishing": true
     },
@@ -6204,6 +6340,57 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/150"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/hover in dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/pressed in dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/selected in dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
       },
       "hiddenFromPublishing": true
     },
@@ -8350,6 +8537,57 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/hover in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/pressed in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/selected in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/dark/color/inverse/disabled/fill",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -8626,6 +8864,23 @@
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Each brand's value for color/foreground/raised in hc-light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/foreground/selected in hc-light",
       "value": {
         "r": 1,
         "g": 1,
@@ -10505,6 +10760,57 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/hover in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/pressed in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/selected in hc-light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
       },
       "hiddenFromPublishing": true
     },
@@ -12651,6 +12957,57 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/hover in hc-light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/pressed in hc-light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-light/color/inverse/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/selected in hc-light",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/hc-light/color/inverse/disabled/fill",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -12936,6 +13293,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/850"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/foreground/selected in hc-dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black"
       },
       "hiddenFromPublishing": true
     },
@@ -14806,6 +15180,57 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/200"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/hover in hc-dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/pressed in hc-dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/interactive/neutral/overlay/selected in hc-dark",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/white-alpha/20"
       },
       "hiddenFromPublishing": true
     },
@@ -16948,6 +17373,57 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/750"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/hover in hc-dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/10"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/pressed in hc-dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/hc-dark/color/inverse/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/interactive/neutral/overlay/selected in hc-dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/black-alpha/20"
       },
       "hiddenFromPublishing": true
     },

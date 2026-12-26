@@ -11,14 +11,14 @@
       ],
       "description": "Page surface — the base page",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.9137254953384399,
-        "b": 0.9098039269447327,
+        "r": 0.9843137264251709,
+        "g": 0.9686274528503418,
+        "b": 0.95686274766922,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/050"
+        "name": "hds/core/palette/sand/025"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-background-primary)"
@@ -33,14 +33,14 @@
       ],
       "description": "Page surface, second tier — one step off the base",
       "value": {
-        "r": 0.8627451062202454,
-        "g": 0.8588235378265381,
-        "b": 0.8588235378265381,
+        "r": 0.9529411792755127,
+        "g": 0.9411764740943909,
+        "b": 0.9254902005195618,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/100"
+        "name": "hds/core/palette/sand/050"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-background-secondary)"
@@ -55,14 +55,14 @@
       ],
       "description": "Page surface, third tier",
       "value": {
-        "r": 0.8117647171020508,
-        "g": 0.8078431487083435,
-        "b": 0.8039215803146362,
+        "r": 0.9254902005195618,
+        "g": 0.9098039269447327,
+        "b": 0.8980392217636108,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/150"
+        "name": "hds/core/palette/sand/100"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-background-tertiary)"
@@ -77,14 +77,14 @@
       ],
       "description": "Surface on the page — a card",
       "value": {
-        "r": 0.8627451062202454,
-        "g": 0.8588235378265381,
-        "b": 0.8588235378265381,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/100"
+        "name": "hds/core/palette/white"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-foreground-primary)"
@@ -99,14 +99,14 @@
       ],
       "description": "Second surface — a panel or nested container",
       "value": {
-        "r": 0.8117647171020508,
-        "g": 0.8078431487083435,
-        "b": 0.8039215803146362,
+        "r": 0.9254902005195618,
+        "g": 0.9098039269447327,
+        "b": 0.8980392217636108,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/150"
+        "name": "hds/core/palette/sand/100"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-foreground-secondary)"
@@ -121,14 +121,14 @@
       ],
       "description": "Third surface step",
       "value": {
-        "r": 0.7607843279838562,
-        "g": 0.7568627595901489,
-        "b": 0.7490196228027344,
+        "r": 0.9254902005195618,
+        "g": 0.9098039269447327,
+        "b": 0.8980392217636108,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/200"
+        "name": "hds/core/palette/sand/100"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-foreground-tertiary)"
@@ -154,6 +154,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-foreground-raised)"
+      }
+    },
+    {
+      "name": "hds/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-foreground-selected)"
       }
     },
     {
@@ -425,14 +447,14 @@
       ],
       "description": "Secondary text — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.3686274588108063,
-        "g": 0.35686275362968445,
-        "b": 0.3450980484485626,
+        "r": 0.41960784792900085,
+        "g": 0.40784314274787903,
+        "b": 0.3960784375667572,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/600"
+        "name": "hds/core/palette/neutral/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-secondary)"
@@ -446,14 +468,14 @@
       ],
       "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
       "value": {
-        "r": 0.46666666865348816,
-        "g": 0.4588235318660736,
-        "b": 0.4470588266849518,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/500"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-tertiary)"
@@ -468,13 +490,13 @@
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-brand)"
@@ -488,14 +510,14 @@
       ],
       "description": "Success text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.14901961386203766,
-        "g": 0.3529411852359772,
-        "b": 0.20392157137393951,
+        "r": 0.1882352977991104,
+        "g": 0.40392157435417175,
+        "b": 0.24313725531101227,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/success/650"
+        "name": "hds/core/palette/success/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-success)"
@@ -509,14 +531,14 @@
       ],
       "description": "Warning text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.4431372582912445,
-        "g": 0.27450981736183167,
+        "r": 0.5098039507865906,
+        "g": 0.3176470696926117,
         "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/warning/650"
+        "name": "hds/core/palette/warning/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-warning)"
@@ -530,14 +552,14 @@
       ],
       "description": "Danger text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.6431372761726379,
+        "g": 0.20000000298023224,
+        "b": 0.1764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-danger)"
@@ -551,14 +573,14 @@
       ],
       "description": "Info text — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.08627451211214066,
-        "g": 0.32549020648002625,
-        "b": 0.49803921580314636,
+        "r": 0.12156862765550613,
+        "g": 0.3764705955982208,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/info/650"
+        "name": "hds/core/palette/info/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-info)"
@@ -678,13 +700,13 @@
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-link-default)"
@@ -699,13 +721,13 @@
       "description": "Link text, hover — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.24705882370471954,
-        "b": 0.24705882370471954,
+        "g": 0.29411765933036804,
+        "b": 0.29411765933036804,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/750"
+        "name": "hds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-link-hover)"
@@ -720,13 +742,13 @@
       "description": "Link text, visited — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.06666667014360428,
-        "b": 0.06666667014360428,
+        "g": 0.10588235408067703,
+        "b": 0.10980392247438431,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/950"
+        "name": "hds/core/palette/primary/900"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-link-visited)"
@@ -741,13 +763,13 @@
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-link-focused)"
@@ -762,13 +784,13 @@
       "description": "Link text, pressed — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.15294118225574493,
-        "b": 0.15294118225574493,
+        "g": 0.19607843458652496,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/850"
+        "name": "hds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-text-link-pressed)"
@@ -782,14 +804,14 @@
       ],
       "description": "Default border — a decorative divider",
       "value": {
-        "r": 0.7607843279838562,
-        "g": 0.7568627595901489,
-        "b": 0.7490196228027344,
+        "r": 0.8117647171020508,
+        "g": 0.8078431487083435,
+        "b": 0.8039215803146362,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/200"
+        "name": "hds/core/palette/neutral/150"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-border-primary)"
@@ -803,14 +825,14 @@
       ],
       "description": "Stronger border / divider",
       "value": {
-        "r": 0.658823549747467,
-        "g": 0.6509804129600525,
-        "b": 0.6470588445663452,
+        "r": 0.7098039388656616,
+        "g": 0.7019608020782471,
+        "b": 0.6980392336845398,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/300"
+        "name": "hds/core/palette/neutral/250"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-border-secondary)"
@@ -824,14 +846,14 @@
       ],
       "description": "Strongest border / divider — 3:1 on background/primary",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.40784314274787903,
-        "b": 0.3960784375667572,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/550"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-border-tertiary)"
@@ -866,14 +888,14 @@
       ],
       "description": "Success border — 3:1 on background/secondary",
       "value": {
-        "r": 0.2666666805744171,
-        "g": 0.5098039507865906,
-        "b": 0.32549020648002625,
+        "r": 0.30588236451148987,
+        "g": 0.5647059082984924,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/success/500"
+        "name": "hds/core/palette/success/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-border-success)"
@@ -887,14 +909,14 @@
       ],
       "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.6431372761726379,
-        "g": 0.40784314274787903,
-        "b": 0.0313725508749485,
+        "r": 0.7019608020782471,
+        "g": 0.45490196347236633,
+        "b": 0.0784313753247261,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/warning/500"
+        "name": "hds/core/palette/warning/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-border-warning)"
@@ -908,14 +930,14 @@
       ],
       "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.8039215803146362,
-        "g": 0.2823529541492462,
-        "b": 0.250980406999588,
+        "r": 0.8705882430076599,
+        "g": 0.3137255012989044,
+        "b": 0.2823529541492462,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/500"
+        "name": "hds/core/palette/danger/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-border-danger)"
@@ -929,14 +951,14 @@
       ],
       "description": "Info border — 3:1 on background/secondary",
       "value": {
-        "r": 0.1921568661928177,
-        "g": 0.48235294222831726,
-        "b": 0.6980392336845398,
+        "r": 0.22745098173618317,
+        "g": 0.529411792755127,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/info/500"
+        "name": "hds/core/palette/info/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-border-info)"
@@ -1015,14 +1037,14 @@
       ],
       "description": "Secondary icon — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.3686274588108063,
-        "g": 0.35686275362968445,
-        "b": 0.3450980484485626,
+        "r": 0.41960784792900085,
+        "g": 0.40784314274787903,
+        "b": 0.3960784375667572,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/600"
+        "name": "hds/core/palette/neutral/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-secondary)"
@@ -1037,14 +1059,14 @@
       ],
       "description": "Tertiary icon — 3:1 on background/secondary",
       "value": {
-        "r": 0.46666666865348816,
-        "g": 0.4588235318660736,
-        "b": 0.4470588266849518,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/500"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-tertiary)"
@@ -1060,13 +1082,13 @@
       "description": "Brand icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-brand)"
@@ -1081,14 +1103,14 @@
       ],
       "description": "Success icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.14901961386203766,
-        "g": 0.3529411852359772,
-        "b": 0.20392157137393951,
+        "r": 0.1882352977991104,
+        "g": 0.40392157435417175,
+        "b": 0.24313725531101227,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/success/650"
+        "name": "hds/core/palette/success/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-success)"
@@ -1103,14 +1125,14 @@
       ],
       "description": "Warning icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.4431372582912445,
-        "g": 0.27450981736183167,
+        "r": 0.5098039507865906,
+        "g": 0.3176470696926117,
         "b": 0,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/warning/650"
+        "name": "hds/core/palette/warning/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-warning)"
@@ -1125,14 +1147,14 @@
       ],
       "description": "Danger icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.6431372761726379,
+        "g": 0.20000000298023224,
+        "b": 0.1764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-danger)"
@@ -1147,14 +1169,14 @@
       ],
       "description": "Info icon — 4.5:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.08627451211214066,
-        "g": 0.32549020648002625,
-        "b": 0.49803921580314636,
+        "r": 0.12156862765550613,
+        "g": 0.3764705955982208,
+        "b": 0.5647059082984924,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/info/650"
+        "name": "hds/core/palette/info/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-info)"
@@ -1280,13 +1302,13 @@
       "description": "Link icon, default — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-link-default)"
@@ -1302,13 +1324,13 @@
       "description": "Link icon, hover — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.24705882370471954,
-        "b": 0.24705882370471954,
+        "g": 0.29411765933036804,
+        "b": 0.29411765933036804,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/750"
+        "name": "hds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-link-hover)"
@@ -1324,13 +1346,13 @@
       "description": "Link icon, visited — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.06666667014360428,
-        "b": 0.06666667014360428,
+        "g": 0.10588235408067703,
+        "b": 0.10980392247438431,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/950"
+        "name": "hds/core/palette/primary/900"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-link-visited)"
@@ -1346,13 +1368,13 @@
       "description": "Link icon, focused — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-link-focused)"
@@ -1368,13 +1390,13 @@
       "description": "Link icon, pressed — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.15294118225574493,
-        "b": 0.15294118225574493,
+        "g": 0.19607843458652496,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/850"
+        "name": "hds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-icon-link-pressed)"
@@ -1522,13 +1544,13 @@
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-text-rest)"
@@ -1543,13 +1565,13 @@
       "description": "Primary label, hover — 4.5:1 on background/primary (outline, text)",
       "value": {
         "r": 0,
-        "g": 0.24705882370471954,
-        "b": 0.24705882370471954,
+        "g": 0.29411765933036804,
+        "b": 0.29411765933036804,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/750"
+        "name": "hds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-text-hover)"
@@ -1564,13 +1586,13 @@
       "description": "Primary label, pressed — 4.5:1 on background/primary (outline, text)",
       "value": {
         "r": 0,
-        "g": 0.15294118225574493,
-        "b": 0.15294118225574493,
+        "g": 0.19607843458652496,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/850"
+        "name": "hds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-text-pressed)"
@@ -1586,13 +1608,13 @@
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-icon-rest)"
@@ -1608,13 +1630,13 @@
       "description": "Primary icon, hover — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
         "r": 0,
-        "g": 0.24705882370471954,
-        "b": 0.24705882370471954,
+        "g": 0.29411765933036804,
+        "b": 0.29411765933036804,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/750"
+        "name": "hds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-icon-hover)"
@@ -1630,13 +1652,13 @@
       "description": "Primary icon, pressed — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
         "r": 0,
-        "g": 0.15294118225574493,
-        "b": 0.15294118225574493,
+        "g": 0.19607843458652496,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/850"
+        "name": "hds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-icon-pressed)"
@@ -1651,13 +1673,13 @@
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-border-rest)"
@@ -1672,13 +1694,13 @@
       "description": "Primary outline edge, hover — 3:1 on background/primary, follows the label",
       "value": {
         "r": 0,
-        "g": 0.24705882370471954,
-        "b": 0.24705882370471954,
+        "g": 0.29411765933036804,
+        "b": 0.29411765933036804,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/750"
+        "name": "hds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-border-hover)"
@@ -1693,13 +1715,13 @@
       "description": "Primary outline edge, pressed — 3:1 on background/primary, follows the label",
       "value": {
         "r": 0,
-        "g": 0.15294118225574493,
-        "b": 0.15294118225574493,
+        "g": 0.19607843458652496,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/850"
+        "name": "hds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-border-pressed)"
@@ -1716,13 +1738,13 @@
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
         "r": 0,
-        "g": 0.3450980484485626,
-        "b": 0.3450980484485626,
+        "g": 0.3960784375667572,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/650"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-indicator-rest)"
@@ -1739,13 +1761,13 @@
       "description": "Primary selection mark, hover — 3:1 on background/primary, matches the label",
       "value": {
         "r": 0,
-        "g": 0.24705882370471954,
-        "b": 0.24705882370471954,
+        "g": 0.29411765933036804,
+        "b": 0.29411765933036804,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/750"
+        "name": "hds/core/palette/primary/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-indicator-hover)"
@@ -1762,13 +1784,13 @@
       "description": "Primary selection mark, pressed — 3:1 on background/primary, matches the label",
       "value": {
         "r": 0,
-        "g": 0.15294118225574493,
-        "b": 0.15294118225574493,
+        "g": 0.19607843458652496,
+        "b": 0.20000000298023224,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/850"
+        "name": "hds/core/palette/primary/800"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-indicator-pressed)"
@@ -1875,14 +1897,14 @@
       ],
       "description": "Destructive fill, rest — 3:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0.239215686917305,
-        "b": 0.21176470816135406,
+        "r": 0.8039215803146362,
+        "g": 0.2823529541492462,
+        "b": 0.250980406999588,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/550"
+        "name": "hds/core/palette/danger/500"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-rest)"
@@ -1897,14 +1919,14 @@
       ],
       "description": "Destructive fill, hover — 2:1 on background/secondary",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.6431372761726379,
+        "g": 0.20000000298023224,
+        "b": 0.1764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-hover)"
@@ -1919,14 +1941,14 @@
       ],
       "description": "Destructive fill, pressed — 2:1 on background/secondary",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.08235294371843338,
-        "b": 0.07450980693101883,
+        "r": 0.4941176474094391,
+        "g": 0.12156862765550613,
+        "b": 0.10588235408067703,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/750"
+        "name": "hds/core/palette/danger/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-pressed)"
@@ -1941,14 +1963,14 @@
       ],
       "description": "Destructive fill, focused — 3:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0.239215686917305,
-        "b": 0.21176470816135406,
+        "r": 0.8039215803146362,
+        "g": 0.2823529541492462,
+        "b": 0.250980406999588,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/550"
+        "name": "hds/core/palette/danger/500"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-focused)"
@@ -1963,14 +1985,14 @@
       ],
       "description": "Destructive fill, selected — 3:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0.239215686917305,
-        "b": 0.21176470816135406,
+        "r": 0.8039215803146362,
+        "g": 0.2823529541492462,
+        "b": 0.250980406999588,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/550"
+        "name": "hds/core/palette/danger/500"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-selected)"
@@ -2007,14 +2029,14 @@
       ],
       "description": "Destructive label, rest — 4.5:1 on background/tertiary (outline, text)",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.7215686440467834,
+        "g": 0.239215686917305,
+        "b": 0.21176470816135406,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-text-rest)"
@@ -2028,14 +2050,14 @@
       ],
       "description": "Destructive label, hover — 4.5:1 on background/tertiary (outline, text)",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.08235294371843338,
-        "b": 0.07450980693101883,
+        "r": 0.5686274766921997,
+        "g": 0.16078431904315948,
+        "b": 0.1411764770746231,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/750"
+        "name": "hds/core/palette/danger/650"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-text-hover)"
@@ -2049,14 +2071,14 @@
       ],
       "description": "Destructive label, pressed — 4.5:1 on background/tertiary (outline, text)",
       "value": {
-        "r": 0.2823529541492462,
-        "g": 0.007843137718737125,
-        "b": 0.01568627543747425,
+        "r": 0.41960784792900085,
+        "g": 0.08235294371843338,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/850"
+        "name": "hds/core/palette/danger/750"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-text-pressed)"
@@ -2071,14 +2093,14 @@
       ],
       "description": "Destructive icon, rest — 4.5:1 on background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.7215686440467834,
+        "g": 0.239215686917305,
+        "b": 0.21176470816135406,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-icon-rest)"
@@ -2093,14 +2115,14 @@
       ],
       "description": "Destructive icon, hover — 4.5:1 on background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.08235294371843338,
-        "b": 0.07450980693101883,
+        "r": 0.5686274766921997,
+        "g": 0.16078431904315948,
+        "b": 0.1411764770746231,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/750"
+        "name": "hds/core/palette/danger/650"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-icon-hover)"
@@ -2115,14 +2137,14 @@
       ],
       "description": "Destructive icon, pressed — 4.5:1 on background/tertiary (outline, ghost, text)",
       "value": {
-        "r": 0.2823529541492462,
-        "g": 0.007843137718737125,
-        "b": 0.01568627543747425,
+        "r": 0.41960784792900085,
+        "g": 0.08235294371843338,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/850"
+        "name": "hds/core/palette/danger/750"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-icon-pressed)"
@@ -2136,14 +2158,14 @@
       ],
       "description": "Destructive outline edge, rest — 3:1 on background/tertiary, follows the label",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.7215686440467834,
+        "g": 0.239215686917305,
+        "b": 0.21176470816135406,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-border-rest)"
@@ -2157,14 +2179,14 @@
       ],
       "description": "Destructive outline edge, hover — 3:1 on background/tertiary, follows the label",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.08235294371843338,
-        "b": 0.07450980693101883,
+        "r": 0.5686274766921997,
+        "g": 0.16078431904315948,
+        "b": 0.1411764770746231,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/750"
+        "name": "hds/core/palette/danger/650"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-border-hover)"
@@ -2178,14 +2200,14 @@
       ],
       "description": "Destructive outline edge, pressed — 3:1 on background/tertiary, follows the label",
       "value": {
-        "r": 0.2823529541492462,
-        "g": 0.007843137718737125,
-        "b": 0.01568627543747425,
+        "r": 0.41960784792900085,
+        "g": 0.08235294371843338,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/850"
+        "name": "hds/core/palette/danger/750"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-border-pressed)"
@@ -2201,14 +2223,14 @@
       ],
       "description": "Destructive selection mark, rest — 3:1 on background/tertiary, matches the label",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.7215686440467834,
+        "g": 0.239215686917305,
+        "b": 0.21176470816135406,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-indicator-rest)"
@@ -2224,14 +2246,14 @@
       ],
       "description": "Destructive selection mark, hover — 3:1 on background/tertiary, matches the label",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.08235294371843338,
-        "b": 0.07450980693101883,
+        "r": 0.5686274766921997,
+        "g": 0.16078431904315948,
+        "b": 0.1411764770746231,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/750"
+        "name": "hds/core/palette/danger/650"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-indicator-hover)"
@@ -2247,14 +2269,14 @@
       ],
       "description": "Destructive selection mark, pressed — 3:1 on background/tertiary, matches the label",
       "value": {
-        "r": 0.2823529541492462,
-        "g": 0.007843137718737125,
-        "b": 0.01568627543747425,
+        "r": 0.41960784792900085,
+        "g": 0.08235294371843338,
+        "b": 0.07450980693101883,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/850"
+        "name": "hds/core/palette/danger/750"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-indicator-pressed)"
@@ -2893,14 +2915,14 @@
       ],
       "description": "Disabled text — reduced contrast, 3:1 on background/secondary",
       "value": {
-        "r": 0.46666666865348816,
-        "g": 0.4588235318660736,
-        "b": 0.4470588266849518,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/500"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-disabled-text)"
@@ -2915,14 +2937,14 @@
       ],
       "description": "Disabled icon — reduced contrast, 3:1 on background/secondary",
       "value": {
-        "r": 0.46666666865348816,
-        "g": 0.4588235318660736,
-        "b": 0.4470588266849518,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/500"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-disabled-icon)"
@@ -2936,14 +2958,14 @@
       ],
       "description": "Disabled control border — muted neutral, 3:1 on background/secondary",
       "value": {
-        "r": 0.46666666865348816,
-        "g": 0.4588235318660736,
-        "b": 0.4470588266849518,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/500"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-disabled-border)"
@@ -3199,14 +3221,14 @@
       ],
       "description": "Form field border — 3:1 on background/secondary",
       "value": {
-        "r": 0.46666666865348816,
-        "g": 0.4588235318660736,
-        "b": 0.4470588266849518,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/500"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-field-border-rest)"
@@ -3220,14 +3242,14 @@
       ],
       "description": "Form field hover border — 3:1 on background/secondary; pair it with a second cue",
       "value": {
-        "r": 0.2705882489681244,
-        "g": 0.26274511218070984,
-        "b": 0.2549019753932953,
+        "r": 0.3176470696926117,
+        "g": 0.30980393290519714,
+        "b": 0.2980392277240753,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/700"
+        "name": "hds/core/palette/neutral/650"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-field-border-hover)"
@@ -3241,14 +3263,14 @@
       ],
       "description": "Form field placeholder — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.3686274588108063,
-        "g": 0.35686275362968445,
-        "b": 0.3450980484485626,
+        "r": 0.41960784792900085,
+        "g": 0.40784314274787903,
+        "b": 0.3960784375667572,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/600"
+        "name": "hds/core/palette/neutral/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-field-placeholder)"
@@ -3285,14 +3307,14 @@
       ],
       "description": "Control track — 3:1 on background/tertiary",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.40784314274787903,
-        "b": 0.3960784375667572,
+        "r": 0.5137255191802979,
+        "g": 0.5058823823928833,
+        "b": 0.4941176474094391,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/550"
+        "name": "hds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-track-fill)"

@@ -9,11 +9,11 @@
 
 ## Overview
 
-A small whole-number quantity shown between a minus and a plus button, such as the item count on a product card or a bag line. The buttons change the value by one; the value itself is shown, not typed. Min and max are settable, with min 0 by default, and at a limit the matching button is inactive. Outline draws the field's edge around the row, with the glyphs inside it. Ghost draws no box, and each button is a light circle. For typed numeric entry in a form, use a number input.
+A small whole-number quantity shown between a minus and a plus button, such as the item count on a product card or a bag line. The buttons change the value by one; the value itself is shown, not typed. Min and max are settable, with min 0 by default, and at a limit the matching button is inactive. Outline draws the field's edge around the row, with the glyphs inside it. Ghost draws no box, and each button is a light circle. For typed numeric entry in a form, use NumberInput.
 
 - **Purpose:** Set a small whole-number quantity with a minus and a plus button around the displayed value.
 - **Use when:** An item count on a product card or a bag line, a number of guests or tickets: a small count, usually changed by one, with a known minimum and often a maximum.
-- **Avoid when:** The number is typed, large, precise or decimal, such as a price or a measurement (use a number input). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).
+- **Avoid when:** The number is typed, large, precise or decimal, such as a price or a measurement (use NumberInput). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).
 
 ## Anatomy
 
@@ -42,7 +42,7 @@ Shown on the default member: appearance `outline`, size `medium`.
 
 ## Usage guidelines
 
-Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.
+Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use NumberInput.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
@@ -55,7 +55,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 ### Don't
 
 - Turn on the label's required marker; a counter always holds a value, so it can't be left empty
-- Use it for a large or precise number, such as a price or a measurement; use a number input
+- Use it for a large or precise number, such as a price or a measurement; use NumberInput
 - Use it for a count shown on another element, such as unread messages; use Badge
 - Put the minus and plus buttons in the Tab order; the arrow keys already step the value
 - Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology
@@ -101,8 +101,8 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `field-label`, `flush-icon-button-neutral`, `focus-ring`, `field-message`
-- **Instead, consider:** `select`, `segmented-control`, `text-field`
+- **Built from:** `field-label`, `flush-icon-button`, `focus-ring`, `field-message`
+- **Instead, consider:** `select`, `segmented-control`, `text-field`, `number-input`
 - **Often used with:** `button`
 - **Replaces:**
   - an `<input type="number">` for an item count
@@ -367,8 +367,8 @@ Keyed by `appearance`, `state`.
 ### Nesting and properties
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
-- `container/control/decrement` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
-- `container/control/increment` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/decrement` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/increment` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
 - `container/message` nests `field-message` at `status=default`
 - `container/control/focusRing` nests `focus-ring` at `surface=default`
 

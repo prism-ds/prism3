@@ -8,7 +8,7 @@
  * minimum.
  *
  * WHAT IT ASSERTS, each failure starting with the name a mutation must produce:
- *   SHOWS     every one of the 76 sets, at rest and in each state, in each hosted brand, paints something a person can
+ *   SHOWS     every one of the 78 sets, at rest and in each state, in each hosted brand, paints something a person can
  *             see on the brand's own page: words, an outline, or a box in another color.
  *   BUTTON, BAR, SWITCH, RING, IMAGE, DIVIDER, ICON BUTTON, FIELD: the box and the paint equal numbers TYPED below, read by
  *             a person from `out/<brand>.tokens.json` on 2026-12-24 and never from the function under test (docs/34).
@@ -28,7 +28,7 @@ const ok = (pass, name) => { executed++; lastCheck = name; if (!pass) { failed++
 const TYPED = {
   prism3: { fill: 'rgb(2, 109, 253)', focus: 'rgb(2, 109, 253)', tab: 'rgb(0, 96, 226)', rule: 'rgb(179, 180, 181)', field: 'rgb(128, 130, 132)', image: 'rgb(233, 233, 233)', radius: 4, least: 80, weight: '500' },
   aurora: { fill: 'rgb(0, 124, 187)', focus: 'rgb(0, 124, 187)', tab: 'rgb(0, 110, 153)', rule: 'rgb(180, 180, 182)', field: 'rgb(129, 130, 134)', image: 'rgb(233, 233, 234)', radius: 8, least: 104, weight: '500' },
-  harbor: { fill: 'rgb(0, 102, 102)', focus: 'rgb(0, 102, 102)', tab: 'rgb(0, 88, 88)', rule: 'rgb(168, 166, 165)', field: 'rgb(119, 117, 114)', image: 'rgb(220, 219, 219)', radius: 4, least: 104, weight: '600' },
+  harbor: { fill: 'rgb(0, 102, 102)', focus: 'rgb(0, 102, 102)', tab: 'rgb(0, 102, 102)', rule: 'rgb(181, 179, 178)', field: 'rgb(131, 129, 126)', image: 'rgb(243, 240, 236)', radius: 4, least: 104, weight: '600' },
 };
 const INK = 'rgb(255, 0, 255)';   // the tool's own ink, a color no brand here has
 

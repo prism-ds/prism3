@@ -73,10 +73,9 @@ const oklchToLinRgb = ({ l, c, h }: OKLCH) => {
   return oklabToLin(l, c * Math.cos(hr), c * Math.sin(hr));
 };
 
-export const inGamut = (o: OKLCH, eps = 1e-4): boolean => {
-  const { lr, lg, lb } = oklchToLinRgb(o);
-  return [lr, lg, lb].every((v) => v >= -eps && v <= 1 + eps);
-};
+const linInGamut = ({ lr, lg, lb }: ReturnType<typeof oklabToLin>, eps = 1e-4): boolean =>
+  lr >= -eps && lr <= 1 + eps && lg >= -eps && lg <= 1 + eps && lb >= -eps && lb <= 1 + eps;
+export const inGamut = (o: OKLCH, eps = 1e-4): boolean => linInGamut(oklchToLinRgb(o), eps);
 
 export const oklchToRgb = (o: OKLCH): RGB => {
   const { lr, lg, lb } = oklchToLinRgb(o);
@@ -113,10 +112,12 @@ export const hexToRgb = (s: string): RGB => {
  * light/dark extremes instead of clamping to mud.
  */
 export const maxChroma = (l: number, h: number, ceiling = 0.4): number => {
+  // `inGamut`'s own arithmetic, with the hue's part worked out once: a held ramp (#5976) asks this thousands of times.
+  const hr = (h * Math.PI) / 180, ca = Math.cos(hr), cb = Math.sin(hr);
   let lo = 0, hi = ceiling;
   for (let i = 0; i < 28; i++) {
     const mid = (lo + hi) / 2;
-    if (inGamut({ l, c: mid, h })) lo = mid;
+    if (linInGamut(oklabToLin(l, mid * ca, mid * cb))) lo = mid;
     else hi = mid;
   }
   return lo;

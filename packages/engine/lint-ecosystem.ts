@@ -66,14 +66,15 @@
  *             `manifest.json` lists the bridge's `ws://localhost` address, so its name stands in the sentence that says the
  *             plugin opens the socket; `manifest-offline.json` lists none, so its name stands in the one that says it doesn't.
  *             No line in the data says a release build has no network access.
- *   DOCS      The /docs pages' shared stylesheet (`docs/public/docs.css`, #3176) uses the ecosystem page's colors and
- *             no pair the CONTRAST arm does not check:
- *               · each token in each of its three `:root` blocks equals the ecosystem page's value in the same
- *                 block, its two dark blocks match, and every `var(--…)` it reads is one it defines;
- *               · every text-on-ground pair it draws is in PAIRS. A rule that sets `color` and `background` together
- *                 draws that pair; every other ink (each `color` token that is not an `--on-*`) may land on every
- *                 ground set without an `--on-*` ink beside it, so each of those pairs is drawn too;
- *               · it sets no color as a literal, and the pages that load it (DOCS_PAGES) carry no style of their own.
+ *   DOCS      The /docs pages' stylesheet (`docs/public/docs.css`, #3176, #5983) draws no text under 4.5:1:
+ *               · its two dark blocks match, light and dark define the same tokens, and it reads none it doesn't define;
+ *               · every text-on-ground pair it draws is in DOCS_PAIRS, and each of those clears 4.5:1 in light and dark. A
+ *                 rule that sets `color` and `background` together draws that pair; any other ink may land on any other
+ *                 ground, so each of those pairs is drawn too;
+ *               · it sets no color as a literal, and neither the page around every docs page nor the home page's content
+ *                 carries a style of its own.
+ *             What each color IS (the Prism3 token it stands for, and that token's emitted value) is held by
+ *             `apps/studio/test-docs-look.ts`. The ecosystem page keeps its own colors, which the CONTRAST arm holds.
  *
  * ── FLOORS (docs/34 shape 9) ───────────────────────────────────────────────────────────────────────
  *
@@ -105,8 +106,9 @@ const DIR = 'docs/public/ecosystem';
 const DATA = `${DIR}/ecosystem.json`;
 const PAGE = `${DIR}/index.html`;
 const DOCS_CSS = 'docs/public/docs.css';
-/** The pages that load `docs.css`. Authored here: each must link it and carry no style of its own. */
-const DOCS_PAGES = ['docs/public/index.html', 'docs/public/guides/_page.html'];
+/** The page around every docs page, which must load `docs.css`, and the home page's content. Neither carries a style of its own. */
+const DOCS_PAGE = 'docs/public/_page.html';
+const DOCS_HOME = 'docs/public/index.html';
 const MESSAGES = 'apps/plugin/src/messages.ts';
 const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
 
@@ -128,7 +130,7 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   'open-issue',
   // #5563: Remap's scan and its run. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
   // Remap adds the feature and moves this to its figma lane.
-  'layer-scan', 'select-layers', 'remap-apply', 'remap-stop'];
+  'layer-scan', 'select-layers', 'remap-apply', 'remap-stop', 'remap-saved-read', 'remap-keep'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];
@@ -558,27 +560,26 @@ for (const [name, theme] of [['light', light], ['dark', darkToggle && light ? { 
 }
 
 // ── DOCS ─────────────────────────────────────────────────────────────────────────────────────────
+/** The text-on-ground pairs `docs.css` may draw, and the grounds no text stands on: the scrim, and ink as a marker's dot.
+ *  Authored here, never read from the file. */
+const DOCS_PAIRS: [string, string][] = [
+  ['--ink', '--page'], ['--ink', '--stage'], ['--ink', '--raised'],
+  ['--quiet', '--page'], ['--quiet', '--stage'], ['--quiet', '--raised'],
+  ['--page', '--ink'], ['--on-ok', '--ok'], ['--on-bad', '--bad'],
+];
+const DOCS_BARE = ['--scrim', '--ink'];
 const docsCss = read(DOCS_CSS).replace(/\/\*[\s\S]*?\*\//g, '');
-const docsBlocks = [['light', ':root {', light], ['dark (prefers-color-scheme)', ':root:not([data-theme="light"])', darkMedia], ['dark (toggle)', ':root[data-theme="dark"]', darkToggle]] as const;
-let docsTokens = 0;
 const docsLight = block(docsCss, ':root {');
-for (const [name, selector, eco] of docsBlocks) {
-  const own = block(docsCss, selector);
-  if (!own || !Object.keys(own).length) { fail('DOCS', `${DOCS_CSS} has no '${selector}' block of color tokens`); continue; }
-  if (!eco) continue;
-  for (const [tok, v] of Object.entries(own)) {
-    docsTokens++;
-    if (!(tok in eco)) fail('DOCS', `${name}: ${tok} in ${DOCS_CSS} is not an ecosystem page token`);
-    else if (v.toLowerCase() !== eco[tok].toLowerCase()) fail('DOCS', `${name}: ${tok} is ${v} in ${DOCS_CSS}, ${eco[tok]} on the ecosystem page`);
-  }
-}
+const docsDark = block(docsCss, ':root[data-theme="dark"]');
 const docsDarkMedia = block(docsCss, ':root:not([data-theme="light"])');
-const docsDarkToggle = block(docsCss, ':root[data-theme="dark"]');
-if (docsDarkMedia && docsDarkToggle && JSON.stringify(docsDarkMedia) !== JSON.stringify(docsDarkToggle)) fail('DOCS', `the two dark blocks in ${DOCS_CSS} differ — the switch and prefers-color-scheme would show different dark themes`);
-for (const m of docsCss.matchAll(/var\((--[a-z0-9-]+)/g)) {
-  if (docsLight && /^--(s-?\d|sans|mono)$/.test(m[1]) === false && !(m[1] in docsLight)) fail('DOCS', `${DOCS_CSS} reads ${m[1]}, which its ':root {' block does not define`);
-}
-const allowed = new Set(PAIRS.map(([f, b]) => `${f} on ${b}`));
+if (!docsLight || !docsDark || !docsDarkMedia) fail('DOCS', `${DOCS_CSS} is missing one of its three blocks of color tokens (light, dark by the switch, dark by the system)`);
+if (JSON.stringify(docsDarkMedia) !== JSON.stringify(docsDark)) fail('DOCS', `the two dark blocks in ${DOCS_CSS} differ — the switch and prefers-color-scheme would show different dark themes`);
+if (docsLight && docsDark && Object.keys(docsLight).sort().join() !== Object.keys(docsDark).sort().join()) fail('DOCS', `the light and dark blocks in ${DOCS_CSS} don't define the same tokens`);
+const docsTokens = Object.keys(docsLight ?? {}).length + Object.keys(docsDark ?? {}).length;
+/** Every custom property the file defines, whatever block it is in: the colors, the faces and the text roles. */
+const docsDefined = new Set([...docsCss.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+for (const m of docsCss.matchAll(/var\((--[a-z0-9-]+)/g)) if (!docsDefined.has(m[1])) fail('DOCS', `${DOCS_CSS} reads ${m[1]}, which it does not define`);
+const allowed = new Set(DOCS_PAIRS.map(([f, b]) => `${f} on ${b}`));
 const drawn = new Set<string>();
 const inks = new Set<string>();
 const grounds = new Set<string>();
@@ -589,16 +590,28 @@ for (const [, sel, body] of docsCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   const inkTok = ink?.match(/^var\((--[a-z0-9-]+)\)$/)?.[1];
   const groundTok = ground?.match(/^var\((--[a-z0-9-]+)\)$/)?.[1];
   if (inkTok && groundTok) drawn.add(`${inkTok} on ${groundTok}`);
-  if (inkTok && !inkTok.startsWith('--on-')) inks.add(inkTok);
-  if (groundTok && !inkTok?.startsWith('--on-')) grounds.add(groundTok);
+  else if (inkTok) inks.add(inkTok);
+  // A ground with an `--on-*` ink beside it is a pill's, and carries that ink alone.
+  if (groundTok && !inkTok?.startsWith('--on-') && !(groundTok === '--ink' && inkTok) && !DOCS_BARE.includes(groundTok)) grounds.add(groundTok);
 }
 for (const i of inks) for (const g of grounds) drawn.add(`${i} on ${g}`);
-for (const p of drawn) if (!allowed.has(p)) fail('DOCS', `${DOCS_CSS} draws ${p}, a pair the CONTRAST arm does not check`);
-for (const p of DOCS_PAGES) {
-  const html = read(p);
-  if (!/<link rel="stylesheet" href="(?:\.\.\/)*docs\.css">/.test(html)) fail('DOCS', `${p} does not load docs.css`);
-  if (/<style[\s>]|\sstyle="/.test(html)) fail('DOCS', `${p} carries a style of its own — its colors belong in ${DOCS_CSS}, where this arm reads them`);
+for (const p of drawn) if (!allowed.has(p)) fail('DOCS', `${DOCS_CSS} draws ${p}, a pair DOCS_PAIRS does not hold to 4.5:1`);
+let docsChecked = 0;
+for (const [name, theme] of [['light', docsLight], ['dark', docsDark]] as const) for (const [fg, bg] of DOCS_PAIRS) {
+  const f = theme?.[fg], page = theme?.['--page'];
+  let b = theme?.[bg];
+  // A see-through ground is measured as it is seen, over the page.
+  if (page && b && /^#[0-9a-f]{8}$/i.test(b)) {
+    const alpha = parseInt(b.slice(7), 16) / 255, top = hexToRgb(b.slice(0, 7)), under = hexToRgb(page);
+    b = `#${(['r', 'g', 'b'] as const).map((k) => Math.round(top[k] * alpha + under[k] * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`;
+  }
+  if (!f || !b || !/^#[0-9a-f]{6}$/i.test(f) || !/^#[0-9a-f]{6}$/i.test(b)) { fail('DOCS', `${name}: ${fg} or ${bg} in ${DOCS_CSS} is not a six-digit hex (${f}, ${b})`); continue; }
+  const ratio = contrast(hexToRgb(f), hexToRgb(b));
+  docsChecked++;
+  if (ratio < 4.5) fail('DOCS', `${name}: ${fg} ${f} on ${bg} ${b} in ${DOCS_CSS} is ${ratio.toFixed(2)}:1, under 4.5:1`);
 }
+if (!/<link rel="stylesheet" href="\{\{root\}\}docs\.css">/.test(read(DOCS_PAGE))) fail('DOCS', `${DOCS_PAGE} does not load docs.css`);
+for (const p of [DOCS_PAGE, DOCS_HOME]) if (/<style[\s>]|\sstyle="/.test(read(p))) fail('DOCS', `${p} carries a style of its own — its colors belong in ${DOCS_CSS}, where this arm reads them`);
 
 // ── FLOORS ───────────────────────────────────────────────────────────────────────────────────────
 if (uiToMain.length < 8) fail('FLOOR', `${MESSAGES} yields ${uiToMain.length} UiToMain types, under the floor of 8 — the parse has gone blind`);
@@ -608,7 +621,8 @@ if (data.features.length < 15) fail('FLOOR', `${data.features.length} features, 
 for (const l of LANES) { const k = data.features.filter((f) => f.lanes?.[l]).length; if (k < 5) fail('FLOOR', `the ${l} lane has ${k} features, under the floor of 5`); }
 if (claimed.size < 40 || refHeads.length < 3) fail('FLOOR', `${REFERENCE} yields ${claimed.size} feature claims in ${refHeads.length} tables, under the floor of 40 in 3 — the parse has gone blind`);
 if (data.traces.length < 3) fail('FLOOR', `${data.traces.length} traces, under the floor of 3`);
-if (docsTokens < 24) fail('FLOOR', `${DOCS_CSS} yields ${docsTokens} color tokens across its three blocks, under the floor of 24`);
+if (docsTokens < 16) fail('FLOOR', `${DOCS_CSS} yields ${docsTokens} color tokens in light and dark, under the floor of 16`);
+if (docsChecked < DOCS_PAIRS.length * 2 && !fails.some((f) => f.startsWith('DOCS'))) fail('FLOOR', `checked ${docsChecked} docs pairs, expected ${DOCS_PAIRS.length * 2}`);
 if (drawn.size < 6) fail('FLOOR', `${DOCS_CSS} draws ${drawn.size} text pairs, under the floor of 6 — the rule parse has gone blind`);
 if (checked < PAIRS.length * 2 && !fails.some((f) => f.startsWith('CONTRAST'))) fail('FLOOR', `checked ${checked} contrast pairs, expected ${PAIRS.length * 2}`);
 
@@ -620,4 +634,4 @@ if (fails.length) {
 }
 const memberCount = SURFACES.reduce((a, s) => a + s.code.length, 0);
 const shared = data.features.filter((f) => Object.keys(f.lanes).length > 1).length;
-console.log(`✅ ${TAG}: ${data.nodes.length} nodes, ${data.edges.length} edges, ${data.connections.length} connections, ${data.checks.length} checks, ${data.traces.length} traces; ${data.features.length} features (${shared} shared), each in the feature reference, whose lane claims match the code (${mcpNames.length} MCP tools, ${commands.length} agent commands, ${uiToMain.length} plugin messages; ${laneReach.web.size} web and ${laneReach.figma.size} figma bundle files walked); ${memberCount} members across ${SURFACES.length} lists match the code; ${checked} contrast pairs clear 4.5:1 in light and dark; ${DOCS_CSS} holds ${docsTokens} ecosystem tokens and draws ${drawn.size} checked pairs.`);
+console.log(`✅ ${TAG}: ${data.nodes.length} nodes, ${data.edges.length} edges, ${data.connections.length} connections, ${data.checks.length} checks, ${data.traces.length} traces; ${data.features.length} features (${shared} shared), each in the feature reference, whose lane claims match the code (${mcpNames.length} MCP tools, ${commands.length} agent commands, ${uiToMain.length} plugin messages; ${laneReach.web.size} web and ${laneReach.figma.size} figma bundle files walked); ${memberCount} members across ${SURFACES.length} lists match the code; ${checked} contrast pairs clear 4.5:1 in light and dark; ${DOCS_CSS} draws ${drawn.size} pairs, each held to 4.5:1 in light and dark.`);

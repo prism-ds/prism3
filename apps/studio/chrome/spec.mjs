@@ -234,6 +234,15 @@ export const PRODUCT_VARS = [
   // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
   ['rail-sel-fill', 'core.palette.primary.050', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
   ['rail-sel-ink', 'color.icon.brand', 'color.icon.brand', C, 'the rail\'s current tile\'s icon (#5135 R1)'],
+  // #5484 (Q-MS16 A, owner, 2026-12-24): a message card's ground, a step up from the page in dark; the level's bar, the
+  // Banner's own edge role per tone, and the one level icon the chrome had no row for. Its icon is the Banner's 18px.
+  ['card-bg', 'color.background.primary', 'color.background.secondary', C, 'a message card\'s ground (#5484)'],
+  ['bad-bar', 'color.border.danger', 'color.border.danger', C, 'a Critical card\'s bar (#5484)'],
+  ['warn-bar', 'color.border.warning', 'color.border.warning', C, 'a Warning card\'s bar (#5484)'],
+  ['info-bar', 'color.border.info', 'color.border.info', C, 'an Info card\'s bar (#5484)'],
+  ['ok-bar', 'color.border.success', 'color.border.success', C, 'a Success card\'s bar (#5484)'],
+  ['info-icon', 'color.icon.info', 'color.icon.info', C, 'an Info card\'s icon (#5484)'],
+  ['icon-sm', 'icon.size.xs', 'icon.size.xs', D, 'a message card\'s icon (#5484)'],
 ];
 /** Pairs the product adds beyond the mockup's PAIRS, for PRODUCT_VARS rows the mockup never maps (`build-v6.mjs` reads
  *  PAIRS and would refuse a name it has no row for). Same shape as PAIRS; the product build evaluates both. */
@@ -261,6 +270,17 @@ export const PRODUCT_PAIRS = [
   // icon on its hover wash. Each label sits on the page below its mark, so `text` and `text-2` on `bg-page` hold them.
   ['rail-sel-ink', 'rail-sel-fill', 3, 'the rail\'s current tile\'s icon on its tint (#5135)'],
   ['icon', 'levers-bg', 3, 'a rail tile\'s icon on its hover wash (#5135)'],
+  // #5484 (Q-CT21 A): the "changed" dot, a graphic in the rail's blue, on each ground it is drawn on: a picker's button
+  // and the pages' panels (`bg-page`), the levers panel (`levers-bg`). A button's hover changes its edge, not its fill.
+  ['rail-sel-ink', 'bg-page', 3, 'the changed dot on a row\'s button and the page (#5484)'],
+  ['rail-sel-ink', 'levers-bg', 3, 'the changed dot on the levers panel (#5484)'],
+  // #5484: everything a message card draws on its ground.
+  ['text', 'card-bg', 4.5, 'a message card\'s words'], ['text-2', 'card-bg', 4.5, 'a message card\'s Details'],
+  ['bad-bar', 'card-bg', 3, 'a Critical card\'s bar'], ['warn-bar', 'card-bg', 3, 'a Warning card\'s bar'],
+  ['info-bar', 'card-bg', 3, 'an Info card\'s bar'], ['ok-bar', 'card-bg', 3, 'a Success card\'s bar'],
+  ['bad-icon', 'card-bg', 3, 'a Critical card\'s icon'], ['warn-icon', 'card-bg', 3, 'a Warning card\'s icon'],
+  ['info-icon', 'card-bg', 3, 'an Info card\'s icon'], ['ok-icon', 'card-bg', 3, 'a Success card\'s icon'],
+  ['edge', 'card-bg', 3, 'the edge of a message card\'s button'], ['focus-ring', 'card-bg', 3, 'focus ring on a message card'],
 ];
 export const PRODUCT_FOR = (mode) => PRODUCT_VARS.map(([n, l, d, k]) => [n, mode === 'light' ? l : d, k]);
 
@@ -327,6 +347,8 @@ export const SHELL_VARS = [
   'held-edge',
   // #5135 R1: the rail's current tile's tint and icon, each read by its one rule only (SCOPED_ALLOW).
   'rail-sel-fill', 'rail-sel-ink',
+  // #5484: the message card.
+  'card-bg', 'bad-bar', 'warn-bar', 'info-bar', 'ok-bar', 'info-icon', 'icon-sm',
 ];
 
 // Mapped color variables that carry no contrast duty: a hairline that splits regions, a hover wash.
@@ -363,6 +385,9 @@ export const INACTIVE = ['disabled-fill', 'disabled-edge', 'disabled-ink', 'disa
 //   6px down, a 20px blur, drawn in 4px so the scrim's 40% (60% dark) reads near the tiles' lighter shadow. Under
 //   forced colors the platform drops it, and the tip's own edge takes over. Only while open (`:popover-open`), so
 //   a closed tip carries none for `test:chrome`'s T5 sweep, which reads every element, drawn or not, to find. `test:chrome` #4872 holds it down, in the scrim.
+// · The message card and its "2 more" (#5484, the drawing the owner approved, 2026-12-24): a card floating over the page. The
+//   drawing's 8px down and 24px blur, drawn in 4px as the tip's is, since the scrim is darker than the drawing's black. Docked
+//   in a small window it casts none, and opened over the page from its line it casts one up.
 // The product build lets each recorded rule through the raw scan word for word (`esbuild-plugin.mjs`).
 export const SANCTIONED_SHADOWS = [
   {
@@ -372,5 +397,13 @@ export const SANCTIONED_SHADOWS = [
   {
     rule: '.p3-tip:popover-open { box-shadow: 0 var(--p3-space-075) var(--p3-space-250) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
     why: 'the owner, on #4880 (2026-12-03): the ⓘ\'s floating tip is a floating layer over content',
+  },
+  {
+    rule: '.p3-cards:not([data-dock]) :is(.p3-msgcard, .p3-cards-more) { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
+    why: 'the owner, on #5484 (2026-12-24, Q-MS13 A and Q-MS16 A): the message card floats over the page, drawn with a shadow',
+  },
+  {
+    rule: '.p3-cards[data-dock="over"] > .p3-cards-dock { box-shadow: 0 calc(-1 * var(--p3-space-100)) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
+    why: 'the owner, on #5484 (2026-12-24, Q-MS17 A): in a small window the card opens over the page from its line, drawn with a shadow above it',
   },
 ];

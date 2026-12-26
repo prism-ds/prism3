@@ -18,7 +18,8 @@ import { Step } from './ramp';
 import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink, type MotionBrandOnly } from './theme';
 import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
-import type { WeightTarget } from './theme-type';
+import type { TypeGroup, WeightRoleName, WeightTarget } from './theme-type';
+import { scriptSizesOf, scriptWeightIn, scriptsOf, type ResolvedScript } from './script-type';
 import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, iconSizeUse } from './scale';
 import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastChecks } from './modes';
 import { orderedRoleKeys } from './color-order';
@@ -462,6 +463,39 @@ const typographyLeaf = (root: string, c: { group: string; variant: string; sizeP
     $description: says(c.sizeMinPx, c.sizePx, face, slanted).description,
     $extensions: { prism3: { role: 'composite', ...modeVariants, group: c.group, variant: c.variant, weightRole: c.weightRole, sizePx: c.sizePx, ...(c.italic ? { italic: true } : {}), ...(c.link ? { link: true } : {}), ...(c.textCase !== 'none' ? { textCase: c.textCase } : {}), ...(c.facePin ? { facePin: c.facePin } : {}), responsive, figma: { kind: 'text-style', styleType: 'TEXT', binds: ['fontFamily', 'fontSize', 'fontStyle'], baked: ['lineHeight', 'letterSpacing', ...(c.textCase !== 'none' ? ['textCase'] : []), ...(c.link ? ['textDecoration', ...(['thickness', 'offset'] as const).filter((k) => underline[k] !== 'auto').map((k) => UNDERLINE_FIELD[k])] : [])] } } },
   };
+};
+
+/**
+ * THE SAME STYLE IN EACH OF THE BRAND'S SCRIPTS (#5510 PR 8), under `$extensions.prism3.scripts.<script>`: its value, its fluid
+ * pair, and each theme mode where either differs. The sizes, line heights and weights are `script-type.ts`'s, the ones Figma's
+ * `script` collection holds. Code keeps the brand's own font, weight and size and takes the taller line. No other style is
+ * slanted, since Arabic has no italic. A weight is written as its number and never as a role: a mode that moves the role
+ * moves Arabic only as far as the limit does. `undefined` for a brand with no `scripts`, whose tree is then unchanged.
+ */
+type Fluid = Record<string, unknown>;
+const scriptValues = (theme: Theme, scripts: ResolvedScript[], c: Theme['typography']['composites'][number], latin: Token): Record<string, unknown> | undefined => {
+  if (!scripts.length) return undefined;
+  const { root } = theme, ty = theme.typography, held = (latin as unknown as { $extensions: { prism3: { responsive: Fluid; modes?: Record<string, { $value: Record<string, unknown> }> } } }).$extensions.prism3;
+  const a = (seg: string): string => `{${root}.${CORE_TIER}.font.${seg}}`;
+  const code = c.group === 'code', group = c.group as TypeGroup, size = c.path.split('.')[1]!;
+  return Object.fromEntries(scripts.map((s) => {
+    const at = (mode: string | null): { $value: Record<string, unknown>; responsive: Fluid } => {
+      const own = ((mode && held.modes?.[mode]?.$value) || latin.$value) as Record<string, unknown>;
+      const max = (mode && c.sizeByMode?.[mode]) || c.sizePx, min = (mode && c.sizeByMode?.[mode] !== undefined && c.sizeMinByMode?.[mode]) || (mode && c.sizeByMode?.[mode]) || c.sizeMinPx;
+      const [px, minPx] = scriptSizesOf(s, ty.sizesPx, group, size, [max, min]);
+      const weight = scriptWeightIn(theme, s.set, c.weightRole as WeightRoleName, mode);
+      const { fontStyle: _slant, ...upright } = own;
+      return {
+        $value: { ...(code ? own : { ...upright, fontFamily: a(`typeface.${typefaceSlug(s.font)}`), fontWeight: ty.weightsRef.includes(weight) ? a(`weight.${weight}`) : weight }),
+          fontSize: a(`size.${px}`), lineHeight: s.lineHeights[group], letterSpacing: { value: 0, unit: 'px' } },
+        responsive: px === minPx ? { fluid: false, px } : { fluid: true, min: { px: minPx, ref: a(`size.${minPx}`) }, max: { px, ref: a(`size.${px}`) } },
+      };
+    };
+    const base = at(null);
+    const modes = [...new Set([...Object.keys(ty.weightRolesByMode ?? {}), ...Object.keys(held.modes ?? {})])].map((m) => [m, at(m)] as const)
+      .filter(([, v]) => JSON.stringify(v) !== JSON.stringify(base));
+    return [s.name, { ...base, ...(modes.length ? { modes: Object.fromEntries(modes) } : {}) }];
+  }));
 };
 
 // What each easing CURVE does, so a description names the mechanism rather than repeating the key
@@ -952,8 +986,8 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   for (const [mode, steps] of Object.entries(sizesByMode)) {
     const mz = steps.find((s) => s.name === 'md');
     if (!mz) continue;
+    if (mz.height === mdStep.height) continue;   // the note names md's height, so a mode with another one says its own (#6112)
     const px = Math.max(mz.height, AAA_TARGET_PX);
-    if (px === targetPx) continue;
     minHeightMods[mode] = gridStepOverride(px, floorSays(px, mz.height).description);
   }
   if (Object.keys(minHeightMods).length) minHeightLeaf.$extensions.prism3.modes = minHeightMods;
@@ -1373,7 +1407,7 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   // Curated rem size ladder (brand-invariant, not ratio-derived); numeric weight
   // reference tier + function-named weight roles aliasing into it (the white-
   // label-safe weight model); unitless line-height multipliers; em letter-spacing.
-  const ty = theme.typography;
+  const ty = theme.typography, scripts = scriptsOf(theme);
   // Typography is MODE-VARYING on two PRIMITIVE leaves (Phase D — same seam as radius): a customizable
   // mode may override the font FAMILY (family.<category>) and/or the font WEIGHT (weight-role.<role>). Light
   // stays the canonical `$value`; a mode whose re-derived value DIFFERS from light attaches a
@@ -1498,6 +1532,8 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
       if (to !== undefined) modes[m] = { $value: `{${root}.${CORE_TIER}.font.letter-spacing.${letterSpacingStepKey(to)}}`, description: says(to).description };   // #6026
     }
     if (Object.keys(modes).length) (leaf.$extensions as any).prism3.modes = modes;
+    // #5510: CSS sets a style's letter spacing from its role, and any spacing breaks a joined script, so it is 0 there.
+    if (scripts.length) (leaf.$extensions as any).prism3.scripts = Object.fromEntries(scripts.map((s) => [s.name, { $value: 0 }]));
     letterSpacingRole[ls.key] = leaf;
   }
   // #2942 — only the fields a brand sets, so an auto brand's `font` node is byte-identical.
@@ -1517,6 +1553,8 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   const typeGroup: Record<string, any> = {};
   for (const c of ty.composites) {
     const leaf = typographyLeaf(root, c, must(faceOf[c.group], `the '${c.group}' family`), (mode) => familiesByMode[mode]?.find((f) => f.group === c.group)?.stack[0] ?? faceOf[c.group]!, ty.minViewport, ty.maxViewport, ty.underline);
+    const inScripts = scriptValues(theme, scripts, c, leaf);
+    if (inScripts) (leaf as unknown as { $extensions: { prism3: Record<string, unknown> } }).$extensions.prism3.scripts = inScripts;
     // Nest by the full composite path (group / size? / weight / link?).
     const parts = c.path.split('.');
     let node: Record<string, any> = typeGroup;

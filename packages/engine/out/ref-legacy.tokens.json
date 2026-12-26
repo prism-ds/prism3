@@ -4308,6 +4308,48 @@
             }
           }
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{refds.core.palette.neutral.025}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "refds.core.palette.neutral.025",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{refds.core.palette.neutral.750}",
+                  "aliasOf": "refds.core.palette.neutral.750",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{refds.core.palette.black}",
+                  "aliasOf": "refds.core.palette.black",
+                  "contrast": 1,
+                  "against": "self"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
         "brand": {
           "$type": "color",
           "$value": "{refds.core.palette.red.550}",
