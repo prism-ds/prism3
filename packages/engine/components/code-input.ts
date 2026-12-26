@@ -55,6 +55,7 @@
 import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE } from './text-field';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { SHARED_STATUS_REGION } from '../shared-rules';
 
 // The cell geometry per size (owner decision Q330 A): width, height. Literal px, no new token.
 const CELL_WIDTH = { medium: 48, small: 44, large: 56, 'x-large': 68 };
@@ -594,6 +595,7 @@ export const codeInput: ComponentDef = {
       'Keep the resend link and any expiry time next to the field',
     ],
     implementation: [
+      SHARED_STATUS_REGION,
       'Accept a pasted or autofilled code in full, ignoring spaces and hyphens, and convert Eastern Arabic digits to 0 to 9',
       'With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don\'t put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px',
       'Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script',

@@ -75,9 +75,9 @@ Use Progress for system work that takes more than a few seconds: a determinate b
 
 - **Keyboard:** None. Progress takes no focus and has no action.
 - **Focus:** Never focusable. Focus stays where it was when the work started.
-- **Screen readers:** progressbar, named by the label. A polite live region beside it carries the milestone and end announcements.
+- **Screen readers:** progressbar, named by the label. The app's one shared polite status region carries the milestone and end announcements.
 
-  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
+  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so the app's one shared polite status region, on the page and empty from app start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the milestones start over. An error is spoken when it happens. A message is cleared when it no longer applies. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
 
 ### WCAG
 

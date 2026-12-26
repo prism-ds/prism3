@@ -8,7 +8,13 @@
  */
 
 /** HTML: a modal dialog makes the rest of the document inert, and inert content is not exposed to assistive technology. */
-export const MODAL_LIVE_REGION = 'While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it';
+export const MODAL_LIVE_REGION = 'While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it. It is the dialog\'s message region, not the toast\'s';
+
+/** #6035 (owner, 2026-12-26): a toast while a dialog is open shows above the scrim, in its usual place. */
+export const TOAST_OVER_DIALOG = 'A toast shows above an open dialog\'s scrim, in its usual place on the screen: not in the panel, and without waiting. Give each modal `<dialog>` a toast region of its own, outside the panel: a `<section aria-label="Notifications" popover="manual">` holding an empty `role="status"`, shown with `showPopover()` right after `showModal()` and hidden with `hidePopover()` when it closes (left open, it draws under the scrim the next time). Clear the popover\'s default box and place it as the page\'s region. Move a showing toast into the top dialog\'s region, and on again when that dialog closes or is removed, without playing its entrance again';
+
+/** #3943 (owner, 2026-12-22, A): what is announced while focus stays put goes to one region. */
+export const SHARED_STATUS_REGION = 'Announce through the one polite `role="status"` region the whole app shares, never a region of this component\'s own (Textarea\'s character count is the one exception). It is on the page and empty from app start; clear your message when it no longer applies. While a modal dialog is open, use the dialog\'s message region, not the toast\'s';
 
 /** HTML close requests: only canceling the `keydown` stops the browser closing a dialog or a popover. */
 export const ESCAPE_INNERMOST = 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough';

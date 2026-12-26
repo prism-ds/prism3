@@ -269,7 +269,7 @@ export const skeleton: ComponentDef = {
       '2.3.3 Animation from Interactions (targets: the pulse and the shimmer stop under reduced motion)',
     ],
     focus: 'None. Nothing in a skeleton takes focus, and focus does not move to the loaded content unless the load was the user\'s own action.',
-    aria: 'Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Keep one polite `role="status"` region outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. It is present and empty before the skeletons show; write a descriptive, translatable label into it ("Loading order history"), so a region of many skeletons announces once, and empty it when the wait ends. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.',
+    aria: 'Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Write into the app\'s one shared polite `role="status"` region, which sits outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. The region is on the page and empty from app start. The label is descriptive and translatable ("Loading order history"), so a region of many skeletons announces once; clear it when it no longer applies. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.',
   },
 
   content: {
