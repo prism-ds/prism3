@@ -17,7 +17,7 @@ root: hds
 
 # Hero brand: a restrained, deep teal (low chroma, deep lightness). No accent —
 # the bare-input path.
-primary: { l: 0.46, c: 0.08, h: 195 }
+primary: { l: 0.462, c: 0.0788, h: 194.77 }
 
 # Warm-neutral greys (hue ~65) — independent of the cool teal brand.
 neutral: { hue: 65, chroma: 0.006 }
