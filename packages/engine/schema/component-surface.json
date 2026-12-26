@@ -705,7 +705,7 @@
     },
     "segmented-control-segment": {
       "members": 30,
-      "sha256": "796c6473858cd8ba2a32fb1e72481780c09aa82a1f98601af0ad974cca1055cd",
+      "sha256": "376f3d4004f84fe23bc41a526c8d4eeaf8ec470652cac60325ec8378e57add2e",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -713,7 +713,7 @@
     },
     "segmented-control-segment@outline-solid-tint": {
       "members": 30,
-      "sha256": "796c6473858cd8ba2a32fb1e72481780c09aa82a1f98601af0ad974cca1055cd",
+      "sha256": "376f3d4004f84fe23bc41a526c8d4eeaf8ec470652cac60325ec8378e57add2e",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -721,7 +721,7 @@
     },
     "segmented-control-segment@outline-none": {
       "members": 30,
-      "sha256": "2e51e89b6682681907a8d27e4778305ef116d24c9294333adc1f6103526394ac",
+      "sha256": "c5b1fc4fb34a3d49490f818fc48a9a663d3130d000cd3416819a096b13de43d4",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
