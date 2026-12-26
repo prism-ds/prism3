@@ -29,7 +29,6 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { brandTheme, leverManifest, type BrandInput } from '@prism3/engine';
 import { brandMaterializer, componentDefs, pictureSource, type PictureNode } from '@prism3/engine/components';
-import { PROVIDER_LOGO_DOCUMENTS } from '../../packages/engine/provider-logo-glyphs';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
 import { DRAWN_MARKS, dropMarkOutlinesPlugin } from './drop-mark-outlines.mjs';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
@@ -121,7 +120,7 @@ for (const [id, input] of Object.entries(JSON.parse(readFileSync(resolve(REPO, '
   const source = pictureSource(brandMaterializer(input, brandTheme(input)));
   const drawn = new Set<string>();
   const walk = (n: PictureNode): void => {
-    if (n.glyphSvg) for (const [name, doc] of Object.entries(PROVIDER_LOGO_DOCUMENTS)) if (doc === n.glyphSvg) drawn.add(name);
+    if (n.glyphSvg) for (const [name, doc] of Object.entries(whole.docs)) if (doc === n.glyphSvg) drawn.add(name);
     n.children.forEach(walk);
   };
   for (const d of componentDefs) if (d.figmaProperties) walk(source.member(d.id)!);
