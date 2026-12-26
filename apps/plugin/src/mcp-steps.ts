@@ -34,10 +34,12 @@ import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
 import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
-import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
+import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, spellScriptTwins, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
+import { FONT_REFUSAL, PASTE_LEFT_KEY, pasteLeft, stampLeftOut } from './theme-left-out';
+import type { PasteStepLeft } from './theme-left-out';
 import { clearRecord, recordIndexOf, recordPartKey, RECORD_KEY } from './theme-record';
 import { isEngineDescription } from './prune-figma';
 import type { StyleKind } from './prune-figma';
@@ -278,11 +280,13 @@ const migrationOf = (mig: Migration): StepReport['migration'] => ({
 const writeStep = async (
   raw: unknown,
   kind: string,
-  body: (host: ThemeHost, d: StepBase & Record<string, unknown>, r: StepReport) => Promise<void>,
+  /** Answers the family and style of each text style it skipped, if it writes any. */
+  body: (host: ThemeHost, d: StepBase & Record<string, unknown>, r: StepReport) => Promise<void | { family: string; style: string }[]>,
 ): Promise<StepReport> => {
   const d = unpack(raw) as StepBase & Record<string, unknown>;
   const { host, shared, ledger } = hostOf(d.ledger);
   const r = base(d, kind, shared, ledger);
+  let skipped: { family: string; style: string }[] = [];
   try {
     // THE IN-PROGRESS MARK (#3742, the paste's half of #3697 M3): every write step but the last clears the print of what
     // was written, and `runPersist` stamps it again. The paste runs as separate scripts, any of which can be the last an
@@ -298,10 +302,16 @@ const writeStep = async (
       const pf = await preloadFonts(d.fonts as unknown as TextStylePlan, fontPreloadApiOf(host), (d.faces ?? []) as { family: string; style: string; transient?: true }[]);
       r.fonts = { loaded: pf.loaded, attempted: pf.attempted, unavailable: pf.unavailable };
     }
-    await body(host, d, r);
+    skipped = await body(host, d, r) ?? [];
   } catch (e) {
     r.threw = (e as Error)?.message ?? String(e);
   }
+  // #6077: what this step left out, for `runPersist`. A host with no shared plugin data keeps none.
+  if (kind !== 'persist' && shared.mode === 'live') try {
+    const no = r.refused ?? [];
+    host.root.setSharedPluginData(NS, `${PASTE_LEFT_KEY}:${d.step}`, JSON.stringify([d.run, d.of, d.label, r.threw, r.misses?.length, no.length, no.filter((x) => FONT_REFUSAL.test(x.reason)).length,
+      skipped, r.fonts?.unavailable, r.weightFallbacks as WeightFallback[] | undefined] satisfies PasteStepLeft));
+  } catch { /* as above */ }
   r.ok = !r.threw && !(r.misses?.length) && !(r.refused?.length);
   return r;
 };
@@ -436,7 +446,12 @@ export const runMotion = (raw: unknown) => writeStep(raw, 'motion', async (host,
  */
 export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
-  const plans = d.plans as VarCollectionPlan[];
+  let plans = d.plans as VarCollectionPlan[];
+  if (d.scriptTwins) {   // #5510, as `apply-theme.ts`
+    const fallbacks: WeightFallback[] = [];
+    plans = spellScriptTwins(plans, d.scriptTwins as [string, string][], await availableStylesByFamily(fontPreloadApiOf(host)), fallbacks);
+    await standIn(host, r, fallbacks);
+  }
   const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
   if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null, undefined, host));
@@ -451,16 +466,24 @@ export const runText = (raw: unknown) => writeStep(raw, 'text', async (host, d, 
   const res = await applyTextStylePlan(filled.text, textApiOf(host), undefined, d.bindIn as string[] | undefined);
   if (renamed) r.renamed = renamed;
   Object.assign(r, { created: res.created, total: res.total, bound: res.bound, misses: res.misses, skipped: res.skipped, resolvedStyles: res.resolvedStyles, resolvedCuts: res.resolvedCuts, cutRefused: res.cutRefused });
+  const names = new Set(res.skipped.map((x) => x.name));
+  return filled.text.filter((x) => names.has(x.name)).map((x) => ({ family: x.fontFamilyPrimary, style: x.fontStyle }));
 });
 
 /** PERSIST (#131) — last, as in the plugin, where it runs only after every executor returned. */
 export const runPersist = (raw: unknown) => writeStep(raw, 'persist', async (host, d, r) => {
   persistInput(host.root, d.input as BrandInput);
-  // #3422 Q44.1 A: the print of what the paste wrote, worked out by `mcp-paste.ts`, as Apply Theme stamps its own.
-  if (typeof d.emission === 'string') stampEmission(host.root, d.emission);
+  // #3422 Q44.1 A: the print of what the paste wrote, worked out by `mcp-paste.ts`, as Apply Theme stamps its own. #6077:
+  // none where a step was refused a value or missed a target, so Theme stays due, and a font a step lacked is kept with it.
+  const live = r.shared.mode === 'live', left = live ? pasteLeft(host.root, d.run, d.of, d.step) : null;
+  const print = left?.unfinished || typeof d.run !== 'string' ? '' : d.run;
+  stampEmission(host.root, print);
+  if (!left) return;
+  if (left.steps.length) r.leftOut = left.steps;
   // #5198 slice 2: the value record's index, last, over the parts the record steps wrote (`runRecord`), as Apply Theme
   // stamps it after the print (`theme-record.ts`).
-  if (typeof d.emission === 'string' && typeof d.recordParts === 'number' && r.shared.mode === 'live') host.root.setSharedPluginData(NS, RECORD_KEY, recordIndexOf(d.recordParts, d.emission));
+  if (print && typeof d.recordParts === 'number') host.root.setSharedPluginData(NS, RECORD_KEY, recordIndexOf(d.recordParts, print));
+  stampLeftOut(host.root, print, left.fonts, left.fonts.length ? await availableStylesByFamily(fontPreloadApiOf(host)) : undefined);
 });
 
 /** RECORD (#5198 slice 2) — one part of the value record (`theme-record.ts`), worked out in Node by `mcp-paste.ts`. Each

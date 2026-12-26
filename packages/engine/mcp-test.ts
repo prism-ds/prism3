@@ -194,13 +194,10 @@ await new Promise((r) => setTimeout(r, 3000));
     'conformance: every tool name matches the allowed character set and length');
   ok((list.tools ?? []).every((t: any) => t.title && t.annotations), 'conformance: every tool carries a title + annotations');
   // The size ceiling that keeps discovery affordable — the schema must be inlined once, not per tool.
-  // 60,000 is our own ceiling, not raised (#1368). Since #1760 it fails 5,000 chars BEFORE that wall,
-  // and the inline schema carries no prose for an optional field (#6203), so a setting's description
-  // never counts here. Kept in lockstep with test.ts, which also holds the per-summary cap. At 54,509 and 491
-  // under the alarm (2026-11-21) the owner chose to scale again rather than move it: the inline copy now drops
-  // the descriptions beneath every optional field (54,897 → 41,731), and test.ts holds where prose stays.
+  // Kept in lockstep with test.ts, which holds what the inline schema may leave out. The owner chose three times to shrink
+  // it rather than raise the limit. #6404 took it from 48,758 to 25,848 and brought the alarm down from 55,000.
   const listChars = JSON.stringify(list.tools ?? []).length;
-  ok(listChars <= 55_000, `conformance: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling (${listChars.toLocaleString()} chars; fails above 55,000)`);
+  ok(listChars <= 30_000, `conformance: tools/list is at most 30,000 characters (${listChars.toLocaleString()})`);
 
   // Per-request version negotiation, which is how a stateless server learns the version at all.
   const good = await server.reply(server.send('tools/list', { _meta: { [V]: '2026-07-28' } }));
@@ -494,6 +491,43 @@ await new Promise((r) => setTimeout(r, 3000));
     ok(v.isError !== true && v.payload?.valid === true, `#4214 validate_brand still accepts the id ${JSON.stringify(id)}: the schema is unchanged (got ${JSON.stringify(v.payload).slice(0, 200)})`);
   }
   rmSync(resolve(HERE, '.mcp-test-4214-out'), { recursive: true, force: true });
+}
+
+// ---------------------------------- #6100: the MCP fails every pair the CLI fails
+// `theme_brand` counted a role's own pair alone, so a brand the CLI failed on a second surface or a second pair came back
+// with every check passing, and `export_theme` said nothing. EXPECTED: the failed pair typed HERE for each kind, and the
+// CLI's own count and lines, read off its printed output. The CLI keeps its own listing, so the two can disagree.
+// BY-NAME MUTATION: in mcp.ts `contractsOf`, keep `pair === 'own'` alone → the second-tier and second-pair arms fail; drop
+// `contracts` from export_theme's result → its arms fail.
+{
+  const D = { id: 't6100', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 } };
+  const rel = `packages/engine/.mcp-test-6100-out-${process.pid}`, abs = resolve(HERE, '..', '..', rel);
+  type Failure = { role: string; mode: string; ratio: number; against: string; min: number };
+  const cases: Array<{ what: string; brand: Record<string, unknown>; fails: Failure[] }> = [
+    { what: 'a second surface', brand: { ...D, modeAnchors: { dark: { primary: 500 } } },
+      fails: [{ role: 'interactive.primary.fill.rest', mode: 'dark', ratio: 2.77, against: 'background.tertiary', min: 3 }] },
+    { what: 'a second pair', brand: { ...D, overrides: { light: { 'inverse.foreground.tertiary': { palette: 'neutral', step: '450' } } } },
+      fails: [{ role: 'inverse.foreground.tertiary', mode: 'light', ratio: 3.59, against: 'inverse.text.primary', min: 4.5 }] },
+    { what: "a role's own pair", brand: { ...D, overrides: { light: { 'disabled.fill': { palette: 'neutral', step: '500' }, 'disabled.on-fill': { palette: 'neutral', step: '600' } } } },
+      fails: [{ role: 'disabled.on-fill', mode: 'light', ratio: 1.46, against: 'disabled.fill', min: 3 }] },
+    { what: 'nothing', brand: D, fails: [] },
+  ];
+  try {
+    for (const c of cases) {
+      const brief = join(realpathSync(tmpdir()), `prism3-6100-${process.pid}.design.md`), cliOut = join(realpathSync(tmpdir()), `prism3-6100-${process.pid}-out`);
+      writeFileSync(brief, `---\n${Object.entries(c.brand).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`);
+      const cli = spawnSync('npx', ['tsx', join(HERE, 'cli.ts'), brief, '--out', cliOut], { encoding: 'utf8' });
+      rmSync(brief, { force: true }); rmSync(cliOut, { recursive: true, force: true });
+      const [, cliPass, cliChecks] = /mode contracts: (\d+)\/(\d+) pass/.exec(cli.stdout) ?? [];
+      ok(Number(cliChecks) > 900 && cli.status === (c.fails.length ? 1 : 0), `#6100 the CLI ${c.fails.length ? 'fails' : 'passes'} a brand short on ${c.what} (precondition; ${cliPass}/${cliChecks}, exit ${cli.status}${cliChecks ? '' : `, ${cli.stderr.slice(0, 200)}`})`);
+      for (const [tool, args] of [['theme_brand', { brand: c.brand }], ['export_theme', { brand: c.brand, outDir: rel, include: ['aiMetadata'] }]] as const) {
+        const r = await server.callJson(tool, args), got = r.payload?.contracts;
+        ok(!r.isError && got?.checks === Number(cliChecks) && got?.pass === Number(cliPass), `#6100 ${tool} counts what the CLI counts for a brand short on ${c.what}: ${cliPass}/${cliChecks} (got ${got?.pass}/${got?.checks})`);
+        ok(JSON.stringify(got?.failures) === JSON.stringify(c.fails), `#6100 ${tool} names the pair short on ${c.what} (got ${JSON.stringify(got?.failures)})`);
+        for (const f of got?.failures ?? []) ok(cli.stderr.includes(`${f.mode}: ${f.role} is ${f.ratio}:1 against ${f.against}, below its ${f.min}:1 floor`), `#6100 ${tool}'s failure is the line the CLI prints (${f.mode} ${f.role}; CLI said ${cli.stderr.slice(0, 300)})`);
+      }
+    }
+  } finally { rmSync(abs, { recursive: true, force: true }); }
 }
 
 // ---------------------------------- #2553: export_theme `consumer: true` writes the handoff set
@@ -987,10 +1021,9 @@ await new Promise((r) => setTimeout(r, 3000));
   const inlineBrand = listed.find((t: any) => t.name === 'theme_brand')?.inputSchema?.properties?.brand;
   const familiesFull = (await server.callJson('list_levers', { describe: ['typography'] })).payload.described?.properties?.typography?.properties?.families?.description;
   ok(!('description' in (inlineBrand?.properties?.typography ?? { description: '' }))   // #6203: an optional field's own summary is gone too
-    && inlineBrand?.properties?.typography?.properties?.families !== undefined
-    && !('description' in inlineBrand.properties.typography.properties.families)
+    && JSON.stringify(inlineBrand?.properties?.typography) === '{"type":"object"}'   // #6404: and so is everything beneath it
     && typeof familiesFull === 'string' && familiesFull.length > 0,
-    'journey ①c: a description beneath an optional field is dropped from tools/list and returned by list_levers describe');
+    'journey ①c: a description beneath an optional field is dropped from tools/list with the field\'s parts, and returned by list_levers describe');
   ok(typeof inlineBrand?.properties?.neutral?.properties?.hue?.oneOf?.[0]?.description === 'string'
     && typeof inlineBrand?.$defs?.oklch?.properties?.l?.description === 'string',
     'journey ①c: the required fields (and the oklch shape they use) keep their sub-field summaries in tools/list');
@@ -1302,6 +1335,21 @@ await new Promise((r) => setTimeout(r, 3000));
   ];
   const off = rows.flatMap(([what, b, more, want]) => { const got = holds(b, at(more)); return got.length === (want ? 1 : 0) && got[0] === want ? [] : [`${what}: ${got.join(' and ') || 'nothing'}, not ${want ?? 'nothing'}`]; });
   ok(off.length === 0, `#5993 WHICH SIZE: get_component says which size, state and icon side each of the button's tokens is for, and its minimum width (off: ${off.join('; ') || 'none'})`);
+  // #6301: an agent built the house brand's button at 104px, the default setting's number, because the implementation
+  // rule printed 88, 104 and 128. The widths below are typed from the two briefs (prism3 sets the multiplier to 1.75,
+  // harbor leaves it), so the answer is checked against the brief and not against the projector.
+  {
+    const said = ['button', 'button-neutral', 'button-destructive'].map((id) => ({ id, line: readFileSync(resolve(HERE, `out/components/${id}.md`), 'utf8').split('\n').find((l) => /minimum width of its height/.test(l)) ?? '' }));
+    const named = said.filter(({ line }) => (line.match(/\d+(\.\d+)?/g) ?? []).some((n) => n !== '8') || !/brand's own component contract/.test(line));
+    ok(named.length === 0, `#6301 BRAND'S OWN WIDTH: each button's minimum-width rule gives no brand's numbers and says where the brand's own are (off: ${named.map((x) => `${x.id}: ${x.line}`).join('; ') || 'none'})`);
+    const brands = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, any>;
+    for (const [id, want] of [['prism3', ['64px', '80px', '104px']], ['harbor', ['88px', '104px', '128px']]] as const) {
+      const own = (await server.call('get_component', { id: 'button', brand: brands[id] })).structuredContent ?? {};
+      const width = own.parts?.find((p: { part: string }) => p.part === 'container')?.fixed?.minWidth;
+      const got = ['small', 'medium', 'large'].map((size) => holds(width, at({ size })).join());
+      ok(got.join() === want.join(), `#6301 get_component with ${id}'s brand gives its own minimum widths, ${want.join(', ')} (got ${got.join(', ')})`);
+    }
+  }
   ok(/aria-disabled/.test(c.accessibility?.aria ?? '') && /Enter/.test(c.accessibility?.keyboard ?? ''), '#5993: get_component carries the accessibility rules (button: keyboard and ARIA)');
   const toast = (await server.call('get_component', { id: 'toast' })).structuredContent ?? {};
   ok(/role="status"/.test(toast.accessibility?.role ?? ''), `#5993: the toast's answer names its live region (${String(toast.accessibility?.role).slice(0, 60)})`);
@@ -1348,6 +1396,18 @@ await new Promise((r) => setTimeout(r, 3000));
   const refusedAxis = await server.callJson('get_component', { id: 'button', variant: { size: 'huge', tone: 'x' } });
   ok(refusedAxis.isError && (refusedAxis.payload?.errors ?? []).join(' ').includes('medium, small, large') && /varies by: appearance/.test((refusedAxis.payload?.errors ?? []).join(' ')),
     `#5993: a variant the component doesn't have is refused, naming the ones it has (${JSON.stringify(refusedAxis.payload?.errors)})`);
+  // #6284: a brand is passed for its values, so in the four modes most brands have, no component's answer leaves them out.
+  // MUTATION: the motion left out after the values, not before → this line, naming `button` and `button-destructive`.
+  const four = { id: 'four', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, controlShape: 'pill' };
+  const lost: string[] = [];
+  let held = 0;
+  for (const id of ids) {
+    const r = await server.call('get_component', { id, brand: four });
+    const omitted: string[] = r.structuredContent?.omitted ?? [];
+    if (r.isError || r.content[0].text.length > 25_000 || omitted.includes('values')) lost.push(`${id} (${omitted.join(', ')})`);
+    else if (Object.keys(r.structuredContent?.values ?? {}).length > 0) held++;
+  }
+  ok(ids.length > 50 && held > 50 && lost.length === 0, `#6284: with a brand in four modes, no component leaves out the brand's values (${held} of ${ids.length} carry some; left out: ${lost.join('; ') || 'none'})`);
   // the ceiling holds for a brand with more modes than the default four, by leaving out what can be asked for another way
   const modes = Object.fromEntries(['a', 'b', 'c', 'd'].map((m) => [m, 1]));
   const many = { id: 'many', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, customModes: Object.keys(modes).map((name) => ({ name, base: 'light' })) };

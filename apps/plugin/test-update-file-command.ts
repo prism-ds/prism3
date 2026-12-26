@@ -66,8 +66,10 @@
  * no-def call to `updateComponents` again) → `alias/check`, `alias/stale`, `alias/choice`, `alias/runs`; #5006: `updateFile`
  * no longer reading `panelsWaitOf` (its `waits` false) → `#5006 wait/check`, `#5006 wait/confirm`; `panelsWaitOf`
  * (`update-scope.ts`) ignoring `docBlockLacks` (the template already in the file) → `kept/groups`, `kept/choice`,
- * `kept/runs`.
+ * `kept/runs`; #5402: a row left out of `groups` in `main.ts`, or `themeRow` read against the file's brand alone, or the
+ * guides, the specs or the cover not listed → `#5402 rows/…`; the line that names the rows dropped → `#5402 rows/…: the check names`.
  */
+import { readFileSync } from 'node:fs';
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -77,10 +79,17 @@ import { applyComponentPlan } from './src/write-components';
 import { entryFor, recordSets } from './src/as-built-ledger';
 import { writeUpdatesOff } from './src/updates-off';
 import { setQueued } from './src/add-queue';
-import { writeDocSettings } from './src/doc-settings';
+import { readDocSettings, writeDocSettings } from './src/doc-settings';
+import { persistInput } from './src/persist-figma';
+import { emissionOf, stampEmission } from './src/theme-emission';
+import { themePlans } from './src/apply-theme';
+import { stampLeftOut } from './src/theme-left-out';
+import { PRIMITIVE_PAGE, SEMANTIC_PAGE } from './src/style-guide';
+import { guidesRunOf, readSaved } from '../studio/src/state/style-guides';
+import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { envelope } from './agent-snippets';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
-import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, panelsFirstOf, unrecordedOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
+import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, panelsFirstOf, setupRowOf, themeDueOf, unrecordedOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
 import { leafForDef } from './src/file-taxonomy';
 
 let failed = 0;
@@ -91,13 +100,15 @@ const ok = (cond: boolean, label: string): void => {
   else { failed++; console.error(`  ✗ ${label}`); }
 };
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Two lists of the Queue's rows, whatever order their kinds were written in. */
+const sameRows = (a: any, b: any): boolean => !!a && !!b && same(Object.entries(a).sort(), Object.entries(b).sort());
 
 console.log('update-file plans and runs Update file as the panel does, through the real main.ts (#4994 PR A)');
 
 /* ── hand-typed expectations ─────────────────────────────────────────────────────────────────────────────── */
 // `icon` is Not checked yet too: the icon the sets swap to stands in the file as a component named `icon/…` (Dependencies,
 // below), which reads as the Icon set present with no ledger entry, as it would in a real file.
-const GROUPS = { toAdd: ['tag'], due: ['skeleton'], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon', 'spinner'], panels: [], guides: [], specs: [], cover: null };
+const GROUPS = { setup: 'missing', theme: 'brand', toAdd: ['tag'], due: ['skeleton'], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon', 'spinner'], panels: [], guides: [], specs: [], cover: 'missing' };
 const SCOPE = ['skeleton', 'tooltip'];
 const UPDATES = ['skeleton'];
 const REFUSED_LINE = 'Nothing was updated: the file changed since the check. Run the check again, then confirm the new one.';
@@ -171,6 +182,8 @@ Object.assign(shim, {
   getLocalPaintStylesAsync: empty,
   getLocalGridStylesAsync: empty,
 });
+// No collections, as a file with no theme: the style-guide tables are read from them (#6134).
+shim.variables.getLocalVariableCollectionsAsync = empty;
 // What the sets swap to (the icon swap target, the focus ring's own name), as live components on a page of their own.
 const deps = mkPage('Dependencies');
 deps.parent = root;
@@ -240,8 +253,8 @@ const pDue = dueSetsOf(catalog, f), pKept = keptSetsOf(catalog, f), pPanels = pa
 const pScope = checkScopeOf(pDue, ticks, pPanels, pKept);
 const pc = await send({ type: 'update-check-request', defs: pScope }, ['update-check']);
 const pBlocked = blockedDueOf(pDue, pc, false);
-const panelGroups = { toAdd: f0?.queued, due: pDue.filter((id) => !pBlocked.includes(id)), blocked: pBlocked, kept: pKept, off: offSetsOf(catalog, f), notChecked: unrecordedOf(catalog, f), panels: pPanels, guides: [], specs: [], cover: null };
-ok(same(panelGroups, GROUPS) && same(pScope, SCOPE), `panel/groups: the panel's rules over main.ts's read give the groups and scope typed here (${JSON.stringify({ panelGroups, pScope })})`);
+const panelGroups = { setup: setupRowOf(f), theme: 'brand', toAdd: f0?.queued, due: pDue.filter((id) => !pBlocked.includes(id)), blocked: pBlocked, kept: pKept, off: offSetsOf(catalog, f), notChecked: unrecordedOf(catalog, f), panels: pPanels, guides: [], specs: [...(f.specs ?? [])], cover: f.cover ?? null };
+ok(sameRows(panelGroups, GROUPS) && same(pScope, SCOPE), `panel/groups: the panel's rules over main.ts's read give the groups and scope typed here (${JSON.stringify({ panelGroups, pScope })})`);
 
 /* ── AGENT ───────────────────────────────────────────────────────────────────────────────────────────────── */
 // The file's data less the agent link's own records (`prism3agent`: the link record names each command it ran).
@@ -249,7 +262,7 @@ const fileData = (): string => JSON.stringify([[...sharedData].filter(([k]) => !
 const fileBefore = fileData();
 const dry = await agent({});
 const u = dry.result?.result?.data?.updateFile;
-ok(!!u && same(u?.groups, GROUPS), `agent/groups: update-file's dry run lists the groups typed here (${JSON.stringify(u?.groups ?? dry.result?.error)})`);
+ok(!!u && sameRows(u?.groups, GROUPS), `agent/groups: update-file's dry run lists the groups typed here (${JSON.stringify(u?.groups ?? dry.result?.error)})`);
 ok(same(u?.sets?.map((s: any) => s.def), SCOPE) && u?.previewHash === pc?.previewHash && same(u?.sets, pc?.sets),
   `agent/scope: its check covers the panel's scope, with the panel's previewHash and every set as the panel's check reads it (${JSON.stringify({ sets: u?.sets?.map((s: any) => s.def), hash: [u?.previewHash, pc?.previewHash] })})`);
 ok(same(u?.updates, UPDATES) && same(updateDefsOf(ticks, pc, pPanels, pKept), UPDATES) && u?.sets?.find((s: any) => s.def === 'tooltip')?.blocked === true,
@@ -327,7 +340,7 @@ writeDocSettings(root as never, { panels: true, cover: true, styleGuide: null })
 // Hand-typed: spinner under Kept edits; the Usage panels group is the sets with no panel, less the Due sets and the queue
 // (focus-ring and skeleton; tooltip is due); tooltip still blocked. The panels group is ticked by default, so its sets
 // are checked and run; spinner joins only with a choice other than Keep.
-const KEPT_GROUPS = { toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: ['spinner'], off: ['focus-ring'], notChecked: ['icon'], panels: ['focus-ring', 'skeleton'], guides: [], specs: [], cover: null };
+const KEPT_GROUPS = { setup: 'missing', theme: 'brand', toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: ['spinner'], off: ['focus-ring'], notChecked: ['icon'], panels: ['focus-ring', 'skeleton'], guides: [], specs: [], cover: 'missing' };
 const KEPT_SCOPE = ['focus-ring', 'skeleton', 'tooltip'];
 const KEPT_UPDATES = ['focus-ring', 'skeleton'];
 const CHOSEN_SCOPE = ['focus-ring', 'spinner', 'skeleton', 'tooltip'];
@@ -345,7 +358,7 @@ const CHOICE = { sets: { spinner: { handEdits: 'overwrite' } } };
 // the sets the command leaves out. Every expected value is typed here.
 const LACKS = ['badge', 'tag', 'list-item', 'divider'];
 const LEFT_OUT = { sets: ['focus-ring', 'skeleton'], lacks: LACKS, run: 'build-components' };
-const LEFT_OUT_LINE = 'Usage panels left out: focus-ring, skeleton. This file has no _Doc-block. Run build-components first (it builds badge, tag, list-item, divider and _Doc-block), then update-file again.';
+const LEFT_OUT_LINE = 'Usage left out: focus-ring, skeleton. This file has no _Doc-block. Run build-components first (it builds badge, tag, list-item, divider and _Doc-block), then update-file again.';
 // The verdict's summary, as the agent reads it, ends with the line on a line of its own, then the build clause (#2177).
 const LEFT_OUT_TAIL = `\n${LEFT_OUT_LINE} Built from tree-test0000 at 2026-12-06T00:00:00Z.`;
 {
@@ -362,7 +375,7 @@ const LEFT_OUT_TAIL = `\n${LEFT_OUT_LINE} Built from tree-test0000 at 2026-12-06
   const wDry = await agent({});
   const w0 = wDry.result?.result?.data?.updateFile;
   const wSummary = String(wDry.result?.result?.verdict?.summary ?? '');
-  ok(same(w0?.groups, KEPT_GROUPS) && same(w0?.updates, []) && same(w0?.panelsLeftOut, LEFT_OUT) && same(w0?.panelsLeftOut?.sets, wPanelDefs)
+  ok(sameRows(w0?.groups, KEPT_GROUPS) && same(w0?.updates, []) && same(w0?.panelsLeftOut, LEFT_OUT) && same(w0?.panelsLeftOut?.sets, wPanelDefs)
     && wSummary.endsWith(LEFT_OUT_TAIL) && fileData() === before,
     `#5006 wait/check: update-file lists the Usage panels group, leaves it out of the update, the same sets the panel builds the template for, and its verdict names them and build-components on its last line, ahead of the build clause (${JSON.stringify({ groups: w0?.groups?.panels, updates: w0?.updates, leftOut: w0?.panelsLeftOut, tail: wSummary.slice(-320), error: wDry.result?.error })})`);
   const wRun = await agent({ confirm: true, previewHash: w0?.previewHash });
@@ -383,7 +396,7 @@ const standIn = (() => {
 })();
 const keptDry = await agent({});
 const k0 = keptDry.result?.result?.data?.updateFile;
-ok(same(k0?.groups, KEPT_GROUPS) && same(k0?.sets?.map((x: any) => x.def), KEPT_SCOPE) && same(k0?.updates, KEPT_UPDATES),
+ok(sameRows(k0?.groups, KEPT_GROUPS) && same(k0?.sets?.map((x: any) => x.def), KEPT_SCOPE) && same(k0?.updates, KEPT_UPDATES),
   `kept/groups: with no choice, spinner is listed under Kept edits and left out; the Usage panels group is checked and runs (${JSON.stringify({ groups: k0?.groups, sets: k0?.sets?.map((x: any) => x.def), updates: k0?.updates, error: keptDry.result?.error })})`);
 const keptChosen = await agent({ choices: CHOICE });
 const k1 = keptChosen.result?.result?.data?.updateFile;
@@ -426,6 +439,97 @@ const outs = (r: any) => (r.result?.result?.data?.update?.outcomes ?? []).map((o
 ok(same(ac, fileCheck.result?.result?.data?.updateFile) && aliasRun.busy && aliasRun.result?.ok === true && same(outs(aliasRun), outs(fileRun)) && outs(aliasRun).length > 0
   && aliasRun.result?.result?.verdict?.headline === fileRun.result?.result?.verdict?.headline,
   `#5309 alias/runs: the alias's confirm is announced and runs update-file's update, outcomes and headline alike (${JSON.stringify({ alias: outs(aliasRun), file: outs(fileRun), headlines: [aliasRun.result?.result?.verdict?.headline, fileRun.result?.result?.verdict?.headline], error: aliasRun.result?.error ?? fileRun.result?.error })})`);
+
+// #6134: Figma refuses the read the style-guide tables are listed from. The check says they were left out, and a confirmed run
+// that is otherwise done is a warning, with Figma's words in the cause alone. With style guides kept at None nothing is owed, so
+// nothing is said. (mutations: the catch keeping no error → `check`, `run`; the choice not asked → `None`; the run left ✓ → `run`)
+{
+  const LINE = 'Style guides were left out, because Prism3 couldn’t read the file’s variables and styles. Run update-file again.';
+  // The grid styles: only the tables' read asks for them, so the check itself still reads the file.
+  const host = shim as unknown as { getLocalGridStylesAsync: () => Promise<unknown> }, read = host.getLocalGridStylesAsync;
+  const refuse = async <T>(run: () => Promise<T>): Promise<T> => { host.getLocalGridStylesAsync = async () => { throw new Error('figma-refused-the-read'); }; try { return await run(); } finally { host.getLocalGridStylesAsync = read; } };
+  const verdict = (r: any): { ok?: boolean; headline?: string; summary?: string; completed?: boolean } => r.result?.result?.verdict ?? {};
+  const said = (r: any): string => String(verdict(r).summary ?? '');
+  const was = readDocSettings(root as never);
+  holdSpinner();
+  const check = await refuse(() => agent({ choices: CHOICE }));
+  ok(said(check).includes(LINE) && !said(check).includes('figma-refused'), `#6134 check: a refused read is said, in Prism3's words (${JSON.stringify(verdict(check)).slice(0, 700)})`);
+  const run = await refuse(() => agent({ confirm: true, previewHash: check.result?.result?.data?.updateFile?.previewHash, choices: CHOICE }));
+  ok(outs(run).join() === 'spinner' && said(run).includes(LINE) && String(verdict(run).headline).startsWith('⚠') && verdict(run).ok === false && verdict(run).completed === true, `#6134 run: a run that updated its sets is a warning that says it (${JSON.stringify(verdict(run)).slice(0, 700)})`);
+  const last = (await agent({ limit: 1 }, undefined, 'activity')).result?.result?.data?.runs?.[0];
+  ok(JSON.stringify(last?.causes ?? []).includes('figma-refused') && !String(last?.summary).includes('figma-refused'), `#6134 cause: Figma's own words are in the run's cause alone (${JSON.stringify(last?.causes)})`);
+  writeDocSettings(root as never, { ...was, styleGuide: { choice: 'none' } } as never);
+  holdSpinner();
+  const none = await refuse(() => agent({ choices: CHOICE }));
+  const noneRun = await refuse(() => agent({ confirm: true, previewHash: none.result?.result?.data?.updateFile?.previewHash, choices: CHOICE }));
+  ok(outs(noneRun).join() === 'spinner' && !said(none).includes('Style guides') && !said(noneRun).includes('Style guides') && String(verdict(noneRun).headline).startsWith('✓'), `#6134 None: a file that keeps no style guides is told nothing, and its run is ✓ (${verdict(noneRun).headline})`);
+  writeDocSettings(root as never, was as never);
+}
+
+/* ── EVERY ROW ───────────────────────────────────────────────────────────────────────────────────────────── */
+// #5402: each kind of row the Queue draws, listed by the panel and by the agent, in files where each kind is there and
+// where it isn't. The panel's side is its own messages and rules; the rows are typed here. The style guides need
+// collections, which the stand-in has none of.
+const local = shim.variables.getLocalVariablesAsync as () => Promise<unknown[]>;
+const color = (id: string, name: string, col: string, mode: string) => ({ id, name, variableCollectionId: col, resolvedType: 'COLOR', description: '', valuesByMode: { [mode]: { r: 1, g: 0, b: 0, a: 1 } } });
+shim.variables.getLocalVariableCollectionsAsync = async () => [
+  { id: 'C:ramp', name: 'pds3.core.color.palette', modes: [{ modeId: 'r:0', name: 'Mode 1' }], defaultModeId: 'r:0', variableIds: ['V:r'], getSharedPluginData: () => '', getPluginData: () => '' },
+];
+shim.variables.getLocalVariablesAsync = async () => [...await local(), color('V:r', 'ramp/100', 'C:ramp', 'r:0')];
+const TABLES = ['color|C:ramp|ramp', 'typography|text-styles|body/sm'];
+const BRAND = exampleBrands['aurora'] as unknown as BrandInput, OTHER = { ...BRAND, name: 'Another' };
+type Rows = { setup: string | null; theme: boolean; toAdd: string[]; due: string[]; blocked: string[]; kept: string[]; off: string[]; notChecked: string[]; panels: string[]; guides: string[]; specs: string[]; cover: string | null };
+const panelRows = async (input: BrandInput): Promise<Rows> => {
+  const live = await send({ type: 'due-request', input, seq: 1 }, ['file-due']);
+  const r0 = await send({ type: 'file-sets-request' }, ['file-sets']) as FileSets & { queued: string[] };
+  const r = { ...r0, error: r0?.error ?? null } as FileSets;
+  const cat = (await send({ type: 'style-guide-catalog-request' }, ['style-guide-catalog']))?.catalog;
+  const d = dueSetsOf(catalog, r), p = panelSetsOf(catalog, r, r0.queued);
+  const c = await send({ type: 'update-check-request', defs: checkScopeOf(d, { panels: p.length > 0 }, p) }, ['update-check']);
+  const b = blockedDueOf(d, c, false);
+  return { setup: setupRowOf(r), theme: !r.setUp || themeDueOf({ ...live, error: live?.error ?? null }), toAdd: r0.queued, due: d.filter((id) => !b.includes(id)), blocked: b, kept: keptSetsOf(catalog, r),
+    off: offSetsOf(catalog, r), notChecked: unrecordedOf(catalog, r), panels: p, guides: [...guidesRunOf(cat, readSaved(readDocSettings(root as never).styleGuide))].map((i) => cat.tables[i].key),
+    specs: [...(r.specs ?? [])], cover: r.cover ?? null };
+};
+const rows = async (name: string, input: BrandInput, theme: string | null, want: Omit<Rows, 'theme'>, line: string): Promise<void> => {
+  const panel = await panelRows(input);
+  const r = await agent({});
+  const g0 = r.result?.result?.data?.updateFile?.groups;
+  ok(sameRows(panel, { ...want, theme: theme !== null }) && sameRows(g0, { ...want, theme }),
+    `#5402 rows/${name}: the panel's Queue and update-file list the same rows, the ones typed here (${JSON.stringify({ panel, agent: g0 ?? r.result?.error })})`);
+  const said = String(r.result?.result?.verdict?.summary ?? '').split('\n').find((x) => x.startsWith('Also in the Queue'))?.replace(/ Built from .*$/, '') ?? null;
+  ok(!!g0 && said === line, `#5402 rows/${name}: the check names the rows it doesn't run (${said})`);
+};
+// The reference an agent reads names every row the check answers with. (mutation: a row's name dropped from `update-file`'s
+// description → `rows/documented`)
+const described = String((JSON.parse(readFileSync(new URL('../../docs/public/reference/commands.json', import.meta.url), 'utf8')) as { agentLink: { commands: Array<{ name: string; description: string }> } })
+  .agentLink.commands.find((c) => c.name === 'update-file')?.description).match(/groups \{(.*?)\}/)?.[1] ?? '';
+const undocumented = Object.keys(u?.groups ?? { none: 1 }).filter((k) => !new RegExp(`(^|, )\\s*${k}\\b`).test(described));
+ok(undocumented.length === 0, `#5402 rows/documented: commands.json names every row in groups (missing: ${undocumented.join(', ') || 'none'})`);
+const SETS = { toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon'] };
+const NOTHING = { panels: [], guides: [], specs: [], cover: null };
+const DOCS = { panels: ['focus-ring', 'skeleton'], guides: TABLES, specs: ['skeleton'], cover: 'missing' };
+writeDocSettings(root as never, { panels: true, cover: true, specs: { choice: 'chosen', list: ['skeleton'] }, styleGuide: { choice: 'all' } });
+persistInput(root as never, BRAND);
+await rows('all of them', BRAND, 'engine', { setup: 'missing', ...SETS, ...DOCS },
+  'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme), Cover (file-setup).');
+writeDocSettings(root as never, { panels: false, cover: false, specs: { choice: 'none', list: [] }, styleGuide: { choice: 'none' } });
+stampEmission(root as never, emissionOf(themePlans(BRAND)));
+await rows('theme current', BRAND, 'setup', { setup: 'missing', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme).');
+// The token pages and one template: set up, still lacking what Set up file owns.
+for (const name of [PRIMITIVE_PAGE, SEMANTIC_PAGE]) mkPage(name).parent = root;
+const template = shim.createComponentFromNode(shim.createFrame());
+template.name = 'a=b';
+deps.appendChild(template);
+shim.combineAsVariants([template], deps).name = '_Headings';
+await rows('set up', BRAND, null, { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup).');
+// #6017: a font the last Theme run lacked, first still missing, then on this computer: the row is listed only then.
+// (mutation: `themeRow` not asking `themeFontsNow` → `rows/a font is back`)
+stampLeftOut(root as never, emissionOf(themePlans(BRAND)), [{ family: 'Rare Sans', style: 'Bold' }], new Map([['Inter', ['Regular']]]));
+await rows('a font still missing', BRAND, null, { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup).');
+shim.listAvailableFontsAsync = async () => [{ fontName: { family: 'Rare Sans', style: 'Bold' } }];
+await rows('a font is back', BRAND, 'fonts', { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme).');
+await rows('another brand on screen', OTHER, 'brand', { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme).');
 
 console.log = log;
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

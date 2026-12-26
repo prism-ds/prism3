@@ -18,7 +18,9 @@
        `## (YYYY-MM-DD) — <title>`. Do not write at the top of docs/00-progress.md.
      - Engine bump, when owed: packages/engine/changes/<same slug>.md with `engine: minor`, or `patch` when no
        committed artifact changes, and the changelog prose. Do not edit ENGINE_VERSION, its changelog
-       (CHANGELOG.md), or the out/ stamps; the fold assigns the number. CONTRACT_VERSION is still bumped here, with its --accept. -->
+       (CHANGELOG.md), or the out/ stamps; the fold assigns the number. A contract change
+       adds `token-contract:` or `component-contract:` (fix | additive | breaking) to the note, with its --accept;
+       the fold assigns that number too. -->
 
 - [ ] Progress fragment: `docs/progress/pending/…md`
 - [ ] Engine bump: `packages/engine/changes/…md` declaring `engine: …` — or none owed, because …
@@ -141,6 +143,7 @@ npm run -w @prism3/studio test:chrome-shards
 npm run -w @prism3/studio test:export-parity
 npm run -w @prism3/studio test:plays-the-data
 npm run -w @prism3/studio lint:contrast
+npx tsx apps/studio/lint-messages.ts
 npm run -w @prism3/studio lint:live-css
 npm run -w @prism3/studio check:live-css-accept
 npm run -w @prism3/plugin typecheck

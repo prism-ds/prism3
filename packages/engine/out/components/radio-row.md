@@ -88,7 +88,7 @@ Option labels are parallel and brief; the detail that distinguishes them goes in
 
 - **Labels:** Parallel, mutually exclusive, scannable — the same grammatical shape across the set, brief, sentence case, no terminal punctuation, and no overlap that would let two options both apply. Long labels wrap rather than ellipsis-truncate, with the control centered within the first line-box so it stays on the first line rather than floating mid-paragraph. The group label names the decision or asks the question ("Shipping method", "How should we contact you?") and may be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.
 - **Errors:** Group-level and specific — "Select a preferred contact method", never "Invalid input" (SC 3.3.3). Never per-option: the group sets `status=error` on every option and shows the message once, under them.
-- **Empty states:** A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data with no way back. If a "None" option would corrupt the data model, the choice belongs in a clearable Select instead.
+- **Empty states:** A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data with no way back. If the data has no place for "None", save it as no answer.
 
 ### What it holds
 
@@ -111,6 +111,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
 - Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step
 - On focus restore, focus the checked option rather than the first
 
@@ -123,14 +124,14 @@ Write to the length given; past it, the last column says what the component does
 | `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | Set by the Radio group, never by one radio alone: the group passes its validation status to every option, and error draws the danger ring on each. A consumer sets validation on the group, not here. |
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested control takes its disabled skin and the label dims. Reserve for an option that does not apply in the current state. |
-| `readOnly` | boolean | `false` | no | Restated for the caveat Checkbox.Row carries: \<input type="radio"> has no working readonly, only disabled, so a genuinely read-only option needs aria-readonly plus a prevented change, or is better rendered as static text. Usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not. |
+| `readOnly` | boolean | `false` | no | Restated for the caveat Checkbox.Row carries: \<input type="radio"> has no working readonly, only disabled, and ARIA doesn't support aria-readonly on a radio. Set aria-readonly on the group and cancel each option's click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the row — the control-to-label gap, the row's minimum height, the label's type — and is passed through to the nested Radio.Control by follow, scaling the circle's diameter and the inner dot's. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

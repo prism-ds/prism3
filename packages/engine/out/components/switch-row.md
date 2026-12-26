@@ -114,8 +114,9 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
 - Default to optimistic: flip immediately, then revert and say what failed if the effect did not take
-- Guard the re-toggle race — lock input on the first interaction until the effect resolves
+- Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus
 
 ### Props
 
@@ -126,8 +127,8 @@ Write to the length given; past it, the last column says what the component does
 | `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the consequence of the setting, what turning it on does. |
 | `labelPosition` | enum: 'leading' \| 'trailing' | `leading` | no | Where Switch.Row differs structurally from Checkbox.Row and Radio.Row, whose control always leads. Defaults to label-leading because a switch usually sits in a settings row, with the toggle at the row's trailing edge where the eye expects it; flip to control-leading when a switch sits inline among other form controls. A prop and not a variants axis: it changes a row's direction and no color in any variant, so it is an anatomy concern (see the header). |
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested switch takes its disabled skin and the label dims. Reserve for a setting that does not apply in the current state. |
-| `isPending` | boolean | `false` | no | A first-class state here, because an immediate change can still wait on the network. Locks input, swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful. |
-| `readOnly` | boolean | `false` | no | Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly="true", focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled. |
+| `isPending` | boolean | `false` | no | A first-class state here, because an immediate change can still wait on the network. Locks input (set aria-disabled="true" and cancel the click with event.preventDefault(), or the native checkbox still flips), swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful. |
+| `readOnly` | boolean | `false` | no | Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly="true" with the click canceled by event.preventDefault(), or the native checkbox still flips, focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The outcome status. error draws the danger border on the track when a change did not take and the thumb reverted; pair it with a status message that says so. default is neutral. |
 | `size` | enum: 'small' \| 'medium' | `medium` | no | Two sizes, not three: switches rarely warrant a large. Scales the row: the label-to-control gap, the row's minimum height, the label's type, and — passed through to the nested control by follow — the track's height and length and the thumb's diameter. |
 
@@ -135,7 +136,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

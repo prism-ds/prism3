@@ -54,8 +54,7 @@
  *      maintainer record's `docGaps` names every section not drawn and every part note held back, and gives each Related
  *      list off the page its true reason (#3630, `RELATED GAP`): `empty` only when the def names nothing in it,
  *      `listed earlier` when the def does and an earlier list already draws every id.
- *   G  THE COMPONENT-DEFS EXPORT (#3425). `out/components/component-contracts.json` (#1325) is byte-identical to its
- *      compatibility copy `component-defs.json` (`DEFS TWIN`), which validates against the AUTHORED
+ *   G  THE COMPONENT-DEFS EXPORT (#3425). `out/components/component-contracts.json` (#1325) validates against the AUTHORED
  *      `schema/component-defs.schema.json`, its `format` names the schema's `$id`, its two version stamps are
  *      `version.ts`'s, and it holds every registered def and no other; each entry's `def` IS its `components.ai.json`
  *      entry and its `spec` IS its `specs.json` entry, and its `digest` is the FNV-1a of the two, recomputed here
@@ -170,7 +169,9 @@ const firstListOf = (def: ComponentDef, id: string): RelatedKey | undefined => R
 /** THE AXES NO PROP SETS (#4529), typed here: a field's one-value `style` is the brand's Field style setting, Image's
  *  `status` follows the file's loading, and Page nav and Menu group have one value each. */
 const UNDRIVEN_AXES: readonly string[] = ['text-field.style', 'textarea.style', 'select.style', 'password-field.style', 'search-field.style',
-  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type'];
+  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type',
+  // #3102: the group owns both, and the tile derives them (Q3102.3 A).
+  'choice-tile.selection', 'choice-tile.indicator'];
 
 /** THE SECTION MAP — written here, never read from the projector. Each value's own section, and for a
  *  table its own row and column. `none` is a field the page deliberately leaves out. */
@@ -240,6 +241,8 @@ const KIND = (def: ComponentDef, axis: string): 'runtime' | 'authoring' => {
 const KIND_ON_PAGE = { runtime: 'at runtime', authoring: 'once, when authored' } as const;
 /** A content budget's unit as the "What it holds" table spells it (#822). Written here, not read from the emitter. */
 const UNIT_ON_PAGE: Record<string, string> = { words: 'words', chars: 'characters', sentences: 'sentences' };
+/** The same words beside a target of 1 (#5747), typed too. The cell is read whole for a unit, since "characters" holds "character". */
+const UNIT_OF_ONE: Record<string, string> = { words: 'word', chars: 'character', sentences: 'sentence' };
 
 const fail: string[] = [];
 const note = (m: string) => { fail.push(m); };
@@ -429,6 +432,12 @@ for (const def of componentDefs) {
     if (col < 0) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no \`${place.column}\` column (header: ${table.header.join(' | ')})`); return; }
     if (!r) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no row for \`${row}\``); return; }
     cellChecked++;
+    const budget = path[0] === 'contentModel' && path[3] === 'unit' ? (entry?.contentModel as Record<string, { budget?: { target: number; max?: number } }> | undefined)?.[String(path[1])]?.budget : undefined;
+    if (budget) {
+      const whole = `${budget.target} ${(budget.target === 1 ? UNIT_OF_ONE : UNIT_ON_PAGE)[String(v)] ?? want}${budget.max === undefined ? '' : `, at most ${budget.max}`}`;
+      if (r[col].trim() !== whole) note(`ROUND-TRIP (page cell): ${where(path)} should read ${JSON.stringify(whole)} in the \`${place.column}\` cell of the \`${row}\` row under \`${place.heading}\` in out/components/${def.id}.md (the cell reads ${JSON.stringify(r[col].slice(0, 60))})`);
+      return;
+    }
     const expected = path[0] === 'contentModel' && path[3] === 'unit' ? UNIT_ON_PAGE[String(v)] ?? want
       : path[0] === 'contentModel' ? (typeof v === 'string' ? `\`${want}\`` : want)
       : path[2] === 'requiredOneOf' ? 'one of' : path[2] === 'required' ? (v ? 'yes' : (entry?.props?.[Number(path[1])] as { requiredOneOf?: string } | undefined)?.requiredOneOf ? 'one of' : 'no') : path[2] === 'deprecated' ? (v ? '(deprecated)' : '') : want;
@@ -853,19 +862,11 @@ for (const def of componentDefs) {
 // file's own FNV-1a, never the exporter's. A brand export is never committed, so it is held live: for every example
 // brand, and for one brand with every component setting off its default, it validates against the same schema, its
 // `brand.settings` say what the input set (literals here), and a setting that moves a spec moves it.
-const DEFS_FILE = uncommitted('component-defs.json');
+const DEFS_FILE = uncommitted('component-contracts.json');
 const DEFS_SCHEMA = JSON.parse(readFileSync(resolve(here, 'schema', 'component-defs.schema.json'), 'utf8'));
 const fnv = (str: string): string => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 let defsChecked = 0;
-// #1325 (owner decision Q-CC1 A): the export is published under its contract name, `component-contracts.json`, and
-// `component-defs.json` stays beside it as a compatibility copy for one release. The copy must be the SAME BYTES, so every
-// check below, made on the old name, holds for the new one; a twin that drifted would be a second export nothing checks.
-// The name is read from the exporter's own constant, the one thing the owner may still rename; the bytes are compared.
-const CONTRACTS_FILE = uncommitted(componentDefsFileNames(null).contracts);
-if (!CONTRACTS_FILE || !existsSync(CONTRACTS_FILE)) note(`DEFS TWIN: the rendered ${componentDefsFileNames(null).contracts} does not exist — the export's contract-named file (#1325)`);
-else if (existsSync(DEFS_FILE) && readFileSync(CONTRACTS_FILE, 'utf8') !== readFileSync(DEFS_FILE, 'utf8'))
-  note(`DEFS TWIN: ${componentDefsFileNames(null).contracts} and its compatibility copy component-defs.json differ — they must be the same bytes (#1325)`);
-if (!existsSync(DEFS_FILE)) note('DEFS EXPORT: the rendered component-defs.json does not exist');
+if (!existsSync(DEFS_FILE)) note('DEFS EXPORT: the rendered component-contracts.json does not exist');
 else {
   const defsText = readFileSync(DEFS_FILE, 'utf8');
   const ex = JSON.parse(defsText);
@@ -875,15 +876,15 @@ else {
   if (ex.engineVersion !== ENGINE_VERSION) note(`DEFS VERSION: engineVersion ${ex.engineVersion} is not version.ts's ENGINE_VERSION ${ENGINE_VERSION}`);
   if (ex.contractVersion !== CONTRACT_VERSION) note(`DEFS VERSION: contractVersion ${ex.contractVersion} is not version.ts's CONTRACT_VERSION ${CONTRACT_VERSION}`);
   if (ex.brand !== null) note('DEFS BRAND: the committed export is the brand-neutral one, so its `brand` is null');
-  if (PRISM2.test(defsText)) note('PRISM 2: component-defs.json names Prism 2 — no shipped artifact may cite it');
+  if (PRISM2.test(defsText)) note('PRISM 2: component-contracts.json names Prism 2 — no shipped artifact may cite it');
   const exIds = Object.keys(ex.components ?? {});
-  for (const id of ids) if (!ex.components?.[id]) note(`DEFS MISSING: def \`${id}\` is registered but has no entry in component-defs.json`);
-  for (const id of exIds) if (!ids.includes(id)) note(`DEFS STALE: \`${id}\` is in component-defs.json but no registered def has that id`);
+  for (const id of ids) if (!ex.components?.[id]) note(`DEFS MISSING: def \`${id}\` is registered but has no entry in component-contracts.json`);
+  for (const id of exIds) if (!ids.includes(id)) note(`DEFS STALE: \`${id}\` is in component-contracts.json but no registered def has that id`);
   for (const id of exIds) {
     const c = ex.components[id];
-    if (JSON.stringify(c.def) !== JSON.stringify(entries[id])) note(`DEFS DEF: \`${id}\`'s def in component-defs.json is not its entry in components.ai.json`);
+    if (JSON.stringify(c.def) !== JSON.stringify(entries[id])) note(`DEFS DEF: \`${id}\`'s def in component-contracts.json is not its entry in components.ai.json`);
     const sp = specsDoc.components?.[id];
-    if (JSON.stringify(c.spec) !== JSON.stringify(sp)) note(`DEFS SPEC: \`${id}\`'s spec in component-defs.json is not its entry in specs.json${sp ? '' : ' (specs.json has none)'}`);
+    if (JSON.stringify(c.spec) !== JSON.stringify(sp)) note(`DEFS SPEC: \`${id}\`'s spec in component-contracts.json is not its entry in specs.json${sp ? '' : ' (specs.json has none)'}`);
     const body = { def: c.def, ...(c.spec ? { spec: c.spec } : {}) };
     if (c.digest !== fnv(JSON.stringify(body))) note(`DEFS DIGEST: \`${id}\`'s digest ${c.digest} is not the FNV-1a of its entry (${fnv(JSON.stringify(body))}) — the entry moved without its digest`);
     defsChecked++;

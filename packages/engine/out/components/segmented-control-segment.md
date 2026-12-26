@@ -44,7 +44,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 
 Use inside SegmentedControl only. An option names one value; selecting it changes the current view or the form value in place.
 
-**In RTL.** The layout mirrors: the start edge is on the right.
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
@@ -64,7 +64,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 - **Focus:** A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.
 - **Screen readers:** a \<button> with aria-pressed in the view behavior, or a native radio with its label in the form behavior; the control sets which
 
-  A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip.
+  A leading icon is aria-hidden when a label is shown.
 
 ### WCAG
 
@@ -85,7 +85,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 
 One or two words, a noun, sentence case.
 
-- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.
+- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase. A label too long for its option means the design needs a select instead.
 
 ### What it holds
 
@@ -119,7 +119,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

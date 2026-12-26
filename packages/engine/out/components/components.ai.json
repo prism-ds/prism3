@@ -756,13 +756,12 @@
           "checkbox-control",
           "radio-control",
           "switch-control",
+          "choice-tile",
           "link",
           "counter",
           "wallet-button",
           "sign-in-button",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "toggle-button",
           "toggle-icon-button",
           "tag",
@@ -927,7 +926,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted and kept in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -1012,7 +1011,7 @@
       "accessibility": {
         "role": "button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast support)",
         "wcag": [
-          "1.4.11 Non-text Contrast (the focus ring and boundary at 3:1)",
+          "1.4.11 Non-text Contrast (the focus ring, and the outline border, at 3:1; a filled button is identified by its label)",
           "2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)",
           "2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)",
           "2.5.3 Label in Name (an aria-label starts with the visible label text)",
@@ -1022,7 +1021,7 @@
         ],
         "keyboard": "Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating \"button\" must be a real link.)",
         "focus": "A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).",
-        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
+        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy, write \"Saving…\" into a role=\"status\" region outside the button that is already on the page and empty, and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and has no fixed English width; the row mirrors under RTL through logical properties, and only directional glyphs flip."
       },
       "content": {
         "labelPattern": "Verb-first, action-specific, sentence case, ≤3 words. \"Save changes\" / \"Delete file\" — never \"OK\", \"Submit\", or \"Click here\".",
@@ -1064,7 +1063,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1282,7 +1281,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted and kept in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -1367,7 +1366,7 @@
       "accessibility": {
         "role": "button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast support)",
         "wcag": [
-          "1.4.11 Non-text Contrast (the focus ring and boundary at 3:1)",
+          "1.4.11 Non-text Contrast (the focus ring, and the outline border, at 3:1; a filled button is identified by its label)",
           "2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)",
           "2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)",
           "2.5.3 Label in Name (an aria-label starts with the visible label text)",
@@ -1377,7 +1376,7 @@
         ],
         "keyboard": "Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating \"button\" must be a real link.)",
         "focus": "A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).",
-        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
+        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy, write \"Saving…\" into a role=\"status\" region outside the button that is already on the page and empty, and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and has no fixed English width; the row mirrors under RTL through logical properties, and only directional glyphs flip."
       },
       "content": {
         "labelPattern": "Verb-first, action-specific, sentence case, ≤3 words. \"Save changes\" / \"Delete file\" — never \"OK\", \"Submit\", or \"Click here\".",
@@ -1420,7 +1419,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1636,7 +1635,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted and kept in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -1721,7 +1720,7 @@
       "accessibility": {
         "role": "button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast support)",
         "wcag": [
-          "1.4.11 Non-text Contrast (the focus ring and boundary at 3:1)",
+          "1.4.11 Non-text Contrast (the focus ring, and the outline border, at 3:1; a filled button is identified by its label)",
           "2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)",
           "2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)",
           "2.5.3 Label in Name (an aria-label starts with the visible label text)",
@@ -1731,7 +1730,7 @@
         ],
         "keyboard": "Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating \"button\" must be a real link.)",
         "focus": "A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).",
-        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
+        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy, write \"Saving…\" into a role=\"status\" region outside the button that is already on the page and empty, and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and has no fixed English width; the row mirrors under RTL through logical properties, and only directional glyphs flip."
       },
       "content": {
         "labelPattern": "Verb-first, action-specific, sentence case, ≤3 words. \"Save changes\" / \"Delete file\" — never \"OK\", \"Submit\", or \"Click here\".",
@@ -1773,7 +1772,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1946,6 +1945,13 @@
           "default": "plain",
           "required": false,
           "description": "The provider's wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider's words, translated by the provider. A value the provider does not offer falls back to plain."
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Fill the column instead of hugging the provider's button. The button never drops under the provider's smallest width."
         }
       ],
       "states": [
@@ -1993,7 +1999,7 @@
           "4.1.2 Name, Role, Value (from the provider's element)"
         ],
         "keyboard": "Tab reaches the button; Enter or Space starts the provider's payment sheet. The provider's element handles the keys.",
-        "focus": "The focus ring around the provider's button at keyboard focus.",
+        "focus": "The focus ring around the provider's button at keyboard focus. On an inverse band, use the inverse focus ring. The page can't tell when a button inside a provider's iframe has keyboard focus, so there the provider's own indicator is the one people see: check it with the keyboard for each provider.",
         "aria": "The provider's element supplies the role and the accessible name, translated by the provider. Add no label of your own, which would announce the provider twice."
       },
       "content": {
@@ -2002,7 +2008,7 @@
       "docs": {
         "usage": "Offer the wallets the checkout accepts as a row or stack of buttons, each the same height, above or beside the card form. Pick each provider's style for the ground, and let the provider draw the button.",
         "do": [
-          "Give every wallet button in a group the same size",
+          "Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up",
           "Pick dark styles on light grounds and light styles on dark grounds",
           "Keep clear space around each button"
         ],
@@ -2173,7 +2179,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "While the provider's sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider's mark and words stay as drawn."
+          "description": "While the provider's sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and writes the busy message into a role=\"status\" region outside the button that is already on the page and empty. The provider's mark and words stay as drawn."
         },
         {
           "name": "disabled",
@@ -2232,7 +2238,7 @@
           "4.1.2 Name, Role, Value (a native button)"
         ],
         "keyboard": "Tab reaches the button; Enter or Space starts the provider's sign-in.",
-        "focus": "The shared focus ring, outside the provider's fill, at keyboard focus.",
+        "focus": "The shared focus ring, outside the provider's fill, at keyboard focus. On an inverse band, use the inverse focus ring.",
         "aria": "A native button named by its visible wording, such as \"Continue with Google\", translated by the app; the provider's name stays as the provider writes it. Add no label of your own. The glyph is decorative and hidden from assistive tech, because the wording already names the provider."
       },
       "content": {
@@ -2459,7 +2465,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled for relevant-but-blocked actions — retains tab order and surfaces the blockage reason on focus."
+          "description": "Focusable disabled for relevant-but-blocked actions — retains tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -2524,7 +2530,7 @@
         ],
         "keyboard": "Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.",
         "focus": "Same offset `:focus-visible` ring as Button; retained through pending/inactive.",
-        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
+        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and write \"Saving…\" into a role=\"status\" region outside the button that is already on the page and empty, and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
       },
       "content": {
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
@@ -2728,7 +2734,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled for relevant-but-blocked actions — retains tab order and surfaces the blockage reason on focus."
+          "description": "Focusable disabled for relevant-but-blocked actions — retains tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -2793,7 +2799,7 @@
         ],
         "keyboard": "Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.",
         "focus": "Same offset `:focus-visible` ring as Button; retained through pending/inactive.",
-        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
+        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and write \"Saving…\" into a role=\"status\" region outside the button that is already on the page and empty, and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
       },
       "content": {
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
@@ -2848,8 +2854,7 @@
           "spinner"
         ],
         "alternativeTo": [
-          "button-destructive",
-          "flush-icon-button-destructive"
+          "button-destructive"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -2998,7 +3003,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled for relevant-but-blocked actions — retains tab order and surfaces the blockage reason on focus."
+          "description": "Focusable disabled for relevant-but-blocked actions — retains tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -3063,7 +3068,7 @@
         ],
         "keyboard": "Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.",
         "focus": "Same offset `:focus-visible` ring as Button; retained through pending/inactive.",
-        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
+        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and write \"Saving…\" into a role=\"status\" region outside the button that is already on the page and empty, and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
       },
       "content": {
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
@@ -3118,7 +3123,7 @@
         ],
         "alternativeTo": [
           "button-neutral",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -3168,491 +3173,8 @@
       ],
       "category": "form",
       "status": "draft",
-      "summary": "Icon-only brand action inside a component: a bare glyph or a light circle. Needs an accessible name.",
-      "description": "An icon-only button in the brand's primary color, made to sit inside another component where the action carries the brand, such as the add on a list row. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
-      "inherits": "icon-button",
-      "props": [
-        {
-          "name": "icon",
-          "type": "slot",
-          "required": true,
-          "description": "The single icon. Rendered aria-hidden: the button owns the name."
-        },
-        {
-          "name": "aria-label",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
-        },
-        {
-          "name": "aria-labelledby",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
-        },
-        {
-          "name": "onClick",
-          "type": "function",
-          "required": false,
-          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
-        },
-        {
-          "name": "type",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "required": false,
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ],
-          "description": "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it."
-        },
-        {
-          "name": "shape",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "required": false,
-          "values": [
-            "flush",
-            "round"
-          ],
-          "description": "flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own."
-        },
-        {
-          "name": "size",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
-        },
-        {
-          "name": "surface",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "required": false,
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
-        },
-        {
-          "name": "isInactive",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus."
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
-        }
-      ],
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "variants": {
-        "shape": {
-          "values": [
-            "flush",
-            "round"
-          ],
-          "kind": "authoring"
-        },
-        "size": {
-          "values": [
-            "medium",
-            "small",
-            "large"
-          ],
-          "kind": "authoring"
-        },
-        "surface": {
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "kind": "authoring"
-        }
-      },
-      "accessibility": {
-        "role": "button (native `<button>`)",
-        "wcag": [
-          "4.1.2 Name, Role, Value (the required accessible name)",
-          "1.4.11 Non-text Contrast (the glyph and the focus ring at 3:1 against the page; the round edge is decorative and is not held to it, since the glyph identifies the control)",
-          "2.4.7 Focus Visible (a :focus-visible ring, offset from the glyph square)",
-          "2.5.8 Target Size (Minimum) (24×24, as intent — through the code-side hit area, since the flush glyph box alone is 20 or 24px)",
-          "2.5.5 Target Size (Enhanced) (44×44, as intent — through the code-side hit area at every size; the flush glyph box alone is 20 or 24px, and the small round circle 36px)"
-        ],
-        "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
-        "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
-      },
-      "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
-      },
-      "docs": {
-        "usage": "Use inside another component where the icon is itself the control and the action carries the brand, such as the add on a list row. Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
-        "do": [
-          "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap"
-        ],
-        "dont": [
-          "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
-          "Add a fill or a wash to the flush shape on hover or press; only the glyph color changes. Use the round shape for a fill",
-          "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
-        ],
-        "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
-          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
-        ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
-      },
-      "ai": {
-        "primaryPurpose": "Trigger a brand action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "An icon action inside a component that should draw the brand color, such as the add on a list row. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action deletes or removes something (use FlushIconButton.Destructive). It carries no brand emphasis, such as the minus and plus of a counter or the close on a card (use FlushIconButton.Neutral). It stands on its own in a toolbar or a header (use IconButton, which has a visible box). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
-        "commonPartners": [
-          "icon",
-          "focus-ring",
-          "counter",
-          "dialog",
-          "toast",
-          "breadcrumb-item",
-          "banner",
-          "popover"
-        ],
-        "triggerKeywords": [
-          "primary flush icon button",
-          "brand icon action in a component",
-          "inline add button",
-          "round brand icon button"
-        ],
-        "generationPriority": 5
-      },
-      "motion": {
-        "enter": "none (present on mount)",
-        "exit": "none",
-        "reduceMotion": "The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast."
-      },
-      "composition": {
-        "composesWith": [
-          "focus-ring"
-        ],
-        "alternativeTo": [
-          "icon-button"
-        ],
-        "supersedes": [],
-        "supersededBy": [],
-        "planned": [
-          "number-field",
-          "card"
-        ],
-        "replacesPatterns": [
-          "an `<svg>` with a click handler and no button",
-          "an IconButton with its padding overridden to zero"
-        ]
-      },
-      "syncBoundary": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED"
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED"
-        }
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "id": "flush-icon-button-destructive",
-      "name": "FlushIconButton.Destructive",
-      "aliases": [
-        "flush-icon-btn",
-        "bare-icon-button"
-      ],
-      "category": "form",
-      "status": "draft",
-      "summary": "Icon-only destructive action in a component: a bare glyph or light circle. Needs an accessible name.",
-      "description": "An icon-only button in the destructive color, made to sit inside another component where the action deletes or removes something, such as the remove on a list row. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
-      "inherits": "icon-button-destructive",
-      "props": [
-        {
-          "name": "icon",
-          "type": "slot",
-          "required": true,
-          "description": "The single icon. Rendered aria-hidden: the button owns the name."
-        },
-        {
-          "name": "aria-label",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
-        },
-        {
-          "name": "aria-labelledby",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
-        },
-        {
-          "name": "onClick",
-          "type": "function",
-          "required": false,
-          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
-        },
-        {
-          "name": "type",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "required": false,
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ],
-          "description": "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it."
-        },
-        {
-          "name": "shape",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "required": false,
-          "values": [
-            "flush",
-            "round"
-          ],
-          "description": "flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own."
-        },
-        {
-          "name": "size",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
-        },
-        {
-          "name": "surface",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "required": false,
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
-        },
-        {
-          "name": "isInactive",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus."
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
-        }
-      ],
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "variants": {
-        "shape": {
-          "values": [
-            "flush",
-            "round"
-          ],
-          "kind": "authoring"
-        },
-        "size": {
-          "values": [
-            "medium",
-            "small",
-            "large"
-          ],
-          "kind": "authoring"
-        },
-        "surface": {
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "kind": "authoring"
-        }
-      },
-      "accessibility": {
-        "role": "button (native `<button>`)",
-        "wcag": [
-          "4.1.2 Name, Role, Value (the required accessible name)",
-          "1.4.11 Non-text Contrast (the glyph and the focus ring at 3:1 against the page; the round edge is decorative and is not held to it, since the glyph identifies the control)",
-          "2.4.7 Focus Visible (a :focus-visible ring, offset from the glyph square)",
-          "2.5.8 Target Size (Minimum) (24×24, as intent — through the code-side hit area, since the flush glyph box alone is 20 or 24px)",
-          "2.5.5 Target Size (Enhanced) (44×44, as intent — through the code-side hit area at every size; the flush glyph box alone is 20 or 24px, and the small round circle 36px)"
-        ],
-        "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
-        "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
-      },
-      "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
-      },
-      "docs": {
-        "usage": "Use inside another component where the icon is itself the control and the action deletes or removes something, such as the remove on a list row. Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
-        "do": [
-          "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap",
-          "Confirm a destructive action that cannot be undone, and give the confirmation a neutral way out (\"Cancel\" or \"Keep\"), since a lone glyph offers none"
-        ],
-        "dont": [
-          "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
-          "Add a fill or a wash to the flush shape on hover or press; only the glyph color changes. Use the round shape for a fill",
-          "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
-        ],
-        "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
-          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
-        ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
-      },
-      "ai": {
-        "primaryPurpose": "Trigger a destructive action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "An icon action inside a component that deletes or removes something, such as the remove on a list row. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action is not destructive (use FlushIconButton, or FlushIconButton.Neutral for one with no brand emphasis). It stands on its own in a toolbar or a header (use IconButton.Destructive, which has a visible box). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
-        "commonPartners": [
-          "icon",
-          "focus-ring",
-          "counter",
-          "dialog",
-          "toast",
-          "breadcrumb-item",
-          "banner",
-          "popover"
-        ],
-        "triggerKeywords": [
-          "destructive flush icon button",
-          "danger icon in a component",
-          "inline remove button",
-          "row delete icon"
-        ],
-        "generationPriority": 5
-      },
-      "motion": {
-        "enter": "none (present on mount)",
-        "exit": "none",
-        "reduceMotion": "The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast."
-      },
-      "composition": {
-        "composesWith": [
-          "focus-ring"
-        ],
-        "alternativeTo": [
-          "icon-button-destructive"
-        ],
-        "supersedes": [],
-        "supersededBy": [],
-        "planned": [
-          "number-field",
-          "card"
-        ],
-        "replacesPatterns": [
-          "an `<svg>` with a click handler and no button",
-          "an IconButton with its padding overridden to zero"
-        ]
-      },
-      "syncBoundary": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED"
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED"
-        }
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "id": "flush-icon-button-neutral",
-      "name": "FlushIconButton.Neutral",
-      "aliases": [
-        "flush-icon-btn",
-        "bare-icon-button"
-      ],
-      "category": "form",
-      "status": "draft",
       "summary": "Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.",
-      "description": "An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
+      "description": "An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The tone sets the color: neutral, the default, or primary for an action that carries the brand. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
       "inherits": "icon-button-neutral",
       "props": [
         {
@@ -3728,11 +3250,22 @@
           "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
+          "name": "tone",
+          "type": "enum: 'neutral' | 'primary'",
+          "default": "neutral",
+          "required": false,
+          "values": [
+            "neutral",
+            "primary"
+          ],
+          "description": "Neutral takes the neutral icon color, for a close, an overflow menu or a counter's minus and plus. Primary takes the brand's, for an action that carries the brand, such as the add on a list row."
+        },
+        {
           "name": "isInactive",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus."
+          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, and carries aria-disabled rather than the native attribute. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -3772,6 +3305,13 @@
             "inverse"
           ],
           "kind": "authoring"
+        },
+        "tone": {
+          "values": [
+            "neutral",
+            "primary"
+          ],
+          "kind": "authoring"
         }
       },
       "accessibility": {
@@ -3791,10 +3331,11 @@
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
       },
       "docs": {
-        "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
+        "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. Keep the neutral tone unless the action carries the brand, such as the add on a list row. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
         "do": [
           "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap"
+          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap",
+          "For a delete or remove action, use the neutral tone with a trash icon and confirm the action, or use IconButton.Destructive, which has a visible box"
         ],
         "dont": [
           "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
@@ -3808,9 +3349,9 @@
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
       "ai": {
-        "primaryPurpose": "Trigger an action with no brand emphasis inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "The minus and plus of a counter, a card's close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action carries the brand (use FlushIconButton) or deletes something (use FlushIconButton.Destructive). It stands on its own in a toolbar or a header (use IconButton.Neutral, which has a visible box and a hover wash). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
+        "primaryPurpose": "Trigger an action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
+        "whenToUse": "The minus and plus of a counter, a card's close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value. `tone=neutral` for most; `tone=primary` where the action carries the brand.",
+        "avoidWhen": "It stands on its own in a toolbar or a header (use IconButton or IconButton.Neutral, which has a visible box). The action needs the destructive color (use IconButton.Destructive). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
         "commonPartners": [
           "icon",
           "focus-ring",
@@ -3827,7 +3368,9 @@
           "round icon button in a counter",
           "counter plus minus",
           "card close icon",
-          "stepper button"
+          "stepper button",
+          "primary flush icon button",
+          "inline add button"
         ],
         "generationPriority": 4
       },
@@ -3841,7 +3384,8 @@
           "focus-ring"
         ],
         "alternativeTo": [
-          "icon-button-neutral"
+          "icon-button-neutral",
+          "icon-button"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -3959,7 +3503,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled, as on Button: visually muted, keeps its place in the tab order, and surfaces the reason on focus."
+          "description": "Focusable disabled, as on Button: visually muted, and keeps its place in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -4021,7 +3565,7 @@
         ],
         "keyboard": "Native `<button>`: Space and Enter both toggle. Each toggle is its own tab stop. (A Switch takes Space only.)",
         "focus": "Button's `:focus-visible` ring (`color.border.focus`), offset from the edge, never suppressed, and kept through inactive (`aria-disabled`, not native disabled).",
-        "aria": "Set aria-pressed=\"true\" or \"false\" on the button, never aria-checked, aria-selected or role=\"switch\". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role=\"group\" and an accessible label. Localization: the label wraps rather than truncating, and under RTL the row mirrors through logical properties; only directional glyphs flip."
+        "aria": "Set aria-pressed=\"true\" or \"false\" on the button, never aria-checked, aria-selected or role=\"switch\". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role=\"group\" and an accessible label. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and under RTL the row mirrors through logical properties; only directional glyphs flip."
       },
       "content": {
         "labelPattern": "A short verb or noun naming the action or mode (\"Pin\", \"Mute\", \"Show archived\"), sentence case, the same in both states — never \"Pin\" / \"Unpin\"."
@@ -4049,6 +3593,7 @@
           "Put `role=\"switch\"` or `aria-checked` on a toggle button"
         ],
         "implementation": [
+          "Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "A short verb or noun naming the action or mode, sentence case, constant across both states."
@@ -4222,7 +3767,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled, as on Button: visually muted, keeps its place in the tab order, and surfaces the reason on focus."
+          "description": "Focusable disabled, as on Button: visually muted, and keeps its place in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
         },
         {
           "name": "disabled",
@@ -4298,6 +3843,7 @@
           "Put `role=\"switch\"` or `aria-checked` on a toggle button"
         ],
         "implementation": [
+          "Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
@@ -4409,7 +3955,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
         },
         {
           "name": "size",
@@ -4481,7 +4027,7 @@
           "3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)",
           "1.4.3 Contrast (both emphasis colors, text.primary and text.secondary, are gated at 4.5:1; the disabled color is contrast-exempt and held at 3:1)"
         ],
-        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden=\"true\"; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
       },
       "content": {
         "labelPattern": "Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text."
@@ -4503,7 +4049,7 @@
         "do": [
           "Always render a label, and always show it on a field the user types a form entry into",
           "Keep it a short noun phrase in sentence case, no trailing colon",
-          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name — never the marker alone"
+          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name — never the marker alone"
         ],
         "dont": [
           "Use the placeholder as the label (it vanishes on input — fails SC 3.3.2)",
@@ -4526,6 +4072,7 @@
           "select",
           "checkbox-group",
           "radio-group",
+          "choice-tile-group",
           "segmented-control",
           "counter",
           "code-input",
@@ -4716,6 +4263,7 @@
           "icon",
           "checkbox-group",
           "radio-group",
+          "choice-tile-group",
           "password-field",
           "progress",
           "search-field",
@@ -4884,14 +4432,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker."
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled — removed from tab order, not submitted, silent to assistive tech, contrast-exempt. Reserve for fields irrelevant in the current state."
+          "description": "Native disabled — removed from tab order, not submitted, contrast-exempt, and still readable by assistive tech. Reserve for fields irrelevant in the current state."
         },
         {
           "name": "readOnly",
@@ -5026,14 +4574,14 @@
           "1.3.5 Identify Input Purpose (autocomplete — the most field-specific SC)",
           "1.3.1 Info and Relationships (label + describedby association)",
           "3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion",
-          "1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent)",
+          "1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground)",
           "4.1.2 Name, Role, Value",
           "2.5.8 Target Size (Minimum) (the field, and the clear button when clearable: a hit area of at least 24×24 px around its glyph)",
           "3.3.7 Redundant Entry / 3.3.8 Accessible Authentication (WCAG 2.2) — page-level criteria: the form and its flow meet them on login and checkout; the field supports them through autocomplete and by allowing paste"
         ],
         "keyboard": "Native text editing. Tab focuses the input; interactive affixes (clear / reveal) are separate tab stops with their own accessible names. Escape clears when clearable.",
-        "focus": "`:focus-visible` draws the 2px focus edge in place of the border: from the field's outer edge, at its own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11 / 2.4.13) — the field is a primary focus target. `forwardRef` must reach the `<input>`, not the wrapper, so consumers can focus on load / focus the first invalid field on submit.",
-        "aria": "The host generates ids (useId) and stitches aria-describedby across helper + error, and sets aria-invalid on error — the consumer never hand-manages ids (the most frequent real accessibility failure). placeholder is not the accessible name. Error timing: validate on blur, re-validate on input after the first error, and on submit move focus to the first invalid field (with an error summary on a long form). The message is read through aria-describedby when focus reaches the field, never through a live region on the field; the form's error summary is the only region that announces. While pending, aria-busy; the field stays focusable. Do not fire validation mid-IME-composition. Set dir=\"auto\" on the input so content direction can differ from UI direction."
+        "focus": "`:focus-visible` draws the 2px focus edge in place of the border: from the field's outer edge, at its own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. `forwardRef` must reach the `<input>`, not the wrapper, so consumers can focus on load / focus the first invalid field on submit.",
+        "aria": "The host generates ids (useId) and stitches aria-describedby across helper + error, and sets aria-invalid on error — the consumer never hand-manages ids (the most frequent real accessibility failure). placeholder is not the accessible name. Error timing: validate on blur, re-validate on input after the first error, and on submit move focus to one place: the error summary where the form has one, otherwise the first invalid field. The message is read through aria-describedby when focus reaches the field, never through a live region on the field; the form's error summary is the only region that announces. While pending, aria-busy; the field stays focusable. Do not fire validation mid-IME-composition. Set dir=\"auto\" on the input while it holds a value, so content direction can differ from UI direction; an empty field follows the page."
       },
       "content": {
         "labelPattern": "Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).",
@@ -5070,7 +4618,7 @@
         "implementation": [
           "Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box",
           "Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions",
-          "Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)",
+          "Follow the error-timing contract: validate on blur, re-validate on input after the first error, and on submit move focus to the error summary where the form has one, otherwise the first invalid field (the form library runs it; the field renders it)",
           "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case, no trailing colon. Placeholder = example only. Helper carries the format up front. Error says what + how to fix, never \"Invalid input\"."
@@ -5320,14 +4868,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. The same prop as TextField's."
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. The same prop as TextField's."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled — removed from tab order, not submitted, silent to assistive tech, contrast-exempt. Reserve for fields irrelevant in the current state. The same prop as TextField's."
+          "description": "Native disabled — removed from tab order, not submitted, contrast-exempt, and still readable by assistive tech. Reserve for fields irrelevant in the current state. The same prop as TextField's."
         },
         {
           "name": "readOnly",
@@ -5421,12 +4969,12 @@
           "3.3.2 Labels or Instructions (the \"Shift+Enter for a new line\" instruction whenever Enter submits)",
           "1.3.5 Identify Input Purpose / 1.3.1 Info and Relationships (inherited substrate wiring)",
           "3.3.1 Error Identification / 3.3.3 Error Suggestion (over-limit states the overage and how to fix it)",
-          "1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent) / 4.1.2 Name, Role, Value",
+          "1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 4.1.2 Name, Role, Value",
           "2.5.8 Target Size (Minimum) (as intent: the resize handle is the browser's own control, sized by the browser, so Textarea does not set its target)"
         ],
         "keyboard": "Native multi-line editing with undo/redo, spellcheck and IME. Enter inserts a newline — that is the contract `aria-multiline` advertises and the default. `submitOnEnter` inverts it for composers, and then Shift+Enter inserts the newline, a real submit button still exists, and the swap is stated visibly near the field.",
-        "focus": "`:focus-visible` draws Text field's 2px focus edge in place of the border: from the outer edge, at the field's own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color). `forwardRef` must reach the `<textarea>` itself, not the wrapper. Auto-resize must not move the caret or scroll the viewport — the measurement is synchronous with input, and it must also run on programmatic value changes (a reset, or AI-inserted text), which is the common auto-grow bug.",
-        "aria": "The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit (per-keystroke counting makes the field unusable), escalating to assertive only on breach. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir=\"auto\" so content direction can differ from UI direction, and do not run counting or auto-grow measurement mid-IME-composition."
+        "focus": "`:focus-visible` draws Text field's 2px focus edge in place of the border: from the outer edge, at the field's own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. `forwardRef` must reach the `<textarea>` itself, not the wrapper. Auto-resize must not move the caret or scroll the viewport — the measurement is synchronous with input, and it must also run on programmatic value changes (a reset, or AI-inserted text), which is the common auto-grow bug.",
+        "aria": "The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit, updated after a pause in typing (per-keystroke counting makes the field unusable), and is assertive once, when the limit is first passed. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir=\"auto\" while the field holds a value, so content direction can differ from UI direction; an empty field follows the page. Do not run counting or auto-grow measurement mid-IME-composition."
       },
       "content": {
         "labelPattern": "Noun phrase, sentence case, no trailing colon — the substrate discipline (see field-label).",
@@ -5673,7 +5221,7 @@
         ],
         "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.",
         "focus": "The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.",
-        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error."
+        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: a message names the error. For a standalone choice the host also sets aria-invalid on the input; for a set the message joins the group's aria-describedby, because the group role does not support aria-invalid."
       },
       "content": {
         "labelPattern": "None — the atom carries no label. The consent line and its rules live on Checkbox.Row (checkbox-row).",
@@ -5706,7 +5254,8 @@
         "commonPartners": [
           "checkbox-row",
           "focus-ring",
-          "checkbox-group"
+          "checkbox-group",
+          "choice-tile"
         ],
         "triggerKeywords": [
           "checkbox control",
@@ -5831,7 +5380,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required on the input, so the platform announces it and constraint validation blocks an unchecked submit. For a standalone consent line only. Inside a Checkbox.Group, the group's required applies."
+          "description": "Sets required on the input, so the platform announces it and constraint validation blocks an unchecked submit. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. Set aria-invalid=\"false\" until then, because a browser reports an empty required checkbox as invalid. For a standalone consent line only. Inside a Checkbox.Group, the group's required applies."
         },
         {
           "name": "disabled",
@@ -5845,7 +5394,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Restated only for the caveat: <input type=\"checkbox\"> has no working readonly — only disabled — so a genuinely read-only checkbox needs aria-readonly plus a prevented toggle, or is better rendered as static text. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
+          "description": "Restated only for the caveat: <input type=\"checkbox\"> has no working readonly — only disabled — so a genuinely read-only checkbox needs aria-readonly and its click canceled with event.preventDefault(), or is better rendered as static text. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
         },
         {
           "name": "validation",
@@ -5856,7 +5405,7 @@
             "default",
             "error"
           ],
-          "description": "The validation status of a standalone checkbox. error draws the danger border on the box and sets aria-invalid; pair it with an error message the host shows. Inside a Checkbox.Group the group sets this on every row; never set it on one row of a group."
+          "description": "The validation status of a standalone checkbox. error draws the danger border on the box. On a standalone checkbox it also sets aria-invalid; pair it with an error message the host shows. Inside a Checkbox.Group the group sets this on every row, and a row only draws the border; never set it on one row of a group."
         },
         {
           "name": "size",
@@ -6057,6 +5606,12 @@
           "description": "The group heading, rendered as the nested FieldLabel and the group's accessible name (role=\"group\" + aria-labelledby). Names the decision the set answers (\"Notification preferences\"), so each row can be short (\"Email\", \"SMS\", \"Push\")."
         },
         {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option."
+        },
+        {
           "name": "items",
           "type": "slot",
           "required": true,
@@ -6089,7 +5644,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel's required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
+          "description": "Whether at least one option must be chosen. Off by default. Turns on the FieldLabel's required marker and adds \"required\" to the group's accessible name, such as \"Notification preferences, required\". Sets no aria-required, which the group role does not support. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
         },
         {
           "name": "size",
@@ -6118,20 +5673,20 @@
             "default",
             "error"
           ],
-          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row."
+          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group's aria-describedby says the error. default is neutral. Set it here, never on one row."
         },
         {
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): \"Select at least one option\", never \"Invalid\"."
+          "description": "The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): \"Select at least one option\", never \"Invalid\"."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Disables the whole set — every row and the label dim, driven by the group's context (the field's native disabled is the source of truth). The group has no disabled treatment of its own."
+          "description": "Disables the whole set — every row's input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own."
         }
       ],
       "states": [],
@@ -6165,13 +5720,19 @@
         ],
         "keyboard": "Each checkbox row is its own Tab stop and Space toggles it — the same model as a standalone Checkbox.Row, and the key difference from Radio.Group (one Tab stop, arrows within). The group adds no roving tabindex and no arrow navigation; it is a labeled container, not a single composite widget. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on each row's control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.",
-        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds \"required\" to its accessible name, such as \"Notification preferences, required\", and an error message joins its aria-describedby. The group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Notification preferences\", \"Which contact methods?\"), abstracting the shared word up so its rows read the short remainder (\"Email\", \"SMS\", \"Push\"). Sentence case, no trailing colon — FieldLabel's rules.",
         "errorPattern": "Group-level and specific — \"Select at least one option\", stating what is wrong and how to fix it (SC 3.3.3), never \"Invalid\". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options."
       },
       "contentModel": {
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
         "items": {
           "kind": "items",
           "required": true,
@@ -6196,7 +5757,8 @@
         "implementation": [
           "Let the group own the value array, required and validation — a row inside a group never manages its own",
           "Derive each row's checked state from the group's value array; never wire checked on a row in a group",
-          "Keep required and error at the group level, announced once (aria-required / aria-invalid on the group)",
+          "Keep required and error at the group level, announced once: \"required\" in the group's accessible name, and the error message in its aria-describedby",
+          "For a required group, put \", required\" in the label as visually hidden text, so the name the group takes from its label includes it. The marker stays hidden from assistive technology",
           "Prefer role=\"group\" + aria-labelledby over fieldset/legend for the layout freedom"
         ],
         "contentGuidelines": "The group label names the decision; the rows carry the short options. Group errors read \"Select at least one option\" rather than \"Invalid\"."
@@ -6240,7 +5802,8 @@
           "switch-row",
           "select",
           "tag",
-          "tag-group"
+          "tag-group",
+          "choice-tile-group"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -6420,7 +5983,8 @@
         "commonPartners": [
           "radio-row",
           "focus-ring",
-          "radio-group"
+          "radio-group",
+          "choice-tile"
         ],
         "triggerKeywords": [
           "radio control",
@@ -6526,7 +6090,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Restated for the caveat Checkbox.Row carries: <input type=\"radio\"> has no working readonly, only disabled, so a genuinely read-only option needs aria-readonly plus a prevented change, or is better rendered as static text. Usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
+          "description": "Restated for the caveat Checkbox.Row carries: <input type=\"radio\"> has no working readonly, only disabled, and ARIA doesn't support aria-readonly on a radio. Set aria-readonly on the group and cancel each option's click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
         },
         {
           "name": "size",
@@ -6583,7 +6147,7 @@
       "content": {
         "labelPattern": "Parallel, mutually exclusive, scannable — the same grammatical shape across the set, brief, sentence case, no terminal punctuation, and no overlap that would let two options both apply. Long labels wrap rather than ellipsis-truncate, with the control centered within the first line-box so it stays on the first line rather than floating mid-paragraph. The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\") and may be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
         "errorPattern": "Group-level and specific — \"Select a preferred contact method\", never \"Invalid input\" (SC 3.3.3). Never per-option: the group sets `status=error` on every option and shows the message once, under them.",
-        "emptyPattern": "A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data with no way back. If a \"None\" option would corrupt the data model, the choice belongs in a clearable Select instead."
+        "emptyPattern": "A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data with no way back. If the data has no place for \"None\", save it as no answer."
       },
       "contentModel": {
         "label": {
@@ -6616,6 +6180,7 @@
           "Use radio for a choice that takes effect instantly — that is Switch.Row, or SegmentedControl"
         ],
         "implementation": [
+          "In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name",
           "Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step",
           "On focus restore, focus the checked option rather than the first"
         ],
@@ -6725,6 +6290,12 @@
           "description": "The group heading, rendered as the nested FieldLabel and the group's accessible name (role=\"radiogroup\" + aria-labelledby). Names the decision the set answers (\"Shipping method\", \"How should we contact you?\"), so each row can be short (\"Standard\", \"Express\", \"Overnight\"). Mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\" with no indication of what is being chosen."
         },
         {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option."
+        },
+        {
           "name": "items",
           "type": "slot",
           "required": true,
@@ -6792,14 +6363,14 @@
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): \"Select a shipping method\", never \"Invalid\"."
+          "description": "The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): \"Select a shipping method\", never \"Invalid\"."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Disables the whole set — every row and the label dim, driven by the group's context (the native disabled is the source of truth). The group has no disabled treatment of its own."
+          "description": "Disables the whole set — every row's input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own."
         }
       ],
       "states": [],
@@ -6832,14 +6403,20 @@
         ],
         "keyboard": "The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type=\"radio\"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex=\"0\" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).",
-        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\"), abstracting the shared word up so its rows read the short remainder (\"Standard\", \"Express\", \"Overnight\"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
         "errorPattern": "Group-level and specific — \"Select a shipping method\", stating what is wrong and how to fix it (SC 3.3.3), never \"Invalid\". The group sets status=error on every option (the danger ring on each) and shows the message once, under the options.",
-        "emptyPattern": "The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data. If a \"None\" option would corrupt the data model, the choice belongs in a clearable Select instead."
+        "emptyPattern": "The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data. If the data has no place for \"None\", save it as no answer."
       },
       "contentModel": {
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
         "items": {
           "kind": "items",
           "required": true,
@@ -6912,7 +6489,8 @@
           "switch-row",
           "segmented-control",
           "tag",
-          "slider"
+          "slider",
+          "choice-tile-group"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -6950,6 +6528,552 @@
         {
           "class": "deferred",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED"
+        }
+      ]
+    },
+    "choice-tile": {
+      "id": "choice-tile",
+      "name": "ChoiceTile",
+      "aliases": [
+        "choice-card",
+        "radio-card",
+        "checkbox-card",
+        "radio-tile",
+        "checkbox-tile",
+        "selectable-card"
+      ],
+      "category": "form",
+      "status": "draft",
+      "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
+      "description": "One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and description. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The option's identity in its group. Selection is derived from it: the tile is checked when the group's value is this value (single) or includes it (multiple)."
+        },
+        {
+          "name": "label",
+          "type": "node",
+          "required": true,
+          "description": "The option's name, and the accessible name of its radio or checkbox. Keep labels parallel and brief across the group. A long label wraps."
+        },
+        {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby."
+        },
+        {
+          "name": "icon",
+          "type": "slot",
+          "required": false,
+          "description": "An optional icon above the label. Decorative: the label carries the name. Give every tile in a group an icon, or none."
+        },
+        {
+          "name": "validation",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "error"
+          ],
+          "description": "Set by the group, never by one tile alone: the group passes its validation status to every tile, and error draws the danger border on each."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Native disabled: this option is out of play while the others work. It leaves the tab order and is not submitted."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Shows the choice without letting it change. A native radio or checkbox has no working readonly, so it needs aria-readonly plus a prevented change, or static text instead."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Scales the padding, the control, the icon and the type. Set by the group."
+        }
+      ],
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible",
+        "disabled",
+        "read-only"
+      ],
+      "variants": {
+        "selection": {
+          "values": [
+            "unchecked",
+            "checked"
+          ],
+          "kind": "runtime"
+        },
+        "indicator": {
+          "values": [
+            "radio",
+            "checkbox"
+          ],
+          "kind": "authoring"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
+        },
+        "status": {
+          "values": [
+            "default",
+            "error"
+          ],
+          "kind": "runtime"
+        }
+      },
+      "accessibility": {
+        "role": "radio or checkbox, by the group's selectionMode: a native `<input type=\"radio\">` sharing the group's name, or a native `<input type=\"checkbox\">`",
+        "wcag": [
+          "1.4.1 Use of Color (a checked tile fills its control and doubles its outline, so color is never the only cue)",
+          "1.4.3 Contrast (Minimum) (the label and the description, at every state but disabled)",
+          "1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (the box, the control and the focus ring, as intent)",
+          "2.5.8 Target Size (Minimum) (the whole tile is the target)",
+          "3.3.1 Error Identification (the group's, announced once; the danger border is never the only signal)",
+          "4.1.2 Name, Role, Value (the native input carries the role and checked)"
+        ],
+        "keyboard": "The group sets the model. Single: the group is one tab stop, and arrow keys move and select. Multiple: each tile is its own tab stop, and Space toggles it. Never override Enter, which submits the form.",
+        "focus": "The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.",
+        "aria": "Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden=\"true\"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does."
+      },
+      "content": {
+        "labelPattern": "Parallel, brief and in sentence case, with no end punctuation: \"Standard\", \"Express\", \"Pick up\". Put the detail in the description.",
+        "errorPattern": "Never on one tile. The group shows one message under the tiles."
+      },
+      "contentModel": {
+        "label": {
+          "kind": "richText",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        }
+      },
+      "docs": {
+        "usage": "Use inside a ChoiceTile.Group when options need comparing or a large target helps: a delivery method with a price and a wait, or a set of interests with icons. The tile takes more space than a row, so keep Radio.Row and Checkbox.Row for plain form questions.",
+        "do": [
+          "Give every tile in a group the same parts: an icon on all or none, a description on all or none",
+          "Put the fact that decides the choice in the description, such as the price or the wait"
+        ],
+        "dont": [
+          "Place a tile outside a group; a lone opt-in is a Checkbox.Row",
+          "Put a link, a button or another control inside a tile — the whole tile is one press, so a second control in it has nowhere to be pressed",
+          "Use the icon alone to say what the option is — people read icons differently, and a screen reader skips this one"
+        ],
+        "implementation": [
+          "Render one native input per tile, inside the tile's `<label>`, named by the label text alone through `aria-labelledby`",
+          "Let a long word break onto the next line inside the tile, and give the text no minimum width, or the word runs past the edge on a phone",
+          "Derive the checked look from the group's value; never hold it on the tile",
+          "Draw the thicker selected outline inside the box, so selecting a tile moves nothing",
+          "Keep the radio or checkbox in its hover color while the tile is pressed; its resting outline is too faint on the pressed fill"
+        ],
+        "contentGuidelines": "Labels are short and parallel. The description holds one or two facts, not a paragraph."
+      },
+      "ai": {
+        "primaryPurpose": "Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.",
+        "whenToUse": "Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.",
+        "avoidWhen": "The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.",
+        "commonPartners": [
+          "choice-tile-group",
+          "icon",
+          "radio-control",
+          "checkbox-control"
+        ],
+        "triggerKeywords": [
+          "choice tile",
+          "selectable tile",
+          "selectable card",
+          "radio card",
+          "checkbox card",
+          "option tile",
+          "option card"
+        ],
+        "generationPriority": 9
+      },
+      "motion": {
+        "enter": "None of its own on mount. The tint and outline change color on motion.duration.fast; the nested control draws its own mark.",
+        "exit": "None of its own.",
+        "reduceMotion": "No layout motion at any setting. Under prefers-reduced-motion, the color change fades on motion.duration-reduced.fast."
+      },
+      "composition": {
+        "composesWith": [
+          "radio-control",
+          "checkbox-control",
+          "focus-ring"
+        ],
+        "alternativeTo": [],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [
+          "card"
+        ],
+        "replacesPatterns": [
+          "a clickable div styled as a selected card with no radio or checkbox behind it"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "not-projected",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "live-geometry",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED"
+        }
+      ]
+    },
+    "choice-tile-group": {
+      "id": "choice-tile-group",
+      "name": "ChoiceTile.Group",
+      "aliases": [
+        "choice-tiles",
+        "choice-cards",
+        "radio-cards",
+        "checkbox-cards",
+        "tile-group"
+      ],
+      "category": "form",
+      "status": "draft",
+      "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
+      "description": "A labeled set of ChoiceTile options in equal-width columns, for picking exactly one or any number. Its selectionMode decides which: single behaves as a Radio.Group, multiple as a Checkbox.Group. The group owns the value, the name, required and validation, announced once. Use for 2 to 6 options that need comparing or a large target. Past that, or for a plain form question, use Radio.Group, Checkbox.Group or Select.",
+      "props": [
+        {
+          "name": "label",
+          "type": "string | node",
+          "required": true,
+          "description": "The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby."
+        },
+        {
+          "name": "items",
+          "type": "slot",
+          "required": true,
+          "anyOf": [
+            "choice-tile"
+          ],
+          "minItems": 1,
+          "description": "The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines."
+        },
+        {
+          "name": "selectionMode",
+          "type": "enum: 'single' | 'multiple'",
+          "default": "single",
+          "required": false,
+          "values": [
+            "single",
+            "multiple"
+          ],
+          "description": "Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it."
+        },
+        {
+          "name": "columns",
+          "type": "enum: '1' | '2' | '3' | '4'",
+          "default": "3",
+          "required": false,
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only."
+        },
+        {
+          "name": "value",
+          "type": "string | string[]",
+          "required": false,
+          "description": "The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile's checked look is derived from it. Pair with onChange."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | string[]",
+          "required": false,
+          "description": "Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string | string[], event) => void",
+          "required": false,
+          "description": "Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Whether a choice must be made. Drives the FieldLabel's required marker and, at single, aria-required on the group. An optional single group needs a \"None\" option, because a radio cannot be deselected."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Scales the label and every tile together."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field."
+        },
+        {
+          "name": "validation",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "error"
+          ],
+          "description": "The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile."
+        },
+        {
+          "name": "validationMessage",
+          "type": "string | node",
+          "required": false,
+          "description": "The error text under the tiles at error, added to the group's aria-describedby. Say how to fix it: \"Choose a delivery option\", never \"Invalid\"."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Disables the whole set. To take one option out of play, set disabled on its tile."
+        }
+      ],
+      "states": [],
+      "variants": {
+        "columns": {
+          "values": [
+            "3",
+            "1",
+            "2",
+            "4"
+          ],
+          "kind": "authoring"
+        },
+        "selectionMode": {
+          "values": [
+            "single",
+            "multiple"
+          ],
+          "kind": "authoring"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
+        },
+        "status": {
+          "values": [
+            "default",
+            "error"
+          ],
+          "kind": "runtime"
+        }
+      },
+      "accessibility": {
+        "role": "radiogroup at single, group at multiple, on the container, with `aria-labelledby` pointing at the FieldLabel; each tile is a native radio or checkbox",
+        "wcag": [
+          "1.3.1 Info and Relationships (the group role and the shared label)",
+          "1.4.10 Reflow (the columns drop on a small screen and at 200% text)",
+          "2.4.13 Focus Appearance (as intent, on each tile)",
+          "2.5.8 Target Size (Minimum) (each tile is its own target)",
+          "3.3.1 Error Identification / 3.3.3 Error Suggestion (one message for the group, saying how to fix it)",
+          "3.3.2 Labels or Instructions (the question, announced once)",
+          "4.1.2 Name, Role, Value (the group's name; each tile carries its own checked)"
+        ],
+        "keyboard": "Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.",
+        "focus": "The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.",
+        "aria": "Put `role=\"radiogroup\"` (single) or `role=\"group\"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces \"radio button, 1 of 3\" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile."
+      },
+      "content": {
+        "labelPattern": "Ask the question or name the decision: \"How should we send it?\", \"What are your interests?\". Sentence case, no trailing colon.",
+        "errorPattern": "One message for the group, saying what to do: \"Choose a delivery option\", \"Choose at least one interest\".",
+        "emptyPattern": "Starts with nothing selected. At single a choice cannot be undone, so an optional group needs a \"None\" option."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "choice-tile"
+          ],
+          "min": 1,
+          "overflow": "wrap"
+        }
+      },
+      "docs": {
+        "usage": "Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.",
+        "do": [
+          "Word the question so it says whether to pick one or several",
+          "Choose one or two columns when tiles have descriptions, and three or four for short labels",
+          "Give an optional single group a \"None\" option, because a radio cannot be deselected"
+        ],
+        "dont": [
+          "Use past about six options; Radio.Group, Checkbox.Group or Select scans better",
+          "Use for a choice that changes the view at once; that is a SegmentedControl",
+          "Use to filter a list; that is a Tag.Group",
+          "Pre-select a consent option — agreeing has to be the person's own choice"
+        ],
+        "implementation": [
+          "Let the group own the value, the name, required and validation; a tile never manages its own",
+          "Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile",
+          "On a small screen use one column when any tile has a description, and two when none does",
+          "Move the arrow keys in reading order, not by row and column"
+        ],
+        "contentGuidelines": "The label asks the question and the tiles answer it. Errors say what to choose."
+      },
+      "ai": {
+        "primaryPurpose": "Ask for one choice or several from a small set of comparable options, drawn as equal-width pressable tiles with the group owning the value and validation.",
+        "whenToUse": "Two to six options that carry a price, a wait, an icon or another fact to compare, or an onboarding question where a large target helps. Set selectionMode to single or multiple.",
+        "avoidWhen": "The options are plain text in a form (Radio.Group for one, Checkbox.Group for several), there are more than about six (Select for one), the choice switches a view at once (SegmentedControl), it filters a list (Tag.Group), it is one yes-or-no setting (Switch.Row or Checkbox.Row), or each box opens a page or holds its own buttons.",
+        "commonPartners": [
+          "choice-tile",
+          "field-label",
+          "field-message",
+          "icon"
+        ],
+        "triggerKeywords": [
+          "choice tiles",
+          "choice cards",
+          "radio cards",
+          "checkbox cards",
+          "selectable cards",
+          "onboarding question",
+          "plan picker",
+          "delivery options",
+          "interests"
+        ],
+        "generationPriority": 3
+      },
+      "motion": {
+        "enter": "None. Each tile and its control animate their own selection, on motion.duration.fast.",
+        "exit": "None. Tiles do not animate in or out.",
+        "reduceMotion": "No layout motion at any setting. Under prefers-reduced-motion, each tile fades its color change on motion.duration-reduced.fast."
+      },
+      "composition": {
+        "composesWith": [
+          "choice-tile",
+          "field-label",
+          "field-message"
+        ],
+        "alternativeTo": [
+          "radio-group",
+          "checkbox-group"
+        ],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [
+          "card"
+        ],
+        "replacesPatterns": [
+          "a grid of clickable div cards with a selected class and no group semantics",
+          "cards that each repeat the same radio name with no shared label"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED"
         },
         {
           "class": "composition",
@@ -7109,7 +7233,7 @@
         "patterns": [
           "switch/toggle"
         ],
-        "enter": "None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`), never animate width or layout, and do not spring it.",
+        "enter": "None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`) toward the inline end: `translateX` does not mirror, so reverse its sign in right-to-left text. Never animate width or layout, and do not spring it.",
         "exit": "None.",
         "reduceMotion": "Under prefers-reduced-motion, the thumb takes its new place at once; the track fades to its new color on motion.preset.move.duration-reduced. On an async toggle the thumb snaps to the new position and a spinner cross-fades onto it; if the change fails, the thumb slides back."
       },
@@ -7208,14 +7332,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "A first-class state here, because an immediate change can still wait on the network. Locks input, swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful."
+          "description": "A first-class state here, because an immediate change can still wait on the network. Locks input (set aria-disabled=\"true\" and cancel the click with event.preventDefault(), or the native checkbox still flips), swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful."
         },
         {
           "name": "readOnly",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly=\"true\", focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled."
+          "description": "Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly=\"true\" with the click canceled by event.preventDefault(), or the native checkbox still flips, focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled."
         },
         {
           "name": "validation",
@@ -7317,8 +7441,9 @@
           "Use a switch where the user cannot observe the result — immediacy is the contract, so an effect nobody can perceive is a reason to reconsider the control"
         ],
         "implementation": [
+          "In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name",
           "Default to optimistic: flip immediately, then revert and say what failed if the effect did not take",
-          "Guard the re-toggle race — lock input on the first interaction until the effect resolves"
+          "Guard the re-toggle race: until the effect resolves, set `aria-disabled=\"true\"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus"
         ],
         "contentGuidelines": "The label names the setting and never changes. The description says what turning it on will do. Async failures say what did not happen and that it reverted."
       },
@@ -7505,7 +7630,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker."
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. Set aria-invalid=\"false\" until then, because a browser reports an empty required select as invalid."
         },
         {
           "name": "disabled",
@@ -7601,11 +7726,11 @@
           "1.3.5 Identify Input Purpose (autocomplete on a select collecting user information, such as a country)",
           "1.3.1 Info and Relationships (label + describedby association)",
           "3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion",
-          "1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (control boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent)",
+          "1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (control boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground)",
           "4.1.2 Name, Role, Value (role, and the expanded state of the popup) / 2.5.8 Target Size (Minimum)"
         ],
         "keyboard": "The closed control is one Tab stop; Space / Enter / Down open it. Inside the open list (not modeled here) arrows move, typeahead jumps, Enter commits, Escape closes and returns focus to the control. SC 1.4.13 (the list stays open while hovered and Escape dismisses it) and SC 2.1.1 (every option, including scrolled ones, is reachable without a pointer) apply to that open list, which the platform or a listbox component owns, so this closed control does not claim them.",
-        "focus": "`:focus-visible` draws the 2px focus edge on the control in place of its border: from the outer edge, at the control's own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11 / 2.4.13). The control is the focus target; `forwardRef` reaches it so a form can focus the first invalid field on submit.",
+        "focus": "`:focus-visible` draws the 2px focus edge on the control in place of its border: from the outer edge, at the control's own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border's color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. The control is the focus target; `forwardRef` reaches it so a form can focus the first invalid field on submit.",
         "aria": "The host generates ids, ties the label to the control and the message into aria-describedby, and sets aria-invalid on error. The placeholder is not the accessible name. A custom control mirrors the native listbox contract (aria-expanded, aria-activedescendant); prefer the native <select> where its OS menu is acceptable, because it already meets that contract."
       },
       "content": {
@@ -9163,6 +9288,7 @@
           "Disable every tag in a group. Hide the group instead."
         ],
         "implementation": [
+          "Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove",
           "Move focus to the next tag after a removal, else the previous one, else the group",
           "Set `type=\"button\"` on every button in it, so pressing a tag never submits the form around it",
           "Set the height as a minimum, so the tag grows when its label wraps",
@@ -11093,10 +11219,10 @@
         ],
         "keyboard": "Set by the control: in the view behavior each option is a Tab stop and Enter or Space selects it; in the form behavior arrow keys move between options and select.",
         "focus": "A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.",
-        "aria": "A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip."
+        "aria": "A leading icon is aria-hidden when a label is shown."
       },
       "content": {
-        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase."
+        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase. A label too long for its option means the design needs a select instead."
       },
       "contentModel": {
         "label": {
@@ -11350,7 +11476,8 @@
           "Use it to switch between panels of content; that is tabs"
         ],
         "implementation": [
-          "Use the form behavior when the value is submitted with a form"
+          "Use the form behavior when the value is submitted with a form",
+          "When the options don't fit their column, show a Select instead; check at 320 CSS px and with text at 200%"
         ],
         "contentGuidelines": "One or two words per option, nouns, sentence case: \"List\", not \"Show list\"."
       },
@@ -11607,7 +11734,7 @@
         ],
         "keyboard": "Tab moves to the link; Enter follows it. Space does not activate a link: it scrolls the page.",
         "focus": "The shared focus ring at `:focus-visible`, so a mouse click leaves no ring behind.",
-        "aria": "Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden \"(opens in new tab)\" text; the icons are aria-hidden. Where space forces generic text such as \"Read more\", an aria-label names the destination. The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror."
+        "aria": "Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden \"(opens in new tab)\" text; the icons are aria-hidden. Where space forces generic text such as \"Read more\", an aria-label starts with the visible text, then names the destination. It replaces the hidden text, so on a link that opens a new tab, end it with \"(opens in new tab)\". The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror."
       },
       "content": {
         "labelPattern": "Names the destination and makes sense on its own: \"Shipping and returns\", \"Annual report (PDF, 2 MB)\". Link the noun phrase, not the whole sentence. Never a bare \"click here\" or \"learn more\", and never a raw URL."
@@ -12159,7 +12286,7 @@
           "button",
           "button-neutral",
           "button-destructive",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "divider",
           "text-field",
           "select",
@@ -12194,7 +12321,7 @@
       },
       "composition": {
         "composesWith": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "divider",
           "button-group"
         ],
@@ -12374,7 +12501,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker."
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included."
         },
         {
           "name": "disabled",
@@ -12483,8 +12610,7 @@
           "3.3.8 Accessible Authentication (paste is never blocked, so a password manager can fill the field)",
           "4.1.2 Name, Role, Value (the button's name changes Show password / Hide password)",
           "1.4.11 Non-text Contrast (TextField's field boundary)",
-          "2.5.8 Target Size (Minimum) (the button's hit area: 44×44, or 24×24 at small)",
-          "2.4.13 Focus Appearance (intent)"
+          "2.5.8 Target Size (Minimum) (the button's hit area: 44×44, or 24×24 at small)"
         ],
         "keyboard": "Tab reaches the Show/Hide button on the label row, then the input. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. The button takes Button's own focus ring. Pressing the button never moves focus.",
@@ -12767,7 +12893,7 @@
         "avoidWhen": "The message is an error, a warning or anything the user must see (a banner); it asks for a decision (a dialog); it is about one field (a field message); or its action has no other route on the page.",
         "commonPartners": [
           "button",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "field-message",
           "dialog"
         ],
@@ -12793,7 +12919,7 @@
       "composition": {
         "composesWith": [
           "button",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "alternativeTo": [
           "dialog",
@@ -12878,7 +13004,7 @@
     },
     "_breadcrumb-separator": {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "aliases": [
         "breadcrumb-divider",
         "crumb-separator"
@@ -12922,7 +13048,7 @@
         "labelPattern": "The mark carries no text."
       },
       "docs": {
-        "usage": "Part of a BreadcrumbItem. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
+        "usage": "Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
         "do": [
           "Choose the look once, on Breadcrumbs"
         ],
@@ -12935,7 +13061,7 @@
       },
       "ai": {
         "primaryPurpose": "Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.",
-        "whenToUse": "Only inside a BreadcrumbItem. Use the BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.",
+        "whenToUse": "Only inside a Breadcrumb.Item. Use the Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.",
         "avoidWhen": "Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.",
         "commonPartners": [
           "breadcrumb-item",
@@ -12980,7 +13106,7 @@
     },
     "breadcrumb-item": {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "aliases": [
         "crumb",
         "breadcrumb-step"
@@ -13134,7 +13260,7 @@
         "composesWith": [
           "_breadcrumb-separator",
           "link",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "alternativeTo": [],
         "supersedes": [],
@@ -13579,7 +13705,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Disables the whole counter: the value leaves the Tab order and both buttons are disabled."
+          "description": "Disables the whole counter: the value takes aria-disabled=\"true\" and leaves the Tab order, and both buttons are disabled."
         }
       ],
       "states": [
@@ -13617,7 +13743,7 @@
         ],
         "keyboard": "The counter is one Tab stop: focus lands on the value. Up and Down Arrow change it by one step, Page Up and Page Down by ten steps, Home and End go to min and max. The minus and plus buttons are for pointer and touch and are outside the Tab order (`tabindex=\"-1\"`).",
         "focus": "While the value has keyboard focus, outline draws the 2px focus edge in place of its edge, in the focus color, from the outer edge at the row's radius, with no ring and no gap, and the row keeps its size; ghost draws the shared focus ring 2px outside the buttons. The buttons never take focus from the keyboard, so they draw no ring of their own.",
-        "aria": "The value has role=\"spinbutton\", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted (\"3 items\"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object (\"Increase quantity\"); in a list of line items, the name includes the item. At a limit the button takes aria-disabled=\"true\" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left."
+        "aria": "The value has role=\"spinbutton\", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted (\"3 items\"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object (\"Increase quantity\"); in a list of line items, the value's name, each button's name and the announcement include the item (\"Quantity, Trail runner\"). At a limit the button takes aria-disabled=\"true\" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left."
       },
       "content": {
         "labelPattern": "The label is a noun (\"Quantity\"). The button names are a verb with the object (\"Decrease quantity\", \"Increase quantity\"). A limit message states the limit and its reason (\"Limit 5 per order\")."
@@ -13655,7 +13781,7 @@
         "whenToUse": "An item count on a product card or a bag line, a number of guests or tickets: a small count, usually changed by one, with a known minimum and often a maximum.",
         "avoidWhen": "The number is typed, large, precise or decimal, such as a price or a measurement (use a number input). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).",
         "commonPartners": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "field-label",
           "field-message",
           "button"
@@ -13679,7 +13805,7 @@
       "composition": {
         "composesWith": [
           "field-label",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "focus-ring",
           "field-message"
         ],
@@ -13934,13 +14060,13 @@
           "kind": "text",
           "required": false,
           "part": "previousText",
-          "overflow": "grow"
+          "overflow": "wrap"
         },
         "nextLabel": {
           "kind": "text",
           "required": false,
           "part": "nextText",
-          "overflow": "grow"
+          "overflow": "wrap"
         }
       },
       "docs": {
@@ -13954,6 +14080,7 @@
         ],
         "implementation": [
           "Let Pagination set the current page and each ellipsis",
+          "Let long previous and next words wrap inside their cells, as in some translations. Keep a page number on one line",
           "A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
@@ -14521,6 +14648,24 @@
         "labelPattern": "Name the work with an active verb, in sentence case: \"Uploading photo.jpg\", \"Saving your changes\". Keep one label for the whole task rather than cycling through technical steps (\"Resolving…\", \"Connecting…\"), which flickers on screen and floods a screen reader.",
         "errorPattern": "Name what failed and the next step: \"Upload failed. The connection dropped. Try again.\" Not a bare \"Error\"."
       },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        },
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "valueText": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use Progress for system work that takes more than a few seconds: a determinate bar when the work can be measured (bytes, items, a known length), an indeterminate bar when it cannot. Use a ring when the space is small, such as a row in a list: determinate when the amount is known, indeterminate when it is not. Choose a ring over a Spinner when the work is a task with an outcome: the ring is named by its label, ends in complete or error with a message, and turns determinate once the amount is known. Use a Spinner for a short wait inside a control, such as a button's pending state, where there is no outcome to report. For a first load of content, use a placeholder in the layout's shape. Use the bar for work the user waits on; for long background work, show a status line, or let the user hide the bar.",
         "do": [
@@ -14540,6 +14685,7 @@
         ],
         "implementation": [
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "Let a long value wrap, as the label does, such as \"45 MB of 100 MB, about 3 minutes left\". Kept on one line, it runs past the edge of a narrow bar",
           "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
         ],
         "contentGuidelines": "Label: what is happening, with an active verb (\"Uploading photo.jpg\"), one label for the whole task. Value: a concrete amount where there is one (\"45 MB of 100 MB\", \"Step 3 of 5\"), otherwise a percentage. End: past tense when done (\"Upload complete\"); when it fails, what failed and the next step (\"Upload failed. The connection dropped. Try again.\")."
@@ -14728,7 +14874,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker."
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included."
         },
         {
           "name": "disabled",
@@ -14845,8 +14991,7 @@
           "4.1.2 Name, Role, Value (the clear button is named \"Clear search\")",
           "4.1.3 Status Messages (\"Search cleared\" through a polite live region)",
           "1.4.11 Non-text Contrast (TextField's field boundary, outline or underline)",
-          "2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)",
-          "2.4.13 Focus Appearance (intent)"
+          "2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)"
         ],
         "keyboard": "Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field, unless it is read-only. Enter or Space on the clear button empties the field and returns focus to the input.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.",
@@ -15074,7 +15219,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker."
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included."
         },
         {
           "name": "disabled",
@@ -15208,8 +15353,7 @@
           "3.2.2 On Input (no auto-advance when the number is complete)",
           "3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion",
           "1.4.11 Non-text Contrast (TextField's field boundary)",
-          "2.5.8 Target Size (Minimum) (the field)",
-          "2.4.13 Focus Appearance (intent)"
+          "2.5.8 Target Size (Minimum) (the field)"
         ],
         "keyboard": "Native text editing. Tab reaches the input; the tile is not a stop. Focus never moves on its own when the number is complete.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. With a hosted input, the edge follows the provider's focus event, and clicking the label focuses the provider's input.",
@@ -15592,7 +15736,7 @@
       "composition": {
         "composesWith": [
           "button",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "link"
         ],
         "alternativeTo": [
@@ -15746,7 +15890,7 @@
       "accessibility": {
         "role": "slider, from a visually hidden native <input type=\"range\">; the Slider wires its name, value and range",
         "wcag": [
-          "1.4.11 Non-text Contrast (the disc targets 3:1 against the page and against the track at rest, hover and press)",
+          "1.4.11 Non-text Contrast (the disc targets 3:1 against the page in every state, and against the track at rest)",
           "2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring, as intent)",
           "2.5.8 Target Size (Minimum) (24×24 — met at every size through a code-side hit area beyond the visible disc)",
           "2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area in code at every size, beyond the visible disc)"
@@ -15900,7 +16044,7 @@
           "type": "number",
           "default": 1,
           "required": false,
-          "description": "The amount one arrow key or one snap moves. Every value is rounded to the nearest exact multiple of the step before onChange."
+          "description": "The amount one arrow key or one snap moves. Before onChange, every value is rounded to the nearest step counted from min, and never goes past the last step at or below max."
         },
         {
           "name": "largeStep",
@@ -15913,7 +16057,7 @@
           "type": "number",
           "default": 0,
           "required": false,
-          "description": "For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other."
+          "description": "For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other. When both share a value, a click below it moves the minimum and a click above it moves the maximum; a press on the stack waits for the first movement and takes the thumb that can go that way."
         },
         {
           "name": "formatOptions",
@@ -15975,7 +16119,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Shows paired number inputs under the track: one for a single value, \"Minimum\" and \"Maximum\" for a range. Typing moves the thumb; dragging updates the input. With inputs on, turn the value text off."
+          "description": "Shows paired number inputs under the track: one for a single value, \"Minimum\" and \"Maximum\" for a range. Typing moves the thumb once the entry is in range; dragging updates the input. Never rewrite the field while it has focus: an out-of-range entry stays and shows the error. With inputs on, turn the value text off."
         },
         {
           "name": "helpText",
@@ -16026,7 +16170,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "The thumbs stay focusable and the value is still submitted, but it cannot change. Looks like rest."
+          "description": "The thumbs stay focusable and the value is still submitted, but it cannot change. Set aria-readonly=\"true\", ignore keys and pointer in script, and say \"Read only\" in the help text, because it looks like rest."
         },
         {
           "name": "name",
@@ -16076,7 +16220,7 @@
           "1.4.11 Non-text Contrast (the track, the selected part and the thumb target 3:1 against the page, and the selected part 3:1 against the track)",
           "1.4.1 Use of Color (the selected part is bounded by the thumbs, and the value text states it, so it is not told apart by color alone)",
           "2.4.7 Focus Visible / 2.4.13 Focus Appearance (the focus ring on the thumb, as intent)",
-          "2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)",
+          "2.5.7 Dragging Movements (a click on the rail moves a thumb without dragging)",
           "2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)",
           "2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)",
           "3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)"
@@ -16342,11 +16486,10 @@
         "role": "none: an aria-hidden drawing; the code input's one input carries the role, the name and the value",
         "wcag": [
           "1.4.11 Non-text Contrast (targets 3:1 for the cell border against the page)",
-          "2.4.7 Focus Visible (the focus edge on the active cell)",
-          "2.4.13 Focus Appearance (the 2px focus edge, as intent)"
+          "2.4.7 Focus Visible (the focus edge on the active cell)"
         ],
         "keyboard": "None of its own: the code input's input takes every key.",
-        "focus": "Never focused itself. While the code input's input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell's own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).",
+        "focus": "Never focused itself. While the code input's input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell's own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the cell.",
         "aria": "aria-hidden=\"true\". A screen reader meets the code input's one input and its whole value, never a cell."
       },
       "content": {
@@ -16576,7 +16719,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker."
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included."
         },
         {
           "name": "disabled",
@@ -16642,10 +16785,9 @@
           "3.2.2 On Input (no auto-submit)",
           "4.1.2 Name, Role, Value (one textbox, one name, one value)",
           "1.4.11 Non-text Contrast (targets 3:1 for the cell border)",
-          "2.4.13 Focus Appearance (the 2px focus edge on the active cell, as intent)",
           "2.5.8 Target Size (Minimum) (the row of cells is one target)"
         ],
-        "keyboard": "One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. Paste fills every cell.",
+        "keyboard": "One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. With the caret on a filled cell, typing replaces that character. Pasting a whole code replaces the whole value. After an error the value stays and is selected, so typing or pasting replaces it.",
         "focus": "Focus stays on the one input. The active cell, where the next character goes, shows the 2px focus edge.",
         "aria": "aria-describedby names the helper and any error, aria-required is set when the code is required, aria-invalid is set in error, and aria-busy while the code is checked. No aria-label on the input: it would hide the real value. Every name is translatable; the cell row stays left to right in every locale."
       },
@@ -16666,7 +16808,7 @@
           "Submit on the last digit without announcing the result"
         ],
         "implementation": [
-          "Accept a pasted or autofilled code in full, ignoring spaces and hyphens",
+          "Accept a pasted or autofilled code in full, ignoring spaces and hyphens, and convert Eastern Arabic digits to 0 to 9",
           "With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don't put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px",
           "Leave out the native maxlength: it cuts a pasted \"123-456\" to \"123-45\" before the hyphen is dropped. Keep the length in script",
           "Hide the input's own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell"
@@ -17647,7 +17789,7 @@
           "button-neutral",
           "icon-button",
           "icon-button-neutral",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "button-group",
           "link",
           "text-field",
@@ -17677,7 +17819,7 @@
       },
       "composition": {
         "composesWith": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "button-group"
         ],
         "alternativeTo": [
@@ -18302,6 +18444,30 @@
       "content": {
         "labelPattern": "Start with a verb for an action (\"Rename\", \"Move to folder\"); name the option for a checkbox or radio item (\"Show grid\"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more (\"Rename…\")."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
+        "shortcut": {
+          "kind": "text",
+          "required": false,
+          "part": "shortcut",
+          "overflow": "grow"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a destructive action with the destructive intent, and put it last or in its own group.",
         "do": [
@@ -18316,6 +18482,7 @@
           "Hide a disabled item's reason. Say why in the description, or enable it and explain on use."
         ],
         "implementation": [
+          "Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Labels are short, start with a verb for an action, and use sentence case. A description is one short line."

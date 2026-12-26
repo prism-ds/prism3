@@ -28,46 +28,34 @@
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
 import type { FigmaTextStylesFile, FigmaTextStyleProp } from './emit-figma-font';
 import type { Theme } from './theme';
-import { LINE_HEIGHT_LADDER, SCRIPT_NAMES, TYPE_GROUPS, WEIGHT_ROLE_ORDER, mobileEndpoint, typefaceSlug, type ScriptName, type TypeGroup, type WeightRoleName } from './theme-type';
-import { figmaScriptDescription, figmaScriptFluidDescription } from './figma-description';
+import { typefaceSlug, type ScriptName, type TypeGroup, type WeightRoleName } from './theme-type';
+import { scriptSizesOf, scriptWeightIn, scriptsOf, type ResolvedScript } from './script-type';
+import { figmaScriptCutDescription, figmaScriptDescription, figmaScriptFluidDescription } from './figma-description';
 
 export const SCRIPT_COLLECTION = 'script';
 /** The default mode: the brand's own type. DRAFT with the mode names, which a designer reads in the picker. */
 export const LATIN_MODE = 'latin';
 const FLUID_COLLECTION = 'type-sets';
 
-/** A script as this layer reads it: every line height and weight settled, and the sizes the brand named. */
-type ResolvedScript = { name: ScriptName; font: string; sizes: Record<string, number>; lineHeights: Record<TypeGroup, number>; weights: Record<WeightRoleName, number> };
-/** The line height each text type takes in another script, as a multiple of its size (Q1 A: taller lines). Body is 1.45,
- *  not 1.55, so a medium field stays 44px beside a 44px Button (owner decision 2026-12-22, `test.ts` `#5510(g)`). */
-const SCRIPT_LINE_HEIGHT: Record<TypeGroup, number> = { display: 1.45, title: 1.45, label: 1.45, eyebrow: 1.45, body: 1.45, caption: 1.55, code: 1.55 };
-/** The sizes that stay as they are in Latin (Q1 A's table): display and code whole, and the largest title and eyebrow. */
-const SCRIPT_KEEPS_SIZE = new Set(['display', 'code', 'title/2xl', 'eyebrow/lg']);
-/** A text size in another script, `[desktop, mobile]`: the brand's own where it names one (its mobile size derived as a
- *  Latin heading's is), else one step up the ladder for titles and smaller text (Q1 A). `latin` is the size's own pair. */
-const scriptSizesOf = (s: ResolvedScript, ladder: number[], group: TypeGroup, size: string, latin: readonly [number, number]): [number, number] => {
-  const set = s.sizes[`${group}/${size}`];
-  if (set !== undefined) return [set, latin[0] === latin[1] ? set : mobileEndpoint(ladder, group, set)];
-  if (SCRIPT_KEEPS_SIZE.has(group) || SCRIPT_KEEPS_SIZE.has(`${group}/${size}`)) return [...latin];
-  const up = (px: number): number => ladder[ladder.indexOf(px) + 1] ?? px;
-  return [up(latin[0]), up(latin[1])];
-};
+const scriptCutName = (root: string, script: ScriptName, category: string, role: string): string => `${root}/core/font/script-style/${script}/${category}/${role}`;
 
-/** The settings the schema already holds to a list or a range, refused here too for a brand built without that check.
- *  DRAFT wording, listed in the PR. */
-const checkValues = (scripts: NonNullable<Theme['typography']['scripts']>): void => {
-  const known = (at: string, v: unknown, all: readonly unknown[]): void => {
-    if (!all.includes(v)) throw new Error(`typography.scripts${at}: '${v}' is not one of ${all.join(', ')}.`);
-  };
-  for (const [name, s] of scripts) {
-    known('', name, SCRIPT_NAMES);
-    for (const [g, v] of Object.entries(s.lineHeights ?? {})) { known(`.${name}.lineHeights`, g, TYPE_GROUPS); known(`.${name}.lineHeights.${g}`, v, LINE_HEIGHT_LADDER); }
-    for (const [r, v] of Object.entries(s.weights ?? {})) {
-      known(`.${name}.weights`, r, WEIGHT_ROLE_ORDER);
-      if (!(Number.isInteger(v) && v > 0 && v < 1001)) throw new Error(`typography.scripts.${name}.weights.${r}: ${v} is not a whole number from 1 to 1000.`);
-    }
-  }
-};
+/**
+ * THE SCRIPT CUTS A MODE MOVES. `script` holds one value per script, so it can't follow a brand or a custom mode by
+ * itself. Where the limit above gives a script's cut another name in some `core` mode, that cut is a `core` variable, the
+ * script's mode aliases it, and the brand layer twins it like any other row that differs. None for a brand with no
+ * `scripts`, or whose cuts are the same in every mode. These are one mode's rows.
+ */
+export const scriptCutVars = (
+  theme: Theme, root: string, slots: readonly { category: string; weightRole: string }[], mode: string,
+  modes: readonly string[], cutOf: (weight: number) => string,
+): FigmaVar[] => (theme.typography.scripts ?? []).flatMap(([script, set]) => {
+  const pairs = new Map(slots.filter((s) => s.category !== 'code').map((s) => [`${s.category}/${s.weightRole}`, s] as const));
+  return [...pairs.values()].flatMap(({ category, weightRole }) => {
+    const cut = (m: string | null): string => cutOf(scriptWeightIn(theme, set, weightRole as WeightRoleName, m));
+    if (modes.every((m) => cut(m) === cut(null))) return [];
+    return [row(scriptCutName(root, script, category, weightRole), 'STRING', figmaScriptCutDescription(category, weightRole, script), literal(cut(mode === 'Default' ? null : mode)))];
+  });
+});
 
 type Cell = Pick<FigmaVar, 'value' | 'alias'>;
 const aliasTo = (name: string, value: FigmaVar['value']): Cell => ({ value, alias: { type: 'VARIABLE_ALIAS', name } });
@@ -82,12 +70,7 @@ export type ScriptLayer = { files: FigmaCollectionFile[]; fluid: FigmaCollection
 export type FontEmission = { core: FigmaCollectionFile; fluid: FigmaCollectionFile[]; text: FigmaTextStylesFile };
 export const scriptLayerOf = (theme: Theme, emission: () => FontEmission, cutOf: (weight: number) => string): ScriptLayer | null => {
   if (!theme.typography.scripts?.length) return null;
-  const roles = Object.fromEntries(theme.typography.weightRoles.map((r) => [r.role, r.value])) as Record<WeightRoleName, number>;
-  checkValues(theme.typography.scripts);
-  const scripts = theme.typography.scripts.map(([name, s]): ResolvedScript => ({
-    name, font: s.font.trim(), lineHeights: { ...SCRIPT_LINE_HEIGHT, ...s.lineHeights }, weights: { ...roles, ...s.weights },
-    sizes: Object.fromEntries(Object.entries(s.sizes ?? {}).flatMap(([g, rungs]) => Object.entries(rungs).map(([size, px]) => [`${g}/${size}`, px] as const))),
-  }));
+  const scripts = scriptsOf(theme);
   const { core, fluid, text } = emission();
   const { root } = theme, ladder = theme.typography.sizesPx;
   const modes = [LATIN_MODE, ...scripts.map((s) => s.name)];
@@ -134,7 +117,11 @@ export const scriptLayerOf = (theme: Theme, emission: () => FontEmission, cutOf:
     const lh = percent(p.lineHeight), ls = percent(p.letterSpacing);
     return { ...s, properties: { ...p,
       fontFamily: bind(`family/${cat}`, 'STRING', `${cat} font`, cells((x) => (code ? ofCore(familyVar) : aliasTo(`${root}/core/font/typeface/${typefaceSlug(x.font)}`, x.font)), ofCore(familyVar))),
-      fontStyle: bind(`style/${cut}`, 'STRING', `font style for ${cut.replace('/', ' ').replace('-', ' ')} text styles`, cells((x) => (code ? ofCore(cutVar) : literal(cutOf(x.weights[role]))), ofCore(cutVar))),
+      fontStyle: bind(`style/${cut}`, 'STRING', `font style for ${cut.replace('/', ' ').replace('-', ' ')} text styles`, cells((x) => {
+        if (code) return ofCore(cutVar);
+        const moved = scriptCutName(root, x.name, cat, role);
+        return coreValue.has(moved) ? ofCore(moved) : literal(cutOf(scriptWeightIn(theme, x.set, role, null)));
+      }, ofCore(cutVar))),
       fontSize: bind(`size/${at}`, 'FLOAT', `${words} size`, cells((x) => {
         const px = sizesIn(x);
         if (px.every((v, i) => v === latinPx[i])) return aliasTo(sizeVar, latinPx[0]!);

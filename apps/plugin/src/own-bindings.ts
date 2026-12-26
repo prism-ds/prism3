@@ -11,14 +11,16 @@ import { buildStylesPlan, buildTextStylePlan, rootOf } from '@prism3/engine/figm
 import type { Theme } from '@prism3/engine';
 import type { LayerScan } from './layer-scan';
 
+/** The names of every style the brand's theme writes: its text styles, then its shadows, blurs and gradients. */
+export const ownStyleNames = (theme: Theme): Set<string> => { const plan = buildStylesPlan(theme); return new Set([...buildTextStylePlan(theme), ...plan.effects, ...plan.paints].map((s) => s.name)); };
+
 export const ownBindings = (scan: Pick<LayerScan, 'values'>, theme: Theme): string[] => {
   const own = new Set<string>();
   let styles: Set<string> | null = null;      // built only when a local style is in use
   for (const { binding: b } of scan.values) {
     if (b.kind === 'raw' || b.remote || b.name === null || own.has(b.id)) continue;
     if (b.kind === 'variable') { if (rootOf(b.name) === theme.root) own.add(b.id); continue; }
-    if (!styles) { const plan = buildStylesPlan(theme); styles = new Set([...buildTextStylePlan(theme), ...plan.effects, ...plan.paints].map((s) => s.name)); }
-    if (styles.has(b.name)) own.add(b.id);
+    if ((styles ??= ownStyleNames(theme)).has(b.name)) own.add(b.id);
   }
   return [...own];
 };

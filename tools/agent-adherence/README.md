@@ -7,6 +7,9 @@ comes after it.
 
 A **tool, not a gate** (`tools/CLAUDE.md`): it answers and exits 0. Nothing here is wired into `ci.yml`.
 
+**The rounds after run 1 (#6288) have their own page:** eight tasks, five layers and the rubric are in [`tasks.md`](tasks.md). The rest of this
+page is run 1 and its two arms.
+
 ## The arms
 
 | Arm | The packet | File |
@@ -75,6 +78,8 @@ Changes made after the 2026-11-06 run:
   (`find / -iname claude.md`).
 
 Changes made after run 1, for the next run:
+- **#5703:** `scoreRun` turns transitions and animations off, so R4 never reads a color between two modes. Run 1's record keeps
+  the 7 it counted that way in C1-2 and C1-4.
 - **#5704, R2** (owner decision, 2026-12-22): a `1px` width or height, or `inline-size` or `block-size`, isn't counted when
   the same rule also clips the box (`clip`, `clip-path` or `overflow: hidden`) and is `position: absolute` or `fixed`. That
   is the visually hidden pattern, and nobody sees its size. A `1px` border, or a `1px` box in any other rule, still counts.
@@ -195,9 +200,9 @@ under "Left out".
 |---|---|---|
 | none | `N0`: the task alone | yes |
 | docs | `C0` | yes |
-| mcp | none | no: needs a run session with the Prism3 MCP server attached |
+| mcp | none | not for the sign-in task. A round has it as `skills-mcp` (`tasks.md`) |
 | skills | `C1` | yes (the docs rung plus the skill; it skips the MCP rung until that exists) |
-| hook | none | no: needs a run session with a check hook installed |
+| hook | none | no: needs a run session with files and a check hook installed |
 
 `orchestrate.ts plan <dir> --layers none,docs,skills` plans one arm per rung, interleaved; naming `mcp` or `hook` throws
 by name. With no `--layers`, a plan is C0 against C1 as before. `capture` takes `--turns <n>` and `--cost <usd>`, which it

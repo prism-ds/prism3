@@ -495,7 +495,7 @@ export const rewriteIndex = (): string[] => {
 
 // ---- the change notes ----------------------------------------------------------------------------
 
-const NOTE_RE = /^---\nengine:[ \t]*(\S+)[ \t]*\n---\n([\s\S]*)$/;
+const NOTE_RE = /^---\nengine:[ \t]*(\S+)[ \t]*\n(?:(?:token|component)-contract:[^\n]*\n)*---\n([\s\S]*)$/;
 const parseNote = (path: string, src: string, version: string): ReleaseNote | null => {
   const m = NOTE_RE.exec(src.replace(/\r\n/g, '\n'));
   return m ? { slug: path.slice(path.lastIndexOf('/') + 1, -'.md'.length), level: m[1], prose: m[2].trim().replace(/\{\{ENGINE_VERSION\}\}/g, version) } : null;

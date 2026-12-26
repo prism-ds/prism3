@@ -74,7 +74,6 @@ Use for a query that finds or filters: a site search, a search within a section,
 - 4.1.3 Status Messages ("Search cleared" through a polite live region)
 - 1.4.11 Non-text Contrast (TextField's field boundary, outline or underline)
 - 2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)
-- 2.4.13 Focus Appearance (intent)
 
 ### Motion
 
@@ -131,7 +130,7 @@ Write to the length given; past it, the last column says what the component does
 | `validation` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. A search rarely needs one; a query that is too short is one case. |
 | `validationMessage` | string \| node | — | no | The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it (SC 3.3.3). |
 | `showMessage` | boolean | `false` | no | Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message below the input. Never hides a message the field needs: turn it on wherever there is helper or validation text. |
-| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. |
+| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. |
 | `disabled` | boolean | `false` | no | Native disabled. The clear button is not shown while the field is disabled. |
 | `readOnly` | boolean | `false` | no | Focusable, copyable and submitted, and passes contrast. The clear button is not shown, because the value cannot change. |
 | `autoComplete` | string (WHATWG token) | — | no | Usually off for a site search, so the browser does not offer earlier queries over the page. Pass a token where a saved value helps. |
@@ -147,7 +146,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 84 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

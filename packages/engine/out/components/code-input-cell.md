@@ -53,7 +53,7 @@ Use inside CodeInput only, one cell per character of the code. In a design, add 
 ## Accessibility
 
 - **Keyboard:** None of its own: the code input's input takes every key.
-- **Focus:** Never focused itself. While the code input's input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell's own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).
+- **Focus:** Never focused itself. While the code input's input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell's own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color), boundary ≥3:1 (1.4.11). It doesn't meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the cell.
 - **Screen readers:** none: an aria-hidden drawing; the code input's one input carries the role, the name and the value
 
   aria-hidden="true". A screen reader meets the code input's one input and its whole value, never a cell.
@@ -62,7 +62,6 @@ Use inside CodeInput only, one cell per character of the code. In a design, add 
 
 - 1.4.11 Non-text Contrast (targets 3:1 for the cell border against the page)
 - 2.4.7 Focus Visible (the focus edge on the active cell)
-- 2.4.13 Focus Appearance (the 2px focus edge, as intent)
 
 ### Motion
 
@@ -82,7 +81,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
-| `digit` | `text` | 1 characters | `scroll`: stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis |
+| `digit` | `text` | 1 character | `scroll`: stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis |
 
 ## Related components
 
@@ -106,7 +105,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

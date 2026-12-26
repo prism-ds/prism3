@@ -319,18 +319,21 @@ const sample = (label: string): string => norm(label.replace(PLACEHOLDER, '7'));
 const reEsc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const templateRe = new Map<Lit, RegExp | null>();
+const labelRe = new Map<Lit, RegExp | null>();
 /** A static chunk as `norm` reads text, but untrimmed: the spaces around a `${…}` are part of what it says. */
 const normChunk = (s: string): string => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ');
 /** A template literal as a pattern: its static chunks in order, anything between them. Only the template's own ends
- *  are trimmed, as `norm` trims a plain literal. Null when the static text is too thin to mean anything. */
-const patternOf = (l: Lit): RegExp | null => {
-  if (templateRe.has(l)) return templateRe.get(l)!;
+ *  are trimmed, as `norm` trims a plain literal. Null when the static text is too thin to mean anything. For a LABEL (`word`), a `${…}` holds one word at most (#4027):
+ *  as any text it took in words the app never draws, so **Remove *N* usage items** passed on `Remove ${n} items`. */
+const patternOf = (l: Lit, word = false): RegExp | null => {
+  const seen = word ? labelRe : templateRe;
+  if (seen.has(l)) return seen.get(l)!;
   const letters = l.chunks.join('').replace(/[^a-z]/gi, '').length;
   const chunks = l.chunks.map(normChunk);
   chunks[0] = chunks[0].replace(/^\s+/, '').replace(/^↳ /, '');
   chunks[chunks.length - 1] = chunks[chunks.length - 1].replace(/\s+$/, '');
-  const re = l.chunks.length < 2 || letters < LABEL_MIN_STATIC ? null : new RegExp(`^${chunks.map(reEsc).join('(.*?)')}$`, 's');
-  templateRe.set(l, re);
+  const re = l.chunks.length < 2 || letters < LABEL_MIN_STATIC ? null : new RegExp(`^${chunks.map(reEsc).join(word ? '(\\S*)' : '(.*?)')}$`, 's');
+  seen.set(l, re);
   return re;
 };
 const plainOf = (l: Lit): string | null => (l.chunks.length === 1 ? norm(l.chunks[0]) : null);
@@ -346,7 +349,7 @@ const labelIn = (label: string, pool: readonly Lit[], plain: ReadonlySet<string>
   const holes = placeholders(label);
   if (!holes) return plain ? plain.has(want) : pool.some((l) => plainOf(l) === want);
   const s = sample(label);
-  return pool.some((l) => { if (l.chunks.length - 1 !== holes) return false; const re = patternOf(l); return re !== null && re.test(s); });
+  return pool.some((l) => { if (l.chunks.length - 1 !== holes) return false; const re = patternOf(l, true); return re !== null && re.test(s); });
 };
 
 // ── THE GUIDES ──────────────────────────────────────────────────────────────────────────────────────
@@ -925,6 +928,10 @@ const RETIRED: readonly { readonly was: RegExp; readonly planted: string; readon
   { was: /\bActivity\b/, planted: 'what Activity shows', now: 'the "History" tab' },
 ];
 const retiredIn = (prose: string): string[] => RETIRED.flatMap((t) => { const m = t.was.exec(prose); return m ? [`names "${m[0].replace(/\*/g, '')}", which the Updates drawer no longer draws. It draws ${t.now}.`] : []; });
+// LABEL's SELF-CHECK (#4027): a `${…}` takes a number or a name, never a word the app doesn't draw beside it.
+const REMOVE_ITEMS: Lit = { chunks: ['Remove ', ' items'], file: 'self-check.ts', line: 1 };
+if (!labelIn('Remove *N* items', [REMOVE_ITEMS], null)) fail('SELF-CHECK', 'LABEL: **Remove *N* items** does not match `Remove ${n} items`, which draws it');
+if (labelIn('Remove *N* usage items', [REMOVE_ITEMS], null)) fail('SELF-CHECK', 'LABEL: **Remove *N* usage items** passes on `Remove ${n} items`: the hole took in a word the app never draws (#4027)');
 for (const t of RETIRED) if (retiredIn(t.planted).length !== 1) fail('SELF-CHECK', `DRAWER: the retired name in "${t.planted}" was not named once, so the arm would pass a guide that uses it`);
 const DRAWN = 'Uncheck **Theme**, then **Components**, each marked "Added", and **Docs**. **Remove from queue** is in the ⋯ menu; **History** lists the run.';
 if (retiredIn(DRAWN).length) fail('SELF-CHECK', `DRAWER: the drawer's present words fail: ${retiredIn(DRAWN).join('; ')}`);
@@ -972,17 +979,23 @@ for (const doc of READER_DOCS) {
 
 // LLMS (#4537) — `docs/public/llms.txt` is the index an agent reads first, so it links everything the docs offer: every
 // page `docs/public/index.html` links, and every data file under `docs/public/reference/`. ORACLES: the page's own hrefs
-// and git's file list. SUBJECT: llms.txt's links. A guide's `.html` address is its `.md` file, and a folder is its index.
+// and git's file list. SUBJECT: llms.txt's links. A drawn page's `.html`
+// address (a guide, a release note, a report) is its `.md` file, and a folder is its index.
 const llmsText = readFileSync(join(ROOT, 'docs/public/llms.txt'), 'utf8');
 const llmsLinks = new Set([...llmsText.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]));
 const indexPages = [...new Set([...readFileSync(join(ROOT, 'docs/public/index.html'), 'utf8').matchAll(/href="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]))]
   .filter((h) => !/^[a-z]+:/i.test(h) && !/\.css$/.test(h) && h !== './' && h !== 'llms.txt')
-  .map((h) => (h.endsWith('/') ? `${h}index.html` : h.replace(/^(guides\/.+)\.html$/, '$1.md')));
+  .map((h) => (h.endsWith('/') ? `${h}index.html` : h.replace(/^((?:guides|releases|reports)\/.+)\.html$/, '$1.md')));
 const referenceFiles = [...tracked].filter((f) => f.startsWith('docs/public/reference/')).map((f) => f.slice('docs/public/'.length));
 if (indexPages.length < 10 || referenceFiles.length < 2) fail('LLMS', `read ${indexPages.length} page link(s) from docs/public/index.html and ${referenceFiles.length} reference file(s), expected 10 and 2 or more, so this arm checked almost nothing`);
 for (const p of indexPages) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/index.html links ${p}, and docs/public/llms.txt does not. An agent starts there and never finds the page: add it.`);
 for (const p of referenceFiles) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/${p} ships, and docs/public/llms.txt does not link it: add it.`);
-for (const l of llmsLinks) if (!/^[a-z]+:/i.test(l) && !tracked.has(`docs/public/${l}`)) fail('LLMS', `docs/public/llms.txt links ${l}, which is not a file under docs/public.`);
+/** The token pages (#5983), drawn from the emission. */
+const TOKEN_PAGES = ['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`);
+/** A component page isn't a file (#5983): the site draws `components/<id>.html`, and serves `<id>.md`, from the engine's
+ *  markdown for a component. The index stands for the folder. */
+const isComponentPage = (l: string): boolean => { const id = /^components\/([a-z][\w-]*)\.(?:html|md)$/.exec(l)?.[1]; return id !== undefined && (id === 'index' ? l.endsWith('.html') : tracked.has(`packages/engine/out/components/${id}.md`)); };
+for (const l of llmsLinks) if (!/^[a-z]+:/i.test(l) && !tracked.has(`docs/public/${l}`) && !isComponentPage(l) && !TOKEN_PAGES.includes(l)) fail('LLMS', `docs/public/llms.txt links ${l}, which is not a file under docs/public.`);
 
 if (!areaMentions) fail('AREA', 'no guide names a rail area as the rail draws it, so the guides were not read for this arm');
 

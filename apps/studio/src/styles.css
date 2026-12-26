@@ -106,20 +106,11 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-fo
 
 #app{max-width:1200px;margin:0 auto;padding:0 40px 120px}
 
-/* First-run start screen */
-.start-hex{width:108px;padding:8px 10px;border:1px solid var(--line2);border-radius:var(--r-xs);font:inherit;font-variant-numeric:tabular-nums;background:var(--paper);color:var(--ink)}
-.start-go{margin-left:auto;padding:9px 16px;border:none;border-radius:var(--r-sm);background:var(--ink);color:#fff;font:inherit;font-size:13px;font-weight:560;cursor:pointer}
-.start-go:hover{background:#000}
-
-.chrome{position:sticky;top:0;z-index:20;background:var(--paper)}
 /* The product mark (#3164, Q3164.1 A): the same four hues lifted to OKLCH L 0.62, each stop 3:1 or more on both chrome grounds. */
 .logo{width:18px;height:18px;border-radius:var(--r-xs);background:conic-gradient(from 210deg,#7e6cf7,#0391c9,#00a22b,#e6443d,#7e6cf7)}
 
 /* The detail row moved to the Activity drawer in UI redesign S1.4 and takes the chrome's .p3-detail
    there (chrome.css), so its legacy rule went with it. */
-
-.start-file{display:none}
-.start-upload{display:inline-flex;align-items:center;gap:6px}
 
 /* Each primitive section pairs its control card (left) with the ramps it drives (right),
    so a change to the card is always visible in the palette beside it (#158). */
@@ -140,65 +131,18 @@ body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-fo
    which only holds while every control happens to be the same height. Aligning the two ROWS is
    height-independent. Row 2 is minmax(33px,auto) -- at least as tall as the tallest control
    (select 33, range 32) so the controls share a band, and free to grow so a taller control on any
-   other surface using pfield is never clipped.
-   HISTORY, because the trap it names is closed rather than still lurking: this field's range input
-   used to be minted as `range psl-range`, and .range -- an unrelated knob-slider rule further down --
-   reached it with margin-top:10px, inflating grid row 2 to 44px, making the field 66px and sending
-   the control mid-line 25.6px off. Two passes at the alignment "failed" while looking correct in the
-   stylesheet, because it was never an alignment problem. It was neutralized here by out-specifying
-   the single-class original, and #516 removed the equivalent .slider{margin-top:16px} outright.
-   #770 removed the cause instead: the input is minted `psl-range` and nothing else, and the scope
-   law makes a bare .range unable to reach it at all. The margin:0 below is now inert and kept only
-   so the rule states this element's full box in one place. */
+   other surface using pfield is never clipped. */
 .pfield{display:grid;grid-template-rows:auto minmax(33px,auto);gap:7px}
 .pfield > :nth-child(2){align-self:center}
-.pfield.r{margin-left:auto;justify-items:end}
 .pfk{font-size:9.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--faint)}
-.panchor{display:inline-flex;align-items:center;height:31px;padding:0 11px;border:1px solid var(--line2);border-radius:var(--r-xs);background:var(--paper);font-size:13px;color:var(--ink)}
-.panchor.dia::before{content:"◆";color:var(--ink2);font-size:9px;margin-right:6px}
-.panchor.none,.panchor.note{color:var(--muted)}
-.pfield.slider .psl-range{width:150px;accent-color:var(--ink);height:32px;margin:0}
-.pfield.slider.ro{opacity:.5}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
-
 /* Native color inputs: strip the browser's swatch inset so the color fills the whole control (no white gutter). */
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 input[type=color]::-webkit-color-swatch{border:none;border-radius:inherit}
 input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
-.rx{width:28px;height:28px;flex:none;border:1px solid var(--line2);background:var(--panel);border-radius:var(--r-xs);color:var(--faint);cursor:pointer;font-size:15px;line-height:1}
-.rx:hover{background:#fdecec;color:#a12;border-color:#f2c6c6}
-
-/* `.range` stood here — the knob-slider rule whose margin-top:10px reached the palette row's
-   `psl-range` and cost three passes at the wrong problem (#464, see .pfield above). #770 removed its
-   last consumer, so the rule has no elements left; deleted rather than left as an unreferenced name
-   the scope law would then hand to whoever wanted a component called `range`. The knob-context
-   sliders are styled by `.knob input[type=range]`, which is where they always actually came from. */
-
-.band{margin-bottom:16px}
-.band:last-child{margin-bottom:0}
-.strip{display:flex;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line2)}
-.sw{flex:1;height:72px;position:relative}
-.sw.is-anchor::after{content:"";position:absolute;inset:0;border:2.5px solid var(--ink);border-radius:2px;pointer-events:none}
-/* min-width:0 overrides the flex-item default (min-width:auto, i.e. "never shrink below my content's
-   min-content size") — without it, ten unbreakable hex strings like "#e2e2e2" set a floor under .lab
-   that flex:1 cannot shrink past, and the row pushes the page wider rather than yielding.
-   That floor is what #334's overflow actually was: not specific to the 901-919px band, just most
-   visible there because the @container rule below still had headroom above it. */
-.lab{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:0 6px}
-/* The same padding tier as the #315 media query below (512px) — evaluated against the
-   .pramp-wrap container's own width instead of the viewport, so the 901px sidebar transition lands in
-   the tier its available space actually calls for. */
-@container(max-width:512px){.lab{padding:0 3px}}
-
 .sub-lab{margin:34px 0 12px}
 .sub-lab:first-child{margin-top:8px}
 .sub-t{font-size:12.5px;font-weight:680;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin:0}
 
-/* Segmented chips (#1675): a native radio group. The radio covers its chip, unpainted, so the chip's
-   box is the hit box (>= 24px tall, WCAG 2.5.8) and a click anywhere on it checks the radio. The
-   selected chip is filled, bold and check-marked, so the state is not carried by color alone; focus
-   is an offset ring, a different shape from the selected fill. Chips wrap on a narrow panel. */
-.chips{border:0;margin:0;padding:0;min-width:0}
 /* #305 tint read-out — the tint color at full opacity beside the same color at a mid-ramp 12%.
    The checkerboard under the 12% chip is what makes a translucent near-black legible as translucent;
    on a flat panel it would just read as a slightly different flat gray. */
@@ -221,17 +165,17 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 /* Shadow and typography values are long single-line strings in a table whose Token column is narrow and
    whose row has slack to spare. Let the value column take that slack and wrap, so the exhaustive dump
    is actually exhaustive — the title attribute was carrying content the view is supposed to SHOW. */
-.toktable td.mcol .tok-hexv{white-space:normal;word-break:break-word}
+.toktable td.mcol .tok-hexv{white-space:normal;overflow-wrap:break-word}
+/* #5484: in the narrow panel a token name wraps after its dots, so its value stays in the box. Wider, it keeps one line. */
+.toktable td.pair wbr{display:none}
+.p3-frame[data-w="narrow"] .toktable td.pair{white-space:normal;overflow-wrap:break-word}
+.p3-frame[data-w="narrow"] .toktable td.pair wbr{display:inline}
 .toktable td.pair{white-space:nowrap;width:1%}
 .sh-list{display:flex;flex-wrap:wrap;gap:28px;border-radius:var(--r-sm);padding:24px 20px;background:var(--paper);margin-top:14px}
 .sh-cell .tpill{margin-top:2px}
 .sh-cell{display:flex;flex-direction:column;align-items:center;gap:10px}
 .sh-card{width:64px;height:64px;border-radius:10px;background:#fff}
 .sh-lab{font-size:11.5px;color:#5b6472}
-/* Top clearance as PADDING, matching .prow's padding:20px 0 6px — the convention every other
-   palSection follows, since .psec-d carries no bottom margin and the next element owns the gap.
-   The old margin:-4px pulled the row UP by more than .psec-d's entire 4px top margin, so the
-   select sat tighter to the description than a plain 0-margin element would have. */
 /* Duration ramp / easing set / springs — read-only tiers. Reuse .ctable (the dense read-only table
    component) rather than minting a fourth table style; the Layout pass just retired a third one. */
 .mo-ramp{margin-top:10px}
@@ -255,7 +199,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 /* Card pills WRAP rather than elide. Six curves in one row makes a ~123px card, and
    motion.easing.expressive needs ~225px — no column width fixes that, so the label takes a second
    line. tokenPillWrapping's <wbr> keeps the break on a dot. (Same call as the Preview gallery's card pills.) */
-.mo-ez-card .tpill,.mo-spring-card .tpill,.mo-ms-chip .tpill,.mo-colmeta .tpill{white-space:normal;overflow:visible;direction:ltr;word-break:break-word;max-width:100%}
+.mo-ez-card .tpill,.mo-spring-card .tpill,.mo-ms-chip .tpill{white-space:normal;overflow:visible;direction:ltr;word-break:break-word;max-width:100%}
 .mo-ez-name{font-size:13px;font-weight:640;color:var(--ink)}
 .mo-ez-bez{font-size:10.5px;color:var(--faint)}
 .mo-spring-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin-top:8px}
@@ -263,24 +207,12 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-spring-nums{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
 .mo-toolbar{display:flex;justify-content:flex-end;margin:0 0 4px;padding-top:20px}
 .mo-slowmo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
-.mo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:14px 0 2px}
-@media(max-width:760px){.mo-grid{grid-template-columns:repeat(2,1fr)}}
-/* #5286 (owner decision Q5286.1 A, 2026-12-17, extending 4186.2 A): the Transitions grid stacks to one column where two
-   columns can't hold its pills' widest segment, read from the specimen ground's width. At the plugin's 380 floor the ground
-   leaves 160px, and two 70px columns broke "transition" inside the word. Two columns need 204px (measured, prism3 example);
-   the threshold leaves room for CI's wider Linux face and is rounded up. */
-@container sg-ground (max-width:239px){.mo-grid{grid-template-columns:minmax(0,1fr)}}
-.mo-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mo-stage{position:relative;aspect-ratio:1;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .mo-stage-svg{position:absolute;inset:0;width:100%;height:100%}
 .mo-stage-axis{stroke:var(--line2);stroke-width:1.5}
 .mo-stage-line{stroke:var(--line2);stroke-width:2.5;stroke-linecap:round}
-.mo-dot{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--ink);left:11.364%;top:88.636%;transform:translate(-50%,-50%);animation-iteration-count:1;animation-fill-mode:both}
 @keyframes mo-trace-x{from{left:11.364%}to{left:88.636%}}
 @keyframes mo-trace-y{from{top:88.636%}to{top:11.364%}}
-.mo-colmeta{display:flex;flex-direction:column;gap:4px}
-.mo-colname{font-size:13px;font-weight:700}
-.mo-meta{font-size:11.5px;color:var(--faint)}
 /* #555 — --faint is already tuned to the AA floor on --paper (#355); fading it further with
    opacity multiplies its already-floor ratio down below the gate (measured 3.12:1 rendered),
    invisible to lint:contrast because the gate checks the token value, not the composited render.
@@ -306,15 +238,15 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .dm-block .mo-toolbar{justify-content:flex-start;align-items:center;gap:14px;padding-top:0;margin:0 0 6px}
 /* #4571 PR 3: the motion stage. The scene is a small page; each element's two looks and its transition are inline,
    from the preset its track names (preview/sections/motion-stage.ts). These rules are layout only, never a timing. */
-.mo-toolbar .p3-mo-preset{min-width:min(120px,100%)}
 /* #5286: in a narrow ground (the plugin's 380 floor leaves it about 160px), a speed or preset control wraps its label and
    select onto two lines. Only there: on a wide ground the toolbar keeps the control on one line, with Play on the select's
    middle (#4188). */
 @container sg-ground (max-width:319px){
   .mo-slowmo{flex-wrap:wrap;max-width:100%;min-width:0}
 }
-.dm-block .mo-toolbar:has(.p3-mo-preset){flex-wrap:wrap}
 .mo-toolbar .mo-slowmo{white-space:nowrap}
+/* A menu beside its name is as wide as its words, not the row. */
+.sg-surfrow>.p3-selwrap{flex:0 1 auto}
 .mo-usedby{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}
 .mo-usedby-lab{font-size:12px;color:var(--faint);margin-right:var(--p3-space-200)}
 .mo-usedby-none{font-size:12px;color:var(--muted)}
@@ -379,11 +311,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
   .mo-tl-row>.mo-tl-lane{grid-column:1/-1;grid-row:2}
   .mo-tl-row{margin-bottom:4px}
   .mo-tl-ms{white-space:normal;text-align:right}
-  .mo-track>.mo-slowmo{flex-basis:100%}
-  .mo-track-ask>.p3-btn{max-width:100%;white-space:normal;text-align:left}
 }
-.mo-track .mo-slowmo{flex-wrap:wrap;max-width:100%;min-width:0}
-.mo-track .mo-slowmo>select.p3-select{width:auto;max-width:100%;min-width:0}
 .mo-side-cap{font-size:12px;font-weight:640;color:var(--ink2);margin:0 0 6px}
 .mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
 /* #4693: the Loops row. Each loop beside its reduced substitute; the animation is inline, set only by Play. */
@@ -398,16 +326,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-loop-seg{position:absolute;left:0;top:0;width:30%;height:100%;border-radius:2px}
 @keyframes mo-loop-turn{to{transform:rotate(1turn)}}
 @keyframes mo-loop-sweep{from{transform:translateX(-100%)}to{transform:translateX(333.33%)}}
-/* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
-.mo-tl-edit{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
-.mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
-.mo-tl-edit[aria-expanded=true]{color:var(--ink);text-decoration-style:solid}
-.mo-tl-bar{cursor:pointer}
-.mo-track{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-sm)}
-.mo-track>.mo-side-cap,.mo-track>.dm-desc,.mo-track-ask{flex-basis:100%;margin:0}
-.mo-track-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.mo-track .mo-track-num{width:72px;padding:0 8px;cursor:text}
-.mo-track-ask:empty{display:none}
 .dm-block .mo-slowmo{color:var(--ink2)}
 .mo-ramp-dur{min-width:150px}
 .mo-bar{display:block;height:6px;margin-top:4px;border-radius:3px;background:var(--ink2)}
@@ -420,7 +338,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-sweep-loop{flex:none;width:18px;height:4px;margin:9px 0 0;border-radius:2px;background:linear-gradient(90deg,var(--line2) 30%,var(--ink) 30% 60%,var(--line2) 60%)}
 .mo-ez-roles{display:flex;flex-wrap:wrap;gap:4px}
 .mo-ez-role{font-size:10.5px;line-height:1.4;padding:1px 6px;border:1px solid var(--line2);border-radius:999px;color:var(--ink2)}
-.dm-block .mo-ramp-note,.dm-block .mo-meta,.dm-block .mo-ez-bez,.dm-block .mo-spring-nums{color:var(--ink2)}
+.dm-block .mo-ramp-note,.dm-block .mo-ez-bez,.dm-block .mo-spring-nums{color:var(--ink2)}
 /* #1667 button-layout specimen. Since UI redesign S8.2 the buttons are drawn in the brand's action colors (set
    inline, G7) directly on the section's ground, the brand's page; `--ink`/`--panel` below are only the fallback.
    `.btnl-pinned` is Locked to edges: the icon is out of flow at the visual padding, and the button pads that side
@@ -769,7 +687,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 /* minmax(0,1fr), not a bare 1fr — a grid item's automatic minimum is min-content, so a bare
    1fr track never clamps and the widest child drags the whole column past the viewport.
    The desktop rule above already uses the idiom; the collapse override had lost it (#144). */
-@media(max-width:900px){.pfield.r{margin-left:0}}
 /* Narrow viewports (#144). The plugin iframe runs this same UI, so its window lands here:
    gutters, hero and chrome all shrink, and nothing is allowed to overflow horizontally. */
 /* The bar's dropdowns are anchored right:0 to their wrapper, which is only safe while the wrapper
@@ -782,7 +699,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    edge and hung 9px off at 360px. Dropping the wrappers to static makes the actions row itself the
    containing block, so both panels align to the row's right edge — the one edge that is always
    flush with the viewport gutter, whatever the buttons ahead of them are doing. */
-@media(max-width:640px){#app{padding:0 16px 72px}.lab{padding:0 3px}}
+@media(max-width:640px){#app{padding:0 16px 72px}}
 
 /* The contrast + breakpoint tables have more columns than 456px can hold, and neither shrinks:
    ly-table pushed the page 57px, ctable was silently clipped by an ancestor (worse — the cells

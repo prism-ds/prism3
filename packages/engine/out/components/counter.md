@@ -67,7 +67,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 - **Focus:** While the value has keyboard focus, outline draws the 2px focus edge in place of its edge, in the focus color, from the outer edge at the row's radius, with no ring and no gap, and the row keeps its size; ghost draws the shared focus ring 2px outside the buttons. The buttons never take focus from the keyboard, so they draw no ring of their own.
 - **Screen readers:** spinbutton (the value), with two buttons outside the Tab order
 
-  The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the name includes the item. At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left.
+  The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the value's name, each button's name and the announcement include the item ("Quantity, Trail runner"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left.
 
 ### WCAG
 
@@ -101,7 +101,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `field-label`, `flush-icon-button-neutral`, `focus-ring`, `field-message`
+- **Built from:** `field-label`, `flush-icon-button`, `focus-ring`, `field-message`
 - **Instead, consider:** `select`, `segmented-control`, `text-field`
 - **Often used with:** `button`
 - **Replaces:**
@@ -134,13 +134,13 @@ Write to the length given; past it, the last column says what the component does
 | `decrementLabel` | string | — | no | The minus button's accessible name. Defaults to "Decrease" followed by the label, such as "Decrease quantity". In a list of line items, include the item: "Decrease quantity, Trail runner". |
 | `incrementLabel` | string | — | no | The plus button's accessible name. Defaults to "Increase" followed by the label. In a list of line items, include the item. |
 | `name` | string | — | no | The form field name: a hidden input carries the value when the counter sits in a form. |
-| `disabled` | boolean | `false` | no | Disables the whole counter: the value leaves the Tab order and both buttons are disabled. |
+| `disabled` | boolean | `false` | no | Disables the whole counter: the value takes aria-disabled="true" and leaves the Tab order, and both buttons are disabled. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 18 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -367,8 +367,8 @@ Keyed by `appearance`, `state`.
 ### Nesting and properties
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
-- `container/control/decrement` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
-- `container/control/increment` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/decrement` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
+- `container/control/increment` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`; `appearance=outline` takes `shape=flush`, `appearance=ghost` takes `shape=round`, `state=disabled` takes `state=disabled`; follows `size`; exposes `state`
 - `container/message` nests `field-message` at `status=default`
 - `container/control/focusRing` nests `focus-ring` at `surface=default`
 

@@ -425,7 +425,9 @@
     },
     "members": 6,
     "properties": {
-      "items": "SLOT"
+      "description": "BOOLEAN",
+      "items": "SLOT",
+      "↳ description text": "TEXT"
     }
   },
   "checkbox-row": {
@@ -445,6 +447,69 @@
       "description": "BOOLEAN",
       "label": "TEXT",
       "↳ description text": "TEXT"
+    }
+  },
+  "choice-tile": {
+    "axes": {
+      "indicator": [
+        "checkbox",
+        "radio"
+      ],
+      "selection": [
+        "checked",
+        "unchecked"
+      ],
+      "size": [
+        "large",
+        "medium",
+        "small"
+      ],
+      "state": [
+        "disabled",
+        "focus-visible",
+        "hover",
+        "pressed",
+        "rest"
+      ],
+      "status": [
+        "default",
+        "error"
+      ]
+    },
+    "members": 120,
+    "properties": {
+      "description": "BOOLEAN",
+      "icon": "BOOLEAN",
+      "label": "TEXT",
+      "↳ description text": "TEXT",
+      "↳ swap icon": "INSTANCE_SWAP"
+    }
+  },
+  "choice-tile-group": {
+    "axes": {
+      "columns": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "selection mode": [
+        "multiple",
+        "single"
+      ],
+      "size": [
+        "large",
+        "medium",
+        "small"
+      ],
+      "status": [
+        "default",
+        "error"
+      ]
+    },
+    "members": 48,
+    "properties": {
+      "items": "SLOT"
     }
   },
   "code-input": {
@@ -643,65 +708,13 @@
       "surface": [
         "default",
         "inverse"
+      ],
+      "tone": [
+        "neutral",
+        "primary"
       ]
     },
-    "members": 60,
-    "properties": {
-      "swap icon": "INSTANCE_SWAP"
-    }
-  },
-  "flush-icon-button-destructive": {
-    "axes": {
-      "shape": [
-        "flush",
-        "round"
-      ],
-      "size": [
-        "large",
-        "medium",
-        "small"
-      ],
-      "state": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "pressed",
-        "rest"
-      ],
-      "surface": [
-        "default",
-        "inverse"
-      ]
-    },
-    "members": 60,
-    "properties": {
-      "swap icon": "INSTANCE_SWAP"
-    }
-  },
-  "flush-icon-button-neutral": {
-    "axes": {
-      "shape": [
-        "flush",
-        "round"
-      ],
-      "size": [
-        "large",
-        "medium",
-        "small"
-      ],
-      "state": [
-        "disabled",
-        "focus-visible",
-        "hover",
-        "pressed",
-        "rest"
-      ],
-      "surface": [
-        "default",
-        "inverse"
-      ]
-    },
-    "members": 60,
+    "members": 120,
     "properties": {
       "swap icon": "INSTANCE_SWAP"
     }
@@ -1363,7 +1376,9 @@
     },
     "members": 6,
     "properties": {
-      "items": "SLOT"
+      "description": "BOOLEAN",
+      "items": "SLOT",
+      "↳ description text": "TEXT"
     }
   },
   "radio-row": {

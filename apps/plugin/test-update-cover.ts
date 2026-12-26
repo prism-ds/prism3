@@ -77,12 +77,14 @@ const posted: any[] = [];
 const brand = Object.values(exampleBrands as Record<string, unknown>)[0] as BrandInput;
 const plans = componentDefs.flatMap((d) => [d, materializeForBrand(d, brand)]).flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
 // No opt-out: the strict host (#3215). `page` is the current page, where the shim's own `currentPage` appends.
-const shim = makeShim({
+/** The shim's options, which it reads at each call, so a run can refuse the saved version (#6016). */
+const opts = {
   vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true } as Parameters<typeof makeShim>[0] & object;
+const shim = makeShim(opts) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
 const sharedData = new Map<string, string>();
@@ -114,6 +116,8 @@ Object.assign(shim, {
   getLocalPaintStylesAsync: empty,
   getLocalGridStylesAsync: empty,
 });
+// No collections, as a file with no theme: the style-guide tables are read from them (#6134).
+(shim.variables as unknown as Record<string, unknown>).getLocalVariableCollectionsAsync = empty;
 const g = globalThis as Record<string, unknown>;
 g.figma = shim; g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-11-02T00:00:00Z tree-test0000';
 const log = console.log;
@@ -219,6 +223,56 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   ok(frameOn('Cover') && frameOn('About this library'),
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
   ok(await rowOf() === null, '#5415 drawn: once the cover is drawn, its row goes');
+}
+
+/* ── 2b. part of it refused (#6016) ───────────────────────────────────────────────────────────────────────────── */
+{
+  // The Cover page refuses every new frame, so neither the cover nor About this library is drawn. Then it refuses the version a set
+  // on a former page is moved under. Expected headlines are DRAFT words typed here. Mutations, each failing by name:
+  // `refused` left off the cover's catch in `finishAbout` → `#6016 cover`; `framesClause` dropped → `#6016 cover`; `partly`
+  // always false → `#6016 setup, sets` and `#6016 setup, cover`; `completed` dropped → both.
+  const off = (name: string): void => { const p = coverPage()!; const i = p.children.findIndex((n) => n.name === name); if (i >= 0) p.children.splice(i, 1); };
+  off('Cover');
+  const cp = coverPage()!, put = cp.appendChild, seat = cp.insertChild;
+  let refuseFrames = false;
+  const no = (): never => { throw new Error('in appendChild: refused'); };
+  cp.appendChild = (c) => (refuseFrames ? no() : put.call(cp, c));
+  cp.insertChild = (i, c) => (refuseFrames ? no() : seat.call(cp, i, c));
+  await rowOf();
+  refuseFrames = true;
+  const run = await coverRun();
+  refuseFrames = false;
+  ok(run?.ok === false && run.completed === true && run.headline === '⚠ Cover not drawn' && (run.causes ?? []).some((c: any) => c.kind === 'warn' && /Cover: not updated, Figma refused the write/.test(c.reasons.join())) && !frameOn('Cover'),
+    `#6016 cover: a refused cover is a warning with its cause, never "already up to date" (${said(run)}, ${JSON.stringify(run?.causes)})`);
+  ok(await rowOf() === 'missing', '#6016 cover, still due: its row is listed again');
+  refuseFrames = true;
+  const sc = await send({ type: 'file-setup' }, ['file-setup-result']);
+  refuseFrames = false;
+  ok(sc?.ok === false && sc.completed === true && sc.headline === '⚠ file partly set up' && /Figma refused the write/.test(sc.summary), `#6016 setup, cover: so is one Set up file couldn't draw, and the setup still completes (${said(sc)})`);
+  const again = await coverRun();
+  ok(again?.ok === true && frameOn('Cover'), `#6016 cover, repaired: the next run draws it (${said(again)})`);
+  // About this library alone (mutation: `refused` left off its catch in `finishAbout` → `#6016 about`).
+  off('About this library');
+  refuseFrames = true;
+  const ab = await coverRun();
+  refuseFrames = false;
+  ok(ab?.ok === false && ab.completed === true && ab.headline === '⚠ About this library not drawn' && (ab.causes ?? []).some((c: any) => c.kind === 'warn' && /Figma refused the write/.test(c.reasons.join())) && !frameOn('About this library'),
+    `#6016 about: a refused About this library is a warning with its cause too (${said(ab)}, ${JSON.stringify(ab?.causes)})`);
+  const ab2 = await coverRun();
+  ok(ab2?.ok === true && frameOn('About this library'), `#6016 about, repaired: the next run draws it (${said(ab2)})`);
+  // A set on a former page, Image under its old page (#4113).
+  const old = mkPage(false) as ShimPage; old.name = '↳ Image Placeholder'; old.parent = root; (root.children as unknown[]).push(old);
+  const built = await send({ type: 'build-components', def: 'image' }, ['component-result']);
+  const set = pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && n.name === 'image') as Node;
+  if (!set) throw new Error(`premise: Image is built (${said(built)})`);
+  detach(set); (set as { parent?: unknown }).parent = old; old.children.push(set);
+  opts.refuseVersion = true;
+  const s1 = await send({ type: 'file-setup' }, ['file-setup-result']);
+  opts.refuseVersion = false;
+  ok(s1?.ok === false && s1.completed === true && s1.headline === '⚠ file partly set up' && /Sets not moved to their pages/.test(s1.summary) && set.parent === old,
+    `#6016 setup, sets: a version Figma refused leaves the set where it was, and the setup is a warning (${said(s1)})`);
+  const s2 = await send({ type: 'file-setup' }, ['file-setup-result']);
+  ok(s2?.ok === true && s2.headline === '✓ file set up' && set.parent !== old, `#6016 setup, repaired: with the version saved, the set moves and the setup is ✓ (${said(s2)})`);
 }
 
 /* ── 3. a file an older version set up, and an agent ──────────────────────────────────────────────────────────── */

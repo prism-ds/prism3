@@ -156,7 +156,7 @@ export const radioRow: ComponentDef = {
     { name: 'description', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat.' },
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'Set by the Radio group, never by one radio alone: the group passes its validation status to every option, and error draws the danger ring on each. A consumer sets validation on the group, not here.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested control takes its disabled skin and the label dims. Reserve for an option that does not apply in the current state.' },
-    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Restated for the caveat Checkbox.Row carries: <input type="radio"> has no working readonly, only disabled, so a genuinely read-only option needs aria-readonly plus a prevented change, or is better rendered as static text. Usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not.' },
+    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Restated for the caveat Checkbox.Row carries: <input type="radio"> has no working readonly, only disabled, and ARIA doesn\'t support aria-readonly on a radio. Set aria-readonly on the group and cancel each option\'s click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the row — the control-to-label gap, the row\'s minimum height, the label\'s type — and is passed through to the nested Radio.Control by follow, scaling the circle\'s diameter and the inner dot\'s.' },
   ],
 
@@ -512,7 +512,7 @@ export const radioRow: ComponentDef = {
   content: {
     labelPattern: 'Parallel, mutually exclusive, scannable — the same grammatical shape across the set, brief, sentence case, no terminal punctuation, and no overlap that would let two options both apply. Long labels wrap rather than ellipsis-truncate, with the control centered within the first line-box so it stays on the first line rather than floating mid-paragraph. The group label names the decision or asks the question ("Shipping method", "How should we contact you?") and may be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.',
     errorPattern: 'Group-level and specific — "Select a preferred contact method", never "Invalid input" (SC 3.3.3). Never per-option: the group sets `status=error` on every option and shows the message once, under them.',
-    emptyPattern: 'A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data with no way back. If a "None" option would corrupt the data model, the choice belongs in a clearable Select instead.',
+    emptyPattern: 'A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data with no way back. If the data has no place for "None", save it as no answer.',
   },
 
   // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). Checkbox.Row's model: the label prop is rich content, and both texts wrap in code (#4473
@@ -531,6 +531,7 @@ export const radioRow: ComponentDef = {
       'Start empty to force a deliberate choice; pre-select only a genuinely safe default',
     ],
     implementation: [
+      'In a row with a description, point the input\'s `aria-labelledby` at the label text only, so the description is not read as part of the name',
       'Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step',
       'On focus restore, focus the checked option rather than the first',
     ],

@@ -14,7 +14,7 @@
  * found in the front matter by name. A JavaScript error out of the engine (a `TypeError` on a missing key) names no
  * line, so it is never guessed at: a wrong line is worse than none.
  */
-import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors, withoutBlanks } from '@prism3/engine';
+import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors, withoutBlanks, assertBrandSettings, assertOverrideNames } from '@prism3/engine';
 import { studioMessage } from './floor-refusal';
 import { assertEngineTakes } from './engine-takes';
 
@@ -75,6 +75,14 @@ export const guardText = (brand: string, choice: string, n: number, saved = fals
   discard: n === 0 ? 'Replace brand' : n === 1 ? 'Discard 1 edit' : `Discard ${n} edits`,
 });
 
+/** #6160 (owner, 2026-12-24: A), DRAFT: the question when the file's saved brand can't be read. It was never on screen, so
+ *  Undo load can't bring it back, and only the next Update file writes over it. */
+export const unreadGuardText = (choice: string): GuardText => ({
+  title: `Replace this file's saved brand with ${choice}?`,
+  body: "This file's saved brand couldn't be read. The next Update file would write the new brand over it.",
+  discard: 'Replace brand',
+});
+
 // ---- design.md import --------------------------------------------------------------------------------
 
 /** An import refused: what to say, and the file line it is about, when one is known. */
@@ -109,28 +117,42 @@ export const errorLine = (text: string, message: string, internal: boolean): num
   const close = lines.findIndex((l, i) => i > 0 && l.trim() === '---');
   const end = close < 0 ? lines.length : close;
 
-  // A dotted path the message opens with ("surfaces.light.base: …"): each segment a key nested under the last, or
-  // the rest of the path inside a one-line `{ … }` on the line that opens it.
-  const path = /^([A-Za-z][\w-]*(?:\.[\w-]+)*)\s*:/.exec(message)?.[1];
+  // A path the message opens with ("surfaces.light.base: …", "gradients[0].stops[1].position: …"): each name a key nested
+  // under the last, each number an entry of the list there, or the rest of the path inside a one-line `{ … }`.
+  const path = /^([A-Za-z][\w-]*(?:\.[\w-]+|\[\d+\])*)\s*:/.exec(message)?.[1];
   if (path) {
-    let found: number | null = null;
-    let from = 1;
+    let found = -1;
     let indent = -1;
-    for (const seg of path.split('.')) {
-      let hit = -1;
-      for (let i = from; i < end; i++) {
+    const segs = path.match(/[\w-]+|\[\d+\]/g) ?? [];
+    for (let at = 0; at < segs.length;) {
+      const seg = segs[at], entry = seg.startsWith('[') ? Number(seg.slice(1, -1)) : null;
+      // A color's name is one key with dots in it (`text.primary:`), so a line's key may spell several names.
+      let used = 1;
+      let hit = -1, nth = -1, dash = -1;
+      // An entry's first key can sit on its own `- ` line, so a key's search starts there.
+      for (let i = found < 0 ? 1 : entry === null && /^\s*- /.test(lines[found]) ? found : found + 1; i < end; i++) {
         const raw = lines[i];
         if (!uncommented(raw).trim()) continue;
-        if (found !== null && indentOf(raw) <= indent) break;   // left the block the last segment opened
-        if (isKey(raw, seg) && (found !== null || indentOf(raw) === 0)) { hit = i; break; }
+        const item = /^\s*-(\s|$)/.test(raw);
+        if (i > found && found >= 0 && (indentOf(raw) < indent || (indentOf(raw) === indent && !(entry !== null && item)))) break;   // left the block
+        if (entry === null) {
+          if (found < 0 && indentOf(raw) !== 0) continue;
+          let n = segs.length - at;
+          while (n > 0 && !isKey(raw, segs.slice(at, at + n).join('.'))) n--;
+          if (n) { hit = i; used = n; break; }
+          continue;
+        }
+        if (dash < 0) dash = indentOf(raw);
+        if (item && indentOf(raw) === dash && ++nth === entry) { hit = i; break; }
       }
       if (hit < 0) break;
-      found = hit + 1;
+      at += used;
       indent = indentOf(lines[hit]);
-      from = hit + 1;
-      if (/\{/.test(uncommented(lines[hit]).split(':').slice(1).join(':'))) break;   // the rest is on this line
+      const flow = /[[{]/.test(uncommented(lines[hit]).replace(/^[^:{[]*:/, ''));   // the rest is on this line
+      found = hit;
+      if (flow) break;
     }
-    if (found !== null) return found;
+    if (found >= 0) return found + 1;
   }
 
   // A quoted name: first as a key, then as a whole word in a value.
@@ -171,8 +193,8 @@ const refusal = (text: string, e: unknown, prefix: string, input?: BrandInput, n
 };
 
 /** Engine acceptance IS the validation: parse the design.md, then confirm the engine builds it. Returns the
- *  BrandInput or an error; the working brand is never touched here. (The full schema validator is node-bound, so it
- *  cannot run in the studio; `brandTheme`'s guards cover the rest.)
+ *  BrandInput or an error; the working brand is never touched here. The CLI's schema check reads its
+ *  schema from disk, so Studio asks `assertBrandSettings` (#6059), which `test.ts` holds to the same schema.
  *
  *  Mirrors cli.ts's dialect detection (#556): a design.md may be ENGINE-NATIVE (front matter compiles 1:1 to
  *  BrandInput, `parseDesignMd`) or STANDARD (a flat `colors:` hex map, `parseStandardDesignMd` +
@@ -212,10 +234,12 @@ export const validateDesignMd = (text: string): ImportResult => {
   }
   input = storedInput(input);
 
-  // Asked as the store asks (`assertEngineTakes`: the theme, then `resolvePreview`): some refusals are made past
+  // #6059: first, that every setting in the brief is one Prism3 has, holding what it takes. The engine skips a name it doesn't
+  // know, so a brand from a later build still opens, which let a misspelled setting import and then do nothing.
+  // Then asked as the store asks (`assertEngineTakes`: the theme, then `resolvePreview`): some refusals are made past
   // `brandTheme` (the contrast floor's, #2227; the shadow mode-entry shape's, #4549), and a brief that passed here
   // would otherwise look loaded while the store held the previous brand.
-  try { assertEngineTakes(input); }
+  try { assertBrandSettings(input); assertOverrideNames(input); assertEngineTakes(input); }
   catch (e) { return refusal(text, e, 'This design.md loaded, but the engine refused it: ', input, IMPORT_NEXT_STEP); }
   return { input };
 };

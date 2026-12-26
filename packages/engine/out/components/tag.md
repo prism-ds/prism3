@@ -45,7 +45,7 @@ Shown on the default member: type `select`, selection `unselected`, size `medium
 
 Use a tag for something a user acts on in place. Use a select tag for a lightweight filter or choice the user toggles; use a dismissible tag for an applied filter they can remove, or a recipient or keyword entered into a field. Put tags in a group with at least 8px between them, and let the group own selection, arrow-key movement and focus after removal. If nobody acts on it, it is a badge; if it runs an action, it is a button.
 
-**In RTL.** The layout mirrors: the start edge is on the right.
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
@@ -102,7 +102,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
-| `label` | `text` | 1 words, at most 3 | `wrap`: wraps onto more lines |
+| `label` | `text` | 1 word, at most 3 | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -116,6 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 - Move focus to the next tag after a removal, else the previous one, else the group
 - Set `type="button"` on every button in it, so pressing a tag never submits the form around it
 - Set the height as a minimum, so the tag grows when its label wraps
@@ -142,7 +143,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 45 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

@@ -70,6 +70,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pack, unpack, componentFigma, runComponentEmit } from './src/mcp-steps';
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
+import { LEFT_OUT_KEY, PASTE_LEFT_KEY, readLeftOut } from './src/theme-left-out';
 import { readRecord, recordOf } from './src/theme-record';
 import { NS } from './src/persist-figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
@@ -138,7 +139,9 @@ const snapshot = (f: FileShim) => {
     const { id: _id, boundVariables, ...rest } = s;
     return { ...deep(rest), boundVariables: bound(boundVariables) };
   }).sort((a: any, b: any) => (a.name < b.name ? -1 : 1))]));
-  return { collections, variables, styles, root: f.rootRecord() };
+  // #6077: what the paste's scripts tell its last one, so those keys are the paste's alone. What a run left out is both's.
+  const root = Object.fromEntries(Object.entries(f.rootRecord()).filter(([k]) => !k.startsWith(`${NS}/${PASTE_LEFT_KEY}:`)));
+  return { collections, variables, styles, root };
 };
 type Snap = ReturnType<typeof snapshot>;
 const J = (x: unknown) => JSON.stringify(x);
@@ -306,6 +309,66 @@ await section('interrupted', async () => {
   ok(JSON.stringify(readRecord(root)) === JSON.stringify(recordOf(themePlans(second))), 'interrupted/record: a whole paste of brand B stamps the value record Apply Theme would, from its record scripts and persist');
 });
 
+/* ── what a paste leaves out (#6077), and a brand it can't store (#6168) ────────────────────────────────── */
+await section('left out', async () => {
+  // Expectations are Apply Theme's own record of the same run on a second file, and the recount's answer (`themeDue`).
+  // Mutations: the step's note not written → `missing font`, `refused/no print`, `threw`; the clean step's entry kept →
+  // `missing font/back`, `refused/rerun`; `run` not compared → `another paste`.
+  const [, [, input]] = PARITY;
+  const print = emissionOf(themePlans(input)), family = 'Clash Display', without = FACES.filter((f) => f.family !== family);
+  const due = (f: FileShim): boolean => themeDue(f.root as any, input, () => print);
+  const faces = (f: FileShim): string => J(readLeftOut(f.root as any).map((x) => `${x.family}|${x.style}|${x.stoodIn ?? ''}|${x.listed ?? ''}`).sort());
+  const steps = writes(input), last = steps[steps.length - 1]!;
+  ok(FACES.length > without.length && last.kind === 'persist', `left out: premise, the brand asks for ${family}, and the last script stores the brand`);
+
+  const A = fresh(), B = fresh();
+  A.faces = B.faces = without;
+  await runApplyTheme(input, A as any);
+  const res = await runAll(steps, B);
+  ok(res.some((r) => (r.skipped ?? []).length > 0) && faces(A) !== '[]' && faces(B) === faces(A), `left out/missing font: the paste keeps the faces it lacked, as Apply Theme does (plugin ${faces(A)}, paste ${faces(B)})`);
+  ok(!due(B) && !due(A), 'left out/missing font: a missing font alone leaves neither due, since running it again would change nothing');
+  const said = (res[res.length - 1] as any).leftOut as string[] | undefined;
+  ok(!!said?.length && said.every((l) => l.startsWith('text styles')), `left out/missing font: and the last step names the steps that skipped (${J(said)})`);
+  B.faces = FACES;
+  await runAll([...steps.filter((x) => said?.includes(x.label)), last], B);
+  ok(faces(B) === '[]' && !due(B), `left out/missing font, back: those steps run again with the font there, then the last, leave nothing (${faces(B)})`);
+
+  // One value the host refuses, for a reason that is no font: the paste goes on, and its last step stamps no print.
+  const C = fresh();
+  await runAll(steps, C);
+  const hit = C.vars.find((v: any) => /\/core\/font\/weight-role\/emphasis$/.test(v.name)) as any, write = hit.setValueForMode;
+  hit.setValueForMode = () => { throw new Error('in setValueForMode: no permission'); };
+  const refused = await runAll(steps, C);
+  hit.setValueForMode = write;
+  const bad = steps.filter((_, i) => !refused[i]!.ok);
+  ok(bad.length === 1 && due(C) && !C.root.getSharedPluginData(NS, EMISSION_KEY) && readRecord(C.root as any) === null && J((refused[refused.length - 1] as any).leftOut) === J(bad.map((x) => x.label)),
+    `left out/refused: after a refused value Theme is due, though every later script ran (${bad.map((x) => x.label).join(', ')}; ${J((refused[refused.length - 1] as any).leftOut)})`);
+  await runAll([...bad, last], C);
+  ok(!due(C) && JSON.stringify(readRecord(C.root as any)) === JSON.stringify(recordOf(themePlans(input))), 'left out/refused, rerun: that step again, then the last, and nothing is due');
+
+  // A step that threw part-way, passed over by an agent that ran on.
+  const at = steps.findIndex((x) => x.label.startsWith('float create')), vars = C.variables as any, real = vars.getLocalVariablesAsync;
+  let threw: StepReport | null = null;
+  for (const [i, x] of steps.entries()) {
+    if (i === at) vars.getLocalVariablesAsync = async () => { throw new Error('in getLocalVariablesAsync: the host stopped'); };
+    const r = await runScript(x.js, C);
+    if (i === at) { vars.getLocalVariablesAsync = real; threw = r; }
+  }
+  ok(!!threw?.threw && due(C), `left out/threw: a script that stopped part-way leaves Theme due (${threw?.threw})`);
+
+  // Another brand's paste over it starts clean: the first paste's record is not this one's.
+  const other = PARITY[0]![1];
+  await runAll(writes(other), C);
+  ok(!themeDue(C.root as any, other, () => emissionOf(themePlans(other))), 'left out/another paste: what an earlier paste left out is not this one\'s');
+
+  const icons = (n: number): BrandInput => ({ ...input, icons: { glyphs: Object.fromEntries(Array.from({ length: n }, (_, i) => [`mine-${i}`, { path: `M2 2h20v20H2z${'M4 4h2v2H4z'.repeat(90)}` }])) } }) as BrandInput;
+  const why = (b: BrandInput): string => { try { return `${themeScripts(b).length} scripts`; } catch (e) { return (e as Error).message; } };
+  const large = why(icons(150)), mid = why(icons(60));
+  ok(large.startsWith('This brand is 156 kB, and Figma stores at most 100 kB for it in a file.') && large.includes('Nothing was written.'), `too large/for the file: refused before there is a script, with its size (${large})`);
+  ok(mid.startsWith('This brand is too large for an agent to write:') && mid.includes('Nothing was written.'), `too large/for one script: so is one the file could hold and a script can't (${mid})`);
+  ok(/^\d+ scripts$/.test(why(icons(5))), `too large/control: a brand with 5 such icons is written (${why(icons(5))})`);
+});
+
 /* ── slicing: the file does not depend on where the plan is cut ────────────────────────────────────── */
 await section('slicing', async () => {
   // A real run cuts the float aliases into ONE script today, so the rule that every float alias script
@@ -322,10 +385,11 @@ await section('slicing', async () => {
   // grew the bundle every script carries, and the largest one-item script with it, past 30,000 less the slack. 31,500
   // since #4667: the code syntax write and its transport column grew the bundle again, the largest one-item script (a
   // color create row) to 30,992, past 31,000 less the slack. 32,000 since #4472: the color executor's lookup of a `brand`
-  // twin grew the color bundle past 31,500 less the slack.
-  const scripts = number(themeScripts(input, { sliceCeiling: 32_000 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
+  // twin grew the color bundle past 31,500 less the slack. 32,500 since #6077: every step says what it left out, about 400
+  // characters more a script.
+  const scripts = number(themeScripts(input, { sliceCeiling: 32_500 })).filter((s) => s.phase === 'preflight' || s.phase === 'theme');
   const floatAliasScripts = scripts.filter((s) => s.label.startsWith('float aliases')).length;
-  ok(floatAliasScripts >= 3, `slicing/${id}: a 32,000-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
+  ok(floatAliasScripts >= 3, `slicing/${id}: a 32,500-character slice ceiling cuts the float aliases into ${floatAliasScripts} scripts (${scripts.length} in all)`);
   const res = await runAll(scripts, B);
   ok(res.every((r) => r.ok), `slicing/${id}: every step of the finely-cut run is ok${res.filter((r) => !r.ok).slice(0, 2).map((r) => ` — ${r.label}: ${r.threw ?? J(r.misses).slice(0, 120)}`).join('')}`);
   for (const [name, pass, why] of arms(snapshot(A), snapshot(B), themePlans(input))) ok(pass, `slicing/${id}: ${name}${why}`);

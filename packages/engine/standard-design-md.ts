@@ -120,10 +120,13 @@ export const isStandardDesignMd = (std: StandardDesignMd): boolean =>
 // colours into anchors, derive the type families, and apply the optional x-prism3
 // levers. Pure; the caller owns validation + emit.
 
+const LETTERS: Readonly<Record<string, string>> = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i', ħ: 'h', ŋ: 'n' };
 /** Slug a brand `name` into an emit id (`Joe's Diner` → `joes-diner`, `Acme Corp` →
  *  `acme-corp`). The standard format carries no `id`; the engine needs one. */
 export const idFromName = (name: string): string =>
-  name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
+  // An accented letter keeps its letter (#6210): `Église` was `glise`. NFD splits off the accent; LETTERS holds the Latin
+  // letters it can't split.
+  name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, (c) => LETTERS[c] ?? c).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
 
 /** Which face each Prism3 CATEGORY draws from, read off a standard spec's per-token `fontFamily`.
  *
@@ -238,8 +241,13 @@ export const standardToBrandInput = (std: StandardDesignMd, id?: string): Standa
   const classification = classifyColors(std.colors);
   // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. DRAFT wording,
   // for the owner. Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
-  for (const [name, tok] of Object.entries(std.typography))
+  // #5822: a style that names no font takes the default; one whose name is blank is refused, in the words the brand's own
+  // `typography.families` uses (#4543).
+  for (const [name, tok] of Object.entries(std.typography)) {
     if (tok == null) throw new Error(`typography.${name}: the type style is empty; it takes a type style, such as { fontFamily: Inter, fontSize: 16px }`);
+    if (typeof tok === 'object' && 'fontFamily' in tok && !String(tok.fontFamily ?? '').trim())
+      throw new Error(`typography.${name}.fontFamily: the font name is blank. Name a font, such as Inter, or leave fontFamily out to use the default.`);
+  }
   const input: BrandInput = {
     id: id ?? idFromName(std.name),
     // #2892: the brief's name is the display name the library cover shows, not only the slug's source.

@@ -88,7 +88,7 @@ Use a slider for an approximate value, or a range, where seeing the position wit
 - 1.4.11 Non-text Contrast (the track, the selected part and the thumb target 3:1 against the page, and the selected part 3:1 against the track)
 - 1.4.1 Use of Color (the selected part is bounded by the thumbs, and the value text states it, so it is not told apart by color alone)
 - 2.4.7 Focus Visible / 2.4.13 Focus Appearance (the focus ring on the thumb, as intent)
-- 2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)
+- 2.5.7 Dragging Movements (a click on the rail moves a thumb without dragging)
 - 2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)
 - 3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)
@@ -144,9 +144,9 @@ Write to the length given; past it, the last column says what the component does
 | `onChangeEnd` | function | — | no | Called once when the pointer is released or a key step ends. Bind costly work here, such as a network filter, so a drag does not call it for every pixel. |
 | `min` | number | `0` | no | The lowest value. |
 | `max` | number | `100` | no | The highest value. |
-| `step` | number | `1` | no | The amount one arrow key or one snap moves. Every value is rounded to the nearest exact multiple of the step before onChange. |
+| `step` | number | `1` | no | The amount one arrow key or one snap moves. Before onChange, every value is rounded to the nearest step counted from min, and never goes past the last step at or below max. |
 | `largeStep` | number | — | no | The amount Page Up and Page Down move. Ten steps when not set. |
-| `minStepsBetweenThumbs` | number | `0` | no | For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other. |
+| `minStepsBetweenThumbs` | number | `0` | no | For a range, how many steps the two thumbs must stay apart. A thumb stops there and never crosses the other. When both share a value, a click below it moves the minimum and a click above it moves the maximum; a press on the stack waits for the first movement and takes the thumb that can go that way. |
 | `formatOptions` | Intl.NumberFormatOptions | — | no | How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb's aria-valuetext from one formatter, so what is seen and what is heard match. |
 | `thumbLabels` | [string, string] | — | no | For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required. |
 | `type` | enum: 'single' \| 'range' | `single` | no | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
@@ -154,21 +154,21 @@ Write to the length given; past it, the last column says what the component does
 | `showValue` | boolean | `true` | no | Shows the value text above the track. Turn it off only when the paired inputs show the value instead. |
 | `showMilestones` | boolean | `false` | no | Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position. |
 | `milestones` | Array\<number \| { value: number; label: string }> | — | no | The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled. |
-| `showInputs` | boolean | `false` | no | Shows paired number inputs under the track: one for a single value, "Minimum" and "Maximum" for a range. Typing moves the thumb; dragging updates the input. With inputs on, turn the value text off. |
+| `showInputs` | boolean | `false` | no | Shows paired number inputs under the track: one for a single value, "Minimum" and "Maximum" for a range. Typing moves the thumb once the entry is in range; dragging updates the input. Never rewrite the field while it has focus: an out-of-range entry stays and shows the error. With inputs on, turn the value text off. |
 | `helpText` | string \| node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the slider, in a field message. |
 | `showMessage` | boolean | `false` | no | Whether the field message is shown under the slider. Off by default; turn it on to show the help or error text. Never hides a message the slider needs: turn it on wherever there is help text or an error. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | error marks the slider invalid: the field message shows the error status and each thumb carries aria-invalid. A slider's own value is always in range, so an error comes from a paired input or from validation elsewhere in the form. |
 | `validationMessage` | string | — | no | The error text, shown in the field message and added to aria-describedby. Say what is wrong and how to fix it. |
 | `required` | boolean | `false` | no | Turns on the FieldLabel's required marker and adds "required" to each thumb's accessible name, such as "Price range, required". Sets no aria-required, which the slider role does not support. |
 | `disabled` | boolean | `false` | no | Takes the slider out of interaction and out of the form payload, and dims it. |
-| `readOnly` | boolean | `false` | no | The thumbs stay focusable and the value is still submitted, but it cannot change. Looks like rest. |
+| `readOnly` | boolean | `false` | no | The thumbs stay focusable and the value is still submitted, but it cannot change. Set aria-readonly="true", ignore keys and pointer in script, and say "Read only" in the help text, because it looks like rest. |
 | `name` | string | — | no | The form field name. A range submits two values. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

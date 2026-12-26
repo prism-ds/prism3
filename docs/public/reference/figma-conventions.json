@@ -3,7 +3,7 @@
   "generatedBy": "npx tsx packages/engine/emit-figma-conventions.ts",
   "checkedBy": "npx tsx packages/engine/emit-figma-conventions.ts --check",
   "pages": {
-    "rule": "The cover page comes first. Each section is a native page divider, then an empty header page named for the section, then its component pages. A component page's name starts with \"↳ \"; the cover and the section headers have no prefix.",
+    "rule": "The cover page comes first. Each section is a native page divider, then an empty header page named for the section, then its pages. The name of each page under a header starts with \"↳ \"; the cover and the section headers have no prefix.",
     "source": "apps/plugin/src/file-taxonomy.ts#export const TAXONOMY",
     "cover": "Cover",
     "prefix": "↳ ",
@@ -51,9 +51,7 @@
               "icon-button",
               "icon-button-destructive",
               "icon-button-neutral",
-              "flush-icon-button",
-              "flush-icon-button-destructive",
-              "flush-icon-button-neutral"
+              "flush-icon-button"
             ],
             "usagePanelLead": "icon-button"
           },
@@ -96,6 +94,14 @@
               "radio-group"
             ],
             "usagePanelLead": "radio-row"
+          },
+          {
+            "name": "↳ Choice tile",
+            "components": [
+              "choice-tile",
+              "choice-tile-group"
+            ],
+            "usagePanelLead": "choice-tile-group"
           },
           {
             "name": "↳ Switch",
@@ -392,7 +398,7 @@
       "source": "apps/plugin/src/file-taxonomy.ts#export const leafForDef"
     },
     "codeOnly": {
-      "rule": "An axis or state listed under a component's `codeOnly` exists in code and has no Figma variant; the component doc says why. Code-only props are named in the same doc, not here.",
+      "rule": "An axis or state listed under a component's `codeOnly` exists in code and has no Figma variant on that component. Code-only props are not listed here; the component doc lists all of its props.",
       "source": "packages/engine/component-schema.ts#codeOnly: CodeOnlyEntry[]"
     },
     "list": [
@@ -1188,7 +1194,7 @@
         "kind": "component set",
         "page": "↳ Icon button",
         "section": "Components",
-        "members": 60,
+        "members": 120,
         "variantProperties": [
           {
             "name": "shape",
@@ -1202,6 +1208,13 @@
             "values": [
               "default",
               "inverse"
+            ]
+          },
+          {
+            "name": "tone",
+            "values": [
+              "neutral",
+              "primary"
             ]
           },
           {
@@ -1236,118 +1249,6 @@
           ]
         },
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button.md"
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "name": "FlushIconButton.Destructive",
-        "figmaName": "flush-icon-button-destructive",
-        "kind": "component set",
-        "page": "↳ Icon button",
-        "section": "Components",
-        "members": 60,
-        "variantProperties": [
-          {
-            "name": "shape",
-            "values": [
-              "flush",
-              "round"
-            ]
-          },
-          {
-            "name": "surface",
-            "values": [
-              "default",
-              "inverse"
-            ]
-          },
-          {
-            "name": "size",
-            "values": [
-              "medium",
-              "small",
-              "large"
-            ]
-          },
-          {
-            "name": "state",
-            "values": [
-              "rest",
-              "hover",
-              "pressed",
-              "focus-visible",
-              "disabled"
-            ]
-          }
-        ],
-        "properties": [
-          {
-            "name": "swap icon",
-            "type": "INSTANCE_SWAP",
-            "swapTarget": "icon/placeholder"
-          }
-        ],
-        "codeOnly": {
-          "states": [
-            "inactive"
-          ]
-        },
-        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button-destructive.md"
-      },
-      {
-        "id": "flush-icon-button-neutral",
-        "name": "FlushIconButton.Neutral",
-        "figmaName": "flush-icon-button-neutral",
-        "kind": "component set",
-        "page": "↳ Icon button",
-        "section": "Components",
-        "members": 60,
-        "variantProperties": [
-          {
-            "name": "shape",
-            "values": [
-              "flush",
-              "round"
-            ]
-          },
-          {
-            "name": "surface",
-            "values": [
-              "default",
-              "inverse"
-            ]
-          },
-          {
-            "name": "size",
-            "values": [
-              "medium",
-              "small",
-              "large"
-            ]
-          },
-          {
-            "name": "state",
-            "values": [
-              "rest",
-              "hover",
-              "pressed",
-              "focus-visible",
-              "disabled"
-            ]
-          }
-        ],
-        "properties": [
-          {
-            "name": "swap icon",
-            "type": "INSTANCE_SWAP",
-            "swapTarget": "icon/placeholder"
-          }
-        ],
-        "codeOnly": {
-          "states": [
-            "inactive"
-          ]
-        },
-        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/flush-icon-button-neutral.md"
       },
       {
         "id": "toggle-button",
@@ -1835,7 +1736,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/checkbox-group.md"
       },
       {
@@ -1959,8 +1869,140 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/radio-group.md"
+      },
+      {
+        "id": "choice-tile",
+        "name": "ChoiceTile",
+        "figmaName": "choice-tile",
+        "kind": "component set",
+        "page": "↳ Choice tile",
+        "section": "Components",
+        "members": 120,
+        "variantProperties": [
+          {
+            "name": "selection",
+            "values": [
+              "unchecked",
+              "checked"
+            ]
+          },
+          {
+            "name": "indicator",
+            "values": [
+              "radio",
+              "checkbox"
+            ]
+          },
+          {
+            "name": "status",
+            "values": [
+              "default",
+              "error"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "small",
+              "large"
+            ]
+          },
+          {
+            "name": "state",
+            "values": [
+              "rest",
+              "hover",
+              "pressed",
+              "focus-visible",
+              "disabled"
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "label",
+            "type": "TEXT"
+          },
+          {
+            "name": "icon",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ swap icon",
+            "type": "INSTANCE_SWAP",
+            "swapTarget": "icon/placeholder"
+          },
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
+        "codeOnly": {
+          "states": [
+            "read-only"
+          ]
+        },
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile.md"
+      },
+      {
+        "id": "choice-tile-group",
+        "name": "ChoiceTile.Group",
+        "figmaName": "choice-tile-group",
+        "kind": "component set",
+        "page": "↳ Choice tile",
+        "section": "Components",
+        "members": 48,
+        "variantProperties": [
+          {
+            "name": "columns",
+            "values": [
+              "3",
+              "1",
+              "2",
+              "4"
+            ]
+          },
+          {
+            "name": "selection mode",
+            "values": [
+              "single",
+              "multiple"
+            ]
+          },
+          {
+            "name": "status",
+            "values": [
+              "default",
+              "error"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "small",
+              "large"
+            ]
+          }
+        ],
+        "properties": [],
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile-group.md"
       },
       {
         "id": "switch-control",
@@ -3075,7 +3117,7 @@
       },
       {
         "id": "_breadcrumb-separator",
-        "name": "BreadcrumbSeparator",
+        "name": "Breadcrumb.Separator",
         "figmaName": "_breadcrumb-separator",
         "kind": "component set",
         "private": true,
@@ -3096,7 +3138,7 @@
       },
       {
         "id": "breadcrumb-item",
-        "name": "BreadcrumbItem",
+        "name": "Breadcrumb.Item",
         "figmaName": "breadcrumb-item",
         "kind": "component set",
         "page": "↳ Breadcrumbs",
@@ -4279,7 +4321,7 @@
     ]
   },
   "icons": {
-    "rule": "Each glyph is its own component named \"icon/<glyph>\". A glyph inside another component is an instance of one of them; where a part wraps it in a frame, the instance's layer is named \"glyph\".",
+    "rule": "Each glyph is its own component named \"icon/<glyph>\". An icon inside another component is an instance of one of them; where a part wraps it in a frame, the instance's layer is named \"glyph\". A component's own drawings, such as the spinner's ring, are vectors in that component, not icons.",
     "source": "packages/engine/anatomy-figma.ts#export const iconComponentName",
     "namespace": "icon",
     "insetLayer": "glyph",
@@ -4351,7 +4393,7 @@
     ]
   },
   "nativeSlots": {
-    "rule": "A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part, with a leading ↳ where a switch shows the slot; the layer keeps the plain name. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma's defaults: no child limit, any content, default content shown.",
+    "rule": "A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part, with a leading ↳ where a switch shows the slot, and Figma names the slot's layer after the property, arrow included. What a slot holds by default, such as placeholder text or item instances, is there to be replaced. Text placed directly in a slot is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma's defaults: no child limit, any content, default content shown.",
     "source": "packages/engine/component-schema.ts#contentSlot?: true",
     "slots": [
       {
@@ -4374,6 +4416,16 @@
         },
         "preferred": [
           "radio-row"
+        ]
+      },
+      {
+        "component": "choice-tile-group",
+        "property": "items",
+        "settings": {
+          "minChildren": 1
+        },
+        "preferred": [
+          "choice-tile"
         ]
       },
       {
@@ -4682,6 +4734,8 @@
       "radio-control",
       "radio-row",
       "radio-group",
+      "choice-tile",
+      "choice-tile-group",
       "switch-control",
       "switch-row",
       "select",
@@ -4697,8 +4751,6 @@
       "_accordion-indicator",
       "accordion",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "list-item",
       "list",
       "segmented-control-segment",
@@ -4770,7 +4822,7 @@
       }
     ],
     "aboutFrame": {
-      "rule": "The Cover page carries one \"About this library\" frame beside the file's thumbnail: the engine and token contract versions, the date of the last Update, and what changed in the latest release. Every Update that writes redraws it. It carries shared plugin data under namespace \"prism3\", key \"about\", so a reader can skip it; a copy a designer edited is renamed \"About this library (edited)\" and loses the tag.",
+      "rule": "An Update draws one \"About this library\" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update redraws it when it saves a named version before changing sets or pages, or finds the frame missing or drawn for another engine or token contract; a run that stops part way leaves it. It carries shared plugin data under namespace \"prism3\", key \"about\", so a reader can skip it; a copy a designer edited is renamed \"About this library (edited)\" and loses the tag.",
       "name": "About this library",
       "tag": {
         "namespace": "prism3",
@@ -4779,7 +4831,7 @@
       "source": "apps/plugin/src/about-frame.ts#export const ABOUT_KEY"
     },
     "coverFrame": {
-      "rule": "The Cover page carries one 1920 × 1080 \"Cover\" frame, the library cover, set as the file thumbnail while the file has none of its own: the library's name centered, a subtitle under it, the engine version it was last updated with at bottom-left, and an empty \"Logo\" slot at top-right. Its fill binds <root>/color/background/primary, the name binds <root>/color/text/brand, and the subtitle and version bind <root>/color/text/secondary. It carries shared plugin data under namespace \"prism3\", key \"cover\"; its parts carry key \"cover-part\": \"brand\" (the name), \"subtitle\", \"version\" or \"logo\". Every Update sets the version text while it is there; a cover a designer edited keeps every other layer as they left it, and anything placed in the logo slot is never an edit.",
+      "rule": "Once a cover is added in Docs, the Cover page carries one 1920 × 1080 \"Cover\" frame, the library cover, set as the file thumbnail while the file has none of its own: the library's name centered, a subtitle under it, the engine version it was last updated with at bottom-left, and an empty \"Logo\" slot at top-right. Its fill binds <root>/color/background/primary, the name binds <root>/color/text/brand, and the subtitle and version bind <root>/color/text/secondary. It carries shared plugin data under namespace \"prism3\", key \"cover\"; its parts carry key \"cover-part\": \"brand\" (the name), \"subtitle\", \"version\" or \"logo\". Unless the cover is switched off in Docs, every Update sets the version text while it is there; a cover a designer edited keeps every other layer as they left it, and anything placed in the logo slot is never an edit.",
       "name": "Cover",
       "tag": {
         "namespace": "prism3",
@@ -4802,7 +4854,7 @@
       "source": "apps/plugin/src/cover-frame.ts#export const COVER_KEY"
     },
     "usagePanel": {
-      "rule": "A usage panel is a frame drawn beside a component set, right of it, from the component's usage docs, and is never part of the set. Each component page has one, beside the set of the page's lead component (the page's \"usagePanelLead\", or its one component), covering every set on the page. It carries shared plugin data under namespace \"prism3\", key \"docPanel\": state \"live\" for the panel the plugin redraws, \"kept\" for one a designer edited, which the plugin keeps aside and never removes.",
+      "rule": "A usage panel is a frame drawn beside a component set, right of it, from the component's usage docs, and is never part of the set. A new file has none until they are added in Docs. A component page then has at most one, for the components Docs keeps them for, beside the set of the page's lead component (the page's \"usagePanelLead\", or its one component), covering every set on the page. It carries shared plugin data under namespace \"prism3\", key \"docPanel\": state \"live\" for the panel the plugin redraws, \"kept\" for one a designer edited, which the plugin keeps aside and never removes.",
       "source": "apps/plugin/src/doc-panel.ts#export const DOC_PANEL_KEY",
       "tag": {
         "namespace": "prism3",
@@ -4855,7 +4907,7 @@
       }
     },
     "fileTemplates": {
-      "rule": "Page headers are instances of these sets. They live on the Sandbox section's file components page with the furniture templates, and their names start with \"_\" so a library leaves them out.",
+      "rule": "Page headers are instances of \"_Section-header\"; \"_Headings\" is a labeling set a designer places by hand. Both live on the Sandbox section's file components page with the furniture templates, and their names start with \"_\" so a library leaves them out.",
       "names": [
         "_Section-header",
         "_Headings"

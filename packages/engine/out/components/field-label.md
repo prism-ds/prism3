@@ -44,7 +44,7 @@ Place above every field as its accessible name. A field the user types a form en
 
 - Always render a label, and always show it on a field the user types a form entry into
 - Keep it a short noun phrase in sentence case, no trailing colon
-- Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, "required" in the thumb's accessible name — never the marker alone
+- Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, "required" in the thumb's accessible name, or for a checkbox group, in the group's accessible name — never the marker alone
 
 ### Don't
 
@@ -56,7 +56,7 @@ Place above every field as its accessible name. A field the user types a form en
 
 - **Screen readers:** none (native `<label>` element)
 
-  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only.
+  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden="true"; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only.
 
 ### WCAG
 
@@ -86,7 +86,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Often used with:** `text-field`, `password-field`, `search-field`, `card-number-field`, `textarea`, `select`, `checkbox-group`, `radio-group`, `segmented-control`, `counter`, `code-input`, `slider`, `field-message`
+- **Often used with:** `text-field`, `password-field`, `search-field`, `card-number-field`, `textarea`, `select`, `checkbox-group`, `radio-group`, `choice-tile-group`, `segmented-control`, `counter`, `code-input`, `slider`, `field-message`
 - **Replaces:**
   - an `aria-label` standing in for a visible label
 
@@ -98,7 +98,7 @@ Write to the length given; past it, the last column says what the component does
 | --- | --- | --- | --- | --- |
 | `label` | string \| node | — | yes | The label text — a noun phrase, sentence case, ≤3 words, no trailing colon ("Email address", not "Enter your email address here"). |
 | `htmlFor` | string | — | yes | The id of the field it names — a native \<label for>. Set by the host when composed inside a field component (useId). |
-| `required` | boolean | `false` | no | Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only. |
+| `required` | boolean | `false` | no | Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, "required" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `small` | no | Three steps. Scales the type (type.body.xs, sm and md: 12, 14 and 16px), not padding alone, one body step below the input of the same field size. Every field host passes its own size through, so a small field nests the small label. small, the default, is the 12px label. |
 | `emphasis` | enum: 'primary' \| 'secondary' | `primary` | no | The label's text color. primary, the default, is the full-strength color in every field: the label leads, and the placeholder below it is a quieter example value. secondary is the quieter color, for a label that should step back. Semantic roles, never shades (color.text.primary and color.text.secondary), so a brand that changes its text palette carries the label with it. |
 | `weight` | enum: 'regular' \| 'bold' | `regular` | no | How heavy the label reads. These are intents, not role names: regular resolves the brand's default body weight, bold the heaviest body weight the brand ships — Bold (700) on a brand that ships it, Medium (500) where that is its heaviest body cut. Use it for a label that has to carry a section, not for emphasis inside a form — a form where every label is bold has no emphasis in it. |
@@ -107,7 +107,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 24 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

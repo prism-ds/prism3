@@ -68,7 +68,7 @@ Use a link to go somewhere: another page, a place on the page, a file or another
 - **Focus:** The shared focus ring at `:focus-visible`, so a mouse click leaves no ring behind.
 - **Screen readers:** link (a real `<a href>`, with the label text inside the anchor)
 
-  Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden "(opens in new tab)" text; the icons are aria-hidden. Where space forces generic text such as "Read more", an aria-label names the destination. The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror.
+  Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden "(opens in new tab)" text; the icons are aria-hidden. Where space forces generic text such as "Read more", an aria-label starts with the visible text, then names the destination. It replaces the hidden text, so on a link that opens a new tab, end it with "(opens in new tab)". The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror.
 
 ### WCAG
 
@@ -134,7 +134,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 256 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

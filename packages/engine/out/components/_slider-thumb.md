@@ -54,7 +54,7 @@ Part of a Slider. The Slider places one thumb for a single value and two for a r
 
 ### WCAG
 
-- 1.4.11 Non-text Contrast (the disc targets 3:1 against the page and against the track at rest, hover and press)
+- 1.4.11 Non-text Contrast (the disc targets 3:1 against the page in every state, and against the track at rest)
 - 2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring, as intent)
 - 2.5.8 Target Size (Minimum) (24×24 — met at every size through a code-side hit area beyond the visible disc)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area in code at every size, beyond the visible disc)
@@ -96,7 +96,7 @@ No copy of its own.
 
 Generated from the plan that builds the design-file component: 15 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

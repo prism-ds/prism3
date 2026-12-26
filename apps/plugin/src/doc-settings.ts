@@ -35,7 +35,8 @@
  *
  * THE STYLE GUIDES' FIELDS FOLLOW IT TOO (#5817). A save that is not the Style guides tab's carries no `styleGuide` (null), and
  * the tab's own carries only the fields, and of the options only those, that changed: the file keeps its own for the rest, so a
- * panel that has not heard the last change cannot put an old choice back.
+ * panel that has not heard the last change cannot put an old choice back. An add is laid over the file's own queue and list
+ * (#5948, `addedOver`), so one panel's add never drops another's.
  *
  * NOTHING UN-ADDS PANELS, SO A DOCS SAVE NEVER LOWERS THE ADDED STATE (#4809 review must-fix 1, `saveDocSettings`). Docs
  * saves its whole record on any change (the Cover switch, a Style guides option, Style guides' add), and it may hold
@@ -122,13 +123,29 @@ export const readStoredCover = (root: DataRoot): boolean | 'legacy' => storedCov
  *  likewise, by `hasCover`, whether it holds a cover (null when the caller does not know). */
 export const readDocSettings = (root: DataRoot, hasPanels = false, hasCover: boolean | null = null): DocSettings => storedDocSettingsOf(rawOf(root), hasPanels, hasCover);
 
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+/** #5948: a Docs add over the file's own record. `over` is the queue and the list as the panel last knew them, so what leaves is
+ *  what the add took off those, and never a table another panel added since. The ticked tables join both. A table the panel
+ *  had not heard of stays ticked, so the next add doesn't read it as one taken off. The file's own All stays All, and its None
+ *  starts the list again, as an add from None does. Null for a record from before the choice, which the panel read off the page. */
+const addedOver = (own: Record<string, unknown> | null, sent: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> | null => {
+  if (typeof own?.choice !== 'string') return null;
+  const on = strings(sent.added), list = strings(sent.list);
+  const lay = (has: unknown, was: unknown, now: string[]): string[] => [...strings(has).filter((k) => !on.includes(k) && (now.includes(k) || !strings(was).includes(k))), ...on];
+  const added = lay(own.added, over.added, on);
+  if (own.choice === 'all' || sent.choice === 'all') return { added, choice: own.choice, list: own.list };
+  const kept = own.choice === 'none' ? on : lay(own.list, over.list, list), ticked = 'tables' in sent ? sent.tables : own.tables;
+  return { added, choice: 'chosen', list: kept, tables: Array.isArray(ticked) ? [...new Set([...strings(ticked), ...kept.filter((k) => !list.includes(k))])] : ticked };
+};
+
 /** `s` with the record's own per-component choices where it says nothing of them, and its own style-guide fields (#5817): all of
  *  them for a save with no `styleGuide`, and each one the save leaves out, so an option changed says nothing of the choice.
- *  `drawn`: the save is a finished run's, which takes those tables off the file's own queue and changes nothing else. */
-const keepChoices = (root: DataRoot, s: DocSettings, drawn: readonly unknown[] | null = null): DocSettings => {
+ *  `drawn`: the save is a finished run's, which takes those tables off the file's own queue and changes nothing else.
+ *  `over`: it is an add (`addedOver`). */
+const keepChoices = (root: DataRoot, s: DocSettings, drawn: readonly unknown[] | null = null, over: Record<string, unknown> | null = null): DocSettings => {
   const was = docSettingsOf(rawOf(root)), own = was.styleGuide;
   const specs = s.specs ?? was.specs, usage = s.usage ?? was.usage, sheetLeaveOut = s.sheetLeaveOut ?? was.sheetLeaveOut;
-  const guide = drawn && s.styleGuide ? { ...s.styleGuide, ...own } : s.styleGuide ? { ...own, ...s.styleGuide, ...(isPlain(own?.opt) && isPlain(s.styleGuide.opt) ? { opt: { ...own.opt, ...s.styleGuide.opt } } : {}) } : own;
+  const guide = drawn && s.styleGuide ? { ...s.styleGuide, ...own } : s.styleGuide ? { ...own, ...s.styleGuide, ...(isPlain(own?.opt) && isPlain(s.styleGuide.opt) ? { opt: { ...own.opt, ...s.styleGuide.opt } } : {}), ...(over ? addedOver(own, s.styleGuide, over) : {}) } : own;
   const styleGuide = drawn && guide && Array.isArray(guide.added) ? { ...guide, added: guide.added.filter((k) => !drawn.includes(k)) } : guide;
   return { ...s, styleGuide, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), ...(sheetLeaveOut === undefined ? {} : { sheetLeaveOut }) };
 };
@@ -161,7 +178,8 @@ const coverFields = (root: DataRoot, cover: boolean | null): { cover: boolean; c
  *  from `hasPanels`. A refused write throws, for the caller to report. */
 export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false, hasCover: boolean | null = null): DocSettings => {
   const drawn = isPlain(next) && Array.isArray(next.guidesDrawn) ? next.guidesDrawn : null;
-  const sent = drawn ? keepChoices(root, docSettingsOf(next), drawn) : docSettingsOf(next);
+  const over = isPlain(next) && isPlain(next.guidesOver) ? next.guidesOver : null;
+  const sent = drawn || over ? keepChoices(root, docSettingsOf(next), drawn, over) : docSettingsOf(next);
   // #5410: a save that names the usage panels' choice is a person's, None included.
   if (sent.usage) { writeDocSettings(root, { ...sent, panels: sent.usage.choice !== 'none' }); return readDocSettings(root, hasPanels, hasCover); }
   const s = keepChoices(root, sent);

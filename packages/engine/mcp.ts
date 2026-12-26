@@ -53,12 +53,15 @@ import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
-import { buildOverlaySet, mediaOverlayFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, isScriptFile, mediaOverlayFiles, treeBrands } from './emit-dtcg-overlay';
+import { addBrandAsModes, brandModeSlug, type BrandModes } from './brand-mode';
+import type { BrandInputAuthored } from './theme-types';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
 import { figmaArtifacts } from './emit-figma';
 import { scoreConsumption, scoreContractCompliance, UsedPair } from './eval';
 import { floorRatio } from './color';
+import { contrastChecks, type ModeResult } from './modes';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, isStandardDesignMd, standardToBrandInput } from './standard-design-md';
 import { ENGINE_VERSION } from './version';
@@ -330,22 +333,56 @@ export const summarizeDescription = (d: string): string => {
  *  description and the required fields' (`id`, `primary`, `neutral`, and the `$defs` they reach). An optional field
  *  keeps its name, type, enum, range and default. What it does is in `list_levers`: the catalog describes every
  *  lever and non-lever field, and `describe` returns a field's full schema text. A new optional setting now costs
- *  its structure alone. The measured sizes are beside the check in `mcp-test.ts`. */
+ *  its structure alone. The measured sizes are beside the check in `mcp-test.ts`.
+ *
+ *  STEP 4 (#6404): an optional field with nested parts carries its type inline and nothing beneath it. In the agent
+ *  round on #6288 every one of ten sessions that built a page read this schema on every turn, and none called
+ *  `theme_brand`. The owner allowed it (2026-12-24, A on #6404), which changes what Q-BL4 A kept inline for these
+ *  fields. Three fields (`typography`, `modeLevers`, `motionPersonality`) were half of it. A field with no nested
+ *  parts keeps its whole entry: type, enum, range and default. `list_levers` with `describe` returns a nested field
+ *  whole, and the tool's description says to read it first. The server checks a call against the full schema, so a wrong
+ *  nested value is still refused by name. A new nested setting now costs its name and its type. */
 export const compactSchema = (schema: unknown): unknown => {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema;
   const root = schema as { properties?: Record<string, unknown>; required?: unknown; $defs?: Record<string, unknown> };
   const required = new Set(Array.isArray(root.required) ? root.required as string[] : []);
+  const defs = root.$defs ?? {};
   const keptDefs = new Set(Object.keys(referencedDefs(
-    Object.fromEntries(Object.entries(root.properties ?? {}).filter(([k]) => required.has(k))), root.$defs ?? {})));
+    Object.fromEntries(Object.entries(root.properties ?? {}).filter(([k]) => required.has(k))), defs)));
   return Object.fromEntries(Object.entries(schema as Record<string, unknown>).map(([k, v]) => {
     if (k === 'description' && typeof v === 'string') return [k, summarizeDescription(v)];
     if ((k === 'properties' || k === '$defs') && v && typeof v === 'object' && !Array.isArray(v)) {
-      const keep = (name: string): boolean => (k === 'properties' ? required.has(name) : keptDefs.has(name));
-      return [k, Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([name, field]) =>
-        [name, prose(field, keep(name))]))];
+      const entries = Object.entries(v as Record<string, unknown>);
+      if (k === '$defs') return [k, Object.fromEntries(entries.filter(([name]) => keptDefs.has(name)).map(([name, d]) => [name, prose(d, true)]))];
+      return [k, Object.fromEntries(entries.map(([name, field]) =>
+        [name, required.has(name) ? prose(field, true) : isNested(field) ? { type: typesOf(field, defs) } : prose(field, false)]))];
     }
     return [k, prose(v, false)];
   }));
+};
+
+/** Does a field hold parts of its own: an object with named or free keys, or a shape from `$defs`, at any depth? */
+const isNested = (schema: unknown): boolean => {
+  if (Array.isArray(schema)) return schema.some(isNested);
+  if (!schema || typeof schema !== 'object') return false;
+  const s = schema as Record<string, unknown>;
+  return s.type === 'object' || '$ref' in s || 'properties' in s || ['oneOf', 'anyOf', 'allOf', 'items'].some((k) => isNested(s[k]));
+};
+/** The JSON types a field accepts, one name or a sorted list, with `$ref` followed. A field with none it can name throws. */
+const typesOf = (schema: unknown, defs: Record<string, unknown>): string | string[] => {
+  const out = new Set<string>();
+  const walk = (s: Record<string, any>): void => {
+    if (typeof s.$ref === 'string') { walk(defs[s.$ref.replace('#/$defs/', '')] as Record<string, any>); return; }
+    if (s.type !== undefined) { for (const t of [s.type].flat()) out.add(t); return; }
+    const branches = [...(s.oneOf ?? []), ...(s.anyOf ?? []), ...(s.allOf ?? [])] as Record<string, any>[];
+    if (branches.length) { branches.forEach(walk); return; }
+    if (s.properties) { out.add('object'); return; }
+    for (const v of s.enum ?? ('const' in s ? [s.const] : [])) out.add(v === null ? 'null' : typeof v);
+  };
+  walk(schema as Record<string, any>);
+  if (!out.size) throw new Error(`a brand field names no type: ${JSON.stringify(schema).slice(0, 120)}`);
+  const types = [...out].sort();
+  return types.length === 1 ? types[0] : types;
 };
 
 /** Keywords whose value is a map of NAMES to schemas, and keywords whose value is data, not a schema.
@@ -389,12 +426,19 @@ export const referencedDefs = (fragment: unknown, defs: Record<string, unknown>)
 /** #4151: what `theme_brand` returns (and `theme_from_brief`, plus `derivedBrandInput`). Both returned structuredContent
  *  with no outputSchema, so a client, and the generated reference, read them as untyped. Open, not
  *  `additionalProperties: false`: a field added to the payload must not make every older client reject it. */
+/** #4472: a result's `brands`, only with an added brand. `dropped`, `snapped` and `notes` are on the entries `brands` gave:
+ *  what the file kept instead, each duration moved to its steps, and what was read from a word or hex. Kept to one line,
+ *  because three tools' declarations carry it and tools/list has a size gate. */
+const BRANDS_OUTPUT = { type: 'array', items: { type: 'object' } } as const;
+/** #4472: the `brands` argument, on the two tools that generate a file. */
+const BRANDS_INPUT = { type: 'array', items: { type: 'object' }, description: 'More brands for the same file, each a BrandInput.' } as const;
 const THEME_OUTPUT_PROPERTIES = {
   id: { type: 'string' },
   modes: { type: 'array', items: { type: 'string' } },
+  brands: BRANDS_OUTPUT,
   contracts: {
-    type: 'object', description: 'Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.',
-    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'string' } } },
+    type: 'object', description: 'Every contrast check in every mode: how many ran, how many pass, and each failure.',
+    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'object' } } },
     required: ['checks', 'pass', 'failures'],
   },
   aliases: {
@@ -457,12 +501,13 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'theme_brand',
     title: 'Generate a design-token system',
-    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. The \`brand\` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with \`describe\` returns a field's full text.`,
+    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }, plus { brand, appearance } with brands), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, brands, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. The \`brand\` schema below describes its required fields in one line each. An optional field gives its type, values and default, and one with parts of its own (such as \`typography\`) gives its type only. list_levers says what each field does, and list_levers with \`describe\` returns a field in full: call it before you set one with parts.`,
     inputSchema: {
       type: 'object',
       properties: {
         // Compacted (#1760, 2026-11-21, then #6203): summaries for the required fields and beneath them, no prose on an optional field, every other keyword verbatim.
         brand: compactSchema(brandSchema),
+        brands: BRANDS_INPUT,
         include: {
           type: 'array', description: 'Sections to return, replacing the default ["notes"]. Add "tokens" and/or "aiMetadata" for the large payloads; pass [] for the verification result alone.',
           items: { type: 'string', enum: [...THEME_SECTIONS] },
@@ -535,13 +580,14 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
+    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), with `brands` <id>.brands.json, plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). With `brands`, the last three switch on data-brand. `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
     inputSchema: {
       type: 'object',
       properties: {
         // Points at theme_brand rather than inlining the 52KB brand schema a second time — the same
         // rule score_consumption follows, and the reason tools/list has a size gate at all.
         brand: { type: 'object', description: 'The BrandInput theme_brand takes: its schema is there.' },
+        brands: BRANDS_INPUT,
         outDir: { type: 'string', description: 'Relative directory to write into (e.g. "./tokens"). Absolute paths and ".." segments are refused.' },
         include: {
           type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. For everything, pass all seven.',
@@ -561,6 +607,8 @@ export const toolDefs = (brandSchema: unknown) => [
         totalBytes: { type: 'number' },
         written: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'number' } }, required: ['path', 'bytes'] } },
         sections: { type: 'array', items: { type: 'string' } },
+        brands: BRANDS_OUTPUT,
+        contracts: { type: 'object' },
         note: { type: 'string', description: 'What the shadcn or tailwind theme leaves out, when the brand has no Dark mode.' },
       },
       required: ['total', 'written'],
@@ -782,6 +830,36 @@ const buildBrand = (brand: unknown): { theme: Theme; built: ReturnType<typeof bu
   catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [(e as Error).message] }, true); }
 };
 const refused = (r: ReturnType<typeof buildBrand>): r is ToolResult => 'content' in r;
+/** What adding one brand did (#4472): the fields the file can't hold per brand, and the durations moved to its steps. */
+type AddedBrand = Pick<BrandModes, 'dropped' | 'snapped' | 'notes'>;
+/** `brands` on theme_brand and export_theme (#4472, docs/47 §3 step 8): each a BrandInput, added to `brand` in order as
+ *  a brand of its own, the way Add a brand does it (`addBrandAsModes`). A shape failure or a refusal names its entry. */
+const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknown; added: Map<string, AddedBrand> } | ToolResult => {
+  const errors = [...validateBrandInput(brand), ...brands.flatMap((b, i) => validateBrandInput(b).map((e) => `brands[${i}]: ${e}`))];
+  if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
+  let input = brand as BrandInput;
+  const added = new Map<string, AddedBrand>();
+  for (const [i, b] of brands.entries()) {
+    try {
+      // The same id twice would read as a re-import and replace the first one, with nothing said. DRAFT wording.
+      if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
+      const r = addBrandAsModes(input, b as BrandInputAuthored);
+      input = r.input;
+      added.set(brandModeSlug((b as BrandInput).id), { dropped: r.dropped, snapped: r.snapped, notes: r.notes });
+    } catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [`brands[${i}]: ${(e as Error).message}`] }, true); }
+  }
+  return { input, added };
+};
+/** The `brands` a result reports: every brand of a file with an added one, its modes, and what adding it did. */
+const brandsReport = (tree: unknown, added: ReadonlyMap<string, AddedBrand>): Record<string, unknown> => {
+  const brands = treeBrands(tree);
+  return brands.length ? { brands: brands.map((b) => ({ ...b, ...added.get(b.name) })) } : {};
+};
+/** Whose a mode is, `{ brand, appearance }`, in a file with an added brand; nothing in a file with one, or for a mode no brand owns. */
+const brandOfMode = (tree: unknown, mode: string): { brand?: string; appearance?: string } => {
+  for (const b of treeBrands(tree)) for (const [appearance, m] of Object.entries(b.modes)) if (m === mode) return { brand: b.name, appearance };
+  return {};
+};
 /** #4637: `brand` given as a string. The reference brand's id builds its theme and tree; any other string is refused as
  *  a missing brand is, naming both shapes `brand` takes. `undefined` when `brand` is not a string, so the caller reads it as a BrandInput. */
 const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBrand> | undefined => {
@@ -792,7 +870,7 @@ const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBr
 };
 
 /** #5993: a component's answer, kept under `COMPONENT_RESULT_CEILING` for any brand. A brand with many modes has long
- *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the values. */
+ *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the motion (#6284), then the values. */
 const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> => {
   let out = view;
   const omitted: string[] = [];
@@ -802,6 +880,7 @@ const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> =
     omitted.push('accessibility.wcag');
     out = { ...out, accessibility, omitted };
   }
+  if (over() && out.motion) { const { motion: _, ...rest } = out; omitted.push('motion'); out = { ...rest, omitted }; }
   if (over() && out.values) { const { values: _, ...rest } = out; omitted.push('values'); out = { ...rest, omitted }; }
   return out;
 };
@@ -836,30 +915,39 @@ const scoreInputErrors = (refs: unknown[], pairs: unknown): string[] => {
   return errors;
 };
 
+/** The `brands` a call gave, or none. A bare BrandInput, the old shape, has no such key: `argumentErrors` reads the new one. */
+const brandsArg = (args: any): unknown[] => (args && typeof args === 'object' && 'brand' in args && Array.isArray(args.brands) ? args.brands : []);
+
+/** What `theme_brand`, `theme_from_brief` and `export_theme` say about contrast (#6100): every check the engine holds the
+ *  brand to, from the list `tree.ts` counts and the CLI exits on (`contrastChecks`). They used to count a role's own pair
+ *  alone, so a brand the CLI failed on a second surface or a second pair came back with every check passing.
+ *  #4200 owner decision 4 (a), 2026-11-19: each failure is data, { role, mode, ratio, against, min }, the fields the CLI's
+ *  failure line (#4271) prints. score_consumption's failures share mode, ratio and min, but key by `pair` and carry no
+ *  `against`. The ratio is floored for display, never rounded up onto the floor (#3759). #4472: in a file with an added
+ *  brand each also says whose it is, `brand` and `appearance`, since `mode` there is the engine's own name for the pair. */
+const contractsOf = (theme: Theme, modes: ModeResult[], tree: unknown): { checks: number; pass: number; failures: { role: string; mode: string; brand?: string; appearance?: string; ratio: number; against: string; min: number }[] } => {
+  const checks = modes.flatMap((m) => contrastChecks(m, theme.colorFormat).map((c) => ({ mode: m.mode, ...c })));
+  const failed = checks.filter((c) => c.ratio < c.min);
+  return { checks: checks.length, pass: checks.length - failed.length,
+    failures: failed.map((c) => ({ role: c.role, mode: c.mode, ...brandOfMode(tree, c.mode), ratio: floorRatio(c.ratio), against: c.against, min: c.min })) };
+};
+
 /** Validate → generate → verification payload. Shared by `theme_brand` and `theme_from_brief` so the
  *  two can never report a brand differently depending on how it was supplied. */
-const themePayload = (brand: unknown, include: string[]): ToolResult => {
-  const errors = validateBrandInput(brand);
-  if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
-  const b = buildBrand(brand);
+const themePayload = (brand: unknown, include: string[], brands: readonly unknown[] = []): ToolResult => {
+  const file = withBrands(brand, brands);
+  if ('content' in file) return file;
+  const b = buildBrand(file.input);
   if (refused(b)) return b;
   const { theme, built: { tree, modes, stats } } = b;
-  // #4200 owner decision 4 (a), 2026-11-19: each failure is data, { role, mode, ratio, against, min }, the fields
-  // the CLI's failure line (#4271) prints, instead of the string `dark.text.secondary 4.39<4.5`. score_consumption's
-  // failures share mode, ratio and min, but key by `pair` and carry no `against`. The ratio is
-  // floored for display, never rounded up onto the floor (#3759).
-  let checks = 0, pass = 0; const failures: { role: string; mode: string; ratio: number; against: string; min: number }[] = [];
-  for (const m of modes) for (const [k, r] of Object.entries(m.roles)) {
-    const rr = r as { min: number; ratio: number; against: string };
-    if (rr.min > 0) { checks++; if (rr.ratio >= rr.min) pass++; else failures.push({ role: k, mode: m.mode, ratio: floorRatio(rr.ratio), against: rr.against, min: rr.min }); }
-  }
   // The VERIFICATION payload is the default, because that is what "generate and verify" is worth over
   // one call — and because the two omitted sections measure ~1,000,000 characters for a four-mode
   // brand, which no client can spend on a single tool result.
   const out: Record<string, unknown> = {
     id: theme.id,
     modes: modes.map((m) => m.mode),
-    contracts: { checks, pass, failures },
+    ...brandsReport(tree, file.added),
+    contracts: contractsOf(theme, modes, tree),
     aliases: { total: stats.aliases, resolved: stats.resolved, broken: stats.broken },
     omitted: THEME_SECTIONS.filter((k) => !include.includes(k)),
   };
@@ -905,7 +993,7 @@ export const EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma', 'componentSpecs
  *  it always wrote. */
 export const DEFAULT_EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma'] as const;
 /** #4144: `export_theme` also writes the unprefixed names it used before the CLI's names (`tokens.json`, `ai-metadata.json`,
- *  `component-contracts.json`, `component-defs.json`, `component-defs.specs.json`), for one release. Delete with the
+ *  `component-contracts.json`, `component-defs.specs.json`), for one release. Delete with the
  *  sentence in the tool's description that promises them. */
 export const LEGACY_EXPORT_NAMES = true;
 
@@ -992,15 +1080,15 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (bad) return text({ error: bad }, true);
     const noBrand = missingBrand('export_theme', brand);
     if (noBrand) return noBrand;
-    const errors = validateBrandInput(brand);
-    if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
+    const file = withBrands(brand, brandsArg(args));
+    if ('content' in file) return file;
     const want = include?.length ? include : [...DEFAULT_EXPORT_SECTIONS];
     const unknown = want.filter((s) => !EXPORT_SECTIONS.includes(s as never));
     if (unknown.length) return text({ error: `unknown include section(s): ${unknown.join(', ')}. Valid: ${EXPORT_SECTIONS.join(', ')}` }, true);
 
-    const b = buildBrand(brand);
+    const b = buildBrand(file.input);
     if (refused(b)) return b;
-    const { theme, built: { tree } } = b;
+    const { theme, built: { tree, modes } } = b;
     const files: { path: string; content: string }[] = [];
     /** Phone-size files this export would not write, by name: each is removed if an earlier run wrote it. */
     const stale: string[] = [];
@@ -1011,7 +1099,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // #4144 (owner decision A, 2026-11-19): the names the CLI writes (`emit-dtcg.ts` `emitTheme`), `<id>.tokens.json`,
     // `<id>.ai.json` and the base + overlay consumer set, so one folder holds either route's output and every doc
     // that says `<brand>.ai.json` is true of both. The unprefixed names this tool wrote before are kept for one
-    // release (`LEGACY_EXPORT_NAMES`), the way `component-defs.json` was kept for #1325.
+    // release (`LEGACY_EXPORT_NAMES`).
     const id = theme.id;
     // #2553 (Q256 A, Q-B A): `consumer: true` is the handoff set, base + overlays only. The single-file tree keeps every
     // non-default mode inside `$extensions` and ships build metadata, so neither it nor its unprefixed copy is written.
@@ -1020,10 +1108,13 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       const projected = buildOverlaySet(tree);
       files.push({ path: `${id}.base.tokens.json`, content: json(projected.base) });
       for (const o of projected.overlays) files.push({ path: `${id}.${o.mode}.overlay.tokens.json`, content: json(o.tree) });
+      // #4472: which overlay is whose, in a file with an added brand. The handoff files carry no `$extensions` to say it.
+      const brands = treeBrands(tree);
+      if (brands.length) files.push({ path: `${id}.brands.json`, content: json(brands) });
       // #5790: the overlays a media query applies, from the list the CLI writes.
       const media = mediaOverlayFiles(tree, projected.base, id);
       for (const f of media) files.push({ path: f.name, content: json(f.tree) });
-      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`)));
+      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`) || isScriptFile(n, id)));
       // A mode has its own phone-size file only while its phone values differ from the base's, as in `emitTheme`.
       for (const o of projected.overlays) {
         const name = `${id}.mobile.${o.mode}.media.tokens.json`;
@@ -1040,13 +1131,11 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (want.includes('figma')) for (const a of figmaArtifacts(theme).artifacts) files.push({ path: `figma/${a.path}`, content: a.content });
     // #3425 — the component-defs export, from the same function `regen` writes the brand-neutral one with.
     if (want.includes('componentSpecs')) {
-      const doc = exportComponentDefs(componentDefs, { brand: brand as BrandInput, build: BUILD_IDENTITY });
-      // #1325 (Q-CC1 A): under its contract name, and under its old name for one release. Prefixed with the brand id
-      // as the CLI's names are (#4144), and unprefixed as before, for one release.
+      const doc = exportComponentDefs(componentDefs, { brand: file.input as BrandInput, build: BUILD_IDENTITY });
+      // Prefixed with the brand id as the CLI's names are (#4144), and unprefixed as before, for one release.
       const text = json(doc), specs = json(toSpecsComponents(doc));
       for (const names of [componentDefsFileNames(id), ...(LEGACY_EXPORT_NAMES ? [componentDefsFileNames(null)] : [])]) {
         files.push({ path: names.contracts, content: text });
-        files.push({ path: names.defs, content: text });
         files.push({ path: names.specs, content: specs });
       }
     }
@@ -1082,6 +1171,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       // caller's, so anything else at that name is theirs: it stays, and the result names it.
       const recordAt = `${outDir}/${exportRecordName(theme.id)}`;
       const record = readRecord(phone.length ? io.readFile?.(recordAt) ?? null : null);
+      // #5510: and a script file an earlier export recorded, once the brand no longer sets that script.
+      stale.push(...Object.keys(record).filter((n) => isScriptFile(n, theme.id) && !stale.includes(n) && !files.some((f) => f.path === n)));
       for (const name of stale) {
         const p = `${outDir}/${name}`, held = io.readFile?.(p) ?? null;
         if (held === null) continue;
@@ -1114,6 +1205,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       ...(removed.length ? { removed } : {}),
       ...(kept.length ? { kept } : {}),
       sections: want,
+      ...brandsReport(tree, file.added),
+      contracts: contractsOf(theme, modes, tree),
       ...(note ? { note } : {}),
     });
   }
@@ -1292,7 +1385,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
 
   if (name === 'theme_brand') {
     const { brand, include } = readThemeArgs(args);
-    return themePayload(brand, include);
+    return themePayload(brand, include, brandsArg(args));
   }
 
   return text({ error: `Unknown tool: ${name}` }, true);   // #4200 C: one casing, the protocol error's

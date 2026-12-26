@@ -88,7 +88,7 @@ is([spacing[0].rows.length > 8, spacing[1].title, spacing[1].rows.map((r) => r.n
 const flush = spacing.find((t) => t.title === 'Inset flush, leading icon false, trailing icon false')!;
 is(flush.rows.find((r) => r.name.endsWith('min width'))?.cells.map((c) => c.text), ['None', 'None', 'None'], 'plan/a later table says None for a row the first has and it lacks');
 is(rows(ours, 'missing'), [['appearance filled, inset flush', 'None of these 144 combinations'], ['appearance outline, inset flush', 'None of these 144 combinations']], 'plan/288 missing combinations are two rules');
-ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] === 'inactive') && rows(ours, 'absent').length === 4 && rows(ours, 'absent').every((r) => r[1] === 'On its usage panel') && !authors(ours).length, 'plan/what only the definition knows is there, and nothing asks for an author');
+ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] === 'inactive') && rows(ours, 'absent').length === 4 && rows(ours, 'absent').every((r) => r[1] === 'On its usage sheet') && !authors(ours).length, 'plan/what only the definition knows is there, and nothing asks for an author');
 {
   // Ours, read from its library: the brand here isn't the one it was built with, so nothing of this file's definition is on it.
   const far = planFor({ type: 'sheet-facts', id: 2, facts: { ...bf, remote: true, whole: false }, records: { ...br, remote: true, plan: null, edits: [], edited: 0 }, brand: AURORA, written: [] });

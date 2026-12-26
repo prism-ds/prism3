@@ -70,7 +70,7 @@ Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a f
 ### Motion
 
 - **Patterns:** `switch/toggle`
-- **Enter:** None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`), never animate width or layout, and do not spring it.
+- **Enter:** None. On a change, the thumb travels to its new place and the track changes color on motion.preset.move. The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`) toward the inline end: `translateX` does not mirror, so reverse its sign in right-to-left text. Never animate width or layout, and do not spring it.
 - **Exit:** None.
 - **Reduced motion:** Under prefers-reduced-motion, the thumb takes its new place at once; the track fades to its new color on motion.preset.move.duration-reduced. On an async toggle the thumb snaps to the new position and a spinner cross-fades onto it; if the change fails, the thumb slides back.
 
@@ -109,7 +109,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 Generated from the plan that builds the design-file component: 40 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

@@ -46,7 +46,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toolDefs, PROTOCOL_VERSIONS, SERVER_INFO, CAPABILITIES as ENGINE_CAPABILITIES, ENGINE_SKILLS, SKILL_BASE as ENGINE_SKILL_BASE } from './mcp';
-import { TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
+import { argsDescription, TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
 import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX, SCAN_FACTS } from '../../apps/plugin/src/agent-protocol';
 import { RUN_CODE } from '../../apps/plugin/src/dev-commands';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
@@ -74,11 +74,11 @@ const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The BrandInput schema is 40 KB inlined; the reference points at it instead, by the path a reader can open.
  *  `theme_brand.brand` is the one place it appears, and the wire does not carry the file as it stands: `mcp.ts`
- *  sends `compactSchema(theme-schema)`: each top-level field's description and every description beneath a
- *  required field cut to its one-line summary, the descriptions beneath an optional field dropped, and every
- *  other keyword unchanged. The description says so, in one sentence, because `compactSchema` runs over this
- *  object too and keeps only a description's first sentence. */
-const BRAND_SCHEMA_REF = { $ref: 'packages/engine/schema/theme-schema.json', description: 'A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: one-line summaries for each top-level field and beneath the required ones, the rest of the prose left to list_levers describe, every other keyword unchanged.' };
+ *  sends `compactSchema(theme-schema)`: the required fields with one-line summaries, an optional field with its
+ *  type, values and default, and an optional field that has parts of its own with its type alone. The description
+ *  says so, in one sentence, because `compactSchema` runs over this object too and keeps only a description's
+ *  first sentence. */
+const BRAND_SCHEMA_REF = { $ref: 'packages/engine/schema/theme-schema.json', description: 'A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: the required fields with one-line summaries, an optional field with its type, values and default, and an optional field with parts of its own with its type alone, and list_levers describe returns any field in full.' };
 
 type Tool = { name: string; title?: string; description: string; execution?: unknown; inputSchema: unknown; outputSchema?: unknown };
 const mcpTool = (file: string, t: Tool) => ({
@@ -100,6 +100,20 @@ const bridgeSdk = (): string => {
   const pin = (JSON.parse(read('package.json')) as { devDependencies?: Record<string, string> }).devDependencies?.[BRIDGE_SDK];
   if (!pin) throw new Error(`emit-agent-reference: the root package.json pins no ${BRIDGE_SDK}, which tools/figma-bridge/server.ts imports`);
   return `${BRIDGE_SDK}@${pin}, installed by npm ci at the repository root`;
+};
+
+/** `figma_run` as this file prints it (#6150). On the wire its description names every command and its `args` description every
+ *  command's args, each as one long line. This file lists both below, a command at a time, so here the two point there, and
+ *  two PRs that each change a command meet in no line. Refuses if the bridge stops writing them this way. */
+const listedOnce = (t: Tool): Tool => {
+  if (t.name !== 'figma_run') return t;
+  const text = JSON.stringify(t);
+  const swaps = [[AGENT_COMMANDS.join(', '), 'every one in agentLink.commands'], [argsDescription(AGENT_COMMANDS), 'The args type of the command, in agentLink.commands below.']];
+  return JSON.parse(swaps.reduce((s, [from, to]) => {
+    const quoted = JSON.stringify(from).slice(1, -1);
+    if (s.split(quoted).length !== 2) throw new Error(`emit-agent-reference: figma_run no longer says "${from.slice(0, 60)}…" once, so the reference cannot point to agentLink.commands instead`);
+    return s.replace(quoted, () => to);
+  }, text)) as Tool;
 };
 
 const mcp = () => [
@@ -132,7 +146,7 @@ const mcp = () => [
     // #4646 step 2: the skills served over MCP, each with the checkout file it is read from.
     skills: BRIDGE_SKILLS.map((name) => ({ uri: `${SKILL_BASE}${name}/SKILL.md`, source: `skills/${name}/SKILL.md` })),
     source: at('tools/figma-bridge/server.ts', /^const isMain/, 'isMain'),
-    tools: (BRIDGE_TOOLS as Tool[]).map((t) => mcpTool('tools/figma-bridge/server.ts', t)),
+    tools: (BRIDGE_TOOLS as Tool[]).map((t) => mcpTool('tools/figma-bridge/server.ts', listedOnce(t))),
   },
 ];
 
@@ -149,26 +163,27 @@ export const WRITES: Record<string, string> = {
   'apply-theme': 'Variables, collections, text styles and effect styles for the brand, as the panel\'s Apply does.',
   'build-components': 'Component sets on their component pages, creating a page when it is missing.',
   'file-setup': 'The page structure (cover, dividers, section pages) and the helper components on ↳ File Components; _Doc-block only once badge, tag, list-item, divider and the theme are in the file. Idempotent. The cover is drawn only from a saved brand, and apply-theme does not draw it: run file-setup again after apply-theme.',
-  'style-guide': 'Style-guide tables on the canvas.',
+  'style-guide': 'Style guides on the canvas.',
   prune: 'With confirm: false, nothing: a preview of what would go, whose result carries a previewHash. With confirm: true and that previewHash, saves a named version, then deletes the variables and styles the brand the file holds no longer emits (not the brand sent: #5262), recomputed from a fresh read; refused when the file holds no brand this build can read, or no longer hashes the same.',
   readback: 'Nothing. Reads the file\'s themed state and a census of every component page.',
   'update-components': 'With confirm: false (or none), nothing: a check whose result carries a previewHash. With confirm: true and that previewHash, updates the sets in place; refused when the file no longer hashes the same. With no def, it is update-file and writes what update-file writes.',
   'update-file': 'With confirm: false (or none), nothing: the check of the sets in the Queue\'s Components · out of date group, whose result carries a previewHash. With confirm: true and that previewHash, updates those sets in place as the panel\'s Update file does, and saves a named version first; refused when the file no longer hashes the same.',
   'add-queue': 'The file\'s add queue only (shared plugin data): no layer, no named version.',
   'updates-off': 'The set\'s updates-off mark only (plugin data on the set).',
-  'panels-add': 'Docs\' settings in the file\'s plugin data: usage panels added.',
-  'docs-select': 'Docs\' settings in the file\'s plugin data: which components usage panels or specs are kept for.',
+  'panels-add': 'Docs\' settings in the file\'s plugin data: usage sheets added.',
+  'docs-select': 'Docs\' settings in the file\'s plugin data: which components usage sheets or specs are kept for.',
   'style-guide-select': 'Docs\' settings in the file\'s plugin data: the style-guide selection, and with add the style-guide queue.',
   'capture-baseline': 'Plugin data only: the as-built record on members built before it existed.',
   'adopt-members': 'Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.',
-  'draw-specs': 'Canvas frames only: a spec panel beside each family\'s usage panel, replacing its earlier unedited one and keeping an edited one aside as "(edited)". Never a component set, a variable or a style.',
+  'draw-specs': 'Canvas frames only: a specs sheet beside each family\'s usage sheet, replacing its earlier unedited one and keeping an edited one aside as "(edited)". Never a component set, a variable or a style.',
   inspect: 'Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.',
   'component-keys': 'Nothing. Reads every local component set and component, page by page.',
   'audit-frames': 'Nothing. Reads the listed frames and the layers in them.',
+  'stop-run': 'Nothing. An agent\'s update or style guide stops at its next safe place, and what it wrote before that stays.',
   'size-usage': 'Nothing. Reads every component set\'s sizes and lists their instances, page by page; pages are loaded, never switched to.',
   snapshot: 'Nothing. Renders one node to PNG in this session.',
   activity: 'Nothing. Reads this session\'s runs and the History the file keeps.',
-  'panels-clean': 'With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed.',
+  'panels-clean': 'With confirm: false (or none), nothing: a count of the live usage sheets and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a sheet edited by hand is never removed. With of: specs or tables, the same for the specs or the style-guide tables, only while Docs has that output set to None.',
   context: 'Nothing. Reads the stored brand, the variable collections, the as-built ledger and every page for its protected nodes; pages are loaded, never switched to.',
   // DRAFT (OWNER DECISION on #4038): "the changes sent are not the ones previewed", the changes-moved refusal (#3693).
   'set-override': 'With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file\'s brand moved after the preview, or Theme has unapplied edits.',

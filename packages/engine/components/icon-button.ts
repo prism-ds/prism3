@@ -157,7 +157,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     { name: 'shape', type: "enum: 'square' | 'circular'", values: ['square', 'circular'], default: 'square', required: false, description: 'The corner silhouette, and geometry only. square is the button\'s normal rounded rectangle (radius.md); circular is full-round (radius.round), the tap target read as a disc. No color, state, or token difference between the two — only the corner radius — which is why it is a 2-value option and not a separate component (each intent, by contrast, binds its own interactive color family). Both stay square in dimension (height drives width); shape rounds the corners, it does not change the box.' },
     { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the icon button sits on, as on Button. default for a normal page; inverse for ${INVERSE_BAND}; the control binds its color.inverse counterparts there, so fill, icon, border, overlay and the disabled treatment keep contrast. ${NOT_ON_BRAND} An inverse icon button takes the shared white-inverse treatment: a white fill and a per-family icon color derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.` },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Swaps the icon for a spinner after a short delay, keeps focus (aria-disabled, not native disabled), suppresses re-fire, and announces busy through a polite live region. The square keeps its size.' },
-    { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for relevant-but-blocked actions — retains tab order and surfaces the blockage reason on focus.' },
+    { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for relevant-but-blocked actions — retains tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, reserved for controls irrelevant to the view; removes it from the tab order.' },
   ],
 
@@ -596,7 +596,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     ],
     keyboard: 'Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.',
     focus: 'Same offset `:focus-visible` ring as Button; retained through pending/inactive.',
-    aria: 'The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).',
+    aria: 'The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and write "Saving…" into a role="status" region outside the button that is already on the page and empty, and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).',
   },
 
   content: {
@@ -638,7 +638,8 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     // #1700 — what the anatomy nests: the ring (absolute) and the pending spinner (an overlay swap). The
     // `icon` the required slot carries is a partner, not a part — a slot names no component (#513).
     composesWith: ['focus-ring', 'spinner'],
-    alternativeTo: [inheritsFrom, family === 'primary' ? 'flush-icon-button' : `flush-icon-button-${family}`],
+    // #5629: the flush icon button has no destructive tone.
+    alternativeTo: [inheritsFrom, ...(family === 'destructive' ? [] : ['flush-icon-button'])],
     planned: [],
     replacesPatterns: ['`div[role=button]` wrapping an icon', 'a `<button>` holding only an `<svg>` and no accessible name'],
   },

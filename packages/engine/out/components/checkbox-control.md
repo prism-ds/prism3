@@ -61,7 +61,7 @@ Do not place this on its own as a form control. It is the box Checkbox.Row nests
 - **Focus:** The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.
 - **Screen readers:** The visual control only — the accessible checkbox role, name and checked state (the native checked and indeterminate properties) belong to the host input the Row wires. A standalone use must supply role and name itself.
 
-  When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error.
+  When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: a message names the error. For a standalone choice the host also sets aria-invalid on the input; for a set the message joins the group's aria-describedby, because the group role does not support aria-invalid.
 
 ### WCAG
 
@@ -86,7 +86,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `radio-control`, `switch-control`
-- **Often used with:** `checkbox-row`, `checkbox-group`
+- **Often used with:** `checkbox-row`, `checkbox-group`, `choice-tile`
 - **Replaces:**
   - the painted control inlined in a checkbox row
 
@@ -111,7 +111,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 Generated from the plan that builds the design-file component: 90 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

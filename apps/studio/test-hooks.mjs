@@ -301,3 +301,19 @@ export const hookGuard = (suiteUrl) => {
 
   return { used, seen, saw, watch, need, click, scrollIntoView, ...routed, net, arm, absent, report, role };
 };
+
+/**
+ * Start's two folded parts (Q-FR2 A, #5484): the design.md row's paste box, and the plugin's scan control, which is offered once
+ * the host says the file has something to read. Each opens the way a person opens it, and stays as it is when open already.
+ */
+export const openPaste = async (hooks, page) => {
+  await hooks.need(page, '[data-p3="start-paste-open"]');
+  if (!(await page.locator('[data-p3="start-paste"]').isVisible())) await hooks.click(page.locator('[data-p3="start-paste-open"]'));
+};
+export const ONE_FRAME = { type: 'scan-scope', scope: { pages: 1, page: 'Page 1', frames: [{ id: 'f1', name: 'Home', width: 1440, height: 900 }], frameCount: 1, selection: { count: 0, frames: false, first: null, ids: [] } } };
+export const openScan = async (hooks, page, scope = ONE_FRAME) => {
+  await hooks.need(page, '[data-p3="start-source-scan"]');
+  if (scope) await page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), scope);
+  await page.waitForFunction(() => document.querySelector('[data-p3="start-scan-open"]')?.checkVisibility(), null, { timeout: 8000 });
+  if (!(await page.locator('[data-p3="review-from-file"]').isVisible())) await hooks.click(page.locator('[data-p3="start-scan-open"]'));
+};

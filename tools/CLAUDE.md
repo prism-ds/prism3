@@ -69,6 +69,8 @@ Each line says what the tool measures and names its gate, if it has one. Details
   are not in `ci.yml` yet: that is a separate decision.
 - `release/` — `prepare.ts`, which prepares a plugin release and never publishes (#3147). Gate:
   `apps/plugin/test-git-stamp.ts`.
+- `resolve-generated/` — settles merge conflicts in generated files by running their generators again (#6151). It has a
+  test and no gate: the gates on those files check what it writes.
 - `restore-autostash/` — the mutation battery for the restore auto-stash hook (#1050). The hook is
   live: #4064 added its entry to `.claude/settings.json`. The battery is gate-shaped and not in CI.
 - `sd-version-matrix/` — which Style Dictionary versions and platforms consume the emission. Gate:

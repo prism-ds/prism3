@@ -26,7 +26,7 @@
  * with the decorative edge (`color.border.secondary`, Q305.1 A) and the neutral hover wash, its diameter the
  * Counter's height at each size (`size.sm/md/lg.height`, 36 / 44 / 56). So the mapping is one-to-one and needs no
  * new shape: `appearance=outline` → `shape=flush`, `appearance=ghost` → `shape=round`. The Counter nests the
- * NEUTRAL family (FlushIconButton.Neutral): the minus and plus carry no brand emphasis.
+ * NEUTRAL tone: the minus and plus carry no brand emphasis.
  *
  * The axes have different names and values, so `follow` (by name) cannot pass one into the other. `variantWhen`
  * (#2427, `component-schema.ts`) is the mapping: per host value, a partial child coordinate. The same field starts
@@ -40,7 +40,7 @@
  *
  *   container (column)  → label (nests FieldLabel, hidden by default) · control · message (nests FieldMessage, off)
  *   control (row, the Counter's height: size.sm/md/lg.height, 36 / 44 / 56)
- *     → decrement (nests FlushIconButton.Neutral) · entry (the value, at least 32 wide) · increment · focusRing
+ *     → decrement (nests FlushIconButton (neutral)) · entry (the value, at least 32 wide) · increment · focusRing
  *
  * Outline: the field's fill and edge (`color.field.fill`, `color.field.border.rest`, `radius.md`), insets 12 / 12 /
  * 16, so a 20px glyph sits 12px in and its 44×44 code-side hit area reaches the edge exactly at medium (12 + 20 +
@@ -56,13 +56,13 @@ import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE } from './text-field';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
-/** The two stepper buttons: one nest, two cells. Each nests FlushIconButton.Neutral with `state` exposed (Q283.7). */
+/** The two stepper buttons: one nest, two cells. Each nests FlushIconButton (neutral) with `state` exposed (Q283.7). */
 const stepper = {
   kind: 'nest' as const,
-  nests: 'flush-icon-button-neutral',
+  nests: 'flush-icon-button',
   nesting: {
     kind: 'nest-exposed' as const,
-    variant: { shape: 'flush', size: 'medium', surface: 'default', state: 'rest' },
+    variant: { shape: 'flush', size: 'medium', surface: 'default', tone: 'neutral', state: 'rest' },
     expose: ['state'],
     follow: ['size'],
     // Q287 A: outline nests flush, ghost nests round. A disabled Counter starts both buttons disabled.
@@ -108,7 +108,7 @@ export const counter: ComponentDef = {
     { name: 'decrementLabel', type: 'string', required: false, description: 'The minus button\'s accessible name. Defaults to "Decrease" followed by the label, such as "Decrease quantity". In a list of line items, include the item: "Decrease quantity, Trail runner".' },
     { name: 'incrementLabel', type: 'string', required: false, description: 'The plus button\'s accessible name. Defaults to "Increase" followed by the label. In a list of line items, include the item.' },
     { name: 'name', type: 'string', required: false, description: 'The form field name: a hidden input carries the value when the counter sits in a form.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole counter: the value leaves the Tab order and both buttons are disabled.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole counter: the value takes aria-disabled="true" and leaves the Tab order, and both buttons are disabled.' },
   ],
 
   states: ['rest', 'focus-visible', 'disabled'],
@@ -368,7 +368,7 @@ export const counter: ComponentDef = {
     ],
     keyboard: 'The counter is one Tab stop: focus lands on the value. Up and Down Arrow change it by one step, Page Up and Page Down by ten steps, Home and End go to min and max. The minus and plus buttons are for pointer and touch and are outside the Tab order (`tabindex="-1"`).',
     focus: 'While the value has keyboard focus, outline draws the 2px focus edge in place of its edge, in the focus color, from the outer edge at the row\'s radius, with no ring and no gap, and the row keeps its size; ghost draws the shared focus ring 2px outside the buttons. The buttons never take focus from the keyboard, so they draw no ring of their own.',
-    aria: 'The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the name includes the item. At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left.',
+    aria: 'The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the value\'s name, each button\'s name and the announcement include the item ("Quantity, Trail runner"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left.',
   },
 
   content: {
@@ -407,13 +407,13 @@ export const counter: ComponentDef = {
     primaryPurpose: 'Set a small whole-number quantity with a minus and a plus button around the displayed value.',
     whenToUse: 'An item count on a product card or a bag line, a number of guests or tickets: a small count, usually changed by one, with a known minimum and often a maximum.',
     avoidWhen: 'The number is typed, large, precise or decimal, such as a price or a measurement (use a number input). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).',
-    commonPartners: ['flush-icon-button-neutral', 'field-label', 'field-message', 'button'],
+    commonPartners: ['flush-icon-button', 'field-label', 'field-message', 'button'],
     triggerKeywords: ['counter', 'quantity', 'quantity stepper', 'quantity selector', 'plus minus', 'item count', 'add to bag quantity'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['field-label', 'flush-icon-button-neutral', 'focus-ring', 'field-message'],
+    composesWith: ['field-label', 'flush-icon-button', 'focus-ring', 'field-message'],
     alternativeTo: ['select', 'segmented-control', 'text-field'],
     planned: ['number-field'],
     replacesPatterns: ['an `<input type="number">` for an item count', 'a select of 1 to 10 for a bag quantity', 'two IconButtons around a `<span>` with no spinbutton semantics'],

@@ -38,9 +38,9 @@
  */
 import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
-import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
+import { webEntryPoints, webOnly, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
 import { SOURCE_ROOTS as GLYPH_SOURCE_ROOTS } from './chrome/glyphs.mjs';
-import { DOCS_DIR } from './docs-route.mjs';
+import { DOCS_DIR, engineDocs } from './docs-route.mjs';
 import { HOSTED, registrySource } from './registry-hosted.mjs';
 import { skillFiles } from './skills-hosted.mjs';
 import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync, realpathSync } from 'node:fs';
@@ -83,9 +83,9 @@ const recordReads = (plugin) => ({
 // configured, and `write: false` gives this build none. Kept in step with `build.mjs`
 // so the metafile below describes the bundle that actually ships.
 const res = await build({
-  // The two outputs the real builds write (#3429): `main` from `src/web-entry.ts`, and the component specs chunk.
+  // The outputs the real builds write: `main` from `src/web-entry.ts`, the component specs chunk (#3429) and Start's review (#4869).
   entryPoints: webEntryPoints(root),
-  outdir: 'dist',   // two outputs need a directory; with `write: false` nothing lands there
+  outdir: 'dist',   // several outputs need a directory; with `write: false` nothing lands there
   bundle: true,
   format: 'esm',
   loader: { '.css': 'text' },
@@ -93,7 +93,7 @@ const res = await build({
   // stops at `Could not resolve "p3:chrome-css"`. The plugin reads `packages/engine/out/*.tokens.json`
   // from disk, so those files never appear in the metafile; they are not on the skip list either, and
   // `vercel-ignore.sh` triggers on all of `packages/engine` apart from that list.
-  plugins: [recordReads(chromeCss()), specsChunkExternal(), recordReads(maintainerProsePlugin)],
+  plugins: [recordReads(chromeCss()), ...webOnly(), recordReads(maintainerProsePlugin)],
   absWorkingDir: root,   // metafile paths are relative to this; the scope check below resolves them against it
   write: false,
   metafile: true,
@@ -176,9 +176,10 @@ if (!plantedDefs.some(([p]) => p === 'packages/engine/components/button.ts')) {
 // no third output exists, and `main.js` reaches the chunk only as a run-time `import()` of the sibling file.
 const outputs = Object.keys(res.metafile.outputs).map((o) => o.split('\\').join('/')).filter((o) => o.endsWith('.js'));
 const MAIN_OUT = 'dist/main.js', CHUNK_OUT = `dist/${SPECS_CHUNK_FILE}`;
-const extra = outputs.filter((o) => o !== MAIN_OUT && o !== CHUNK_OUT);
-if (!outputs.includes(MAIN_OUT) || !outputs.includes(CHUNK_OUT) || extra.length) {
-  console.error(`\n✗ the web build writes exactly ${MAIN_OUT} and ${CHUNK_OUT} — it wrote ${outputs.join(', ') || 'nothing'}.`);
+const PART_OUTS = ['dist/start-review.js', 'dist/motion.js'];   // fetched on demand (#4869)
+const extra = outputs.filter((o) => o !== MAIN_OUT && o !== CHUNK_OUT && !PART_OUTS.includes(o));
+if (!outputs.includes(MAIN_OUT) || !outputs.includes(CHUNK_OUT) || !PART_OUTS.every((o) => outputs.includes(o)) || extra.length) {
+  console.error(`\n✗ the web build writes exactly ${MAIN_OUT}, ${CHUNK_OUT}, ${PART_OUTS.join(' and ')} — it wrote ${outputs.join(', ') || 'nothing'}.`);
   process.exit(1);
 }
 const outputOf = (name) => ({ outputs: { [name]: res.metafile.outputs[Object.keys(res.metafile.outputs).find((o) => o.split('\\').join('/') === name)] } });
@@ -305,7 +306,7 @@ const siteCode = await build({
 const buildCode = Object.keys(siteCode.metafile.inputs).map((p) => repoRel(resolve(root, p)));
 const docsTree = readdirSync(DOCS_DIR, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile()).map((e) => repoRel(join(e.parentPath, e.name)));
-const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`)];
+const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`), ...engineDocs().map((e) => repoRel(e.file)), 'packages/engine/out/components/components.ai.json', ...['prism3', 'aurora', 'harbor'].flatMap((b) => [`packages/engine/out/${b}.tokens.json`, `packages/engine/out/${b}.ai.json`])];
 // WHAT CONFIGURES THE BUILD WITHOUT BEING IMPORTED (#4925 review). No metafile lists these, yet each can change the
 // site: the command Vercel runs, the workspace and dependency resolution, and the compiler options esbuild applies.
 // Two independent sources, neither read from the skip list (docs/34). CONFIG is typed by hand from what the build
@@ -350,6 +351,7 @@ const siteRepresented = [
   ['the page the site build copies (apps/studio/index.html)', siteInputs.includes('apps/studio/index.html')],
   ['a docs/public/ file the site build copies', siteInputs.some((f) => f.startsWith('docs/public/'))],
   ['a hosted registry item the site build copies', siteInputs.some((f) => f.startsWith('packages/engine/out/shadcn/'))],
+  ['a component page the site build draws from the engine (#5983)', siteInputs.some((f) => f.startsWith('packages/engine/out/components/') && f.endsWith('.md'))],
   ['a skills/ file the site build copies', siteInputs.some((f) => f.startsWith('skills/'))],
   // Each hand-typed config is checked by name, and must exist: a renamed manifest fails here rather than walking less.
   ...CONFIG.map((c) => [`the build config ${c}`, siteInputs.includes(c) && tracked.has(c)]),
@@ -444,6 +446,7 @@ try {
   expect('a file in a Studio directory named test-* BUILDS — the glob stops at a / (#4921)', decide(step('apps/studio/test-fixtures/x.ts', 'test-named dir')), 1);
   expect('a Studio test file only is SKIPPED (#4921)', decide(step('apps/studio/test-x.mjs', 'studio test')), 0);
   expect('Studio\'s suite list only is SKIPPED (#4921)', decide(step('apps/studio/suites.json', 'suites')), 0);
+  expect('a Studio suite\'s own file only is SKIPPED (#6148)', decide(step('apps/studio/suites/test-x.json', 'suite file')), 0);
   expect('Studio\'s README only is SKIPPED (#4921)', decide(step('apps/studio/README.md', 'readme')), 0);
   expect('a Studio source file named test-* BUILDS — the glob reaches the top level only (#4921)', decide(step('apps/studio/src/test-x.ts', 'src test-named')), 1);
   expect('the engine\'s README only is SKIPPED (#660)', decide(step('packages/engine/README.md', 'engine readme')), 0);

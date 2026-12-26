@@ -213,10 +213,10 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     ...Object.entries(spec.motion ?? {}).map(([k, v]): [string, string] => [`Motion, ${words(k.replace(/^motion\./, ''))}`, v]),
     ...(spec.focusRing ?? []).map((f): [string, string] => ['Focus ring, gap', f.offset]),
   ]));
-  // WHAT PEOPLE WRITE. Ours is on its usage panel, so nothing asks for it here; what somebody wrote on a sheet stays on it.
+  // WHAT PEOPLE WRITE. Ours is on its usage sheet, so nothing asks for it here; what somebody wrote on a sheet stays on it.
   const blank = AUTHORED.filter((a) => !ctx.written.includes(a.id));
   for (const a of AUTHORED) if (!blank.includes(a) || !(ctx.ours || ctx.leaveOut)) sections.push({ id: `author-${a.id}`, title: a.title, line: a.line, tables: [], author: { id: a.id, mark: SHEET_WORDS.author } });
-  if (ctx.ours) add('absent', 'Not on this sheet', 'Prism3\'s definition has these.', plain(blank.map((a) => [a.title, 'On its usage panel'])));
+  if (ctx.ours) add('absent', 'Not on this sheet', 'Prism3\'s definition has these.', plain(blank.map((a) => [a.title, 'On its usage sheet'])));
   else if (ctx.leaveOut && blank.length) sections.push({ id: 'absent', title: 'Not on this sheet', line: SHEET_WORDS.left(blank.length), tables: [] });
   const unread = [...r.unread, ...(r.missing ? [] : ['Which variants are missing: Figma may not give a library\'s whole list here'])];
   add('unread', 'Couldn\'t be read', 'Left blank rather than guessed.', plain([...unread.slice(0, UNREAD_LISTED).map((u, i): [string, string] => [String(i + 1), u]), ...(unread.length > UNREAD_LISTED ? [['And more', `${unread.length - UNREAD_LISTED} others like these`] as [string, string]] : [])]));

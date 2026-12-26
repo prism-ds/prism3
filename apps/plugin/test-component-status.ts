@@ -25,7 +25,7 @@ import type { RecordFacts } from './src/component-records-model';
 import { sheetRead } from './src/component-sheet-read';
 import { compareToDefinition, fingerprintOf, outOfDate, printText, statusLines, statusOf, STATUS_WORDS, type Status } from './src/component-status';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
-import { BASELINE_KEY, UNPROVEN_KEY, UPDATING_KEY, baselineOf, snapshotMember, writeBaseline } from './src/member-baseline';
+import { BASELINE_KEY, UNPROVEN_KEY, UPDATING_KEY, writeBaseline } from './src/member-baseline';
 import { DEPRECATED_MARK, RETAINED_KEY, handEditsOf, previewUpdate, type UpdateHost } from './src/update-plan';
 import { NS } from './src/persist-figma';
 import { hostOf } from './read-compare';
@@ -198,7 +198,7 @@ const values = (r: Read): string[][] => r.status.flatMap((s) => ('values' in s ?
   const more = Object.create(Object.getPrototypeOf(from), Object.getOwnPropertyDescriptors(from)) as Node;
   Object.defineProperty(more, 'name', { configurable: true, enumerable: true, writable: true, value: 'ribbon' });
   (m.children as Node[]).push(more);
-  writeBaseline(m as never, baselineOf(await snapshotMember(m)));
+  await writeBaseline(m);
   const r = await say(b, plain);
   is([kinds(r), values(r).filter((x) => x[1] === 'part')], [['unknown differs'], [['ribbon', 'part', 'not there', 'present', '1']]], 'differs/a layer the definition doesn\'t have, which the record accepted, is no match');
 }

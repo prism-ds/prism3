@@ -41,6 +41,7 @@
  *               palette step in its theme (the step its typed path resolves to), by the same path or through an alias,
  *               but a variable the entry names as sharing it; or a
  *               SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
+ *   [scan]      a SCAN_COLORS value (`tokens.mjs`, Q5484.8 A) is under 3:1 on the card it sits on, in either theme.
  *   [offline]   the output would make a network request: a remote `url()`, an `@import`, or an
  *               `@font-face` that is not a `data:` URI (v6 check 10).
  *   [pairs]     a PAIRS entry (`spec.mjs`) whose two variables are both mapped measures under its
@@ -76,7 +77,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   ROOT, FONTS_DIR, CHROME_FONTS, CHROME_MIN_WEIGHT, C, P, loadModes, resolve, fontFaceCss, fontVarsCss, themeBlock, brandLeaks, BRAND_ALLOW,
-  scanRawStrict, ratio, fmtRatio,
+  scanRawStrict, ratio, fmtRatio, SCAN_COLORS, scanBlock,
 } from './tokens.mjs';
 import { chromeTexts, glyphGaps, glyphWatchFiles, woff2MinWeight } from './glyphs.mjs';
 import { minifyCss, minifyCssKeepingComments } from './minify-css.mjs';
@@ -271,7 +272,7 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  * blue icon (#5135) draws the steps the focus ring (#2144) draws, Prism3's primary 600 and 450, by the owner's R1.
  */
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
-const TOP_TAB = '.p3-nav .p3-tab[aria-selected="true"]';
+const TOP_TAB = ':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"]';
 /** #5825 (owner decision, 2026-12-22): the progress fills, a bar's in each engine's pseudo-element and the run ring's arc. */
 const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke'],
   // #5867 (approved as drawn, 2026-12-22): the ring on the row an update is writing.
@@ -280,7 +281,7 @@ export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-t
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 export const SCOPED_ALLOW = [
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
-    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row; #5825, the owner, 2026-12-22: the progress fills'],
+    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline; Q5484.4 A, the owner, 2026-12-23: every page\'s tabs in that row; #5825, the owner, 2026-12-22: the progress fills'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.750' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment (dark one step lighter with its track, #5792)'],
   ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
@@ -783,7 +784,7 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   // [variables] used against defined, both ways. A runtime variable (RUNTIME_VARS) counts as defined: the shell sets
   // it, so the map must not define it too, and like every other it must be read.
   for (const n of RUNTIME_VARS) if (names.includes(n)) fail('variables', `--p3-${n} is a runtime variable (RUNTIME_VARS, esbuild-plugin.mjs) and a mapped one (SHELL_VARS); it is one or the other`);
-  const defined = new Set([...names, ...CHROME_FONTS.map(([n]) => n), ...RUNTIME_VARS]);
+  const defined = new Set([...names, ...CHROME_FONTS.map(([n]) => n), ...RUNTIME_VARS, ...Object.keys(SCAN_COLORS).map((k) => `scan-${k}`)]);
   const used = new Set([...code.matchAll(/var\(\s*--p3-([a-z0-9-]+)/g)].map((m) => m[1]));
   for (const u of used) if (!defined.has(u)) fail('variables', `${where}: undefined variable --p3-${u}`);
   for (const d of defined) if (!used.has(d)) fail('variables', `mapped but unused variable --p3-${d} (${where} never reads it)`);
@@ -822,6 +823,11 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
       else if (!(r >= floor)) fail('pairs', `${fg} on ${bg} in ${mode}: ${fmtRatio(r)} < ${floor}:1 (${what})`);
     }
   }
+  // [scan] a category's color is a graphic (WCAG 1.4.11), on the card it sits on, in both themes.
+  for (const [k, both] of Object.entries(SCAN_COLORS)) for (const [i, mode] of ['light', 'dark'].entries()) {
+    const on = ratio(both[i], colorOf(mode, 'bg-page'));
+    if (!(on >= 3)) fail('scan', `--p3-scan-${k} on --p3-bg-page in ${mode}: ${fmtRatio(on)} < 3:1 (SCAN_COLORS, tokens.mjs)`);
+  }
   // Represented, not counted: every mapped color variable takes part in an evaluated pair, or is
   // listed in DECORATIVE (spec.mjs) as carrying no contrast duty.
   for (const r of rows.light) {
@@ -844,15 +850,18 @@ ${iconNotice.replace(/\*\//g, '* /').split('\n').map((l) => `   ${l}`.trimEnd())
 :root, [data-theme="light"] {
   color-scheme: light;
 ${themeBlock(modes.light, rows.light)}
+${scanBlock('light')}
 }
 [data-theme="dark"] {
   color-scheme: dark;
 ${themeBlock(modes.dark, rows.dark)}
+${scanBlock('dark')}
 }
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
     color-scheme: dark;
-${themeBlock(modes.dark, rows.dark).replace(/^/gm, '  ')}
+${`${themeBlock(modes.dark, rows.dark)}
+${scanBlock('dark')}`.replace(/^/gm, '  ')}
   }
 }
 ${shippedRules(src)}`;
@@ -909,10 +918,11 @@ ${shippedRules(src)}`;
  *  `chrome.css` carries no string or `url()` holding a slash-star, so the plain pattern is exact for it. */
 export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
 
-/** The class families only the plugin draws: the Updates drawer, its runs and pending list, and History. #5589 left those
+/** The class families only the plugin draws: the Updates drawer, its runs and pending list, History, the style guide builder,
+ *  the scan's choices, Remap, Documentation's page, the Agent link and the plugin's own dialogs. #5589 left those
  *  views out of the web page, and the web build leaves their rules out too (#5565, Q5565.3 A). `test-shipped-css.mjs`
  *  holds every class dropped here to one the web's own code never names, so a view that starts using one fails there. */
-export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-)/;
+export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|ops$|hist-|pend(?:-|$)|dialog|pill|scrim$|drawer-|scope|remap|resize-|strip|agent-(?!slot$)|home-agent|docs-(?!card)|docs-cardrow|sg$|sg-(?!ground$|h1$|note$|tag$|textarea$|warn))/;
 
 /** The class family of what a development build alone draws: Remap, and the rail step its seventh area needs, until it can
  *  match and apply (`REMAP_AREA`, `src/shell/pages.ts`, #5563). A release leaves its rules out, and so does the web. When Remap ships in a release, its

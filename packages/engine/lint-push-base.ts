@@ -62,7 +62,7 @@
  * whose queue failure is the one #4106 names (an entry carried by the PR ahead, two PRs raising the same revision).
  * `shadcn-vars.ts` has a queue case of the same shape: two queued PRs that each add a shadcn name and each raise the
  * map version to the same number.
- * `lint-contract-version.ts` has two: two queued PRs that raise the component contract to the same number (#5520), and a
+ * `lint-contract-version.ts` has two: a queued PR whose component change only the PR ahead declares (#5520, #5976), and a
  * queued PR that reshapes the format row the PR ahead took (#4512).
  * The executor gate imports `typescript`, so the clone gets one symlink, `node_modules` → this checkout's, read only:
  * it is a scratch clone, not a worktree, and no package manager touches it. `apps/plugin/lint-executor-reach.ts` joins
@@ -74,16 +74,16 @@
  *
  * ── THE STEPS A REFUSAL PRINTS (#5520) ───────────────────────────────────────────────────────────────
  *
- * `lint-contract-version.ts` tells the reader how to clear a refusal, and its first wording failed in the two cases
- * below: the merged or reverted baseline already matches the live surface, so `component-contract.ts --accept` had
- * nothing to record and refused the raised number. So three more cases make a REAL collision (two branches that each add
- * a prop, raise the number and run `--accept`), refuse it, then do what the message says and nothing else: its
- * `git show` line and its `--accept` line are run as printed, and the number is raised over the one it names. After
- * that `--accept`, `component-contract.ts --check` and the gate itself must all pass.
+ * `lint-contract-version.ts` tells the reader how to clear a refusal, and its first wording failed when followed. So four
+ * more cases make a REAL collision (branches that each add a prop, raise the number themselves and run `--accept`), refuse
+ * it, then do what the message says and nothing else: its `git show` line and its `--accept` line are run as printed, the
+ * number is set to the one it names, and the class it names goes in the PR's note (#5976). After that
+ * `component-contract.ts --check` and the gate itself must both pass.
  *
  *   - **merged clean**: the second branch merged on top of the first, one number for two surfaces;
  *   - **a plain revert** of the PR that raised the number, which lowers it below the base's;
- *   - **the base branch took the number** after this branch left it, refused before any merge.
+ *   - **the base branch took the number** after this branch left it, refused before any merge;
+ *   - **a PR that raises the number itself**, which only the PRs in `TOOK_A_NUMBER` may do.
  *
  * Run: `npx tsx packages/engine/lint-push-base.ts`
  */
@@ -164,6 +164,20 @@ const raiseComponents = (level: 'major' | 'minor'): Edit => edit(VERSION, (t) =>
   if (!re.test(t)) return die([`${VERSION} has no \`export const COMPONENT_CONTRACT_VERSION = 'M.m.p';\` — this check CANNOT RUN.`]);
   return t.replace(re, (_, a, i) => `export const COMPONENT_CONTRACT_VERSION = '${level === 'major' ? `${Number(a) + 1}.0` : `${a}.${Number(i) + 1}`}.0';`);
 });
+/** The baseline's own copy of the number, set to whatever the constant now says, as `--accept` and the fold leave it. */
+const recordNumber: Edit = (dir) => {
+  const v = /^export const COMPONENT_CONTRACT_VERSION = '([^']+)';/m.exec(readFileSync(join(dir, VERSION), 'utf8'))![1];
+  json(COMPONENT_CONTRACT, (b) => { b.componentContractVersion = v; })(dir);
+};
+/** A change note that declares contract classes (#5976), named after the PR that wrote it. */
+const declare = (lines: string, slug = 'replay-push-base'): Edit => write(`packages/engine/changes/${slug}.md`, `---\nengine: minor\n${lines}---\nA replayed change (lint-push-base.ts).\n`);
+/** A PR `TOOK_A_NUMBER` lists: it raised a number itself before the fold took that over. */
+const LISTED = ['claude-choice-tile-3102', 'claude-number-input-2606'] as const;
+/** What a fold leaves of a declared note: the note gone, and the engine's version moved. */
+const foldNote: Edit = (dir) => {
+  rmSync(join(dir, NOTE));
+  edit(VERSION, (t) => t.replace(/^(export const ENGINE_VERSION = ')(\d+)\.(\d+)\.\d+/m, (_, k, a, b) => `${k}${a}.${Number(b) + 1}.0`))(dir);
+};
 /** A component name the baseline gains. */
 const componentName = (id: string): Edit => json(COMPONENT_CONTRACT, (v) => { v.components[id] = { name: id, status: 'draft', props: {}, states: [], variants: {}, slots: [] }; });
 /** The rows of the first format in the format record. */
@@ -283,23 +297,67 @@ const CASES: Case[] = [
     expect: { fails: 'is BELOW the base\'s' },
   },
   {
-    gate: 'lint-contract-version', label: 'a squash drops a guaranteed path at the parent\'s number',
+    gate: 'lint-contract-version', label: 'a squash drops a guaranteed path and declares nothing (#5976)',
     parent: [json(CONTRACT, (v) => { v.guaranteed[GHOST_PATH] = 'color'; })], squash: [restore(CONTRACT)],
-    expect: { fails: 'needs a MAJOR increment over the base\'s' },
+    expect: { fails: 'DECLARED TOO LOW — the guaranteed surface made a breaking change' },
   },
   {
-    gate: 'lint-contract-version', label: 'a squash drops a guaranteed path with a MAJOR increment',
-    parent: [json(CONTRACT, (v) => { v.guaranteed[GHOST_PATH] = 'color'; })], squash: [restore(CONTRACT), contractMajor(1)],
+    gate: 'lint-contract-version', label: 'a squash drops a guaranteed path and declares it breaking (#5976)',
+    parent: [json(CONTRACT, (v) => { v.guaranteed[GHOST_PATH] = 'color'; })], squash: [restore(CONTRACT), declare('token-contract: breaking\n')],
     expect: 'passes',
   },
   {
-    gate: 'lint-contract-version', label: 'a squash drops a component name at the parent\'s number (#3978)',
+    gate: 'lint-contract-version', label: 'a squash drops a component name and declares nothing (#3978, #5976)',
     parent: [componentName('replay-ghost')], squash: [restore(COMPONENT_CONTRACT)],
-    expect: { fails: 'the component contract made a MAJOR change since the base' },
+    expect: { fails: 'DECLARED TOO LOW — the component contract made a breaking change' },
   },
   {
-    gate: 'lint-contract-version', label: 'a squash drops a component name with a MAJOR increment (#3978)',
-    parent: [componentName('replay-ghost')], squash: [restore(COMPONENT_CONTRACT), raiseComponents('major')],
+    gate: 'lint-contract-version', label: 'a squash drops a component name and declares it breaking (#5976)',
+    parent: [componentName('replay-ghost')], squash: [restore(COMPONENT_CONTRACT), declare('component-contract: breaking\n')],
+    expect: 'passes',
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash drops a component name and declares it additive (#5976)',
+    parent: [componentName('replay-ghost')], squash: [restore(COMPONENT_CONTRACT), declare('component-contract: additive\n')],
+    expect: { fails: 'declares `component-contract: additive`' },
+  },
+  // The two cases below move no name, so only the shipped classifiers see how much they cost (#6263's review: with the
+  // classifiers taken out of the gate, nothing here failed).
+  {
+    gate: 'lint-contract-version', label: 'a squash makes a prop required and declares it additive (#5976)',
+    parent: [], squash: [json(COMPONENT_CONTRACT, (v) => { v.components.divider.props.orientation.required = true; }), declare('component-contract: additive\n')],
+    expect: { fails: 'DECLARED TOO LOW — the component contract made a breaking change' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash gives a token name to another value and declares it additive (#5976)',
+    parent: [], squash: [json(CONTRACT, (v) => { v.reassigned.push({ path: 'icon.size.sm', replacedBy: 'icon.size.xs', since: '{{CONTRACT' + '_VERSION}}', was: 18, now: 20 }); }), declare('token-contract: additive\n')],
+    expect: { fails: 'DECLARED TOO LOW — the guaranteed surface made a breaking change' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash declares a contract change it did not make (#5976)',
+    parent: [], squash: [declare('token-contract: additive\n')],
+    expect: { fails: 'DECLARED FOR NOTHING — the guaranteed surface did not move' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash raises the component number itself (#5976)',
+    parent: [], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('')],
+    expect: { fails: 'The fold assigns this number, one per release' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a listed PR lands with the number it took (#5976)',
+    // The replay has to add that note, so it goes first when the PR itself, or `main` before the next fold, already holds it.
+    parent: [(dir) => rmSync(join(dir, `packages/engine/changes/${LISTED[0]}.md`), { force: true })], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('', LISTED[0])],
+    expect: 'passes',
+  },
+  {
+    gate: 'lint-contract-version', label: 'a fold raises the number by less than its notes declare (#5976)',
+    parent: [declare('component-contract: breaking\n')], squash: [foldNote, raiseComponents('minor'), recordNumber],
+    expect: { fails: 'FOLD NUMBER — COMPONENT_CONTRACT_VERSION is' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a fold raises the number once, by the highest class declared (#5976)',
+    parent: [declare('component-contract: breaking\n'), declare('component-contract: additive\n', 'replay-second')],
+    squash: [foldNote, (dir) => rmSync(join(dir, 'packages/engine/changes/replay-second.md')), raiseComponents('major'), recordNumber],
     expect: 'passes',
   },
   {
@@ -357,10 +415,10 @@ queued('shadcn-vars', 'adds a shadcn name at the map version the group ahead alr
   [...shadcnName('replay-ahead'), ...shadcnVersion(([a, i]) => [a, i + 1, 0])], shadcnName('replay-queued'),
   [...shadcnName('replay-queued'), ...shadcnVersion(([a, i]) => [a, i + 1, 0])],
   'PIN MOVED WITHOUT A MINOR RAISE');
-queued('lint-contract-version', 'adds a component name at the number the group ahead already raised to (#5520)',
-  [componentName('replay-ahead'), raiseComponents('minor')], [componentName('replay-queued')],
-  [componentName('replay-queued'), raiseComponents('minor')],
-  'the component contract made a MINOR change since the base');
+queued('lint-contract-version', 'adds a component name that only the note of the group ahead declares (#5520, #5976)',
+  [componentName('replay-ahead'), declare('component-contract: additive\n', 'replay-ahead')], [componentName('replay-queued')],
+  [componentName('replay-queued'), declare('component-contract: additive\n', 'replay-queued')],
+  'DECLARED TOO LOW — the component contract made an additive change');
 queued('lint-contract-version', 'reshapes the format row the group ahead took (#4512)',
   [formatRow('99.0', '0'.repeat(16))], [reshapeLast('1'.repeat(16))], [formatRow('99.1', '1'.repeat(16))],
   'FORMAT ROW MOVED');
@@ -382,9 +440,9 @@ function restore(path: string): Edit {
 }
 
 /** Hand-counted, not derived: a replay that lost a case would otherwise report its smaller count as whole. */
-const EXPECTED_CASES = 19;
+const EXPECTED_CASES = 27;
 const EXPECTED_QUEUE_CASES = 31;
-const EXPECTED_STEP_CASES = 3;
+const EXPECTED_STEP_CASES = 4;
 const GATES = ['lint-emission-version', 'lint-component-surface', 'lint-component-renames', 'lint-materialization-renames', 'lint-contract-version',
   'shadcn-vars'];
 
@@ -469,25 +527,31 @@ try {
   };
   const engine = (file: string, ...args: string[]) => run(process.execPath, [...process.execArgv, join(clone, 'packages/engine', file), ...args]);
   const commit = (m: string): void => { git(clone, ['add', '-A']); git(clone, ['commit', '-qm', m]); };
-  /** A PR as its author makes it, on a branch of its own off `main`: a prop added, the number raised, the baseline accepted. */
-  const propPr = (branch: string, def: string): void => {
+  /** A PR that takes a number itself, on a branch of its own off `main`: a prop added, the number raised, the baseline
+   *  accepted, a note under `slug`. Two of the slugs are listed, so those PRs may land as they are. */
+  const propPr = (branch: string, def: string, slug: string): void => {
     git(clone, ['checkout', '-q', '-f', '-B', branch, 'main']);
     edit(def, (t) => t.replace(/^  props: \[\n/m, (m) => `${m}    { name: 'replayProp', type: 'string', description: 'replayed' },\n`))(clone);
     raiseComponents('minor')(clone);
     const a = engine('component-contract.ts', '--accept');
     if (!a.ok) die([`the replay's own --accept on ${branch} failed — this check CANNOT RUN.`, `    ${a.err}`]);
+    declare('', slug)(clone);
     commit(branch);
   };
-  propPr('steps-a', STEP_DEFS[0]);
-  propPr('steps-b', STEP_DEFS[1]);
+  propPr('steps-a', STEP_DEFS[0], LISTED[0]);
+  propPr('steps-b', STEP_DEFS[1], LISTED[1]);
+  propPr('steps-c', STEP_DEFS[1], 'replay-steps-c');
   const originMain = (ref: string): void => { git(clone, ['update-ref', 'refs/remotes/origin/main', ref]); };
-  const STEP_CASES: { label: string; make: () => void; refused: string }[] = [
-    { label: 'two PRs that took one number, merged clean', refused: 'needs at least a MINOR increment over the base\'s',
+  const STEP_CASES: { label: string; make: () => void; refused: string; note: string }[] = [
+    { label: 'two PRs that took one number, merged clean', refused: 'DECLARED TOO LOW', note: LISTED[1],
       make: () => { git(clone, ['checkout', '-q', '-f', '-B', 'replay', 'steps-a']); git(clone, ['merge', '-q', '--no-edit', 'steps-b']); originMain('steps-a'); } },
-    { label: 'a plain revert of the PR that raised the number', refused: 'is BELOW the base\'s',
-      make: () => { git(clone, ['checkout', '-q', '-f', '-B', 'replay', 'steps-a']); git(clone, ['revert', '--no-edit', 'HEAD']); originMain('steps-a'); } },
-    { label: 'the base branch took the number after the branch left it', refused: 'moved the number after this branch left it',
+    { label: 'a plain revert of the PR that raised the number', refused: 'is BELOW the base\'s', note: 'replay-revert',
+      // CONTRIBUTING §2: a revert keeps the reverted PR's note and adds its own.
+      make: () => { git(clone, ['checkout', '-q', '-f', '-B', 'replay', 'steps-a']); git(clone, ['revert', '--no-edit', 'HEAD']); declare('', LISTED[0])(clone); declare('', 'replay-revert')(clone); commit('the notes'); originMain('steps-a'); } },
+    { label: 'the base branch took the number after the branch left it', refused: 'moved the number after this branch left it', note: LISTED[1],
       make: () => { git(clone, ['checkout', '-q', '-f', '-B', 'replay', 'steps-b']); originMain('steps-a'); } },
+    { label: 'a PR that raises the number itself', refused: 'The fold assigns this number', note: 'replay-steps-c',
+      make: () => { git(clone, ['checkout', '-q', '-f', '-B', 'replay', 'steps-c']); originMain('main'); } },
   ];
   for (const c of STEP_CASES) {
     stepsRan++;
@@ -499,17 +563,17 @@ try {
       // The message is the only source of what to do: each command is read out of it and run as printed.
       const back = /git show \S+:\S+ > \S+/.exec(refusal.out)?.[0];
       const accept = /npx tsx (packages\/engine\/\S+\.ts) --accept/.exec(refusal.out)?.[1];
-      const raise = /raise COMPONENT_CONTRACT_VERSION by at least a (major|minor|patch) increment over (\d+)\.(\d+)\.(\d+)/.exec(refusal.out);
+      const set = /set (COMPONENT_CONTRACT_VERSION) to (\d+\.\d+\.\d+) in/.exec(refusal.out);
+      const line = /`(component-contract: (?:fix|additive|breaking))`(?= under| in|$)|under `engine:`: `(component-contract: \w+)`/m.exec(refusal.out);
       if (/Merge origin\/main into this branch first/.test(refusal.out)) git(clone, ['merge', '-q', '--no-edit', 'origin/main']);
       if (back) { const b = run('sh', ['-c', back]); if (!b.ok) wrong = `\`${back}\` failed: ${b.err}`; }
-      if (!raise || !accept) wrong ||= 'the message names no number to raise over, or no --accept to run';
+      if (!line) wrong ||= 'the message names no class to declare';
       else {
-        const [a, i, p] = raise.slice(2).map(Number);
-        const next = raise[1] === 'major' ? `${a + 1}.0.0` : raise[1] === 'minor' ? `${a}.${i + 1}.0` : `${a}.${i}.${p + 1}`;
-        edit(VERSION, (t) => t.replace(/^(export const COMPONENT_CONTRACT_VERSION = ')[^']+/m, `$1${next}`))(clone);
-        const file = accept.replace('packages/engine/', '');
-        const accepted = wrong ? null : engine(file, '--accept');
-        if (accepted && !accepted.ok) wrong = `--accept refused ${next}: ${accepted.err.split('\n')[0]}`;
+        if (set) edit(VERSION, (t) => t.replace(/^(export const COMPONENT_CONTRACT_VERSION = ')[^']+/m, `$1${set[2]}`) + (t.includes(`COMPONENT_CONTRACT_VERSION = '${set[2]}'`) ? '\n' : ''))(clone);
+        const file = accept?.replace('packages/engine/', '') ?? 'component-contract.ts';
+        const accepted = accept && !wrong ? engine(file, '--accept') : null;
+        if (accepted && !accepted.ok) wrong = `--accept refused: ${accepted.err.split('\n')[0]}`;
+        declare(`${line[1] ?? line[2]}\n`, c.note)(clone);
         commit('the steps');
         if (!wrong) for (const [what, r] of [[`${file} --check`, engine(file, '--check')], ['the gate', gate()]] as const)
           if (!r.ok) wrong ||= `${what} still fails: ${r.err.split('\n')[0]}`;
