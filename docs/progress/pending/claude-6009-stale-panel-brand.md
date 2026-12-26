@@ -17,3 +17,7 @@
 **Trap for tests.** A `due-request` with no `unsaved` counts as unsaved edits, so a suite that drives an agent's `apply-theme` after one says `unsaved: false`. A suite that writes a second brand straight into the file has the panel read it (`saved-input-request`, then `brand-taken`) before the panel's next apply.
 
 **Not covered.** Two windows writing at the same moment is #5966's.
+
+**With #6646.** `main` made `runApply` the one place that posts a Theme, and it posts nothing while no brand is chosen. Replace it
+now goes through it too, so that guard holds all three ways in. `test-start-screen.mjs` §4d, "with Updates", holds the two
+together: a brand that arrives on Start with Updates open or closed, over a typed draft, after a failed restore, or late.

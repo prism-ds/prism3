@@ -994,6 +994,120 @@ console.log('\n4d, on Start. An agent writes a brand before anything is chosen (
   await c.page.close();
 }
 
+// ── §4d, with Updates — the brand that arrives is the one Updates runs, and nothing runs before it (#6009, #6646) ──────
+// With no brand chosen, Updates runs nothing (#6646); a brand an agent writes then loads, is told to the host as taken, and
+// is what Update file posts. EXPECTED: typed brands and message types, read from what the panel posts.
+// Mutations that fail here BY NAME: `noBrand()` dropped from `runApply` and `run`, and the Queue drawn without it → `#6009+#6646
+// Updates open`; `brandless` never set → the same arm's "lists"; `postBrandTaken` dropped from the restore → `#6009+#6646
+// Updates closed`; `heldRestore` loaded at once (`late` false) → `#6009+#6646 late`; a refused brand taken → `#6009+#6646 refused`.
+console.log('\n4d, with Updates. A brand arrives while Updates is open or closed (#6009, #6646)');
+{
+  const AGENT = { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 };
+  const WRITES = ['apply-theme', 'file-setup', 'update-sets', 'build-components', 'style-guide', 'draw-specs'];
+  const FILE = { type: 'file-sets', present: [], setUp: true };
+  const boot = async () => {
+    const { page, errors } = await openPanel();
+    await page.evaluate((file) => { window.__p = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; window.__p.push(JSON.parse(JSON.stringify(m)));
+      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { ...file, seq: m.seq } }, '*'); }); }, FILE);
+    return { page, errors };
+  };
+  const got = (page, types) => page.evaluate((t) => window.__p.filter((m) => t.includes(m.type)), types);
+  const till = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 5000 }).then(() => true, () => false);
+  const openUpdates = async (page) => { await hooks.click(page.locator('[data-p3="update-file"]')); await hooks.need(page, '[data-p3="update-drawer"]'); };
+  /** Nothing to run: no Update file to press, and the keys that could press one post no write. */
+  const idle = async (page) => {
+    const go = await page.locator('[data-p3="update-go"]:not([disabled])').count();
+    if (go) await hooks.click(page.locator('[data-p3="update-go"]'));
+    else for (const k of ['Enter', 'Control+Enter']) await page.keyboard.press(k);
+    return go === 0 && (await got(page, WRITES)).length === 0;
+  };
+  const lists = (page) => till(page, () => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
+  const taken = async (page) => JSON.stringify((await got(page, ['brand-taken'])).map((m) => m.sent));
+  const onScreen = (page, id) => till(page, (w) => document.querySelector('[data-p3="brand-switcher"]')?.textContent === w, id);
+  /** Update file pressed with Theme in the Queue: the brand it posts, and whether it was marked as a replacement. */
+  const runs = async (page) => {
+    if (!(await page.locator('[data-p3="update-row-theme"]').count())) { await hooks.click(page.locator('[data-key="add-item=theme"]')); await hooks.need(page, '[data-p3="update-row-theme"]'); }
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await till(page, () => window.__p.some((m) => m.type === 'apply-theme'));
+    return JSON.stringify((await got(page, ['apply-theme'])).map((m) => [m.input?.id, m.replace ?? false]));
+  };
+  for (const open of [true, false]) {
+    const { page, errors } = await boot();
+    await post(page, { type: 'restore-input-empty' });
+    const start = await waitStart(page, true);
+    if (open) await openUpdates(page);
+    const still = await idle(page);
+    await post(page, AGENT);
+    const shown = await onScreen(page, 'agent-brand');
+    if (!open) await openUpdates(page);
+    const listed = await lists(page);
+    const told = await taken(page);
+    const ran = listed ? await runs(page) : 'nothing listed';
+    ok(start && still && shown && listed && told === '[1]' && ran === '[["agent-brand",false]]',
+      `#6009+#6646 Updates ${open ? 'open' : 'closed'}: on Start nothing runs, and the agent's brand that arrives is shown, told as taken and what Update file posts (idle ${still}, shown ${shown}, lists ${listed}, taken ${told}, posted ${ran})`);
+    ok(errors.length === 0, `no console errors (${errors[0] ?? 'none'})`);
+    await page.close();
+  }
+  {
+    // A whole brand typed into Start's paste field and left there: it is not the panel's brand until it is used.
+    const typed = readFileSync(resolve(REPO, 'packages/engine/examples/harbor.design.md'), 'utf8');
+    const { page } = await boot();
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await openPaste(hooks, page);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), typed);
+    await openUpdates(page);
+    const chooses = await page.locator('[data-p3="update-choose-brand"]').count();
+    const still = await idle(page);
+    await post(page, AGENT);
+    const shown = await onScreen(page, 'agent-brand');
+    const ran = await lists(page) ? await runs(page) : 'nothing listed';
+    ok(chooses === 1 && still && shown && ran === '[["agent-brand",false]]', `#6009+#6646 typed, not used: Updates still asks for a brand and runs nothing, then runs the agent's (asks ${chooses}, idle ${still}, shown ${shown}, posted ${ran})`);
+    await page.close();
+  }
+  {
+    // The file's brand can't be read: nothing may write the placeholder. An agent's brand then ends that.
+    const { page } = await boot();
+    await openUpdates(page);
+    await post(page, { type: 'restore-input-error', message: 'unreadable' });
+    await till(page, () => !document.querySelector('[data-p3="update-checking"]'));
+    const still = (await got(page, WRITES)).length === 0 && await idle(page);
+    await post(page, AGENT);
+    const shown = await onScreen(page, 'agent-brand');
+    const ran = await lists(page) ? await runs(page) : 'nothing listed';
+    ok(still && shown && await taken(page) === '[1]' && ran === '[["agent-brand",false]]', `#6009+#6646 failed: after a restore that fails nothing runs, and an agent's brand that arrives then does (idle ${still}, shown ${shown}, posted ${ran})`);
+    await page.close();
+  }
+  {
+    // The agent's brand is one this build's engine refuses: Start stays, the host is not told it was taken, nothing runs.
+    const { page } = await boot();
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await openUpdates(page);
+    await post(page, { type: 'restore-input', input: { id: 'refused-brand', anchors: {} }, sent: 1 });
+    await page.waitForTimeout(600);
+    const start = await page.locator('[data-p3="review-page"]').count();
+    ok(start === 1 && await idle(page) && await taken(page) === '[]', `#6009+#6646 refused: an agent's brand this build can't open leaves Start, runs nothing and is not told as taken (Start ${start}, taken ${await taken(page)})`);
+    await page.close();
+  }
+  {
+    // An example picked before the host answers: the late brand is offered, not loaded over it, and Updates runs the example.
+    const { page } = await boot();
+    await openUpdates(page);
+    const still = await idle(page);
+    await page.keyboard.press('Escape');
+    const was = await page.locator('[data-p3="brand-switcher"]').textContent();
+    await startExample(page, 1);
+    const mine = await page.locator('[data-p3="brand-switcher"]').textContent();
+    await post(page, { ...AGENT, sent: undefined });
+    const offered = await till(page, () => /Load the file's brand/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''));
+    await openUpdates(page);
+    const ran = await lists(page) ? await runs(page) : 'nothing listed';
+    ok(still && mine !== was && offered && await taken(page) === '[]' && JSON.parse(ran)[0]?.[0]?.toLowerCase() === mine.toLowerCase(), `#6009+#6646 late: the file's brand that lands after one is picked is offered, and Updates runs the picked one (idle before ${still}, picked ${mine}, offered ${offered}, posted ${ran})`);
+    await page.close();
+  }
+}
+
 // ── §4e — a Theme edit in an added brand's mode, in the panel (#5734, owner option B) ─────────────
 // The panel bundles the Studio's own store and pages; this holds its copy. EXPECTED typed here: the two mode names, the
 // chosen tempo and its label's hook. What the panel would write is read from the `apply-theme` message Update file posts.
