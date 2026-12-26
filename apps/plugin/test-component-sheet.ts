@@ -17,6 +17,12 @@
  *   leave a written section out with the rest                 → `option/one somebody wrote`
  *   read a sheet's print with the author frames in it         → `authors/writing in a frame`
  *   remove an earlier sheet whose writing has no place        → `authors/a section the plan has no place for`
+ *   print the frames people write in at the end               → `while/words typed in a new frame`
+ *   remove the new frame without asking whether it's written  → `while/words in the new frame and in the old one`
+ *   print the sheet without asking `changed`                  → `while/a layer added`, `while/a row reworded`
+ *   take a changed sheet back on a failure                    → `while/a draw that fails`
+ *   place a moved sheet                                       → `while/a sheet moved`
+ *   leave a swatch's plain edge out                           → `draw/a white swatch`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -106,9 +112,9 @@ is(breakName('color/inverse/interactive/primary/fill/rest', 177), 'color/inverse
 
 console.log('\ndrawing it, in a file with no component in it\n');
 const text = (n: Any): string[] => [...(n.type === 'TEXT' && n.visible !== false ? [String(n.characters)] : []), ...(n.visible === false ? [] : n.type === 'TEXT' ? [] : n.children.flatMap(text))];
-const file = (): { host: DocsHost; specs: Any; parts: Any; draw: (p?: SheetPlan) => Promise<SheetResult> } => {
+const file = (): { host: DocsHost; specs: Any; parts: Any; draw: (p?: SheetPlan, pause?: () => Promise<void>) => Promise<SheetResult> } => {
   const host = new DocsHost(), specs = host.page('Specs'), parts = host.page('↳ File Components');
-  return { host, specs, parts, draw: (p = theirs) => drawSheet(host.api, specs, parts, p, { member: () => { const c = host.node('COMPONENT'); c.name = 'x'; return c; }, variable: async () => null, pause: async () => undefined }) };
+  return { host, specs, parts, draw: (p = theirs, pause = async () => undefined) => drawSheet(host.api, specs, parts, p, { member: () => { const c = host.node('COMPONENT'); c.name = 'x'; return c; }, variable: async () => null, pause }) };
 };
 const f = file(), note = f.host.node('FRAME');
 note.name = "a designer's note"; note.x = 100; note.y = 40; note.resize(500, 300); f.specs.appendChild(note);
@@ -121,6 +127,10 @@ const unsaid = every.filter((w) => !said.replace(/\/\n/g, '/').includes(w));
 is(unsaid, [], `draw/every word of the plan is on the canvas (${every.length})`);
 ok(f.host.pages[1].children.length === 5, `draw/the parts go on their own page (${f.host.pages[1].children.map((n: Any) => n.name).join(', ')})`);
 is(JSON.parse(sheet.getSharedPluginData('prism3', SHEET_KEY)), { id: 'COMPONENT_SET:Chip', name: 'Chip', key: 'k' }, 'draw/it keeps the component by key and id, never by place');
+{
+  const raw = sheet.findAll((n: Any) => n.name === 'Swatch' && JSON.stringify(n.fills[0]?.color) === '{"r":1,"g":1,"b":1}');
+  ok(raw.length > 0 && raw.every((n: Any) => n.strokes.length === 1 && n.strokes[0].color.r > 0.8 && n.strokes[0].color.r < 0.9 && n.strokeWeight === 1), `draw/a white swatch has a gray edge in a file with no brand (${raw.length})`);
+}
 
 console.log('\ndrawing it again\n');
 sheet.x = 5000; sheet.y = 700;
@@ -169,6 +179,60 @@ const tag = { id: theirs.component.id, name: 'Chip', key: 'k' };
   ok(b.kept === 1 && b.written === 1 && !from.removed && from.parent.parent === a.children[1].children[1] && copy.id !== from.id && text(copy)[0] === 'Two words at most.', 'authors/from an edited sheet that is kept, the writing is copied and the original stays');
   const c = await g.draw();
   ok(c.replaced && c.kept === 1 && frameOf(c.sheet, 'writing').id === copy.id && (c.sheet as Any).findAll((n: Any) => n.characters === 'Two words at most.').length === 1, 'authors/drawn again, it is there once and not once for each redraw');
+}
+
+console.log('\nwhat people do to it while it is still being drawn\n');
+{
+  /** The sheet being drawn, handed to `act` once, at the first pause where `act` finds what it needs. */
+  const during = (g: ReturnType<typeof file>, act: (s: Any) => boolean): (() => Promise<void>) => {
+    const had = new Set(g.specs.children.map((n: Any) => n.id)); let done = false;
+    return async () => { const s = done ? null : g.specs.children.find((n: Any) => n.type === 'FRAME' && !had.has(n.id)); if (s) done = act(s); };
+  };
+  const type = (g: ReturnType<typeof file>, id: string, words: string) => (s: Any): boolean => { if (!frameOf(s, id)?.children.length) return false; write(g, s, id, words); return true; };
+  const reword = (g: ReturnType<typeof file>) => (s: Any): boolean => { const t = s.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Text' && n.characters.startsWith('Brand/Main'))[0]; if (!t) return false; g.host.loaded.add('Inter|Regular'); t.characters = 'my own value'; return true; };
+  const jot = (g: ReturnType<typeof file>) => (s: Any): boolean => { const t = g.host.node('TEXT'); g.host.loaded.add('Inter|Regular'); t.characters = 'a note to self'; s.appendChild(t); return true; };
+  {
+    const g = file(), a = await g.draw(theirs, during(g, type(g, 'purpose', 'Typed while it drew.')));
+    is([await writtenFor(g.specs, tag), text(frameOf(a.sheet, 'purpose'))], [['purpose'], ['Typed while it drew.']], 'while/words typed in a new frame are found as written');
+    const b = await g.draw();
+    ok(b.replaced && !b.kept && b.written === 1 && text(frameOf(b.sheet, 'purpose'))[0] === 'Typed while it drew.', 'while/words typed in a new frame are carried by the next draw, which replaces the sheet');
+  }
+  {
+    const g = file(); write(g, (await g.draw()).sheet, 'purpose', 'From the old sheet.');
+    const b = await g.draw(theirs, during(g, type(g, 'purpose', 'Typed in the new one.'))), all = text(b.sheet);
+    ok(b.replaced && all.includes('From the old sheet.') && all.includes('Typed in the new one.'), 'while/words in the new frame and in the old one are both on the sheet');
+    const c = await g.draw(), then = text(c.sheet);
+    ok(c.replaced && g.specs.children.length === 1 && then.filter((t) => t === 'From the old sheet.' || t === 'Typed in the new one.').length === 2, 'while/and both are still there, once each, after the next draw');
+  }
+  {
+    const g = file(), old = (await g.draw()).sheet as Any; write(g, old, 'purpose', 'From the kept sheet.'); old.fills = [];
+    const b = await g.draw(theirs, during(g, type(g, 'purpose', 'Typed in the new one.')));
+    ok(b.kept === 1 && text(old).includes('From the kept sheet.') && text(b.sheet).includes('Typed in the new one.'), 'while/words in the new frame stay when the old sheet is kept');
+  }
+  for (const [what, act, words] of [['a layer added', jot, 'a note to self'], ['a row reworded', reword, 'my own value']] as const) {
+    const g = file(), a = (await g.draw(theirs, during(g, act(g)))).sheet as Any, b = await g.draw();
+    ok(!b.replaced && b.kept === 1 && !a.removed && text(a).includes(words), `while/${what} is an edit: the next draw keeps that sheet`);
+  }
+  {
+    const g = file(), a = (await g.draw(theirs, during(g, (s) => { const r = s.findAll((n: Any) => n.name === 'Whole component, fill')[0]; if (!r) return false; r.remove(); return true; }))).sheet as Any, b = await g.draw();
+    ok(b.kept === 1 && !a.removed, 'while/a row taken out is an edit too');
+  }
+  {
+    const g = file(), a = (await g.draw(theirs, during(g, (s) => { s.x = 9000; s.y = 80; return true; }))).sheet as Any;
+    is([a.x, a.y], [9000, 80], 'while/a sheet moved while it draws stays where it was put');
+  }
+  {
+    const g = file(), typed = during(g, type(g, 'purpose', 'Typed before it failed.')); let said = '';
+    const stop = async (): Promise<void> => { await typed(); if (text(g.specs).includes('Typed before it failed.')) throw new TypeError('Figma stopped.'); };
+    await g.draw(theirs, stop).catch((e: Error) => { said = `${e.name}: ${e.message}`; });
+    ok(g.specs.children.length === 1 && text(g.specs).includes('Typed before it failed.') && said === 'TypeError: Figma stopped. Somebody changed the unfinished sheet, so it stays on the page.', `while/a draw that fails leaves a sheet somebody wrote in, and says so (${said})`);
+    const b = await g.draw();
+    ok(b.kept === 1 && b.written === 1 && text(frameOf(b.sheet, 'purpose'))[0] === 'Typed before it failed.', 'while/and the next draw carries those words');
+  }
+  {
+    const g = file(); let n = 0; await g.draw(theirs, async () => { if (++n === 5) throw new Error('Figma stopped.'); }).catch(() => undefined);
+    is([n, g.specs.children.length], [5, 0], 'while/a draw that fails part way with nobody at it leaves nothing');
+  }
 }
 
 console.log('\nfrom the selection, through main.ts\n');

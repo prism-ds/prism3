@@ -15,8 +15,12 @@
  * written in to the new sheet as it is, and only then removes the old one. A frame with no place in the new sheet keeps its
  * whole sheet. From a sheet that stays because it was edited, the writing is copied, and the original isn't touched.
  *
- * A DRAW THAT FAILS LEAVES NOTHING: the sheet is taken back, and the old one was never touched. The parts stay, as any run
- * that builds them leaves them.
+ * SOMEBODY CAN WORK ON THE SHEET WHILE IT IS DRAWN, since a draw hands the thread back. So a frame to write in is marked and
+ * printed as soon as it's made, and each piece is printed when it's finished and read again at the end (`changed`). Where
+ * anything differs, the sheet gets no print of its own, so the next draw reads it as edited and keeps it.
+ *
+ * A DRAW THAT FAILS LEAVES NOTHING: the sheet is taken back, and the old one was never touched. The one exception is a sheet
+ * somebody has already changed: it stays, and the failure says so. The parts stay, as any run that builds them leaves them.
  */
 import type { SheetCell, SheetPlan, SheetTable } from './component-sheet-model';
 import { COLUMN_W, SECTION_W, SHEET_PAD, SHEET_W, ensureDocsParts, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
@@ -53,8 +57,10 @@ const sameComponent = (a: Tag, b: Tag): boolean => (a.key && b.key ? a.key === b
 
 const authorOf = (n: PNode): string => n.getSharedPluginData?.(SHEET_NS, AUTHOR_KEY) ?? '';
 /** A sheet without its author frames, as its print reads it. The proxy's target is a plain object, as `printView`'s is. */
-const apartFromWriting = (n: PNode): PNode => new Proxy({}, { get: (_, k) => {
-  if (k === 'children') return n.children?.filter((c) => !authorOf(c)).map((c) => (c.type === 'FRAME' ? apartFromWriting(c) : c));
+const apartFromWriting = (n: PNode): PNode => withChildren(n, () => n.children?.filter((c) => !authorOf(c)).map((c) => (c.type === 'FRAME' ? apartFromWriting(c) : c)));
+/** A layer read as holding `kids` and nothing else. */
+const withChildren = (n: PNode, kids: () => readonly PNode[] | undefined): PNode => new Proxy({}, { get: (_, k) => {
+  if (k === 'children') return kids();
   const v = Reflect.get(n, k, n) as unknown;
   return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(n) : v;
 } }) as PNode;
@@ -72,6 +78,8 @@ export const writtenFor = async (page: SheetPage, of: Tag): Promise<string[]> =>
 
 const NAME_COL = 300;
 const GAP = 16;
+/** The gray `file-components.ts` draws a section's edge with. */
+const PLAIN_LINE = '#DCDBDB';
 const plainPaint = (hex: string): unknown[] => {
   const m = /^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})(?: (\d+)%)?$/.exec(hex);
   if (!m) return [];
@@ -108,12 +116,36 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   /** Each section people write: the section it's in, and its frame as drawn, until somebody's takes its place. */
   const homes = new Map<string, { into: PartNode; fresh: PartNode; filled: boolean }>();
 
-  const sheet = k.frame(`${plan.title} specs`, 'VERTICAL') as PartNode;
+  const sheet = k.frame(`${plan.title} specs`, 'VERTICAL') as PartNode, n = sheet as unknown as PNode;
+  /** Each finished piece as it was printed, and what each holder should hold, in order. A holder's print leaves its layers out. */
+  const pieces: { of: PNode; view: PNode; print: string }[] = [], holds = new Map<PNode, string[]>();
+  const listed = (x: PNode): void => { holds.get(x.parent as PNode)?.push(String(x.id)); };
+  const seal = async (x: PartNode | undefined, holder = false): Promise<void> => {
+    if (!x) return;
+    const of = x as unknown as PNode, view = holder ? withChildren(of, () => []) : of;
+    listed(of);
+    if (holder) holds.set(of, []);
+    pieces.push({ of, view, print: await panelPrint(view) });
+  };
+  /** Whether anybody has changed what is drawn so far. A layer of ours that isn't finished yet is not a change. */
+  const changed = async (): Promise<boolean> => {
+    for (const { of, view, print } of pieces) if (of.removed || (await panelPrint(view)) !== print) return true;
+    const ids = new Set((made as unknown as PNode[]).filter((x) => !x.removed).map((x) => String(x.id)));
+    for (const [h, want] of holds) if ((h.children ?? []).map((c) => String(c.id)).filter((id) => want.includes(id) || !ids.has(id)).join() !== want.join()) return true;
+    return false;
+  };
+  /** Whether somebody has written in a frame drawn here. */
+  const writtenIn = async (f: PartNode): Promise<boolean> => { const p = f as unknown as PNode; return !p.removed && !(await printMatches(p, p.getSharedPluginData?.(SHEET_NS, AUTHOR_PRINT) ?? '')); };
+  let start = { x: 0, y: 0 }, touched: boolean | null = null;
   try {
     page.appendChild(sheet);
+    start = { x: n.x ?? 0, y: n.y ?? 0 };
+    // Known as this component's from the start: with no print yet, a sheet left half drawn is kept, and its writing carried on.
+    n.setSharedPluginData?.(SHEET_NS, SHEET_KEY, JSON.stringify(plan.component));
     k.wide(sheet, SHEET_W);
     sheet.fills = plainPaint('#FFFFFF');
     k.paint(sheet, 'page');
+    await seal(sheet, true);
 
     /** An instance of a part, its words set by layer name. A property the part no longer has is named, never thrown. */
     const place = (of: PartNode | undefined, into: PartNode, set: Record<string, string>): PartNode | undefined => {
@@ -130,13 +162,15 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     // One sheet, so no tabs: a header part that is an instance can hide its row and not lose it.
     const tabs = header?.findAll?.((n) => n.name === 'Tabs')[0];
     if (tabs) tabs.visible = false;
+    await seal(header);
 
     const body = k.frame('Body', 'HORIZONTAL', { itemSpacing: SHEET_PAD, padding: { t: SHEET_PAD, r: SHEET_PAD, b: SHEET_PAD, l: SHEET_PAD } });
     const column = k.frame('Notes', 'VERTICAL', { itemSpacing: 40 }), main = k.frame('Sections', 'VERTICAL', { itemSpacing: SHEET_PAD });
     body.appendChild?.(column); body.appendChild?.(main);
     sheet.appendChild?.(body);
     k.wide(body, SHEET_W); k.wide(column, COLUMN_W); k.wide(main, SECTION_W);
-    for (const c of plan.column) place(got.parts.text, column, { Title: c.title, Description: c.text });
+    for (const h of [body, column, main]) await seal(h, true);
+    for (const c of plan.column) await seal(place(got.parts.text, column, { Title: c.title, Description: c.text }));
 
     const plainRow = got.parts.row?.children?.find((v) => v.name === 'Type=plain');
     const staged: Parameters<typeof drawRedlines>[2] = [];
@@ -144,7 +178,8 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       const sec = k.frame(s.title, 'VERTICAL');
       main.appendChild?.(sec);
       k.wide(sec, SECTION_W);
-      place(got.parts.section, sec, { Title: s.title, Description: s.line });
+      await seal(sec, true);
+      await seal(place(got.parts.section, sec, { Title: s.title, Description: s.line }));
       if (s.example) {
         const m = on.member(s.example.member), stage = got.parts.stage?.children?.find((v) => v.name === 'Surface=default')?.createInstance?.();
         const ground = (stage as { detachInstance?(): PartNode } | undefined)?.detachInstance?.();
@@ -153,14 +188,20 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         for (const x of [ground, copy]) if (x) add(x);
         if (ground && copy) { ground.appendChild?.(copy); staged.push({ spec: copy as unknown as PNode, stage: ground as unknown as PNode, marks: s.example.marks }); }
         else undrawn('copy');
+        await seal(ground);
       }
       if (s.author) {
-        const f = k.ruled(k.frame(`Write here: ${s.title}`, 'VERTICAL', { itemSpacing: 12, padding: { t: 24, r: 0, b: 24, l: 0 } }));
+        const f = k.ruled(k.frame(`Write here: ${s.title}`, 'VERTICAL', { itemSpacing: 12, padding: { t: 24, r: 0, b: 24, l: 0 } })), fp = f as unknown as PNode;
+        fp.setSharedPluginData?.(SHEET_NS, AUTHOR_KEY, s.author.id);
         sec.appendChild?.(f);
         k.wide(f, SECTION_W);
         const x = await k.text('Text', s.author.mark, 'body', 'quiet');
         f.appendChild?.(x);
         k.wide(x, SECTION_W);
+        // Its print, now and not at the end: words typed while the rest is drawn are then read as written.
+        const print = await panelPrint(fp);
+        if (x.characters === s.author.mark && f.children?.length === 1) fp.setSharedPluginData?.(SHEET_NS, AUTHOR_PRINT, print);
+        listed(fp);
         homes.set(s.author.id, { into: sec, fresh: f, filled: false });
       }
       for (const t of s.tables) await table(t, sec);
@@ -171,13 +212,14 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
         const h = await k.text('Table title', t.title, 'section', 'ink'), pad = k.frame('Title', 'VERTICAL', { padding: { t: 32, r: 0, b: 8, l: 0 } }, [h]);
         into.appendChild?.(pad);
         k.wide(pad, SECTION_W); k.wide(h, SECTION_W);
+        await seal(pad);
       }
       const n = Math.max(1, t.head.length), w = (SECTION_W - NAME_COL - GAP * n) / n;
       if (t.head.length) await line('Head', [{ text: '' }, ...t.head.map((text) => ({ text }))], w, into, true);
       for (const r of t.rows) {
         const only = r.cells[0];
         // A name and one value is the shared row, one instance; a table's row is built, because no part has its columns.
-        if (!t.head.length && plainRow && !only.paint) place(plainRow, into, { Name: r.name, 'Value 1': only.note ? `${only.text}\n${only.note}` : only.text });
+        if (!t.head.length && plainRow && !only.paint) await seal(place(plainRow, into, { Name: r.name, 'Value 1': only.note ? `${only.text}\n${only.note}` : only.text }));
         else await line(r.name, [{ text: r.name }, ...r.cells], w, into);
         await on.pause();
       }
@@ -205,6 +247,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
           k.wide(x, room);
         }
       }
+      await seal(row);
     }
     /** A 28px square of the color itself: bound to its variable or style, so it repaints with the file, or the raw color. */
     async function swatch(p: NonNullable<SheetCell['paint']>, variable: PanelVariable | null, into: PartNode): Promise<PartNode | undefined> {
@@ -213,6 +256,8 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       into.appendChild?.(f);
       f.resize?.(28, 28);
       f.cornerRadius = 4;
+      // A file with no brand has no line color, and a white swatch on the white sheet still needs its edge.
+      f.strokes = plainPaint(PLAIN_LINE);
       k.paint(f, 'line', 'strokes');
       f.strokeWeight = 1; f.strokeAlign = 'INSIDE';
       if ('hex' in p) f.fills = plainPaint(p.hex);
@@ -230,35 +275,47 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     const face = { family: 'Inter', style: 'Regular' };
     let loaded = true;
     try { await api.loadFontAsync(face); } catch { loaded = false; }
+    // Before the measurements, which move what is on a stage: whether anybody changed the sheet meanwhile.
+    touched = await changed();
     await drawRedlines(api as unknown as SpecApi, sheet as unknown as PNode, staged, [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { ...REDLINE } }], loaded ? face : undefined, { misses: { push: (...m: string[]) => { m.forEach(undrawn); return 0; } } as unknown as string[] });
   } catch (e) {
-    for (const n of made as unknown as PNode[]) try { if (!n.removed) n.remove?.(); } catch { /* gone with the layer that held it */ }
-    throw e;
+    let keep = false;
+    if (!n.removed) { try { keep = touched ?? await changed(); for (const h of homes.values()) keep ||= await writtenIn(h.fresh); } catch { keep = true; } }
+    const within = (x: PNode | null | undefined): boolean => !!x && (x === n || String(x.id) === String(n.id) || within(x.parent as PNode | null));
+    for (const x of made as unknown as PNode[]) try { if (!x.removed && !(keep && within(x))) x.remove?.(); } catch { /* gone with the layer that held it */ }
+    if (!keep) throw e;
+    if (n.x === start.x && n.y === start.y) placeClear(page, [sheet]);
+    // On the same error, whose class is how a report knows to leave the host's own words out (#3702). DRAFT wording.
+    const err = e instanceof Error ? e : new Error(String(e));
+    err.message += ' Somebody changed the unfinished sheet, so it stays on the page.';
+    throw err;
   }
+  // The sheet as drawn. Where somebody changed it, it gets no print, so the next draw keeps it as an edited one.
+  if (!touched) n.setSharedPluginData?.(SHEET_NS, SHEET_PRINT, await panelPrint(apartFromWriting(n)));
 
   // THE EARLIER SHEET, only now that this one stands.
-  const n = sheet as unknown as PNode;
   let at: { x: number; y: number } | null = null;
-  for (const [id, h] of homes) { const f = h.fresh as unknown as PNode; f.setSharedPluginData?.(SHEET_NS, AUTHOR_KEY, id); f.setSharedPluginData?.(SHEET_NS, AUTHOR_PRINT, await panelPrint(f)); }
-  const settle = (id: string, frame: PNode): void => {
+  const settle = async (id: string, frame: PNode): Promise<void> => {
     const h = homes.get(id)!;
+    // Somebody may have written in the new frame already: then both stay.
+    if (!h.filled) { h.filled = true; out.written++; if (!(await writtenIn(h.fresh)) && !(h.fresh as unknown as PNode).removed) (h.fresh as unknown as PNode).remove?.(); }
     h.into.appendChild?.(frame as unknown as PartNode);
-    if (!h.filled) { (h.fresh as unknown as PNode).remove?.(); h.filled = true; out.written++; }
   };
   const stay: { id: string; frame: PNode }[] = [];
   for (const e of earlier) {
-    const theirs = await writingOn(e);
-    if (theirs.every((t) => homes.has(t.id)) && await printMatches(apartFromWriting(e), e.getSharedPluginData?.(SHEET_NS, SHEET_PRINT) ?? '')) {
-      for (const t of theirs) settle(t.id, t.frame);
+    // The writing last, so words typed while the rest is read are found too.
+    const same = await printMatches(apartFromWriting(e), e.getSharedPluginData?.(SHEET_NS, SHEET_PRINT) ?? ''), theirs = await writingOn(e);
+    if (same && theirs.every((t) => homes.has(t.id))) {
+      for (const t of theirs) await settle(t.id, t.frame);
       at ??= { x: e.x ?? 0, y: e.y ?? 0 }; e.remove?.(); out.replaced = true;
     } else { out.kept++; stay.push(...theirs); }
   }
   // Copied from a sheet that stays, and only where nothing written has the place already: a copy at each redraw would pile up.
-  const open = new Set([...homes].filter(([, h]) => !h.filled).map(([id]) => id));
-  for (const t of stay) if (open.has(t.id)) { const c = (t.frame as unknown as { clone?(): PNode }).clone?.(); if (c) settle(t.id, c); }
-  if (at) { n.x = at.x; n.y = at.y; } else placeClear(page, [sheet]);
-  n.setSharedPluginData?.(SHEET_NS, SHEET_KEY, JSON.stringify(plan.component));
+  const open = new Set<string>();
+  if (stay.length) for (const [id, h] of homes) if (!h.filled && !(await writtenIn(h.fresh))) open.add(id);
+  for (const t of stay) if (open.has(t.id)) { const c = (t.frame as unknown as { clone?(): PNode }).clone?.(); if (c) await settle(t.id, c); }
+  // One somebody has moved already stays where they put it.
+  if (n.x === start.x && n.y === start.y) { if (at) { n.x = at.x; n.y = at.y; } else placeClear(page, [sheet]); }
   n.setSharedPluginData?.(SHEET_NS, SHEET_FROM, plan.print);
-  n.setSharedPluginData?.(SHEET_NS, SHEET_PRINT, await panelPrint(apartFromWriting(n)));
   return { ...out, drawn: true, sheet };
 };

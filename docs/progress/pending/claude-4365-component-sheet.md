@@ -13,8 +13,16 @@
 **What people write (owner decisions Q4365.4 A and Q4365.5 A).** A section nobody has written shows its heading, marked "Needs an author", with a frame to write in. The frame is marked in its plugin data, and the sheet's print leaves it out, so writing there is no edit of the sheet. A redraw moves each written frame to the new sheet as it is, and only then removes the old one.
 - A switch in Docs › Specs leaves the unwritten sections off. It's on (shown) by default and kept in the file's Docs settings (`sheetLeaveOut`). Turned off, the sheet says in one line how many it left out.
 - A section somebody has written stays with the switch off. The main thread looks for writing before the panel plans.
-- A written frame the plan has no place for keeps its whole sheet, so writing done while a sheet is being drawn is safe.
+- A written frame the plan has no place for keeps its whole sheet.
 - From a sheet that stays because it was edited elsewhere, the writing is copied once.
+
+**While a sheet is still being drawn (the review of #6311).** A draw hands the thread back, so somebody can type into a sheet that isn't finished.
+- A frame to write in is marked and printed as soon as it's made. Printed at the end, words typed meanwhile were recorded as Prism3's own, and the next draw deleted them.
+- When an earlier sheet's writing arrives for a frame somebody has just written in, both stay.
+- Each finished piece is printed too, and read again before the measurements go on. If anything was added, reworded or taken out, the sheet gets no print, so the next draw keeps it as an edited one.
+- A draw that fails takes its layers back, unless somebody has already changed the sheet. Then the sheet stays and the failure says so.
+- A sheet somebody moves while it's drawn stays where they put it.
+- The extra prints add about 0.15 s to Button's 2,330 layers on the test stand-in.
 
 **DRAFTS for the owner:** every word on the sheet and in the panel, but "Needs an author" and the five statuses.
 
