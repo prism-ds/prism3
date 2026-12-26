@@ -3632,7 +3632,7 @@ Type: dimension. Bound by 32 component(s).
 | search-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `inset` | container | every member (30 of 30) |
 | select | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
-| sign-in-button | `size.small.google.padding-y` | container | provider: google · size: small · style: dark, light, neutral (12 of 96) |
+| sign-in-button | `size.small.apple.padding-y`, `size.small.facebook.padding-y`, `size.small.google.padding-y` | container | size: small (32 of 96) |
 | skeleton | `bar-inset` | firstLine | shape: text (2 of 4) |
 |  |  | lastLine | shape: text (2 of 4) |
 |  |  | middleLine | shape: text (2 of 4) |
@@ -3646,7 +3646,7 @@ Type: dimension. Bound by 32 component(s).
 
 ### `space.075`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 24 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3667,7 +3667,6 @@ Type: dimension. Bound by 25 component(s).
 | search-field | `size.medium.pad-y` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `size.small.gap` | content | size: small (10 of 30) |
 | select | `size.medium.pad-y` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
-| sign-in-button | `size.small.apple.padding-y`, `size.small.facebook.padding-y` | container | provider: apple, facebook · size: small · style: black, blue, outline, white (20 of 96) |
 | step-item | `size.small.gap` | container | size: small (8 of 16) |
 | steps | `size.small.gap` | items | size: small (2 of 4) |
 | switch-row | `size.small.pad-y` | row | size: small (2 of 4) |
@@ -4327,7 +4326,7 @@ Type: typography. Bound by 14 component(s).
 | progress | `label-type` | label | shape: linear · size: medium (4 of 12) |
 | segmented-control-segment | `size.medium.type.selected` | label | selection: selected · size: medium (5 of 30) |
 |  |  | labelReserve | size: medium (10 of 30) |
-| sign-in-button | `size.medium.type` | label | provider: apple, facebook · size: medium · style: black, blue, outline, white (20 of 96) |
+| sign-in-button | `size.medium.type`, `size.small.type` | label | provider: apple, facebook · size: medium, small · style: black, blue, outline, white (40 of 96) |
 | tab-item | `size.medium.type.selected` | label | selection: selected · size: medium (5 of 30) |
 |  |  | labelReserve | size: medium (10 of 30) |
 | tag | `size.medium.type` | label | size: medium (15 of 45) |
@@ -4370,7 +4369,7 @@ Type: typography. Bound by 7 component(s).
 
 ### `type.label.sm.emphasis`
 
-Type: typography. Bound by 14 component(s).
+Type: typography. Bound by 13 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4386,7 +4385,6 @@ Type: typography. Bound by 14 component(s).
 |  |  | underlineLabel | labeled: false · selection: selected · size: small · state: focus-visible, rest · style: underline · type: page (2 of 87) |
 | segmented-control-segment | `size.small.type.selected` | label | selection: selected · size: small (5 of 30) |
 |  |  | labelReserve | size: small (10 of 30) |
-| sign-in-button | `size.small.type` | label | provider: apple, facebook · size: small · style: black, blue, outline, white (20 of 96) |
 | step-item | `number-type` | number | status: current, upcoming (8 of 16) |
 | tab-item | `size.small.type.selected` | label | selection: selected · size: small (5 of 30) |
 |  |  | labelReserve | size: small (10 of 30) |
@@ -4842,9 +4840,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### sign-in-button
 
-26 token(s); 96 design-file member(s).
+24 token(s); 96 design-file member(s).
 
-`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.050`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`
 
 Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`
 

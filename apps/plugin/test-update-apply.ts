@@ -7261,7 +7261,7 @@ section('sign-in height — a file built with the fixed height hugs above the mi
     anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, container: { ...container, height: 'size.{size}.height', layout: { ...container.layout!, sizing: { x: 'hug', y: 'fixed' } } } } },
   } as ComponentDef;
   const HEIGHT: Record<string, number> = { small: 36, medium: 44, large: 56 };
-  const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+  const FLOOR: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const plans = plansOf(id);
   // The provider logo is a stand-in with no size here, so its aspect lock is the build's one miss (as in `tint` below).
   const allowMisses: string[] = [];
@@ -7301,10 +7301,10 @@ section('sign-in height — a file built with the fixed height hugs above the mi
   }).map(([n]) => n);
   ok(res.outcomes[0].updated.length === 96 && JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 96 && lost.length === 0,
     `sign-in height/ids kept: the set, all 96 members and every layer in them keep their keys and ids (${lost.slice(0, 2).join('; ') || 'none lost'})`);
-  const floors = Object.fromEntries(await Promise.all(Object.keys(RUNG).map(async (z) => [z, await varIdOf(w, `size/${RUNG[z]}/height`)] as const)));
+  const floors = Object.fromEntries(await Promise.all(Object.keys(FLOOR).map(async (z) => [z, await varIdOf(w, FLOOR[z]!)] as const)));
   const wrong = membersOf(w.set()).filter((m) => boundOf(m, 'height') || boundOf(m, 'minHeight') !== floors[sizeOf(m)] || m.counterAxisSizingMode !== 'AUTO').map((m) => String(m.name));
   ok(wrong.length === 0 && boundOf(memberAt(), 'paddingTop') === await varIdOf(w, 'space/050'),
-    `sign-in height/written: every member unbinds its height, binds the same variable as its minimum and hugs, and Google's small block padding is space/050 (${wrong.slice(0, 2).join('; ') || 'all written'})`);
+    `sign-in height/written: every member unbinds its height, binds its floor as its minimum and hugs, and Google's small block padding is space/050 (${wrong.slice(0, 2).join('; ') || 'all written'})`);
   ok(offHeight().length === 0, `sign-in height/same height: every member still stands at 36, 44 or 56 (${offHeight().slice(0, 2).join('; ') || 'all right'})`);
   // 72 of label, 4 above and below, and the two 1px edges.
   ok(withTallLabel(memberAt()) === 82, `sign-in height/grows: a 72px label now makes the small Google button 82px tall (${withTallLabel(memberAt())})`);

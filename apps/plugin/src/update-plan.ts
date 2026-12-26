@@ -1579,7 +1579,7 @@ export type UpdateHost = {
   variables: { getLocalVariablesAsync(): Promise<readonly { id: string; name: string }[]>;
     /** Read only for a target with a script mode (#5510). */
     getLocalVariableCollectionsAsync?(): Promise<readonly { name: string; modes: readonly { name: string }[] }[]> };
-  getLocalTextStylesAsync(): Promise<readonly { id: string; name: string; fontName?: { family: string; style: string } }[]>;
+  getLocalTextStylesAsync(): Promise<readonly { id: string; name: string; fontName?: { family: string; style: string }; fontSize?: number; boundVariables?: { fontSize?: { id: string } } }[]>;
   getLocalEffectStylesAsync(): Promise<readonly { id: string; name: string }[]>;
   /** The dry run loads every font a set's text needs, so a font that will not load blocks the set there (#2601). */
   loadFontAsync?(font: { family: string; style: string }): Promise<void>;
@@ -1627,7 +1627,8 @@ export type UpdateTarget = {
 export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
 export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const vars = await host.variables.getLocalVariablesAsync();
-  const styles = [...await host.getLocalTextStylesAsync(), ...await host.getLocalEffectStylesAsync()];
+  const texts = await host.getLocalTextStylesAsync();
+  const styles = [...texts, ...await host.getLocalEffectStylesAsync()];
   const v = new Map(vars.map((x) => [x.id, x.name] as const));
   const st = new Map(styles.map((x) => [x.id, x.name] as const));
   const drawVars = new Map(vars.filter((x) => typeof (x as { resolveForConsumer?: unknown }).resolveForConsumer === 'function').map((x) => [x.id, x as unknown as DrawVar] as const));
@@ -1642,7 +1643,12 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
     compsById ??= new Map((host.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { id?: unknown; name?: unknown }[]).map((c) => [String(c.id ?? ''), String(c.name ?? '')] as const));
     return compsById.get(id) ?? null;
   };
-  return { varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars };
+  // #5730: a text style's own size and the variable it is bound to, for a provider's label that follows it.
+  const styleSize = (name: string): { size: number; variable: string | null } | null => {
+    const t = texts.find((x) => x.name === name);
+    return t && typeof t.fontSize === 'number' ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null;
+  };
+  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars };
 };
 
 /**

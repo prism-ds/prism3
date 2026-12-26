@@ -29680,22 +29680,16 @@
         },
         "sign-in-button": {
           "keys": [
+            "size.small.apple.padding-y",
+            "size.small.facebook.padding-y",
             "size.small.google.padding-y"
           ],
           "parts": {
             "container": {
-              "members": 12,
+              "members": 32,
               "where": {
-                "provider": [
-                  "google"
-                ],
                 "size": [
                   "small"
-                ],
-                "style": [
-                  "dark",
-                  "light",
-                  "neutral"
                 ]
               }
             }
@@ -30125,32 +30119,6 @@
                   "hover",
                   "read-only",
                   "rest"
-                ]
-              }
-            }
-          }
-        },
-        "sign-in-button": {
-          "keys": [
-            "size.small.apple.padding-y",
-            "size.small.facebook.padding-y"
-          ],
-          "parts": {
-            "container": {
-              "members": 20,
-              "where": {
-                "provider": [
-                  "apple",
-                  "facebook"
-                ],
-                "size": [
-                  "small"
-                ],
-                "style": [
-                  "black",
-                  "blue",
-                  "outline",
-                  "white"
                 ]
               }
             }
@@ -36602,18 +36570,20 @@
         },
         "sign-in-button": {
           "keys": [
-            "size.medium.type"
+            "size.medium.type",
+            "size.small.type"
           ],
           "parts": {
             "label": {
-              "members": 20,
+              "members": 40,
               "where": {
                 "provider": [
                   "apple",
                   "facebook"
                 ],
                 "size": [
-                  "medium"
+                  "medium",
+                  "small"
                 ],
                 "style": [
                   "black",
@@ -37225,31 +37195,6 @@
               "where": {
                 "size": [
                   "small"
-                ]
-              }
-            }
-          }
-        },
-        "sign-in-button": {
-          "keys": [
-            "size.small.type"
-          ],
-          "parts": {
-            "label": {
-              "members": 20,
-              "where": {
-                "provider": [
-                  "apple",
-                  "facebook"
-                ],
-                "size": [
-                  "small"
-                ],
-                "style": [
-                  "black",
-                  "blue",
-                  "outline",
-                  "white"
                 ]
               }
             }
@@ -40563,14 +40508,12 @@
         "size.md.height",
         "size.sm.height",
         "space.050",
-        "space.075",
         "space.100",
         "space.150",
         "space.200",
         "space.300",
         "type.label.lg.emphasis",
-        "type.label.md.emphasis",
-        "type.label.sm.emphasis"
+        "type.label.md.emphasis"
       ],
       "declaredNotDrawn": [
         "motion.preset.press.duration",

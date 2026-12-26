@@ -452,6 +452,11 @@ export type LiteralFont = {
   size: number;
   /** px. */
   lineHeight: number;
+  /** THE SIZE FOLLOWS THE PART'S OWN `type` (#5730, owner decision 2026-12-26: the words are one size for every provider). The
+   *  label is then as large as the text style the part binds, in every brand, size and script, and its line height keeps the
+   *  published `lineHeight` to `size` proportion. `size` and `lineHeight` stay what the provider publishes. Absent, the pair
+   *  is written as it is. */
+  followsType?: true;
   fallback: { family: string; style: string };
 };
 
@@ -1061,6 +1066,15 @@ export type PartFields = {
    *  auto-layout frame — the `minWidth` rule), and alongside `height`/`size` (a bound height already fixes
    *  the axis, so a floor under it states the height twice). */
   minHeight?: string;
+  /** THE LEAST A BOUND `minHeight` IS BUILT AT, in px, per size (#5730, owner decision 2026-12-26): a third party's floor the
+   *  brand's own height can fall under. `applySpacingDensity` compares each with the height that size's token has at the
+   *  brand's density and, where the token is lower, writes the number into `minHeightPx`. In code the rule is the larger of
+   *  the two (`max()`), so it holds in every mode; a built frame holds one number, so a mode with its own density does not
+   *  move it, and a mode denser than its brand keeps the token's height. Names only sizes the def has. */
+  leastHeight?: Readonly<Record<string, number>>;
+  /** For `box` parts: a LITERAL minimum height in px, per size, in place of the bound `minHeight` at the sizes it names.
+   *  Written before projection from `leastHeight`, never authored on a def (as `applyButtonLayout` writes `minWidth`). */
+  minHeightPx?: Readonly<Record<string, number>>;
   /** For `box` parts: the binding key giving the frame's MINIMUM WIDTH — Figma's auto-layout `minWidth`,
    *  BOUND to a variable. The token-bound twin of the literal `minWidth` above, and the width-axis twin of
    *  `minHeight`, for `minHeight`'s reason: the floor it states IS a token's value. Tag's floor is its own
@@ -1765,7 +1779,7 @@ export type BoxKey =
   | 'radius' | 'layout' | 'padding' | 'gap' | 'rowGap' | 'strokeWidth' | 'strokeEdges' | 'width' | 'paddingTop' | 'firstLine'
   | 'contentSlot' | 'slotSettings' | 'preferred' | 'preferredWhenBuilt' | 'paintSlots' | 'paintGroup' | 'gradient'
   | 'clipsContent' | 'scroll' | 'minWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
-  | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
+  | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'leastHeight' | 'minHeightPx' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
   | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset' | 'atNextStart';
 export type TextKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'literal' | 'paintSlot' | 'type'
@@ -6502,6 +6516,14 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     if (p.minHeight !== undefined && (p.height !== undefined || p.size !== undefined))
       e.push(`anatomy part '${n}' declares 'minHeight' alongside a bound '${p.height !== undefined ? 'height' : 'size'}' — a bound height already fixes the axis, so the floor states the height twice`);
     // ---- `minWidthKey`, the BOX kind's token-bound auto-layout width FLOOR (2026-09-28) ----
+    for (const f of ['leastHeight', 'minHeightPx'] as const) {
+      const least = p[f];
+      if (least === undefined) continue;
+      if (p.minHeight === undefined) e.push(`anatomy part '${n}' declares '${f}' but binds no 'minHeight' — it says how low that floor may be built, so there is nothing to hold up`);
+      const odd = Object.keys(least).filter((k) => !sizes.includes(k));
+      if (odd.length || !Object.keys(least).length) e.push(`anatomy part '${n}' declares '${f}' for [${odd.join(', ') || 'nothing'}] — it names one or more of the def's sizes [${sizes.join(', ')}]`);
+      if (Object.values(least).some((v) => !(typeof v === 'number' && v > 0))) e.push(`anatomy part '${n}' declares a '${f}' that is not a positive number of px`);
+    }
     // `minHeight`'s three rules on the other axis, plus the one only this axis has: the literal `minWidth`
     // is a second floor on the same axis, and two floors on one axis means one of them is not the floor.
     if (p.minWidthKey !== undefined && p.kind !== 'box')

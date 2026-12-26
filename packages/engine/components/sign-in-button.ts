@@ -38,8 +38,11 @@
  * the providers' guidelines, read 2026-10-27, and never reads this file's values):
  *   - colors: the fill, the 1px inside edge and the label ink of each style, as the providers publish them
  *     (Google's hex values; Apple's black and white; Facebook #0866FF, its current brand blue, Q837 A).
- *   - the font: Google Sans Medium 14/20 on Google members at every size, a literal with a fallback; the brand's
- *     label type on Apple and Facebook, which leave the font free.
+ *   - the font: Google Sans Medium on Google members, a literal with a fallback; the brand's label type on Apple and
+ *     Facebook, which leave the font free.
+ *   - one text size (#5730, owner decision 2026-12-26): 14, 14 and 18px at small, medium and large for all three. Small and
+ *     medium bind the medium label type. Google's face takes that type's size (`followsType`) at its published 14/20
+ *     proportion, so the three match in every brand and script.
  *   - the width floor: 140, Apple's minimum and the largest of the three.
  *   - the mark: `provider-logo/provider/<provider>[-<glyph color>]`, nested whole, height bound, its own paint, or
  *     white where the fill is dark (Q846 A).
@@ -87,7 +90,7 @@ const RULES: Record<Provider, {
   google: {
     name: 'Google',
     wording: { continue: 'Continue with Google', 'sign-in': 'Sign in with Google', 'sign-up': 'Sign up with Google' },
-    font: { family: 'Google Sans', style: 'Medium', size: 14, lineHeight: 20, fallback: { family: 'Roboto', style: 'Medium' } },
+    font: { family: 'Google Sans', style: 'Medium', size: 14, lineHeight: 20, followsType: true, fallback: { family: 'Roboto', style: 'Medium' } },
     styles: {
       light: { fill: '#ffffff', edge: '#747775', ink: '#1f1f1f', wash: 'onLight', mark: 'provider/google' },
       dark: { fill: '#131314', edge: '#8e918f', ink: '#e3e3e3', wash: 'onDark', mark: 'provider/google' },
@@ -108,24 +111,28 @@ const RULES: Record<Provider, {
 // Each pair carries its own style rule, so no reader looks it up again by a key it already walked (#1182).
 const PAIRS = PROVIDERS.flatMap((p) => Object.entries(RULES[p].styles).map(([style, rule]) => ({ provider: p, style, rule })));
 
+/** The least height of a small button, in px (#5730, owner decisions 2026-12-22 and 2026-12-26). */
+const SMALL_LEAST = 36;
+
 /** The size rungs, with the mark at Button's icon sizes (16 / 18 / 20; #4017, owner Q-FG3 A) and the label type per size. */
 const SIZE_KEYS = {
-  small: { mark: 'icon.size.2xs', type: 'type.label.sm.emphasis' },
+  small: { mark: 'icon.size.2xs', type: 'type.label.md.emphasis' },
   medium: { mark: 'icon.size.xs', type: 'type.label.md.emphasis' },
   large: { mark: 'icon.size.sm', type: 'type.label.lg.emphasis' },
 } as const;
 
+const blockPad = (size: 'small' | 'medium' | 'large'): string => (size === 'small' ? 'space.050' : BUTTON_SPACING[`size.${size}.padding-y`]);
 /** The padding and gap per provider and size. Apple and Facebook take Button's spacing (the mark side at the icon
  *  inset, the far side at the label inset), which density moves. Google fixes its own: 12 at both sides at every
  *  size, which density does not move. Its 10px gap is off the space scale, so it binds the 8px step (Q-S14 on the PR).
  *  Google publishes no top or bottom padding (branding guidelines, read 2026-12-22), so that one follows density (#1758,
- *  Q2 A). Its label is 14/20 at every size, taller than the other two at small, so small starts one step under Button's:
- *  4px, and 2px at compact, where 20 + 2 x 2 + the 1px edges is 26 under the 28 floor. */
+ *  Q2 A). Small starts one step under Button's for all three, 4px, and 2px at compact: Google's line is
+ *  the tallest in Latin and the other two's in Arabic, and at 4px one line fits under 36 in both, so a stack stays level (#5730). */
 const spacingTokens = (): Record<string, string> => Object.fromEntries(PROVIDERS.flatMap((p) => (['small', 'medium', 'large'] as const).flatMap((size) => {
   const k = (slot: string): string => `size.${size}.${p}.${slot}`;
   return p === 'google'
-    ? [[k('padding-x'), 'space.150'], [k('padding-x-visual'), 'space.150'], [k('padding-y'), size === 'small' ? 'space.050' : BUTTON_SPACING[`size.${size}.padding-y`]], [k('gap'), 'space.100']]
-    : [[k('padding-x'), BUTTON_SPACING[`size.${size}.padding-x`]], [k('padding-x-visual'), BUTTON_SPACING[`size.${size}.padding-x-visual`]], [k('padding-y'), BUTTON_SPACING[`size.${size}.padding-y`]], [k('gap'), BUTTON_SPACING[`size.${size}.gap`]]];
+    ? [[k('padding-x'), 'space.150'], [k('padding-x-visual'), 'space.150'], [k('padding-y'), blockPad(size)], [k('gap'), 'space.100']]
+    : [[k('padding-x'), BUTTON_SPACING[`size.${size}.padding-x`]], [k('padding-x-visual'), BUTTON_SPACING[`size.${size}.padding-x-visual`]], [k('padding-y'), blockPad(size)], [k('gap'), BUTTON_SPACING[`size.${size}.gap`]]];
 })));
 
 /** Build the def over a mark vocabulary (Q-S5 A, kept by Q831 A). A pair whose glyph the vocabulary lacks has no
@@ -166,12 +173,12 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
     tileGlyph: TILE_GLYPHS['sign-in-button'],
     summary: 'Sign in with Apple, Google or Facebook, drawn to each provider\'s rules.',
     description:
-      'A button that signs the user in with their Apple, Google or Facebook account. Each provider sets its own colors, its own mark and its own wording, so those never change with the theme: the button shows the provider\'s fill, edge and label color for the style picked, and the words "Continue with" and the provider\'s name. Google also sets its own typeface. The theme sets the height, the corner, the spacing and the focus ring, so every sign-in button in a stack is the same height. Pick the style for the ground the button sits on.',
+      'A button that signs the user in with their Apple, Google or Facebook account. Each provider sets its own colors, its own mark and its own wording, so those never change with the theme: the button shows the provider\'s fill, edge and label color for the style picked, and the words "Continue with" and the provider\'s name. Google also sets its own typeface. The words are one size for all three: 14px at small and medium, 18px at large. The theme sets the height, the corner, the spacing and the focus ring, so every sign-in button in a stack is the same height. Pick the style for the ground the button sits on.',
 
     props: [
       { name: 'provider', type: `enum: ${providers.map((p) => `'${p}'`).join(' | ')}`, values: [...providers], required: true, description: 'Which account the button signs in with. The button calls that provider\'s own sign-in, which needs the provider\'s script on the page.' },
       { name: 'style', type: `enum: ${styles.map((s) => `'${s}'`).join(' | ')}`, values: [...styles], required: false, description: `The provider\'s color style, from its own list: ${providers.map((p) => `${RULES[p].name} ${styleList(p)}`).join('; ')}. Unset, the first in the provider\'s list. A style another provider uses is refused.` },
-      { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size.' },
+      { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The height: 36, 44 or 56px at the default density. In code, small is never under 36px. Give every sign-in button in a group the same size.' },
       { name: 'wording', type: 'string', default: 'continue', required: false, description: `The provider\'s wording, from its own list, translated by the app: ${providers.map((p) => `${RULES[p].name} ${wordingList(p)}`).join('; ')}. The provider\'s name is never translated. A wording the provider does not offer is refused.` },
       { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Fill the column instead of hugging the label. The button never drops under 140px wide.' },
       { name: 'onClick', type: '(event: MouseEvent) => void', required: false, description: 'Called before the provider\'s sign-in starts, for analytics or to set isPending. The sign-in itself is the provider\'s. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don\'t start the sign-in again.' },
@@ -224,6 +231,8 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
           padding: { block: 'size.{size}.{provider}.padding-y', inlineLabel: 'size.{size}.{provider}.padding-x-visual', inlineEnd: 'size.{size}.{provider}.padding-x' },
           gap: 'size.{size}.{provider}.gap',
           minHeight: 'size.{size}.height',
+          // Small is never built under 36px, which clears Apple's 30 (#5730): a fixed number, like the 140 below, where the brand is compact.
+          leastHeight: { small: SMALL_LEAST },
           minWidth: 140,
           radius: 'radius',
           strokeWidth: 'border-width',
@@ -245,7 +254,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
           kind: 'text',
           type: 'size.{size}.type',
           literal: 'label',
-          note: 'The provider\'s wording, in the provider\'s label color. Google\'s label is set in Google\'s own typeface; Apple\'s and Facebook\'s in the theme\'s label style.',
+          note: 'The provider\'s wording, in the provider\'s label color. Google\'s label is set in Google\'s own typeface, at the size of the theme\'s label style; Apple\'s and Facebook\'s in that style.',
         },
         focusRing: focusRingPart('The shared focus ring, outside the provider\'s button while it has keyboard focus.'),
       },
@@ -299,7 +308,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         class: 'visual-treatment',
         disposition: 'carried',
         description:
-          'the colors and the font — the code reads the same literal record as the design file: each provider × style\'s fill, 1px inside edge, label ink and hover and pressed wash, the white the glyph is painted on Apple black and Facebook blue, and Google\'s font, font-family "Google Sans", Roboto, Arial, sans-serif at 500, 14px / 20px at every size. None of them is a token, so no theme or mode moves them.',
+          'the colors and the font — the code reads the same literal record as the design file: each provider × style\'s fill, 1px inside edge, label ink and hover and pressed wash, the white the glyph is painted on Apple black and Facebook blue, and Google\'s font, font-family "Google Sans", Roboto, Arial, sans-serif at 500. None of them is a token, so no theme or mode moves them. Google\'s text size is the one part that follows the theme: the font size of the label type the button binds at that size (`type.label.md.emphasis` at small and medium, `type.label.lg.emphasis` at large), so the three providers\' words match, with a line height of 20/14 of it, the 14px / 20px Google publishes.',
       },
       {
         class: 'localization',
@@ -311,7 +320,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         class: 'responsive-layout',
         disposition: 'carried',
         description:
-          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
+          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`, and at small it is the larger of `size.sm.height` and 36px, `max()` of the two, so it holds in every mode: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the size\'s height as the frame\'s minimum, so small\'s is 28px in a mode with its own compact density. In a compact brand it is a fixed 36px instead.',
       },
       {
         class: 'responsive-layout',
@@ -354,7 +363,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         '1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)',
         '2.4.7 Focus Visible (the focus ring outside the provider\'s fill)',
         '2.5.3 Label in Name (the visible wording is the accessible name)',
-        '2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density, and every size is at least 140px wide)',
+        '2.5.8 Target Size (Minimum) (24×24 — in code every size is at least 36px tall at every density, and at least 140px wide; in the design file, small\'s minimum is 28px in a mode with its own compact density)',
         '4.1.2 Name, Role, Value (a native button)',
       ],
       keyboard: 'Tab reaches the button; Enter or Space starts the provider\'s sign-in.',
@@ -414,7 +423,6 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       unverified: [
         'The provider rules typed in the gate are the proposal\'s reading of each provider\'s guidelines on 2026-10-27.',
         'The Google G on the dark style: Google says the G must appear on a white background, while its own dark asset puts it on #131314.',
-        'Whether Google\'s 14/20 holds at the 36 and 56 heights; the build keeps it at every size.',
         'Facebook\'s white-style label color is not published; the build uses #0866ff.',
       ],
       evolution: [
@@ -425,9 +433,10 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         'The owner decided on #1758 (2026-12-21, A1, and 2026-12-22, Q2 A) that the height is a minimum the button hugs above, and that Google\'s top and bottom padding is smaller at compact so one line fits and the three providers stay level. Google\'s 14/20 label is taller than the other two at small, so its small padding is 4px (2 at compact) where theirs is 6 (4). None of the three publishes a top or bottom padding (Google\'s branding guidelines, Apple\'s HIG and Facebook\'s Login UX page, read 2026-12-22).',
         'Q837 A (2026-10-28): Facebook\'s blue moved from #1877f2 to its current brand blue, #0866ff, in both styles and in the facebook marks. White on it measures 4.82:1, so every style now clears 4.5:1 at rest and focus-visible; the Facebook hover and pressed states stay under it (see contested).',
         'Owner, 2026-12-22 (#4017, Q-FG3 A): the glyph follows Button to 16, 18 and 20px, superseding Q-S16\'s 16, 20 and 24. Facebook asks for 16px or more, and Google for its proportions kept. Apple asks for the system\'s proportions, and the glyph is now 44, 41 and 36% of the height at small, medium and large, where it was 44, 45 and 43%: flagged on the PR.',
+        'Owner, 2026-12-22 and 2026-12-26 (#5730): small is at least 36px high, for all three providers, so it clears Apple\'s 30pt minimum in a compact brand, where it was 28. It is a fixed number there, with no token of its own. The words are one size for all three, 14, 14 and 18px at small, medium and large. Before, Apple\'s and Facebook\'s were 12, 14 and 18 and Google\'s 14 throughout. Google says its button can be scaled as needed and should be about as prominent as the others (branding guidelines, read 2026-12-26). Its sides and gap stay 12px and 8px (Q-S14). Apple asks for a title at 43% of the height; the title is now 39, 32 and 32%, and the owner chose this knowing that.',
       ],
       projection: [
-        'In Figma the button\'s fill, edge and label color are plain colors with no variable, and the label has no text property; Google\'s label carries Google Sans Medium 14/20 directly, not a text style. The glyph is a provider-logo/provider instance, its height bound and its width from its proportion; on Apple black and Facebook blue its vectors are painted white as a plain color.',
+        'In Figma the button\'s fill, edge and label color are plain colors with no variable, and the label has no text property; Google\'s label carries Google Sans Medium directly, not a text style, with its size bound to the variable the label text style\'s size is bound to and its line height at 20/14 of it. In a compact brand a small button\'s minimum height is a fixed 36px, not a variable. A brand that gives only one mode compact density still sees 28px there in Figma as the minimum; in code the rule holds in every mode. The fixed 36px doesn\'t grow in a mode with its own spacious density either, where the height is 44px. The glyph is a provider-logo/provider instance, its height bound and its width from its proportion; on Apple black and Facebook blue its vectors are painted white as a plain color.',
       ],
     },
   };

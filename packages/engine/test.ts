@@ -4966,11 +4966,11 @@ it03: {
       'search-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'number-input': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
-      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
+      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable. Small's is 4 for all three (#5730).
       'sign-in-button': {
-        compact: 'small 12/8/4/6/12/8/4/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
-        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
-        spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
+        compact: 'small 12/8/2/6/12/8/2/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
+        comfortable: 'small 16/12/4/8/16/12/4/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
+        spacious: 'small 20/16/6/12/20/16/6/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       // #5483: a large Textarea's block padding is 12 at comfortable, one step above the other fields'.
@@ -23589,20 +23589,69 @@ arm: {
         ok(checked > 0 && bad.length === 0,
           `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
       }
-      // #5730: the sign-in button's target size line states the height a small button really has, at the default density and
-      // at compact, and its width floor. The heights are read from each density's own size tier, never from the line.
-      // Mutation: the line back to "every size is at least 36px high" → `#5730 sign-in target size`.
+      // #5730 (owner, 2026-12-22 and 2026-12-26): a small sign-in button is never built under 36px, for any provider. 36 is typed
+      // here. A compact brand's small button takes it as a fixed number, with no variable; everywhere else the height is the
+      // size's own token. In code the rule is the larger of the two, and the page and the code guidance say so.
+      // Mutations: `leastHeight` off the def, `SMALL_LEAST` to 28, or `applySpacingDensity` not settling it → `#5730 sign-in small
+      // height`; the line back to "28px at compact density" → `#5730 sign-in target size`.
       {
-        const si = componentDefs.find((d) => d.id === 'sign-in-button')!;
+        const LEAST = 36, si = componentDefs.find((d) => d.id === 'sign-in-button')!;
+        const TOKEN: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
+        const bad: string[] = [];
+        let read = 0;
+        for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(si, density), {})) {
+          const fixed = density === 'compact' && p.size === 'small'; read++;
+          if (p.root.minHeight !== (fixed ? LEAST : undefined) || p.root.bound.minHeight !== (fixed ? undefined : TOKEN[p.size!]) || !fixed && FLOOR_PX[density]![p.size!]! < LEAST)
+            bad.push(`${density} ${planComponentName(p)}: ${p.root.minHeight ?? p.root.bound.minHeight}`);
+        }
+        const wide = si.anatomy!.parts.container, refused = (least: Record<string, number>): boolean => validateComponentDef({ ...si, anatomy: { ...si.anatomy!, parts: { ...si.anatomy!.parts, container: { ...wide, leastHeight: least } as PartDef } } }).errors.some((e) => /'leastHeight'/.test(e));
+        const inCode = codeOnlyText(si.anatomy?.codeOnly)?.find((c) => c.startsWith('the height — ')) ?? '';
+        ok(read === 3 * 96 && bad.length === 0 && refused({ tiny: 36 }) && refused({ small: 0 }) && inCode.includes(`the larger of \`size.sm.height\` and ${LEAST}px`),
+          `#5730 sign-in small height: a compact brand's small button is a fixed 36px, every other member follows its size's height token, a least height for no size or of no px is refused, and the code guidance takes the larger of the two (${read} read; ${bad.slice(0, 3).join('; ') || 'all right'}; code: '${inCode.slice(0, 160)}')`);
         const line = (si.accessibility.wcag ?? []).find((w) => w.startsWith('2.5.8')) ?? '';
-        const small = (density: 'compact' | 'comfortable') => sizeRefPx(componentSizes(density))('size.sm.height');
-        const said = /small is (\d+)px tall, (\d+)px at compact density, and every size is at least (\d+)px wide/.exec(line);
+        const said = /in code every size is at least (\d+)px tall at every density, and at least (\d+)px wide/.exec(line);
         const floors = [...new Set(figmaAnatomySet(si, { swapTarget: 'placeholder' }).map((p) => p.root.minWidth))];
-        ok(!!said && Number(said[1]) === small('comfortable') && Number(said[2]) === small('compact') && floors.length === 1 && Number(said[3]) === floors[0],
-          `#5730 sign-in target size: the accessibility line states the small height at both densities and the width floor (the line: '${line}'; the size tier: ${small('comfortable')}px, ${small('compact')}px at compact; the floor: ${floors.join('/')}px)`);
+        ok(Number(said?.[1]) === LEAST && floors.length === 1 && Number(said?.[2]) === floors[0],
+          `#5730 sign-in target size: the accessibility line states the least height at every density and the width floor (the line: '${line}'; the floor: ${floors.join('/')}px)`);
+        // THE ACCEPTED GAP (owner, 2026-12-26): a mode with its own compact density still has Button's 28px small height in Figma. Each
+        // place that promises 36px says so, or says it speaks of code. Mutation: the gap out of any of the three → this row.
+        const gap = FLOOR_PX.compact!.small!, told = [line, inCode, ...(si.notes?.projection ?? []).filter((n) => n.includes('36px'))];
+        const quiet = told.filter((x) => !x.includes(`${gap}px`)).map((x) => x.slice(0, 50)), size = si.props.find((p) => p.name === 'size')!.description;
+        ok(told.length === 3 && quiet.length === 0 && /In code, small is never under 36px/.test(size), `#5730 sign-in gap: the accessibility line, the code guidance and the notes each say a compact mode still has ${gap}px in Figma, and the size prop speaks of code (${told.length} read; silent: ${quiet.join(' | ') || 'none'}; '${size}')`);
+      }
+      // #5730 (owner, 2026-12-26) — THE WORDS ARE ONE SIZE FOR EVERY PROVIDER: 14, 14 and 18px, typed here. Read from the Figma
+      // emission each brand ships, through the text style each label takes its size from, and in Arabic, where the engine's own
+      // sizes are one step up and a brand can name its own. Google's line stays 20/14 of its size.
+      // Mutations: small's type back to `type.label.sm.emphasis`, or Google's `followsType` dropped → this row, by member.
+      {
+        const si = componentDefs.find((d) => d.id === 'sign-in-button')!, base = exampleBrands()['prism3'] as BrandInput;
+        const arabic = (sizes?: unknown): BrandInput => ({ ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic', ...(sizes ? { sizes } : {}) } } } }) as BrandInput;
+        const LATIN = { small: 14, medium: 14, large: 18 };
+        const CASES: [string, BrandInput, string, Record<string, number>][] = [
+          ...(['prism3', 'aurora', 'harbor'] as const).map((b) => [b, exampleBrands()[b] as BrandInput, 'latin', LATIN] as [string, BrandInput, string, Record<string, number>]),
+          ['arabic', arabic(), 'latin', LATIN], ['arabic', arabic(), 'arabic', { small: 16, medium: 16, large: 20 }],
+          ['arabic, own sizes', arabic({ label: { md: 18, lg: 24 } }), 'arabic', { small: 18, medium: 18, large: 24 }],
+        ];
+        const bad: string[] = [];
+        let read = 0;
+        const labels = figmaAnatomySet(si, {}).map((p) => ({ p, text: p.root.children.find((c) => c.type === 'TEXT')! }));
+        for (const [name, input, script, want] of CASES) {
+          const files = figmaArtifacts(brandTheme(input)).artifacts.map((a) => JSON.parse(a.content as string));
+          const styles = files.find((f) => f.$collection === 'text-styles').styles as any[];
+          const vars = new Map(files.filter((f) => f.variables && (f.$collection !== 'script' || f.$mode === script)).flatMap((f) => f.variables.map((v: any) => [v.name, v.value] as const)));
+          for (const { p, text } of labels) {
+            const from = text.literalFont ? text.literalFont.sizeStyle : text.textStyle;
+            const got = vars.get(styles.find((x) => x.name === from)?.properties.fontSize.variable); read++;
+            if (got !== want[p.size!]) bad.push(`${name} in ${script}, ${planComponentName(p)}: ${got ?? (text.literalFont ? `a fixed ${text.literalFont.size}` : 'nothing')}px, want ${want[p.size!]}`);
+          }
+        }
+        const line = labels.flatMap(({ text }) => (text.literalFont ? [`${text.literalFont.size}/${text.literalFont.lineHeight}`] : []));
+        ok(read === 96 * CASES.length && bad.length === 0 && line.length === 36 && line.every((x) => x === '14/20'),
+          `#5730 sign-in words: Apple's, Google's and Facebook's are 14, 14 and 18px in every example brand, and one size as each other in Arabic, at the engine's sizes and at a brand's own (${read} read; ${bad.slice(0, 3).join('; ') || 'all match'}; Google's published pair ${[...new Set(line)].join(', ')})`);
       }
       // SIGNINBUTTON, the same rule on its own terms (#1758, Q2 A): its edge is the hairline whatever the brand's button border,
-      // and Google's label is a literal 20px line where Apple's and Facebook's read the brand's. Over every brand's committed
+      // and Google's line is 20/14 of the label's size where Apple's and Facebook's read the brand's. Small is never built under 36px
+      // (#5730), typed here. Over every brand's committed
       // tokens, so the brand's own files are the source. The second arm doubles the label, which is both a second line and
       // 200% text: the frame hugs it, so nothing overflows, and it stands taller than the floor except where the doubled
       // label still fits, typed here.
@@ -23610,8 +23659,8 @@ arm: {
       // fixed with a bound `height` → both.
       {
         const sb = componentDefs.find((d) => d.id === 'sign-in-button')!;
-        const LINE = 20, EDGE = 1;
-        const STILL_FITS = ['spacious large apple', 'spacious large facebook', 'spacious large google'];
+        const LINE: Record<string, number> = { small: 20, medium: 20, large: 18 * 20 / 14 }, EDGE = 1;
+        const STILL_FITS = ['spacious large apple', 'spacious large facebook'];
         const files = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
         const bad: string[] = [], still = new Set<string>(), short: string[] = [];
         let checked = 0;
@@ -23619,14 +23668,14 @@ arm: {
           const tr = JSON.parse(readFileSync(resolve(HERE, `out/${f}.tokens.json`), 'utf8'));
           const label = tr[Object.keys(tr).find((k) => !k.startsWith('$'))!].type.label;
           for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
-            const r = p.root, size = p.size!, provider = String(p.coord.provider), at = `${f} ${density} ${planComponentName(p)}`, floor = FLOOR_PX[density]![size]!;
-            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || r.counterAxisSizingMode !== 'AUTO') {
+            const r = p.root, size = p.size!, provider = String(p.coord.provider), at = `${f} ${density} ${planComponentName(p)}`, floor = Math.max(FLOOR_PX[density]![size]!, 36);
+            if (r.bound.height !== undefined || (r.minHeight ? r.minHeight !== floor || r.bound.minHeight !== undefined : r.bound.minHeight !== `size/${RUNG[size]}/height`) || r.counterAxisSizingMode !== 'AUTO') {
               bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
               short.push(`${at}: does not hug`);
               continue;
             }
             const text = r.children.find((c) => c.type === 'TEXT')!, mark = r.children.find((c) => c.nestTarget?.startsWith('provider-logo/'))!;
-            const line = provider === 'google' ? LINE : parseFloat(String(label[text.textStyle!.split('/')[1]!]['line-box'].$value));
+            const line = provider === 'google' ? LINE[size]! : parseFloat(String(label[text.textStyle!.split('/')[1]!]['line-box'].$value));
             const need = (labelPx: number): number => spacePx.get(r.bound.paddingTop!)! + spacePx.get(r.bound.paddingBottom!)! + 2 * EDGE + Math.max(labelPx, ICON_PX[mark.bound.height!] ?? NaN);
             checked++;
             if (!(need(line) <= floor)) bad.push(`${at}: one line needs ${need(line)}px, the floor is ${floor}px`);
@@ -23637,6 +23686,21 @@ arm: {
         }
         ok(checked === 96 * 3 * files.length && bad.length === 0,
           `#1758 one-line sign-in button height: every provider hugs above the same bound minHeight, and one line fits under it at every size and density in every committed brand (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+        // #5730 — A STACK IS LEVEL IN ARABIC TOO. Its lines are taller and Google's keeps its own proportion, so each provider's one
+        // line is worked out from the emitted Arabic size and line height, in whole pixels, as Figma draws one (`emit-figma-script.ts`). MUTATION: Apple's and Facebook's small `padding-y` back to
+        // Button's `space.075` → this row, at the default density, 37px against Google's 36.
+        const arabicFiles = figmaArtifacts(brandTheme({ ...(exampleBrands()['prism3'] as BrandInput), typography: { ...(exampleBrands()['prism3'] as BrandInput).typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput)).artifacts.map((a) => JSON.parse(a.content as string));
+        const arabic = new Map<string, number>(arabicFiles.find((f) => f.$collection === 'script' && f.$mode === 'arabic').variables.map((v: any) => [v.name.split('/').slice(1).join('/'), v.value]));
+        const tall = new Map<string, Set<string>>();
+        for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
+          const text = p.root.children.find((c) => c.type === 'TEXT')!, style = (text.textStyle ?? text.literalFont!.sizeStyle)!.split('/').slice(0, 2).join('/');
+          const line = text.literalFont ? Math.round(arabic.get(`script/font/size/${style}`)! * 20 / 14) : arabic.get(`script/font/line-height/${style}`)!;
+          const high = Math.max(Math.max(FLOOR_PX[density]![p.size!]!, 36), 2 * EDGE + spacePx.get(p.root.bound.paddingTop!)! + spacePx.get(p.root.bound.paddingBottom!)! + line);
+          const at = `${density} ${p.size}`;
+          tall.set(at, (tall.get(at) ?? new Set()).add(high.toFixed(2)));
+        }
+        const uneven = [...tall].filter(([, h]) => h.size !== 1 || h.has('NaN')).map(([at, h]) => `${at}: ${[...h].join(' and ')}px`);
+        ok(tall.size === 9 && uneven.length === 0, `#5730 sign-in stack in Arabic: the three providers are one height at every size and density (${uneven.join('; ') || [...tall].map(([at, h]) => `${at} ${parseFloat([...h][0]!)}`).join(', ')})`);
         ok(checked > 0 && short.length === 0 && JSON.stringify([...still].sort()) === JSON.stringify(STILL_FITS),
           `#1758 sign-in button growth: a second line or 200% text makes the button taller at every size and density, except where it still fits under the floor (fits: ${[...still].sort().join(', ') || 'none'}; ${short.slice(0, 3).join('; ') || 'all hug'})`);
       }
@@ -26982,6 +27046,8 @@ arm: {
     const WAITS_ON_DERIVED = ['facebook.white'];
     const NAME: Record<string, string> = { apple: 'Apple', google: 'Google', facebook: 'Facebook' };
     const GOOGLE_FONT = { family: 'Google Sans', style: 'Medium', size: 14, lineHeight: 20 };
+    // #5730 (owner, 2026-12-26): the label type each size takes, for all three providers.
+    const LABEL: Record<string, string> = { small: 'label/md/emphasis', medium: 'label/md/emphasis', large: 'label/lg/emphasis' };
     type N = AnatomyPlan['root'];
     const nodes = (n: N): N[] => [n, ...(n.children ?? []).flatMap(nodes)];
     const plans = figmaAnatomySet(sb, {});
@@ -27026,16 +27092,17 @@ arm: {
       return !!h && parseInt(p.root.literalPaints!.fills![1].slice(7), 16) > parseInt(h.root.literalPaints!.fills![1].slice(7), 16);
     });
     ok(offWash.length === 0 && pressedDeeper, `#2343 PR 5 provider rules WASH: hover and pressed lay the typed wash for the fill's ground over an unchanged fill, pressed deeper than hover, and rest and focus-visible show the fill alone (${offWash.slice(0, 3).join('; ') || 'clean'}; pressed deeper: ${pressedDeeper})`);
-    // FONT: Google Sans Medium 14/20 on every Google member at every size; the brand's label type elsewhere (Q-S7 A).
+    // FONT: Google Sans Medium on every Google member, its published 14/20 as a proportion of the label type's size (#5730); the
+    // brand's label type itself elsewhere (Q-S7 A).
     const offFont = plans.flatMap((p) => {
       const l = label(p), f = l?.literalFont;
       const google = p.coord.provider === 'google';
       const why = google
-        ? (!f || f.family !== GOOGLE_FONT.family || f.style !== GOOGLE_FONT.style || f.size !== GOOGLE_FONT.size || f.lineHeight !== GOOGLE_FONT.lineHeight || !f.fallback?.family || l?.textStyle ? `font ${JSON.stringify(f)} style ${l?.textStyle}` : '')
-        : (f || !/^label\/(sm|md|lg)\/emphasis$/.test(String(l?.textStyle).replace(/^.*?(label\/)/, 'label/')) ? `font ${JSON.stringify(f)} style ${l?.textStyle}` : '');
+        ? (!f || f.family !== GOOGLE_FONT.family || f.style !== GOOGLE_FONT.style || f.size !== GOOGLE_FONT.size || f.lineHeight !== GOOGLE_FONT.lineHeight || f.sizeStyle !== LABEL[p.size!] || !f.fallback?.family || l?.textStyle ? `font ${JSON.stringify(f)} style ${l?.textStyle}` : '')
+        : (f || l?.textStyle !== LABEL[p.size!] ? `font ${JSON.stringify(f)} style ${l?.textStyle}` : '');
       return why ? [`${planComponentName(p)}: ${why}`] : [];
     });
-    ok(offFont.length === 0, `#2343 PR 5 provider rules FONT: Google members set Google Sans Medium 14/20 as a literal with a fallback at every size, and Apple and Facebook take the brand's label emphasis style (${offFont.slice(0, 3).join('; ') || 'clean'})`);
+    ok(offFont.length === 0, `#2343 PR 5 provider rules FONT: Google members set Google Sans Medium as a literal with a fallback, 14/20 in proportion to the size's label type, and Apple and Facebook take that label type itself, medium's at small (${offFont.slice(0, 3).join('; ') || 'clean'})`);
     // WIDTH: Apple's 140 floor, the largest of the three, on every member.
     const narrow = plans.filter((p) => !(typeof p.root.minWidth === 'number' && p.root.minWidth >= 140)).map(planComponentName);
     ok(narrow.length === 0, `#2343 PR 5 provider rules WIDTH: every member's width floor is at least 140 (${narrow.slice(0, 3).join(', ') || 'clean'})`);
@@ -30338,7 +30405,7 @@ arm: {
       { def: componentDefs.find((d) => d.id === 'code-input-cell')!, part: 'digit', axes: { size: 4 }, at: { state: 'filled' } },
       // SIGNINBUTTON (#2343 PR 5): the label emphasis style per size, on Apple and Facebook; Google's label sets a literal
       // font instead (Q-S7 A), so its members carry no style and are not in this grid.
-      { def: componentDefs.find((d) => d.id === 'sign-in-button')!, part: 'label', axes: { size: 3 }, at: { provider: 'apple', style: 'black' } },
+      { def: componentDefs.find((d) => d.id === 'sign-in-button')!, part: 'label', axes: { size: 2 }, at: { provider: 'apple', style: 'black' } },
       // AVATAR (#4110, OD-A4 A): the initials on three label rungs across five sizes, at the initials member only.
       { def: componentDefs.find((d) => d.id === 'avatar')!, part: 'initials', axes: { size: 3 }, at: { type: 'initials' } },
       // TITLE (#2456): one text over two type groups, by size and weight. The size sweep runs at body, which has all four.
@@ -30986,7 +31053,7 @@ arm: {
      *  Both exist because they answer different questions: `insetValue` is how the not-a-number case is
      *  reached (one bad value, whichever name asks), and `varOverrides` is how the two halves of the ring's
      *  coordinate are given DIFFERENT values, which is the only way to tell a sum from a doubling (#801). */
-    type StubOpts = { vars?: string[]; styles?: string[]; comps?: string[]; page?: StubPage; insetValue?: unknown; varOverrides?: Record<string, unknown>; varValues?: Record<string, number>; fileNodes?: StubFileNode[]; nestedInstanceParts?: string[]; nestedItems?: Record<string, { name: string; set: string; member: string }[]>; compTexts?: Record<string, Record<string, string>>; effectStyles?: string[]; gradientDiscard?: 'paint' | 'bindings'; textMetrics?: { fontSize: number; lineHeight: { unit: string; value: number } }; setStrokes?: Record<string, unknown>[]; noSlots?: boolean; colors?: Record<string, { r: number; g: number; b: number; a: number }>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; unavailableFonts?: string[]; fontRefusal?: 'error' | 'string'; discardLiteralFills?: string[]; compKeys?: boolean; deepFind?: boolean };
+    type StubOpts = { vars?: string[]; styles?: string[]; styleSizes?: Record<string, { fontSize: number; boundVariables?: { fontSize: { id: string } } }>; comps?: string[]; page?: StubPage; insetValue?: unknown; varOverrides?: Record<string, unknown>; varValues?: Record<string, number>; fileNodes?: StubFileNode[]; nestedInstanceParts?: string[]; nestedItems?: Record<string, { name: string; set: string; member: string }[]>; compTexts?: Record<string, Record<string, string>>; effectStyles?: string[]; gradientDiscard?: 'paint' | 'bindings'; textMetrics?: { fontSize: number; lineHeight: { unit: string; value: number } }; setStrokes?: Record<string, unknown>[]; noSlots?: boolean; colors?: Record<string, { r: number; g: number; b: number; a: number }>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; unavailableFonts?: string[]; fontRefusal?: 'error' | 'string'; discardLiteralFills?: string[]; compKeys?: boolean; deepFind?: boolean };
     /** The two halves of a focus ring's coordinate, the real Ref Legacy values (`focus.ring.offset` /
      *  `focus.ring.width` — both 2 in every emitted brand). NAMED, and named HERE, because they are the
      *  stub's INPUT and the geometry assertions' EXPECTED at once, and #801 is what that costs when the
@@ -31579,7 +31646,7 @@ arm: {
         },
         // `fontName` on every style, because the payload loads the STYLE'S font before writing text —
         // `setTextStyleIdAsync` pulls in a family/style pair that need not be what `createText` starts on.
-        getLocalTextStylesAsync: async () => (opts.styles ?? []).map((name) => ({ id: `S:${name}`, name, fontName: { family: 'Inter', style: 'Semi Bold' } })),
+        getLocalTextStylesAsync: async () => (opts.styles ?? []).map((name) => ({ id: `S:${name}`, name, fontName: { family: 'Inter', style: 'Semi Bold' }, ...opts.styleSizes?.[name] })),
         // #2343 PR 5 — a font the file lacks (`opts.unavailableFonts`, as 'Family Style') is refused at the load, as Figma
         // refuses one that is not installed, so the paste executor's literal-font fallback has a host to fall back on.
         loadFontAsync: async (fn: { family?: string; style?: string }) => {
@@ -32295,6 +32362,19 @@ arm: {
         `#3134 provider glyph contrast: every provider-logo/provider/* glyph nested over a literal fill is 3:1 or more against it — walked ${defs} def(s), ${plans} plan(s), ${marks} nested provider logo(s), ${glyphs} provider glyph(s), ${overLiteral} over a literal fill (${bad.slice(0, 6).join(' | ') || 'clean'})`);
     }
 
+    // #5730: the paste executor writes a compact brand's fixed 36px, bound to nothing, and still binds a default brand's.
+    // Mutation: `node.minHeight=n.minHeight` out of `anatomy-paste.ts` → this row.
+    {
+      const sb = componentDefs.find((d) => d.id === 'sign-in-button')!, got: string[] = [];
+      for (const density of ['compact', 'comfortable'] as const) {
+        const def = brandMaterializer({ ...(exampleBrands()['prism3'] as BrandInput), density } as BrandInput)(sb);
+        const plan = figmaAnatomyPlan(def, 'small', { provider: 'apple', style: 'black', state: 'rest' } as never), page: StubPage = { children: [] };
+        await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: ['provider-logo/provider/apple'], page });
+        const root = page.children.map((x) => x as Record<string, unknown>).find((x) => x.boundVariables && x.minWidth === 140);
+        got.push(`${density}: ${(root?.boundVariables as Record<string, { id?: string } | undefined> | undefined)?.minHeight?.id ?? root?.minHeight}`);
+      }
+      ok(got.join(', ') === 'compact: 36, comfortable: V:size/sm/height', `#5730 paste executor: a small sign-in button is a fixed 36px for a compact brand and follows size.sm.height for a default one (${got.join(', ')})`);
+    }
     // ---- #2343 Q720 A: a payment tile's frame draws its corners and edge through the PASTE executor ----
     // The plugin leg is in test-write-components. Names typed from the decision (the roles held as Q-T1 and Q-T2 on
     // the PR), not read from the plan; a bound weight counts on the scalar or on all four per-side keys (#1332).
@@ -32341,17 +32421,20 @@ arm: {
         !!p && p.type === 'SOLID' && !!p.color && rgb(hex).every((v, i) => Math.abs(v - [p.color!.r, p.color!.g, p.color!.b][i]) < 1 / 512)
         && Math.abs((p.opacity ?? 1) - (hex.length === 9 ? parseInt(hex.slice(7), 16) / 255 : 1)) < 1 / 512;
       const CASES = [
-        { coord: { provider: 'google', style: 'light', state: 'hover' }, size: 'medium', fills: ['#ffffff', '#0000001a'], edge: '#747775', ink: '#1f1f1f', font: 'Google Sans', word: 'Continue with Google', glyph: undefined },
+        { coord: { provider: 'google', style: 'light', state: 'hover' }, size: 'medium', fills: ['#ffffff', '#0000001a'], edge: '#747775', ink: '#1f1f1f', font: 'Google Sans', px: 14, word: 'Continue with Google', glyph: undefined },
+        { coord: { provider: 'google', style: 'light', state: 'rest' }, size: 'large', fills: ['#ffffff'], edge: '#747775', ink: '#1f1f1f', font: 'Google Sans', px: 18, word: 'Continue with Google', glyph: undefined },
         { coord: { provider: 'apple', style: 'black', state: 'rest' }, size: 'large', fills: ['#000000'], edge: undefined, ink: '#ffffff', font: undefined, word: 'Continue with Apple', glyph: '#ffffff' },
         { coord: { provider: 'apple', style: 'white', state: 'rest' }, size: 'medium', fills: ['#ffffff'], edge: undefined, ink: '#000000', font: undefined, word: 'Continue with Apple', glyph: undefined },
         { coord: { provider: 'facebook', style: 'blue', state: 'pressed' }, size: 'small', fills: ['#0866ff', '#ffffff33'], edge: undefined, ink: '#ffffff', font: undefined, word: 'Continue with Facebook', glyph: '#ffffff' },
       ];
       const MARKS = ['apple', 'facebook', 'facebook-blue', 'google'].map((g) => `provider-logo/provider/${g}`);
+      // #5730: the size each label style holds, and the variable it binds, which Google's own face takes.
+      const LABEL_SIZES = Object.fromEntries([['md', 14], ['lg', 18]].map(([k, px]) => [`label/${k}/emphasis`, { fontSize: px as number, boundVariables: { fontSize: { id: `V:core/font/size/${px}` } } }]));
       const bad: string[] = [];
       for (const c of CASES) {
         const plan = figmaAnatomyPlan(sb, c.size, c.coord as never);
         const page: StubPage = { children: [] };
-        const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: MARKS, page });
+        const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root), 'core/font/size/14', 'core/font/size/18'], styles: planTextStyles(plan.root), styleSizes: LABEL_SIZES, comps: MARKS, page });
         const walk = (n: Record<string, unknown>): Record<string, unknown>[] => [n, ...((n.children as Record<string, unknown>[] | undefined) ?? []).flatMap(walk)];
         const all = page.children.flatMap((x) => walk(x as Record<string, unknown>));
         const glyphInst = all.find((n) => n.type === 'INSTANCE' && String((n.mainComponent as { name?: string } | undefined)?.name).startsWith('provider-logo/provider/'));
@@ -32367,7 +32450,7 @@ arm: {
           : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && (strokes[0] as { boundVariables?: { color?: { id?: string } } })?.boundVariables?.color?.id === 'V:color/border/transparent'))) ? `strokes ${JSON.stringify(strokes)}`
           : !same(((text?.fills ?? []) as typeof fills)[0], c.ink) ? `ink ${JSON.stringify(text?.fills)}`
           : text?.characters !== c.word ? `wording ${String(text?.characters)}`
-          : c.font && !(font?.family === c.font && text?.fontSize === 14) ? `font ${JSON.stringify(font)}`
+          : c.font && !(font?.family === c.font && text?.fontSize === c.px && Math.abs(((text?.lineHeight as { value?: number })?.value ?? 0) - 142.857) < 0.01 && (text?.boundVariables as { fontSize?: { id?: string } } | undefined)?.fontSize?.id === `V:core/font/size/${c.px}`) ? `font ${JSON.stringify(font)} ${String(text?.fontSize)} ${JSON.stringify(text?.lineHeight)} ${JSON.stringify(text?.boundVariables)}`
           : !glyphInst || !glyphVecs.length ? 'no glyph instance'
           : c.glyph ? (glyphVecs.some((v) => !same(((v.fills ?? []) as typeof fills)[0], c.glyph!)) ? `glyph ${JSON.stringify(glyphVecs.map((v) => v.fills))}, want ${c.glyph}` : '')
             || (litMisses.length ? litMisses[0] : '')
@@ -32384,12 +32467,12 @@ arm: {
         const FALLBACK = { family: 'Roboto', style: 'Medium', size: 14, lineHeight: 20 };
         const plan = figmaAnatomyPlan(sb, 'medium', { provider: 'google', style: 'light', state: 'rest' } as never);
         const page: StubPage = { children: [] };
-        const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: [], page, unavailableFonts: ['Google Sans Medium'] });
+        const run = await runPayload(planToPluginJs(plan), { styles: planTextStyles(plan.root), styleSizes: LABEL_SIZES, vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root), 'core/font/size/14'], comps: [], page, unavailableFonts: ['Google Sans Medium'] });
         const walk = (n: Record<string, unknown>): Record<string, unknown>[] => [n, ...((n.children as Record<string, unknown>[] | undefined) ?? []).flatMap(walk)];
         const all = page.children.flatMap((x) => walk(x as Record<string, unknown>));
         const text = all.find((n) => n.type === 'TEXT');
         const fn = text?.fontName as { family?: string; style?: string } | undefined, lh = text?.lineHeight as { unit?: string; value?: number } | undefined;
-        const landed = fn?.family === FALLBACK.family && fn.style === FALLBACK.style && text?.fontSize === FALLBACK.size && lh?.unit === 'PIXELS' && lh.value === FALLBACK.lineHeight;
+        const landed = fn?.family === FALLBACK.family && fn.style === FALLBACK.style && text?.fontSize === FALLBACK.size && lh?.unit === 'PERCENT' && Math.abs(lh.value! / 100 * FALLBACK.size - FALLBACK.lineHeight) < 0.01;
         const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
         const other = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters) ->|THREW/.test(m) && !/^mark/.test(m) && !m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
         ok(landed && refused.length === 1 && other.length === 0 && text?.characters === 'Continue with Google' && all.length > 1,

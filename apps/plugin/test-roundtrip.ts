@@ -186,6 +186,8 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   const ports: ReadPorts = {
     varName: (id) => varById.get(id) ?? null,
     styleName: (id) => styleById.get(id) ?? null,
+    // #5730: a text style's own size and the variable it is bound to, off the host's style.
+    styleSize: (name) => { const t = texts.find((x) => x.name === name) as { fontSize?: number; boundVariables?: { fontSize?: { id: string } } } | undefined; return t?.fontSize ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null; },
     componentName: (key) => nameByKey.get(key) ?? null,
     componentById: (id) => nameById.get(id) ?? null,
   };
