@@ -117,8 +117,8 @@ const by = new Map(inputs);
 const aurora = by.get('aurora')!, auroraTheme = brandTheme(aurora), tree = buildTree(auroraTheme).tree;
 const pictures = pictureSource(brandMaterializer(aurora, auroraTheme));
 const light = pictureVars(tree), dark = pictureVars(tree, 'dark');
-// Typed from `out/aurora.base.tokens.json` and its Dark overlay, 2026-12-24.
-ok(light['--pv-color-interactive-primary-fill-hover'] === '#00628a' && dark['--pv-color-interactive-primary-fill-hover'] === '#006f9c', 'MODE: Aurora hovers in #00628a, and in #006f9c in Dark');
+// Typed from `out/aurora.base.tokens.json` and its Dark overlay, 2026-12-26.
+ok(light['--pv-color-interactive-primary-fill-hover'] === '#006194' && dark['--pv-color-interactive-primary-fill-hover'] === '#006ea7', 'MODE: Aurora hovers in #006194, and in #006ea7 in Dark');
 ok(light['--pv-type-label-md-emphasis']!.startsWith('500 14px/') && light['--pv-size-md-height'] === '44px', 'VALUES: Aurora\'s button label is 500 at 14px, in a 44px button');
 let refused = ''; try { pictureVars(tree, 'sepia'); } catch (e) { refused = (e as Error).message; }
 ok(/no 'sepia' mode/.test(refused), 'MODE: a mode the brand does not have is refused by name');

@@ -350,10 +350,10 @@
                 "components": [
                   0,
                   0.2824,
-                  0.4039
+                  0.4353
                 ],
                 "alpha": 0.102,
-                "hex": "#004867"
+                "hex": "#00486f"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

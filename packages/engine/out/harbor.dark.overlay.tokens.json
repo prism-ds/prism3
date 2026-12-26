@@ -54,12 +54,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.1137,
+              0.1255,
               0.5098,
-              0.5176
+              0.5137
             ],
             "alpha": 0.2,
-            "hex": "#1d8284"
+            "hex": "#208283"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
@@ -415,12 +415,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.1137,
+                  0.1255,
                   0.5098,
-                  0.5176
+                  0.5137
                 ],
                 "alpha": 0.102,
-                "hex": "#1d8284"
+                "hex": "#208283"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

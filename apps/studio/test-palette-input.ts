@@ -83,7 +83,8 @@ ok(ph > 0 && store.brandState.primary.c >= 1e-4, `harbor's primary has a hue (h 
 ok(/^Hue \d+°, following primary\. Text, borders and surfaces draw from it\.$/.test(line()), `a hued ramp under Follow primary still names its hue (got "${line()}")`);
 ok(readout() === '195° · follows primary', `the hue readout under Follow primary names the primary's hue (got "${readout()}")`);
 P.setNeutralFollow(false);
-ok(readout() === '195°', `after the switch to Custom tint, a hued neutral's readout is its hue (got "${readout()}")`);
+// Harbor states #006666 itself, whose hue is 194.77 (#6353).
+ok(readout() === '194.77°', `after the switch to Custom tint, a hued neutral's readout is its hue (got "${readout()}")`);
 ok(JSON.stringify(store.brandState.neutral) === JSON.stringify({ hue: ph, chroma: 0.006 }), `setNeutralFollow(false) snapshots the primary's hue and keeps the chroma (got ${JSON.stringify(store.brandState.neutral)})`);
 load(false);
 P.setNeutralPinned(true);

@@ -5086,8 +5086,8 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   await page.waitForFunction((n) => document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length === n + 1, n0, { timeout: 5000 }).catch(() => {});
   const added = await page.evaluate(() => ({ n: document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length, focus: document.activeElement?.getAttribute('data-p3'), names: [...document.querySelectorAll('[data-p3="brand-color-name"]')].map((i) => i.value) }));
   ok(added.n === n0 + 1 && added.focus === 'brand-color-name', `edit: Add brand color adds a ramp to the preview and focuses the new color's name (${JSON.stringify(added)}, was ${n0})`);
-  // #6408: the color Studio starts it on is one a screen can show, so nothing warns about a choice nobody made (the example's
-  // own brand-b-accent keeps its line). MUTATION: the start back to chroma 0.15 (palette-input.ts) → this arm.
+  // #6408: the color Studio starts it on is one a screen can show, so nothing warns about a choice nobody made.
+  // MUTATION: the start back to chroma 0.15 (palette-input.ts) → this arm.
   const warned = await page.locator('[data-p3="gamut-note"]').allTextContents();
   ok(!warned.some((t) => t.includes(added.names.at(-1))), `#6408 a color added with Add brand color carries no warning (${JSON.stringify(warned)})`);
   const rm = page.locator('[data-p3="brand-color-remove"]').last();
@@ -6133,6 +6133,83 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
   } finally {
     await ctx.close();
   }
+}
+// #5510 PR 7b: a brand with right-to-left components, in the plugin. The names (L7 A), the waiting line (Q-RC11 A) and what an
+// unlisted set says are typed here. Mutations by name: `componentCatalog` without `withRtl` → `lists`; `waits` left out of the
+// row → `waits`; out of `runQueue` → `the run doesn't build`; counted all the same → `leaves it out`; `unlistedOf` unread → `no longer listed`;
+// `groupsOf` sorting by a set's own name → `Checkbox's details`; the drawer giving a right-to-left set its component's picture → `says it has no picture`.
+{
+  const where = '#5510 figma, right-to-left components';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    const q = (r) => page.locator(`[data-p3="${r}"]`);
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'checkbox-group'] } });
+    await countUnread(page);
+    await goPlace(page, 'components');
+    const names = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] *')].filter((n) => !n.children.length).map((n) => n.textContent.trim()));
+    ok(names.includes('Text field (right to left)') && !names.some((n) => /^_?rtl\//.test(n)) && !names.includes('Select (right to left)'), `${where}: Components lists the ones the brand has, by name (${names.filter((n) => /right to left/.test(n)).join('; ')})`);
+    // Its details: no picture and no states, said in the panel's own line, and Checkbox opens on a set that has one.
+    const familyOf = async (name, n) => {
+      await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: new RegExp(`^${name}$`) }).first(), WAIT);
+      if (n !== undefined) await hooks.click(page.locator('[data-p3="component-preview-set"] [role="radio"]').nth(n), WAIT);
+      return page.evaluate(() => { const el = document.querySelector('[data-p3="component-preview"]'), pic = el?.querySelector('[data-p3="component-picture"]');
+        return el && { set: pic.dataset.set, role: pic.getAttribute('role'), line: el.querySelector('[data-p3="component-picture-none"]')?.textContent ?? null, states: el.querySelectorAll('.p3-pv-state').length,
+          sets: [...el.querySelectorAll('[data-p3="component-preview-set"] [role="radio"]')].map((b) => b.textContent).join(', '), over: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    };
+    const field = await familyOf('Text field'), rtl = await familyOf('Text field', 1);
+    ok(field?.set === 'text-field' && field.role === 'img' && field.states > 1 && field.sets === 'Text field, Text field (right to left)', `${where}: Text field's details open on its own picture, with a switch to the other (${JSON.stringify(field)})`);
+    ok(rtl?.set === 'rtl/text-field' && rtl.role === null && rtl.line === 'Text field (right to left) has no picture here.' && rtl.states === 0 && rtl.over <= 0, `${where}: the right-to-left one says it has no picture, and lists no states (${JSON.stringify(rtl)})`);
+    const box = await familyOf('Checkbox');
+    ok(box?.set === 'checkbox-group' && box.line === null, `${where}: Checkbox's details open on a set with a picture (${JSON.stringify(box)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, '5510-rtl-details.png') });
+    const read = (more) => postMsg(page, { type: 'file-sets', present: ['button', 'rtl/select', '_rtl/field-label'], setUp: true,
+      due: { button: { state: 'current' }, 'rtl/select': { state: 'off', by: 'list' }, '_rtl/field-label': { state: 'current' } }, queued: ['rtl/text-field', 'badge'], ...more });
+    await updatesOpen(page);
+    await read({ noArabicType: true });
+    const row = (id) => page.evaluate((x) => {
+      const n = document.querySelector(`[data-p3="update-drawer"] .p3-upd-qrow[data-id="${x}"]`), b = n?.querySelector('[role="checkbox"]');
+      return n && { name: n.querySelector('.p3-upd-setname').textContent, line: n.querySelector('.p3-upd-setline')?.textContent ?? null, word: n.querySelector('.p3-upd-word')?.textContent ?? null, on: b?.getAttribute('aria-checked') ?? null, off: b?.disabled ?? null };
+    }, id);
+    await hooks.need(page, '[data-p3="update-drawer"] .p3-upd-qrow[data-id="rtl/text-field"]', WAIT);
+    const waiting = await row('rtl/text-field'), other = await row('badge');
+    ok(JSON.stringify(waiting) === JSON.stringify({ name: 'Text field (right to left)', line: 'Waits for Theme: this file has no Arabic type yet.', word: 'To add', on: 'false', off: true }), `${where}: with Theme left out, the set waits and says why (${JSON.stringify(waiting)})`);
+    ok(other?.on === 'true' && !other.off && / 1 of 1$/.test(await q('update-master-text').locator('..').textContent()), `${where}: the update leaves it out, and the rest is still in it (${JSON.stringify(other)}, ${await q('update-master-text').locator('..').textContent()})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, '5510-rtl-waits.png') });
+    if (await page.locator('[data-key="updates-off"]').count()) await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
+    const gone = await row('rtl/select');
+    ok(gone?.name === 'Select (right to left)' && gone.line === 'Not in this brand’s right-to-left list any more, so it isn’t updated.' && await page.locator('[data-key="turn-on=rtl/select"]').count() === 0, `${where}: one no longer listed is kept, and says so (${JSON.stringify(gone)})`);
+    await hooks.click(page.locator('[data-key="add-item=theme"]'), WAIT);
+    await read({ noArabicType: true });
+    await page.waitForFunction(() => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] [role="checkbox"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const with_ = await row('rtl/text-field');
+    ok(with_?.on === 'true' && with_.off === false && !/Waits/.test(with_.line ?? ''), `${where}: with Theme in, it is added in the same update (${JSON.stringify(with_)})`);
+    // Theme out again, and run it: what is posted to the main thread, with one more build waited for after the first ends.
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await read({ noArabicType: true });
+    await page.waitForFunction(() => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] [role="checkbox"]')?.disabled === true, null, { timeout: 5000 }).catch(() => {});
+    // Arabic type in the file, and the brand saved in it lists none of these sets. The answers here are typed: `test-rtl-main.ts` K
+    // holds what the plugin answers in each case, and this what the panel draws from it.
+    const LIST = 'Waits for Theme: this file’s brand doesn’t list it yet.', GONE = 'Not in this brand’s right-to-left list any more, so it isn’t updated.';
+    await read({ present: ['button', 'rtl/select', 'rtl/checkbox-group', '_rtl/field-label'], rtlSets: ['rtl/select'],
+      due: { button: { state: 'current' }, 'rtl/select': { state: 'due', reason: 'definition' }, 'rtl/checkbox-group': { state: 'off', by: 'list' }, '_rtl/field-label': { state: 'off', by: 'list' } } });
+    await page.waitForFunction((x) => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] .p3-upd-setline')?.textContent === x, LIST, { timeout: 5000 }).catch(() => {});
+    const unsaved = await row('rtl/text-field');
+    ok(unsaved?.line === LIST && unsaved.on === 'false' && unsaved.off === true, `${where}: one the file's brand doesn't list waits, and says that (${JSON.stringify(unsaved)})`);
+    const offRows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-off-row"]')].map((n) => [n.dataset.id, n.querySelector('.p3-upd-setline')?.textContent ?? null, !!n.querySelector('[data-p3="update-turn-on"]')]));
+    ok(JSON.stringify(offRows) === JSON.stringify([['rtl/select', GONE, false], ['rtl/checkbox-group', LIST, false]]), `${where}: with Theme out, one taken off the list is still named, and one put back on it waits, each once (${JSON.stringify(offRows)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, '5510-rtl-unsaved.png') });
+    await recordPosts(page);
+    await hooks.click(q('update-go'), WAIT);
+    const built = await takeWrites(page, 1, 'build-components');
+    await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built 1', summary: 'built', lines: ['built'] });
+    await settle(page);
+    built.push(...await settleWrites(page));
+    const defs = built.filter((m) => m.type === 'build-components').map((m) => m.def).join();
+    ok(defs === 'badge', `${where}: the run doesn't build the one that waits (${defs})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
 }
 // The font list can arrive after the page is drawn, and while someone is typing a name.
 for (const typing of [false, true]) {
@@ -22390,10 +22467,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.evaluate(() => window.__prism3TestEdit('status.danger', undefined));
       await page.waitForFunction(() => !!document.querySelector('[data-p3="palettes-levers"] [data-p3="gamut-note"]'), null, { timeout: 5000 }).catch(() => {});
       const gw = await page.evaluate(() => [...document.querySelectorAll('[data-p3="palettes-levers"] [data-p3="gamut-note"]')].map((n) => ({ text: n.textContent, lever: n.closest('[data-p3^="lever-"]')?.getAttribute('data-p3') ?? null })));
-      // #1729: the default theme's Brand B accent is Aurora's verbatim, which is outside sRGB too, so it carries its own.
-      const gwP = gw.filter((g) => g.lever === 'lever-primary'), gwOther = gw.filter((g) => g.lever !== 'lever-primary');
-      ok(gw.length === 2 && gwP.length === 1 && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gwP[0].text)
-        && gwOther.length === 1 && gwOther[0].text === 'Many screens can’t show brand-b-accent at full strength, so Prism3 uses #007DAE.',
+      // #6353: no color the default theme states is outside sRGB, so the planted primary's is the only line.
+      ok(gw.length === 1 && gw[0].lever === 'lever-primary' && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gw[0].text),
         `${where}: Q2909.7 A: Primary carries the gamut warning, in plain words (#6408), under its lever (${JSON.stringify(gw)})`);
       await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
       await hooks.need(page, '[data-p3="danger-hue-note"]');
@@ -36491,6 +36566,48 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
       await close();
       await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
     }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// A page on another palette (#5976) names that palette, on the main brand and an added one, with the mark, the count and
+// Reset. The Harbor example ships its page on `sand`; added to Prism3, its page is on `harbor-sand`. Typed here.
+// MUTATIONS → by name: the base row's shade read on the grays (`shadeName`, color-fills.ts) → `the page is named by its own palette`.
+for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 'harbor-light', 'Harbor-sand 025']]) {
+  const where = `5484-changed web light 1280, ${brand === 'harbor' ? 'Harbor' : 'Harbor added'}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, brand });
+  const base = page.locator('[data-p3="surface-base-pick"]');
+  const row = async () => base.evaluate((b) => ({ text: b.querySelector('.p3-btn-label').textContent, title: b.title, dot: getComputedStyle(b.querySelector('.p3-btn-label'), '::before').content !== 'none',
+    changed: Number(/· (\d+)$/.exec(document.querySelector('[data-p3="changed-filter-changed"]')?.textContent ?? '')?.[1]), count: b.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null }));
+  let at = 'opening';
+  try {
+    if (brand !== 'harbor') {
+      at = 'adding Harbor';
+      await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+      await openPaste(hooks, page);
+      await hooks.fill(page.locator('[data-p3="start-paste"]'), readFileSync(join(REPO, 'packages/engine/examples/harbor.design.md'), 'utf8'));
+      await hooks.click(page.locator('[data-p3="start-import"]'));
+      await page.waitForFunction(() => (JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes ?? []).some((m) => m.name === 'harbor-light'));
+    }
+    at = 'the page';
+    await goPlace(page, 'color-fills');
+    if (brand !== 'harbor') await pickBarBrand(page, 'Harbor');   // the segments are the picked brand's appearances (#5345)
+    await pickMode(page, mode);
+    const a = await row(), n = Number(/^(\d+)/.exec(a.count ?? '')?.[1] ?? 0);
+    ok(a.text === shade && a.title === `${shade}, changed by you` && a.dot && a.changed >= 1 && n >= 1, `${where}: #5976 the page is named by its own palette, marked and counted (${JSON.stringify(a)})`);
+    await hooks.click(base);
+    const picker = await page.evaluate(() => [document.querySelector('[data-p3="step-picker-palette"]')?.value ?? null, document.querySelector('[data-p3="step-picker-step"][aria-checked="true"], [data-p3="step-picker-step"][aria-pressed="true"], [data-p3="step-picker-step"][aria-selected="true"]')?.dataset.step ?? null]);
+    ok(picker[0] === shade.split(' ')[0].toLowerCase() && picker[1] === '025', `${where}: #5976 the picker opens on that palette and step (${JSON.stringify(picker)})`);
+    await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+    const r = await row();
+    ok(r.text === 'Automatic' && r.title === 'Automatic, White' && !r.dot && r.changed === a.changed - 1 && r.count === (n > 1 ? `${n - 1} changed` : null), `${where}: #5976 Reset puts the page back to white, and takes the mark and one off the count (${JSON.stringify(r)})`);
+    ok((await persisted(page))?.surfaces?.[mode]?.base === undefined, `${where}: #5976 and the brand holds no page color`);
+    await hooks.selectOption(page.locator('[data-p3="step-picker-palette"]'), shade.split(' ')[0].toLowerCase());
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
+    const back = await row();
+    ok(back.text === shade && back.dot && back.changed === a.changed, `${where}: #5976 a pick on that palette is named by it again (${JSON.stringify(back)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);

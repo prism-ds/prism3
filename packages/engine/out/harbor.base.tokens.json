@@ -74,11 +74,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6,
+                0.6039,
                 0.7922,
-                0.7922
+                0.7843
               ],
-              "hex": "#99caca"
+              "hex": "#9acac8"
             },
             "$description": "Brand primary 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -87,11 +87,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.498,
+                0.5059,
                 0.749,
-                0.749
+                0.7451
               ],
-              "hex": "#7fbfbf"
+              "hex": "#81bfbe"
             },
             "$description": "Brand primary 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -113,11 +113,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2824,
-                0.6627,
-                0.6549
+                0.298,
+                0.6588,
+                0.6627
               ],
-              "hex": "#48a9a7"
+              "hex": "#4ca8a9"
             },
             "$description": "Brand primary 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -126,11 +126,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2039,
+                0.2157,
                 0.6157,
                 0.6078
               ],
-              "hex": "#349d9b"
+              "hex": "#379d9b"
             },
             "$description": "Brand primary 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -139,11 +139,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.149,
+                0.1647,
                 0.5608,
-                0.5608
+                0.5569
               ],
-              "hex": "#268f8f"
+              "hex": "#2a8f8e"
             },
             "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -152,11 +152,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1137,
+                0.1255,
                 0.5098,
-                0.5176
+                0.5137
               ],
-              "hex": "#1d8284"
+              "hex": "#208283"
             },
             "$description": "Brand primary 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -165,11 +165,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
+                0.0706,
                 0.451,
-                0.4588
+                0.4549
               ],
-              "hex": "#0c7375"
+              "hex": "#127374"
             },
             "$description": "Brand primary 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -179,12 +179,12 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.3961,
+                0.4,
                 0.4
               ],
-              "hex": "#006566"
+              "hex": "#006666"
             },
-            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (pinned, toned down to fit sRGB: chroma 0.08 to 0.0794)"
+            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (exact, pinned)"
           },
           "650": {
             "$type": "color",
@@ -192,10 +192,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.3451,
-                0.3451
+                0.349,
+                0.349
               ],
-              "hex": "#005858"
+              "hex": "#005959"
             },
             "$description": "Brand primary 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -205,10 +205,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.2941,
-                0.2941
+                0.298,
+                0.298
               ],
-              "hex": "#004b4b"
+              "hex": "#004c4c"
             },
             "$description": "Brand primary 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -231,10 +231,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.1961,
+                0.2,
                 0.2
               ],
-              "hex": "#003233"
+              "hex": "#003333"
             },
             "$description": "Brand primary 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -257,10 +257,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.1059,
+                0.1098,
                 0.1098
               ],
-              "hex": "#001b1c"
+              "hex": "#001c1c"
             },
             "$description": "Brand primary 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -3030,11 +3030,11 @@
             "colorSpace": "srgb",
             "components": [
               0,
-              0.3961,
+              0.4,
               0.4
             ],
             "alpha": 0.102,
-            "hex": "#006566"
+            "hex": "#006666"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.10`, see-through, for banners, badges and selected rows"
         },
@@ -3461,11 +3461,11 @@
                 "colorSpace": "srgb",
                 "components": [
                   0,
-                  0.3961,
+                  0.4,
                   0.4
                 ],
                 "alpha": 0.102,
-                "hex": "#006566"
+                "hex": "#006666"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

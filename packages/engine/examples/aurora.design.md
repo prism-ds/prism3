@@ -21,9 +21,11 @@ neutral: { hue: 285, chroma: 0.008 }
 
 # Extra brand colours (open-ended set) + action DECOUPLED from the hero: aurora's
 # violet is its identity, but interactive UI uses the azure accent.
+# The accent is stated as the color sRGB shows, #007cbb (#6353): the same blue asked for at a higher chroma drew this too,
+# with a warning.
 brandColors:
   - name: accent
-    oklch: { l: 0.556, c: 0.15, h: 235 }
+    oklch: { l: 0.5614, c: 0.1325, h: 241.74 }
 actionPalette: accent
 
 # Primary light surface is PURE WHITE — the most common real-world starting point, and what the
