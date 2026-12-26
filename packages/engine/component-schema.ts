@@ -1184,6 +1184,14 @@ export type PartFields = {
    *  refused beside `fixedPaint` (a part cannot both keep its content's paint and push the host's), and refused on a
    *  def that binds no key for the slot (a host ink no coordinate can resolve). */
   hostInk?: 'icon';
+  /** The STATES at which `hostInk` is pushed (#2606). Absent, it is pushed wherever the host keys the slot, which is right
+   *  for a host that keys it only where it needs it (Counter). A field keys `icon` at rest too, for its own leading glyph,
+   *  so without this the ink would sit as an override on the nested button in every state, and a button the designer sets
+   *  to disabled at a limit would keep the resting ink. Number input names `disabled` alone.
+   *
+   *  Refused without `hostInk`, when empty, when it names a state the def does not declare, and when the part is drawn
+   *  at none of them. */
+  hostInkStates?: readonly string[];
   /** READS THE DEF'S LITERAL RECORD (#2343 PR 5, `ComponentDef.literal`). `surface` on a `box`: its fills are the
    *  entry's `fill` with the entry's `wash` for the member's state laid over it, and its stroke is `edge`, drawn
    *  inside. `label` on a `text` part: its fill is `ink`, its copy `text` (no TEXT property claims it) and its font
@@ -1769,7 +1777,7 @@ export type OverlayKey = 'innerTarget' | 'size' | 'fixedPaint' | 'nests' | 'nest
 export type AbsoluteKey = 'when' | 'presentWhen' | 'inset' | 'nests' | 'nesting' | 'overrides' | 'strokeInset' | 'drawnInside';
 export type NestKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'aspectLock' | 'fixedPaint'
-  | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
+  | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'hostInkStates' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
   | 'nestPaddingBlock' | 'stackCentered';
 export type VectorKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'paintSlot' | 'inset'
@@ -1977,8 +1985,8 @@ export type FigmaProperties = {
    *  the entries, never the projector's filter), so #1355's count check stays a comparison of two
    *  derivations.
    *
-   *  VALIDATED (`figmaPropertyErrors`): an entry must name only projected variant axes (not the state axis
-   *  or a slot axis, which have their own presence mechanisms), only values those axes declare, and at
+   *  VALIDATED (`figmaPropertyErrors`): an entry must name only projected variant axes, the state axis (#2665) or a
+   *  slot axis by its code name (`leading`, at `'true'` or `'false'`, #5701), only values those axes declare, and at
    *  least one value per axis; and the exclusions together must leave at least one member, keep every
    *  declared value of every projected axis on some member, and never remove a DEFAULT coordinate — the
    *  set's first member (Figma's default variant) or the code default (each axis prop's `default`). */
@@ -3036,6 +3044,9 @@ export const gridColumnAxis = (
  *  an enumeration instead, #1355's count check (`variantNameErrors`) would compare the filter with itself
  *  and could never fail. Values an entry names that the axis does not declare count for nothing here;
  *  `figmaPropertyErrors` refuses them. */
+/** A slot axis's two values, the empty one first as the set enumerates them (#2752). */
+export const SLOT_VALUES = ['false', 'true'] as const;
+
 export const figmaVariantCount = (def: ComponentDef): number => {
   const fp = def.figmaProperties;
   if (!fp) return 0;
@@ -3043,9 +3054,11 @@ export const figmaVariantCount = (def: ComponentDef): number => {
   // no hover or press), so the box product runs over it too. With no entry naming it, its factor multiplies out of
   // every term and the count is the old (variants - excluded) × states.
   const stateName = fp.stateAxis?.name;
-  const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : [])];
-  const declared = (a: string): string[] => (a === stateName ? fp.stateAxis!.values : (variantsOf(def)[a] ?? []).map(String));
-  const variants = axes.reduce((n, a) => n * (a === stateName ? fp.stateAxis!.values.length : ((variantsOf(def)[a]?.length) ?? 1)), 1);
+  // A SLOT AXIS IS ONE TOO (#5701): an entry may name it (a size kept only for what nests it has no icon members).
+  const slots = (fp.slotAxes ?? []).map((x) => x.name);
+  const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : []), ...slots];
+  const declared = (a: string): string[] => (slots.includes(a) ? [...SLOT_VALUES] : a === stateName ? fp.stateAxis!.values : (variantsOf(def)[a] ?? []).map(String));
+  const variants = axes.reduce((n, a) => n * (slots.includes(a) ? SLOT_VALUES.length : a === stateName ? fp.stateAxis!.values.length : ((variantsOf(def)[a]?.length) ?? 1)), 1);
   const entries = fp.excludeCoordinates ?? [];
   // The size of the box where every entry in `subset` holds at once.
   const boxSize = (subset: Record<string, string[]>[]): number =>
@@ -3062,7 +3075,7 @@ export const figmaVariantCount = (def: ComponentDef): number => {
     const subset = entries.filter((_, i) => mask & (1 << i));
     excluded += (subset.length % 2 ? 1 : -1) * boxSize(subset);
   }
-  return (variants - excluded) * 2 ** ((fp.slotAxes ?? []).length);
+  return variants - excluded;
 };
 
 /** Is this variant coordinate one the def's `excludeCoordinates` removes? The PROJECTOR's predicate —
@@ -3220,14 +3233,15 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   if (fp.excludeCoordinates !== undefined) {
     // The state axis is a dimension an entry may name (#2665), with its values from `stateAxis`.
     const stateName = fp.stateAxis?.name;
-    const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : [])];
-    const values = (a: string): string[] => (a === stateName ? [...fp.stateAxis!.values] : (variantsOf(def)[a] ?? []).map(String));
+    const slots = (fp.slotAxes ?? []).map((x) => x.name);
+    const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : []), ...slots];
+    const values = (a: string): string[] => (slots.includes(a) ? [...SLOT_VALUES] : a === stateName ? [...fp.stateAxis!.values] : (variantsOf(def)[a] ?? []).map(String));
     let wellFormed = true;
     fp.excludeCoordinates.forEach((entry, i) => {
       const at = `figmaProperties.excludeCoordinates[${i}]`;
       if (!Object.keys(entry).length) { e.push(`${at} names no axis — an empty coordinate matches every member, so it would exclude the whole set`); wellFormed = false; }
       for (const [axis, vs] of Object.entries(entry)) {
-        if (!axes.includes(axis)) { e.push(`${at} names axis '${axis}', which is not a projected variant axis or the state axis [${axes.join(', ')}] — an exclusion can only remove a coordinate the set enumerates (the slot axes have their own presence mechanism)`); wellFormed = false; continue; }
+        if (!axes.includes(axis)) { e.push(`${at} names axis '${axis}', which is not a projected variant axis, the state axis or a slot axis [${axes.join(', ')}] — an exclusion can only remove a coordinate the set enumerates`); wellFormed = false; continue; }
         if (!Array.isArray(vs) || !vs.length) { e.push(`${at}.${axis} lists no values — an entry that matches nothing reads as a decision and removes no member`); wellFormed = false; continue; }
         for (const v of vs) if (!values(axis).includes(v)) { e.push(`${at}.${axis} names '${v}', which is not a value of '${axis}' [${values(axis).join(', ')}] — it matches no member, so the exclusion would remove nothing`); wellFormed = false; }
       }
@@ -3324,9 +3338,13 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   // Full coverage of an axis is NOT required: Tag's unselected members carry no check and nothing is wrong.
   //
   // THREE REFUSALS, each a way the composition goes wrong without a sound:
-  //   (1) A STATE gate (`when`, or `presentWhen`'s reserved `state` key). A state is not a variant the
-  //       designer picks between members; a node that exists only at `focus-visible` behind a boolean is a
-  //       switch whose effect depends on a state the panel does not show beside it. No def needs it.
+  //   (1) A STATE gate that leaves out the RESTING member (`when`, or `presentWhen`'s reserved `state` key without the
+  //       state axis's first value). A node that exists only at `focus-visible` behind a boolean is a switch that does
+  //       nothing on the member a designer inserts. A gate that KEEPS the resting member is allowed (#2606, Number
+  //       input's steppers: a switch, and left out of read-only). The switch works where it is met and has nothing to
+  //       toggle at the states left out, as Tag's check has nothing at `unselected`. A wrapper gated on the state around
+  //       a switched part is no substitute: with the switch off the wrapper's children are all hidden, and the host
+  //       keeps such a frame at its size (#5424).
   //   (2) OVERLAP — a member at which two targeted parts both build. The boolean then drives two nodes at
   //       once there, which is two affordances wearing one switch; the parts' gates must be DISJOINT. An
   //       ungated part builds at every member, so it overlaps any second part the same boolean targets.
@@ -3344,16 +3362,23 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
       if (p?.when) {
         stateGated = true;
         e.push(`figmaProperties.booleans.${prop} → part '${part}' also declares when — a boolean composes with a VARIANT presence gate only; a state gate on the same part is a second presence mechanism the boolean cannot compose with`);
-      } else if (p?.presentWhen && STATE_GATE in p.presentWhen) {
+      } else if (p?.presentWhen && STATE_GATE in p.presentWhen && !p.presentWhen[STATE_GATE]!.includes(fp.stateAxis?.values[0] ?? 'rest')) {
         stateGated = true;
-        e.push(`figmaProperties.booleans.${prop} → part '${part}' also declares presentWhen on '${STATE_GATE}' — a boolean composes with a VARIANT presence gate only; a state gate on the same part is a second presence mechanism the boolean cannot compose with`);
+        e.push(`figmaProperties.booleans.${prop} → part '${part}' also declares presentWhen on '${STATE_GATE}' — a boolean composes with a state gate only where the gate keeps the resting member; this one leaves it out, so the switch would do nothing on the member a designer inserts`);
       }
+    }
+    // An overlay takes a part's cell, or hides that part, at its own state (#1413). `present()` answers a boolean part before it
+    // asks about the overlay, so the two would build side by side and the overlay's half would be dropped unsaid.
+    for (const part of targeted) {
+      const by = Object.entries(parts).find(([, q]) => replacesCandidates(q).includes(part) || q.overlaysWhenAbsent === part);
+      if (by) e.push(`figmaProperties.booleans.${prop} → part '${part}' is the one overlay '${by[0]}' takes over (replaces, or overlaysWhenAbsent) — a boolean and an overlay are two presence mechanisms on one part, and the overlay's would be skipped`);
     }
     if (stateGated || !targeted.every((part) => parts[part])) continue;
     const axes = fp.variantAxes ?? [];
     const values = (a: string): string[] => (variantsOf(def)[a] ?? []).map(String);
     let grid: Record<string, string>[] = [{}];
     for (const a of axes) grid = grid.flatMap((c) => values(a).map((val) => ({ ...c, [a]: val })));
+    if (targeted.some((part) => STATE_GATE in (parts[part]!.presentWhen ?? {}))) grid = grid.flatMap((c) => (fp.stateAxis?.values ?? ['rest']).map((val) => ({ ...c, [STATE_GATE]: val })));
     const kept = grid.filter((c) => !(fp.excludeCoordinates ?? []).some((entry) => Object.keys(entry).length > 0 && Object.entries(entry).every(([a, vs]) => { const v = c[a]; return v !== undefined && (vs ?? []).includes(v); })));
     // AND across axes; an axis the member does not carry reads as ABSENT — the projector's reading.
     const builds = (part: string, c: Record<string, string>): boolean =>
@@ -4373,6 +4398,16 @@ export type State = (typeof STATES)[number];
  * how heavy; `type` is a content format (a badge's count, a list's markers); `style` is a treatment of one family (a
  * link's placement); `emphasis` is which ink. None says "set this in the other family". An AUTHORING axis: a host fixes
  * it. `lint-axis-values.ts` carries the two values as a `sole` set.
+ *
+ * ── `selectionMode` AND `columns`: THE THIRTY-EIGHTH AND THIRTY-NINTH NAMES, FOR CHOICE TILE (#3102, owner decisions
+ *    Q3102.2 A and Q3102.7 A, 2026-12-22) ──
+ *
+ * `selectionMode` (`single | multiple`) is HOW MANY OF A SET CAN BE CHOSEN, on the group. The owner named it, and picked it over
+ * `selection`, which is whether one thing is checked. `type` is a content format, and `kind` a sort of item; neither
+ * says how many. An AUTHORING axis.
+ *
+ * `columns` (`1 | 2 | 3 | 4`) is HOW MANY EQUAL COLUMNS A GROUP LAYS ITS ITEMS IN. The nearest is `layout`, which names an
+ * arrangement (inline, stacked, fill), not a count. An AUTHORING axis. Each is a `sole` set in `lint-axis-values.ts`.
  */
 export const VARIANT_AXES = [
   'size', 'intent', 'appearance', 'tone',
@@ -4380,6 +4415,7 @@ export const VARIANT_AXES = [
   'name', 'surface', 'weight', 'value', 'intensity', 'ratio',
   'status', 'emphasis', 'shape', 'type', 'direction', 'inset', 'orientation', 'alignment', 'expansion', 'iconPosition',
   'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header', 'title', 'ramp',
+  'selectionMode', 'columns',
 ] as const;
 
 /** One member of the closed axis-NAME vocabulary. Values are not constrained — see `VARIANT_AXES`. */
@@ -6557,6 +6593,19 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const slotKey = new RegExp(`(^|\\.)${p.hostInk}(\\.|$)`);
       if (!Object.keys(def.tokens ?? {}).some((k) => slotKey.test(k)))
         e.push(`anatomy part '${n}' declares hostInk '${String(p.hostInk)}' but the def binds no '${String(p.hostInk)}' paint key — no coordinate could resolve the ink it pushes (#3554)`);
+    }
+    if (p.hostInkStates !== undefined) {
+      if (p.hostInk === undefined)
+        e.push(`anatomy part '${n}' declares 'hostInkStates' without 'hostInk' — there is no ink for the states to limit (#2606)`);
+      if (!p.hostInkStates.length)
+        e.push(`anatomy part '${n}' declares an empty 'hostInkStates' — an ink pushed at no state is no ink; drop 'hostInk' (#2606)`);
+      for (const s of p.hostInkStates.filter((x) => !statesOf(def).includes(x)))
+        e.push(`anatomy part '${n}' declares hostInkStates '${s}', which is not one of the def's states (#2606)`);
+      // A state no member is built at, or one the part's own state rule leaves out, never reaches the projector.
+      const built = def.figmaProperties?.stateAxis?.values ?? ['rest'];
+      const gate = p.presentWhen?.[STATE_GATE];
+      if (p.hostInkStates.length && !p.hostInkStates.some((s) => built.includes(s) && (!gate || gate.includes(s))))
+        e.push(`anatomy part '${n}' declares hostInkStates [${p.hostInkStates.join(', ')}], none of which is a state the part is drawn at — the ink would never be pushed (#2606)`);
     }
     if (p.fixedPaint !== undefined) {
       if (p.kind !== 'slot' && p.kind !== 'overlay' && p.kind !== 'nest')

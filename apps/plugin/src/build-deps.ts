@@ -31,6 +31,7 @@
  * `brand-def.ts` precedent). Here the whole loop — resolve, order, build, re-check — is importable, and
  * `test-write-components.ts` drives it against the real executor and the host shim.
  */
+import { formerDefIds } from '@prism3/engine';
 import type { AnatomyPlan, ComponentDef } from '@prism3/engine/components';
 
 /** The one host call this module makes — the executor's own criteria search. */
@@ -54,6 +55,15 @@ export const planTargets = (plans: readonly AnatomyPlan[]): string[] => {
 /** The def that builds `name`, or `undefined` for a name this catalogue does not produce. */
 export const defForTarget = (name: string, defs: readonly ComponentDef[]): ComponentDef | undefined =>
   defs.find((d) => d.id === name || (!!d.figmaProperties?.emitAsComponents && name.startsWith(`${d.id}/`)));
+
+/** The set that supplies a component name, as a blocker line names it: the part before the `/` (`icon/close` → `icon`). A
+ *  right-to-left set's own name has one (#5510: `rtl/text-field`, `_rtl/field-label`), so there it's the first two parts. */
+export const setNameOf = (name: string): string => /^(?:_?rtl\/)?[^/]*/.exec(name)![0];
+
+/** The component a set comes from: a right-to-left set's own, whose page, canvas labels and records rules it shares
+ *  (#5510: `rtl/text-field` → `text-field`, `_rtl/icon` → `icon`), and any other id itself. Whether a brand HAS a set is
+ *  the catalog's to say (`catalog.ts`), never this name's: it also reads a set a brand has since taken off its list. */
+export const sourceIdOf = (id: string): string => id.replace(/^_?rtl\//, '');
 
 /** A snapshot of every COMPONENT and COMPONENT_SET name in the file — one document-wide search. */
 export const presentNames = (host: DepHost): Set<string> =>
@@ -115,6 +125,13 @@ export const prebuildDependencies = async (
   const before = presentNames(ctx.host);
   const deps = missingDependencies(root, { defs: ctx.defs, project: ctx.project, present: (n) => before.has(n) });
   const built: BuiltDependency[] = [];
+  // #5629: A DEPENDENCY THE FILE HOLDS UNDER AN EARLIER ID is not missing. Building it would add a second one beside it,
+  // and the next Update would then find the current id and leave the earlier one, and every instance placed from it,
+  // where it is. Stop before anything is built: Update file renames it in place. DRAFT wording.
+  for (const { def, targets } of deps)
+    for (const former of formerDefIds(def.id))
+      if (targets.some((t) => before.has(former + t.slice(def.id.length))))
+        throw new DependencyBuildError(def.id, `${root.id} nests ${def.id}, which this file holds under its earlier name ${former}. Run Update file first`);
   for (const { def, targets } of deps) {
     if (def.figmaProperties?.notStandalone)
       throw new DependencyBuildError(def.id, `${root.id} nests ${def.id}, which cannot be built on its own: ${def.figmaProperties.notStandalone}`);

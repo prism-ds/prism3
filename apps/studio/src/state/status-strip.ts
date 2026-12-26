@@ -26,10 +26,20 @@
  * and an agent's Capture baseline or Adopt (`reading`) head its Queue and History tabs.
  * Every string is a DRAFT under the voice standard (`docs/voice-standard.md`), in `STRIP_COPY`.
  */
+import { toastLine } from './messages';
 import type { StepKey } from './update-file';
 
 /** How long the panel waits, hearing nothing from the run, before it says it is still working (Q3170.5 A). */
 export const SILENCE_MS = 3000;
+/** #5621 (owner decision A, 2026-12-23): how long a run says nothing before it says how long ago it last moved. A run pauses
+ *  while the screen is locked, and nothing else on screen tells that from one still working. */
+export const STALL_MS = 60_000;
+/** #5621: a run's own words for that, whole minutes, then hours; null under `STALL_MS`. DRAFT for the owner. */
+export const lastMoved = (ms: number): string | null => {
+  if (ms < STALL_MS) return null;
+  const m = Math.floor(ms / 60_000), h = Math.floor(m / 60);
+  return STRIP_COPY.lastMoved(h ? `${h} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+};
 
 /** One reading of the run, as `run-progress` carries it (`write-adapter.ts`). */
 export type RunReading = {
@@ -111,7 +121,9 @@ export const readHeard = (m: { readonly phase: 'check' | 'work' | 'finish'; read
   (m.phase === 'finish' ? null : { done: m.done, total: m.total });
 
 /** The run's result once it ends (#3170; since #4859 drawn by Activity's bar row and the run's row, never by the strip). */
-export type StripVerdict = { readonly tone: 'ok' | 'warn' | 'bad'; readonly what: string; readonly n: string; readonly sub: string };
+export type StripVerdict = { readonly tone: 'ok' | 'warn' | 'bad'; readonly what: string; readonly n: string; readonly sub: string;
+  /** #5866: the words a toast says for the run, and whether the person stopped it. */
+  readonly say: string; readonly stopped: boolean };
 
 /** What the strip draws. `fill` is 0–1, or null for an indeterminate bar. */
 export type StripView =
@@ -147,15 +159,17 @@ export const STRIP_COPY = {
     float: 'size and layout variables', color: 'color variables', styles: 'effect and gradient styles', grid: 'grid styles',
     'type-vars': 'type variables', 'text-styles': 'text styles', motion: 'motion variables',
   } as Record<ApplyStageKey, string>,
-  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating sets in place', sets: 'Adding sets', guides: 'Drawing the style guides', specs: 'Drawing specs',
+  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding sets', guides: 'Style guides', specs: 'Specs',
     // #3308 (Q3308.4 A), DRAFT.
-    cover: 'Drawing the cover and About this library' } as Record<StepKey, string>,
+    cover: 'Cover' } as Record<StepKey, string>,
   adding: (name: string): string => `Adding ${name}`,
   /** Each step's name after "Stop after", "Stopped after" and "Stopped at". */
-  stopName: { setup: 'Set up file', theme: 'Theme', update: 'the update', sets: 'To add', guides: 'Style guides', specs: 'Specs', cover: 'the cover' } as Record<StepKey, string>,
+  stopName: { setup: 'Set up file', theme: 'Theme', update: 'the update', sets: 'To add', guides: 'Style guides', specs: 'Specs', cover: 'Cover' } as Record<StepKey, string>,
   theCheck: 'the check',
   of: (n: number, of: number): string => `${n} of ${of}`,
   still: (what: string): string => `Still working on ${what}`,
+  /** #5621, DRAFT: after either line above or below it. */
+  lastMoved: (ago: string): string => `Last moved ${ago} ago`,
   /** #4476 DRAFT (OWNER DECISION pending): a run's progress line once the host throttles its hand-backs, because Figma's
    *  window is hidden. The Build set and Style guides lines carry it too (`withThrottleNote`). */
   throttled: 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.',
@@ -244,7 +258,10 @@ export const stripView = (x: {
       fill = step.queue.of ? (step.queue.at - 1) / step.queue.of : null;
     }
     // #4476: a throttled run says why it is slow, in place of "Still working on…", which it explains.
-    const still = run.throttled ? STRIP_COPY.throttled : x.now - run.heardAt >= SILENCE_MS ? STRIP_COPY.still(on) : null;
+    // #5621: and once it has said nothing for a minute, how long ago it last moved.
+    const quiet = x.now - run.heardAt, moved = lastMoved(quiet);
+    const said = run.throttled ? STRIP_COPY.throttled : quiet >= SILENCE_MS ? STRIP_COPY.still(on) : null;
+    const still = said && moved ? `${said}${said.endsWith('.') ? ' ' : ' · '}${moved}` : said;
     return { kind: 'running', what, n: count ? `${count} · ${clock}` : clock, fill, still,
       stop: { label: step.stopping ? STRIP_COPY.stopping(stopOn) : STRIP_COPY.stopAfter(stopOn), disabled: step.stopping } };
   }
@@ -276,6 +293,8 @@ export const stripVerdict = (x: {
   readonly nameOf: (id: string) => string;
   /** #4100: icons were ticked for removal, so an update step that wrote no set says what it did in its own headline. */
   readonly icons?: boolean;
+  /** #6419: how many of a person's edits the run kept: it is then the file that was updated, never only a count of sets. */
+  readonly edits?: number;
 }): StripVerdict => {
   const clock = elapsed(x.now - x.run.startedAt);
   // #3308: a step that did all it was asked with problems (`warn`) did not stop the run, so it is not where it stopped.
@@ -291,12 +310,15 @@ export const stripVerdict = (x: {
     // Inside the update when it stopped short of its last set; else after the step that ran last.
     const inside = u && last?.step === 'update' && halted;
     const after = inside ? (u.done ? x.nameOf(x.run.seen[u.done - 1]) : STRIP_COPY.theCheck) : last ? stepName(last.step) : STRIP_COPY.theCheck;
-    return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
+    const count = u ? STRIP_COPY.updatedOf(u.done, u.total) : clock;
+    return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: count, say: toastLine('run-stopped', after, count), stopped: true, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   if (failed) {
+    // #6014: a stop heard before anything was written ends the step, and is the person's stop, never a failure of the run.
+    const early = x.stopped && /^⚠\s*stopped\b/iu.test(failed.headline);
     // Where it stopped: the set the update was writing, else the step.
     const at = failed.step === 'update' && u && x.run.seen[u.done] ? x.nameOf(x.run.seen[u.done]) : stepName(failed.step);
-    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock,
+    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, say: early ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: early,
       sub: `${failed.headline.replace(/^[✓✗⚠]\s*/, '')}. ${u ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never
@@ -304,11 +326,13 @@ export const stripVerdict = (x: {
   // #6016: these two are warned when part or all of what their word names was refused, so their own headline stands for it.
   const partly = (r: Result): boolean => !!r.warn && (r.step === 'setup' || r.step === 'cover');
   const said = (h: string): string => h.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase());
-  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' ? (x.icons && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
+  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' ? ((x.icons || x.edits) && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.
   const problems = x.results.some((r) => r.warn);
   const warned = x.results.filter((r) => r.warn && !partly(r)).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
-  return { tone: problems ? 'warn' : 'ok', what: words.length === 1 ? words[0] : STRIP_COPY.fileUpdated, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  const wrote = x.results.reduce((k, r) => k + (r.step === 'update' ? r.sets ?? u?.done ?? 0 : 0), 0);
+  const what = words.length === 1 && !(x.edits && wrote) ? words[0] : STRIP_COPY.fileUpdated;
+  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? STRIP_COPY.fileUpdated : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock

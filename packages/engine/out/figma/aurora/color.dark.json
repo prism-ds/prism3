@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "ads/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 0.21960784494876862,
+        "g": 0.21960784494876862,
+        "b": 0.23137255012989044,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-foreground-selected)"
+      }
+    },
+    {
       "name": "ads/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -165,9 +187,9 @@
       ],
       "description": "Bold brand fill — 3:1 on background/secondary",
       "value": {
-        "r": 0.4470588266849518,
-        "g": 0.4117647111415863,
-        "b": 0.7921568751335144,
+        "r": 0.45490196347236633,
+        "g": 0.38823530077934265,
+        "b": 0.8745098114013672,
         "a": 1
       },
       "alias": {
@@ -275,9 +297,9 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.4470588266849518,
-        "g": 0.4117647111415863,
-        "b": 0.7921568751335144,
+        "r": 0.45490196347236633,
+        "g": 0.38823530077934265,
+        "b": 0.8745098114013672,
         "a": 0.20000000298023224
       },
       "alias": {
@@ -468,8 +490,8 @@
       "description": "Brand text — 4.5:1 on background/secondary and on its own tint",
       "value": {
         "r": 0.6392157077789307,
-        "g": 0.6352941393852234,
-        "b": 0.8549019694328308,
+        "g": 0.6117647290229797,
+        "b": 0.9960784316062927,
         "a": 1
       },
       "alias": {
@@ -677,9 +699,9 @@
       ],
       "description": "Link text, default — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {
@@ -698,9 +720,9 @@
       ],
       "description": "Link text, hover — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.5372549295425415,
-        "g": 0.7254902124404907,
-        "b": 0.8392156958580017,
+        "r": 0.3529411852359772,
+        "g": 0.7411764860153198,
+        "b": 0.9450980424880981,
         "a": 1
       },
       "alias": {
@@ -740,9 +762,9 @@
       ],
       "description": "Link text, focused — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {
@@ -761,9 +783,9 @@
       ],
       "description": "Link text, pressed — 4.5:1 on background/secondary",
       "value": {
-        "r": 0.7137255072593689,
-        "g": 0.8235294222831726,
-        "b": 0.886274516582489,
+        "r": 0.6666666865348816,
+        "g": 0.8313725590705872,
+        "b": 0.9215686321258545,
         "a": 1
       },
       "alias": {
@@ -845,9 +867,9 @@
       ],
       "description": "Brand border — 3:1 on background/primary",
       "value": {
-        "r": 0.4470588266849518,
-        "g": 0.4117647111415863,
-        "b": 0.7921568751335144,
+        "r": 0.45490196347236633,
+        "g": 0.38823530077934265,
+        "b": 0.8745098114013672,
         "a": 1
       },
       "alias": {
@@ -950,9 +972,9 @@
       ],
       "description": "Focus ring color — 3:1 on background/primary",
       "value": {
-        "r": 0.2078431397676468,
-        "g": 0.5843137502670288,
-        "b": 0.7764706015586853,
+        "r": 0,
+        "g": 0.5882353186607361,
+        "b": 0.8156862854957581,
         "a": 1
       },
       "alias": {
@@ -1059,9 +1081,9 @@
       ],
       "description": "Brand icon — 3:1 on background/secondary and on its own tint",
       "value": {
-        "r": 0.4901960790157318,
-        "g": 0.46666666865348816,
-        "b": 0.8078431487083435,
+        "r": 0.4941176474094391,
+        "g": 0.43921568989753723,
+        "b": 0.9215686321258545,
         "a": 1
       },
       "alias": {
@@ -1301,9 +1323,9 @@
       ],
       "description": "Link icon, hover — 3:1 on background/secondary",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {
@@ -1323,9 +1345,9 @@
       ],
       "description": "Link icon, visited — 3:1 on background/secondary",
       "value": {
-        "r": 0.7137255072593689,
-        "g": 0.8235294222831726,
-        "b": 0.886274516582489,
+        "r": 0.6666666865348816,
+        "g": 0.8313725590705872,
+        "b": 0.9215686321258545,
         "a": 1
       },
       "alias": {
@@ -1367,9 +1389,9 @@
       ],
       "description": "Link icon, pressed — 3:1 on background/secondary",
       "value": {
-        "r": 0.5372549295425415,
-        "g": 0.7254902124404907,
-        "b": 0.8392156958580017,
+        "r": 0.3529411852359772,
+        "g": 0.7411764860153198,
+        "b": 0.9450980424880981,
         "a": 1
       },
       "alias": {
@@ -1521,9 +1543,9 @@
       ],
       "description": "Primary label, rest — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {
@@ -1542,9 +1564,9 @@
       ],
       "description": "Primary label, hover — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.5372549295425415,
-        "g": 0.7254902124404907,
-        "b": 0.8392156958580017,
+        "r": 0.3529411852359772,
+        "g": 0.7411764860153198,
+        "b": 0.9450980424880981,
         "a": 1
       },
       "alias": {
@@ -1563,9 +1585,9 @@
       ],
       "description": "Primary label, pressed — 4.5:1 on background/primary (outline, text)",
       "value": {
-        "r": 0.7137255072593689,
-        "g": 0.8235294222831726,
-        "b": 0.886274516582489,
+        "r": 0.6666666865348816,
+        "g": 0.8313725590705872,
+        "b": 0.9215686321258545,
         "a": 1
       },
       "alias": {
@@ -1585,9 +1607,9 @@
       ],
       "description": "Primary icon, rest — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {
@@ -1607,9 +1629,9 @@
       ],
       "description": "Primary icon, hover — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.5372549295425415,
-        "g": 0.7254902124404907,
-        "b": 0.8392156958580017,
+        "r": 0.3529411852359772,
+        "g": 0.7411764860153198,
+        "b": 0.9450980424880981,
         "a": 1
       },
       "alias": {
@@ -1629,9 +1651,9 @@
       ],
       "description": "Primary icon, pressed — 4.5:1 on background/primary (outline, ghost, text)",
       "value": {
-        "r": 0.7137255072593689,
-        "g": 0.8235294222831726,
-        "b": 0.886274516582489,
+        "r": 0.6666666865348816,
+        "g": 0.8313725590705872,
+        "b": 0.9215686321258545,
         "a": 1
       },
       "alias": {
@@ -1650,9 +1672,9 @@
       ],
       "description": "Primary outline edge, rest — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {
@@ -1671,9 +1693,9 @@
       ],
       "description": "Primary outline edge, hover — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.5372549295425415,
-        "g": 0.7254902124404907,
-        "b": 0.8392156958580017,
+        "r": 0.3529411852359772,
+        "g": 0.7411764860153198,
+        "b": 0.9450980424880981,
         "a": 1
       },
       "alias": {
@@ -1692,9 +1714,9 @@
       ],
       "description": "Primary outline edge, pressed — 3:1 on background/primary, follows the label",
       "value": {
-        "r": 0.7137255072593689,
-        "g": 0.8235294222831726,
-        "b": 0.886274516582489,
+        "r": 0.6666666865348816,
+        "g": 0.8313725590705872,
+        "b": 0.9215686321258545,
         "a": 1
       },
       "alias": {
@@ -1715,9 +1737,9 @@
       ],
       "description": "Primary selection mark, rest — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {
@@ -1738,9 +1760,9 @@
       ],
       "description": "Primary selection mark, hover — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.5372549295425415,
-        "g": 0.7254902124404907,
-        "b": 0.8392156958580017,
+        "r": 0.3529411852359772,
+        "g": 0.7411764860153198,
+        "b": 0.9450980424880981,
         "a": 1
       },
       "alias": {
@@ -1761,9 +1783,9 @@
       ],
       "description": "Primary selection mark, pressed — 3:1 on background/primary, matches the label",
       "value": {
-        "r": 0.7137255072593689,
-        "g": 0.8235294222831726,
-        "b": 0.886274516582489,
+        "r": 0.6666666865348816,
+        "g": 0.8313725590705872,
+        "b": 0.9215686321258545,
         "a": 1
       },
       "alias": {
@@ -3549,9 +3571,9 @@
       ],
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
-        "r": 0.8549019694328308,
+        "r": 0.8509804010391235,
         "g": 0.8549019694328308,
-        "b": 0.929411768913269,
+        "b": 0.9411764740943909,
         "a": 1
       },
       "alias": {
@@ -3994,9 +4016,9 @@
       ],
       "description": "Brand border — 3:1 on inverse/background/primary",
       "value": {
-        "r": 0.4470588266849518,
-        "g": 0.4117647111415863,
-        "b": 0.7921568751335144,
+        "r": 0.45490196347236633,
+        "g": 0.38823530077934265,
+        "b": 0.8745098114013672,
         "a": 1
       },
       "alias": {
@@ -4518,9 +4540,9 @@
       ],
       "description": "Label, icon or mark on the primary inverse fill — 4.5:1 at rest",
       "value": {
-        "r": 0.33725491166114807,
-        "g": 0.6313725709915161,
-        "b": 0.7960784435272217,
+        "r": 0,
+        "g": 0.6431372761726379,
+        "b": 0.8823529481887817,
         "a": 1
       },
       "alias": {

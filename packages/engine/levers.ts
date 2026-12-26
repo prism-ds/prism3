@@ -128,7 +128,7 @@ export const leverManifest: Lever[] = [
     description: 'Optional measured override; omit to synthesize from the canonical blue hue.' },
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
     tip: 'Page and inverse backgrounds per mode. Contrast is checked on the second one.',
-    description: 'Non-default page and inverse surfaces per mode. The contrast floor follows the second tier.' },
+    description: 'Non-default page and inverse surfaces per mode. A light page and the inverse section can use any palette the brand has but a status one. The contrast floor follows the second tier.' },
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
   // this sets what that token holds in light and hc-light. Its home in the Studio is Components › Dialog (Q578).
@@ -150,6 +150,7 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['floor', 'Every surface'], ['page', 'The page only']),
     tip: 'Where controls keep 3:1: on every surface, or on the page only, so a few run lighter.',
     description: 'Which surfaces buttons, fields and other controls may sit on. Every surface keeps their colors at 3:1 on cards and on the second and third backgrounds. The page only measures them on the page background, so field borders, disabled text and the destructive outline can run a step lighter, and cards on another step carry no contrast promise for controls. High-contrast modes keep every surface.' },
+  // `rampStrength` (#5976, owner Q-BL3 B) is not a lever either: a brand keeps the classic ramp to protect values it has signed off, a choice made once in the brand input.
   // `secondaryTextGround` (owner Q-TXT1 A) is deliberately not a lever (owner Q3212.7 A): a brand-fit setting with an accessibility cost, authored in the brand input, not flipped on a slider.
   // #3073 (owner Q806, Q807 A) — label and description are a DRAFT for the owner (on the build PR). It adds roles, it
   // never moves `color.glass.surface`. Its home in the Studio is Surfaces & fills › Glass.
@@ -379,13 +380,17 @@ export const leverManifest: Lever[] = [
     // #3071: 'opaque-fill' and its chip label are a DRAFT for the owner (on the build PR).
     options: enumOpts(['overlay-neutral', 'Neutral overlay wash'], ['solid-tint', 'Tinted wash'], ['opaque-fill', 'Solid fill'], ['none', 'No hover fill']),
     tip: 'How outline and text controls show hover: a neutral wash, a tinted wash, a fill, or none.',
-    description: 'How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control\'s own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit.' },
+    description: 'How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control\'s own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray, while neutral controls keep the neutral wash at 10% (20% pressed), so their hover shows on every surface; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit.' },
   // #3346 PR 2b (owner E7 A, 2026-11-03; key P1 A, 2026-12-18): the label, the options and the default are decided;
   // the description is E7 A's text. The tip is a DRAFT for the owner (on the build PR). Its home is Interactive settings (#3335).
   { key: 'interactiveBorder', group: 'advanced', kind: 'value', label: 'Outline edge', control: 'enum', default: 'bold',
     options: enumOpts(['bold', 'Bold'], ['subtle', 'Subtle']),
     tip: 'How strong an outline edge looks at rest: matching its label, or lighter but still 3:1.',
     description: 'How strongly an outline control’s edge shows at rest. Bold matches the edge to its label. Subtle uses a lighter step of the same color that still reaches 3:1 wherever a control can sit. Both match the label on hover and press. Selection marks, such as a selected tab’s bar or a checked radio’s ring, always match the label. High-contrast modes stay bold.' },
+  // #5976 (owner Q-P4.2 A, .4 A, 2026-12-23): the label and the tip are decided. Its home is the Primary set's card (Q-P4.3 A).
+  { key: 'exactBrandColor', group: 'advanced', kind: 'value', label: 'Exact brand color', control: 'toggle', default: false,
+    tip: 'Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1.',
+    description: 'Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1. It acts only on a color too bright to reach 3:1 as entered; without it such a color darkens until it does. Selected checkboxes, radios and switches, outline and text buttons, links and dark mode do not change.' },
   // #3071 (owner Q824 A): label and description are a DRAFT for the owner (on the build PR). Read only under 'opaque-fill'.
   { key: 'outlineHoverFill', group: 'advanced', kind: 'value', label: 'Outline hover fill', control: 'object', advanced: true,
     tip: 'The solid hover fill of outline and text buttons, per mode, as a palette step.',

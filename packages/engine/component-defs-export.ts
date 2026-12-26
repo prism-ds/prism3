@@ -3,7 +3,7 @@
  * component definition, brand-neutral or for one brand, plus its projection onto the Specs format
  * (`@directededges/specs-schema`, `docs/13` §3: conformant-or-mappable).
  *
- *   exportComponentDefs(defs)            → `out/components/component-defs.json` (brand-neutral, token names only)
+ *   exportComponentDefs(defs)            → `out/components/component-contracts.json` (brand-neutral, token names only)
  *   exportComponentDefs(defs, { brand }) → the same for one brand: its component settings resolved, and each
  *                                          geometry token's px in the brand's default mode beside the name
  *   toSpecsComponents(doc)               → `out/components/component-defs.specs.json` — a Specs components set
@@ -35,7 +35,7 @@
  */
 import type { ComponentDef } from './component-schema';
 import {
-  applyBannerStyle, applyButtonLayout, applyControlShape, applyCurrentIndicator, applyDialogTitleSize, applyFieldStyle, applyMinWidthRatio, applyOutlineInteraction,
+  applyBannerStyle, applyButtonLayout, applyControlShape, applyCurrentIndicator, applyDialogTitleSize, applyExactColor, applyFieldStyle, applyMinWidthRatio, applyOutlineInteraction,
   applySpacingDensity, applyTagStyle, applyWeightIntent, DEFAULT_BUTTON_LAYOUT, DEFAULT_WEIGHT_AVAILABILITY, fieldStyleFor,
 } from './anatomy-figma';
 import type { ButtonLayout, WeightAvailability } from './anatomy-figma';
@@ -47,6 +47,7 @@ import { componentSizes, RADIO_DOT_DEFAULT, sizeRefPx, SPACE_BASE } from './scal
 import type { Density, RadioDotShare, SizeStep } from './scale';
 import { brandTheme, RAISED_SURFACE_DEFAULT, weightAvailability } from './theme';
 import type { BrandInput, Theme } from './theme';
+import { exactColorSets } from './modes';
 import { at, buildTree, pxOf } from './tree';
 import { CONTRACT_VERSION, ENGINE_VERSION } from './version';
 import { localeFreeCompare } from './locale-free-order';
@@ -59,10 +60,12 @@ import { applySizePlan, resolveComponentSizes, type SizePlan } from './component
 // 1.8 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
 // 1.9 (#822): `def.contentModel`, what each content-bearing prop holds.
 // 1.10 (#4250): a prop's `requiredOneOf`, the required choice it belongs to (IconButton's name).
+// 1.11 (#5976): the brand settings' `fillEdges`.
+// 1.12 (#3917): `spec.hitTarget`, a rule the design file can't hold.
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
-export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.10';
+export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.12';
 /** The Specs schema version the projection is written against. `packages/tokens/package.json` pins the schema package
  *  `check-specs.mjs` validates with ([PIN]); `test.ts` holds this constant equal to that pin (#4145), so a bump of one
  *  without the other fails by name. */
@@ -82,6 +85,8 @@ export type ComponentSettings = {
   density: Density;
   outlineInteraction: Theme['outlineInteraction'];
   weightAvailability: WeightAvailability;
+  /** The button sets whose filled button draws an edge, each with its weight (#5976, `applyExactColor`): present only where there is one. */
+  fillEdges?: Readonly<Record<string, 'hairline' | 'thick'>>;
   button: ButtonLayout;
   /** The two component settings that move token VALUES, not a def's bindings (Radio's dot share, Dialog's raised
    *  surface): the spec's token names do not change with them, and a brand export's px and the brand's tokens carry them. */
@@ -118,6 +123,7 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
       density: theme ? theme.dims.density : 'comfortable',
       outlineInteraction: theme ? theme.outlineInteraction : 'overlay-neutral',
       weightAvailability: theme ? weightAvailability(theme.typography) : DEFAULT_WEIGHT_AVAILABILITY,
+      ...(exactColorSets(theme).length ? { fillEdges: Object.fromEntries(exactColorSets(theme).map((x) => [x, 'hairline' as const])) } : {}),
       button: {
         icons: input?.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
         content: input?.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,
@@ -147,7 +153,7 @@ export const brandMaterializer = (input: BrandInput | null, theme?: Theme): ((de
   // The Sizes setting (#5556), first, as `materializerFor` applies it: every later step sees the narrowed def.
   const plan = sizePlanOf(input);
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.density),
+    applySpacingDensity(applyExactColor(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), Object.keys(s.fillEdges ?? {})), s.density),
     s.button, px), px);
 };
 
@@ -245,6 +251,7 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
 //                                         slot/node/anyOf→SlotProp (anyOf, minItems→minChildren, maxItems→maxChildren),
 //                                         else StringProp. description, required, deprecated, type prose →
 //                                         $extensions["com.prism3"]
+//   def.contentModel[prop] (#5073)      → that prop's $extensions["com.prism3"].contentModel, whole
 //   spec.axes (not already a prop)      → props: EnumProp per axis, its kind under com.prism3; `state` is a prop too,
 //                                         with the code-only states under com.prism3.codeOnlyStates
 //   the default member                  → default: configuration (each axis at its prop's default, else its first value) + elements + layout
@@ -262,7 +269,7 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
 //   per-brand px                        → TokenReference.$extensions["com.prism3"].px
 //
 //   OMITTED (kept in the Prism3 export): accessibility, content, docs, ai (incl. avoidWhen), motion (the def's prose and
-//   the spec's `motion` bindings, #3506: Specs has no motion key), the spec's `focusRing` (#3506), composition
+//   the spec's `motion` bindings, #3506: Specs has no motion key), the spec's `focusRing` (#3506), `hitTarget` (#3917), composition
 //   (relationships), aliases/category/status/summary/description, axis kinds beyond the prop extension, nesting rules
 //   (follows/exposes/when/where), Figma component properties, rowGap, buildWidth/buildHeight, computed values,
 //   gradients, the provider `literal` record, brand settings. Specs `metadata` is omitted: it requires a Figma
@@ -306,8 +313,8 @@ const geometryStyles = (values: Partial<Record<string, SpecValue>>, root: string
   return out;
 };
 
-const specsProp = (p: ReturnType<typeof projectDef>['props'][number]): Json => {
-  const ext = { 'com.prism3': { type: p.type, required: p.required, ...(p.requiredOneOf ? { requiredOneOf: p.requiredOneOf } : {}), description: p.description, ...(p.deprecated ? { deprecated: true } : {}) } };
+const specsProp = (p: ReturnType<typeof projectDef>['props'][number], holds?: unknown): Json => {
+  const ext = { 'com.prism3': { type: p.type, required: p.required, ...(p.requiredOneOf ? { requiredOneOf: p.requiredOneOf } : {}), description: p.description, ...(p.deprecated ? { deprecated: true } : {}), ...(holds ? { contentModel: holds } : {}) } };
   const t = p.type.trim().toLowerCase();
   if (p.anyOf || t === 'slot' || t === 'node' || t.startsWith('slot')) {
     return { type: 'slot', ...(p.anyOf ? { anyOf: [...p.anyOf] } : {}), ...(p.minItems === undefined ? {} : { minChildren: p.minItems }), ...(p.maxItems === undefined ? {} : { maxChildren: p.maxItems }), $extensions: ext };
@@ -327,7 +334,7 @@ const specsProp = (p: ReturnType<typeof projectDef>['props'][number]): Json => {
 export const toSpecsComponent = (entry: ComponentDefEntry, root: string | null): Json => {
   const { def, spec } = entry;
   const props: Json = {};
-  for (const p of def.props) props[p.name] = specsProp(p);
+  for (const p of def.props) props[p.name] = specsProp(p, def.contentModel?.[p.name]);
   if (!spec) return { title: def.name, anatomy: {}, ...(Object.keys(props).length ? { props } : {}), default: {} };
 
   for (const a of spec.axes) {
@@ -406,4 +413,4 @@ export const toSpecsComponents = (doc: ComponentDefsExport): { components: Recor
 // The file names an export is written under, and the two stems they use, live in `component-defs-names.ts`, a module
 // with no imports, so the web studio can list them before it loads the definitions (#3429). Re-exported here for this
 // module's own readers.
-export { COMPONENT_CONTRACTS_STEM, COMPONENT_DEFS_COMPAT_STEM, componentDefsFileNames } from './component-defs-names';
+export { COMPONENT_CONTRACTS_STEM, componentDefsFileNames } from './component-defs-names';

@@ -756,13 +756,12 @@
           "checkbox-control",
           "radio-control",
           "switch-control",
+          "choice-tile",
           "link",
           "counter",
           "wallet-button",
           "sign-in-button",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "toggle-button",
           "toggle-icon-button",
           "tag",
@@ -1064,7 +1063,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1420,7 +1419,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1773,7 +1772,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1946,6 +1945,13 @@
           "default": "plain",
           "required": false,
           "description": "The provider's wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider's words, translated by the provider. A value the provider does not offer falls back to plain."
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Fill the column instead of hugging the provider's button. The button never drops under the provider's smallest width."
         }
       ],
       "states": [
@@ -2002,7 +2008,7 @@
       "docs": {
         "usage": "Offer the wallets the checkout accepts as a row or stack of buttons, each the same height, above or beside the card form. Pick each provider's style for the ground, and let the provider draw the button.",
         "do": [
-          "Give every wallet button in a group the same size",
+          "Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up",
           "Pick dark styles on light grounds and light styles on dark grounds",
           "Keep clear space around each button"
         ],
@@ -2848,8 +2854,7 @@
           "spinner"
         ],
         "alternativeTo": [
-          "button-destructive",
-          "flush-icon-button-destructive"
+          "button-destructive"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -3118,7 +3123,7 @@
         ],
         "alternativeTo": [
           "button-neutral",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -3168,491 +3173,8 @@
       ],
       "category": "form",
       "status": "draft",
-      "summary": "Icon-only brand action inside a component: a bare glyph or a light circle. Needs an accessible name.",
-      "description": "An icon-only button in the brand's primary color, made to sit inside another component where the action carries the brand, such as the add on a list row. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
-      "inherits": "icon-button",
-      "props": [
-        {
-          "name": "icon",
-          "type": "slot",
-          "required": true,
-          "description": "The single icon. Rendered aria-hidden: the button owns the name."
-        },
-        {
-          "name": "aria-label",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
-        },
-        {
-          "name": "aria-labelledby",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
-        },
-        {
-          "name": "onClick",
-          "type": "function",
-          "required": false,
-          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
-        },
-        {
-          "name": "type",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "required": false,
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ],
-          "description": "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it."
-        },
-        {
-          "name": "shape",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "required": false,
-          "values": [
-            "flush",
-            "round"
-          ],
-          "description": "flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own."
-        },
-        {
-          "name": "size",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
-        },
-        {
-          "name": "surface",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "required": false,
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
-        },
-        {
-          "name": "isInactive",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, and carries aria-disabled rather than the native attribute. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
-        }
-      ],
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "variants": {
-        "shape": {
-          "values": [
-            "flush",
-            "round"
-          ],
-          "kind": "authoring"
-        },
-        "size": {
-          "values": [
-            "medium",
-            "small",
-            "large"
-          ],
-          "kind": "authoring"
-        },
-        "surface": {
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "kind": "authoring"
-        }
-      },
-      "accessibility": {
-        "role": "button (native `<button>`)",
-        "wcag": [
-          "4.1.2 Name, Role, Value (the required accessible name)",
-          "1.4.11 Non-text Contrast (the glyph and the focus ring at 3:1 against the page; the round edge is decorative and is not held to it, since the glyph identifies the control)",
-          "2.4.7 Focus Visible (a :focus-visible ring, offset from the glyph square)",
-          "2.5.8 Target Size (Minimum) (24×24, as intent — through the code-side hit area, since the flush glyph box alone is 20 or 24px)",
-          "2.5.5 Target Size (Enhanced) (44×44, as intent — through the code-side hit area at every size; the flush glyph box alone is 20 or 24px, and the small round circle 36px)"
-        ],
-        "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
-        "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
-      },
-      "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
-      },
-      "docs": {
-        "usage": "Use inside another component where the icon is itself the control and the action carries the brand, such as the add on a list row. Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
-        "do": [
-          "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap"
-        ],
-        "dont": [
-          "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
-          "Add a fill or a wash to the flush shape on hover or press; only the glyph color changes. Use the round shape for a fill",
-          "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
-        ],
-        "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
-          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
-        ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
-      },
-      "ai": {
-        "primaryPurpose": "Trigger a brand action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "An icon action inside a component that should draw the brand color, such as the add on a list row. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action deletes or removes something (use FlushIconButton.Destructive). It carries no brand emphasis, such as the minus and plus of a counter or the close on a card (use FlushIconButton.Neutral). It stands on its own in a toolbar or a header (use IconButton, which has a visible box). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
-        "commonPartners": [
-          "icon",
-          "focus-ring",
-          "counter",
-          "dialog",
-          "toast",
-          "breadcrumb-item",
-          "banner",
-          "popover"
-        ],
-        "triggerKeywords": [
-          "primary flush icon button",
-          "brand icon action in a component",
-          "inline add button",
-          "round brand icon button"
-        ],
-        "generationPriority": 5
-      },
-      "motion": {
-        "enter": "none (present on mount)",
-        "exit": "none",
-        "reduceMotion": "The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast."
-      },
-      "composition": {
-        "composesWith": [
-          "focus-ring"
-        ],
-        "alternativeTo": [
-          "icon-button"
-        ],
-        "supersedes": [],
-        "supersededBy": [],
-        "planned": [
-          "number-field",
-          "card"
-        ],
-        "replacesPatterns": [
-          "an `<svg>` with a click handler and no button",
-          "an IconButton with its padding overridden to zero"
-        ]
-      },
-      "syncBoundary": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED"
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED"
-        }
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "id": "flush-icon-button-destructive",
-      "name": "FlushIconButton.Destructive",
-      "aliases": [
-        "flush-icon-btn",
-        "bare-icon-button"
-      ],
-      "category": "form",
-      "status": "draft",
-      "summary": "Icon-only destructive action in a component: a bare glyph or light circle. Needs an accessible name.",
-      "description": "An icon-only button in the destructive color, made to sit inside another component where the action deletes or removes something, such as the remove on a list row. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
-      "inherits": "icon-button-destructive",
-      "props": [
-        {
-          "name": "icon",
-          "type": "slot",
-          "required": true,
-          "description": "The single icon. Rendered aria-hidden: the button owns the name."
-        },
-        {
-          "name": "aria-label",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
-        },
-        {
-          "name": "aria-labelledby",
-          "type": "string",
-          "required": false,
-          "requiredOneOf": "name",
-          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
-        },
-        {
-          "name": "onClick",
-          "type": "function",
-          "required": false,
-          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
-        },
-        {
-          "name": "type",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "required": false,
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ],
-          "description": "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it."
-        },
-        {
-          "name": "shape",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "required": false,
-          "values": [
-            "flush",
-            "round"
-          ],
-          "description": "flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own."
-        },
-        {
-          "name": "size",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "required": false,
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
-        },
-        {
-          "name": "surface",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "required": false,
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
-        },
-        {
-          "name": "isInactive",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, and carries aria-disabled rather than the native attribute. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it."
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": false,
-          "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
-        }
-      ],
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "variants": {
-        "shape": {
-          "values": [
-            "flush",
-            "round"
-          ],
-          "kind": "authoring"
-        },
-        "size": {
-          "values": [
-            "medium",
-            "small",
-            "large"
-          ],
-          "kind": "authoring"
-        },
-        "surface": {
-          "values": [
-            "default",
-            "inverse"
-          ],
-          "kind": "authoring"
-        }
-      },
-      "accessibility": {
-        "role": "button (native `<button>`)",
-        "wcag": [
-          "4.1.2 Name, Role, Value (the required accessible name)",
-          "1.4.11 Non-text Contrast (the glyph and the focus ring at 3:1 against the page; the round edge is decorative and is not held to it, since the glyph identifies the control)",
-          "2.4.7 Focus Visible (a :focus-visible ring, offset from the glyph square)",
-          "2.5.8 Target Size (Minimum) (24×24, as intent — through the code-side hit area, since the flush glyph box alone is 20 or 24px)",
-          "2.5.5 Target Size (Enhanced) (44×44, as intent — through the code-side hit area at every size; the flush glyph box alone is 20 or 24px, and the small round circle 36px)"
-        ],
-        "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
-        "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
-      },
-      "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
-      },
-      "docs": {
-        "usage": "Use inside another component where the icon is itself the control and the action deletes or removes something, such as the remove on a list row. Use flush where the glyph must line up with the content edge. Use round where the buttons stand on their own beside a value. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
-        "do": [
-          "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap",
-          "Confirm a destructive action that cannot be undone, and give the confirmation a neutral way out (\"Cancel\" or \"Keep\"), since a lone glyph offers none"
-        ],
-        "dont": [
-          "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
-          "Add a fill or a wash to the flush shape on hover or press; only the glyph color changes. Use the round shape for a fill",
-          "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
-        ],
-        "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
-          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
-        ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
-      },
-      "ai": {
-        "primaryPurpose": "Trigger a destructive action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "An icon action inside a component that deletes or removes something, such as the remove on a list row. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action is not destructive (use FlushIconButton, or FlushIconButton.Neutral for one with no brand emphasis). It stands on its own in a toolbar or a header (use IconButton.Destructive, which has a visible box). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
-        "commonPartners": [
-          "icon",
-          "focus-ring",
-          "counter",
-          "dialog",
-          "toast",
-          "breadcrumb-item",
-          "banner",
-          "popover"
-        ],
-        "triggerKeywords": [
-          "destructive flush icon button",
-          "danger icon in a component",
-          "inline remove button",
-          "row delete icon"
-        ],
-        "generationPriority": 5
-      },
-      "motion": {
-        "enter": "none (present on mount)",
-        "exit": "none",
-        "reduceMotion": "The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast."
-      },
-      "composition": {
-        "composesWith": [
-          "focus-ring"
-        ],
-        "alternativeTo": [
-          "icon-button-destructive"
-        ],
-        "supersedes": [],
-        "supersededBy": [],
-        "planned": [
-          "number-field",
-          "card"
-        ],
-        "replacesPatterns": [
-          "an `<svg>` with a click handler and no button",
-          "an IconButton with its padding overridden to zero"
-        ]
-      },
-      "syncBoundary": [
-        {
-          "class": "hit-target",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "LOWERED"
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "composition",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "not-projected",
-          "disposition": "REFUSED"
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED"
-        },
-        {
-          "class": "focus-ring",
-          "disposition": "UNSUPPORTED"
-        }
-      ]
-    },
-    "flush-icon-button-neutral": {
-      "id": "flush-icon-button-neutral",
-      "name": "FlushIconButton.Neutral",
-      "aliases": [
-        "flush-icon-btn",
-        "bare-icon-button"
-      ],
-      "category": "form",
-      "status": "draft",
       "summary": "Icon-only action inside another component: a bare glyph or a light circle. Needs an accessible name.",
-      "description": "An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
+      "description": "An icon-only button made to sit inside another component, such as the minus and plus of a counter or the close on a card. It has two shapes. Flush has no padding, no fill and no border: the glyph is the whole visible control, so it lines up with the content edge around it, and hover and press change the glyph color only. Round draws a circle around the glyph with a light edge, and hover and press add a soft fill; its diameter matches the height of a counter at the same size. The tone sets the color: neutral, the default, or primary for an action that carries the brand. The flush box is the glyph, 20 or 24px, so in code the hit area extends past it to at least 44×44px. Because there is no visible text, an accessible name is required.",
       "inherits": "icon-button-neutral",
       "props": [
         {
@@ -3728,6 +3250,17 @@
           "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph color is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
+          "name": "tone",
+          "type": "enum: 'neutral' | 'primary'",
+          "default": "neutral",
+          "required": false,
+          "values": [
+            "neutral",
+            "primary"
+          ],
+          "description": "Neutral takes the neutral icon color, for a close, an overflow menu or a counter's minus and plus. Primary takes the brand's, for an action that carries the brand, such as the add on a list row."
+        },
+        {
           "name": "isInactive",
           "type": "boolean",
           "default": false,
@@ -3772,6 +3305,13 @@
             "inverse"
           ],
           "kind": "authoring"
+        },
+        "tone": {
+          "values": [
+            "neutral",
+            "primary"
+          ],
+          "kind": "authoring"
         }
       },
       "accessibility": {
@@ -3791,10 +3331,11 @@
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
       },
       "docs": {
-        "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
+        "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. Keep the neutral tone unless the action carries the brand, such as the add on a list row. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
         "do": [
           "Always give it an accessible name (a verb)",
-          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap"
+          "Space two flush icon buttons at least 44px apart, center to center, so their tap areas don't overlap",
+          "For a delete or remove action, use the neutral tone with a trash icon and confirm the action, or use IconButton.Destructive, which has a visible box"
         ],
         "dont": [
           "Nest it inside a control whose whole row is already a button, such as an accordion header or a tab",
@@ -3808,13 +3349,14 @@
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
       "ai": {
-        "primaryPurpose": "Trigger an action with no brand emphasis inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
-        "whenToUse": "The minus and plus of a counter, a card's close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value.",
-        "avoidWhen": "The action carries the brand (use FlushIconButton) or deletes something (use FlushIconButton.Destructive). It stands on its own in a toolbar or a header (use IconButton.Neutral, which has a visible box and a hover wash). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
+        "primaryPurpose": "Trigger an action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
+        "whenToUse": "The minus and plus of a counter, a card's close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value. `tone=neutral` for most; `tone=primary` where the action carries the brand.",
+        "avoidWhen": "It stands on its own in a toolbar or a header (use IconButton or IconButton.Neutral, which has a visible box). The action needs the destructive color (use IconButton.Destructive). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.",
         "commonPartners": [
           "icon",
           "focus-ring",
           "counter",
+          "number-input",
           "dialog",
           "toast",
           "breadcrumb-item",
@@ -3827,7 +3369,9 @@
           "round icon button in a counter",
           "counter plus minus",
           "card close icon",
-          "stepper button"
+          "stepper button",
+          "primary flush icon button",
+          "inline add button"
         ],
         "generationPriority": 4
       },
@@ -3841,12 +3385,12 @@
           "focus-ring"
         ],
         "alternativeTo": [
-          "icon-button-neutral"
+          "icon-button-neutral",
+          "icon-button"
         ],
         "supersedes": [],
         "supersededBy": [],
         "planned": [
-          "number-field",
           "card"
         ],
         "replacesPatterns": [
@@ -4411,7 +3955,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
         },
         {
           "name": "size",
@@ -4483,7 +4027,7 @@
           "3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)",
           "1.4.3 Contrast (both emphasis colors, text.primary and text.secondary, are gated at 4.5:1; the disabled color is contrast-exempt and held at 3:1)"
         ],
-        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden=\"true\"; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden=\"true\"; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
       },
       "content": {
         "labelPattern": "Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text."
@@ -4505,7 +4049,7 @@
         "do": [
           "Always render a label, and always show it on a field the user types a form entry into",
           "Keep it a short noun phrase in sentence case, no trailing colon",
-          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name — never the marker alone"
+          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name — never the marker alone"
         ],
         "dont": [
           "Use the placeholder as the label (it vanishes on input — fails SC 3.3.2)",
@@ -4524,10 +4068,12 @@
           "password-field",
           "search-field",
           "card-number-field",
+          "number-input",
           "textarea",
           "select",
           "checkbox-group",
           "radio-group",
+          "choice-tile-group",
           "segmented-control",
           "counter",
           "code-input",
@@ -4552,9 +4098,7 @@
         "alternativeTo": [],
         "supersedes": [],
         "supersededBy": [],
-        "planned": [
-          "number-field"
-        ],
+        "planned": [],
         "replacesPatterns": [
           "an `aria-label` standing in for a visible label"
         ]
@@ -4718,10 +4262,12 @@
           "icon",
           "checkbox-group",
           "radio-group",
+          "choice-tile-group",
           "password-field",
           "progress",
           "search-field",
           "card-number-field",
+          "number-input",
           "slider",
           "code-input"
         ],
@@ -4754,7 +4300,6 @@
         "supersedes": [],
         "supersededBy": [],
         "planned": [
-          "number-field",
           "inline-message"
         ],
         "replacesPatterns": []
@@ -4802,7 +4347,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Single-line text field: label, input, and helper or validation message.",
-      "description": "A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox), not numeric-formatted (a number field), not suggestion-backed (a combobox). The combobox and number field are not built yet.",
+      "description": "A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox, not built yet), not numeric-formatted (NumberInput), not suggestion-backed (a combobox, not built yet).",
       "props": [
         {
           "name": "label",
@@ -4841,7 +4386,7 @@
             "search",
             "password"
           ],
-          "description": "Attribute-only variants (mobile keyboard + autofill). Not number: numeric input needs a number field (not built yet). search / password are better served by their thin specializations."
+          "description": "Attribute-only variants (mobile keyboard + autofill). Not number: numeric input needs NumberInput. search / password are better served by their thin specializations."
         },
         {
           "name": "placeholder",
@@ -5065,7 +4610,7 @@
         ],
         "dont": [
           "Use the placeholder as the label, or put load-bearing text in it",
-          "Use `type=\"number\"` for numeric input — use a number field, not built yet (email/url/tel stay as type here)",
+          "Use `type=\"number\"` for numeric input — use NumberInput (email/url/tel stay as type here)",
           "Bake a validation engine or timing into the field — render the error you are handed",
           "Signal error with the border color alone — the message carries the text + icon"
         ],
@@ -5080,7 +4625,7 @@
       "ai": {
         "primaryPurpose": "Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.",
         "whenToUse": "Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.",
-        "avoidWhen": "The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).",
+        "avoidWhen": "The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is a number (NumberInput), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).",
         "commonPartners": [
           "field-label",
           "field-message",
@@ -5121,14 +4666,14 @@
           "counter",
           "card-number-field",
           "slider",
-          "code-input"
+          "code-input",
+          "number-input"
         ],
         "supersedes": [],
         "supersededBy": [],
         "planned": [
           "form",
           "combobox",
-          "number-field",
           "date-picker"
         ],
         "replacesPatterns": [
@@ -5675,7 +5220,7 @@
         ],
         "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.",
         "focus": "The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.",
-        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error."
+        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: a message names the error. For a standalone choice the host also sets aria-invalid on the input; for a set the message joins the group's aria-describedby, because the group role does not support aria-invalid."
       },
       "content": {
         "labelPattern": "None — the atom carries no label. The consent line and its rules live on Checkbox.Row (checkbox-row).",
@@ -5708,7 +5253,8 @@
         "commonPartners": [
           "checkbox-row",
           "focus-ring",
-          "checkbox-group"
+          "checkbox-group",
+          "choice-tile"
         ],
         "triggerKeywords": [
           "checkbox control",
@@ -6097,7 +5643,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel's required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
+          "description": "Whether at least one option must be chosen. Off by default. Turns on the FieldLabel's required marker and adds \"required\" to the group's accessible name, such as \"Notification preferences, required\". Sets no aria-required, which the group role does not support. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
         },
         {
           "name": "size",
@@ -6126,7 +5672,7 @@
             "default",
             "error"
           ],
-          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row."
+          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group's aria-describedby says the error. default is neutral. Set it here, never on one row."
         },
         {
           "name": "validationMessage",
@@ -6173,7 +5719,7 @@
         ],
         "keyboard": "Each checkbox row is its own Tab stop and Space toggles it — the same model as a standalone Checkbox.Row, and the key difference from Radio.Group (one Tab stop, arrows within). The group adds no roving tabindex and no arrow navigation; it is a labeled container, not a single composite widget. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on each row's control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.",
-        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds \"required\" to its accessible name, such as \"Notification preferences, required\", and an error message joins its aria-describedby. The group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Notification preferences\", \"Which contact methods?\"), abstracting the shared word up so its rows read the short remainder (\"Email\", \"SMS\", \"Push\"). Sentence case, no trailing colon — FieldLabel's rules.",
@@ -6210,7 +5756,8 @@
         "implementation": [
           "Let the group own the value array, required and validation — a row inside a group never manages its own",
           "Derive each row's checked state from the group's value array; never wire checked on a row in a group",
-          "Keep required and error at the group level, announced once (aria-required / aria-invalid on the group)",
+          "Keep required and error at the group level, announced once: \"required\" in the group's accessible name, and the error message in its aria-describedby",
+          "For a required group, put \", required\" in the label as visually hidden text, so the name the group takes from its label includes it. The marker stays hidden from assistive technology",
           "Prefer role=\"group\" + aria-labelledby over fieldset/legend for the layout freedom"
         ],
         "contentGuidelines": "The group label names the decision; the rows carry the short options. Group errors read \"Select at least one option\" rather than \"Invalid\"."
@@ -6254,7 +5801,8 @@
           "switch-row",
           "select",
           "tag",
-          "tag-group"
+          "tag-group",
+          "choice-tile-group"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -6434,7 +5982,8 @@
         "commonPartners": [
           "radio-row",
           "focus-ring",
-          "radio-group"
+          "radio-group",
+          "choice-tile"
         ],
         "triggerKeywords": [
           "radio control",
@@ -6597,7 +6146,7 @@
       "content": {
         "labelPattern": "Parallel, mutually exclusive, scannable — the same grammatical shape across the set, brief, sentence case, no terminal punctuation, and no overlap that would let two options both apply. Long labels wrap rather than ellipsis-truncate, with the control centered within the first line-box so it stays on the first line rather than floating mid-paragraph. The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\") and may be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
         "errorPattern": "Group-level and specific — \"Select a preferred contact method\", never \"Invalid input\" (SC 3.3.3). Never per-option: the group sets `status=error` on every option and shows the message once, under them.",
-        "emptyPattern": "A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data with no way back. If a \"None\" option would corrupt the data model, the choice belongs in a clearable Select instead."
+        "emptyPattern": "A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data with no way back. If the data has no place for \"None\", save it as no answer."
       },
       "contentModel": {
         "label": {
@@ -6858,7 +6407,7 @@
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\"), abstracting the shared word up so its rows read the short remainder (\"Standard\", \"Express\", \"Overnight\"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
         "errorPattern": "Group-level and specific — \"Select a shipping method\", stating what is wrong and how to fix it (SC 3.3.3), never \"Invalid\". The group sets status=error on every option (the danger ring on each) and shows the message once, under the options.",
-        "emptyPattern": "The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data. If a \"None\" option would corrupt the data model, the choice belongs in a clearable Select instead."
+        "emptyPattern": "The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data. If the data has no place for \"None\", save it as no answer."
       },
       "contentModel": {
         "description": {
@@ -6939,7 +6488,8 @@
           "switch-row",
           "segmented-control",
           "tag",
-          "slider"
+          "slider",
+          "choice-tile-group"
         ],
         "supersedes": [],
         "supersededBy": [],
@@ -6977,6 +6527,552 @@
         {
           "class": "deferred",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "composition",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED"
+        }
+      ]
+    },
+    "choice-tile": {
+      "id": "choice-tile",
+      "name": "ChoiceTile",
+      "aliases": [
+        "choice-card",
+        "radio-card",
+        "checkbox-card",
+        "radio-tile",
+        "checkbox-tile",
+        "selectable-card"
+      ],
+      "category": "form",
+      "status": "draft",
+      "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
+      "description": "One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and description. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The option's identity in its group. Selection is derived from it: the tile is checked when the group's value is this value (single) or includes it (multiple)."
+        },
+        {
+          "name": "label",
+          "type": "node",
+          "required": true,
+          "description": "The option's name, and the accessible name of its radio or checkbox. Keep labels parallel and brief across the group. A long label wraps."
+        },
+        {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby."
+        },
+        {
+          "name": "icon",
+          "type": "slot",
+          "required": false,
+          "description": "An optional icon above the label. Decorative: the label carries the name. Give every tile in a group an icon, or none."
+        },
+        {
+          "name": "validation",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "error"
+          ],
+          "description": "Set by the group, never by one tile alone: the group passes its validation status to every tile, and error draws the danger border on each."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Native disabled: this option is out of play while the others work. It leaves the tab order and is not submitted."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Shows the choice without letting it change. A native radio or checkbox has no working readonly, so it needs aria-readonly plus a prevented change, or static text instead."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Scales the padding, the control, the icon and the type. Set by the group."
+        }
+      ],
+      "states": [
+        "rest",
+        "hover",
+        "pressed",
+        "focus-visible",
+        "disabled",
+        "read-only"
+      ],
+      "variants": {
+        "selection": {
+          "values": [
+            "unchecked",
+            "checked"
+          ],
+          "kind": "runtime"
+        },
+        "indicator": {
+          "values": [
+            "radio",
+            "checkbox"
+          ],
+          "kind": "authoring"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
+        },
+        "status": {
+          "values": [
+            "default",
+            "error"
+          ],
+          "kind": "runtime"
+        }
+      },
+      "accessibility": {
+        "role": "radio or checkbox, by the group's selectionMode: a native `<input type=\"radio\">` sharing the group's name, or a native `<input type=\"checkbox\">`",
+        "wcag": [
+          "1.4.1 Use of Color (a checked tile fills its control and doubles its outline, so color is never the only cue)",
+          "1.4.3 Contrast (Minimum) (the label and the description, at every state but disabled)",
+          "1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (the box, the control and the focus ring, as intent)",
+          "2.5.8 Target Size (Minimum) (the whole tile is the target)",
+          "3.3.1 Error Identification (the group's, announced once; the danger border is never the only signal)",
+          "4.1.2 Name, Role, Value (the native input carries the role and checked)"
+        ],
+        "keyboard": "The group sets the model. Single: the group is one tab stop, and arrow keys move and select. Multiple: each tile is its own tab stop, and Space toggles it. Never override Enter, which submits the form.",
+        "focus": "The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.",
+        "aria": "Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden=\"true\"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does."
+      },
+      "content": {
+        "labelPattern": "Parallel, brief and in sentence case, with no end punctuation: \"Standard\", \"Express\", \"Pick up\". Put the detail in the description.",
+        "errorPattern": "Never on one tile. The group shows one message under the tiles."
+      },
+      "contentModel": {
+        "label": {
+          "kind": "richText",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        }
+      },
+      "docs": {
+        "usage": "Use inside a ChoiceTile.Group when options need comparing or a large target helps: a delivery method with a price and a wait, or a set of interests with icons. The tile takes more space than a row, so keep Radio.Row and Checkbox.Row for plain form questions.",
+        "do": [
+          "Give every tile in a group the same parts: an icon on all or none, a description on all or none",
+          "Put the fact that decides the choice in the description, such as the price or the wait"
+        ],
+        "dont": [
+          "Place a tile outside a group; a lone opt-in is a Checkbox.Row",
+          "Put a link, a button or another control inside a tile — the whole tile is one press, so a second control in it has nowhere to be pressed",
+          "Use the icon alone to say what the option is — people read icons differently, and a screen reader skips this one"
+        ],
+        "implementation": [
+          "Render one native input per tile, inside the tile's `<label>`, named by the label text alone through `aria-labelledby`",
+          "Let a long word break onto the next line inside the tile, and give the text no minimum width, or the word runs past the edge on a phone",
+          "Derive the checked look from the group's value; never hold it on the tile",
+          "Draw the thicker selected outline inside the box, so selecting a tile moves nothing",
+          "Keep the radio or checkbox in its hover color while the tile is pressed; its resting outline is too faint on the pressed fill"
+        ],
+        "contentGuidelines": "Labels are short and parallel. The description holds one or two facts, not a paragraph."
+      },
+      "ai": {
+        "primaryPurpose": "Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.",
+        "whenToUse": "Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.",
+        "avoidWhen": "The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.",
+        "commonPartners": [
+          "choice-tile-group",
+          "icon",
+          "radio-control",
+          "checkbox-control"
+        ],
+        "triggerKeywords": [
+          "choice tile",
+          "selectable tile",
+          "selectable card",
+          "radio card",
+          "checkbox card",
+          "option tile",
+          "option card"
+        ],
+        "generationPriority": 9
+      },
+      "motion": {
+        "enter": "None of its own on mount. The tint and outline change color on motion.duration.fast; the nested control draws its own mark.",
+        "exit": "None of its own.",
+        "reduceMotion": "No layout motion at any setting. Under prefers-reduced-motion, the color change fades on motion.duration-reduced.fast."
+      },
+      "composition": {
+        "composesWith": [
+          "radio-control",
+          "checkbox-control",
+          "focus-ring"
+        ],
+        "alternativeTo": [],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [
+          "card"
+        ],
+        "replacesPatterns": [
+          "a clickable div styled as a selected card with no radio or checkbox behind it"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "not-projected",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "live-geometry",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "localization",
+          "disposition": "LOWERED"
+        }
+      ]
+    },
+    "choice-tile-group": {
+      "id": "choice-tile-group",
+      "name": "ChoiceTile.Group",
+      "aliases": [
+        "choice-tiles",
+        "choice-cards",
+        "radio-cards",
+        "checkbox-cards",
+        "tile-group"
+      ],
+      "category": "form",
+      "status": "draft",
+      "summary": "A question above equal-width tiles, for picking one or several. Duplicate a line to add more.",
+      "description": "A labeled set of ChoiceTile options in equal-width columns, for picking exactly one or any number. Its selectionMode decides which: single behaves as a Radio.Group, multiple as a Checkbox.Group. The group owns the value, the name, required and validation, announced once. Use for 2 to 6 options that need comparing or a large target. Past that, or for a plain form question, use Radio.Group, Checkbox.Group or Select.",
+      "props": [
+        {
+          "name": "label",
+          "type": "string | node",
+          "required": true,
+          "description": "The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby."
+        },
+        {
+          "name": "items",
+          "type": "slot",
+          "required": true,
+          "anyOf": [
+            "choice-tile"
+          ],
+          "minItems": 1,
+          "description": "The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines."
+        },
+        {
+          "name": "selectionMode",
+          "type": "enum: 'single' | 'multiple'",
+          "default": "single",
+          "required": false,
+          "values": [
+            "single",
+            "multiple"
+          ],
+          "description": "Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it."
+        },
+        {
+          "name": "columns",
+          "type": "enum: '1' | '2' | '3' | '4'",
+          "default": "3",
+          "required": false,
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only."
+        },
+        {
+          "name": "value",
+          "type": "string | string[]",
+          "required": false,
+          "description": "The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile's checked look is derived from it. Pair with onChange."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | string[]",
+          "required": false,
+          "description": "Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string | string[], event) => void",
+          "required": false,
+          "description": "Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Whether a choice must be made. Drives the FieldLabel's required marker and, at single, aria-required on the group. An optional single group needs a \"None\" option, because a radio cannot be deselected."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "Scales the label and every tile together."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field."
+        },
+        {
+          "name": "validation",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "error"
+          ],
+          "description": "The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile."
+        },
+        {
+          "name": "validationMessage",
+          "type": "string | node",
+          "required": false,
+          "description": "The error text under the tiles at error, added to the group's aria-describedby. Say how to fix it: \"Choose a delivery option\", never \"Invalid\"."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Disables the whole set. To take one option out of play, set disabled on its tile."
+        }
+      ],
+      "states": [],
+      "variants": {
+        "columns": {
+          "values": [
+            "3",
+            "1",
+            "2",
+            "4"
+          ],
+          "kind": "authoring"
+        },
+        "selectionMode": {
+          "values": [
+            "single",
+            "multiple"
+          ],
+          "kind": "authoring"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
+        },
+        "status": {
+          "values": [
+            "default",
+            "error"
+          ],
+          "kind": "runtime"
+        }
+      },
+      "accessibility": {
+        "role": "radiogroup at single, group at multiple, on the container, with `aria-labelledby` pointing at the FieldLabel; each tile is a native radio or checkbox",
+        "wcag": [
+          "1.3.1 Info and Relationships (the group role and the shared label)",
+          "1.4.10 Reflow (the columns drop on a small screen and at 200% text)",
+          "2.4.13 Focus Appearance (as intent, on each tile)",
+          "2.5.8 Target Size (Minimum) (each tile is its own target)",
+          "3.3.1 Error Identification / 3.3.3 Error Suggestion (one message for the group, saying how to fix it)",
+          "3.3.2 Labels or Instructions (the question, announced once)",
+          "4.1.2 Name, Role, Value (the group's name; each tile carries its own checked)"
+        ],
+        "keyboard": "Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.",
+        "focus": "The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.",
+        "aria": "Put `role=\"radiogroup\"` (single) or `role=\"group\"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces \"radio button, 1 of 3\" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile."
+      },
+      "content": {
+        "labelPattern": "Ask the question or name the decision: \"How should we send it?\", \"What are your interests?\". Sentence case, no trailing colon.",
+        "errorPattern": "One message for the group, saying what to do: \"Choose a delivery option\", \"Choose at least one interest\".",
+        "emptyPattern": "Starts with nothing selected. At single a choice cannot be undone, so an optional group needs a \"None\" option."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "choice-tile"
+          ],
+          "min": 1,
+          "overflow": "wrap"
+        }
+      },
+      "docs": {
+        "usage": "Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.",
+        "do": [
+          "Word the question so it says whether to pick one or several",
+          "Choose one or two columns when tiles have descriptions, and three or four for short labels",
+          "Give an optional single group a \"None\" option, because a radio cannot be deselected"
+        ],
+        "dont": [
+          "Use past about six options; Radio.Group, Checkbox.Group or Select scans better",
+          "Use for a choice that changes the view at once; that is a SegmentedControl",
+          "Use to filter a list; that is a Tag.Group",
+          "Pre-select a consent option — agreeing has to be the person's own choice"
+        ],
+        "implementation": [
+          "Let the group own the value, the name, required and validation; a tile never manages its own",
+          "Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile",
+          "On a small screen use one column when any tile has a description, and two when none does",
+          "Move the arrow keys in reading order, not by row and column"
+        ],
+        "contentGuidelines": "The label asks the question and the tiles answer it. Errors say what to choose."
+      },
+      "ai": {
+        "primaryPurpose": "Ask for one choice or several from a small set of comparable options, drawn as equal-width pressable tiles with the group owning the value and validation.",
+        "whenToUse": "Two to six options that carry a price, a wait, an icon or another fact to compare, or an onboarding question where a large target helps. Set selectionMode to single or multiple.",
+        "avoidWhen": "The options are plain text in a form (Radio.Group for one, Checkbox.Group for several), there are more than about six (Select for one), the choice switches a view at once (SegmentedControl), it filters a list (Tag.Group), it is one yes-or-no setting (Switch.Row or Checkbox.Row), or each box opens a page or holds its own buttons.",
+        "commonPartners": [
+          "choice-tile",
+          "field-label",
+          "field-message",
+          "icon"
+        ],
+        "triggerKeywords": [
+          "choice tiles",
+          "choice cards",
+          "radio cards",
+          "checkbox cards",
+          "selectable cards",
+          "onboarding question",
+          "plan picker",
+          "delivery options",
+          "interests"
+        ],
+        "generationPriority": 3
+      },
+      "motion": {
+        "enter": "None. Each tile and its control animate their own selection, on motion.duration.fast.",
+        "exit": "None. Tiles do not animate in or out.",
+        "reduceMotion": "No layout motion at any setting. Under prefers-reduced-motion, each tile fades its color change on motion.duration-reduced.fast."
+      },
+      "composition": {
+        "composesWith": [
+          "choice-tile",
+          "field-label",
+          "field-message"
+        ],
+        "alternativeTo": [
+          "radio-group",
+          "checkbox-group"
+        ],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [
+          "card"
+        ],
+        "replacesPatterns": [
+          "a grid of clickable div cards with a selected class and no group semantics",
+          "cards that each repeat the same radio name with no shared label"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED"
         },
         {
           "class": "composition",
@@ -11039,7 +11135,7 @@
       "category": "form",
       "status": "draft",
       "summary": "One option of a segmented control. Selected, it shows a flat pill and an emphasis-weight label.",
-      "description": "One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the first surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.",
+      "description": "One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill inside the cell, one step lighter than the track in light and dark, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.",
       "props": [
         {
           "name": "label",
@@ -12189,7 +12285,7 @@
           "button",
           "button-neutral",
           "button-destructive",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "divider",
           "text-field",
           "select",
@@ -12224,7 +12320,7 @@
       },
       "composition": {
         "composesWith": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "divider",
           "button-group"
         ],
@@ -12796,7 +12892,7 @@
         "avoidWhen": "The message is an error, a warning or anything the user must see (a banner); it asks for a decision (a dialog); it is about one field (a field message); or its action has no other route on the page.",
         "commonPartners": [
           "button",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "field-message",
           "dialog"
         ],
@@ -12822,7 +12918,7 @@
       "composition": {
         "composesWith": [
           "button",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "alternativeTo": [
           "dialog",
@@ -12907,7 +13003,7 @@
     },
     "_breadcrumb-separator": {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "aliases": [
         "breadcrumb-divider",
         "crumb-separator"
@@ -12951,7 +13047,7 @@
         "labelPattern": "The mark carries no text."
       },
       "docs": {
-        "usage": "Part of a BreadcrumbItem. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
+        "usage": "Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
         "do": [
           "Choose the look once, on Breadcrumbs"
         ],
@@ -12964,7 +13060,7 @@
       },
       "ai": {
         "primaryPurpose": "Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.",
-        "whenToUse": "Only inside a BreadcrumbItem. Use the BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.",
+        "whenToUse": "Only inside a Breadcrumb.Item. Use the Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.",
         "avoidWhen": "Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.",
         "commonPartners": [
           "breadcrumb-item",
@@ -13009,7 +13105,7 @@
     },
     "breadcrumb-item": {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "aliases": [
         "crumb",
         "breadcrumb-step"
@@ -13163,7 +13259,7 @@
         "composesWith": [
           "_breadcrumb-separator",
           "link",
-          "flush-icon-button-neutral"
+          "flush-icon-button"
         ],
         "alternativeTo": [],
         "supersedes": [],
@@ -13496,7 +13592,7 @@
       "category": "form",
       "status": "draft",
       "summary": "A whole-number quantity between a minus and a plus button, such as an item count in a bag.",
-      "description": "A small whole-number quantity shown between a minus and a plus button, such as the item count on a product card or a bag line. The buttons change the value by one; the value itself is shown, not typed. Min and max are settable, with min 0 by default, and at a limit the matching button is inactive. Outline draws the field's edge around the row, with the glyphs inside it. Ghost draws no box, and each button is a light circle. For typed numeric entry in a form, use a number input.",
+      "description": "A small whole-number quantity shown between a minus and a plus button, such as the item count on a product card or a bag line. The buttons change the value by one; the value itself is shown, not typed. Min and max are settable, with min 0 by default, and at a limit the matching button is inactive. Outline draws the field's edge around the row, with the glyphs inside it. Ghost draws no box, and each button is a light circle. For typed numeric entry in a form, use NumberInput.",
       "props": [
         {
           "name": "label",
@@ -13658,7 +13754,7 @@
         }
       },
       "docs": {
-        "usage": "Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.",
+        "usage": "Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use NumberInput.",
         "do": [
           "Set max when stock or a per-order limit exists, and state the limit in the message",
           "Name the buttons for the item in a list of line items (\"Increase quantity, Trail runner\")",
@@ -13666,7 +13762,7 @@
         ],
         "dont": [
           "Turn on the label's required marker; a counter always holds a value, so it can't be left empty",
-          "Use it for a large or precise number, such as a price or a measurement; use a number input",
+          "Use it for a large or precise number, such as a price or a measurement; use NumberInput",
           "Use it for a count shown on another element, such as unread messages; use Badge",
           "Put the minus and plus buttons in the Tab order; the arrow keys already step the value",
           "Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology",
@@ -13682,9 +13778,9 @@
       "ai": {
         "primaryPurpose": "Set a small whole-number quantity with a minus and a plus button around the displayed value.",
         "whenToUse": "An item count on a product card or a bag line, a number of guests or tickets: a small count, usually changed by one, with a known minimum and often a maximum.",
-        "avoidWhen": "The number is typed, large, precise or decimal, such as a price or a measurement (use a number input). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).",
+        "avoidWhen": "The number is typed, large, precise or decimal, such as a price or a measurement (use NumberInput). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).",
         "commonPartners": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "field-label",
           "field-message",
           "button"
@@ -13708,20 +13804,19 @@
       "composition": {
         "composesWith": [
           "field-label",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "focus-ring",
           "field-message"
         ],
         "alternativeTo": [
           "select",
           "segmented-control",
-          "text-field"
+          "text-field",
+          "number-input"
         ],
         "supersedes": [],
         "supersededBy": [],
-        "planned": [
-          "number-field"
-        ],
+        "planned": [],
         "replacesPatterns": [
           "an `<input type=\"number\">` for an item count",
           "a select of 1 to 10 for a bag quantity",
@@ -13963,13 +14058,13 @@
           "kind": "text",
           "required": false,
           "part": "previousText",
-          "overflow": "grow"
+          "overflow": "wrap"
         },
         "nextLabel": {
           "kind": "text",
           "required": false,
           "part": "nextText",
-          "overflow": "grow"
+          "overflow": "wrap"
         }
       },
       "docs": {
@@ -13983,6 +14078,7 @@
         ],
         "implementation": [
           "Let Pagination set the current page and each ellipsis",
+          "Let long previous and next words wrap inside their cells, as in some translations. Keep a page number on one line",
           "A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
@@ -14550,6 +14646,24 @@
         "labelPattern": "Name the work with an active verb, in sentence case: \"Uploading photo.jpg\", \"Saving your changes\". Keep one label for the whole task rather than cycling through technical steps (\"Resolving…\", \"Connecting…\"), which flickers on screen and floods a screen reader.",
         "errorPattern": "Name what failed and the next step: \"Upload failed. The connection dropped. Try again.\" Not a bare \"Error\"."
       },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        },
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "valueText": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use Progress for system work that takes more than a few seconds: a determinate bar when the work can be measured (bytes, items, a known length), an indeterminate bar when it cannot. Use a ring when the space is small, such as a row in a list: determinate when the amount is known, indeterminate when it is not. Choose a ring over a Spinner when the work is a task with an outcome: the ring is named by its label, ends in complete or error with a message, and turns determinate once the amount is known. Use a Spinner for a short wait inside a control, such as a button's pending state, where there is no outcome to report. For a first load of content, use a placeholder in the layout's shape. Use the bar for work the user waits on; for long background work, show a status line, or let the user hide the bar.",
         "do": [
@@ -14569,6 +14683,7 @@
         ],
         "implementation": [
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "Let a long value wrap, as the label does, such as \"45 MB of 100 MB, about 3 minutes left\". Kept on one line, it runs past the edge of a narrow bar",
           "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
         ],
         "contentGuidelines": "Label: what is happening, with an active verb (\"Uploading photo.jpg\"), one label for the whole task. Value: a concrete amount where there is one (\"45 MB of 100 MB\", \"Step 3 of 5\"), otherwise a percentage. End: past tense when done (\"Upload complete\"); when it fails, what failed and the next step (\"Upload failed. The connection dropped. Try again.\")."
@@ -15396,6 +15511,456 @@
         }
       ]
     },
+    "number-input": {
+      "id": "number-input",
+      "name": "NumberInput",
+      "aliases": [
+        "number-field",
+        "numeric-input",
+        "numeric-stepper",
+        "spin-button"
+      ],
+      "category": "form",
+      "status": "draft",
+      "summary": "Number field: a typed number, with minus and plus buttons at its end to nudge it.",
+      "description": "A form field for typing any number: a weight, a budget, a room's width. The minus and plus buttons inside its trailing end change the number by one step, and can be turned off. A number outside the limits stays as typed and shows the field's error. A unit or currency symbol can sit beside the number. Not for a small count changed by one (Counter), a rough amount (Slider), or digits that are not an amount, such as a postal code (TextField).",
+      "props": [
+        {
+          "name": "label",
+          "type": "string | node",
+          "required": true,
+          "description": "The visible, persistent label (rendered as FieldLabel): what the number measures, such as \"Weight\". Required. Never the placeholder."
+        },
+        {
+          "name": "value",
+          "type": "number | null",
+          "required": false,
+          "description": "Controlled value; pair with onChange. The number itself, never the formatted text. null is an empty field, which is not 0."
+        },
+        {
+          "name": "defaultValue",
+          "type": "number",
+          "required": false,
+          "description": "The starting value when the field manages its own state. Empty when not set."
+        },
+        {
+          "name": "onChange",
+          "type": "function",
+          "required": false,
+          "description": "Called with the number, or null when the field is empty. Text that is not a number is kept as typed and shown as an error."
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "required": false,
+          "description": "The lowest number. No limit when not set. At min the minus button is disabled; a lower number typed in stays and shows the error."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "description": "The highest number. No limit when not set. At max the plus button is disabled; a higher number typed in stays and shows the error."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": 1,
+          "required": false,
+          "description": "How far one press or one arrow key moves the number. It does not limit what can be typed: from a number between steps, the next press goes to the next whole step."
+        },
+        {
+          "name": "largeStep",
+          "type": "number",
+          "required": false,
+          "description": "The amount Page Up and Page Down move. Ten steps when not set."
+        },
+        {
+          "name": "showSteppers",
+          "type": "boolean",
+          "default": true,
+          "required": false,
+          "description": "Shows the minus and plus buttons. Turn it off where nobody would step to the number, such as a price. The arrow keys still step it."
+        },
+        {
+          "name": "prefix",
+          "type": "string",
+          "required": false,
+          "description": "A unit or currency symbol before the number, such as \"$\". Not part of the value. It is also part of the number's spoken value."
+        },
+        {
+          "name": "suffix",
+          "type": "string",
+          "required": false,
+          "description": "A unit after the number, such as \"kg\". Not part of the value. It is also part of the number's spoken value."
+        },
+        {
+          "name": "formatOptions",
+          "type": "Intl.NumberFormatOptions",
+          "required": false,
+          "description": "Decimal places and thousands separators. The number is formatted when the field is left, never while the user types. Turn grouping off for a number that takes no separators."
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "description": "The language whose decimal and thousands marks the field reads and writes. The page's language when not set."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "description": "An example only; vanishes on input. Rarely needed. The limits belong in helper text, never here."
+        },
+        {
+          "name": "helpText",
+          "type": "string | node",
+          "required": false,
+          "description": "Helper text, read by assistive tech through aria-describedby. Shown under the field as a FieldMessage in its default status. State the limits here before anyone meets them."
+        },
+        {
+          "name": "validation",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "required": false,
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ],
+          "description": "The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid."
+        },
+        {
+          "name": "validationMessage",
+          "type": "string | node",
+          "required": false,
+          "description": "The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it (SC 3.3.3), such as \"Enter a number from 1 to 20\"."
+        },
+        {
+          "name": "showMessage",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message below the input. Never hides a message the field needs: turn it on wherever there is helper or validation text."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Native disabled. Disables both buttons with the field."
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Focusable, copyable and submitted, and passes contrast. The buttons are not shown, because the number cannot change."
+        },
+        {
+          "name": "decrementLabel",
+          "type": "string",
+          "required": false,
+          "description": "The minus button's accessible name. Defaults to \"Decrease\" followed by the label, such as \"Decrease weight\"."
+        },
+        {
+          "name": "incrementLabel",
+          "type": "string",
+          "required": false,
+          "description": "The plus button's accessible name. Defaults to \"Increase\" followed by the label."
+        },
+        {
+          "name": "leadingIcon",
+          "type": "slot",
+          "required": false,
+          "description": "An optional leading glyph before the number and its prefix, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target."
+        },
+        {
+          "name": "isPending",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Async validation in progress; sets aria-busy; does not block typing."
+        },
+        {
+          "name": "size",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "required": false,
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "description": "TextField's three tiers: the input type, the nested label and the padding scale with it, and the buttons' glyphs are 20, 20 and 24px. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Each button's hit area is 44px wide and as tall as the field's tap area, so 44×44px at medium. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Wiring + form submission; auto-generated with useId if omitted. Both buttons' aria-controls name it."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "The form field name. The form submits the plain number, never the formatted text, and nothing when the field is empty."
+        }
+      ],
+      "states": [
+        "rest",
+        "hover",
+        "pending",
+        "filled",
+        "focus-visible",
+        "focus-visible-filled",
+        "disabled",
+        "read-only",
+        "empty"
+      ],
+      "variants": {
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
+        },
+        "style": {
+          "values": [
+            "outline"
+          ],
+          "kind": "authoring"
+        },
+        "status": {
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ],
+          "kind": "runtime"
+        }
+      },
+      "accessibility": {
+        "role": "spinbutton (a native `<input type=\"text\">`), with two buttons outside the Tab order",
+        "wcag": [
+          "1.3.1 Info and Relationships (label, describedby)",
+          "4.1.2 Name, Role, Value (the input is a spinbutton with its value, its unit and any limits; each button is named)",
+          "2.1.1 Keyboard (the arrow, Page Up, Page Down, Home and End keys change the number; the buttons are not needed)",
+          "3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion (the limits in the helper text, and an error that names them)",
+          "4.1.3 Status Messages (a button press announces the new number through the shared polite live region)",
+          "1.4.11 Non-text Contrast (TextField's field boundary; the glyphs target 3:1 against the page)",
+          "2.4.7 Focus Visible",
+          "2.5.8 Target Size (Minimum) (the field, and each button: 44×36px at small, 44×44 at medium and 44×56 at large, through its code-side hit area)",
+          "2.5.5 Target Size (Enhanced) (44×44, as intent, at medium and large; small is 36px tall)"
+        ],
+        "keyboard": "The field is one Tab stop: focus lands on the input. Up and Down Arrow change the number by one step, Page Up and Page Down by the large step. Home and End go to the lowest and highest number where that limit is set, and move the text cursor where it is not. Left, Right and typing edit the text. The arrow keys work with the buttons turned off. The buttons are for pointer and touch and are outside the Tab order (`tabindex=\"-1\"`).",
+        "focus": "The input takes TextField's 2px focus edge, in place of its border. The buttons never take focus from the keyboard, and a press leaves focus where it was.",
+        "aria": "The input has role=\"spinbutton\", aria-valuenow, aria-valuemin and aria-valuemax where set, aria-valuetext with the unit, and the label as its name. The host wires aria-describedby and aria-invalid as TextField does. The drawn unit is aria-hidden, because aria-valuetext says it. Each button has aria-controls naming the input and its own name, a verb with the label (\"Increase weight\"). At a limit the button takes aria-disabled=\"true\" and stays in the accessibility tree. The buttons are never aria-hidden. Every name is translatable."
+      },
+      "content": {
+        "labelPattern": "Noun phrase, sentence case, no trailing colon: what the number measures (\"Weight\", \"Annual budget\"). The unit goes beside the number, not in the label. The button names are a verb with the label (\"Increase weight\").",
+        "errorPattern": "What is wrong and how to fix it: \"Enter a number from 1 to 20\", \"Enter 5,000 or less\", \"Enter a number, such as 5\", \"Use up to 2 decimal places\".",
+        "emptyPattern": "The label, the limits in the helper text and an optional placeholder. An empty field is not 0."
+      },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        },
+        "prefix": {
+          "kind": "text",
+          "required": false,
+          "part": "prefix",
+          "overflow": "grow"
+        },
+        "suffix": {
+          "kind": "text",
+          "required": false,
+          "part": "suffix",
+          "overflow": "grow"
+        },
+        "placeholder": {
+          "kind": "text",
+          "required": false,
+          "part": "placeholder",
+          "overflow": "scroll"
+        }
+      },
+      "docs": {
+        "usage": "Use when people already know the number and can type it: a weight, a budget, a discount percent. It may be large, exact or a decimal. The field nests FieldLabel above the box and FieldMessage below it, and ends with a minus and a plus button that move the number by one step. Turn the buttons off where nobody would step to the number, such as a price; the arrow keys still work. Show the unit beside the number, as its prefix or its suffix. State the limits in the helper text. A number outside them stays as typed, with an error that says what to enter. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there.",
+        "do": [
+          "State the limits in the helper text before anyone meets them",
+          "Show the unit beside the number, and turn the buttons off for a number nobody would step to",
+          "Set the button at its limit to disabled rather than hiding it, so the row does not move"
+        ],
+        "dont": [
+          "Change the number the user typed to fit the limits or the step; show the error",
+          "Change the number on a mouse wheel or scroll — scrolling the page past the field would change the number",
+          "Put the minus and plus buttons in the Tab order; the arrow keys already step the number",
+          "Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology",
+          "Use it for digits that are not an amount, such as a postal code, a phone number or an order number; use TextField"
+        ],
+        "implementation": [
+          "Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box",
+          "Make each button's hit area 44px wide and as tall as the field's tap area, with a transparent `::before` inset outward and centered on the glyph; the two centers are 44px apart, so the areas never overlap",
+          "Keep focus where it is when a button is pressed (`preventDefault()` on mousedown): the buttons are not Tab stops, so focus must not land there",
+          "Use a text input with `role=\"spinbutton\"`, not `type=\"number\"`, and set its input mode so a phone shows the right keyboard",
+          "Read and write numbers with the locale's own marks, format when the field is left, and submit the plain number"
+        ],
+        "contentGuidelines": "Label = what the number measures, sentence case, no trailing colon. Helper states the limits (\"From 0.5 to 30 kg\"). Error says what to enter. Button names are a verb with the label."
+      },
+      "ai": {
+        "primaryPurpose": "Capture an exact number the user types, with optional limits, a step, a unit and buttons to nudge it.",
+        "whenToUse": "The user knows the number and can type it: a weight, a measurement, a budget, a price, a percent, an age. It may be large, exact, negative or a decimal.",
+        "avoidWhen": "The number is a small count usually changed by one, such as items in a bag (Counter). It is a rough amount where its place in a range matters more than the exact number (Slider). The digits are not an amount, such as a postal code, a phone number or an order number (TextField). It is a card number (CardNumberField) or a one-time code (CodeInput).",
+        "commonPartners": [
+          "field-label",
+          "field-message",
+          "flush-icon-button",
+          "text-field",
+          "select",
+          "button",
+          "icon"
+        ],
+        "triggerKeywords": [
+          "number input",
+          "number field",
+          "numeric input",
+          "numeric field",
+          "amount",
+          "price field",
+          "weight",
+          "measurement",
+          "spin button"
+        ],
+        "generationPriority": 2
+      },
+      "motion": {
+        "enter": "none (present on mount)",
+        "exit": "none",
+        "reduceMotion": "The number changes in place with no animation, so nothing changes under prefers-reduced-motion. The field's own state transitions are TextField's."
+      },
+      "composition": {
+        "composesWith": [
+          "field-label",
+          "field-message",
+          "flush-icon-button"
+        ],
+        "alternativeTo": [
+          "text-field",
+          "counter",
+          "slider"
+        ],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [],
+        "replacesPatterns": [
+          "`type=\"number\"` for a typed number",
+          "a text field with the unit typed into it",
+          "a number moved into range without saying so"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "platform-owned",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "localization",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "platform-owned",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "announcement",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        }
+      ]
+    },
     "banner": {
       "id": "banner",
       "name": "Banner",
@@ -15619,7 +16184,7 @@
       "composition": {
         "composesWith": [
           "button",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "link"
         ],
         "alternativeTo": [
@@ -15869,7 +16434,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Choose a value, or a range, by moving a thumb along a track. Works with arrow keys too.",
-      "description": "A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use TextField.",
+      "description": "A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use NumberInput.",
       "props": [
         {
           "name": "label",
@@ -16188,6 +16753,7 @@
         ],
         "alternativeTo": [
           "text-field",
+          "number-input",
           "segmented-control",
           "radio-group",
           "switch-row"
@@ -17672,7 +18238,7 @@
           "button-neutral",
           "icon-button",
           "icon-button-neutral",
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "button-group",
           "link",
           "text-field",
@@ -17702,7 +18268,7 @@
       },
       "composition": {
         "composesWith": [
-          "flush-icon-button-neutral",
+          "flush-icon-button",
           "button-group"
         ],
         "alternativeTo": [
@@ -18327,6 +18893,30 @@
       "content": {
         "labelPattern": "Start with a verb for an action (\"Rename\", \"Move to folder\"); name the option for a checkbox or radio item (\"Show grid\"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more (\"Rename…\")."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
+        "shortcut": {
+          "kind": "text",
+          "required": false,
+          "part": "shortcut",
+          "overflow": "grow"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a destructive action with the destructive intent, and put it last or in its own group.",
         "do": [
@@ -18341,6 +18931,7 @@
           "Hide a disabled item's reason. Say why in the description, or enable it and explain on use."
         ],
         "implementation": [
+          "Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece",
           "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Labels are short, start with a verb for an action, and use sentence case. A description is one short line."

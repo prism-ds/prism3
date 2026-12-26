@@ -42,14 +42,15 @@ import { isLiveSpecPanel } from './spec-tag';
 import { removable, sizeLines, type SetPreview } from './update-plan';
 import type { SizesOffer } from './messages';
 
-/** What the Sizes setting leaves out of one def: the coordinates (`coordKey`), and the sizes kept for the components that nest them. */
-export type SizesLeftOut = { off: ReadonlySet<string>; keptFor?: Record<string, string[]> };
+/** What the Sizes setting leaves out of one def: each coordinate (`coordKey`) with the plan Prism3 has for it, which tells a link
+ *  Prism3 added late from an edit (#6175), and the sizes kept for the components that nest them. */
+export type SizesLeftOut = { off: ReadonlyMap<string, AnatomyPlan>; keptFor?: Record<string, string[]> };
 /** `plans` are the brand's own; `null` when the setting takes nothing from this def. */
 export const sizesLeftOut = async (def: ComponentDef, plan: SizePlan | null, plans: readonly AnatomyPlan[], tick?: () => Promise<void>): Promise<SizesLeftOut | null> => {
   const all = (def.variants as Record<string, readonly unknown[] | undefined>).size;
   if (!plan || !all || (plan.kept[def.id]?.length === all.length && !plan.nestedOnly[def.id])) return null;
-  const off = new Set<string>();
-  for (const p of figmaAnatomyMembers(def, { swapTarget: SWAP_TARGET })) { off.add(coordKey(planComponentName(p))!); await tick?.(); }
+  const off = new Map<string, AnatomyPlan>();
+  for (const p of figmaAnatomyMembers(def, { swapTarget: SWAP_TARGET })) { off.set(coordKey(planComponentName(p))!, p); await tick?.(); }
   for (const p of plans) off.delete(coordKey(planComponentName(p))!);
   return off.size ? { off, ...(plan.keptFor[def.id] ? { keptFor: plan.keptFor[def.id] } : {}) } : null;
 };
@@ -130,8 +131,8 @@ const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`
 export const notOurs = (name: string): string => `“${name}” isn’t one Prism3 built, or its name can’t be read`;
 /** DRAFT wording, pre-approved on #5556. */
 export const SIZES_COPY = {
-  due: (k: number): string => `${k} to be removed by the Sizes setting`,
-  kept: (k: number): string => `${k} turned off and kept`,
+  due: (k: number | string): string => `${k} to be removed by the Sizes setting`,
+  kept: (k: number | string): string => `${k} turned off and kept`,
   done: (k: number): string => `${k} removed by the Sizes setting`,
   left: (k: number): string => `${k} turned off and left in the file`,
   otherFiles: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',

@@ -292,8 +292,6 @@
           "icon-button-destructive",
           "icon-button-neutral",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "toggle-button",
           "toggle-icon-button",
           "field-label",
@@ -306,6 +304,8 @@
           "radio-control",
           "radio-row",
           "radio-group",
+          "choice-tile",
+          "choice-tile-group",
           "switch-control",
           "switch-row",
           "select",
@@ -336,6 +336,7 @@
           "progress",
           "search-field",
           "card-number-field",
+          "number-input",
           "banner",
           "toast",
           "_breadcrumb-separator",
@@ -548,7 +549,7 @@
       "status": "shipped",
       "column": "outputs",
       "parent": "figma-file",
-      "purpose": "Tables drawn onto the file's token pages for color, dimensions, border widths, opacity, font variables, and text, effect and gradient styles. Each specimen is bound to the variable it shows, so it repaints when a value changes. Motion, grid and breakpoint tables are specified, not built.",
+      "purpose": "Sheets drawn onto the file's token pages for color, type, space, shape and depth, motion and grids, and for the primitives behind them. Each sample is bound to the variable or style it shows, so it repaints when a value changes.",
       "inputs": [
         "The plugin's Build style guides page",
         "The agent link's style-guide command"
@@ -558,7 +559,7 @@
       ],
       "sources": [
         "apps/plugin/src/style-guide.ts",
-        "apps/plugin/src/style-guide-cells.ts",
+        "apps/plugin/src/style-guide-sheet.ts",
         "apps/studio/src/shell/style-guides.ts"
       ],
       "docs": "docs/45-style-guide-generator.md"
@@ -1221,11 +1222,12 @@
       "group": "Set the brand",
       "lanes": {
         "figma": {
-          "status": "planned",
-          "via": "The plugin carries the file facts scan, and the engine proposes a brand from its report (#2075). Where the panel offers it is not yet decided",
+          "status": "shipped",
+          "via": "Start, From this Figma file: it reads the selection or the page and suggests a brand to confirm",
           "sources": [
             "apps/plugin/src/file-facts-figma.ts",
-            "packages/engine/file-seed.ts"
+            "packages/engine/file-seed.ts",
+            "apps/studio/src/shell/start-area.ts"
           ],
           "messages": [
             "scan-file",
@@ -1379,17 +1381,17 @@
       "group": "Generate and check",
       "lanes": {
         "web": {
-          "status": "shipped",
-          "via": "Inspect, Decisions log",
+          "status": "partial",
+          "via": "Two of its notes, beside the lever each comes from: a color outside the sRGB gamut, and a danger hue the engine chose",
           "sources": [
-            "apps/studio/src/shell/pages.ts"
+            "apps/studio/src/state/engine-warnings.ts"
           ]
         },
         "figma": {
-          "status": "shipped",
-          "via": "Inspect, Decisions log",
+          "status": "partial",
+          "via": "Two of its notes, beside the lever each comes from: a color outside the sRGB gamut, and a danger hue the engine chose",
           "sources": [
-            "apps/studio/src/shell/pages.ts"
+            "apps/studio/src/state/engine-warnings.ts"
           ]
         },
         "agent": {
@@ -1929,7 +1931,7 @@
         },
         "agent": {
           "status": "shipped",
-          "via": "panels-clean: confirm false counts, true removes the panels that still hold what was drawn",
+          "via": "panels-clean: confirm false counts, true removes the usage panels, specs or style-guide tables that still hold what was drawn",
           "sources": [
             "apps/plugin/src/agent-protocol.ts"
           ],

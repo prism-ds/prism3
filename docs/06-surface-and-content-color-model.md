@@ -86,7 +86,7 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 | `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
-| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray one lighter than 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
+| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a tinted one lighter than neutral 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
 
 Tonal **in both modes** — surfaces step in tone; **shadow is additive** for things
 that genuinely float (a dialog = a foreground surface + `shadow.lg`), not the sole
@@ -342,6 +342,29 @@ step, 950, where no shadow shows on the page.
 - **A brand's own colors win.** An override of `foreground.raised` stays, and one of the card still carries the panel.
   Either one turns the lift off in that mode, grays and edges included, so the brand keeps every color it had.
 
+#### Decided (2026-12-24, #5976): a light page can use any palette the brand has, with white cards above it
+
+The owner's decision of 2026-12-24, in place of an `off-white` option (Q-P4.7 to .10, withdrawn before it shipped). The gray
+steps lose their tint toward white and start far apart, so a page at 050 was a mid gray with a darker card on it.
+
+- **The page.** `surfaces.light.base` takes `{ palette, step }`, as the inverse section does: any palette but a status one. A brand that
+  wants an exact page adds a palette from its own grays, pins the lightest ones, and names a step. No new color names.
+- **How light.** The step is 90% light or more. There every contrast check holds, whatever the palette's hue and strength;
+  under it the slider's track is the first to miss. A darker step is refused, and the message names the darkest that works.
+- **Its two quieter tiers** are the next steps down that palette that a person can tell apart. A brand's pinned grays can sit
+  close together, so a step that looks like the one before is passed over. Either tier can be set, on any palette.
+- **Above it.** Cards are white, and so are dialogs and menus by default. The second and
+  third surfaces are both the page's third tier, so a skeleton and the tracks of progress, a segmented control and a switch show on
+  the page and on a card. Harbor's page is 1.06:1 from its card, so the card's border and
+  shadow carry it. The divider never falls under its 1.4:1 target here.
+- **High contrast light** is what a white page gives, floor included.
+- **A brand's own colors win:** its tiers, card, dialog, divider and status colors, as on any page.
+- **Dark stays on the grays.** A dark page's cards, panel and gray buttons are steps of the gray ramp, so naming another palette
+  there needs its own design. It is refused in words.
+- **A gray page by number keeps its gray cards.** `base: 50` is unchanged, and so is the neutral palette by name.
+- **An added brand** brings the palette its page or inverse section is on, though the file has none by that name.
+- **Harbor**, whose brief asks for a warm off-white, has a warm gray palette, `sand`, for its page.
+
 #### Decided (2026-12-23, #5976): on a gray light page, quiet status backgrounds are the status color at 10%
 
 Owner decisions Q-R10.7 B and Q-BL3.1 A. They took the first ramp step past the page, so the darker the page, the more
@@ -354,6 +377,35 @@ vivid they were: mint, orange, pink and sky banners on a page at 100.
   high contrast light, whose page is white, does too (#6023).
 - **Every ink keeps its limit** on the blend over the page, its second tier, a card and a dialog, so some step darker.
 - **A brand's own colors win.** An override of the background stays solid, and one of the solid fill carries the wash.
+
+## 6c. Brand ramps hold their color strength (2026-12-23, #5976)
+
+#### Decided (2026-12-23, #5976): a brand ramp holds its brand color's strength, step for step at the same lightness
+
+Review 10 on #5976 found that the step a button needs is dull. A ramp's color strength peaked at the brand color
+and fell away from it, so a pastel rose's light button was gray-mauve and a navy's dark button was slate.
+
+- **The rule (owner Q-R10.1, Q-BL1 C).** The primary ramp and each added brand color's ramp hold the brand color's
+  own chroma through the middle of the ramp, lifted by the square root of how much more chroma sRGB shows at that
+  step than at the brand color's lightness, and capped at three times the brand color's chroma and at the gamut.
+- **The ends stay quiet.** The hold fades out between OKLCH lightness 0.60 and 0.93 toward white, and between 0.32
+  and 0.16 toward black, so the lightest steps, which quiet backgrounds use, are the arc's.
+- **Lightness does not move.** Each unpinned step is solved to the luminance the arc gives it, so every contrast
+  ratio a mode measures holds and the modes pick the steps they picked before. The brand color's step is exact.
+  The emitted hex is then matched to the arc step's hex, within one unit a channel, and what rounding leaves goes
+  the safe way: a step lighter than 500 is never darker than the arc's, and a step darker than 500 never lighter.
+- **One hue per ramp (Q-BL2 A).** A yellow's darker steps stay on the yellow's hue. A color already at the edge of
+  sRGB, such as a neon's darker steps, has no strength left to hold and does not move.
+- **Not held:** the gray ramp, pinned or not, the success, warning and info ramps, and the reference brand's
+  measured ramps. A red brand's danger color is a copy of its own ramp, so it holds with it. An extra
+  pinned color is still checked against the arc, so no pin is newly refused or newly accepted.
+- **Keeping the ramp as it was (Q-BL3 B).** `rampStrength: classic` in the brand input builds the ramps as they
+  were, value for value. `held` is the default. The owner chose the name (2026-12-23).
+  It is not a lever. The reference redesign seed sets `classic`.
+- **Deep brands in dark (Q-R10.3 B)** follow from the rule: the same step, from the richer ramp.
+
+Measured on 214 brands in light, dark and both high contrast modes before the build: no contrast check that
+passed failed, and no floor changed. Pictures and numbers: #5976, "Brand look, part 1".
 
 ## 7. Engine impact
 

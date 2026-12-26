@@ -118,14 +118,17 @@ Two smaller traps worth inheriting rather than rediscovering:
   (`src/domains/brand.ts`). Light is always generated. Dark, High contrast light, High contrast
   dark and Wireframe are each a checkbox, and the brand can add custom modes. The checked modes
   set the preview's mode selector (`MODE_ROWS`, `src/state/brand-input.ts`).
-- ✅ **Export**, a rail area since #2909, offers **Design tokens**, **Brand brief** (the
+- ✅ **Export**, a rail area since #2909, is one list (#5484 Q-EX1 A): a card for each reader and a row for
+  each download. **shadcn/ui theme**, **Tailwind theme** and **Token files** are for a developer; then **Brand brief** (the
   `design.md`, which imports back into Studio) and **Component specs** (`src/export-settings.ts`).
-  The last downloads `<brand>.component-contracts.json`, the brand's component contracts (#1325), the same
-  file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
-  separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
-  While a file is being made the button reads "Preparing…", and one that can't be made says so in the page's foot, with
+  The last downloads `<brand>.component-contracts.json` (the brand's component
+  contracts, #1325) and the Specs projection. The web Studio builds them from a
+  separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429). Start's
+  review (`dist/start-review.js`) and Theme's Motion page (`dist/motion.js`) are fetched once the page is idle (#4869):
+  `on-demand.mjs` says how a page leaves `main.js`.
+  While a file is being made the button reads "Preparing…", and one that can't be made says so on its row, with
   Try again (`src/state/export-run.ts`, #5913).
-  Design tokens are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
+  Token files are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
   `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`, and since #5790 the
   overlays a media query applies: `<brand>.reduced-motion.media.tokens.json` and
   `<brand>.mobile.media.tokens.json`, with one per mode whose phone sizes differ. *Include build metadata*,
@@ -137,8 +140,10 @@ Two smaller traps worth inheriting rather than rediscovering:
 - ✅ **Work kept when the plugin closes** (`src/state/kept-work.ts`, Q5976.4.5): the plugin's side of the same promise.
   `main.ts` sends unsaved edits, a pasted brief and a review's choices to `apps/plugin/src/kept-edits.ts` as the person
   works, and the strip offers them the next time the file is opened. The web build drops this code (`PRISM3_HOST`).
-- ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
-  refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
+- **An import is checked setting by setting** (#6059): `validateDesignMd` (`src/state/start-input.ts`) asks the
+  engine's `assertBrandSettings` first, so a setting Prism3 doesn't have, or one holding what it doesn't take, is
+  refused with its line. The CLI's schema check reads its schema from disk; `test.ts`'s `brand settings` arm holds
+  the two together. A stored brand isn't asked for unknown names, so one from a later build still opens.
 
 ## Deploy
 
@@ -231,7 +236,7 @@ Install a brand's theme into a shadcn/ui project:
 npx shadcn add https://prism3-ds.vercel.app/r/<brand>.json
 ```
 
-That URL serves the hosted brands. For a brand of your own, choose Export, then Design tokens, and set **Format** to
+That URL serves the hosted brands. For a brand of your own, choose Export, then Download on
 **shadcn/ui theme**: it downloads the same two files the registry and `out/shadcn/` hold, `<brand>.shadcn.css` and
 `<brand>.shadcn.registry-item.json`, in `<brand>.shadcn.zip`. **Tailwind theme** downloads `<brand>.tailwind.theme.css`. Unpack the ZIP and install the registry item with `npx shadcn add ./<brand>.shadcn.registry-item.json`.
 The command line writes them with `cli.ts <brief> --out <dir> --shadcn --tailwind`, and the MCP's `export_theme` with
@@ -249,6 +254,11 @@ surface.
 In light, set `data-theme="light"` (or remove both), so the token CSS doesn't follow a dark system.
 A page that sets neither gets dark tokens and light components on a dark system.
 
+**A brand with no Dark mode** gets a theme with light colors only, and a comment in the file says so. With `.dark` on, a project
+shows whatever dark colors it already has. In a project with shadcn/ui's own, one pair is weak: `text-destructive-foreground` on
+`bg-destructive` is 2.88:1, because shadcn/ui's dark colors don't set `--destructive-foreground` and the brand's light one shows.
+Prism3 writes no dark color for such a brand. Set that text color in your own `.dark` block, or turn on Dark in the brand.
+
 The Tailwind theme points Tailwind's own `dark:` classes at the same `.dark` class, as a shadcn/ui project's stylesheet does, so the
 theme's colors and your `dark:` classes switch together. Without it Tailwind follows the system setting. To follow the
 system, set the class from `prefers-color-scheme` before the page paints.
@@ -258,6 +268,29 @@ project from `npx shadcn init` gets **nova** (`base-nova` or `radix-nova`, by co
 `new-york` (`new-york-v4` in shadcn's registry). The colors and the rules below work in both, and each number says which
 style it was measured in: shadcn CLI 4.24.1, Tailwind 4.3.5, 2026-12-23. `packages/engine/schema/shadcn-classes.json` holds
 the classes of both, and `lint-shadcn-contrast` measures them on every run.
+
+**A second brand.** In a file with more than one brand, such as Prism3 with Brand B, both files also switch brand. Set
+`data-brand` on any element, and put `.dark` above it, on it or inside it:
+
+```html
+<html data-brand="prism3">
+  <section data-brand="brand-b">        <!-- Brand B, light -->
+    <aside class="dark">…</aside>       <!-- Brand B, dark -->
+  </section>
+</html>
+```
+
+An element takes its nearest brand. The class names don't change: where two brands differ in a radius, font or easing,
+the utility reads a variable, such as `--radius-md-value`. As in any shadcn/ui theme, a light section inside a dark one
+isn't possible, and there is no high contrast. The token CSS has both ([Brand and color mode](../../packages/tokens/README.md#using-the-package)). On a page
+that uses both files, one `data-brand` drives both. Two things to do in a branded section, as in any nested theme:
+
+- Give it `bg-background text-foreground font-sans`. Until then its plain text keeps the page's color and font.
+- Set `data-brand` on a menu, dialog or tooltip opened from it. shadcn/ui draws those at the end of `<body>`, outside the
+  section, so they take the page's brand.
+
+It needs a browser with `@scope`: Chrome and Edge 118, Safari 17.4,
+Firefox 146.
 
 **Sizes.** The theme carries color, radius and font. Stock shadcn/ui components keep their own sizes, which differ
 from the Prism3 spec. Measured at a 16px root, against the hosted brands' medium size:

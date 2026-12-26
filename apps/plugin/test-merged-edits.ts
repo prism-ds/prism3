@@ -12,7 +12,7 @@
  * Mutations this fails by name:
  *   · `ownWork` always null (no edit is seen, as before) → `keep/check`, `keep/kept`, `keep/instance`;
  *   · the read of a variant with no record dropped (`!m.baseline`) → `held/no record`;
- *   · `theirs` dropped → `description/kept`; `attachedTo` always false → `attached/kept`; a style's own underline read as an
+ *   · `theirs` dropped → `description/kept`; `setByHand` dropped from it → `attached/kept`; a style's own underline read as an
  *     edit → `attached/style's underline`;
  *   · `cantTell` dropped from `ownWork` → `held/accepted`, `old links/kept`; its `reactions` part alone → `old links/kept`;
  *   · `unlikeTwin` always empty → `accepted earlier/kept`;
@@ -20,7 +20,7 @@
  *   · `face` not compared → `overwrite/edited since`; left out of the preview hash → `overwrite/noted since`;
  *   · the record read without the links Prism3 added since (`linkedLate`), at the check or before the write → `late links/merged`;
  *   · its measures and nested parts left in `faceMark` → `overwrite/redrawn since`;
- *   · `faceOf` without the fields `attachedTo` reads → `during/attached`;
+ *   · `faceOf` without `HAND_FIELDS` → `during/attached`;
  *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
  *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
  *   · the second `ownIfChanged` dropped → `during/kept`;
@@ -31,6 +31,10 @@
  *   · a part an upgraded record couldn't prove always a doubt (`same` dropped) → `upgraded/merged`;
  *   · `setInside` always empty → `inside/bold`, `inside/color`; its values not compared → `inside/color`;
  *   · an edit on the variant that stays read as this one's (`there`) → `stays edited/merged`; `other` not read → `stays edited/nested`;
+ *   · the medium one's edit taken as the whole reason the two differ (`builtWith` always true) → `accepted earlier, both edited/kept`;
+ *     always false → `accepted earlier, both edited/merged`; without the field digest → the same, for the corner radius;
+ *   · the run's own check not asked about an `other` part (`changedInRun`), or `retypedSince` dropped → `during/nested`;
+ *   · a throw after the move not caught where it left something out → `stopped/named`; `moveOut` stopping at a refused name → `moved/unnamed`;
  *   · a color with no variable not told from one with (`drawn`) → `inside/recolored`;
  *   · an unsure variant not holding its set → `held/…`;
  *   · an instance that stays still carried (`keptOn` not read) → `kept/label line`;
@@ -288,10 +292,11 @@ console.log('what an as-built record can not show');
   const SET: [string, 'root' | 'text' | 'both', (n: any) => unknown][] = [
     ['an annotation', 'both', (n) => { n.annotations = [{ label: 'Ask first' }]; }], ['an export setting', 'both', (n) => { n.exportSettings = [{ format: 'PNG' }]; }],
     ['a layout guide', 'root', (n) => { n.layoutGrids = [{ pattern: 'GRID', sectionSize: 8 }]; }], ['a link', 'text', (n) => { n.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
-    ['an underline', 'text', (n) => { n.textDecoration = 'UNDERLINE'; }], ['a dev status', 'root', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a mask', 'text', (n) => { n.isMask = true; }],
+    ['an underline', 'text', (n) => { n.textDecoration = 'UNDERLINE'; n.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'TEXT_DECORATION' }] }]; }], ['a dev status', 'root', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a mask', 'text', (n) => { n.isMask = true; }],
     ['a rotation', 'both', (n) => { n.rotation = 5; }], ['a blend mode', 'both', (n) => { n.blendMode = 'MULTIPLY'; }], ['a prototype link inside', 'text', (n) => n.setReactionsAsync(LINK)],
     ['a lock', 'both', (n) => { n.locked = true; }], ['dashes', 'root', (n) => { n.dashPattern = [4, 4]; }], ['corner smoothing', 'root', (n) => { n.cornerSmoothing = 0.6; }],
     ['a pinned mode', 'root', (n) => { n.explicitVariableModes = { 'C:1': '1:0' }; }], ['motion', 'root', (n) => { n.animationStyles = [{ id: 'A:1' }]; }], ['a color style', 'root', (n) => { n.fillStyleId = 'S:1'; }],
+    ['a stroke cap', 'root', (n) => { n.strokeCap = 'ROUND'; }], ['which layer is in front', 'root', (n) => { n.itemReverseZIndex = true; }],
     ['truncation', 'text', (n) => { n.textTruncation = 'ENDING'; }], ['bold over the style', 'text', (n) => { n.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }],
   ];
   const lost: string[] = [];
@@ -303,7 +308,7 @@ console.log('what an as-built record can not show');
     const { check } = await run('keep'); runs++;
     if (!here(small) || check?.sets?.[0]?.handEdited !== 1) lost.push(`${name}${inside ? ' on a layer' : ''}`);
   }
-  ok(runs === 23 && !lost.length, `attached/kept: each of ${runs} keeps the variant and is counted (lost: ${lost.join(', ') || 'none'})`);
+  ok(runs === 25 && !lost.length, `attached/kept: each of ${runs} keeps the variant and is counted (lost: ${lost.join(', ') || 'none'})`);
 }
 {
   // Figma reads a text style's underline off every layer that uses it, as Link's variants do.
@@ -543,6 +548,66 @@ console.log('an edit on the variant that stays');
     out.push(small.removed ? 'merged' : setOf().children.includes(small) ? 'left in the set' : 'moved out');
   }
   ok(out.join('; ') === 'merged; left in the set', `stays edited/nested: an edit in the medium one's nested Link never moves the untouched small one out: it merges, or, once an earlier run has redrawn both, the set is left (${out.join('; ')})`);
+}
+
+{
+  // Accepted before #5862, so the small one's record holds its red as built, and then the medium one edited too.
+  const BLUE = { ...RED, color: { r: 0, g: 0, b: 1 } };
+  // A record as #5266 found them: no digest of each field, so only a layer's whole hash can answer.
+  const dated = (m: any): void => { const { fields: _f, fv: _v, ...b } = JSON.parse(m.getSharedPluginData('prism3', 'memberAsBuilt')); m.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify(b)); };
+  const EDITS: [string, (m: any) => void][] = [['half opacity', (m) => { m.opacity = 0.5; }], ['blue', (m) => { m.fills = [BLUE]; }], ['half opacity and a corner radius', (m) => { m.opacity = 0.5; m.cornerRadius = 21; }]];
+  const lost: string[] = [], held: string[] = [];
+  for (const [name, edit] of EDITS) for (const old of [false, true]) for (const accepted of [true, false]) {
+    if (old && !accepted && name.includes('radius')) continue; // no digest, and its whole hash moved: held, as `lost` has it
+    const { member, placed } = await fresh();
+    const small = member(SMALL), med = member(MED), row = `${name}${old ? ', an old record' : ''}`;
+    if (accepted) { red(small); await writeBaseline(small); }
+    if (old) { dated(small); dated(med); }
+    edit(med);
+    const { check, lines } = await run('keep');
+    if (!accepted) { if (small.removed !== true) held.push(row); continue; }
+    if (small.removed || !isRed(small) || placed.mainComponent !== small || !String(check?.sets?.[0]?.rebuilds).includes(SMALL) || !lines.some((l) => l.includes(SMALL))) lost.push(row);
+  }
+  ok(!lost.length, `accepted earlier, both edited/kept: a red accepted with no mark is never merged away because the medium one was edited too, and the check and the result name it (lost: ${lost.join('; ') || 'none'})`);
+  ok(!held.length, `accepted earlier, both edited/merged: with nothing on the small one, the same edits on the medium one still leave it to merge (kept: ${held.join('; ') || 'none'})`);
+}
+{
+  // The medium one's nested Link edited before the check, and the small one's while the version saves.
+  const prop = (m: any, name: string, value: unknown): void => { const l = below(m).find((n) => n.name === 'link') as any; l.setProperties({ [Object.keys(l.componentProperties).find((k) => k.startsWith(name))!]: value }); };
+  const says = (m: any): string => JSON.stringify((below(m).find((n) => n.name === 'link') as any).componentProperties);
+  const out: string[] = [];
+  for (const how of ['keep', 'overwrite']) {
+    const { nav } = await chain();
+    const small = nav(SMALL);
+    prop(nav(MED), 'trailing icon', true);
+    if (how === 'overwrite') red(small);
+    onSave = () => prop(small, 'label', 'Typed by me');
+    const { lines } = await runOf(CHAIN, how);
+    out.push(here(small) && says(small).includes('Typed by me') && lines.some((l) => l.includes(`"${small.name}"`)) ? 'kept' : 'lost');
+  }
+  ok(out.join() === 'kept,kept', `during/nested: a label typed in its nested Link once the run began is kept and named, with the medium one's Link edited too, and with Overwrite where the check listed another edit on it (${out.join()})`);
+}
+
+console.log('a run that stops after the move, and the next one');
+{
+  const { member, placed } = await fresh();
+  const small = member(SMALL), med = member(MED), was = med.name; red(small);
+  let refuse = true;
+  Object.defineProperty(med, 'name', { configurable: true, get: () => was, set: () => { if (refuse) throw new Error('in set_name: the host refused'); } });
+  const { res, lines } = await run('keep');
+  ok(String(res?.headline).includes('stopped') && here(small) && isRed(small) && placed.mainComponent === small && lines.some((l) => l.includes('moved out of the set and kept') && l.includes(`"${small.name}"`)),
+    `stopped/named: where Figma refuses a write after the move, the result still names the variant that left (${res?.headline}; ${lines.find((l) => l.includes('moved out'))})`);
+  refuse = false;
+  Object.defineProperty(med, 'name', { configurable: true, writable: true, enumerable: true, value: was });
+  const name = small.name, again = await run('overwrite');
+  ok(wrote(again.res) && here(small) && isRed(small) && small.name === name && placed.mainComponent === small && clean(), `stopped/next run: the next run finishes the set and leaves that variant alone, even with Overwrite (${again.res?.headline}; ${inSet().length})`);
+}
+{
+  const { member } = await fresh();
+  const small = member(SMALL); red(small);
+  Object.defineProperty(small, 'name', { configurable: true, get: () => SMALL, set: () => { throw new Error('in set_name: the host refused'); } });
+  const { lines } = await run('keep');
+  ok(here(small) && isRed(small) && !small.getSharedPluginData('prism3', 'memberStamp') && clean() && lines.some((l) => l.includes('moved out of the set and kept') && l.includes(`"${SMALL}"`)), `moved/unnamed: where Figma refuses its new name, it is still out, kept and named as it is (${lines.find((l) => l.includes('moved out'))})`);
 }
 
 console.log('a variant nothing can check');

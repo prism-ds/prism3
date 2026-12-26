@@ -4,8 +4,9 @@
  * WHAT IT SHOWS: the family in focus (call 9 A, note 1: previews sit with their component). The list and the action
  * bar are the levers pane's (`domains/components.ts`); this pane shows what a row holds:
  *   · its head: the family's label, its set count and members, its category and the page a build places it on (idea 12);
- *   · its preview, where the engine draws one: the Button specimen for Buttons, small, medium and large, each at its
- *     minimum width and widened with icons, in the brand's action colors on its page (#2049);
+ *   · its preview: the Button specimen for Buttons, small, medium and large, each at its minimum width and widened with
+ *     icons, in the brand's action colors on its page (#2049); for every other family, in the plugin, its pictures: one set
+ *     at rest, its states, and a switch for its sets and the brand's modes (#5484, `preview/component-preview.ts`);
  *   · its sets: each one's summary, members, what it contains, its spacing at the brand's density and how its last build
  *     in this session went (G9), in the approved set view's own words (`setsView`).
  * With nothing focused, it shows Buttons, the one family with a preview (the wireframe's own default).
@@ -35,6 +36,8 @@ import type { PageLends } from './brand';
 import { buttonLayoutSection, type ButtonLayoutCopy } from './sections/index';
 import { SG_SURFACES, el, ground, oppositeOf, palSection, sgContext, type SgRole } from './sections/kit';
 import { setsView, SETS_COPY } from './sections/component-sets';
+import { mountPictureValues } from './picture';
+import { componentPreview } from './component-preview';
 
 /** The button specimen's row label (DRAFT, S8.2). */
 export const BUTTON_PREVIEW_COPY: ButtonLayoutCopy = {
@@ -94,8 +97,10 @@ const familyDetail = (row: GroupRow, o: { catalog: Catalog; plugin: boolean; len
   const meta = `${row.family ? `${GROUPS_COPY.sets(row.ids.length)} · ` : ''}${GROUPS_COPY.members(total, unit)}${cat ? ` · ${cat[0].toUpperCase()}${cat.slice(1)}` : ''}`;
   head.append(hook(h('p', 'p3-sub', meta), 'components-detail-meta'));
   if (row.page) head.append(hook(h('p', 'p3-sub p3-cp-where', GROUPS_COPY.page(row.page)), 'components-detail-page'));
+  // Buttons shows its specimen alone, as it did before the other families had pictures (Q-PIC3, the owner's, #6586).
+  const seen = PRISM3_HOST === 'figma' && row.page !== PREVIEW_DEFAULT_PAGE ? componentPreview(o.catalog, row) : null;
   const secs: HTMLElement[] = [];
-  // The preview, where the engine draws one (only Buttons today). Its options are the list's (see the header).
+  // The Button specimen. Its options are the list's (see the header).
   if (row.page === PREVIEW_DEFAULT_PAGE) {
     const button = palSection(DETAIL_COPY.preview, '');
     button.append(buttonLayoutSection(buttonLayout(), theme, c, { shape: brandControlShape(), modes: theme.modes, copy: BUTTON_PREVIEW_COPY }));
@@ -130,7 +135,7 @@ const familyDetail = (row: GroupRow, o: { catalog: Catalog; plugin: boolean; len
   secs.push(sets);
   // Q24: each section's container on the levers panel's gray, as the other previews' are.
   for (const s of secs) s.classList.add('p3-sgsec');
-  card.replaceChildren(head, ...secs.map((s) => ground(c, s, SG_SURFACES[0])));
+  card.replaceChildren(head, ...(seen ? [seen] : []), ...secs.map((s) => ground(c, s, SG_SURFACES[0])));
   return card;
 };
 
@@ -140,6 +145,7 @@ export const mountComponentsPreview = (hostEl: HTMLElement, cleanups: (() => voi
   const plugin = false;
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'components-preview');
   hostEl.replaceChildren(stack);
+  if (PRISM3_HOST === 'figma') mountPictureValues(cleanups);
   let shown: string | null = null;
   const paint = (): void => {
     const catalog = componentCatalog();

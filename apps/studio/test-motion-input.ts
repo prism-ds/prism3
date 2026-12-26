@@ -29,6 +29,7 @@ import * as M from './src/state/motion-input';
 import { motionBeforeInput, motionDefaultInput } from './src/state/motion-default';
 import * as T from './src/state/track-input';
 import * as C from './src/state/curve-input';
+import * as F from './src/state/feel-input';
 import { readFileSync } from 'node:fs';
 import { validateDesignMd } from './src/state/start-input';
 import { toDesignMd } from '@prism3/engine';
@@ -124,6 +125,55 @@ console.log("\n#5484 4b. Compare's Before: the brand as it is, with the motion i
   const plain = motionBeforeInput(now, { name: 'Before fixture' } as unknown as BrandInput);
   ok(!('motionPersonality' in plain) && JSON.stringify(plain.modeLevers) === '{"dark":{"shadow":{"softness":0.2}}}',
     `#5484 a brand that opened with no motion levers has a Before with none (${JSON.stringify(plain)})`);
+}
+
+console.log('\n#5484 4c. Feel: a named set, and the brand\'s own mix kept one press away (Q-MO2 A)');
+{
+  const mp = () => (store.brandState as BrandInput).motionPersonality;
+  const setMp = (v: unknown): void => store.setPath(store.brandState, 'motionPersonality', v);
+  load('harbor');
+  // Start from a brand with no motion of its own, whatever the example sets.
+  setMp(undefined);
+  const bare = JSON.stringify(store.brandState);
+  ok(F.feelNow() === 'balanced' && !F.hasMix() && F.ownMotionValues() === 0, `#5484 a brand with no motion levers reads Balanced, with no Custom offered (${F.feelNow()})`);
+  F.setFeel('lively');
+  ok(JSON.stringify(mp()) === '{"easingRoles":{"default":"expressive"},"presets":{"move":{"easing":"spring.bouncy"}}}' && F.feelNow() === 'lively' && compiles() === '',
+    `#5484 Lively writes one role curve and move's spring, and the engine takes it (${JSON.stringify(mp())})`);
+  ok(!F.presetIsOwn('move') && F.ownMotionValues() === 0, '#5484 the move Lively writes is Lively\'s: it never counts as the brand\'s own value');
+  F.setFeel('calm');
+  ok(JSON.stringify(mp()) === '{"easingRoles":{"default":"calm","emphasized":"standard"}}' && !F.hasMix(), `#5484 Calm replaces it whole, and a feel left for a feel keeps no mix (${JSON.stringify(mp())})`);
+  F.setFeel('balanced');
+  ok(JSON.stringify(store.brandState) === bare, '#5484 back on Balanced the brand is the one it was, byte for byte');
+
+  // A mix, with values of the brand's own beside it: a tempo, a preset, a curve and a track.
+  const mix = { tempo: 'relaxed', easingRoles: { enter: 'glide', exit: 'calm' }, curves: { glide: [0.1, 0.6, 0.2, 1] }, presets: { pop: { delay: 'delay.show' }, move: { easing: 'spring.bouncy' } },
+    patterns: { 'dialog/enter': { 'panel.transform': { scale: 0.9 } } } };
+  setMp(structuredClone(mix));
+  ok(F.feelNow() === 'custom' && F.hasMix() && F.ownMotionValues() === 3, `#5484 curves that match no named set read as Custom, beside 3 values of the brand's own (${F.feelNow()}, ${F.ownMotionValues()})`);
+  F.setFeel('calm');
+  ok(canon(mp()) === canon({ ...mix, easingRoles: { default: 'calm', emphasized: 'standard' }, presets: { pop: { delay: 'delay.show' } } }) && F.hasMix(),
+    `#5484 a feel over a mix leaves the tempo, the brand's preset, curve and track as they are, and keeps the mix (${JSON.stringify(mp())})`);
+  // A value edited while on the feel is not undone by going back to Custom.
+  setMp({ ...mp(), tempo: 'snappy' });
+  F.setFeel('lively');
+  F.setFeel('custom');
+  ok(canon(mp()) === canon({ ...mix, tempo: 'snappy' }), `#5484 Custom puts the mix back whole, after two feels, and keeps the speed set since (${JSON.stringify(mp())})`);
+  ok(compiles() === '', '#5484 the engine takes the mix put back');
+
+  // A move the brand set itself is never a feel's.
+  setMp({ presets: { move: { easing: 'spring.gentle' } } });
+  F.setFeel('lively');
+  ok(JSON.stringify(mp()) === '{"presets":{"move":{"easing":"spring.gentle"}},"easingRoles":{"default":"expressive"}}' && F.presetIsOwn('move') && F.ownMotionValues() === 1,
+    `#5484 a move the brand set itself stays its own under every feel (${JSON.stringify(mp())})`);
+  // Lively's spring on `move` with none of Lively's curves (from the review of #6362): a mix, and the preset is the brand's to reset.
+  setMp({ presets: { move: { easing: 'spring.bouncy' } } });
+  const mixed = [F.feelNow(), F.presetIsOwn('move')];
+  F.setFeel('lively');
+  ok(JSON.stringify([mixed, F.feelNow(), F.presetIsOwn('move')]) === '[["custom",true],"lively",false]', `#5484 a bouncy move with no feel is the brand's own to reset, and is Lively's once Lively is picked (${JSON.stringify([mixed, F.feelNow(), F.presetIsOwn('move')])})`);
+  // The mix belongs to the load it was made in.
+  load('harbor');
+  setMp(undefined);
+  ok(!F.hasMix(), '#5484 a brand loaded afresh has no mix kept from the brand before it');
 }
 
 console.log('\n#4571 5. Track overrides, one element of one pattern (PR 5, §4.3)');

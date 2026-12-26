@@ -38,7 +38,9 @@ export type Kept = 'all' | 'no-review' | 'none';
 
 export const KEEP_DAYS = 30;
 export const KEEP_BYTES = 1_000_000;
-export const KEPT_PREFIX = 'prism3:kept-edits:';
+export const EDITS_PREFIX = 'prism3:kept-edits:';
+/** #5563: Remap's matches that were never applied, kept by the same rules under their own keys (`state/remap-left.ts` in Studio). */
+export const REMAP_PREFIX = 'prism3:remap-left:';
 const DAY = 86_400_000;
 
 const entryOf = (v: unknown): Entry | null => (!!v && typeof v === 'object' && Number.isFinite((v as Entry).at) && typeof (v as Entry).file === 'string' ? v as Entry : null);
@@ -55,7 +57,7 @@ export type KeptEdits = {
   readonly keep: (own: Readonly<Record<string, unknown>>, gone: readonly string[]) => Promise<Kept>;
 };
 
-export const createKeptEdits = (store: KeptStore, file: { id: () => string | null; name: () => string; now: () => number }, session: string): KeptEdits => {
+export const createKeptEdits = (store: KeptStore, file: { id: () => string | null; name: () => string; now: () => number }, session: string, prefix: string = EDITS_PREFIX): KeptEdits => {
   /** The other sessions' entries, as they were offered. */
   const offered = new Map<string, Entry>();
   const answered = new Set<string>();
@@ -75,15 +77,15 @@ export const createKeptEdits = (store: KeptStore, file: { id: () => string | nul
       if (JSON.stringify(fits).length > KEEP_BYTES) { fits = withoutReview(fits); if (kept === 'all') kept = 'no-review'; }
       const text = JSON.stringify(fits);
       if (text.length > KEEP_BYTES) { kept = 'none'; continue; }
-      if (wrote.get(key) !== text) { await store.setAsync(KEPT_PREFIX + key, fits); wrote.set(key, text); }
+      if (wrote.get(key) !== text) { await store.setAsync(prefix + key, fits); wrote.set(key, text); }
     }
-    for (const key of [...wrote.keys()]) if (!(key in own)) { await store.deleteAsync(KEPT_PREFIX + key); wrote.delete(key); }
+    for (const key of [...wrote.keys()]) if (!(key in own)) { await store.deleteAsync(prefix + key); wrote.delete(key); }
     return kept;
   };
   const answer = async (gone: readonly string[]): Promise<void> => {
     for (const [key, e] of offered) {
       if (gone.includes(key) === answered.has(key)) continue;
-      const at = KEPT_PREFIX + key, there = entryOf(await store.getAsync(at));
+      const at = prefix + key, there = entryOf(await store.getAsync(at));
       if (answered.has(key)) { if (!there || there.at === e.at) await store.setAsync(at, e); answered.delete(key); continue; }
       const here = e.id ? file.name() : file.id();
       if (there?.at === e.at) {
@@ -101,9 +103,9 @@ export const createKeptEdits = (store: KeptStore, file: { id: () => string | nul
       let ok = true;
       /** Once more each, since a storage that is busy answers the second time. */
       const twice = async <T>(f: () => Promise<T>): Promise<T | null> => { try { return await f(); } catch { try { return await f(); } catch { ok = false; return null; } } };
-      for (const at of (await twice(() => store.keysAsync()) ?? []).filter((k) => k.startsWith(KEPT_PREFIX))) {
+      for (const at of (await twice(() => store.keysAsync()) ?? []).filter((k) => k.startsWith(prefix))) {
         const e = entryOf(await twice(() => store.getAsync(at)));
-        const key = at.slice(KEPT_PREFIX.length);
+        const key = at.slice(prefix.length);
         if (!e || key.startsWith(session)) continue;
         // Work past its days goes, whichever file it was made in.
         if (now - e.at >= KEEP_DAYS * DAY) { await twice(() => store.deleteAsync(at)); continue; }

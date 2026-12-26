@@ -20,6 +20,7 @@
  *   · `keepShown` not skipping a removed field, or reading one outside a `try` → `switch/deleted`;
  *   · nested instances written first, or one that already follows written anyway → `switch/follows`;
  *   · an `await` on the run's yield back between the default's edit and the last write (`keepShown` async) → `switch/stopped`;
+ *   · `showing` returning every field it listed, whatever it reads now → `switch/switched meanwhile`;
  *   · Slider's `header` led by `both` again → `variant/new default`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
@@ -150,6 +151,37 @@ console.log('placed instances keep their look when a default moves (#5577)');
   }
   ok(stops >= 3 && defaults.has('false') && lost.length === 0,
     `#5577 switch/stopped: stopped at each of its ${stops} pauses, then run again, all 60 placed fields keep their label (default read ${[...defaults].join(', ')} at the stops; ${lost[0] ?? 'none lost'})`);
+}
+
+/* ── a placed field switched, or the default itself, while the update reads them (#5890, review of #6142) ────── */
+{
+  const now = defOf('search-field');
+  const fp = now.figmaProperties!;
+  const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
+  // The whole set, so that reading it pauses. Two placed fields; the first is switched off at the 1st pause, then the 2nd, and so on.
+  const bad: string[] = [];
+  let before = 0;
+  for (let at = 1; at <= 60; at++) {
+    const w = await world(project(was), project(now));
+    const defs = (): Record<string, { defaultValue?: unknown }> => w.set().componentPropertyDefinitions as Record<string, { defaultValue?: unknown }>;
+    const key = Object.keys(defs()).find((k) => k.split('#')[0] === 'label')!;
+    const names = (w.set().children as Node[]).map((m) => String(m.name));
+    const [off, other] = [w.place(names[0]), w.place(names[0])];
+    const shows = (i: Node): unknown => (i.componentProperties as Record<string, { value: unknown }>)[key]?.value;
+    let n = 0, moved = false;
+    await w.update('search-field', COMPONENT_RENAMES, async () => { if (++n !== at) return; moved = defs()[key]?.defaultValue === false; (off.setProperties as (p: object) => void)({ [key]: false }); });
+    if (n < at || moved) break;
+    before++;
+    if (shows(off) !== false || shows(other) !== true) bad.push(`pause ${at}: the one switched off reads ${String(shows(off))}, the other ${String(shows(other))}`);
+  }
+  // Mutation: the default not compared again after `showing`'s pauses → `switch/deleted property`.
+  const w = await world(project(was), project(now));
+  const key = Object.keys(w.set().componentPropertyDefinitions as object).find((k) => k.split('#')[0] === 'label')!;
+  let n = 0;
+  const { res } = await w.update('search-field', COMPONENT_RENAMES, async () => { if (++n === before) (w.set().deleteComponentProperty as (k: string) => void)(key); });
+  const o = res.outcomes[0];
+  ok(!o?.stopped && !res.failed && !!o?.meanwhile?.properties.includes('label'), `#5890 switch/deleted property: the switch itself deleted at the last of those pauses doesn't stop the set, and the result names it (${o?.stopped ?? res.failed ?? JSON.stringify(o?.meanwhile?.properties)})`);
+  ok(before >= 3 && !bad.length, `#5890 switch/switched meanwhile: a placed field whose label is switched off at each of the ${before} pauses before the default moves stays off, and the other keeps its label (${bad[0] ?? 'none switched back'})`);
 }
 
 /* ── a placed field deleted while the update reads them (#5846 review) ──────────────────────────────────── */

@@ -198,7 +198,8 @@ const topIn = (sc: Element, el: Element): number => {
  *  'start' })` put it, eased as the reveal is. */
 export const scrollToStart = (el: Element): void => {
   const sc = scroller(el);
-  easedScrollTo(sc, topIn(sc, el));
+  // #6328: under the bar, where the bar stays over what scrolls.
+  easedScrollTo(sc, topIn(sc, el) - (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0));
 };
 
 // ── the reveals ───────────────────────────────────────────────────────────────────────────────────

@@ -87,14 +87,15 @@ export type GroupSection = {
  *  Tag holds the sets Tag style draws (`TAG_STYLE_PARTS`, held the same way). Dialog holds the sets Dialog title size
  *  reaches (`DIALOG_TITLE_TYPE_KEYS`, #2958, held the same way). Banner holds the sets Banner style reaches
  *  (`BANNER_STYLE_FILL_KEYS`, #2924, held the same way). Radio holds the Radio family, whose control's dot Radio dot
- *  size sets (#3086; held to the defs that nest `radio-control`). Page navigation holds the row and its item, whose
+ *  size sets (#3086; held to the defs that nest `radio-control`, less Choice tile,
+ *  which is no part of the family: Radio's add box would queue it, #3102). Page navigation holds the row and its item, whose
  *  current page's bar Current page indicator sets (#3345). */
 export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 'tags' | 'dialogs' | 'banners' | 'links' | 'radios' | 'pagenavs'; readonly pages: readonly string[]; readonly ids: readonly string[] }[] = [
   { kind: 'buttons', pages: ['Buttons'], ids: [] },
   // #2888 shipped Search field; Q5 A on #2905 puts it inside Fields, with its own Search options block (#2952).
   // #2428: Code input joins Fields, as the component that nests the cell Field style draws (Q-2789.3 A). Since #2989 (Q656 A)
   // the cell shares the Code input page, so the page's row holds both sets and both are listed here.
-  { kind: 'fields', pages: [], ids: ['code-input', 'code-input-cell', 'card-number-field', 'password-field', 'search-field', 'select', 'text-field', 'textarea'] },
+  { kind: 'fields', pages: [], ids: ['code-input', 'code-input-cell', 'card-number-field', 'number-input', 'password-field', 'search-field', 'select', 'text-field', 'textarea'] },
   // #1739: Tag.Group shares Tag's page, so the page's row holds both sets; Tag style reaches the group through its tags.
   { kind: 'tags', pages: [], ids: ['tag', 'tag-group'] },
   // #2958: Dialog title size's home (Q578: component settings live with their components), built as Tag's is (Q579 A).

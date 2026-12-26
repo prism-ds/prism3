@@ -46,8 +46,26 @@
     },
     "overrides": {
       "type": "object",
-      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist); the schema enforces the object shape. Omit for none (byte-identical).",
-      "additionalProperties": true
+      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist). A role path this brand has no color for is refused by the CLI, the MCP and Studio's import. Omit for none (byte-identical).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "required": [
+            "palette",
+            "step"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "palette": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     "modeAnchors": {
       "type": "object",
@@ -211,7 +229,7 @@
     "roleColors": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Re-base a semantic role on a declared palette (docs/21) — the general form of `actionPalette`. Value = a palette name: a status, 'primary'/'neutral', or a `brandColors` entry. A red brand can reuse its brand red for `danger`, a blue brand its blue for `info`. `brand`/`neutral` cannot be rebased (they define the surface model). Every remapped role re-derives + re-gates on the target ramp; a hue mismatch (a danger that isn't red) is allowed but flagged in the notes.",
+      "description": "Re-base a semantic role on a declared palette — the general form of `actionPalette`. Value = a palette name: a status, 'primary'/'neutral', or a `brandColors` entry. A red brand can reuse its brand red for `danger`, a blue brand its blue for `info`. `brand`/`neutral` cannot be rebased (they define the surface model). Every remapped role re-derives + re-gates on the target ramp; a hue mismatch (a danger that isn't red) is allowed but flagged in the notes. See docs/21.",
       "properties": {
         "success": { "type": "string" },
         "warning": { "type": "string" },
@@ -317,6 +335,12 @@
       "default": "standard",
       "description": "The scrim's strength: which `black-alpha` step `color.scrim.default`, the backdrop behind a dialog or sheet, aliases in each mode. 'standard' (default): 40% light, 60% dark, 60% hc-light, 70% hc-dark. 'strong': 80% light and dark, 90% hc-light and hc-dark. No token name changes."
     },
+    "rampStrength": {
+      "type": "string",
+      "enum": ["held", "classic"],
+      "default": "held",
+      "description": "How far a brand ramp carries its brand color's strength. 'held' (default): the primary ramp and each added brand color's keep it through the middle of the ramp. 'classic': those ramps as they were before, strongest at the brand color. No token name changes."
+    },
     "secondaryTextGround": {
       "type": "string",
       "enum": ["floor", "page"],
@@ -334,6 +358,11 @@
       "enum": ["bold", "subtle"],
       "default": "bold",
       "description": "How strongly an outline control's edge (`interactive.<c>.border.rest`) shows at rest. 'bold' (default): the edge matches its label as resolved, overrides included. 'subtle': the lightest step of the label's own color that still clears 3:1 on every surface a control can sit on (the page, the card, the dialog and `background.secondary`; the destructive edge on its own ground). Hover and pressed match the label under both. Light and dark only, on the page band: high contrast and the inverse band stay bold. Selection marks (`interactive.<c>.indicator.*`) never move with it. No token name changes."
+    },
+    "exactBrandColor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Light buttons keep a bright brand color as entered. A dark label, and an edge in the step the fill would have darkened to, which holds the 3:1. Acts only on a color too bright to stand 3:1 as entered, never on a step the brand pinned, and only in light."
     },
     "glassRoles": {
       "type": "object",
@@ -811,7 +840,7 @@
         "center": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 2, "maxItems": 2, "description": "Radial center [x, y] in 0..1. Default [0.5, 0.5]." },
         "shape": { "type": "string", "enum": ["circle", "ellipse"], "default": "ellipse", "description": "Radial shape." },
         "interpolation": { "type": "string", "enum": ["oklch", "srgb"], "default": "oklch", "description": "Interpolation color space. OKLCH avoids the sRGB gray dead zone; Figma gets a pre-sampled sRGB approximation." },
-        "samples": { "type": "integer", "minimum": 2, "default": 5, "description": "Number of sRGB stops to pre-sample for Figma (which interpolates in sRGB only)." },
+        "samples": { "type": "integer", "minimum": 2, "maximum": 32, "default": 5, "description": "sRGB stops to pre-sample for Figma, which blends in sRGB only." },
         "stops": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/gradientStop" }, "description": "Two or more color stops, aliasing the ramp." }
       }
     },
@@ -857,14 +886,6 @@
         "chroma": { "type": "number", "minimum": 0, "description": "Peak ramp chroma for this status hue." }
       }
     },
-    "neutralSurfaceSpec": {
-      "title": "white, black or a neutral step number, such as 50",
-      "oneOf": [
-        { "type": "string", "enum": ["white", "black"] },
-        { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." }
-      ],
-      "description": "A NEUTRAL-ONLY surface anchor: white / black / a neutral ramp step. The page ground (`base`) uses this — a brand-colored page ground is a separate, undesigned capability, so `base` never accepts a palette band."
-    },
     "surfaceSpec": {
       "title": "white, black, a neutral step number, such as 900, or an object with palette and step",
       "oneOf": [
@@ -878,7 +899,7 @@
             "palette": { "type": "string", "description": "A declared, NON-status palette — neutral, the brand (primary), or a custom brandColor. Status palettes (success/warning/danger/info) are rejected." },
             "step": { "type": "number", "description": "A ramp step on that palette (e.g. 900)." }
           },
-          "description": "A non-neutral surface band: a palette + step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero."
+          "description": "A surface on a palette: its name and a step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero, or { palette: 'sand', step: 25 } for a warm page."
         }
       ]
     },
@@ -887,17 +908,17 @@
       "additionalProperties": false,
       "properties": {
         "base": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page surface for this mode. NEUTRAL-ONLY: a bare number / white / black. It does NOT accept a palette band — only the inverse band may."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page. A bare number is a neutral step, or `white` or `black`. A light page also takes `{ palette, step }`: a step at 90% lightness or more, on any palette that isn't a status one. Cards, dialogs and menus on it are white, and high contrast light stays white. A dark page is neutral only."
         },
         "floorStep": { "type": "number", "description": "The neutral step used as the contrast floor. Defaults to `secondary` when that is set, otherwise to one step past `base`." },
         "secondary": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page's second tier (`background.secondary`). NEUTRAL-ONLY, like `base`. Defaults to one step past `base`. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page's second tier (`background.secondary`). Takes the same forms as `base`. Defaults to one step past `base`, on its palette. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
         },
         "tertiary": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page's third tier (`background.tertiary`). NEUTRAL-ONLY, like `base`. Defaults to two steps past `base`. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page's third tier (`background.tertiary`). Takes the same forms as `base`. Defaults to two steps past `base`, on its palette. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
         },
         "inverseBase": {
           "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],

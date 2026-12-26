@@ -30,7 +30,7 @@
  *     page's behavior (#831), and the equivalence driver holds it byte for byte.
  */
 import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
-import { brandState, theme, getPath, setPath, setModeLever } from './store';
+import { brandState, theme, getPath, setPath, getModeLever, setModeLever } from './store';
 import { leverInUse } from './lever-in-use';
 import { must } from '../must';
 
@@ -235,6 +235,28 @@ export const setItalicStyle = (g: string, to: ItalicStyle, italicG: ReadonlySet<
   if (from === 'only') setItalicDefault(g, false, italicDefG);
   if (to === 'both') setItalic(g, true, italicG);
   if (to === 'only') setItalicDefault(g, true, italicDefG);
+};
+/** #5761 (owner, 2026-12-24: A): an added brand's own italic-only text types, in `mode`, one of its modes: its list, else the
+ *  main brand's, which it follows until it has one. Null in any other mode, where the setting is the main brand's.
+ *  Every custom mode the input holds is a brand's, with a `brand` record or without one (Add a mode writes none, and the
+ *  engine treats it as a brand of its own, #5642). A generated mode is not in the input. */
+export const addedBrandItalics = (mode: string): ReadonlySet<string> | null =>
+  (brandState.customModes ?? []).some((m) => m.name === mode)
+    ? new Set((getModeLever(mode, 'italicDefault') ?? brandState.typography?.italicDefault ?? []) as string[]) : null;
+/** Set `g` italic only, or upright, in every mode of the added brand `mode` belongs to. Once chosen, the list is the brand's
+ *  own, even where it matches the main brand's: dropped, a later edit to the main brand would change this one. A chip
+ *  that is already on writes nothing. */
+export const setAddedBrandItalic = (mode: string, g: string, only: boolean): void => {
+  const now = addedBrandItalics(mode) ?? new Set<string>();
+  if (now.has(g) !== only) setModeLever(mode, 'italicDefault', toggled(g, only, now));
+};
+/** Reset `g` to the main brand's choice (#5484). Once that leaves the brand's list the same as the main brand's, the
+ *  list is dropped, so the brand follows the main one again, as it did before its first choice. */
+export const resetAddedBrandItalic = (mode: string, g: string): void => {
+  const main = (brandState.typography?.italicDefault ?? []) as string[];
+  setAddedBrandItalic(mode, g, main.includes(g));
+  const now = addedBrandItalics(mode);
+  if (now && now.size === main.length && main.every((x) => now.has(x))) setModeLever(mode, 'italicDefault', undefined);
 };
 
 // ── line height and letter spacing (legacy `renderLeadingTracking`, `renderRepoints`, the nudges) ────

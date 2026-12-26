@@ -76,7 +76,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
-import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS, type DevCmd } from '../../apps/plugin/src/agent-protocol';
+import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS, TABLES_NEED_A_PERSON, type DevCmd } from '../../apps/plugin/src/agent-protocol';
 import { misplacedArg, nearestKey } from '../../apps/plugin/src/agent-args';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { CLIENT_NONCE_RE, CODE_ALPHABET, CODE_LENGTH, CLOSE, HELLO_LABEL, PAIR_LABEL, PAIRED_LABEL, TOKEN_LABEL, WELCOME_LABEL, formatCode } from '../../apps/plugin/src/bridge-auth';
@@ -326,6 +326,30 @@ export const pruneQuestion = (c: PruneCounts | null, fileName?: unknown): string
     'The plugin saves a named version first. Decline, and nothing is written.',
   ].join('\n');
 };
+/** #4994: the plugin window a person was asked about: its connection, or the same session on a new one. */
+type AskedWindow = { readonly conn: unknown; readonly session: string | undefined; readonly fileName: string | null };
+/** DRAFT (#4994): a yes that came back after another file or window took the bridge. */
+export const anotherWindow = (cmd: string, asked: string | null, now: string | null | undefined): string =>
+  `The person was asked about ${fileLabel(asked)}, and ${now === asked ? 'another Prism3 window' : fileLabel(now)} is connected now, so ${cmd} wasn't sent and nothing was written. Run its check again in the file they mean.`;
+/** The third use (#4994): a `panels-clean` confirm, which removes the usage panels, the specs (`of: 'specs'`) or the
+ *  style-guide tables (`of: 'tables'`) nobody has edited, as its count listed them under the `previewHash` it echoes. */
+export const cleansDocs = (cmd: unknown, args: unknown): boolean =>
+  cmd === 'panels-clean' && args !== null && typeof args === 'object' && (args as { confirm?: unknown }).confirm === true;
+/** How many the count it echoes found; null when that count did not run here. */
+export const docsToClean = (check: AgentResult | null): number | null => {
+  const n = (check?.result as { verdict?: { removable?: unknown } } | undefined)?.verdict?.removable;
+  return typeof n === 'number' ? n : null;
+};
+/** DRAFT (#4994), in prune's approved shape. */
+export const cleanDocsQuestion = (n: number | null, of: unknown, fileName?: unknown): string => {
+  const many = of === 'specs' ? 'specs' : of === 'tables' ? 'style-guide tables' : 'usage sheets';
+  return [
+    `Remove ${many} from ${fileLabel(fileName)}?`,
+    n === null ? `panels-clean will remove the ${many} its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.`
+      : `panels-clean will remove ${n} ${n === 1 ? many.slice(0, -1) : many} nobody has edited. Edited ones stay.`,
+    'The plugin saves a named version first. Decline, and nothing is written.',
+  ].join('\n');
+};
 /**
  * THE OTHER UPDATE WRITES NOBODY WAS ASKED ABOUT (#4688, the owner's Q-A1 A on #4683). Any `update-components` or
  * `update-file` confirm, whatever its hand-edit choice, also (1) brings each member with no as-built record to the plan,
@@ -418,6 +442,10 @@ export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | 
   if (prunesStale(cmd, args)) {
     const c = pruneDeletes(check);
     return c !== null && Object.values(c).every((k) => k === 0) ? null : pruneQuestion(c, fileName);
+  }
+  if (cleansDocs(cmd, args)) {
+    const n = docsToClean(check);
+    return n === 0 ? null : cleanDocsQuestion(n, (args as { of?: unknown }).of, fileName);
   }
   return null;
 };
@@ -1191,7 +1219,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
    * holds the line until it settles or `holdMs` after it was sent, whichever comes first, as before #4646. The run
    * itself is kept past `holdMs`, until it settles.
    */
-  const start = (cmd: string, args: unknown, holdMs: number, hooks: RunHooks = {}): Run => {
+  const start = (cmd: string, args: unknown, holdMs: number, hooks: RunHooks = {}, only?: AskedWindow): Run => {
     const id = `b${now().getTime().toString(36)}-${(++idSeq).toString(36)}`;
     const at = now().toISOString();
     const view: RunView = { id, cmd, status: 'working', createdAt: at, lastUpdatedAt: at, progress: null, error: null, result: null, fileName: null };
@@ -1217,6 +1245,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     const go = () => new Promise<void>((release) => {
       markSent();
       if (!plugin) { settle({ error: heldPort !== null ? `no plugin can connect to this bridge: ${portHeldNote(heldPort)}` : 'no plugin is connected — the owner opens the Prism3 plugin in Figma and switches Agent link on' }); release(); return; }
+      if (only && !(only.conn === plugin || (only.session !== undefined && only.session === plugin.session))) { settle({ error: anotherWindow(cmd, only.fileName, plugin.fileName) }); release(); return; }
       const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString() };
       const hold = setTimeout(release, holdMs);
       void done.then(() => { clearTimeout(hold); release(); });
@@ -1237,6 +1266,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     holdPort: (port: number): void => { heldPort = port; },
     /** A run by id, while it is kept. */
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
+    /** #4994: the window a question is about, while it is asked. */
+    window: (): AskedWindow => ({ conn: plugin, session: plugin?.session, fileName: plugin?.fileName ?? null }),
     /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
     fileName: (): unknown => (plugin ? pluginState?.fileName : undefined),
     /** The newest kept check of `cmd` whose result carries this `previewHash` (#4646 step 3), or null: an
@@ -1247,10 +1278,11 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       for (const r of [...runs.values()].reverse()) {
         const env = r.view.result;
         if (!env || env.cmd !== cmd) continue;
-        const d = (env.result as { data?: { update?: { mode?: unknown; previewHash?: unknown }; updateFile?: { mode?: unknown; previewHash?: unknown }; prunePlan?: unknown; previewHash?: unknown; pruneApplied?: unknown } } | undefined)?.data;
+        const d = (env.result as { data?: { update?: { mode?: unknown; previewHash?: unknown }; updateFile?: { mode?: unknown; previewHash?: unknown }; prunePlan?: unknown; previewHash?: unknown; pruneApplied?: unknown; panelsClean?: { previewHash?: unknown } } } | undefined)?.data;
         if (cmd === 'update-components' && d?.update?.mode === 'preview' && d.update.previewHash === previewHash) return env;
         // #5309: `update-components` with no def is `update-file`, and its check carries `updateFile`.
         if ((cmd === 'update-file' || cmd === 'update-components') && d?.updateFile?.mode === 'check' && d.updateFile.previewHash === previewHash) return env;
+        if (cmd === 'panels-clean' && d?.panelsClean?.previewHash === previewHash) return env;
         if (cmd === 'prune' && d?.prunePlan && d.pruneApplied === undefined && d.previewHash === previewHash) return env;
       }
       return null;
@@ -1668,7 +1700,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   };
   /** figma_run's checks, before anything is queued: the refusal to answer with, or what to start and how to record it. */
   const prepareRun = (a: Record<string, unknown>):
-    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(runId: string): (o: Late, error?: unknown) => void } => {
+    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; only?: AskedWindow; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(runId: string): (o: Late, error?: unknown) => void } => {
     // #5167: run-code's body from codeFile, read first, so the record keeps the code that was sent (V7 is scored from it).
     const code = codeArgs(a);
     const seq = opts.record?.attempt(arm, a.cmd, 'args' in code ? code.args : a.args ?? {});
@@ -1711,7 +1743,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   };
 
   /**
-   * #4646 step 3: before a confirm that discards work (an overwrite of hand edits, or a prune), ask the person, when this
+   * #4646 step 3: before a confirm that discards work (an overwrite of hand edits, a prune, or a `panels-clean`), ask the person, when this
    * session can be asked (`elicitsFor`). Null means go on; otherwise nothing is queued and this is figma_run's answer. A
    * check that found nothing to discard is not asked (`writeQuestion`). An answer that is not an accept, or a question
    * that could not be put, writes nothing. The request's own signal goes with the question (#4678): a cancelled
@@ -1719,11 +1751,18 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
    */
   type Ctx = Parameters<typeof streamTo>[0] & { mcpReq: { signal?: AbortSignal; elicitInput(params: unknown, options?: unknown): Promise<{ action: string }> } };
   const elicitTimeoutMs = opts.elicitTimeoutMs ?? ELICIT_TIMEOUT_MS;
-  const askBeforeWrite = async (p: { cmd: string; args: unknown; outcome(o: Outcome, error?: unknown): void }, ctx: Ctx): Promise<ReturnType<typeof text> | null> => {
-    if (!updatesConfirm(p.cmd, p.args) && !prunesStale(p.cmd, p.args)) return null;
-    if (!elicitsFor(revision, server.getClientCapabilities())) return null;
+  const askBeforeWrite = async (p: { cmd: string; args: unknown; only?: AskedWindow; outcome(o: Outcome, error?: unknown): void }, ctx: Ctx): Promise<ReturnType<typeof text> | null> => {
+    if (!updatesConfirm(p.cmd, p.args) && !prunesStale(p.cmd, p.args) && !cleansDocs(p.cmd, p.args)) return null;
+    if (!elicitsFor(revision, server.getClientCapabilities())) {
+      // #4994: style-guide tables take minutes to draw again, so they go only once somebody could say no.
+      if (!cleansDocs(p.cmd, p.args) || (p.args as { of?: unknown }).of !== 'tables') return null;
+      p.outcome('refused-by-bridge', TABLES_NEED_A_PERSON);
+      return text({ error: TABLES_NEED_A_PERSON }, true);
+    }
     const message = writeQuestion(p.cmd, p.args, bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash), bridge.fileName());
     if (message === null) return null;
+    // #4994: the answer is for this window's file alone, so the confirm goes to it or nowhere (`start`'s `only`).
+    p.only = bridge.window();
     let why: 'decline' | 'cancel' | 'timeout' | 'error';
     let detail: string | undefined;
     try {
@@ -1757,7 +1796,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
       if ('refusal' in p) return p.refusal;
       const refused = await askBeforeWrite(p, ctx as unknown as Ctx);
       if (refused) return refused;
-      const run = bridge.start(p.cmd, p.args, p.timeoutMs);
+      const run = bridge.start(p.cmd, p.args, p.timeoutMs, {}, p.only);
       const stop = run.listen(streamTo(ctx));
       // The clock starts when the command is sent, as before: time spent queued behind another command is not counted.
       await run.sent;
@@ -1837,7 +1876,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     // #4646 step 3: the person is asked before the task exists, so a decline is a plain result too and no task is made.
     const refused = await askBeforeWrite(p, ctx);
     if (refused) return refused;
-    const run = bridge.start(p.cmd, p.args, p.timeoutMs);
+    const run = bridge.start(p.cmd, p.args, p.timeoutMs, {}, p.only);
     run.listen(streamTo(ctx));
     const ttl = asked === undefined ? null : Math.min(asked as number, TASK_TTL_MAX_MS);
     // #4753: the answer is made once, when the run settles, so a saveTo is written once however often tasks/result is asked.

@@ -43,7 +43,7 @@ Offer the wallets the checkout accepts as a row or stack of buttons, each the sa
 
 ### Do
 
-- Give every wallet button in a group the same size
+- Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up
 - Pick dark styles on light grounds and light styles on dark grounds
 - Keep clear space around each button
 
@@ -100,12 +100,13 @@ The provider's wording, in the provider's language handling. Nothing to write.
 | `style` | enum: 'any' \| 'black' \| 'white' \| 'white-outline' \| 'gold' \| 'blue' \| 'silver' \| 'purple' | `any` | no | The provider's color style, from its own list, passed to the provider: Apple Pay black, white, white-outline; Google Pay black, white; PayPal gold, blue, silver, white, black; Shop Pay purple. Pick it for the ground the button sits on: dark buttons on light grounds, light ones on dark grounds. any passes no style, so the provider draws its default. A style the provider does not offer is refused. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The height: 36, 44 or 56px at the default density. Google Pay and Shop Pay have no small size and PayPal no large one, because each provider sets a smallest and a largest height. |
 | `wording` | string | `plain` | no | The provider's wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider's words, translated by the provider. A value the provider does not offer falls back to plain. |
+| `fullWidth` | boolean | `false` | no | Fill the column instead of hugging the provider's button. The button never drops under the provider's smallest width. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 68 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

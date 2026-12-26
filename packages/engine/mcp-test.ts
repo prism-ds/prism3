@@ -194,13 +194,10 @@ await new Promise((r) => setTimeout(r, 3000));
     'conformance: every tool name matches the allowed character set and length');
   ok((list.tools ?? []).every((t: any) => t.title && t.annotations), 'conformance: every tool carries a title + annotations');
   // The size ceiling that keeps discovery affordable — the schema must be inlined once, not per tool.
-  // 60,000 is our own ceiling, not raised (#1368). Since #1760 it fails 5,000 chars BEFORE that wall,
-  // and the inline schema carries no prose for an optional field (#6203), so a setting's description
-  // never counts here. Kept in lockstep with test.ts, which also holds the per-summary cap. At 54,509 and 491
-  // under the alarm (2026-11-21) the owner chose to scale again rather than move it: the inline copy now drops
-  // the descriptions beneath every optional field (54,897 → 41,731), and test.ts holds where prose stays.
+  // Kept in lockstep with test.ts, which holds what the inline schema may leave out. The owner chose three times to shrink
+  // it rather than raise the limit. #6404 took it from 48,758 to 25,848 and brought the alarm down from 55,000.
   const listChars = JSON.stringify(list.tools ?? []).length;
-  ok(listChars <= 55_000, `conformance: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling (${listChars.toLocaleString()} chars; fails above 55,000)`);
+  ok(listChars <= 30_000, `conformance: tools/list is at most 30,000 characters (${listChars.toLocaleString()})`);
 
   // Per-request version negotiation, which is how a stateless server learns the version at all.
   const good = await server.reply(server.send('tools/list', { _meta: { [V]: '2026-07-28' } }));
@@ -1024,10 +1021,9 @@ await new Promise((r) => setTimeout(r, 3000));
   const inlineBrand = listed.find((t: any) => t.name === 'theme_brand')?.inputSchema?.properties?.brand;
   const familiesFull = (await server.callJson('list_levers', { describe: ['typography'] })).payload.described?.properties?.typography?.properties?.families?.description;
   ok(!('description' in (inlineBrand?.properties?.typography ?? { description: '' }))   // #6203: an optional field's own summary is gone too
-    && inlineBrand?.properties?.typography?.properties?.families !== undefined
-    && !('description' in inlineBrand.properties.typography.properties.families)
+    && JSON.stringify(inlineBrand?.properties?.typography) === '{"type":"object"}'   // #6404: and so is everything beneath it
     && typeof familiesFull === 'string' && familiesFull.length > 0,
-    'journey ①c: a description beneath an optional field is dropped from tools/list and returned by list_levers describe');
+    'journey ①c: a description beneath an optional field is dropped from tools/list with the field\'s parts, and returned by list_levers describe');
   ok(typeof inlineBrand?.properties?.neutral?.properties?.hue?.oneOf?.[0]?.description === 'string'
     && typeof inlineBrand?.$defs?.oklch?.properties?.l?.description === 'string',
     'journey ①c: the required fields (and the oklch shape they use) keep their sub-field summaries in tools/list');
@@ -1339,6 +1335,21 @@ await new Promise((r) => setTimeout(r, 3000));
   ];
   const off = rows.flatMap(([what, b, more, want]) => { const got = holds(b, at(more)); return got.length === (want ? 1 : 0) && got[0] === want ? [] : [`${what}: ${got.join(' and ') || 'nothing'}, not ${want ?? 'nothing'}`]; });
   ok(off.length === 0, `#5993 WHICH SIZE: get_component says which size, state and icon side each of the button's tokens is for, and its minimum width (off: ${off.join('; ') || 'none'})`);
+  // #6301: an agent built the house brand's button at 104px, the default setting's number, because the implementation
+  // rule printed 88, 104 and 128. The widths below are typed from the two briefs (prism3 sets the multiplier to 1.75,
+  // harbor leaves it), so the answer is checked against the brief and not against the projector.
+  {
+    const said = ['button', 'button-neutral', 'button-destructive'].map((id) => ({ id, line: readFileSync(resolve(HERE, `out/components/${id}.md`), 'utf8').split('\n').find((l) => /minimum width of its height/.test(l)) ?? '' }));
+    const named = said.filter(({ line }) => (line.match(/\d+(\.\d+)?/g) ?? []).some((n) => n !== '8') || !/brand's own component contract/.test(line));
+    ok(named.length === 0, `#6301 BRAND'S OWN WIDTH: each button's minimum-width rule gives no brand's numbers and says where the brand's own are (off: ${named.map((x) => `${x.id}: ${x.line}`).join('; ') || 'none'})`);
+    const brands = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, any>;
+    for (const [id, want] of [['prism3', ['64px', '80px', '104px']], ['harbor', ['88px', '104px', '128px']]] as const) {
+      const own = (await server.call('get_component', { id: 'button', brand: brands[id] })).structuredContent ?? {};
+      const width = own.parts?.find((p: { part: string }) => p.part === 'container')?.fixed?.minWidth;
+      const got = ['small', 'medium', 'large'].map((size) => holds(width, at({ size })).join());
+      ok(got.join() === want.join(), `#6301 get_component with ${id}'s brand gives its own minimum widths, ${want.join(', ')} (got ${got.join(', ')})`);
+    }
+  }
   ok(/aria-disabled/.test(c.accessibility?.aria ?? '') && /Enter/.test(c.accessibility?.keyboard ?? ''), '#5993: get_component carries the accessibility rules (button: keyboard and ARIA)');
   const toast = (await server.call('get_component', { id: 'toast' })).structuredContent ?? {};
   ok(/role="status"/.test(toast.accessibility?.role ?? ''), `#5993: the toast's answer names its live region (${String(toast.accessibility?.role).slice(0, 60)})`);

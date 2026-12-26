@@ -39,6 +39,11 @@
           "$value": "{ads.core.palette.neutral.850}",
           "$description": "Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{ads.core.palette.black}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{ads.core.palette.primary.250}",
@@ -450,12 +455,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.5373,
-                  0.7255,
-                  0.8392
+                  0.3529,
+                  0.7412,
+                  0.9451
                 ],
                 "alpha": 0.102,
-                "hex": "#89b9d6"
+                "hex": "#5abdf1"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

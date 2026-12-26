@@ -27,8 +27,8 @@ import { createSaver, openStore, readSaved, savedFile, type Made, type Saved } f
 import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
 import { BRANDS, BOOT_BRAND, brandState, firstRun, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
-import { migratedWebLine } from './state/legacy-input';
-import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, lendSaving, savingChanged, showMigratedNote, syncLeaving } from './main';
+import { message, type Message, type MessageAction } from './state/messages';
+import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, lendSaving, messageCardsNow, savingChanged, showMigratedNote, syncLeaving } from './main';
 // The chrome stylesheet, as TEXT rather than as a separate emitted asset (#769) — see step 4 below for
 // what that buys and what it costs.
 import STYLE from './styles.css';
@@ -109,7 +109,7 @@ if (PRISM3_HOST !== 'figma' && saver) {
 if (PRISM3_HOST !== 'figma' && saver && bootMigrated && bootSaves) saver.save(brandState, provenance);
 
 // ---- 2. host ---------------------------------------------------------------------------------------
-commit.onHostMessage(handleHostMessage);
+if (PRISM3_HOST === 'figma') commit.onHostMessage(handleHostMessage);   // the web gets no host messages, so its page leaves the handler out (#4869)
 
 // ---- 3. the root -------------------------------------------------------------------------------------
 mountApp(document.getElementById('app')!);
@@ -166,9 +166,9 @@ if (refused) {
   const card = hook(h('div', 'p3-errstrip'), 'refused-brand');
   card.setAttribute('role', 'alert');
   const line = (text: string): HTMLElement => h('p', 'p3-confirm-line', text);
-  const btn = (text: string, role: string, run: () => void): HTMLButtonElement => {
-    const b = hook(h('button', 'p3-btn'), role);
-    b.type = 'button'; b.textContent = text; b.onclick = run;
+  const btn = (a: MessageAction): HTMLButtonElement => {
+    const b = hook(h('button', 'p3-btn'), a.hook);
+    b.type = 'button'; b.textContent = a.label; b.onclick = a.run;
     return b;
   };
   const exportIt = (): void => {
@@ -185,14 +185,9 @@ if (refused) {
   const clearIt = (): void => { saver?.clear(); dismiss(); };
   const text = h('div', 'p3-errstrip-text');
   const row = h('div', 'p3-confirm-row');
-  row.append(btn('Export saved brand', 'refused-brand-export', exportIt), btn('Clear saved brand', 'refused-brand-clear', clearIt));
-  text.append(
-    line("The saved brand didn't open, so Studio started without it."),
-    // DRAFT for the owner (#6060): the unreadable entry's reason.
-    line(refused.kind === 'unreadable' ? 'It’s damaged, or another version of Studio saved it.' : refused.message),
-    line(`Choosing a brand replaces the saved one. Export it first to keep a copy${refused.kind === 'unreadable' ? '' : ' as design.md'}.`),
-    row,
-  );
+  const m = message('saved-brand-refused', [refused.kind === 'unreadable' ? null : refused.message], exportIt, clearIt);
+  row.append(...m.actions.map(btn));
+  text.append(...[m.title, m.detail, m.body].map((t) => line(t!)), row);
   card.append(glyph('warn'), text);
   // A refused brand is always a first run, so the studio opens on Start (#5345 1b, in place of S12's window). The notice
   // goes at the top of Start's page, the menu page's own node, which Start's redraws leave alone; a load dismisses it
@@ -209,7 +204,7 @@ if (refused) {
 // ---- 7b. a saved brand migrated at boot (#5068) ---------------------------------------------------------
 // Web only (`bootMigrated` is never set in the plugin, whose file's brand is migrated in `handleHostMessage`). The note
 // is #4206's: the error strip's line with a Close, gone when it is closed or another brand loads.
-if (bootMigrated) showMigratedNote(migratedWebLine(bootMigrated, bootSaves));
+if (bootMigrated) showMigratedNote(bootMigrated, bootSaves);
 
 // ---- 8. the smoke suite's edit hook (#388) -------------------------------------------------------------
 // Web only, and only when the page is opened with `?p3-test-hooks`. `test-smoke.mjs` §2d checks that an edit the
@@ -226,5 +221,20 @@ if (PRISM3_HOST !== 'figma' && PRISM3_TEST_HOOKS && new URLSearchParams(location
     if (arrives) { const b = structuredClone(brandState); setPath(b, path, value); restoreInput(b, provenance, lastGoodInput, true); return; }
     setPath(brandState, path, value);
     rebuild();
+  };
+}
+// #5484: the message cards, which no part of Studio puts a message on yet (step 7 does). In the plugin's local build too, on the
+// same parameter, which Figma's window never carries; the release build drops it as the site does. A button says it was pressed.
+if (PRISM3_TEST_HOOKS && new URLSearchParams(location.search).has('p3-test-hooks')) {
+  const pressed: string[] = [];
+  type Plain = Omit<Message, 'actions' | 'dismiss'> & { actions: Omit<MessageAction, 'run'>[]; dismiss: Omit<MessageAction, 'run'> | null };
+  (window as unknown as { __prism3Messages: unknown }).__prism3Messages = {
+    pressed,
+    put: (m: Plain) => {
+      const run = (b: Omit<MessageAction, 'run'>): MessageAction => ({ ...b, run: () => { pressed.push(b.hook); } });
+      messageCardsNow()?.put({ ...m, actions: m.actions.map((b) => run(b)), dismiss: m.dismiss && run(m.dismiss) });
+    },
+    drop: (id: Message['id']) => messageCardsNow()?.drop(id),
+    recall: (id: Message['id']) => messageCardsNow()?.recall(id),
   };
 }

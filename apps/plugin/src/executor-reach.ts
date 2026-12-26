@@ -33,6 +33,7 @@
  * for a revision when only the record changes.
  */
 import { currentDefId } from '@prism3/engine';
+import { sourceIdOf } from './build-deps';
 import table from './executor-reach.json';
 
 /** A revision's entry: the def ids it redraws, or every set. */
@@ -43,9 +44,11 @@ export const EXECUTOR_REACH: ReachTable = table as ReachTable;
 
 /** Whether set `def` (today's id), drawn under revision `from`, draws differently under revision `to`. A revision that moved
  *  back (an older plugin on a newer file), an unknown one, or a range that crosses `floor` or a missing entry reads
- *  as reaching it, which is the reading before this record. */
-export const reaches = (def: string, from: number, to: number, t: ReachTable = EXECUTOR_REACH): boolean => {
+ *  as reaching it, which is the reading before this record. A right-to-left set is drawn by its component's code, so it
+ *  reads that component's entries (#5510). */
+export const reaches = (set: string, from: number, to: number, t: ReachTable = EXECUTOR_REACH): boolean => {
   if (from === to) return false;
+  const def = sourceIdOf(set);
   if (!Number.isInteger(from) || !Number.isInteger(to) || from > to || from < t.floor) return true;
   for (let r = from + 1; r <= to; r++) {
     const e = t.reach[String(r)];

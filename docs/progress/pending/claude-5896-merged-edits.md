@@ -24,7 +24,8 @@ it merges, as before.
 - **It goes left of everything on the page.** A set grows right and down, and usage panels and specs sit below and beside it.
 - **`test-update-apply.ts`'s Nav item `state` arm** changed what its variants read after they were recorded, so they read as
   edited. It records them again now, as a host with that field would have.
-- **Edits the as-built record doesn't hold are read on their own** (`attachedTo`): links, underlines, annotations, export
+- **Edits the as-built record doesn't hold are read on their own** (`setByHand`, #6451's reader for the two deletes, which
+  replaced this PR's own): links, underlines, annotations, export
   settings, layout guides, dev status, masks, rotation, blend mode, dashes, locks, corner smoothing, pinned modes, motion,
   color styles, truncation, bold or italic over a text style, and prototype links on inner layers. The build leaves none of
   them on any layer, on a component in a set or one with none, such as Spinner's. An underline is the exception: Figma reads a text style's own underline off every layer that uses it,
@@ -33,6 +34,15 @@ it merges, as before.
   variant is compared with the one it merges into (`unlikeTwin`): the plans paint and layer every size alike, so a color, an
   effect, a text or a layer only one has is a person's. Link's current-page variants do look different, so an accepted edit
   there can still go, and the guide says so.
+- **The variant that stays can be edited at the same place as an accepted edit on the one that goes.** Its edit then looks like
+  the whole reason the two differ, and the small one's red was merged away. So its record is asked whether it was built looking
+  as the small one does now (`builtWith`): by the layer's whole hash, or by its field digest where another field was edited too.
+  If neither shows it, the set waits, with the variant named.
+- **A nested part edited on the variant that stays is passed over on the other one only while nobody touches it.** The run's own
+  check says how it read (#5890's `changedSince`, which knows what the run renamed). With Overwrite, a value typed in a nested
+  component once the run has begun is told apart the same way.
+- **A variant that left the set is said whatever happens next.** A write Figma refused later in the same set used to end the run
+  with no word of it.
 - **How a stopped update left a variant isn't trusted** (`memberLeftAt`): it can already hold the edit, so the record is used.
 - **Overwrite takes only the edits its check listed.** The check keeps how an edited variant looked (`face`). Changed between
   the check and the click, the update is refused as out of date. Changed once the run began, it is kept.
@@ -56,7 +66,7 @@ it merges, as before.
 - **A kept variant gets its properties back** (`keepProperties`). They belong to its set. An instance that stays on it is also out
   of the label carry, which reported it as having no label property.
 - **What still isn't seen** when it's the only change: a new name, a layer moved, a spacing or a size changed inside a
-  nested component, the opacity of a color bound to a variable, stroke cap or join, stacking order, ruler guides, scroll
+  nested component, the opacity of a color bound to a variable, ruler guides, scroll
   direction, or letter case. The guide says so.
 - **A record can hold the edit as built.** One taken by Accept as baseline or Adopt has it already, and one from before links
   were recorded can't show a link (`cantTell`, shared with the turned-off sizes). Such a variant holds its set, unless it looks

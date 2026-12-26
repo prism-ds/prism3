@@ -20,7 +20,7 @@ Shows where the current page sits in the site's hierarchy: a row of links to the
 Shown on the default member: path `full`, separator `chevron`, size `medium`.
 
 1. **Container** — The navigation: a row that hugs the trail, or the one link up to the parent, with no padding and no fill.
-2. **Items** — The trail: a native slot holding BreadcrumbItem instances in a row, two ancestors and the current page by default. In code the row wraps, so a long current page label can take its own line.
+2. **Items** — The trail: a native slot holding Breadcrumb.Item instances in a row, two ancestors and the current page by default. In code the row wraps, so a long current page label can take its own line.
 3. **Item1** — The first step, a link to the root page.
 4. **Item2** — A second step, a link to the parent page.
 5. **Item3** — The current page, last and not a link.
@@ -128,7 +128,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

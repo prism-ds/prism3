@@ -29,6 +29,11 @@
           "$value": "{rsds.core.palette.white}",
           "$description": "A third surface step"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{rsds.core.palette.white}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{rsds.core.palette.primary.650}",
@@ -698,7 +703,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -814,7 +819,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "Link icon on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {

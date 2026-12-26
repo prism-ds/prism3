@@ -185,7 +185,7 @@
       "control": "object",
       "advanced": true,
       "tip": "Page and inverse backgrounds per mode. Contrast is checked on the second one.",
-      "description": "Non-default page and inverse surfaces per mode. The contrast floor follows the second tier."
+      "description": "Non-default page and inverse surfaces per mode. A light page and the inverse section can use any palette the brand has but a status one. The contrast floor follows the second tier."
     },
     {
       "key": "raisedSurface",
@@ -1099,7 +1099,7 @@
         }
       ],
       "tip": "How outline and text controls show hover: a neutral wash, a tinted wash, a fill, or none.",
-      "description": "How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control's own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit."
+      "description": "How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control's own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray, while neutral controls keep the neutral wash at 10% (20% pressed), so their hover shows on every surface; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit."
     },
     {
       "key": "interactiveBorder",
@@ -1120,6 +1120,16 @@
       ],
       "tip": "How strong an outline edge looks at rest: matching its label, or lighter but still 3:1.",
       "description": "How strongly an outline control’s edge shows at rest. Bold matches the edge to its label. Subtle uses a lighter step of the same color that still reaches 3:1 wherever a control can sit. Both match the label on hover and press. Selection marks, such as a selected tab’s bar or a checked radio’s ring, always match the label. High-contrast modes stay bold."
+    },
+    {
+      "key": "exactBrandColor",
+      "group": "advanced",
+      "kind": "value",
+      "label": "Exact brand color",
+      "control": "toggle",
+      "default": false,
+      "tip": "Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1.",
+      "description": "Light buttons use the brand color as entered, with a dark label and a 1px edge at 3:1. It acts only on a color too bright to reach 3:1 as entered; without it such a color darkens until it does. Selected checkboxes, radios and switches, outline and text buttons, links and dark mode do not change."
     },
     {
       "key": "outlineHoverFill",

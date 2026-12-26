@@ -96,6 +96,8 @@ const shim = makeShim({
   get refuseVersion() { return refuseVersion; },
   // The sets on the pages themselves, whose parent and place a spec needs (#5412).
   liveSets: true,
+  // The style guides' samples are styled inside an instance of the part.
+  instanceLayers: /^_Docs-/,
   liveVars: themeVars,
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
@@ -161,7 +163,7 @@ const said = (r: any): string => (r ? JSON.stringify({ type: r.type, ok: r.ok, c
 
 /** Every node on the file's pages. */
 const onPages = (): Node[] => { const out: Node[] = []; const walk = (n: Node) => { out.push(n); for (const c of (n.children as Node[] | undefined) ?? []) walk(c); }; for (const p of pages) for (const c of p.children) walk(c); return out; };
-const setNamed = (name: string): boolean => onPages().some((n) => n.type === 'COMPONENT_SET' && n.name === name);
+const setNamed = (name: string): boolean => onPages().some((n) => /^COMPONENT/.test(String(n.type)) && n.name === name);
 /** Back to a fresh file: one empty page, no data. The shim keeps its own counters, which no assertion reads. */
 const freshFile = (): void => {
   pages.splice(0);
@@ -253,7 +255,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   const own = shim.createFrame() as Node; (own as { name?: string }).name = "designer's sketch"; page.appendChild(own);
   const edited = specs().badge, drawn = Object.keys(specs()).length;
   editWords(edited, 'Ask before using this one');
-  const early = (await agent('panels-clean', { of: 'specs', confirm: true })).verdict;
+  const early = (await agent('panels-clean', { of: 'specs', confirm: true, previewHash: 'x' })).verdict;
   ok(early?.ok === false && early.error === 'this file keeps specs. Set Docs \u203a Specs to None first' && Object.keys(specs()).length === drawn, `none again: while the file keeps specs, none is removed (${early?.error})`);
   await agent('docs-select', { output: 'specs', choice: 'none' });
   ok(Object.keys(specs()).length === drawn && (await fileRead())?.specs === undefined, 'none again: choosing None removes nothing by itself, and nothing is due');
@@ -420,6 +422,23 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await post({ styleGuide: { ...mine, choice: 'chosen', added: ['a', 'b', 'c'], list: ['a', 'b', 'c'] } });
   await post({ styleGuide: { ...mine, added: [] }, guidesDrawn: ['a'] });
   ok(guide().choice === 'chosen' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b', 'c']), `stale save: a run: the file's queue loses the table it drew, and nothing else changes (${JSON.stringify(guide())})`);
+  // #5948: B added `b`; A, opened before that, knew only `a`, and adds `c`. Both stay chosen and queued, and B's stays ticked.
+  // (mutations: `guidesOver` not read → `an add keeps`; the add sent as a whole list → `an add narrows`; the ticks left as sent →
+  // `an add ticks`; the file's None or All not read → `an add over None`, `an add over All`)
+  const file = async (over: object): Promise<void> => { await post({ styleGuide: { ...mine, choice: 'chosen', added: ['b'], list: ['a', 'b'], tables: ['a', 'b'], ...over } }); };
+  const adds = (over: { added: string[]; list: string[] }, sent: object) => post({ styleGuide: { choice: 'chosen', ...sent }, guidesOver: over });
+  await file({});
+  const kept = await adds({ added: [], list: ['a'] }, { tables: ['a', 'c'], added: ['a', 'c'], list: ['a', 'c'] });
+  ok(eq(guide().added, ['b', 'a', 'c']) && eq(guide().list, ['b', 'a', 'c']) && guide().choice === 'chosen' && eq(kept?.settings?.styleGuide, guide()), `stale save: an add keeps the table another panel added, chosen and queued (${JSON.stringify(guide())})`);
+  ok(eq(guide().tables, ['a', 'c', 'b']), `stale save: an add ticks the other panel's table too, so the next add keeps it (${JSON.stringify(guide().tables)})`);
+  await adds({ added: ['b', 'a', 'c'], list: ['b', 'a', 'c'] }, { tables: ['a'], added: ['a'], list: ['a'] });
+  ok(eq(guide().added, ['a']) && eq(guide().list, ['a']) && eq(guide().tables, ['a']), `stale save: an add narrows the queue and the list this panel knew, as before (${JSON.stringify(guide())})`);
+  await file({ choice: 'none', added: [] });
+  await adds({ added: [], list: ['a', 'b'] }, { tables: ['c'], added: ['c'], list: ['a', 'b', 'c'] });
+  ok(guide().choice === 'chosen' && eq(guide().list, ['c']) && eq(guide().added, ['c']), `stale save: an add over None, set in another panel, keeps the tables added and no other (${JSON.stringify(guide())})`);
+  await file({ choice: 'all', added: ['b'] });
+  await adds({ added: [], list: ['a'] }, { tables: ['c'], added: ['c'], list: ['a', 'c'] });
+  ok(guide().choice === 'all' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b']), `stale save: an add over All, set in another panel, leaves the file on All (${JSON.stringify(guide())})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
 }
@@ -557,7 +576,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   const own = shim.createFrame() as any; own.name = 'Notes'; own.resize(200, 80); set.parent.appendChild(own); own.x = at.x; own.y = at.y;
   at.remove();
   const seen = (await agent('update-file')).data?.updateFile, v = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
-  ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /"Notes" sits where the panel goes/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
+  ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /"Notes" sits where the sheet goes/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
 }
 
 /* -- 7b. a spec draw Figma refuses partway (#5821) -- */
@@ -710,8 +729,8 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
     return v?.ok || v?.completed ? [] : [said(v)];
   };
   const SET_IDS = ['badge', 'divider', 'focus-ring', 'tag'];
-  /** The parts only Docs' drawings use: the panels' and specs' blocks, and the style guides' cells (#5826). */
-  const DOCS_PARTS = ['_Doc-block', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells'];
+  /** The parts only Docs' drawings use: the panels' and specs' blocks, and the parts their sheets are drawn from (#5826, #4488). */
+  const DOCS_PARTS = ['_Doc-block', '_Docs-header', '_Docs-section', '_Docs-text', '_Docs-specimen', '_Docs-row', '_Docs-stage', '_Docs-example'];
   for (const [who, run] of [['person', person], ['agent', byAgent]] as const) for (const age of ['new', 'older'] as const) {
     const at = `together, ${who}, ${age} file`;
     freshFile();
@@ -738,7 +757,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
       `${at}: everything due: all four are listed, the panel's and an agent's lists the same (${JSON.stringify(all4.rows)})`);
     ok(eq(all4.steps, ['update', 'guides', 'specs', 'cover']), `${at}: steps: the run goes panels, style guides, specs, cover (${all4.steps.join(', ')})`);
     const bad = await run(), left = (await listed()).rows;
-    ok(DOCS_PARTS.every((n) => onPages().filter((x) => x.type === 'COMPONENT_SET' && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
+    ok(DOCS_PARTS.every((n) => onPages().filter((x) => /^COMPONENT/.test(String(x.type)) && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
     ok(!bad.length && covers().length === 1 && eq(Object.keys(guides()).sort(), [...GUIDES].sort()) && names(usagePanels()) === SET_IDS.join(',') && names(specs()) === SET_IDS.join(',') && eq(left, { cover: null, guides: [], panels: [], specs: [] }),
       `${at}: everything due: one run draws all four and leaves nothing listed (${JSON.stringify({ bad, left, covers: covers().length, guides: Object.keys(guides()), panels: names(usagePanels()), specs: names(specs()) })})`);
 
@@ -831,7 +850,7 @@ for (const tags of ['with an id', 'from before'] as const) {
 
   // Clean up, with the originals tagged as this pass tags them.
   if (tags === 'from before') { drop(mine(readPanelTag as never)[0], 'docPanel'); drop(mine(readSpecTag as never)[0], 'specPanel'); }
-  for (const [output, of, read, title] of [['usage-panels', {}, readPanelTag, 'Saved before Prism3 removed usage panels'], ['specs', { of: 'specs' }, readSpecTag, 'Saved before Prism3 removed specs']] as const) {
+  for (const [output, of, read, title] of [['usage-panels', {}, readPanelTag, 'Saved before Prism3 removed usage sheets'], ['specs', { of: 'specs' }, readSpecTag, 'Saved before Prism3 removed specs']] as const) {
     await agent('docs-select', { output, choice: 'none' });
     const n = await send({ type: 'panels-clean', ...of }, ['panels-clean-result']);
     ok(n?.drawn === 1 && n.removable === 1, `${at}: Clean up counts Prism3's own alone (${output}: ${n?.removable} of ${n?.drawn})`);
@@ -1008,6 +1027,57 @@ for (const tags of ['with an id', 'from before'] as const) {
   away(...edited);
   const g2 = await clean();
   ok(eq(g1, [0, 0, 0, 0]) && eq(g2, [0, 0, 0, 0]) && stay(), `left by Clean up, then moved away: the edited ones' copies stay (${JSON.stringify([g1, g2])}, ${stay()})`);
+
+  // #5977: the original goes where nobody can compare it with the copy. EXPECTED typed here: the copy is the same layer, still
+  // named as it was, and so is the original.
+  // 1. Moved to another page with no run since the copy was made. (mutations: `ownPanel` not reading the set's mark, and
+  // `ownSpec` not reading the file's other specs → their `#5977 1, …` lines)
+  for (const then of ['Update file', 'Clean up'] as const) {
+    await start();
+    const u = await copy('docPanel', set().parent, 9000), p = await copy('specPanel', set().parent, 9500), [un, pn] = [u.name, p.name];
+    const were = [own('docPanel')[0], own('specPanel')[0]];
+    if (then === 'Update file') stale();
+    for (const c of [u, p]) for (const k of ['docPanelPlan', 'specPanelPlan']) if (then === 'Update file' && c.getSharedPluginData('prism3', k)) c.setSharedPluginData('prism3', k, 'an-older-plan');
+    away(...were);
+    if (then === 'Update file') { await update(['badge']); await drawDue(); } else { await none(); await clean(); }
+    ok(stays(u, un) && onPages().includes(were[0]), `#5977 1, usage panel, original on another page, then ${then}: the copy and the original stay (${stays(u, un)}, ${onPages().includes(were[0])})`);
+    ok(stays(p, pn) && onPages().includes(were[1]), `#5977 1, spec, original on another page, then ${then}: the copy and the original stay (${stays(p, pn)}, ${onPages().includes(were[1])})`);
+  }
+  // 2. Dragged off its place, so Prism3 draws a new one; then the original goes to another page and the new one is deleted.
+  await start();
+  const u2 = await copy('docPanel', set().parent, 9000), p2 = await copy('specPanel', set().parent, 9500), [un2, pn2] = [u2.name, p2.name];
+  const olds = [own('docPanel')[0], own('specPanel')[0]];
+  olds[0].x = 20000; olds[1].x = 21000; stale();
+  await update(['badge']); await drawDue();
+  const fresh = [...own('docPanel'), ...own('specPanel')].filter((n) => !olds.includes(n));
+  ok(fresh.length === 2, `#5977 2, premise: Prism3 draws a new panel and a new spec (${fresh.length})`);
+  away(...olds.filter((n) => onPages().includes(n)));
+  for (const n of fresh) n.remove();
+  await update(['badge']); await drawDue();
+  ok(stays(u2, un2) && onPages().includes(olds[0]), `#5977 2, usage panel, original dragged then moved, new one deleted: the copy and the original stay (${stays(u2, un2)}, ${onPages().includes(olds[0])})`);
+  ok(stays(p2, pn2) && onPages().includes(olds[1]), `#5977 2, spec, original dragged then moved, new one deleted: the copy and the original stay (${stays(p2, pn2)}, ${onPages().includes(olds[1])})`);
+  // 2b. As 2, with the original deleted instead, and then the set: nothing else in the file has no id, and no set's mark is left to
+  // ask. (mutation: a draw naming nothing after it, `nameCopies(panel, …)` in either draw → its `#5977 2b, …` line)
+  await start();
+  const u4 = await copy('docPanel', set().parent, 9000), p4 = await copy('specPanel', set().parent, 9500), [un4, pn4] = [u4.name, p4.name];
+  const dragged = [own('docPanel')[0], own('specPanel')[0]];
+  dragged[0].x = 20000; dragged[1].x = 21000; stale();
+  await update(['badge']); await drawDue();
+  for (const n of [...own('docPanel'), ...own('specPanel')]) n.remove();
+  set().remove(); await build('badge');
+  ok(stays(u4, un4), `#5977 2b, usage panel, original, new one and set all deleted, then built again: the copy stays (${stays(u4, un4)})`);
+  ok(stays(p4, pn4), `#5977 2b, spec, original, new one and set all deleted, then built again: the copy stays (${stays(p4, pn4)})`);
+  // 3. Edited, and the set deleted and built again, twice, the original moved to another page between. (mutation: `nameLeft`
+  // naming nothing → `#5977 3, …`)
+  await start();
+  const u3 = await copy('docPanel', set().parent, 9000), p3 = await copy('specPanel', set().parent, 9500), [un3, pn3] = [u3.name, p3.name];
+  const theirs = [own('docPanel')[0], own('specPanel')[0]];
+  for (const n of theirs) editWords(n, 'Our own words');
+  set().remove(); await build('badge');
+  away(...theirs);
+  set().remove(); await build('badge');
+  ok(stays(u3, un3) && onPages().includes(theirs[0]), `#5977 3, usage panel, set built again twice: the copy and the edited original stay (${stays(u3, un3)}, ${onPages().includes(theirs[0])})`);
+  ok(stays(p3, pn3) && onPages().includes(theirs[1]), `#5977 3, spec, set built again twice: the copy and the edited original stay (${stays(p3, pn3)}, ${onPages().includes(theirs[1])})`);
 }
 
 /* -- 9c. a designer's copy, for the sets a build draws a panel for with no canvas labels (#4953, #5897) -- */
