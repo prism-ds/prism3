@@ -21,16 +21,18 @@ Shown on the default member: columns `3`, selectionMode `single`, size `medium`,
 
 1. **Container** — The group: the question, the tiles, and the message at error. It fills the width it is given.
 2. **Label** — The question and the group's accessible name. Its text, required marker, emphasis and weight are set on the group.
-3. **Items** — The tiles: a native slot. At one column it holds the tiles, one under another. At two, three and four it holds one line of tiles; duplicate the line to add more.
-4. **Line** — One line of equal-width tiles, as many as the columns setting. One column has no line.
-5. **Tile1** — The first tile.
-6. **Tile2** — The second tile.
-7. **Tile3** — The third tile, at three and four columns.
-8. **Tile4** — The fourth tile, at four columns.
-9. **Stacked tile1** — The first tile, at one column: full width, on top.
-10. **Stacked tile2** — The second tile, at one column.
-11. **Stacked tile3** — The third tile, at one column.
-12. **Message** — The group's error message under the tiles, present only at error.
+3. **Description cell** (optional) — Holds the optional description and the space under it, so both hide together. Hidden by default.
+4. **Description** — The optional description under the question, in the secondary text color, one type step smaller. Fills the group's width, so a long one wraps.
+5. **Items** — The tiles: a native slot. At one column it holds the tiles, one under another. At two, three and four it holds one line of tiles; duplicate the line to add more.
+6. **Line** — One line of equal-width tiles, as many as the columns setting. One column has no line.
+7. **Tile1** — The first tile.
+8. **Tile2** — The second tile.
+9. **Tile3** — The third tile, at three and four columns.
+10. **Tile4** — The fourth tile, at four columns.
+11. **Stacked tile1** — The first tile, at one column: full width, on top.
+12. **Stacked tile2** — The second tile, at one column.
+13. **Stacked tile3** — The third tile, at one column.
+14. **Message** — The group's error message under the tiles, present only at error.
 
 ## Styles
 
@@ -66,7 +68,7 @@ Use for 2 to 6 options that need comparing, or where a large target helps, such 
 - **Focus:** The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.
 - **Screen readers:** radiogroup at single, group at multiple, on the container, with `aria-labelledby` pointing at the FieldLabel; each tile is a native radio or checkbox
 
-  Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile.
+  Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group's `aria-describedby` lists the description first, then the message, so a screen reader says the question, the description, the error, then the tile.
 
 ### WCAG
 
@@ -98,6 +100,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
+| `description` | `text` | — | `wrap`: wraps onto more lines |
 | `items` | `items`: `choice-tile`, 1 or more | — | `wrap`: the items wrap onto more rows |
 
 ## Related components
@@ -121,6 +124,7 @@ Write to the length given; past it, the last column says what the component does
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `label` | string \| node | — | yes | The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby. |
+| `description` | node | — | no | Helper text for the whole group, shown under the question and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every tile; a detail about one option goes on that tile. |
 | `items` | slot of `choice-tile`, 1 or more | — | yes | The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines. |
 | `selectionMode` | enum: 'single' \| 'multiple' | `single` | no | Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it. |
 | `columns` | enum: '1' \| '2' \| '3' \| '4' | `3` | no | Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only. |
@@ -131,7 +135,7 @@ Write to the length given; past it, the last column says what the component does
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the label and every tile together. |
 | `name` | string | — | no | The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile. |
-| `validationMessage` | string \| node | — | no | The error text under the tiles at error, added to the group's aria-describedby. Say how to fix it: "Choose a delivery option", never "Invalid". |
+| `validationMessage` | string \| node | — | no | The error text under the tiles at error, added to the group's aria-describedby after the description. Say how to fix it: "Choose a delivery option", never "Invalid". |
 | `disabled` | boolean | `false` | no | Disables the whole set. To take one option out of play, set disabled on its tile. |
 
 ## Specs
@@ -146,6 +150,8 @@ The token names and px values here are the ones the default brand settings give.
 | --- | --- | --- |
 | `container` | frame | every member |
 | `container/label` | instance | every member |
+| `container/descriptionCell` | frame | every member |
+| `container/descriptionCell/description` | text | every member |
 | `container/items` | slot | every member |
 | `container/items/line` | frame | columns=3 or 2 or 4 |
 | `container/items/line/tile1` | instance | columns=3 or 2 or 4 |
@@ -168,6 +174,7 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
+| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -176,6 +183,7 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
+| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -184,12 +192,119 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
+| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
+
+### Type
+
+Keyed by `size`.
+
+| Members | Part | Text style |
+| --- | --- | --- |
+| size=medium | `container/descriptionCell/description` | `type.body.xs.default` |
+| size=small | `container/descriptionCell/description` | `type.body.xs.default` |
+| size=large | `container/descriptionCell/description` | `type.body.sm.default` |
 
 ### Color
 
 Keyed by `columns`, `selectionMode`, `status`.
+
+**columns=3, selectionMode=single, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=3, selectionMode=single, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=3, selectionMode=multiple, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=3, selectionMode=multiple, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=1, selectionMode=single, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=1, selectionMode=single, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=1, selectionMode=multiple, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=1, selectionMode=multiple, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=2, selectionMode=single, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=2, selectionMode=single, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=2, selectionMode=multiple, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=2, selectionMode=multiple, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=4, selectionMode=single, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=4, selectionMode=single, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=4, selectionMode=multiple, status=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
+
+**columns=4, selectionMode=multiple, status=error**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/descriptionCell/description` | — | — | `color.text.secondary` | — |
 
 ### Nesting and properties
 
@@ -206,6 +321,8 @@ Keyed by `columns`, `selectionMode`, `status`.
 
 | Property | Type | Default |
 | --- | --- | --- |
+| `description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
 | `items` | slot | — |
 
 ---

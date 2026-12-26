@@ -113,10 +113,11 @@ const live = project();
 
 /** #5843 — a TEXT property that is NEW beside a native slot and never held what the slot did, by def and panel name.
  *  A `slot-text` entry would be wrong for it: an update would read each edited slot as text to carry, and turn on a
- *  `show` switch the set does not have. The two groups' `items` slot holds only option rows (Q307 A), never a sentence. */
+ *  `show` switch the set does not have. The groups' `items` slot holds only options (Q307 A), never a sentence. */
 const NEW_TEXT_BESIDE_SLOT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'checkbox-group': { '↳ description text': 'the group\'s own description (#5843); its items slot admits only Checkbox.Row' },
   'radio-group': { '↳ description text': 'the group\'s own description (#5843); its items slot admits only Radio.Row' },
+  'choice-tile-group': { '↳ description text': 'the group\'s own description (#6509); its items slot holds choice tiles, never a sentence' },
 };
 
 // #3225 — per def, the TEXT properties (panel names) on a part that is a sibling of a native slot part, read off the
