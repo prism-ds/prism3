@@ -22,7 +22,8 @@
  * Mutations this fails by name: `sendSnippet` changed and the page not written again → `page/current`; a component dropped
  * from `STARTER_SET` → `page/starter`; `MAILBOX.leaseMs` raised → `page/times`; the `stale` row deleted → `page/codes`;
  * `apply-theme` renamed in the page's steps → `setup/theme`; the read script returning the build report → `setup/short`; "Wait
- * for a clear yes" deleted → `page/yes`.
+ * for a clear yes" deleted → `page/yes`; the partial-run sentence sending a person to **Update file** again →
+ * `page/stale panel`.
  */
 import { readFileSync } from 'node:fs';
 import { emptyFile } from './empty-file';
@@ -65,6 +66,9 @@ ok(page.includes(`**${agentSwitchName(true)}** at the foot of its left rail`), '
 ok(['figma_status', 'figma_run'].every((t) => page.includes(`\`${t}\``) && reference.mcp.some((s) => s.tools.some((x) => x.name === t))), 'page/bridge: the bridge has the tools the page names');
 const YES = 'Wait for a clear yes. Until then, send nothing but `status`.';
 ok(page.includes(YES) && page.indexOf(YES) < page.indexOf('\n## The two scripts\n'), 'page/yes: the agent is told to wait for a yes, before it is given the scripts');
+
+// A panel that was open while the agent wrote still holds its own brand, and Update file puts it back (#6009). Goes with #6074.
+ok(!page.includes('Update file'), 'page/stale panel: nobody is sent to Update file, which would put the panel\'s brand back (#6009)');
 
 /* ── the file, and the plugin in it ──────────────────────────────────────────────────────────────────────────────── */
 const { figma, pages, file, ui, kept } = await emptyFile();
