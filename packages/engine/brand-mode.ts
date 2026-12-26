@@ -218,6 +218,9 @@ export type BrandModes = {
   /** On a re-import: the brand's palettes from the earlier import that this one no longer takes. They stay in the file,
    *  unchanged, so nothing bound to one loses its value. */
   stalePalettes: string[];
+  /** On a re-import: the palettes in the file this one gives another value, by name. The file keeps no record of who made
+   *  a color, so one of these may be a person's own, or the brand's from an earlier version (#5976). */
+  recoloredPalettes: string[];
   /** Every design.md field the modes don't hold, by field path, with the value the file kept. */
   dropped: DroppedField[];
   /** Each of the brand's durations, at its tempo, that snaps to the file's nearest step (owner Q-BL3 A). */
@@ -263,6 +266,7 @@ const PER_MODE_MAPS = ['modePalettes', 'surfaces', 'modeLevers', 'overrides', 'm
  * name. A color neither names any more is the brand's only while it is exactly the color the brand brings. The result is
  * exactly a fresh import into the file without them, except that each of the brand's modes and palettes keeps its name
  * and its place. A palette the earlier import took and this one doesn't stays as it was, named in `stalePalettes`.
+ * One whose value it changes is named in `recoloredPalettes`.
  */
 export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAuthored): BrandModes => {
   const hexed = resolveHexAnchors(incomingAuthored);
@@ -576,6 +580,8 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     ...newModes.filter((m) => !fileModes.some((c) => c.name === m.name)),
   ];
   const stalePalettes = [...ownPalettes].filter((p) => !added.some((a) => a.name === p));
+  const valueOf = ({ oklch: { l, c, h }, pins, ramp }: (typeof added)[number]): unknown => [l, c, h, pins, ramp];
+  const recoloredPalettes = (file.brandColors ?? []).filter((c) => ownPalettes.has(c.name) && added.some((a) => a.name === c.name && !same(valueOf(a), valueOf(c)))).map((c) => c.name);
   input.brandColors = [
     ...(file.brandColors ?? []).map((c) => (ownPalettes.has(c.name) ? copy(added.find((a) => a.name === c.name) ?? c) : copy(c))),
     ...added.filter((a) => !ownPalettes.has(a.name)).map(copy),
@@ -590,5 +596,5 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     input.surfaces[m.name] = ownSurfaces(m.appearance);
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
-  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, snapped, notAdded, notes };
+  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, dropped, snapped, notAdded, notes };
 };

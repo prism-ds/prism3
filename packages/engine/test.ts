@@ -17358,6 +17358,29 @@ arm: {
     ok(mcpHeld.every((r) => !r.isError) && mcpHand.isError === true && /^brands\[0\]: the file already has a color named 'harbor-sand'/.test(mcpHand.errors?.[0] ?? ''),
       `#5976 page palette (m): theme_brand adds the brand again on both routes, and refuses over a color made by hand (${JSON.stringify([...mcpHeld.map((r) => r.errors ?? 'added'), mcpHand.errors])})`);
 
+    // (n) A second add that gives a color in the file another value names it: the file can't say who made it, so a color made by hand and
+    // set as the brand's page, and the brand's own in a new version, are both recolored and both named. MUTATION: `recoloredPalettes` left empty → here and (o).
+    const GREEN = { name: 'harbor-sand', oklch: { l: 0.97, c: 0.03, h: 140 } }, SAND_1 = ex.harbor!.brandColors!.find((c) => c.name === 'sand')!;
+    const handPage = structuredClone(addBrandAsModes(ex.prism3!, noPage).input);
+    handPage.brandColors!.push(GREEN); (handPage.surfaces as Record<string, object>)['harbor-light'] = { base: { palette: 'harbor-sand', step: 25 } };
+    const recolored = structuredClone(ex.harbor!); recolored.brandColors!.find((c) => c.name === 'sand')!.oklch.h += 40;
+    // Made by hand to the brand's exact value: nothing changes on the first add, and a later version that recolors it says so.
+    const exactHand = structuredClone(handPage); Object.assign(exactHand.brandColors!.at(-1)!, structuredClone(SAND_1), { name: 'harbor-sand' });
+    // The same color with its keys in another order, as a hand-written file may have them, is the same value.
+    const reordered = { ...joined.input, brandColors: joined.input.brandColors!.map((c) => ({ ...c, oklch: { h: c.oklch.h, c: c.oklch.c, l: c.oklch.l } })) } as BrandInput;
+    const RECOLORS: [string, BrandInput, BrandInput, string][] = [
+      ['a first add', ex.prism3!, ex.harbor!, ''], ['added again unchanged', joined.input, ex.harbor!, ''], ['unchanged, saved and opened', parseDesignMd(toDesignMd(joined.input)).input, ex.harbor!, ''],
+      ['unchanged, keys in another order', reordered, ex.harbor!, ''], ['its page changed in the file', whitePage, ex.harbor!, ''],
+      ['a color made by hand, set as its page', handPage, ex.harbor!, 'harbor-sand'], ['a version that recolors its sand', joined.input, recolored, 'harbor-sand'],
+      ['a color made by hand to its exact value', exactHand, ex.harbor!, ''], ['then a version that recolors it', exactHand, recolored, 'harbor-sand']];
+    const reported = RECOLORS.map(([n, f, b, want]) => { let got: string; try { got = addBrandAsModes(f, b).recoloredPalettes.join(); } catch (e) { got = (e as Error).message; } return { n, got, want }; });
+    ok(reported.every((r) => r.got === r.want) && (addedAgain(handPage) as BrandInput).brandColors!.find((c) => c.name === 'harbor-sand')!.oklch.h === SAND_1.oklch.h,
+      `#5976 page palette (n): a second add names each color in the file it gives another value, and an unchanged one names none (wrong: ${reported.filter((r) => r.got !== r.want).map((r) => `${r.n}: got '${r.got}', want '${r.want}'`).join('; ') || 'none'})`);
+    const mcpSaid = [[handPage, ex.harbor!], [joined.input, ex.harbor!], [joined.input, recolored]].map(([f, b]) => {
+      const r = callTool('theme_brand', { brand: f, brands: [b], include: [] });
+      return (JSON.parse(r.content[0]!.text).brands as { name: string; recoloredPalettes?: string[] }[] | undefined)?.find((x) => x.name === 'harbor')?.recoloredPalettes; });
+    ok(JSON.stringify(mcpSaid) === '[["harbor-sand"],[],["harbor-sand"]]', `#5976 page palette (o): theme_brand names them on the added brand's entry (${JSON.stringify(mcpSaid)})`);
+
     const back = parseDesignMd(toDesignMd({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...sand(), surfaces: { light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } } } as unknown as BrandInput)).input;
     ok(JSON.stringify(back.surfaces) === JSON.stringify({ light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } }), `#5976 page palette (h): design.md writes the page's palette and step and reads them back (${JSON.stringify(back.surfaces)})`);
 
