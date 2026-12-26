@@ -23,6 +23,7 @@ import { COMPONENT_PAGES, componentMarkdown } from './docs-components.mjs';
 import { searchIndex } from './docs-data/search.mjs';
 import { UNRELEASED_PAGE } from './docs-unreleased.mjs';
 import { TOKEN_PAGES } from './docs-tokens.mjs';
+import { REFERENCE_PAGES } from './docs-reference.mjs';
 import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -52,8 +53,8 @@ export const docsFiles = () => readdirSync(DOCS_DIR, { recursive: true, withFile
 /** The site's 404 page. Vercel serves the root's `404.html` for any address nothing is at. */
 export const missingPage = () => renderMissing(DOCS_DIR);
 
-/** The pages drawn from the engine's output, by address: `(docsDir) => html`. */
-const GENERATED = { ...TOKEN_PAGES, ...COMPONENT_PAGES, ...UNRELEASED_PAGE };
+/** The pages drawn from the engine's output and the generated reference, by address: `(docsDir) => html`. */
+const GENERATED = { ...TOKEN_PAGES, ...COMPONENT_PAGES, ...UNRELEASED_PAGE, ...REFERENCE_PAGES };
 
 /** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, then one
  *  per `<section>/<name>.md`. */

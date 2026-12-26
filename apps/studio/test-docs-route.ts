@@ -66,6 +66,7 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
+import { AGENT_PROTOCOL_VERSION, parseCommand } from '../plugin/src/agent-protocol';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
@@ -305,6 +306,33 @@ try {
     ok(gone.length === 0, `releases/${r.version}.html says each of its ${r.items.length} changes under its own class`, gone.slice(0, 3).map((i) => `${i.class}: ${i.text}`).join('; '));
   }
 
+  // ── Commands (#5983) ─────────────────────────────────────────────────────────────────────────────
+  // The oracle is `commands.json`, which `emit-agent-reference.ts --check` holds to the code, read and counted here. Mutations:
+  // one command dropped before the table is drawn → `has a row for each of the N agent-link commands`; the refusal cell showing
+  // the last message → `says what each command writes, and its first refusal`.
+  {
+    type Command = { name: string; writes: string; refuses: { message?: string }[] };
+    const ref = JSON.parse(readFileSync(join(REPO, 'docs/public/reference/commands.json'), 'utf8')) as { agentLink: { commands: Command[] }; mcp: { server: string; run: string; tools: { name: string; description: string }[] }[]; cli: { file: string; usage: { text: string }[] }[] };
+    const r = await get('/docs/reference/commands.html');
+    const html = r.body.toString('utf8');
+    ok(r.status === 200 && r.type.startsWith('text/html'), 'GET /docs/reference/commands.html answers 200 text/html', `got ${r.status} ${r.type}`);
+    ok((await get('/docs/reference/commands.json')).body.equals(readFileSync(join(REPO, 'docs/public/reference/commands.json'))), 'GET /docs/reference/commands.json still answers the reference');
+    const said = (s: string): string => s.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+    const part = (id: string): string => new RegExp(`<section class="sec[^"]*" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '';
+    const rows = [...part('link').matchAll(/<tr><td><code>([^<]+)<\/code><\/td>([\s\S]*?)<\/tr>/g)].map((m) => ({ name: m[1], text: said(text(m[2])) }));
+    const { commands } = ref.agentLink;
+    ok(commands.length >= 35 && JSON.stringify(rows.map((x) => x.name)) === JSON.stringify(commands.map((c) => c.name)), `commands.html has a row for each of the ${commands.length} agent-link commands (floor 35)`, `got ${rows.length}`);
+    const wrong = commands.filter((c, i) => { const first = c.refuses.find((x) => x.message)?.message; return !rows[i]?.text.includes(said(c.writes)) || (first !== undefined && !rows[i].text.includes(said(first))) || (c.refuses.length > 1 && first !== undefined && !rows[i].text.endsWith(`and ${c.refuses.length - 1} more`)); });
+    ok(wrong.length === 0, 'commands.html says what each command writes, and its first refusal', wrong.map((c) => c.name).join(', '));
+    // The plugin's own parser is the oracle here: a row may say a command never refuses only if it accepts no args.
+    const needs = rows.filter((x) => x.text.endsWith('No refusal of its own.') && !parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'docs', cmd: x.name, args: {}, issuedAt: '2026-01-01T00:00:00Z' }).ok);
+    ok(rows.length > 0 && needs.length === 0, 'commands.html says no command never refuses when the plugin refuses it', needs.map((x) => x.name).join(', '));
+    const tools = ref.mcp.flatMap((s) => s.tools), mcpText = said(text(part('mcp')));
+    ok(tools.length >= 13 && tools.every((t) => mcpText.includes(said(t.description))) && ref.mcp.every((s) => mcpText.includes(s.run)), `commands.html describes each of the ${tools.length} MCP tools (floor 13), and how each server starts`);
+    const cli = [...part('cli').matchAll(/<h3><code>([^<]+)<\/code><\/h3>\n<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => [m[1], text(m[2])]);
+    ok(ref.cli.length >= 18 && JSON.stringify(cli) === JSON.stringify(ref.cli.map((c) => [c.file, c.usage.map((u) => u.text).join('\n')])), `commands.html shows each of the ${ref.cli.length} command-line entry points as written (floor 18)`, `got ${cli.length}`);
+  }
+
   // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
   for (const n of names) {
     const want = [...readFileSync(join(GUIDES, `${n}.md`), 'utf8').matchAll(/^!\[([^\]]+)\]\((img\/[\w-]+)-light\.png\)$/gm)];
@@ -338,11 +366,12 @@ try {
   const lost404 = await get('/docs/no/such/page');
   ok(lost404.status === 404 && lost404.type.startsWith('text/html'), 'an address nothing is at answers 404 with a page', `got ${lost404.status} ${lost404.type}`);
   /** The rail below its guides, from this file: every link, and the pages each one stands for. */
-  const RAIL = [...['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`), 'components/index.html', ...['form', 'navigation', 'overlay', 'feedback', 'foundations', 'data', 'layout'].map((g) => `components/index.html#${g}`), 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html', 'releases/unreleased.html'];
+  const RAIL = [...['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`), 'components/index.html', ...['form', 'navigation', 'overlay', 'feedback', 'foundations', 'data', 'layout'].map((g) => `components/index.html#${g}`), 'reference/commands.html', 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html', 'releases/unreleased.html'];
   const latest = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string }[] }).releases[0].version;
   /** The guides under Get started, from the approved drawing (Q-DS6); the rest follow under Guides, in index.md's order. */
   const START = ['start-here.html', 'theme-a-brand.html', 'use-tokens-in-an-app.html'];
   const shells: [string, string, string][] = [['index.html', landing, ''], ['404.html', lost404.body.toString('utf8'), '/docs/']];
+  drawnNames.push('reference/commands');
   for (const n of drawnNames) shells.push([`${n}.html`, (await get(`/docs/${n}.html`)).body.toString('utf8'), '../']);
   for (const [at, html, root] of shells) {
     const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
@@ -449,8 +478,14 @@ try {
     }
   }
   // The page kinds a reader can open, typed here: a scan that lost one would report the rest as the whole site.
-  const lost = [' pages', 'docs pages', 'docs/guides pages', 'docs/components pages', 'docs/foundations pages', 'docs/releases pages', 'docs/reports pages', 'docs/guides text', 'docs/releases text', 'docs/reports text', ' text'].filter((k) => !kinds.has(k));
+  const lost = [' pages', 'docs pages', 'docs/guides pages', 'docs/components pages', 'docs/foundations pages', 'docs/releases pages', 'docs/reports pages', 'docs/reference pages', 'docs/guides text', 'docs/releases text', 'docs/reports text', ' text'].filter((k) => !kinds.has(k));
   ok(lost.length === 0 && read >= 600 && existsSync(join(SITE, 'docs/ecosystem/index.html')), `the link check read every page kind (${sources.length} files, ${read} links, floor 600)`, `no links read from: ${lost.join(', ')}`);
+  // A page is named in its tab and in its one heading. The ecosystem map draws its own heading in the browser.
+  const untitled = readdirSync(join(SITE, 'docs'), { recursive: true }).map(String).filter((f) => f.endsWith('.html')).filter((f) => {
+    const html = readFileSync(join(SITE, 'docs', f), 'utf8'), has = (re: RegExp): boolean => (re.exec(html)?.[1] ?? '').replace(/<[^>]+>/g, '').trim().length > 0;
+    return !has(/<title>([\s\S]*?)<\/title>/) || /<title>\s*·/.test(html) || (!f.startsWith('ecosystem') && !has(/<h1>([\s\S]*?)<\/h1>/));
+  });
+  ok(untitled.length === 0, 'every page of the built docs has a title and a heading', untitled.slice(0, 8).join(', '));
   ok(broken.length === 0, 'every link in the built docs resolves', broken.slice(0, 10).join('\n      '));
   ok(unsaid.length === 0, 'no page links markdown, JSON or text without saying so', unsaid.slice(0, 10).join('\n      '));
   ok(!existsSync(join(HERE, 'public/docs/_page.html')), 'the site build does not publish the _page.html template');

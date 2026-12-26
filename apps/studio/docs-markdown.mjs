@@ -70,7 +70,7 @@ export const partsOf = (docsDir) => parts(readFileSync(join(docsDir, '_page.html
 
 /** A table, drawn. Each cell after the first carries its header's words, which stand beside it when the table restacks on a
  *  phone, and a column of nothing but numbers is set to the right. */
-const table = (head, rows) => {
+export const table = (head, rows) => {
   const number = head.map((_, c) => rows.length > 0 && rows.every((r) => /^[\d,.]+$/.test(plain(r[c] ?? '')) && !/^\d+\.\d+\.\d+$/.test(plain(r[c]))));
   const cls = (c) => (number[c] ? ' class="num"' : '');
   return `<div class="tw"><table><thead><tr>${head.map((h, c) => `<th scope="col"${cls(c)}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, c) => `<td${cls(c)}${c ? ` data-label="${plain(head[c] ?? '')}"><div>${v}</div>` : `>${v}`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;

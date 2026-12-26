@@ -172,6 +172,7 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .tw .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tw code { overflow-wrap: normal; }
 .tw td:first-child code { white-space: nowrap; }
+.tw small { display: block; margin-top: 2px; font: var(--note); color: var(--quiet); }
 
 /* The home page's three doors: where to start, by what you came to do. */
 .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; padding: 48px 0; border-bottom: 1px solid var(--line); }
