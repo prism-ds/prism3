@@ -5,7 +5,7 @@
  */
 import { generateRamp, autoPlaceStep, type Step } from './ramp';
 import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, type Density, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
-import { inGamut, maxChroma, deltaE2000, rgbToOklch, ACHROMATIC_C, type OKLCH, type RGB } from './color';
+import { fitSrgb, hex, oklchToRgb, rgbToOklch, deltaE2000, ACHROMATIC_C, type OKLCH, type RGB } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
@@ -417,15 +417,11 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const anchorStep = autoPlaceStep(input.primary.l);
   notes.push(`primary: the brand color is pinned at step ${anchorStep} (${input.primary.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(input.primary.h)}`}) — the ramp is built around it.`);
 
-  // M-03: a pinned anchor whose chroma is out of sRGB gamut can't be rendered exactly — the
-  // engine clamps toward the boundary, which silently nudges lightness AND hue (independent-
-  // channel clip). Surface it in the decisions log so the shift isn't invisible (the designer
-  // can lower the chroma). Rendering is unchanged here; a constant-hue chroma projection is the
-  // available upgrade (needs an all-emitter regen incl. emit-figma — see docs/00).
-  const gamutNote = (name: string, o: { l: number; c: number; h: number }) => {
-    if (inGamut(o)) return;
-    const mc = Math.round(maxChroma(o.l, o.h, o.c) * 1000) / 1000;
-    notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut — sRGB shows at most ${mc} chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below ${mc} ships exactly.`);
+  // M-03, #6106 (Q6106.1 A): a pinned anchor too strong for sRGB is toned down at its own lightness and hue (`fitSrgb`),
+  // and the note says from what to what. DRAFT wording.
+  const gamutNote = (name: string, o: OKLCH) => {
+    const fit = fitSrgb(o);
+    if (fit.c !== o.c) notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from ${n4(o.c)} to ${fit.c}, and its lightness and hue are kept. It ships as ${hex(oklchToRgb(fit))}.`);
   };
   gamutNote('primary', input.primary);
   // A stand-in built from hue and chroma alone (#4472) pins no swatch, so none can be out of gamut.

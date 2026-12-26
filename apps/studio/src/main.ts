@@ -19,7 +19,7 @@
  * volatile region (ramps or preview), so knob focus is never lost; a failed brand
  * combination is caught and surfaced with the last-good render preserved.
  */
-import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, subNode, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { brandTheme, type BrandInput, fitSrgb, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, subNode, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { packaged, type NamedText } from './zip';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
 import { exportState, forgetFailed, runExport } from './state/export-run';
@@ -1680,18 +1680,18 @@ const barChanged = (): void => {
 /** An added brand's swatch: its primary palette's color, else the file's own primary. The palette's name is the engine's
  *  naming rule, `brandPaletteName` (`brand-mode.ts`, `<slug>-primary`), which the engine's public entry does not export. */
 const brandSwatch = (slug: string, mode: string): string =>
-  hex(oklchToRgb(brandState.brandColors?.find((c) => c.name === (theme.modePalettes?.[mode]?.swaps.primary ?? `${slug}-primary`))?.oklch ?? brandState.primary));
+  hex(oklchToRgb(fitSrgb(brandState.brandColors?.find((c) => c.name === (theme.modePalettes?.[mode]?.swaps.primary ?? `${slug}-primary`))?.oklch ?? brandState.primary)));
 
 /** The bar's view of this file's state: the brand menu, the import box, the pending load, the dialogs. */
 const barRead = (): BarView => ({
   // #2915: the display name the Brand name field edits, else the id as written.
-  brand: { name: shownName(brandState), hex: hex(oklchToRgb(brandState.primary)) },
+  brand: { name: shownName(brandState), hex: hex(oklchToRgb(fitSrgb(brandState.primary))) },
   none: firstRun(),
   menuOpen: brandMenuOpen,
   // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
   brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
     key: b.mode, label: b.name, current: b.members.includes(currentMode),
-    hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(brandState.primary)),
+    hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(fitSrgb(brandState.primary))),
     desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
   }]),
   confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: lineOf(overwriteConfirm(pendingLoad)), failed: exportState(SAVE_FIRST_KEY) === 'failed' } : null,

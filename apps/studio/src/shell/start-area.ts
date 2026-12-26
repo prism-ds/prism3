@@ -20,7 +20,7 @@
  *
  * Its decisions and every word it shows are `state/start-review.ts`'s, and every word is a DRAFT (Q-SR12 A).
  */
-import { hex, oklchToRgb, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review } from '@prism3/engine';
+import { fitSrgb, hex, oklchToRgb, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review } from '@prism3/engine';
 import { START_COPY, brandPreview, nameOfScanFile, scopeLine } from '../state/start-review';
 import { loadReviewView, reviewView } from './start-review-slot';
 import { btn, row } from './start-kit';
@@ -382,7 +382,7 @@ const waitingCard = (lend: StartLend): HTMLElement | null => {
 
 let paintPreview: () => void = () => {};
 /** The brand color that is typed, or the one the field opens on. */
-const openingColor = (): string => hex(oklchToRgb(brandState.primary));
+const openingColor = (): string => hex(oklchToRgb(fitSrgb(brandState.primary)));
 const colorNow = (): string => (draft.hex !== null && readHex(draft.hex)?.toLowerCase()) || openingColor();
 
 /** The brand color, which leads (Q-FR2 A). */
@@ -458,7 +458,7 @@ const exampleWay = (lend: StartLend): HTMLElement => {
     chip.dataset.example = name;
     const dot = h('span', 'p3-start-dot');
     dot.setAttribute('data-content', '');
-    dot.style.background = hex(oklchToRgb(BRANDS[name].primary));
+    dot.style.background = hex(oklchToRgb(fitSrgb(BRANDS[name].primary)));
     // Its few words are heard, not drawn: the list is quiet (Q-FR2 A).
     const desc = hook(h('span', 'p3-sr', EXAMPLE_DESCRIPTIONS[name] ?? ''), 'start-example-desc');
     desc.id = `p3-startarea-ex-${name}`;

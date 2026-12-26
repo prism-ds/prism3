@@ -1207,7 +1207,7 @@ await new Promise((r) => setTimeout(r, 3000));
   // from `theme_brand include:["tokens"]`, walked by THIS file's alias resolution: the first mode's value is `$value`,
   // every other mode's is `$extensions.prism3.modes.<mode>.$value`, and a `{…}` reference is followed to its leaf. Every
   // color the button binds is compared in every mode, and every other value in the first mode. Three values are typed:
-  // the pill brand's primary is pinned at `primary.550`, so the rest fill is `#0065b4` in light; and two aliased sizes.
+  // the pill brand's primary is pinned at `primary.550`, so the rest fill is `#0065b0` in light (#6106 tones it down; it was clipped to `#0065b4`); and two aliased sizes.
   const tokenTree = (await server.call('theme_brand', { brand: pill, include: ['tokens'] })).structuredContent?.tokens ?? {};
   const treeRoot = Object.keys(tokenTree).find((k) => !k.startsWith('$')) ?? '';
   const brandModes: string[] = b.brand?.modes ?? [];
@@ -1234,7 +1234,7 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(treeRoot !== '' && brandModes.length > 1 && colorRefs.length >= 10 && otherRefs.length >= 5 && wrong.length === 0,
     `#4467: with a brand, every value get_component gives the button matches the brand's own tokens: ${colorRefs.length} colors in ${brandModes.length} modes and ${otherRefs.length} other tokens (wrong: ${wrong.slice(0, 4).join('; ') || 'none'}${wrong.length > 4 ? ` and ${wrong.length - 4} more` : ''})`);
   const typed: [string, unknown, unknown][] = [
-    ['color.interactive.primary.fill.rest (light), the pinned primary', (values['color.interactive.primary.fill.rest'] as Record<string, string> | undefined)?.light, '#0065b4'],
+    ['color.interactive.primary.fill.rest (light), the pinned primary', (values['color.interactive.primary.fill.rest'] as Record<string, string> | undefined)?.light, '#0065b0'],
     ['size.md.height', values['size.md.height'], '44px'],
     ['space.200', values['space.200'], '16px'],
   ];

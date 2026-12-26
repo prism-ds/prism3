@@ -107,6 +107,10 @@ console.log('\n5. The anchor mark on an added brand\'s colors (#4472)');
   for (const name of ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'])
     ok(marked(name).step === null, `#4472 ${name} has no anchor mark: its ramp doesn't hold the stored color (step ${marked(name).step})`);
   ok(marked('harbor-primary').own, `#4472 harbor-primary's mark is on its own color (step ${marked('harbor-primary').step})`);
+  // #6106: a color sRGB can't show reads as the hex its ramp ships, never the cut one. Typed by hand. MUTATION: `fitSrgb`
+  // dropped from `hexOf` → this, and the mark above.
+  ok(P.hexOf({ l: 0.46, c: 0.08, h: 195 }) === '#006566' && P.hexOf({ l: 0.277, c: 0.2633, h: 268.87 }) === '#100080',
+    `#6106 the color field shows a too-strong color as it ships (${P.hexOf({ l: 0.46, c: 0.08, h: 195 })}, ${P.hexOf({ l: 0.277, c: 0.2633, h: 268.87 })})`);
   added({ neutral: { hue: 0, chroma: 0, anchor: { l: 0.6, c: 0.02, h: 40 } } });
   ok(marked('harbor-neutral').own, `#4472 a pinned gray's mark is on its own color (step ${marked('harbor-neutral').step})`);
 }

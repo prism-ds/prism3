@@ -8,7 +8,7 @@
  * So nothing the page draws first may import this module: `test-prod-bundle.ts` holds that on the deployed bundle.
  */
 import {
-  BAND_LABEL, NO_EVIDENCE, PICK_ORDER, changePick, confirmPick, hex, hexToRgb, layersLabel, oklchToRgb, rgbToOklch, storedOklch,
+  BAND_LABEL, NO_EVIDENCE, PICK_ORDER, changePick, confirmPick, fitSrgb, hex, hexToRgb, layersLabel, oklchToRgb, rgbToOklch, storedOklch,
   type FileFactsReport, type PickKey, type Review, type ReviewPick, type Section,
 } from '@prism3/engine';
 import {
@@ -53,7 +53,7 @@ export const reviewScreen = (s: ReviewShown, desk: ReviewDesk): Node[] => {
   return [...(s.partial ? [hook(h('p', 'p3-review-line', START_COPY.partial), 'review-partial')] : []), cov, overview(s.report), preview(rv), list];
 };
 
-const hexOf = (o: { l: number; c: number; h: number } | null): string | null => (o ? hex(oklchToRgb(o)) : null);
+const hexOf = (o: { l: number; c: number; h: number } | null): string | null => (o ? hex(oklchToRgb(fitSrgb(o))) : null);
 const oklchOfHex = (s: string): { l: number; c: number; h: number } | null => {
   const t = s.trim();
   if (!/^#[0-9a-f]{6}$/i.test(t)) return null;

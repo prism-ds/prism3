@@ -44,7 +44,7 @@ export type {
   RaisedSurface, ResolvedGradient, ScrimStrength, InteractiveGround, InteractiveBorder, Theme, TypeComposite, TypographyInput,
 } from './theme';
 export {
-  ACHROMATIC_C, composite, contrast, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
+  ACHROMATIC_C, composite, contrast, fitSrgb, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
 } from './color';
 export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
