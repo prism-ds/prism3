@@ -37978,7 +37978,11 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // arrives`; the scroll listener dropped →
 // `scrolled away … Details`; `fit` looking before it decides → `focus first, one line`; `onFocus` calling `clear` when focus
 // comes back to what was out of sight → `comes back to it`; skipping it for any control out of sight → `moved to another`;
-// skipping it whenever focus comes back → `comes back to one partly showing`.
+// skipping it whenever focus comes back → `comes back to one partly showing`; `settle` not noting what it gives focus back to
+// → `sent back`; noting it as out of sight though it shows changes nothing seen (the browser's focus keeps it in sight); the
+// stylesheet's scroll padding kept while focus is in the cards → `in the cards`; Details shown by `scrollIntoView` again →
+// `Details opened with focus on the page`; `onFocus` folding the card for `copyText`'s own box → `Copy: the card stays open`;
+// `inSight` counting what is under the dock → `sent back under the dock`.
 const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
 const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
@@ -38316,6 +38320,120 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const gone = await smallRead(page);
     ok(up.card && !up.line && !gone.card && gone.line && gone.focus === 'rail-theme', `${where}: focus on: focus moving off the opened card closes it to the line (${JSON.stringify([!!up.card, !!gone.line, gone.focus])})`);
     await drop();
+    // From the fourth review of #6590: focus sent back from the cards, by Dismiss or by a message its owner drops, lands on a
+    // control the reader has scrolled away from, and the page stays. By keyboard on any control, and by mouse on a text field,
+    // which shows a focus ring however it was focused.
+    const mark = () => page.evaluate(() => { window.__was = document.activeElement; });
+    const boxesOf = () => page.evaluate(() => { const at = []; for (let s = window.__was.parentElement; s; s = s.parentElement) at.push([Math.round(s.scrollTop), Math.max(0, s.scrollHeight - s.clientHeight)]); return at; });
+    // A page that gets taller under a reader at its end has less to scroll, so the browser itself holds them at the new end.
+    const heldAt = (before, after) => after.every(([y, end], i) => Math.abs(y - Math.min(before[i][0], end)) <= 1);
+    /** A pointer pressed where the control is drawn: Playwright's own click scrolls first, which no person does. */
+    const press = async (locator) => { const b = await locator.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.up(); };
+    const backOn = () => page.evaluate(() => document.activeElement === window.__was);
+    const inCards = () => page.evaluate(() => !!document.activeElement.closest('[data-p3="message-cards"]'));
+    /** Into the card that shows, past the line where there is one, and on to Dismiss, or to its owner dropping it. */
+    const sendBack = async (by) => {
+      const line = page.locator('[data-p3="message-line"]');
+      if (await line.isVisible()) {
+        if (by === 'a press') await press(line);
+        else { await line.evaluate((n) => n.focus({ preventScroll: true })); await page.keyboard.press('Enter'); }
+        await settle(page);
+      }
+      const go = page.locator('[data-p3="card-dismiss"]').last();
+      if (by === 'a press') await press(go);
+      else {
+        await go.evaluate((n) => n.focus({ preventScroll: true }));
+        if (by === 'Enter') await page.keyboard.press('Enter'); else await page.evaluate((id) => window.__prism3Messages.drop(id), SMALL.id);
+      }
+      await settle(page);
+    };
+    const fieldAway = async (to) => {
+      await smallTop(page);
+      for (let i = 0; i < 40; i += 1) {
+        await page.keyboard.press('Tab'); await settle(page);
+        if (await page.evaluate(() => !!document.activeElement.closest('.p3-levers') && document.activeElement.matches('input[type="text"], input:not([type])')) && (await away(to, null)).out) { await settle(page); return true; }
+      }
+      return false;
+    };
+    const two = async () => { await smallDrop(page, SMALL.id, SMALL_INFO.id); await smallPut(page, SMALL_INFO, SMALL); };
+    for (const h of [640, 420, 300]) {
+      await page.setViewportSize({ width: 380, height: h }); await settle(page);
+      for (const [to, by] of [['below', 'Enter'], ['below', 'a press'], ['below', 'a drop'], ['above', 'Enter'], ['above', 'a press']]) {
+        step = `sent back ${to} ${h} by ${by}`;
+        await two();
+        const found = by === 'a press' ? await fieldAway(to) : await farControl(to);
+        if (found) await mark();
+        const at = found && await boxesOf();
+        if (found) await sendBack(by);
+        const got = found && [await backOn(), await boxesOf()];
+        ok(found && got[0] && heldAt(at, got[1]), `${where}: sent back ${to} ${h} by ${by}: focus returns to what was scrolled away from, and the page doesn't move (${JSON.stringify([found, at, got])})`);
+      }
+      step = `sent back in sight ${h}`;
+      await two();
+      let found = await farControl('below');
+      if (found) { await mark(); await page.evaluate(() => window.__was.scrollIntoView({ block: 'center', behavior: 'instant' })); await settle(page); await sendBack('Enter'); }
+      const seen = found && [await backOn(), (await smallFocus(page))?.seen];
+      ok(JSON.stringify(seen) === JSON.stringify([true, true]), `${where}: sent back ${h} to one in sight: it has focus and is in sight (${JSON.stringify(seen)})`);
+    }
+    // Scrolled to just under what docks, still inside the window, is out of sight too.
+    for (const h of [390, 300]) {
+      step = `sent back under the dock ${h}`;
+      await page.setViewportSize({ width: 380, height: h }); await settle(page);
+      await two();
+      const found = await farControl('below');
+      if (found) await mark();
+      const under = found && await page.evaluate(() => {
+        const n = window.__was, f = document.querySelector('.p3-frame'), top = () => document.querySelector('[data-p3="message-cards"]').getBoundingClientRect().top;
+        f.scrollTop += n.getBoundingClientRect().top - top() - 1;
+        const r = n.getBoundingClientRect();
+        return r.top >= top() && r.top < innerHeight;
+      });
+      await settle(page);
+      const at = found && await boxesOf();
+      if (found) await sendBack('Enter');
+      const got = found && [await backOn(), await boxesOf()];
+      ok(under && got[0] && heldAt(at, got[1]), `${where}: sent back under the dock ${h}: the page doesn't move (${JSON.stringify([under, at, got])})`);
+    }
+    // In a window short enough to scroll as one, the dock is stuck inside what scrolls. Nothing done in the cards moves the page.
+    for (const h of [390, 300]) {
+      step = `short, in the cards ${h}`;
+      await page.setViewportSize({ width: 380, height: h }); await settle(page);
+      await smallDrop(page, SMALL.id, SMALL_INFO.id);
+      await smallPut(page, SMALL_INFO, { ...SMALL, detail: `${SMALL.detail}\n`.repeat(12) });
+      await smallTop(page);
+      const scrolls = [];
+      const note = async (what) => { await settle(page); const y = await page.evaluate(() => Math.round(document.querySelector('.p3-frame').scrollTop)); scrolls.push([what, y]); };
+      // The stack scrolled back to its head, so what is pressed is drawn where the press lands.
+      const dockHead = () => page.evaluate(() => { document.querySelector('[data-p3="message-dock"]').scrollTop = 0; });
+      const line = page.locator('[data-p3="message-line"]');
+      if (await line.isVisible()) { await line.evaluate((n) => n.focus({ preventScroll: true })); await page.keyboard.press('Enter'); await note('the line'); }
+      await page.locator('[data-p3="message-detail"] summary').first().evaluate((n) => n.focus({ preventScroll: true }));
+      await page.keyboard.press('Tab'); await note('Tab to the first action');
+      await page.keyboard.press('Tab'); await note('Tab to the second');
+      await page.keyboard.press('Shift+Tab'); await note('Shift+Tab');
+      await page.keyboard.press('Shift+Tab'); await note('Shift+Tab to Details');
+      await page.keyboard.press('Enter'); await note('Details opened by Enter');
+      await page.keyboard.press('Tab'); await note('Tab to Copy');
+      await page.keyboard.press('Enter'); await note('Copy');
+      // No clipboard here, as in the panel's iframe: `copyText` selects a hidden box outside the card and gives focus back.
+      const copied = await page.evaluate(() => [document.activeElement.dataset.p3, document.querySelector('[data-p3="message-detail"]').open, document.querySelector('[data-p3="message-cards"]').dataset.dock]);
+      ok(copied[0] === 'message-copy' && copied[1], `${where}: short ${h}, Copy: the card stays open, with focus on Copy (${JSON.stringify(copied)})`);
+      await dockHead(); await press(page.locator('[data-p3="message-detail"] summary').first()); await note('Details closed by a press');
+      await dockHead(); await press(page.locator('[data-p3="message-detail"] summary').first()); await note('Details opened by a press');
+      await page.keyboard.press('Escape'); await note('Esc');
+      ok(scrolls.length >= 10 && scrolls.every(([, y]) => y === 0), `${where}: short ${h}, in the cards: the page doesn't move (${JSON.stringify(scrolls)})`);
+      // Details opened with focus still on the page, as a press leaves it in a browser that focuses no summary.
+      step = `short, Details ${h}`;
+      await smallDrop(page, SMALL.id, SMALL_INFO.id);
+      await smallPut(page, { ...SMALL, detail: `${SMALL.detail}\n`.repeat(12) });
+      await smallTop(page);
+      if (await line.isVisible()) { await press(line); await settle(page); }
+      await smallTop(page);
+      await openDetails();
+      const y = await page.evaluate(() => Math.round(document.querySelector('.p3-frame').scrollTop));
+      ok(y === 0, `${where}: short ${h}, Details opened with focus on the page: the page doesn't move (${y})`);
+    }
+    await smallDrop(page, SMALL.id, SMALL_INFO.id);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();

@@ -81,6 +81,8 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   let open = false;
   /** Where focus was before it came into the cards, for when the button that holds it goes. */
   let from: HTMLElement | null = null;
+  /** While Copy runs: `copyText` may focus a hidden box outside the cards, which is not focus moving on. */
+  let copying = false;
   node.addEventListener('focusin', (e) => { const was = e.relatedTarget; if (!(was instanceof Node && node.contains(was))) from = was instanceof HTMLElement ? was : null; });
 
   const more = hook(h('button', 'p3-btn p3-cards-more'), 'message-more');
@@ -102,7 +104,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
       const copy = hook(h('button', 'p3-btn p3-msgcard-btn', CARD_COPY.copy), 'message-copy');
       copy.type = 'button';
       // The copy may select a hidden box outside the card (`copyText`'s fallback), so focus comes back to the button.
-      copy.onclick = () => { void copyText(words).then((done) => { copy.textContent = done ? CARD_COPY.copied : CARD_COPY.notCopied; copy.focus({ preventScroll: true }); }); };
+      copy.onclick = () => { copying = true; void copyText(words).then((done) => { copying = false; copy.textContent = done ? CARD_COPY.copied : CARD_COPY.notCopied; copy.focus({ preventScroll: true }); }); };
       det.append(h('summary', undefined, CARD_COPY.details), hook(h('pre', 'p3-msgcard-pre', words), 'message-detail-text'), copy);
       text.append(det);
     }
@@ -186,8 +188,15 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     if (focus) line.focus({ preventScroll: true });
   };
   line.onclick = () => { over = true; fit(); dock.scrollTop = dock.scrollHeight; (dock.lastElementChild?.querySelector<HTMLElement>('button, summary') ?? more).focus({ preventScroll: true }); };
-  // Opened, Details shows whole, in a stack that scrolls too; taller than the stack's window, it shows from its head.
-  dock.addEventListener('toggle', (e) => { fit(); const d = e.target as HTMLDetailsElement; if (d.open) d.scrollIntoView({ block: d.offsetHeight > dock.clientHeight ? 'start' : 'nearest', behavior: 'instant' }); }, true);
+  // Opened, Details shows whole, in a stack that scrolls too; taller than the stack's window, it shows from its head. Only
+  // the stack scrolls: `scrollIntoView` would also scroll the frame the dock is stuck in, and the page with it.
+  dock.addEventListener('toggle', (e) => {
+    fit();
+    const d = e.target as HTMLDetailsElement;
+    if (!d.open) return;
+    const r = d.getBoundingClientRect(), head = dock.getBoundingClientRect().top + dock.clientTop;
+    dock.scrollTop += r.height > dock.clientHeight || r.top < head ? r.top - head : Math.max(0, r.bottom - head - dock.clientHeight);
+  }, true);
   node.addEventListener('keydown', (e) => { if (e.key === 'Escape' && over) { e.stopPropagation(); foldTo(true); } });
   const onPress = (e: PointerEvent): void => { if (over && !node.contains(e.target as Node)) foldTo(false); };
   document.addEventListener('pointerdown', onPress);
@@ -215,9 +224,10 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     }
   }
 
-  /** Whether any of a control shows. */
+  /** Whether any of a control shows. One under what docks doesn't: with focus in the cards, no scroll padding says so. */
   const inSight = (n: Element): boolean => {
     const r = n.getBoundingClientRect();
+    if (!node.hidden && node.dataset.dock && !node.contains(n) && r.top >= node.getBoundingClientRect().top) return false;
     for (const { high, low } of round(n)) if (r.bottom <= high || r.top >= low) return false;
     return r.bottom > 0 && r.top < innerHeight;
   };
@@ -248,25 +258,30 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   // On the next frame: the browser's own scroll to what took focus comes first. A window or tab that comes back fires this
   // again on the control that kept focus: if that was out of sight, the person scrolled it there, and it stays (#6590).
   // Asked at once, before a scroll or a fit looks again.
-  const onFocus = (e: FocusEvent): void => { const n = e.target, again = n === looked && n !== saw; if (over && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) { if (!again) clear(n as Element); look(); } }); };
+  const onFocus = (e: FocusEvent): void => { const n = e.target, again = n === looked && n !== saw; if (over && !copying && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) { if (!again) clear(n as Element); look(); } }); };
   document.addEventListener('focusin', onFocus);
 
-  /** After a change, focus that was in the cards and has nowhere to be: back where it came from, or to what is still here. */
-  const settle = (had: boolean, name: string | undefined, card: HTMLElement | undefined): void => {
+  /** After a change, focus that was in the cards and has nowhere to be: back where it came from, or to what is still here.
+   *  Whether it was in sight is asked before the change (`seen`), as the change may dock a card over it. One that wasn't takes
+   *  focus where it is: it is noted first, as `onFocus` hears it next. */
+  const settle = (had: boolean, seen: Element | null, name: string | undefined, card: HTMLElement | undefined): void => {
     if (!had || node.contains(document.activeElement)) return;
     const same = name && card?.isConnected ? card.querySelector<HTMLElement>(`[data-p3="${name}"]`) : null;
     const before = from;
     const back = from?.isConnected && from !== document.body && from.checkVisibility() && !from.closest('[inert]') ? from : null;
-    (same ?? back ?? (line.checkVisibility() ? line : dock.querySelector<HTMLElement>('button')) ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]'))?.focus({ preventScroll: true });
+    const to = same ?? back ?? (line.checkVisibility() ? line : dock.querySelector<HTMLElement>('button')) ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]');
+    looked = to; saw = to === seen ? to : null;
+    to?.focus({ preventScroll: true });
     if (node.contains(document.activeElement)) from = before;
   };
   const change = (id: MessageId, act: () => void): void => {
     const at = document.activeElement;
     const had = node.contains(at), name = at instanceof HTMLElement ? at.dataset.p3 : undefined;
     look();
+    const seen = had && from && inSight(from) ? from : null;
     act();
     draw();
-    settle(had, name, held.get(id)?.el);
+    settle(had, seen, name, held.get(id)?.el);
   };
   // Emptied first, so one that comes back in the same words is a change, and is read again.
   const speak = (m: Message): void => { const l = m.level === 'danger' ? alert : status; l.textContent = ''; l.textContent = `${LEVELS[m.level].name}: ${lineOf(m)}`; };

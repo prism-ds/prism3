@@ -2487,9 +2487,10 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    card. `over`: the row stays, and the card opens up from it over the page. */
 .p3-cards[data-dock] { position: relative; z-index: 34; inset: auto; grid-area: drawer; flex: none; display: block; border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-fill-1); pointer-events: auto; }
 /* #6328: where the frame scrolls as one, the dock holds at the window's foot (the bar's way of standing at its head), with
-   its own height of room at the end of the scroll, and nothing scrolled to comes to rest under it. */
+   its own height of room at the end of the scroll, and nothing scrolled to comes to rest under it. Not while focus is in the
+   cards: the browser would take what sits in the dock for something under that room, and scroll the page to move it. */
 .p3-frame[data-layout="panes"][data-short] > .p3-cards[data-dock] { position: sticky; bottom: 0; grid-area: 1 / 1 / -1; align-self: end; }
-.p3-frame[data-layout="panes"][data-short]:has(> .p3-cards[data-dock]:not([hidden])) { scroll-padding-bottom: var(--p3-dock-h); }
+.p3-frame[data-layout="panes"][data-short]:has(> .p3-cards[data-dock]:not([hidden])):not(:has(> .p3-cards:focus-within)) { scroll-padding-bottom: var(--p3-dock-h); }
 .p3-frame[data-layout="panes"][data-short]:has(> .p3-cards[data-dock]:not([hidden]))::after { content: ""; grid-area: drawer; height: var(--p3-dock-h); }
 .p3-cards[data-dock] > .p3-cards-dock { width: auto; padding: var(--p3-space-100); max-height: calc(100dvh - var(--p3-bar-h) - var(--p3-space-100)); }
 .p3-cards[data-dock][data-grip] > .p3-cards-dock { padding-bottom: var(--p3-space-250); }
