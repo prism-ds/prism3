@@ -52253,6 +52253,25 @@ arm: {
     '      leadingVisual',
     '  message -> field-message',
   ]);
+  // #6544: plus at the left edge, minus inside it, then the unit; the icon, the prefix and the number at the right.
+  expectTree('Number input', memberOf(rtlSet(defOf('number-input')), 'status=default', 'size=medium', 'state=filled'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    steppers row MAX/CENTER pad space/0|space/075',
+    '      incrementCell row CENTER/CENTER',
+    '        increment -> flush-icon-button',
+    '      decrementSpan row MAX/CENTER',
+    '        decrementCell row CENTER/CENTER',
+    '          decrement -> flush-icon-button',
+    '    suffix "kg"',
+    '    content row MAX/CENTER',
+    '      entry row MIN/CENTER',
+    '        value "1"',
+    '      prefix "$"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
   expectTree('Checkbox row', memberOf(rtlSet(defOf('checkbox-row')), 'size=medium', 'status=default'), [
     'row row MAX/CENTER pad space/0|space/0',
     '  content row MAX/MIN',
@@ -52606,12 +52625,12 @@ arm: {
   ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
 
   // ---- #5510 PR 5: THE SETS A BRAND GETS, `rtlSets`, from its `rtlComponents` setting. EXPECTED is typed: the build plan's
-  // table (Q2 A, and the two fields of Q-RC3 A: 269 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
+  // table (Q2 A, the two fields of Q-RC3 A, and Number input, #6544: 305 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
   // Mutations, each failing by name: a nested name left as it was (`nameOf` returns `id`) → `#5510(i)`; `filled` out of
   // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`;
   // any of `unstatedParts`' edge, stretched-row or slot clauses dropped → `#5510(m)`; `mirror` off a group's `items` → that group's tree and `#5510(m)`.
   {
-    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
+    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
     const SWAP = { swapTarget: 'icon/placeholder' };
     const says = (f: () => unknown): string => { try { f(); return 'no refusal'; } catch (e) { return (e as Error).message; } };
     // One that is refused fails `#5510(m)` by name, and the rest are still built, so the refusal isn't a throw that hides the others.
@@ -52620,11 +52639,11 @@ arm: {
     const full = rtlSets(BUILT, componentDefs, SWAP);
     const byName = new Map(full.map((x) => [x.name, x]));
     // (h) names and sizes
-    const TABLE: Record<string, number> = { 'rtl/text-field': 36, 'rtl/select': 36, 'rtl/textarea': 72, 'rtl/password-field': 36, 'rtl/card-number-field': 36, 'rtl/checkbox-row': 6, 'rtl/radio-row': 6, 'rtl/checkbox-group': 6,
+    const TABLE: Record<string, number> = { 'rtl/text-field': 36, 'rtl/select': 36, 'rtl/textarea': 72, 'rtl/password-field': 36, 'rtl/card-number-field': 36, 'rtl/number-input': 36, 'rtl/checkbox-row': 6, 'rtl/radio-row': 6, 'rtl/checkbox-group': 6,
       'rtl/radio-group': 6, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
     const counts = Object.fromEntries(full.map((x) => [x.name, x.plans.length]));
     const line = (r: Record<string, number>): string => Object.entries(r).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => `${k} ${v}`).join(', ');
-    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 269, `#5510(h) the nine components and their parts are the build plan's 269 variants (${line(counts)})`);
+    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 305, `#5510(h) the ten components and their parts are the build plan's 305 variants (${line(counts)})`);
     const on = (name: string, axis: string): string => [...new Set(byName.get(name)!.plans.map((p) => p.coord[axis]))].join();
     ok(on('rtl/text-field', 'state') === 'rest,filled,disabled' && on('rtl/textarea', 'footer') === 'none,both' && on('_rtl/field-label', 'state') === 'rest,disabled',
       `#5510(h) fields are built at rest, filled and disabled, and Textarea with no footer or both (${on('rtl/text-field', 'state')} | ${on('rtl/textarea', 'footer')} | ${on('_rtl/field-label', 'state')})`);
@@ -52642,6 +52661,7 @@ arm: {
     const NESTS: Record<string, string> = {
       'rtl/text-field': '_rtl/field-label _rtl/field-message', 'rtl/select': '_rtl/field-label _rtl/field-message icon/chevron-down',
       'rtl/textarea': '_rtl/field-label _rtl/field-message _rtl/icon/resize-grip', 'rtl/password-field': '_rtl/field-label _rtl/field-message button', 'rtl/card-number-field': '_rtl/field-label _rtl/field-message',
+      'rtl/number-input': '_rtl/field-label _rtl/field-message flush-icon-button',
       'rtl/checkbox-row': 'checkbox-control', 'rtl/radio-row': 'radio-control',
       'rtl/checkbox-group': '_rtl/field-label _rtl/field-message rtl/checkbox-row', 'rtl/radio-group': '_rtl/field-label _rtl/field-message rtl/radio-row',
       '_rtl/field-label': '', '_rtl/icon/resize-grip': '' };
@@ -52691,7 +52711,7 @@ arm: {
     }
     ok(!astray.length && nested >= 2000, `#5510(j) every nested name resolves to exactly one variant, over ${BRANDS.length} brands (${nested})${few(astray)}`);
     ok(!moved.length && compared >= 1000, `#5510(l) every member is the brand's own left-to-right one, mirrored and renamed, and nothing else (${compared})${few(moved)}`);
-    ok(sizesOf['fewer sizes']! < 269 && sizesOf.prism3 === 269, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
+    ok(sizesOf['fewer sizes']! < 305 && sizesOf.prism3 === 305, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
 
     // (k) text starts at the right
     const texts = full.flatMap((x) => x.plans.flatMap((p) => walk(p.root)).filter(([, n]) => n.type === 'TEXT').map(([, n]) => [x.name, n] as const));
@@ -52737,7 +52757,7 @@ arm: {
     const slipped = REFUSED.map(([what, f, want]) => [what, says(f), want] as const).filter(([, got, want]) => !got.includes(want)).map(([what, got]) => `${what}: ${got.slice(0, 120)}`);
     ok(!slipped.length, `#5510(m) each wrong rtlComponents setting is refused by name (${REFUSED.length})${few(slipped)}`);
     const enumOf = (JSON.parse(readFileSync(new URL('./schema/theme-schema.json', import.meta.url), 'utf8')) as any).properties.rtlComponents.items.enum as string[];
-    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the nine components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
+    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the ten components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
 
     // (n) IT ADDS SETS AND NOTHING ELSE: no token, variable or style moves, and no left-to-right definition does.
     const emitted = (b: BrandInput): string => JSON.stringify([buildTree(brandTheme(b)).tree, figmaArtifacts(brandTheme(b)).artifacts.map((x) => [x.path, x.content])]);
