@@ -475,9 +475,15 @@ export const overStyle = (n: unknown): string => {
   } catch { return 'unread'; }
 };
 
+/** THE FIELDS PRISM3 LEAVES AT FIGMA'S DEFAULT (#5709), so any other value is a person's: `by-hand.ts` reads them, and `faceOf`. */
+export const BLANK = ['annotations', 'devStatus', 'exportSettings', 'locked', 'isMask', 'layoutGrids', 'explicitVariableModes', 'cornerSmoothing', 'dashPattern',
+  'fillStyleId', 'strokeStyleId', 'variableWidthStrokeProperties', 'itemReverseZIndex', 'animations', 'animationStyles', 'hyperlink', 'openTypeFeatures'];
+export const DEFAULT: Record<string, string> = { blendMode: 'PASS_THROUGH', strokeCap: 'NONE', strokeJoin: 'MITER', counterAxisAlignContent: 'AUTO', textTruncation: 'DISABLED', leadingTrim: 'NONE' };
+/** On a text with no text style, whose style would hold these. Over a style, `overStyle` reads them. */
+export const UNSTYLED: Record<string, unknown> = { textCase: 'ORIGINAL', textDecoration: 'NONE', paragraphSpacing: 0, listSpacing: 0 };
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
+export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: (n: LiveNode, k: string) => boolean): string => {
   const n = node as LiveNode;
   // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference it
   // holds, as `layer|field|property id`, is passed over ONCE and taken out of it, since the build wires one layer of a name.
@@ -490,9 +496,40 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true): string
   };
   let kids: readonly unknown[] = [];
   try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
-  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode', ...(inside ? ['id'] : [])];
-  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false))]);
+  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode',
+    // #5896: and the rest of what a person can set that the record doesn't hold.
+    ...BLANK, ...Object.keys(DEFAULT), ...Object.keys(UNSTYLED),
+    ...(inside ? ['id'] : [])];
+  return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false, only))]);
 };
+
+/** #5896: WHAT IS SET ON THE LAYERS INSIDE A NODE'S INSTANCES, off the host's own list (`InstanceNode.overrides`): one entry a
+ *  field, by the instance's path, the layer's name and the field. The record holds none of it, since an instance's insides are
+ *  its main's. Type and look only: what Prism3 sets inside an instance (an icon's color) is on every variant alike, and the
+ *  caller compares two. Type is said without its value, which a size changes. A host that lists none answers with none. */
+const INSIDE_TYPE = ['fontName', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textCase', 'textDecoration', 'textStyleId', 'hyperlink'];
+const INSIDE_LOOK = ['fills', 'fillStyleId', 'strokes', 'strokeStyleId', 'effects', 'effectStyleId', 'opacity', 'visible', 'characters'];
+export const setInside = (node: unknown, path = '', out = new Map<string, string>()): Map<string, string> => {
+  const n = node as LiveNode & { findAll?(f: (x: LiveNode) => boolean): LiveNode[] };
+  try {
+    if (n.type !== 'INSTANCE') { for (const c of (n.children ?? []) as LiveNode[]) setInside(c, `${path}/${layerPart(c)}`, out); return out; }
+    const list = ((n.overrides ?? []) as { id: string; overriddenFields: string[] }[]).filter((o) => o.id !== n.id);
+    const at = new Map(list.length ? n.findAll?.((x) => list.some((o) => o.id === x.id)).map((x) => [x.id, x] as const) : []);
+    for (const o of list) for (const f of o.overriddenFields) {
+      const x = at.get(o.id), look = INSIDE_LOOK.includes(f);
+      if (x && (look || INSIDE_TYPE.includes(f))) out.set(`${path}|${String(x.name)}|${f}`, !look ? '' : JSON.stringify(f === 'fills' || f === 'strokes' ? (plain(x[f]) as unknown[] | undefined)?.map?.((p) => paintSig(p, true)) : plain(x[f])));
+    }
+  } catch { /* a host that won't say adds nothing */ }
+  return out;
+};
+
+/** What a person set on a merging variant and its layers, short: the check keeps it for one they edited (#5896), so an edit
+ *  made since is told apart. Its measures are left out, and all but a few fields of a nested instance: an earlier set in the
+ *  same run resizes and redraws those. */
+export const faceMark = (node: unknown): string => fnv(faceOf(node, undefined, true, SET_BY_HAND));
+const MEASURED = new Set(['x', 'y', 'width', 'height']);
+const ON_NESTED = new Set(['type', 'visible', 'rotation', 'annotations', 'exportSettings', 'devStatus', 'isMask', 'locked', 'explicitVariableModes']);
+const SET_BY_HAND = (n: LiveNode, k: string): boolean => (n.type === 'INSTANCE' ? ON_NESTED.has(k) : !MEASURED.has(k));
 
 // ---- the hash -------------------------------------------------------------------------------------------
 
@@ -692,6 +729,15 @@ const decodeDigest = (s: string): Map<string, string> => {
   return out;
 };
 
+/** The fields that differ at a path, or `null` where either record holds no field digest there. */
+const fieldsAt = (stored: Baseline, now: Baseline, p: string): string[] | null => {
+  const digests = stored.fv === FIELDS_V && now.fv === FIELDS_V;
+  const a = digests ? stored.fields?.[p] : undefined, b = digests ? now.fields?.[p] : undefined;
+  if (a === undefined || b === undefined) return null;
+  const x = decodeDigest(a), y = decodeDigest(b);
+  return [...new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k)).sort();
+};
+
 /** Which check flagged a path: the hash `baselineDiff` compared there, or the path's being added or removed. */
 export type CauseVia = 'inst' | 'own' | 'tint' | 'nodes' | 'art' | 'reactions' | 'added' | 'removed';
 /** One flagged path and why: the comparison that flagged it, and the fields that differ from the record (`null` where
@@ -705,13 +751,6 @@ export type HandEditCause = { path: string; via: CauseVia; fields: string[] | nu
  */
 export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[] => {
   const d = baselineDiff(stored, now);
-  const digests = stored.fv === FIELDS_V && now.fv === FIELDS_V;
-  const fieldsAt = (p: string): string[] | null => {
-    const a = digests ? stored.fields?.[p] : undefined, b = digests ? now.fields?.[p] : undefined;
-    if (a === undefined || b === undefined) return null;
-    const x = decodeDigest(a), y = decodeDigest(b);
-    return [...new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k)).sort();
-  };
   const viaOf = (p: string): CauseVia => {
     if (p === REACTIONS_PATH) return 'reactions';
     if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] ? 'inst' : 'art';
@@ -720,7 +759,7 @@ export const handEditCauses = (stored: Baseline, now: Baseline): HandEditCause[]
     return now.nodes[p] !== stored.nodes[p] ? 'nodes' : 'art';
   };
   return [
-    ...d.changed.map((p) => ({ path: p, via: viaOf(p), fields: p === REACTIONS_PATH ? null : fieldsAt(p) })),
+    ...d.changed.map((p) => ({ path: p, via: viaOf(p), fields: p === REACTIONS_PATH ? null : fieldsAt(stored, now, p) })),
     ...d.added.map((p) => ({ path: p, via: 'added' as const, fields: null })),
     ...d.removed.map((p) => ({ path: p, via: 'removed' as const, fields: null })),
   ];
@@ -859,6 +898,15 @@ const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
 /** Does path `p`'s artwork differ (#2343 PR 2)? Only where BOTH records hold it. */
 const artDiffers = (stored: Baseline, now: Baseline, p: string): boolean =>
   stored.art?.[p] !== undefined && now.art?.[p] !== undefined && now.art[p] !== stored.art[p];
+
+/** #5896: does the record at `p` show a layer built with the `keys` fields of `n`? By its whole hash, or, where another field
+ *  was edited since, by its field digest. A record with neither can't show it, so it doesn't. */
+export const builtWith = (stored: Baseline, p: string, n: SnapNode, keys: readonly string[]): boolean => {
+  if (stored.nodes[p] === undefined) return false;
+  const alone = baselineOf(n), at = { ...alone, nodes: { [p]: alone.nodes['.'] } };
+  for (const k of ['own', 'tint', 'inst', 'art', 'fields'] as const) if (alone[k]) at[k] = { [p]: alone[k]!['.'] };
+  return !hashDiffers(stored, at, p) || fieldsAt(stored, at, p)?.some((f) => keys.includes(f)) === false;
+};
 
 /** The paths whose hash differs between a stored baseline and a current one, and the paths present in
  *  only one of them. A child a designer added appears as `added`; one they deleted, as `removed`. */

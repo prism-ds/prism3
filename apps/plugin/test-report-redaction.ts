@@ -391,7 +391,7 @@ const HELD_4253 = ['apply-summary.ts: marking the leftovers also failed (${f.mar
   site('update-apply.ts the cover', ua, /skipped: `not updated, Figma refused the write \(\$\{failureDetail\(e\)\}\)`/);
   site('update-apply.ts the About frame', ua, /skipped: `Figma refused the write \(\$\{failureDetail\(e\)\}\)`/);
   site('update-apply.ts the version save', ua, /refusedAll = `the named version could not be saved \(\$\{failureDetail\(err\)\}\)/);
-  ok((ua.match(/out\.stopped = failureDetail\(err\);/g) ?? []).length === 2 && !/out\.stopped = \(/.test(ua), '#4205 update-apply.ts a stopped set (both sites): the site posts failureDetail');
+  ok((ua.match(/out\.stopped = failureDetail\(err\);/g) ?? []).length === 3 && !/out\.stopped = \(/.test(ua), '#4205 update-apply.ts a stopped set (all three sites): the site posts failureDetail');
   site('update-apply.ts the run that threw', ua, /res\.failed = failureDetail\(err\);/);
   site('canvas-furniture.ts the canvas labels', cf, /No canvas labels for \$\{o\.def\}: Figma refused the write \(\$\{failureDetail\(e\)\}\)/);
   ok((mn.match(/const why = failureDetail\(e\);/g) ?? []).length >= 5 && !/const why = \(e as Error\)/.test(mn), '#4205 main.ts Update, Record, Adopt and Draw specs: each catch posts failureDetail');

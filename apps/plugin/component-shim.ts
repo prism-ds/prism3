@@ -2753,6 +2753,7 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
   // methods it installs are not fields; nor is `boundVariables`, which the view below records as it is written.
   const NOT_FIELDS = new Set(['parent', 'children', 'findAll', 'findOne', 'mainComponent', 'componentProperties', 'setProperties', 'id', 'key', 'type', 'boundVariables']);
   const over = new Set<string>();
+  const inside = new Map<string, Record<string, unknown> & { id: string; fields: string[] }>();
   const mainOf = (t: Node): Node | undefined => {
     const m = t.mainComponent as { name?: string; parent?: { name?: string; type?: string } } | undefined;
     if (!m?.parent || m.parent.type !== 'COMPONENT_SET') return undefined;
@@ -2779,7 +2780,10 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
   });
   return new Proxy(raw, {
     get(t, k, r) {
-      if (k === 'overrides') return over.size ? [{ id: t.id, overriddenFields: [...over] }] : [];
+      if (k === 'overrides') return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
+      // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it.
+      if (k === 'editInside') return (name: string, set: Record<string, unknown>) => { inside.set(name, { ...set, name, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
+      if (k === 'findAll' && inside.size) return (f?: (n: unknown) => boolean) => [...(Reflect.get(t, k, r) as (f?: unknown) => { name?: unknown }[])(f).filter((n) => !inside.has(String(n.name))), ...[...inside.values()].filter((n) => !f || f(n))];
       if (k === 'boundVariables') return bvView;
       // `mainComponent` is the live main on the host, so its own bindings read from it.
       if (k === 'mainComponent') {
