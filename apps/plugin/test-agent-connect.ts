@@ -7,12 +7,11 @@
  * of it, changes their first line as it says to, and runs them as Figma's script tool does, against the real `main.ts` on an
  * empty file (`empty-file.ts`). It sends the page's own table of steps, for two components, then tries the refusals.
  *
- *   page/…     the page holds what the code generates now, and what it says by hand is still true of the code.
+ *   page/…     the page holds what the code generates now, what it says by hand is still true of the code, and it has the
+ *              agent wait for a yes before it gives the scripts.
  *   off/…      with the link off, a request is not run and the page's "isn't listening" is what the scripts return.
  *   early/…    the link is turned on: that request is `stale`, and nothing ran.
  *   setup/…    status, the list, the pages, the brand, two components; read off the host, not off the answers.
- *   unsaved/…  changes on the panel that the file doesn't hold: the summary the page quotes. Through `set-override`, the one
- *              request that asks for this today; #6074 makes `apply-theme` ask, in the same words.
  *   version/…  scripts from another version, and a file a newer Prism3 wrote.
  *   wrong/…    a mistyped `cmd`, `args` and component id.
  *
@@ -22,14 +21,14 @@
  *
  * Mutations this fails by name: `sendSnippet` changed and the page not written again → `page/current`; a component dropped
  * from `STARTER_SET` → `page/starter`; `MAILBOX.leaseMs` raised → `page/times`; the `stale` row deleted → `page/codes`;
- * `apply-theme` renamed in the page's steps → `setup/theme`; the read script returning the build report → `setup/short`.
+ * `apply-theme` renamed in the page's steps → `setup/theme`; the read script returning the build report → `setup/short`; "Wait
+ * for a clear yes" deleted → `page/yes`.
  */
 import { readFileSync } from 'node:fs';
 import { emptyFile } from './empty-file';
 import { PAGE, filled } from './agent-connect';
 import { MAILBOX } from './src/agent-protocol';
 import { agentSwitchName } from './src/agent-link-ui';
-import { wholeRunRefusal } from './src/set-override';
 
 let failed = 0;
 let executed = 0;
@@ -57,15 +56,15 @@ ok(block('json starter') === JSON.stringify(TWELVE).replaceAll(',', ', '), `page
 ok(MAILBOX.pollMs === 1_000 && MAILBOX.beatMs === 10_000 && MAILBOX.leaseMs === 30_000 && page.includes('Prism3 moves every 10 seconds') && page.includes('two reads 30 seconds apart'),
   `page/times: Prism3 moves link.beat every 10 seconds and is taken as stopped after 30, as the page says (${j([MAILBOX.pollMs, MAILBOX.beatMs, MAILBOX.leaseMs])})`);
 const reference = JSON.parse(readFileSync(new URL('../../docs/public/reference/commands.json', import.meta.url), 'utf8')) as { agentLink: { errors: { code: string }[] }; mcp: { tools: { name: string }[] }[] };
-// None of these three can answer a request the page's script sends: it writes a whole envelope, through the file, and the
-// page has no request that needs a person asked.
-const ELSEWHERE = ['bad-envelope', 'link-off', 'needs-person'];
+// Neither can answer a request this page sends: its script writes a whole envelope, and it has no request that needs a person
+// asked. `link-off` has a row, for the bridge's `figma_run`.
+const ELSEWHERE = ['bad-envelope', 'needs-person'];
 const codes = rows('## When it says no', '`error.code`').map((r) => code(r[0]));
 ok(j([...codes, ...ELSEWHERE].sort()) === j(reference.agentLink.errors.map((e) => e.code).sort()), `page/codes: every refusal a request can meet has a row (${codes.join(', ')})`);
 ok(page.includes(`**${agentSwitchName(true)}** at the foot of its left rail`), 'page/switch: the switch is named as the panel names it');
 ok(['figma_status', 'figma_run'].every((t) => page.includes(`\`${t}\``) && reference.mcp.some((s) => s.tools.some((x) => x.name === t))), 'page/bridge: the bridge has the tools the page names');
-const UNSAVED = "Theme has changes that aren't in the file yet";
-ok(page.includes(UNSAVED) && wholeRunRefusal('theme-unsaved').line.includes(UNSAVED), 'page/unsaved: the page quotes the refusal as it reads');
+const YES = 'Wait for a clear yes. Until then, send nothing but `status`.';
+ok(page.includes(YES) && page.indexOf(YES) < page.indexOf('\n## The two scripts\n'), 'page/yes: the agent is told to wait for a yes, before it is given the scripts');
 
 /* ── the file, and the plugin in it ──────────────────────────────────────────────────────────────────────────────── */
 const { figma, pages, file, ui, kept } = await emptyFile();
@@ -136,14 +135,7 @@ for (const [i, id] of PLAN.entries()) {
 }
 ok(longest < 20_000, `setup/short: no answer the script returned is too long for the agent's tool (${longest} characters)`);
 
-say('\nunsaved — the person has changes that aren\'t in the file');
 const held = JSON.stringify(brandHeld());
-const change = '"changes": [{"mode": "light", "role": "text.secondary", "palette": "neutral", "step": "900"}]';
-const preview = await ask('set-override', `{${change}, "confirm": false}`);
-panel({ type: 'due-request', input: { ...JSON.parse(block('json brand')), primary: '#c02020' }, seq: 1 });
-const unsaved = await ask('set-override', `{${change}, "confirm": true, "previewHash": ${JSON.stringify(preview.result?.data?.previewHash ?? '')}}`);
-ok(unsaved.ok === false && !unsaved.error && String(unsaved.result?.verdict?.summary).includes(UNSAVED) && JSON.stringify(brandHeld()) === held, `unsaved/refused: the summary is the one the page quotes, and the file keeps its brand (${j(unsaved.result?.verdict?.summary ?? unsaved.error)})`);
-
 say('\nversion — the page, the plugin and the file are not from the same one');
 const before = file.vars.length;
 const old = await ask('file-setup', '{}', WRITE.replace('"v":1', '"v":2'));
