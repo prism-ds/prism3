@@ -1,10 +1,12 @@
 /**
- * THE PANEL'S PROVIDER MARKS HAVE NO OUTLINES, AND NOTHING IN THE PANEL CAN TELL (#5787) — `drop-mark-outlines.mjs`.
+ * THE PANEL'S PROVIDER MARKS HAVE NO OUTLINES UNLESS A PICTURE DRAWS THEM (#5787, #5484) — `drop-mark-outlines.mjs`.
  *
  *   npx tsx apps/plugin/test-mark-outlines-drop.ts
  *
- *   cut/…      every mark keeps its name, elements, paints and size; only path data goes, and all of it goes.
- *   readers/…  no module in the panel's bundle reads a plan's artwork (`glyphSvg`), and the ones that name
+ *   cut/…      every mark keeps its name, elements, paints and size; only path data goes, and all of it goes from every
+ *              mark but the drawn ones, which stay whole.
+ *   drawn/…    the marks in the components' pictures, for each example brand, are the ones kept whole.
+ *   readers/…  in the panel's bundle only the picture drawer reads a plan's artwork (`glyphSvg`), and the ones that name
  *              `PROVIDER_LOGO_DOCUMENTS` are listed here.
  *   same/…     the Component specs files are byte-equal with whole and cut marks, for each example brand and for a brand
  *              that turns the component settings, and so is the component catalog.
@@ -17,6 +19,7 @@
  * BY-NAME MUTATIONS (each proven red, then restored):
  *   - the step removes `fill` too → `cut/only path data`;
  *   - `component-specs.ts` reads `n.glyphSvg` → `readers/artwork`, naming the file;
+ *   - `button/apple-pay-black` out of `DRAWN_MARKS` → `drawn/aurora` (and each other brand), naming it;
  *   - `dropMarkOutlinesPlugin` out of `build.mjs` → the build stops: "provider mark outlines reached the panel".
  */
 import { build, type Plugin } from 'esbuild';
@@ -24,9 +27,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { leverManifest, type BrandInput } from '@prism3/engine';
+import { brandTheme, leverManifest, type BrandInput } from '@prism3/engine';
+import { brandMaterializer, componentDefs, pictureSource, type PictureNode } from '@prism3/engine/components';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
-import { dropMarkOutlinesPlugin } from './drop-mark-outlines.mjs';
+import { DRAWN_MARKS, dropMarkOutlinesPlugin } from './drop-mark-outlines.mjs';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -72,13 +76,16 @@ console.log('\ncut: only the path data goes');
 {
   const names = Object.keys(whole.docs);
   ok(names.length > 80 && eq(names, Object.keys(cut.docs)), `cut/every mark, ${names.length}`);
-  const off = names.filter((n) => cut.docs[n] !== whole.docs[n]!.replace(/ d="[^"]*"/g, ''));
+  const gone = names.filter((n) => !DRAWN_MARKS.includes(n));
+  const off = gone.filter((n) => cut.docs[n] !== whole.docs[n]!.replace(/ d="[^"]*"/g, ''));
   ok(off.length === 0, 'cut/only path data', off[0]);
-  const left = names.filter((n) => / d="/.test(cut.docs[n]!));
+  const left = gone.filter((n) => / d="/.test(cut.docs[n]!));
   ok(names.every((n) => / d="/.test(whole.docs[n]!)) && left.length === 0, 'cut/all path data', left[0]);
+  const changed = DRAWN_MARKS.filter((n) => cut.docs[n] !== whole.docs[n]);
+  ok(changed.length === 0, `cut/a drawn mark stays whole, ${DRAWN_MARKS.length}`, changed.join(', '));
 }
 
-console.log('\nreaders: nothing in the panel reads the artwork');
+console.log('\nreaders: only the picture drawer reads the artwork');
 {
   const res = await build({
     entryPoints: [resolve(HERE, 'src/ui/entry.ts')], absWorkingDir: REPO, bundle: true, write: false, metafile: true, format: 'iife', logLevel: 'silent',
@@ -103,8 +110,21 @@ console.log('\nreaders: nothing in the panel reads the artwork');
     visit(sf);
   }
   ok(files.includes('packages/engine/anatomy-figma.ts') && files.length > 200, `readers/the panel's modules, ${files.length}`);
-  ok(artwork.length === 0, 'readers/artwork', artwork.join(', '));
+  const others = artwork.filter((a) => !a.startsWith('packages/engine/picture-draw.ts:'));
+  ok(others.length === 0, 'readers/artwork', others.join(', '));
   ok(eq(documents.sort(), KNOWN), 'readers/documents', documents.join(', '));
+}
+
+console.log('\ndrawn: the marks the pictures draw are the ones kept whole');
+for (const [id, input] of Object.entries(JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8')) as Record<string, BrandInput>)) {
+  const source = pictureSource(brandMaterializer(input, brandTheme(input)));
+  const drawn = new Set<string>();
+  const walk = (n: PictureNode): void => {
+    if (n.glyphSvg) for (const [name, doc] of Object.entries(whole.docs)) if (doc === n.glyphSvg) drawn.add(name);
+    n.children.forEach(walk);
+  };
+  for (const d of componentDefs) if (d.figmaProperties) walk(source.member(d.id)!);
+  ok(eq([...drawn].sort(), [...DRAWN_MARKS].sort()), `drawn/${id}`, `drawn ${[...drawn].sort().join(', ')}; kept ${DRAWN_MARKS.join(', ')}`);
 }
 
 console.log('\nsame: the export and the catalog read the same');
