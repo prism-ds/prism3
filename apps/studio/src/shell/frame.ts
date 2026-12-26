@@ -92,9 +92,6 @@ import { mountComponentsPreview } from '../preview/components';
 import { cancelEasedScroll, dropEdits, revealEdit, takeSectionEdit, trackLeverSections } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 
-/** The moved pages (S2 on): what each draws in the levers pane and in the preview body. A slice that moves
- *  a page adds its row; `NewPageKey` comes from the page data, so a page set to `new` with no row here is a
- *  compile error. Each mount subscribes to the store and hands back its cleanups. */
 /** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner. */
 export const MODE_LINE_COPY = {
   lead: (m: string): string => `You’re editing ${m}.`,
@@ -106,6 +103,9 @@ export const MODE_LINE_COPY = {
   back: 'Back to Light',
 } as const;
 
+/** The moved pages (S2 on): what each draws in the levers pane and in the preview body. A slice that moves
+ *  a page adds its row; `NewPageKey` comes from the page data, so a page set to `new` with no row here is a
+ *  compile error. Each mount subscribes to the store and hands back its cleanups. */
 const NEW_PAGES: Record<NewPageKey, {
   /** `lend`: as the preview's (S6.2: Type's levers read the host's font list through it; S6.3 retired the
    *  legacy "Scale and weights" region it also lent). */
@@ -732,7 +732,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (why === null) modeLineBack.remove(); else if (!modeLineBack.isConnected) modeLine.append(modeLineBack);
     if (levers.firstChild !== modeLine) levers.prepend(modeLine);
   }
-  // Going back takes the line away, so focus goes to the page's first setting rather than nowhere.
+  // Going back takes the line away, so focus goes to the first control in the settings rather than nowhere.
   modeLineBack.onclick = () => {
     setCurrentMode(lightOf(currentMode) as typeof currentMode);
     levers.scrollTop = 0;
