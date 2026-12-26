@@ -33,7 +33,7 @@ const BLOCKS: Record<string, string> = { '_accordion-indicator': 'AccordionIndic
 /** What the engine lists and the Figma set has no axis for, so there is no member to draw: a width set by hand on the instance,
  *  a color inherited from the parent, a style with one value, and a row's state, which its control shows. The surface has a
  *  ground of its own, checked apart. */
-const FIELD_STYLE = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input-cell'];
+const FIELD_STYLE = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input-cell', 'number-input'];
 const NOT_PICTURED: Record<string, string[]> = {
   '*': ['surface'], icon: ['tone'], 'focus-ring': ['offset'], button: ['width'], 'button-destructive': ['width'], 'button-neutral': ['width'],
   'checkbox-row': ['state'], 'radio-row': ['state'], 'switch-row': ['state'], ...Object.fromEntries(FIELD_STYLE.map((f) => [f, ['style']])),
