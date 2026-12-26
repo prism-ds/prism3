@@ -2160,7 +2160,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     runWas = !!r.run;
     // #6646: a brand has loaded beside an open drawer: the file is read against it, as an opening reads it.
-    if (brandless && !r.noBrand && open && !r.run) readAfresh();
+    // #6631: with no brand nothing is held either, so a choice made over the placeholder never reaches the brand that comes,
+    // with the drawer open or folded.
+    if (r.noBrand) { picks = NO_PICKS; found.clear(); retireFor = sizesFor = null; ticks = null; }
+    else if (brandless && open && !r.run) readAfresh();
     brandless = r.noBrand !== null;
     // #5190: the read after open ended: a rail holding it goes at once; one a run left up is that run's (`railLinger`).
     const rv = r.run ? null : openRead();

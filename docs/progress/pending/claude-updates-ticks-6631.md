@@ -57,3 +57,9 @@ typed for each. Two more came out of it:
   Theme goes out. Usage panels then sent it with that Overwrite.
 - A queued set left unticked is still built when a ticked one nests it, which it can't be built without. The ticked row now names it
   in its "+ " line. It used to leave it out because the set had a row.
+
+**With no brand chosen (#6646).** Both changes hold in the one line they shared: an opening reads the file only when there is a brand,
+and reads it by the person's own Theme tick. Together they had one more fault. Before Figma says whether the file has a brand, the
+placeholder can be edited, and the Queue then lists its rows. If the answer is that there's none, the ticks made over the placeholder
+were still held, and went to the next brand to arrive, with the drawer open or folded. With no brand chosen, nothing is held now: not a
+tick, a hand-edit choice, a set the check found, or either removal. Section 6631-brand drives the five ways a brand can come.

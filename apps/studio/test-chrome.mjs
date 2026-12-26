@@ -30333,7 +30333,7 @@ const pHost = (page, due) => page.evaluate((ids) => {
     else if (m?.type === 'due-request') { H.seq = m.seq; if (H.count) post({ type: 'file-due', seq: m.seq, theme: H.theme, ...file() }); }
     else if (m?.type === 'update-check-request') {
       H.checks++;
-      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: H.hands.includes(def) ? 1 : 0, noBaseline: 0, blocked: false, upToDate: false })) };
+      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: H.hands.includes(def) ? 1 : 0, noBaseline: 0, blocked: false, upToDate: false })), ...(H.retire ? { retire: H.retire } : {}) };
       if (H.hold) H.held.push(a); else post(a);
     } else if (m?.type === 'updates-off' && !m.ok) { H.due[m.def] = m.off ? { state: 'off', by: 'designer' } : { state: 'due', reason: 'definition' }; post({ ...m, ok: true }); }
     else if (['update-sets', 'apply-theme', 'update-stop'].includes(m?.type)) H.writes.push(m);
@@ -30497,9 +30497,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
     await page.evaluate(() => window.__h.post({ type: 'agent-finished', id: 'b3', cmd: 'update-file' }));
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]'), null, WAIT);
+    const themeWas = await page.evaluate(() => { const t = window.__h.theme; window.__h.theme = true; window.__h.counted(); return t; });
+    await settle(page);
     await openIt();
     const x2 = await pRead(page);
     ok(is(x2, ['avatar']), `${where}: folded during an agent's write and opened after it ended: Avatar alone is still in (${say(x2)})`);
+    // MUTATION: an opening reading the file by whether Theme is due, not by its tick (`themeDueOf` for `themeWanted` in `readAfresh`) → this arm, by name.
+    const own = await page.evaluate(() => [window.__h.theme, window.__h.brand]);
+    ok(JSON.stringify(own) === '[true,false]', `${where}: and with Theme due but unticked, that opening reads the sets against the file's own brand (${JSON.stringify(own)})`);
+    await setHost((h, t) => { h.theme = t; h.counted(); }, themeWas);
+    await settle(page);
 
     step = 'not recorded yet';
     // MUTATION: `due` without the sets a check found → this arm, by name.
@@ -30907,6 +30914,121 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   await ctx.close();
 }
 } // 6631-sent
+// #6631 with #6646: NO BRAND, THEN ONE. The host's answer that the file has no brand can land after the person has edited the
+// placeholder and changed the Queue, whose choices were for no brand they picked. From then on nothing is listed, ticked, asked or
+// sent, over a file that gives every row that adds a set; and the brand that comes starts from its own defaults. The five ways one
+// comes: an agent's or a person's, with the drawer open, folded to the rail or closed (a person can't load one under it open).
+if (runs('6631-brand')) {
+console.log(`\n#6631 — with no brand nothing is held, and the brand that comes starts from its defaults\n${'='.repeat(78)}`);
+const DUE = { state: 'due', reason: 'definition' };
+const FILE = { due: { button: DUE, tag: DUE, link: { state: 'unrecorded' }, toast: { state: 'kept', held: { members: 1, changes: ['padding-x → space/3'] } }, divider: { state: 'current' } }, hands: ['tag', 'toast'], queued: ['badge'],
+  extra: { unpaneled: ['divider'], panelLeads: 4, cover: 'stale', specs: ['button'], retired: 1 }, retire: { offer: [{ id: '1:1', name: 'icon/plus' }], kept: [] } };
+const WRITES = ['apply-theme', 'file-setup', 'update-sets', 'build-components', 'style-guide', 'draw-specs'];
+// What the Queue starts with, typed here.
+const ON = ['theme', 'badge', 'button', 'tag', 'panels', 'specs', 'cover'];
+/** `before`: what was pressed over the placeholder. `at`: where the drawer is as the brand comes. `by`: who brings it. */
+const CASES = [
+  { at: 'open', by: 'an agent', before: ['theme', 'tag', 'retire', 'found', 'overwrite'] },
+  { at: 'folded', by: 'an agent', before: ['master'] },
+  { at: 'folded', by: 'a person', before: ['theme', 'tag', 'retire', 'found', 'overwrite'] },
+  { at: 'closed', by: 'an agent', before: ['master'] },
+  { at: 'closed', by: 'a person', before: ['theme', 'tag', 'retire', 'found', 'overwrite'] },
+];
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) for (const c of CASES) {
+  const where = `6631 brand ${theme} ${w}: ${c.by}'s, the drawer ${c.at}`;
+  // Opened wide, where the Shape tab is on screen; the width under test comes once the placeholder is edited.
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  let step = 'boot';
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  const click = async (sel) => { await hooks.click(page.locator(sel), WAIT); await settle(page); };
+  const asked = () => page.evaluate(() => [window.__h.reads, window.__h.checks]);
+  const wrote = () => page.evaluate(() => window.__h.all);
+  const openIt = async () => { await click('[data-p3="update-file"]'); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); };
+  const gone = () => page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT);
+  const look = () => page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return [!!d?.querySelector('[data-p3="update-choose-brand"]'), d?.querySelectorAll('.p3-upd-pick, [role="checkbox"], select, [data-p3="update-go"]').length ?? -1]; });
+  const agent = (on) => postMsg(page, on ? { type: 'agent-started', id: 'b1', cmd: 'update-file', apply: true, busy: true } : { type: 'agent-finished', id: 'b1', cmd: 'update-file' });
+  const list = async () => { const r = await pRead(page); return { on: r.on, link: await page.locator('[data-p3="update-drawer"] .p3-upd-pick[data-id="link"] [role="checkbox"]').count(), tag: await page.locator('[data-key="hand=tag"]').inputValue(WAIT), retire: await page.locator('[data-p3="update-group-icons"] [role="checkbox"]').getAttribute('aria-checked', WAIT) }; };
+  try {
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await hooks.need(page, '[data-p3="tab-shape"]', WAIT);
+    await pHost(page, []);
+    await setHost((h, x) => {
+      Object.assign(h, x); h.all = [];
+      window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (x.WRITES.includes(m?.type)) h.all.push(m); });
+    }, { ...FILE, WRITES });
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: { choice: 'all', chosen: [] } } });
+
+    step = 'the placeholder edited, and the Queue changed';
+    await click('[data-p3="tab-shape"]');
+    await page.locator('[data-p3="shape-levers"] input[type="range"]:not([disabled])').first().press('ArrowRight', WAIT);
+    if (w !== 1280) await page.setViewportSize({ width: w, height: 760 });
+    await settle(page);
+    await openIt();
+    await pRest(page);
+    for (const a of c.before) {
+      const k = (await asked())[0];
+      if (a === 'master') await click('[data-p3="update-master"]');
+      else if (a === 'found') await click('[data-p3="update-check-unrecorded"]');
+      else if (a === 'overwrite') await hooks.selectOption(page.locator('[data-key="hand=tag"]'), 'overwrite');
+      else await click(`[data-p3="update-drawer"] .p3-upd-pick[data-id="${a}"] [role="checkbox"]`);
+      if (a === 'theme') await page.waitForFunction((x) => window.__h.reads > x, k, WAIT);
+      await pRest(page);
+    }
+    const before = await pRead(page);
+    if (c.at === 'folded') { await agent(true); await hooks.need(page, '[data-p3="update-agent-row"]', WAIT); await click('[data-key="collapse"]'); await gone(); }
+    if (c.at === 'closed') { await click('[data-p3="update-collapse"]'); await gone(); }
+
+    step = 'the host says no brand';
+    await settle(page);
+    const k0 = await asked();
+    await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await settle(page);
+    let none = null;
+    if (c.at === 'open') {
+      await hooks.need(page, '[data-p3="update-choose-brand"]', WAIT);
+      for (const k of ['Enter', 'Space', 'Control+Enter', 'Meta+Enter']) await page.keyboard.press(k);
+      await agent(true); await hooks.need(page, '[data-p3="update-agent-row"]', WAIT); await agent(false);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-agent-row"]'), null, WAIT);
+      await setHost((h) => h.counted());
+      await settle(page);
+      none = await look();
+    } else if (c.at === 'closed') { await openIt(); none = await look(); await click('[data-p3="update-collapse"]'); await gone(); }
+    const k1 = await asked(), w1 = await wrote();
+    ok((none === null || JSON.stringify(none) === '[true,0]') && JSON.stringify(k1) === JSON.stringify(k0) && w1.length === 0,
+      `${where}: with no brand, nothing is listed or ticked, the file isn't read against the placeholder, and nothing is sent (${JSON.stringify([none, k0, k1, w1.length])})`);
+
+    step = 'a brand comes';
+    if (c.by === 'an agent') await postMsg(page, { type: 'restore-input', input: BOOT_INPUT });
+    else await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'prism3' }), WAIT);
+    await hooks.need(page, '[data-p3="brand-switcher"]', WAIT);
+    await settle(page);
+    if (c.at === 'folded') { await click('[data-key="expand"]'); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); await agent(false); await page.waitForFunction(() => !document.querySelector('[data-p3="update-agent-row"]'), null, WAIT); }
+    if (c.at === 'closed') await openIt();
+    // The count of the new brand can land after the first reading, and ticks Theme then.
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-drawer"] [data-id="theme"] [role="checkbox"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+    await pRest(page);
+    const l = await list();
+    ok(before.on.length !== ON.length && JSON.stringify([...l.on].sort()) === JSON.stringify([...ON].sort()) && l.link === 0 && l.tag === 'keep' && l.retire === 'false',
+      `${where}: the list starts from its defaults, with no tick, hand-edit choice, found set or icon removal from before (${JSON.stringify([before.on, l])})`);
+
+    step = 'Update file';
+    await click('[data-p3="update-go"]');
+    await page.waitForFunction(() => window.__h.all.some((m) => m.type === 'apply-theme'), null, WAIT);
+    const first = await page.evaluate(() => window.__h.all.map((m) => [m.type, m.input?.id ?? null]));
+    ok(JSON.stringify(first) === JSON.stringify([['apply-theme', BOOT_INPUT.id]]), `${where}: Update file then writes that brand's Theme first, once (${JSON.stringify(first)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6631-brand
 
 // =============================================================================================
 // #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)
