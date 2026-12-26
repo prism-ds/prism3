@@ -15,7 +15,8 @@
  *                        the read-back's `followed` returning nothing → this row.
  *   · `small/compact`   a compact brand's small button moves from its 28px variable to a fixed 36px, the variable taken off, and
  *                        reads back as planned through the update's own ports. Mutations: the number not written, or written before
- *                        the leftover binding is cleared → `small/compact`; `hostPorts`' `styleSize` answering nothing → `words/ports`.
+ *                        the leftover binding is cleared → `small/compact`; `hostPorts`' `styleSize` answering nothing → `words/ports`;
+ *                        answering the size and no variable → `words/ports unbound`.
  *   · `density/…`        a brand that turns compact, then back, on the plugin's own plans for each: small becomes a fixed 36px, then
  *                        follows its height again; every id and a placed button's words and width are kept. A check run before
  *                        the theme's own update still sees the change. Mutations: `applyLeastHeight` settling nothing, or the
@@ -130,6 +131,13 @@ console.log('sign-in words — the three providers\' words match in a file that 
   ok(typeOff.length === 1 && typeOff[0]!.member === edited.name, `words/ports: read through the update's own ports, every Google label but the one typed on is as planned (${typeOff.length}: ${typeOff.slice(0, 2).map((d) => `${d.member} ${d.actual}`).join('; ')})`);
   const post = (await previewUpdate(w.host, targets)).sets[0]!;
   ok(post.counts.current === 95 && post.handEdits.length === 1, `words/current: a second check reads the other 95 as up to date and still names the edited one (${JSON.stringify(post.counts)})`);
+
+  // The right number and line, with its variable taken off: only the variable `hostPorts` reads off the style tells it apart.
+  const loose = find('provider=google, style=light, size=large, state=rest'), label = named(loose, 'label');
+  (label.setBoundVariable as (field: string, v: null) => void)('fontSize', null);
+  const unbound = diffAnatomy(plans, kids(w.set()) as unknown as HostNode[], planComponentName, await hostPorts(w.host)).filter((d) => d.field === 'literalFont' && d.member !== edited.name);
+  ok(label.fontSize === 18 && !bindingOf(label, 'fontSize') && unbound.length === 1 && unbound[0]!.member === loose.name,
+    `words/ports unbound: a Google label still at 18px whose size is no longer bound is named, and no other (${unbound.length}: ${unbound.slice(0, 2).map((d) => `${d.member} ${d.actual}`).join('; ')})`);
 }
 {
   // A COMPACT BRAND'S FILE, as `main` built it: small bound to its 28px variable. The set is materialized as the plugin does.
