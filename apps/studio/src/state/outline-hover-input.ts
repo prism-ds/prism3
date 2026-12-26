@@ -39,20 +39,6 @@ export const setOutlineHoverSetStep = (mode: string, set: string, state: 'hover'
   write(all);
 };
 
-/** `step` is `palette.step`, or undefined for Auto. */
-export const setOutlineHoverStep = (mode: string, state: 'hover' | 'pressed', step: string | undefined): void => {
-  const all = readOutlineHoverFill();
-  const cur = all[mode];
-  if (state === 'hover') {
-    if (step) all[mode] = { ...cur, hover: step };
-    else delete all[mode];
-  } else if (cur) {
-    const { pressed: _old, ...rest } = cur;
-    all[mode] = step ? { ...rest, pressed: step } : rest;
-  }
-  write(all);
-};
-
 /** The outline hover method chip. Leaving `opaque-fill` drops its picks, which no other method reads. */
 export const setOutlineInteraction = (v: string): void => {
   setPath(brandState, 'outlineInteraction', v);

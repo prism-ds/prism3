@@ -485,6 +485,10 @@ studio chrome clears its own contrast floors — STATIC, the token VALUES. Its c
 
 The rationale is in the gate's own header: [`apps/studio/lint-messages.ts`](../apps/studio/lint-messages.ts).
 
+### `npx tsx packages/engine/lint-folded-tree.ts`
+
+The rationale is in the gate's own header: [`packages/engine/lint-folded-tree.ts`](../packages/engine/lint-folded-tree.ts).
+
 ### `npm run lint:live-css -w @prism3/studio`
 
 no LIVE styles.css rule was removed (#2201) — STATIC against live-css.json, the rules the four browser suites' pages were seen to draw. Keyed per rule, not per selector; property names, not values. The baseline moves only by `-- --accept`, which re-sweeps and refuses to forget a rule the DOM still draws unless it is named with `--allow '<key>'`

@@ -14,7 +14,7 @@
  * Mutations this fails by name: the Avoid when line not drawn → `button's page says all the engine says`; the Do list cut
  * at the first item → the same; a section moved → `button's page has the approved sections, in order`; a building block
  * given an address → the module stops; a category left out of
- * CATEGORIES → the module stops; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
+ * CATEGORIES → the module stops; the italic rule as it was before #6609 → `radio-control's page keeps the * in every name that has one`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
  */
 import { readFileSync } from 'node:fs';
 import { createServer, get } from 'node:http';
@@ -35,6 +35,8 @@ const NOT_DRAWN = ['ai.primaryPurpose'];
 
 let failed = 0;
 let executed = 0;
+/** Names with a `*` in them, `control.size.*`, over every page: with none, that check would hold nothing. */
+let starred = 0;
 const ok = (cond: boolean, label: string, detail = ''): void => {
   executed++;
   if (cond) console.log(`  ✓ ${label}`);
@@ -93,6 +95,12 @@ try {
     const missing = say.filter(([k]) => !NOT_DRAWN.includes(k)).flatMap(([k, v]) => v.filter((x) => !said.includes(bare(x))).map((x) => `${k}: ${x.slice(0, 90)}`));
     ok(missing.length === 0, `${c.id}'s page says all the engine says`, missing.slice(0, 5).join('\n      '));
 
+    // `bare` reads letters and digits, so a name's own star is looked for apart: `icon.size.*` (#6609).
+    const named = say.flatMap(([k, v]) => (NOT_DRAWN.includes(k) ? [] : v.flatMap((x) => x.replace(/`/g, '').match(/\w[\w.-]*\.\*(?:\.[\w-]+)*/g) ?? [])));
+    const text = page.replace(/<[^>]+>/g, '');
+    starred += named.length;
+    ok(named.every((n) => text.includes(n)), `${c.id}'s page keeps the * in every name that has one`, named.filter((n) => !text.includes(n)).join(', '));
+
     const links = new Map([...page.matchAll(/<a href="([\w-]+)\.html">([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]));
     const names = [...new Set([...(c.composition.composesWith ?? []), ...(c.composition.alternativeTo ?? []), ...((c.ai.commonPartners as string[] | undefined) ?? []), ...(c.inherits ? [c.inherits] : [])])];
     const unlinked = names.filter((n) => (n in BLOCKS ? links.has(n) || !words(page).includes(BLOCKS[n]) : links.get(n) !== nameOf.get(n)));
@@ -112,6 +120,7 @@ try {
       `${c.id} is the current page in the rail, with its group of ${group} open`);
   }
 
+  ok(starred >= 4, `the component pages hold ${starred} names with a * in them (floor 4)`);
   // Four token names to a row run a table off the page unless each long one can break (`docs.css`, `.tw.wrap`).
   const tables = [...main((await fetchText('/docs/components/button-specs.html')).body).matchAll(/<table>[\s\S]*?<\/table>/g)].map((m) => m[0]).join('');
   const whole = [...tables.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1]).filter((c) => c.split('<wbr>').some((run) => run.length > 30));

@@ -1023,7 +1023,7 @@
     },
     "menu-item": {
       "members": 15,
-      "sha256": "49fd0f84d2b5a576427aafbc0d1fddd062a59102f87a00d78b87ec597092efb7",
+      "sha256": "ad6d1102d57b5126d0dcb28ea8dce222ae98eecca9890d111886f45f9070b02b",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1038,7 +1038,7 @@
     },
     "menu-item@outline-solid-tint": {
       "members": 15,
-      "sha256": "49fd0f84d2b5a576427aafbc0d1fddd062a59102f87a00d78b87ec597092efb7",
+      "sha256": "ad6d1102d57b5126d0dcb28ea8dce222ae98eecca9890d111886f45f9070b02b",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1053,7 +1053,7 @@
     },
     "menu-item@outline-none": {
       "members": 15,
-      "sha256": "fd55582b4bfcd4c51fb7c86d4a3364237e0bacde707e4fd16277dfbf11ffa101",
+      "sha256": "d869f5fe5383f1c23a2bcf77795853e8209d417235da517d8b86a8afb07fa1de",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
