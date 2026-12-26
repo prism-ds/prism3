@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+In dark, a disabled button no longer looks like a hovered gray one (#6025), and a field's or switch's edge shows on every gray (#6283). `disabled.fill` goes one step darker, neutral 750 on the usual page, between the gray button at rest and on hover; on a page set to 800 or lighter it stays. Its label, `disabled.on-fill`, follows and keeps the brand's disabled minimum. `field.border.rest` goes as light as 3:1 on `foreground.secondary` and `foreground.tertiary` needs, neutral 450 on the usual page, and `field.border.hover` goes five steps past it, so hover still shows. `border.danger`, `border.warning` and `border.success` clear 3:1 there too, so an outlined Badge or Banner in those colors is a little brighter. Light doesn't change. In high contrast dark only the disabled fill and its label move, by the same rule. A brand's own colors win. No token name moves.

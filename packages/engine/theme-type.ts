@@ -1146,6 +1146,16 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 't
   return out;
 };
 
+/** The least a medium Arabic label may be, in px (owner decision, 2026-12-26, #5730): it is the text of medium buttons, tabs
+ *  and Google's sign-in button, which Google publishes at 14px. A lower one is built at this, and `arabicLabelUnder` says so.
+ *  This one size of this one script: every other size a brand names is used as it is. */
+export const ARABIC_LABEL_MIN = 14;
+/** The medium Arabic label the brand names, where it is under that least, else null. */
+export const arabicLabelUnder = (t: TypographyInput | undefined): number | null => {
+  const px = t?.scripts?.arabic?.sizes?.label?.md;
+  return px !== undefined && px < ARABIC_LABEL_MIN ? px : null;
+};
+
 /** The brand's `scripts`, checked by name where only the resolved brand can tell: a size it ships, on its own ladder. The
  *  schema holds the rest (`theme-schema.json`), and the emitter refuses it again (`emit-figma-script.ts`), so the panel,
  *  which carries this, stays small. DRAFT wording, listed in the PR. */
@@ -1155,6 +1165,7 @@ const checkScripts = (t: TypographyInput, ladder: number[], composites: readonly
     for (const [g, rungs] of Object.entries(s.sizes ?? {})) for (const [size, px] of Object.entries(rungs))
       if (!ladder.includes(px) || !composites.some((c) => c.group === g && c.variant === size))
         throw new Error(`typography.scripts.${name}.sizes: ${g}.${size} at ${px}px is not a size this brand has (${ladder.join(', ')}).`);
+    if (name === 'arabic' && arabicLabelUnder(t) !== null) return [name, { ...s, sizes: { ...s.sizes, label: { ...s.sizes!.label, md: ARABIC_LABEL_MIN } } }];
     return [name, s];
   });
 /** Every font the brand names that no text type binds: its library, then each script's font (#5510), so a script's font is
