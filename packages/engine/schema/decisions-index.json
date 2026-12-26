@@ -648,7 +648,7 @@
       "issue": 4472,
       "title": "Studio's custom modes list becomes \"Brands in this file\", one row per brand",
       "doc": "docs/47-brands-as-modes.md",
-      "section": "4.10"
+      "section": "4.12"
     },
     {
       "date": "2026-11-12",
