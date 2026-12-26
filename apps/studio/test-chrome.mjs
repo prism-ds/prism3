@@ -6097,7 +6097,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       ok((await persisted(page))?.typography?.scripts === undefined, `${where}: and nothing of it is kept`);
       // A brand whose design.md sets its own Arabic values.
       const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
-        .replace(/^typography:$/m, 'rtlComponents: [text-field, checkbox-group]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 } }, lineHeights: { body: 1.55 } } }');
+        .replace(/^typography:$/m, 'rtlComponents: [text-field, checkbox-group]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 }, label: { md: 12 } }, lineHeights: { body: 1.55 } } }');
       await hooks.click(q('rail-start'));
       await openPaste(hooks, page);
       await hooks.fill(q('start-paste'), src);
@@ -6105,15 +6105,18 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await page.waitForTimeout(150);
       if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
       await goPlace(page, 'brand');
-      ok(await text('language-sizes') === 'Set in design.md: 1 size, 1 line height. The rest come from Prism3.', `${where}: what design.md sets is counted (${await text('language-sizes')})`);
+      ok(await text('language-sizes') === 'Set in design.md: 2 sizes, 1 line height. The rest come from Prism3.', `${where}: what design.md sets is counted (${await text('language-sizes')})`);
+      // #5730. DRAFT wording. Mutation: the line left hidden, or `notes` not lent to the section → this arm.
+      const RAISED = 'Medium Arabic labels are 14px, not 12px. Medium buttons, tabs and sign-in buttons use this size, and 14px is the smallest it can be.';
+      ok(await text('language-label-least') === RAISED, `${where}: a medium label under 14px says it is built at 14 (${await text('language-label-least')})`);
       await hooks.fill(q('language-font'), 'Absent Arabic');
       await page.keyboard.press('Tab');
       await page.waitForTimeout(100);
-      ok(JSON.stringify((await persisted(page))?.typography?.scripts?.arabic) === '{"font":"Absent Arabic","sizes":{"body":{"md":18}},"lineHeights":{"body":1.55}}', `${where}: changing the font keeps what design.md sets`);
+      ok(JSON.stringify((await persisted(page))?.typography?.scripts?.arabic) === '{"font":"Absent Arabic","sizes":{"body":{"md":18},"label":{"md":12}},"lineHeights":{"body":1.55}}', `${where}: changing the font keeps what design.md sets`);
       await hooks.click(q('language-arabic'));
       ok(await q('language-off-confirm').count() === 1 && await focus() === 'language-off-confirm-go', `${where}: turning Arabic off asks first when design.md's settings go too`);
       const drops = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="language-off-drops"] li')].map((n) => n.textContent));
-      ok(JSON.stringify(await drops()) === '["Arabic font: Absent Arabic","Set in design.md: 1 size, 1 line height","Right-to-left components: Text field, Checkbox group"]',
+      ok(JSON.stringify(await drops()) === '["Arabic font: Absent Arabic","Set in design.md: 2 sizes, 1 line height","Right-to-left components: Text field, Checkbox group"]',
         `${where}: the question lists the font, what design.md sets and the components (${JSON.stringify(await drops())})`);
       ok((await q('language-off-confirm').textContent()).includes('Turning Arabic on again starts from Noto Sans Arabic, with no components.'), `${where}: and says it comes back with no components`);
       await hooks.fill(q('language-font'), 'Other Arabic');
