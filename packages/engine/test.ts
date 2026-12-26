@@ -51,7 +51,7 @@ import { applyBrandLayer } from './emit-figma-brand';
 import type { FigmaCollectionFile } from './emit-figma';
 import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
-import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
+import { judgeBelowFloor, KNOWN, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
 import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles, scriptOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories, MOTION_FEELS, feelOf, feelOwnsMove, withFeel } from './motion-editor';
@@ -58104,7 +58104,15 @@ import { resolveHexAnchors } from './hex-anchors';
     `#2997 the fixture's pair below its accepted 3.77 fails by name (got ${fell.verdict}${fell.note})`);
   ok(judgeBelowFloor('ref-legacy light: muted-foreground on card', 3.9).verdict === 'failing', '#2997 a pair with no entry fails');
   const k = judgeBelowFloor('ref-legacy dark: muted-foreground on input/30 over background', 1.19);
-  ok(k.verdict === 'failing' && k.note.includes('BELOW ACCEPTED 4.48'), `#2997 a KNOWN pair below its accepted floor fails by name (got ${k.verdict}${k.note})`);
+  ok(k.verdict === 'failing' && k.note.includes('BELOW ACCEPTED 4.22'), `#2997 a KNOWN pair below its accepted floor fails by name (got ${k.verdict}${k.note})`);
+  // #6283 (owner decision 2026-12-26, Q6283.2 A): 4.22 for this one pair, typed here from the decision. The gate alone only
+  // warns on a floor under 4.22 while the base still holds 4.48, because `lowered.from` matches it.
+  // BY-NAME MUTATION: set that floor to 4, or add another entry to `KNOWN` → this fails.
+  const only = Object.entries(KNOWN).map(([pair, a]) => `${pair} ${a.floor} from ${a.lowered?.from}`).join('; ');
+  ok(only === 'ref-legacy dark: muted-foreground on input/30 over background 4.22 from 4.48' && /2026-12-26 Q6283\.2 A/.test(Object.values(KNOWN)[0]?.lowered?.decision ?? ''),
+    `#6283 the owner accepted 4.22 for one shadcn pair and no other (got ${only})`);
+  const justUnder = judgeBelowFloor('ref-legacy dark: muted-foreground on input/30 over background', 4.219);
+  ok(justUnder.verdict === 'failing' && justUnder.note.includes('BELOW ACCEPTED 4.22'), `#6283 that pair just under 4.22 fails by name (got ${justUnder.verdict}${justUnder.note})`);
 }
 
 // #4587 (owner decision 2026-11-27): an accepted floor is compared with the same entry's floor at the base. Edited down,

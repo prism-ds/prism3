@@ -46,8 +46,8 @@
  * background … < 3` by name, for every form in every brand; drop one form from `SHADCN_RING_FORMS` and it fails that
  * form's rows alone (`prism3 light: ring/50 slider on background 2.81 < 3`). Drop the rule's invalid exclusion and it
  * fails `<brand> <mode>: an invalid field lost its destructive/20 ring with the rule …` by name. Lower
- * `KNOWN`'s floor in a commit (4.48 → 4.00) and it fails `ref-legacy dark: muted-foreground on input/30 over background … —
- * FLOOR LOWERED KNOWN: floor 4, the base's floor 4.48 …` by name (#4587); `test.ts` holds `judgeBelowFloor`'s other arms. Run it with no base ref (`GITHUB_BASE_REF`
+ * `KNOWN`'s floor in a commit (4.22 → 4.00) and its `lowered.from` to a number the base never held, and it fails `ref-legacy dark: muted-foreground on input/30 over background … —
+ * FLOOR LOWERED KNOWN: floor 4, the base's floor …` by name (#4587); `test.ts` holds `judgeBelowFloor`'s other arms. Run it with no base ref (`GITHUB_BASE_REF`
  * naming a branch that does not exist) and it fails `no base ref — the floor-against-base arm CANNOT RUN …`.
  */
 import { spawnSync } from 'node:child_process';
@@ -265,7 +265,7 @@ export const registryCssText = (o: Readonly<Record<string, unknown>>): string =>
  */
 export type Accepted = { floor: number; why: string; lowered?: { from: number; decision: string } };
 export const KNOWN: Readonly<Record<string, Accepted>> = {
-  'ref-legacy dark: muted-foreground on input/30 over background': { floor: 4.48, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
+  'ref-legacy dark: muted-foreground on input/30 over background': { floor: 4.22, why: "Owner decisions 2026-11-24 C (#4388) and 2026-12-26 Q6283.2 A — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden", lowered: { from: 4.48, decision: 'Owner decision 2026-12-26 Q6283.2 A (#6632): the lighter dark field edge (#6283) lightens the fill; this pair only' } },
 };
 /**
  * The regression fixture's pair, raised on #4289 and accepted there (owner decision 2026-11-19 A), kept here as the owner
