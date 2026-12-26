@@ -1198,8 +1198,10 @@ console.log('\n#6058 the Gradients switch');
   // a removed color → this. A color added since the save isn't in it. MUTATION: `colorAdded` dropped from `addBrandColor` → the last.
   two(); P.removeBrandColor(store.brandState.brandColors!.findIndex((c) => c.name === 'sky')); P.addBrandColor(); name(store.brandState.brandColors!.at(-1)!.name, 'sky');
   { const s = asSaved(); store.brandState.radiusScale = 1.5; store.rebuild(); store.resetToSaved(s, 'x'); back('primary sea', 'removed, another color takes the name, Update file, Reset: the stop stays on primary'); }
-  two(); { const s = asSaved(); name('sky', 'accent9'); F.setGradientsOn(true); const fresh = P.addBrandColor(); F.setStopPalette(0, 0, fresh); store.rebuild(); F.setGradientsOn(false);
-    name(fresh, 'sky'); store.resetToSaved(s, 'x'); back('primary sea', 'a color added since the save takes a saved name, Reset: the stop falls to primary'); }
+  two(); { const auto = P.addBrandColor(); store.rebuild(); const s = asSaved(); name(auto, 'rose'); P.removeBrandColor(store.brandState.brandColors!.findIndex((c) => c.name === 'sea')); store.rebuild();
+    F.setGradientsOn(true); store.rebuild(); const fresh = P.addBrandColor(); store.rebuild(); F.setStopPalette(0, 0, fresh); store.rebuild(); F.setGradientsOn(false); store.rebuild();
+    if (fresh !== auto) throw new Error(`premise: ${fresh} is not ${auto}`);
+    store.resetToSaved(s, 'x'); back('primary primary', 'a color added since the save takes a saved name, Reset: the stop falls to primary'); }
   // A run that is still going when a color is renamed, and one that stopped part-way: the save is what was posted, or the one before.
   two(); { const landed = store.modesPosted(), s = structuredClone(store.brandState); name('sea', 'rose'); name('sky', 'sea'); landed('written'); store.resetToSaved(s, 'x');
     back('sky sea', 'renamed while Update file ran, Reset: each stop has the posted name'); }
