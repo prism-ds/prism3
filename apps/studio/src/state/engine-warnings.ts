@@ -2,7 +2,7 @@
  * The engine's two notes that nothing else on screen says (#2909 Q2909.7 A). The Decisions log, Inspect's third view, is
  * cut: most of its notes restate a lever's value, which the lever already shows. Two kinds appeared nowhere else, so each
  * moves onto the lever it comes from:
- *   · an anchor outside the sRGB gamut, which ships clamped (`gamutNote` in `packages/engine/theme-brand.ts`): on
+ *   · an anchor outside the sRGB gamut, which ships toned down (`gamutNote` in `packages/engine/theme-brand.ts`): on
  *     Primary, on the brand color it names, or on the pinned neutral. In plain words since #6408, with the color it comes
  *     out as: the engine's sentence speaks of anchors, OKLCH and chroma, which no line on screen may;
  *   · the danger hue the engine chose when the brand gave none (the `danger:` notes there: "the primary is not red, so

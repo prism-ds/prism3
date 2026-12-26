@@ -9,6 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { componentPages, componentPath } from './docs-data/components.mjs';
+import { examples, picturesCss } from './docs-pictures.mjs';
 import { esc, partsOf, plain, renderMarkdown, shell } from './docs-markdown.mjs';
 
 /** The groups in the rail and on the index, in the spec's order. */
@@ -70,6 +71,7 @@ const ORDER = { Overview: 'when', Anatomy: 'anatomy', Styles: 'styles', 'Usage g
 
 /** The page's sections as `{ id, text, note, html }`, in the spec's order. */
 const sectionsOf = (id, { title, sections }, part) => {
+  const shown = { id: 'examples', text: part('component-examples', {}), note: part('component-examples-note', {}), html: examples(id, title, (k) => part(`component-picture-${k}`, {})) };
   const strange = Object.keys(sections).filter((k) => !(k in ORDER));
   if (strange.length) throw new Error(`docs-components: ${id}.md has a section ORDER doesn't place: ${strange.join(', ')}`);
   const word = (k) => part(`component-${k}`, {});
@@ -90,17 +92,17 @@ const sectionsOf = (id, { title, sections }, part) => {
     related: [...related, replaces && `### ${word('replaces')}\n\n${replaces}`].filter(Boolean).join('\n\n'),
     specs: `[${title} ${word('specs-link')}](${id}-specs.md): ${word('specs-say')}`,
   };
-  return Object.entries(body).filter(([, md]) => md).map(([key, md]) => {
+  return [shown, ...Object.entries(body).filter(([, md]) => md).map(([key, md]) => {
     const { html } = renderMarkdown(`## ${word(key)}\n\n${md}`, part).sections[0];
     const drawn = key === 'usage' ? html.replace(/<h3 id="do">[\s\S]*?<\/ul>\s*<h3 id="dont">[\s\S]*?<\/ul>/, (x) => columns(x, 'do-dont'))
       : key === 'related' ? columns(html, 'side') : key === 'anatomy' ? html.replace('<ol>', '<ol class="parts">') : html;
     // An id inside a section carries the section's, so "Labels" or "Anatomy" can't name two places on one page.
     return { id: key, text: word(key), note: word(`${key}-note`), html: wrapped(drawn).replace(/<h3 id="/g, `<h3 id="${key}-`) };
-  });
+  })];
 };
 
 /** One page in the shell. `rail` opens the component's group in the rail, on this page and its specs. */
-const page = (docsDir, { at, current, title, path, lede, facts, sections, stacked, category, pager = '', source }) => {
+const page = (docsDir, { at, current, title, path, lede, facts, sections, stacked, category, pager = '', source, styles = '' }) => {
   const html = shell(docsDir, {
     at, root: '../', current,
     slots: (part) => {
@@ -108,7 +110,7 @@ const page = (docsDir, { at, current, title, path, lede, facts, sections, stacke
       const many = links.length > 1;
       const head = part('head', { title: esc(title), plain: many ? '' : ' plain', lede: `<p class="lede">${lede}</p>\n${facts}`, tabs: many ? part('tabs', { links: links.join('') }) : '', list: many ? part('list', { links: links.map((l) => `<li>${l}</li>`).join('') }) : '' });
       const drawn = sections.map((x) => `<section class="sec${stacked ? ' stacked' : ''}" aria-labelledby="${x.id}"><div class="sec-h"><h2 id="${x.id}">${x.text}${x.count ? ` <span class="count">${x.count}</span>` : ''}</h2>${x.note ? `<p class="sec-d">${x.note}</p>` : ''}</div><div class="sec-b">${x.html}</div></section>`);
-      return { title: part('title', { text: esc(title) }), path, article: [head, ...drawn].join('\n'), pager, source };
+      return { title: part('title', { text: esc(title) }), path, article: [head, ...drawn].join('\n'), pager, source, styles };
     },
   });
   if (!category) return html;
@@ -144,7 +146,7 @@ export const COMPONENT_PAGES = {
           at: path, current: path, title: name, category, lede: inline(md.summary),
           path: part('path-page', { root: '../', section: part('components-title', {}), text: esc(name) }),
           facts: `<ul class="facts">${fact('status', esc(status[0].toUpperCase() + status.slice(1)))}${fact('aliases', md.facts['Also known as'] && esc(md.facts['Also known as']))}${fact('inherits', inherits && inline(named(inherits)))}${fact('built', built.length && inline(built.map(named).join(', ')))}</ul>\n`,
-          sections: sectionsOf(id, md, part), source: source(part),
+          sections: sectionsOf(id, md, part), source: source(part), styles: part('component-pictures', {}),
           pager: part('pager', { prev: at ? step('prev', inOrder[at - 1]) : part('prev', { href: 'index.html', text: part('components-title', {}) }), next: step('next', inOrder[at + 1]) }),
         });
       }],
@@ -161,6 +163,9 @@ export const COMPONENT_PAGES = {
     ];
   })),
 };
+
+/** The values every picture on these pages is drawn with, as a stylesheet: `components/pictures.css`. */
+export const componentPictures = () => picturesCss(pages.map((p) => p.component.id));
 
 /** The markdown behind each page, served beside it: `{ path, file }`. */
 export const componentMarkdown = () => pages.map(({ component, markdown }) => ({ path: `components/${component.id}.md`, file: markdown }));
