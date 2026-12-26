@@ -2265,7 +2265,9 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #4100: how many of the read's icons nothing builds any more, so the Queue asks the check about them even with no set due.
     const names = retireNames(brandOf(input)?.icons);
     const retired = read.nodes.filter((n, i) => read.kinds[i] === 'COMPONENT' && isRetired(n, read.names[i], names)).length;
-    return { type: 'file-sets', ...(retired ? { retired } : {}), present, setUp, ...cover, due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...specsRow(), ...(atOpen ? { atOpen: true as const } : {}) };
+    const cat = setsOf(brandOf(input)), script = cat.defs.length > componentDefs.length ? cat.scriptMode(cat.defs[componentDefs.length].id) : undefined;
+    const noArabicType = !!script && !(await hasScriptMode(figma, script));
+    return { type: 'file-sets', ...(noArabicType ? { noArabicType: true as const } : {}), ...(retired ? { retired } : {}), present, setUp, ...cover, due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...specsRow(), ...(atOpen ? { atOpen: true as const } : {}) };
   }
 };
 /**

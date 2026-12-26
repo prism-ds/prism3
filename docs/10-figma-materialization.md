@@ -142,7 +142,11 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **The sets aren't in the component registry,** because in code one component serves both directions.
 - **The property panel keeps the left-to-right order,** leading icon first (Q-RC1 A). Placeholder text stays in English for
   the first release (Q-RC2 A).
-- **The plugin doesn't build them yet.** `rtl-plan.ts` holds the rules and plans them.
+- **The plugin builds them like any other set,** on their component's page, in a row of their own under a "Right to left"
+  header (Q-RC9 A). The component's usage panel names its set in one sentence (Q-RC10 A). `rtl-plan.ts` holds the rules and
+  plans them; `apps/plugin/src/catalog.ts` lists them for the file.
+- **A set waits for Theme** in a file with no Arabic type yet, because it is measured in that type once (Q-RC11 A).
+- **One taken off the list stays in the file** and is no longer updated (L8 A).
 
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in

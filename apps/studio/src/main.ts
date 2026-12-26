@@ -71,7 +71,8 @@ import {
 } from './preview/sections/index';
 // The component catalog, which the set build asks whether a set can be built (UI redesign S8.2: the Components page
 // itself lists it, from `preview/components.ts`; the Button options moved to `domains/components.ts`).
-import { componentCatalog } from './state/component-catalog';
+import { componentCatalog, readRtlListedFrom } from './state/component-catalog';
+import { rtlListed } from './state/languages-input';
 import { currentOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
 import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
@@ -2506,6 +2507,8 @@ let stripRead: StripRead = null;
 let stripRun: StripRun | null = null;
 /** #3189: an agent's Capture baseline or Adopt, from its first reading to the agent's command ending. */
 let stripAgent: StripAgent = null;
+// #5510: the plugin's catalog holds the right-to-left sets the brand on screen lists. The web builds none.
+if (PRISM3_HOST === 'figma') readRtlListedFrom(rtlListed);
 const setName = (id: string): string => displayNameOf(componentCatalog(), id);
 /** A reading the host posted, or a message that tells the strip the run is still answering. The update's and Apply
  *  Theme's readings count only while the panel's own step of that kind is out: an agent's run posts none, and a reading
